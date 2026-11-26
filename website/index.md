@@ -21,26 +21,26 @@ hero:
       link: https://github.com/r3volution11/Vela-IRC
 
 features:
-  - title: Themes everywhere
+  - title: Themes Everywhere
     details: Every surface is drawn from VS Code-style color tokens. 21 built-in themes, a live theme editor, and any VS Code theme imports in one step.
     link: /customize/themes
-    linkText: Choosing a theme
-  - title: Your layout, your rules
+    linkText: Choosing a Theme
+  - title: Your Layout, Your Rules
     details: A sidebar, tab stacks or nothing but the conversation. Modern, Classic IRC or Columns messages, at the density you like. Mix them freely; your theme never changes.
     link: /guide/presets
     linkText: Presets
   - title: Modern IRC
     details: IRCv3 reactions, replies, typing and history, SASL and client certificates, and first-class ZNC and soju support.
     link: /reference/ircv3
-    linkText: IRCv3 support
+    linkText: IRCv3 Support
 ---
 
 <ShowcaseRow
-  eyebrow="Themes everywhere"
-  title="Every pixel is yours to color"
+  eyebrow="Themes Everywhere"
+  title="Every Pixel Is Yours to Color"
   themes="dracula,nord,catppuccin-latte,tokyo-night,vela-paper,gruvbox-dark"
   link="/customize/themes"
-  linkText="Browse the themes"
+  linkText="Browse the Themes"
 >
 
 The title bar, sidebar, tabs, chat, input, member list, link previews and even nick colors all come from a theme.
@@ -53,12 +53,12 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
 </ShowcaseRow>
 
 <ShowcaseRow
-  eyebrow="Layouts & presets"
-  title="Classic, modern or somewhere in between"
+  eyebrow="Layouts & Presets"
+  title="Classic, Modern or Somewhere in Between"
   src="/screenshots/preset-classic.webp"
   alt="The Classic IRC message style: one-line monospace messages with timestamps and angle-bracketed nicks"
   link="/guide/presets"
-  linkText="Mix your own"
+  linkText="Mix Your Own"
   reverse
 >
 
@@ -69,12 +69,12 @@ Pick a message style: Classic IRC `[12:01] <nick> text` like [irssi](https://irs
 </ShowcaseRow>
 
 <ShowcaseRow
-  eyebrow="Sidebar or tab stacks"
-  title="Navigate the way you think"
+  eyebrow="Sidebar or Tab Stacks"
+  title="Navigate the Way You Think"
   src="/screenshots/tabs-title-bar.webp"
   alt="Pill-shaped tab stacks in the title bar: networks on the left, the selected network's channels beside them"
   link="/guide/tab-stacks"
-  linkText="Tab stacks"
+  linkText="Tab Stacks"
 >
 
 On a lot of networks? Use the compact sidebar, which folds into a thin rail when you want more room.
@@ -86,13 +86,13 @@ Want nothing but the conversation? The **[Focus](/guide/presets#focus)** layout 
 </ShowcaseRow>
 
 <ShowcaseRow
-  eyebrow="Inline media"
-  title="Links that show what's behind them"
+  eyebrow="Inline Media"
+  title="Links That Show What's Behind Them"
   src="/screenshots/home-palenight.webp"
   light="/screenshots/home-lighter.webp"
   alt="An animated GIF and a link card with the page's title, description and image, shown inline in a conversation"
   link="/guide/inline-media"
-  linkText="Inline media & privacy"
+  linkText="Inline Media & Privacy"
   reverse
 >
 
@@ -103,12 +103,12 @@ Prefer less? Switch to **compact** previews, turn media off for a channel, or al
 </ShowcaseRow>
 
 <ShowcaseRow
-  eyebrow="IRCv3 & bouncers"
-  title="IRC, done properly"
+  eyebrow="IRCv3 & Bouncers"
+  title="IRC, Done Properly"
   src="/screenshots/preset-focus.webp"
   alt="Pill tabs in the title bar and compact columns of time, nick and message"
   link="/guide/bouncers"
-  linkText="Connecting through a bouncer"
+  linkText="Connecting Through a Bouncer"
 >
 
 - **Reactions, replies, typing indicators** and message deletion where the server supports them.
@@ -120,11 +120,11 @@ Prefer less? Switch to **compact** previews, turn media off for a channel, or al
 
 <ShowcaseRow
   eyebrow="Apple Intelligence"
-  title="See what you missed"
+  title="See What You Missed"
   src="/screenshots/ai-catch-up.webp"
   alt="A Catch Me Up card in #swift: an overview of four new messages, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button"
   link="/guide/apple-intelligence"
-  linkText="Apple Intelligence & translation"
+  linkText="Apple Intelligence & Translation"
   reverse
 >
 
@@ -138,7 +138,7 @@ Back to a busy channel? **Catch Me Up** summarizes what you missed, topic by top
 
 <ShowcaseRow
   eyebrow="Integrations"
-  title="Vela from anywhere on your Mac"
+  title="Vela from Anywhere on Your Mac"
   src="/screenshots/settings-integrations.webp"
   alt="Settings → Integrations: cards for Alfred and Raycast, each with what it does, whether it's installed and buttons to set it up"
   link="/guide/integrations"
@@ -156,12 +156,12 @@ Jump to a channel, send a message or catch up without switching to Vela.
 </ShowcaseRow>
 
 <ShowcaseRow
-  eyebrow="Private by design"
-  title="Your chats stay between you and your servers"
+  eyebrow="Private by Design"
+  title="Your Chats Stay Between You and Your Servers"
   src="/screenshots/media-compact.webp"
   alt="Compact link previews: one-line titles with small thumbnails"
   link="/help/privacy"
-  linkText="How Vela handles your data"
+  linkText="How Vela Handles Your Data"
   reverse
 >
 
@@ -173,10 +173,10 @@ Link previews tell those sites your IP address, so you decide: automatic, click-
 
 <div class="home-cta">
   <img src="/vela-icon.webp" alt="" width="96" height="96">
-  <h2>Free and open source</h2>
+  <h2>Free and Open Source</h2>
   <p>Vela is written in Swift and SwiftUI, with web views only for video players, previews of sites that need a browser and an update's release notes, and built in the open under the Mozilla Public License 2.0. <a href="/help/license">See the credits</a>.</p>
   <div class="home-cta__actions">
     <a class="vela-button vela-button--brand no-icon" href="https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg">Download for macOS</a>
-    <a class="vela-button vela-button--alt" href="/guide/install">Read the guide</a>
+    <a class="vela-button vela-button--alt" href="/guide/install">Read the Guide</a>
   </div>
 </div>

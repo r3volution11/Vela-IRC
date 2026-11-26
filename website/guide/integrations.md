@@ -5,11 +5,11 @@ description: Settings → Integrations lists what works with Vela, from Alfred a
 
 # Integrations
 
-**Settings → Integrations** (<kbd>⌘,</kbd>) lists the tools that work with Vela: Alfred, Raycast, Shortcuts and Siri, Spotlight, and AppleScript and `vela://` links. Each one shows its icon, what it does, buttons to set it up, and **Learn more**, which opens its guide here. Alfred and Raycast also say whether they're installed on your Mac.
+**Settings → Integrations** (<kbd>⌘,</kbd>) lists the tools that work with Vela: Alfred, Raycast, Shortcuts and Siri, Spotlight, and AppleScript and `vela://` links. Each one shows its icon, what it does, buttons to set it up, and **Learn More**, which opens its guide here. Alfred and Raycast also say whether they're installed on your Mac.
 
 Everything on this pane runs on your Mac. Vela checks which apps are installed when you open the pane and when you come back to Vela, and only asks macOS, so it never sends anything anywhere.
 
-<Screenshot src="/screenshots/settings-integrations.webp" alt="Settings → Integrations: the Alfred card with Install Workflow…, Source code and Learn more; the Raycast card with View on GitHub and Get Raycast; and the Shortcuts and Siri card with Open Shortcuts, things to ask Siri and every action in Shortcuts" caption="The top of Settings → Integrations." />
+<Screenshot src="/screenshots/settings-integrations.webp" alt="Settings → Integrations: the Alfred card with Install Workflow…, Source Code and Learn More; the Raycast card with View on GitHub and Get Raycast; and the Shortcuts and Siri card with Open Shortcuts, things to ask Siri and every action in Shortcuts" caption="The top of Settings → Integrations." />
 
 You can also open the pane from the [command palette](/guide/command-palette): **Settings: Integrations**, or from **Settings → Intelligence**, which links here. (Siri, Shortcuts and the Spotlight settings were in **Settings → Intelligence** before Vela 1.5.)
 
@@ -20,14 +20,14 @@ Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred) comes with the app. T
 - **Install Workflow…**, there when Alfred 5 or later is installed, opens the workflow in Alfred. Alfred shows its own sheet with the workflow's settings: click **Import**. If you already have it, Alfred offers to update it. The command palette's **Integrations: Install Alfred Workflow…** does the same, or opens this pane when you don't have Alfred 5 or later.
 - The status line says which Alfred you have ("Alfred 5 is installed") and which version of the workflow comes with this Vela ("Workflow 1.0.0 included"). With two versions of Alfred installed, Vela uses the one that's running.
 - **Get Alfred** opens [alfredapp.com](https://www.alfredapp.com) when Alfred isn't installed, or is older than Alfred 5 (the status line then says the workflow needs Alfred 5 or later). Vela can't tell whether you have the Powerpack.
-- **Source code** opens the workflow's repository, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow), where every release of it is published too.
+- **Source Code** opens the workflow's repository, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow), where every release of it is published too.
 
 ## Raycast {#raycast}
 
 Vela's [Raycast extension](/guide/alfred-and-raycast#raycast) searches your conversations, sends messages, catches you up and can show your mentions in the menu bar. Raycast installs extensions only from the Raycast Store.
 
 - **It's coming to the Raycast Store.** Until it's there, the status line says "Coming to the Raycast Store", and **View on GitHub** opens the extension's [source code](https://github.com/r3volution11/vela-raycast-extension), which says how to add it with Node.js. See [Install the extension](/guide/alfred-and-raycast#raycast-install).
-- Once it's in the Store, **Open in Raycast Store** shows it in Raycast, where you install it with one click, or opens its Store page in your browser if you don't have Raycast. **Source code** then opens its repository, and the palette has **Integrations: Open in Raycast Store** too.
+- Once it's in the Store, **Open in Raycast Store** shows it in Raycast, where you install it with one click, or opens its Store page in your browser if you don't have Raycast. **Source Code** then opens its repository, and the palette has **Integrations: Open in Raycast Store** too.
 - **Get Raycast** opens [raycast.com](https://www.raycast.com) when Raycast isn't installed.
 
 ## Shortcuts and Siri {#shortcuts-and-siri}
@@ -43,14 +43,14 @@ Spotlight finds your channels and the people you talk to in private, runs Vela's
 
 See [Spotlight](/guide/siri-shortcuts#spotlight) and [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).
 
-## AppleScript and vela:// links {#applescript-and-links}
+## AppleScript and vela:// Links {#applescript-and-links}
 
 Scripts can read your networks and conversations and act on them, and `vela://` links open things in Vela. Links only show things; a script can send messages once you allow its app. See [Links & AppleScript](/guide/automation).
 
 - **Open Dictionary** opens Vela's AppleScript dictionary in Script Editor, where you can browse every term. It's dimmed if Script Editor isn't on your Mac.
 - The status line, such as "Scripting version 1", is the dictionary's version, which scripts can read as `scripting version`. It only goes up when a change could break scripts, the Alfred workflow or the Raycast extension.
-- **Links to try** shows a few `vela://` links, with a button to copy each: show #vela on Libera.Chat, put text in its message box, open a Recap of today and search your messages. Paste one in your browser's address bar, or run `open` with it in Terminal. [Vela Dev](/guide/automation#links) shows its own `vela-dev://` links.
+- **Links to Try** shows a few `vela://` links, with a button to copy each: show #vela on Libera.Chat, put text in its message box, open a Recap of today and search your messages. Paste one in your browser's address bar, or run `open` with it in Terminal. [Vela Dev](/guide/automation#links) shows its own `vela-dev://` links.
 
 ## Privacy {#privacy}
 
-Nothing on this pane sends anything anywhere. Checking whether Alfred, Raycast or Script Editor is installed only asks macOS. **Learn more**, **Get Alfred**, **Get Raycast**, **Source code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).
+Nothing on this pane sends anything anywhere. Checking whether Alfred, Raycast or Script Editor is installed only asks macOS. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).

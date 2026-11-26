@@ -1,9 +1,9 @@
 ---
-title: Settings editor
+title: Settings Editor
 description: Search, filter and change every Vela setting in Settings → Advanced, or edit settings.json in its JSON view with suggestions, inline problems and docs on hover.
 ---
 
-# Settings editor
+# Settings Editor
 
 **Settings → Advanced** is Vela's settings editor, modeled on [VS Code](https://code.visualstudio.com)'s. It lists every setting Vela has, including the ones that don't have a control on another pane, each with the right control for its type. Switch to the **JSON** view to edit [settings.json](/customize/settings-json) itself, with suggestions, inline problems and docs on hover.
 
@@ -11,16 +11,16 @@ description: Search, filter and change every Vela setting in Settings → Advanc
 
 Both views work on the same file. A change in the UI view, or anywhere else in Settings, shows up in the JSON view, and a change you save in the JSON view applies everywhere.
 
-## Opening it {#opening}
+## Opening It {#opening}
 
 - **Settings → Advanced** (<kbd>⌘,</kbd>, then **Advanced**).
 - **Type in the Search field** at the top of the Settings sidebar. The results show in Advanced as you type, and <kbd>Return</kbd> moves you into the editor's own search field.
-- **Show in settings editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers and Updates panes, shows just that pane's settings. The Spotlight settings on **Integrations** are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
+- **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers and Updates panes, shows just that pane's settings. The Spotlight settings on **Integrations** are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
 - **Vela → Search Settings…**, or **Settings: Search…** in the [command palette](/guide/command-palette), opens Advanced with the search field ready, keeping your last search.
 
 At the top right, the **UI** | **JSON** switch changes views, and the **⋯** menu has **Open settings.json in External Editor**, **Reveal Data Folder** and [Reset All Settings…](#reset-all).
 
-## Finding a setting {#search}
+## Finding a Setting {#search}
 
 Type in **Search settings, or type @ for filters**. Words match a setting's title, key, description and current value, so `font`, `chat.clock` and `columns` all find something. The field counts the matches ("12 settings"). <kbd>⌘F</kbd> jumps to it and <kbd>Esc</kbd> clears it.
 
@@ -31,13 +31,13 @@ Type `@` for filters, which you can combine with words and with each other:
 | `@modified` | Settings set in settings.json. The **Modified** button beside the field, with its count, turns this on and off. |
 | `@unknown` | Keys in settings.json that Vela doesn't know. |
 | `@category:chat` | One category, by its id or its name: `appearance`, `layout`, `chat` (or `messages`), `typing`, `history`, `media`, `notifications`, `connection`, `moderation`, `intelligence`, `aiProviders` and `updates`. |
-| `@pane:messages` | The settings on one pane: `appearance`, `layout`, `messages`, `media`, `networks`, `notifications`, `intelligence`, `aiProviders` or `updates`. This is what **Show in settings editor** uses. |
+| `@pane:messages` | The settings on one pane: `appearance`, `layout`, `messages`, `media`, `networks`, `notifications`, `intelligence`, `aiProviders` or `updates`. This is what **Show in Settings Editor** uses. |
 
 The chips under the field do the same for categories: **All**, **Appearance**, **Layout**, **Messages**, **Typing**, **History**, **Media**, **Notifications**, **Connection**, **Moderation**, **Intelligence**, **AI Providers** and **Updates**. An **Unknown** chip, with a warning sign, appears when settings.json has keys Vela doesn't know.
 
 <Screenshot src="/screenshots/settings-editor-modified.webp" alt="The settings editor filtered with @modified: the Modified button is on, with a count of 22, and the list shows only the Appearance and Layout settings that are set in settings.json, each with an accent bar on its left" caption="@modified: only what's set in settings.json." />
 
-## The list {#list}
+## The List {#list}
 
 Settings are grouped by category. Each group's header counts its settings and links to the pane where they usually live ("Messages pane").
 
@@ -63,36 +63,36 @@ Changes apply immediately. Setting something back to its default removes it from
 | **Text with suggestions** (fonts, themes, the timestamp format and the translation language) | A field holding one chip. Pick a suggestion or type your own. Fonts are shown in their own typeface, and timestamp formats with a sample time. Remove the chip (**×**) to go back to the default. |
 | **A list** (highlight words, and the channels with media turned off, blurred images or automatic translation) | A field of chips. See [below](#chips). |
 | **A list of choices** (what the Dock badge counts, and which messages bounce the Dock icon) | A field of chips offering only the setting's choices, with readable names such as **Private messages**. Anything else is refused. |
-| **Site rules** | The same editor as **Settings → Media → Site rules**, with **Everything**, **Text only** or **Nothing** for each site. New sites are suggested from your rules and from links in your conversations. See [Site rules](/guide/inline-media#site-rules). |
+| **Site Rules** | The same editor as **Settings → Media → Site Rules**, with **Everything**, **Text only** or **Nothing** for each site. New sites are suggested from your rules and from links in your conversations. See [Site rules](/guide/inline-media#site-rules). |
 | **Color customizations** | Override groups. See [below](#color-customizations). |
 
-### Lists of chips {#chips}
+### Lists of Chips {#chips}
 
 - **Click in the field** to see suggestions. Move with <kbd>↑</kbd> <kbd>↓</kbd> and pick one with <kbd>Return</kbd>, <kbd>Tab</kbd> or a click.
 - **Type your own** and press <kbd>Return</kbd> or type a comma to add it. A word that's already there isn't added twice.
 - **Remove a chip** with its **×**, or press <kbd>⌫</kbd> in the empty field to remove the last one.
 - **Channels read like this:** `#vela · Libera.Chat` for one channel, and `All of Libera.Chat` for a whole network.
 
-### Color customizations {#color-customizations}
+### Color Customizations {#color-customizations}
 
 [`appearance.colorCustomizations`](/customize/settings-json#color-customizations) gets an editor of its own:
 
-- **All themes** comes first, then a group for each theme scope, such as `[Palenight]` or `[Catppuccin *]`, saying which themes it covers. The theme you're using is marked **In use**. Click a group's chevron to fold it.
+- **All Themes** comes first, then a group for each theme scope, such as `[Palenight]` or `[Catppuccin *]`, saying which themes it covers. The theme you're using is marked **In use**. Click a group's chevron to fold it.
 - **Each override** has its token, a color well, a hex field (`#RGB`, `#RRGGBB` or `#RRGGBBAA`) and a remove button. Hover a token to read what it colors. Tokens set by the [accent color](/customize/themes#accent-color) picker are labeled **Accent picker**; change one here and it becomes yours, so picking **Default** in Settings → Appearance leaves it alone.
 - **Add Override** suggests [theme tokens](/reference/theme-tokens) and starts from the theme's current color.
 - **Add Overrides for a Theme…** adds a group for a theme name or a pattern such as `Catppuccin *`.
 - **Nick colors and [mIRC](https://www.mirc.com) colors** (`nickColors`, `ircColors`) show as swatches, with an **Edit** link to change them in settings.json. **Vibrancy** is a pop-up menu.
 - **Edit in settings.json** opens the JSON view at the whole setting.
 
-### Unknown settings {#unknown}
+### Unknown Settings {#unknown}
 
 A key Vela doesn't know, perhaps a typo or a setting from a newer version, is listed under **Unknown** with "Unknown setting. Vela keeps it but doesn't use it." Its value is shown as JSON you can edit (Vela checks it as you type), and **Remove** deletes it. The [JSON view](#problems) suggests what you might have meant.
 
-### Reset all settings {#reset-all}
+### Reset All Settings {#reset-all}
 
 **⋯ → Reset All Settings…** asks "Reset all settings to their defaults?" and says how many settings it will remove. **Reset All Settings** removes them from settings.json; **Cancel** keeps everything. Unknown keys are kept, and your networks, themes and saved message history aren't affected. **Save message history** goes back to its default, off, so new messages aren't saved until you turn it on again; the confirmation says so when it's on.
 
-## The JSON view {#json-view}
+## The JSON View {#json-view}
 
 Click **JSON** to edit settings.json right in Settings. It's **JSON with Comments**, like VS Code's settings: `//` and `/* */` comments and trailing commas are fine.
 
@@ -100,7 +100,7 @@ Click **JSON** to edit settings.json right in Settings. It's **JSON with Comment
 
 **Changes apply when you save** (<kbd>⌘S</kbd>), not as you type. Text uses your chat's monospace font, a point smaller than your chat text (between 11 and 16 points), with line numbers, and long lines wrap.
 
-### The toolbar {#toolbar}
+### The Toolbar {#toolbar}
 
 From left to right:
 
@@ -164,17 +164,17 @@ The bar at the bottom counts the problems ("2 problems", with errors and warning
 
 Unknown tokens and malformed colors inside `appearance.colorCustomizations` are flagged too.
 
-### Docs on hover {#hover}
+### Docs on Hover {#hover}
 
 <Screenshot src="/screenshots/settings-json-hover.webp" alt="A card under “history.retentionDays”: History: Keep Messages (Days), marked Modified, with the key, a description, Default 0 and Type “Whole number from 0 to 3650”" caption="Hover a setting to read about it." />
 
 Hover a setting's name for its title and key, what it does, its default, and its type or allowed values. **Modified** means it's set in your settings.json. Hovering a theme token in `appearance.colorCustomizations` says what it colors.
 
-### Default settings {#defaults}
+### Default Settings {#defaults}
 
 Click **Defaults** to see **Default Settings**, a read-only list of every setting with its description and default value, beside your file. Hover a setting there and click **✎** to copy it into settings.json with its default value, or to jump to it if it's already there.
 
-### Unsaved changes {#unsaved}
+### Unsaved Changes {#unsaved}
 
 | Banner | When | Buttons |
 | --- | --- | --- |
@@ -187,6 +187,6 @@ With no unsaved changes, a change on disk just reloads, keeping your place in th
 
 Unsaved changes survive switching panes and closing Settings, but not quitting Vela. There's no Format Document command yet.
 
-## How settings.json is kept tidy {#comments}
+## How settings.json Is Kept Tidy {#comments}
 
 Whichever way you change a setting, in the editor, on another pane, in Settings → Presets or with the accent color picker, Vela changes only that setting's text in settings.json, so your **comments and formatting stay as they are**. See [Comments and formatting](/customize/settings-json#comments) for the details.

@@ -1,9 +1,9 @@
 ---
-title: Connecting through a bouncer
+title: Connecting Through a Bouncer
 description: Connect Vela to a ZNC or soju IRC bouncer, including the ZNC password format, TLS and self-signed certificates, soju network discovery, chat history, and leaving channels on the bouncer, detached.
 ---
 
-# Connecting through a bouncer
+# Connecting Through a Bouncer
 
 A bouncer stays connected to IRC for you, so you keep receiving messages while your Mac is asleep. Vela has first-class support for the two most popular ones, **[ZNC](https://znc.in)** and **[soju](https://soju.im)**.
 
@@ -13,7 +13,7 @@ Add the bouncer like any other network (<kbd>⇧⌘N</kbd>), with your bouncer's
 
 ZNC uses **one connection per IRC network**, so add one Vela network for each network on your ZNC (for example "Libera via ZNC" and "OFTC via ZNC").
 
-### Logging in
+### Logging In
 
 Use either method. Both tell ZNC which user and which network you want.
 
@@ -26,7 +26,7 @@ Use either method. Both tell ZNC which user and which network you want.
   For example `doug/libera:hunter2`, where `libera` is the network's name in ZNC.
 - **SASL PLAIN**: set **Account** to `username/network` (for example `doug/libera`) and **Password** to your ZNC password.
 
-### TLS and certificates
+### TLS and Certificates
 
 Match Vela's settings to your ZNC listener:
 
@@ -36,7 +36,7 @@ Match Vela's settings to your ZNC listener:
 
 The port is whatever you configured for the listener in ZNC; it's often not 6697.
 
-### What Vela does with ZNC
+### What Vela Does with ZNC
 
 - **Playback.** If ZNC's `playback` module is loaded, Vela asks for only the messages it hasn't seen yet each time it connects, so nothing is shown twice. After a restart with **Save message history** off (the default for new installs), that's everything ZNC has kept, since Vela keeps messages only in memory.
 - **What you missed counts as unread.** Messages ZNC replays that are newer than where you stopped reading count in the unread and mention badges, put the **New** line above them, and can be summarized with [Catch Me Up](/guide/apple-intelligence#catch-me-up). They never pop up notifications or play sounds. A channel Vela has never had open starts counting from when it first joins it, so its older history stays read. The same goes for history from soju or any server with chat history.
@@ -70,11 +70,11 @@ soju supports `chathistory`, so Vela fetches the messages you missed when it con
 
 With **Save message history** off (the default for new installs), Vela keeps messages only in memory, so after a restart soju fills your channels in again with what it has kept. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
 
-### Leaving a channel detaches it
+### Leaving a Channel Detaches It
 
 **Leave Channel**, a tab's **×** and a middle-click send `/msg BouncerServ channel update #channel -detached true`: soju stays in the channel and keeps its history, and Vela shows it dimmed. **Join Channel** reattaches it, and Vela fetches what you missed. When soju detaches a channel itself (with `-detach-after`), Vela shows it detached too. By default soju passes on mentions from detached channels; they appear in the network's console.
 
-## Leaving channels through a bouncer
+## Leaving Channels Through a Bouncer
 
 On a ZNC or soju network, Vela keeps your channels on the bouncer unless you ask it not to:
 
@@ -87,7 +87,7 @@ On a ZNC or soju network, Vela keeps your channels on the bouncer unless you ask
 
 - Leaving asks first, while **Ask before leaving a channel** is on: "Leave #vela? Your bouncer stays in the channel and keeps its history; join it again to catch up."
 - A detached channel stays detached when you quit and reopen Vela, and so does a hidden one.
-- To get a hidden channel back, right-click the network, choose **Edit Network…** and click **Show** or **Join** under **Hidden channels**, or choose **Show #channel (Network)** in the command palette (<kbd>⇧⌘P</kbd>). <kbd>⌘Z</kbd> and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) bring back one you just hid.
+- To get a hidden channel back, right-click the network, choose **Edit Network…** and click **Show** or **Join** under **Hidden Channels**, or choose **Show #channel (Network)** in the command palette (<kbd>⇧⌘P</kbd>). <kbd>⌘Z</kbd> and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) bring back one you just hid.
 - A message the bouncer passes on from a detached channel counts as unread, or as a mention, and leaves the channel detached. One from a hidden channel never brings it back; if you [save message history](/guide/messages-and-layouts#scrollback-and-history), it's kept for when you show it.
 - If the bouncer doesn't confirm a detach within a few seconds, Vela says so in the network's console and keeps you in the channel. It never parts the channel instead.
 - Detached or removed while you weren't connected to the bouncer? Vela tells the bouncer after your next connection, even if you quit Vela in between.

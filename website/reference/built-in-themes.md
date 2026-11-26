@@ -1,9 +1,9 @@
 ---
-title: Built-in themes
+title: Built-In Themes
 description: All 21 themes that come with Vela, from the default Palenight and Lighter to Dracula, Nord, Catppuccin, Tokyo Night, Gruvbox, Solarized and Rosé Pine, with screenshots and credits.
 ---
 
-# Built-in themes
+# Built-In Themes
 
 Vela comes with 21 themes: eight inspired by the classic Material Theme, three Vela originals, and ten ports of favorite editor themes. Every one meets Vela's [contrast targets](/customize/creating-themes#checking-contrast) for readable text.
 

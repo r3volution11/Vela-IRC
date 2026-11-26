@@ -1,9 +1,9 @@
 ---
-title: Settings keys
+title: Settings Keys
 description: Every key in Vela's settings.json, with its type, default value and what it does, generated from Vela's source code.
 ---
 
-# Settings keys
+# Settings Keys
 
 Every setting Vela knows, as it appears in [settings.json](/customize/settings-json). Most also have a control on one of the Settings panes (<kbd>⌘,</kbd>), and all of them are in the [settings editor](/customize/settings-editor) in **Settings → Advanced**, where you can search them. Click a key to get a link to it.
 

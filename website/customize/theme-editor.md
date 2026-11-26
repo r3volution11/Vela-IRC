@@ -1,13 +1,13 @@
 ---
-title: Theme editor
+title: Theme Editor
 description: Make your own Vela theme in the built-in theme editor, with color wells for every token, contrast warnings, nick and mIRC colors, and a live preview across the whole app.
 ---
 
-# Theme editor
+# Theme Editor
 
 The theme editor changes any color in Vela, with a live preview of the whole app as you go. Open it with **Theme → Theme Editor…**, **Settings → Appearance → Customize…**, or by right-clicking a theme in the gallery and choosing **Customize in Theme Editor…** to start from that theme.
 
-## Start from a theme
+## Start from a Theme
 
 At the top of the editor:
 
@@ -19,13 +19,13 @@ At the top of the editor:
 
 When you start from a built-in theme, the copy gets a new name ("Nord Custom") and the description "Based on Nord.", so saving never overwrites the original.
 
-### Problems in the theme
+### Problems in the Theme
 
 If the theme you start from has typos or values Vela skipped, such as a misspelled token name, a key themes don't have (`"fontSize"`) or a `vibrancy` that isn't `"none"`, `"sidebar"` or `"window"`, the editor lists them in a bar under the details, with the token you probably meant. **Remove Unknown Tokens** deletes misspelled token names from your working copy. Saving from the editor writes only what themes support, so unknown keys and a bad `vibrancy` are left out of the file. See [Typos and skipped values](/customize/creating-themes#problems).
 
-## Change colors
+## Change Colors
 
-The left column groups Vela's color **tokens** by the part of the window they color: Window, Title bar, Sidebar, Rail, Tabs, Chat, Input, Member list, Embeds, Reactions, Controls, Status and Settings window. You can also show **All tokens**, only the ones **Set in this theme**, or the ones with **Contrast issues**, or search by name.
+The left column groups Vela's color **tokens** by the part of the window they color: Window, Title Bar, Sidebar, Rail, Tabs, Chat, Input, Member List, Embeds, Reactions, Controls, Status and Settings Window. You can also show **All Tokens**, only the ones **Set in This Theme**, or the ones with **Contrast Issues**, or search by name.
 
 Each token shows:
 
@@ -38,9 +38,9 @@ You only need to set a few colors. Leave a token alone and it's derived from the
 
 Below the tokens are the **nick colors** (the palette nicknames are drawn from; add, remove or reset colors) and the **[mIRC](https://www.mirc.com) colors 0–15** used by colored text from other IRC clients. Right-click a color to reset it.
 
-## Preview, save, export
+## Preview, Save, Export
 
-Every Vela window shows your changes as you make them, including this one, and the **Live preview** in the left column draws a miniature of your window in the theme, translucency included. Nothing is saved until you choose:
+Every Vela window shows your changes as you make them, including this one, and the **Live Preview** in the left column draws a miniature of your window in the theme, translucency included. Nothing is saved until you choose:
 
 | Button | Does |
 | --- | --- |

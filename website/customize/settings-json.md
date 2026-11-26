@@ -9,7 +9,7 @@ Everything you can set in Vela's Settings window, and a little more, lives in on
 
 You can also edit it without leaving Vela: the [settings editor](/customize/settings-editor) in **Settings → Advanced** lists every setting with a control for each, and its **JSON** view edits the file itself, with suggestions and checks as you type.
 
-## Opening it
+## Opening It
 
 To open settings.json in your default editor for JSON files:
 
@@ -23,7 +23,7 @@ The file is at:
 ~/Library/Containers/io.github.r3volution11.Vela/Data/Library/Application Support/Vela/settings.json
 ```
 
-## How it works
+## How It Works
 
 - It's a flat JSON object of dotted keys, such as `"chat.fontSize": 14`. It's JSON with Comments: `//` and `/* */` comments and trailing commas are allowed.
 - **Only the settings you change are stored.** A missing key uses its default, and a value of the wrong type, or one that isn't among a setting's choices, falls back to the default too.
@@ -35,7 +35,7 @@ The file is at:
 
 Every key is listed, with its description, type and default, in the [settings reference](/reference/settings), and in the [settings editor](/customize/settings-editor), where you can search them and see which ones you've changed.
 
-## Comments and formatting {#comments}
+## Comments and Formatting {#comments}
 
 When you change a setting in Vela, in Settings, the settings editor, Settings → Presets or the accent color picker, Vela edits settings.json the way you would: it changes only that setting's text and leaves the rest of the file alone, comments, blank lines and all.
 
@@ -47,7 +47,7 @@ When you change a setting in Vela, in Settings, the settings editor, Settings �
 - **A missing or empty file** is created fresh, indented with four spaces. A file with nothing but comments keeps them.
 - **While the file has a syntax error,** Vela doesn't write to it at all.
 
-## An example
+## An Example
 
 ```jsonc
 {
@@ -74,7 +74,7 @@ When you change a setting in Vela, in Settings, the settings editor, Settings �
 }
 ```
 
-## Color customizations {#color-customizations}
+## Color Customizations {#color-customizations}
 
 Like VS Code's `workbench.colorCustomizations`, `appearance.colorCustomizations` overrides theme colors without editing the theme:
 
@@ -104,7 +104,7 @@ Like VS Code's `workbench.colorCustomizations`, `appearance.colorCustomizations`
 
 From lowest to highest priority, a color comes from: the token's default, the included theme(s), the theme's own `colors`, global `colorCustomizations`, then `"[Theme Name]"` customizations.
 
-### Accent colors {#accent-colors}
+### Accent Colors {#accent-colors}
 
 The [accent color](/customize/themes#accent-color) picker in **Settings → Appearance** saves its choice here too, in the theme's own scope. It sets `accent`, a readable `accentText` and `accentForeground`, and every other token the theme draws in its accent, then lists what it wrote under `"$accentPicker"`. Picking Cyan for Palenight writes:
 
@@ -129,9 +129,9 @@ The [accent color](/customize/themes#accent-color) picker in **Settings → Appe
 - **The picker writes to an existing scope** that names only this theme (such as `"[palenight]"`), or else adds `"[Theme Name]"`.
 - **Settings → Appearance → Color overrides** counts only the entries you wrote yourself, not the accent or border pickers'.
 
-### Message box border color {#message-box-border-color}
+### Message Box Border Color {#message-box-border-color}
 
-The [message box border](/customize/themes#message-box-border) color in **Settings → Appearance → Message box** is saved the same way, in the theme's own scope. It sets both `input.border` and `input.focusBorder` to the color, so it shows whether or not you're typing, and lists them under `"$borderPicker"`:
+The [message box border](/customize/themes#message-box-border) color in **Settings → Appearance → Message Box** is saved the same way, in the theme's own scope. It sets both `input.border` and `input.focusBorder` to the color, so it shows whether or not you're typing, and lists them under `"$borderPicker"`:
 
 ```jsonc
 "appearance.colorCustomizations": {

@@ -1,15 +1,15 @@
 ---
-title: Tab stacks
+title: Tab Stacks
 description: Use Vivaldi-style two-level tab stacks in Vela instead of the sidebar, placed at the top, in the title bar or above the message field, with corners from square to pill.
 ---
 
-# Tab stacks
+# Tab Stacks
 
 Instead of a sidebar, Vela can show your networks and channels as **two rows of tabs**, like [Vivaldi](https://vivaldi.com)'s tab stacks: one row for your networks, and below it the selected network's console, channels and private conversations.
 
 <Screenshot src="/screenshots/preset-tabbed.webp" alt="Tab stacks at the top of the window: a row of networks above a row of channels, with the selected tab merging into the conversation" caption="Tabs at the top." eager />
 
-Turn them on by choosing **Tabs on Top** or **Tabs in Title Bar** in **Settings → Presets** or **View → Layout** (see [Window layout](/guide/presets#window-layout)), or the **Tabs** card under **Navigation** in **Settings → Layout**. The settings in its **Tabs** section apply while you use tabs.
+Turn them on by choosing **Tabs on Top** or **Tabs in Title Bar** in **Settings → Presets** or **View → Layout** (see [Window Layout](/guide/presets#window-layout)), or the **Tabs** card under **Navigation** in **Settings → Layout**. The settings in its **Tabs** section apply while you use tabs.
 
 ## Placement
 
@@ -23,7 +23,7 @@ Put the tab stacks where they suit you, in **Settings → Layout → Placement**
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />
 
-### Hide the channel title bar
+### Hide the Channel Title Bar
 
 With tabs at the top or the bottom, the channel title bar shows the channel's name, how many people are in it and the topic. To give that room to the conversation, right-click the title bar and choose **Hide Channel Title Bar**. The tabs move up into the title bar, next to the window buttons, and the topic moves behind the **ⓘ** button.
 
@@ -41,11 +41,11 @@ With VoiceOver, the channel's name in the title bar has a **Hide Channel Title B
 
 <Screenshot src="/screenshots/tabs-pill.webp" alt="Pill-shaped tabs at the top of the window" caption="Roundness 1: pills." />
 
-## The network row
+## The Network Row
 
 The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row).
 
-## More options
+## More Options
 
 | Setting | What it does |
 | --- | --- |
@@ -53,7 +53,7 @@ The row of network tabs shows each network's connection status and a badge when 
 | **Unread badges** | Unread and mention counts on tabs. |
 | **Close buttons** | A **×** in place of a tab's **#** or avatar when you point at it. Turn it off to close tabs with a middle-click, <kbd>⌘W</kbd> or the tab's menu. |
 
-## Using tabs
+## Using Tabs
 
 - **Click** a tab to switch to it; **right-click** it for the same actions as in the sidebar (mark as read, mute, inline media, translation, Catch Me Up, leave, hide, remove, close).
 - **×** takes the place of a channel or conversation tab's **#** or avatar when you point at it. On a channel, it **leaves and removes** it: the tab goes. On a private conversation, it closes the conversation. Only that spot does this: a click anywhere else on the tab switches to it, and even the narrowest tab, or one with a short name like **#dn**, leaves more than half of itself for that. A **middle-click** anywhere on a tab does the same as its **×**.
@@ -68,7 +68,7 @@ The row of network tabs shows each network's connection status and a badge when 
 - **With the keyboard alone**, <kbd>⌥⌘1</kbd> (**Go → Focus Tabs**) or <kbd>F6</kbd> puts the keyboard on the selected tab, with a ring in your theme's focus color. <kbd>←</kbd> and <kbd>→</kbd> select the tab beside it, <kbd>Home</kbd> and <kbd>End</kbd> the first and the last, and <kbd>↑</kbd> and <kbd>↓</kbd> go between the network row and the channel row. The keyboard stays on the tabs as you switch. <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. See [Keyboard shortcuts](/reference/keyboard-shortcuts#tabs).
 - The **+** at the end of a row joins a channel or adds a network.
 
-## When tabs don't fit
+## When Tabs Don't Fit
 
 A row shows every tab before it scrolls, like Vivaldi:
 

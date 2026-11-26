@@ -1,9 +1,9 @@
 ---
-title: Slash commands
+title: Slash Commands
 description: Every slash command Vela understands, from /join, /msg and /me to /mode, /kickban, /quiet, /ping, /ctcp and /raw, with their aliases and arguments.
 ---
 
-# Slash commands
+# Slash Commands
 
 Type a command in the message field and press Return. <kbd>Tab</kbd> completes command names at the start of a line. Arguments in `<angle brackets>` are required and ones in `[square brackets]` are optional.
 

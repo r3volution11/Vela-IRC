@@ -13,7 +13,7 @@ description: Download Vela for macOS, install it from the disk image, and keep i
 - **Apple silicon or Intel.** Vela is a universal app, so the same download runs natively on both.
 - **For Catch Me Up and Writing Tools,** a Mac with Apple silicon and Apple Intelligence turned on. Everything else, translation included, works without it. See [Apple Intelligence & translation](/guide/apple-intelligence#requirements).
 
-## Install from the disk image
+## Install from the Disk Image
 
 1. Download **[Vela.dmg](https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg)**. It's always the latest release.
 2. Open the downloaded file. A window with the Vela icon and your Applications folder appears.
@@ -55,7 +55,7 @@ Your networks, settings, themes and saved history are kept. They live outside th
    It holds your settings, networks, themes and message history, and your [chat logs](/guide/chat-logs) unless you chose another folder for them. In Finder, choose **Go → Go to Folder…** (<kbd>⇧⌘G</kbd>) and paste the path.
 3. Saved passwords, channel keys and client certificates are in your login keychain. Open **Keychain Access** and search for `io.github.r3volution11.Vela` to remove them.
 
-## Building from source
+## Building from Source
 
 Vela is open source. If you'd rather build it yourself, you need Xcode 27 or later:
 

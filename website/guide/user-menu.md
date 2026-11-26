@@ -1,9 +1,9 @@
 ---
-title: User menu & moderation
+title: User Menu & Moderation
 description: Vela's user menu for a nick, in the member list and in messages, with Message, Mention, Whois, Ping, CTCP, Ignore, and the op, voice, kick, ban and quiet your rank allows.
 ---
 
-# User menu & moderation
+# User Menu & Moderation
 
 Right-click someone's nick to see what you can do with them. The same menu opens from:
 
@@ -15,7 +15,7 @@ Right-click someone's nick to see what you can do with them. The same menu opens
 
 The menu only shows what you can actually do. If your rank in the channel doesn't allow something, it isn't there. Things that need a connection, such as **Whois**, are grayed out while you're offline.
 
-## For everyone
+## For Everyone
 
 | Item | Does |
 | --- | --- |
@@ -24,7 +24,7 @@ The menu only shows what you can actually do. If your rank in the channel doesn'
 | **Whois** | Shows who they are: host, real name, channels and account. |
 | **Ping** | Sends a CTCP PING. When they answer, Vela shows how long it took, such as "Ping reply from wren: 84 ms". |
 | **CTCP** | **Version** (which client they use), **Time** (their clock) and **Client Info** (which CTCP requests their client answers). |
-| **Invite to** | Your other channels on this network that they aren't in. |
+| **Invite To** | Your other channels on this network that they aren't in. |
 | **Copy Nick** | Copies their nick. |
 | **Copy Host Mask** | Copies `nick!user@host`, when Vela knows it. |
 | **Ignore** / **Unignore** | Hides their messages on this network, or stops hiding them. See [Ignoring someone](/guide/member-list#ignoring-someone). |
@@ -50,7 +50,7 @@ If you're a half-op or higher in the channel, the menu also has rank changes and
 | **Kick + Ban with Reason…** | The same, asking for a reason first. |
 | **Quiet** / **Unquiet** | Lets them stay but not talk. Only on networks where Vela can tell how (see [Quiets](#quiets)). |
 
-### What your rank allows
+### What Your Rank Allows
 
 Ranks come from the network, highest first. Most networks have owner (`~`), admin (`&`), operator (`@`), half-op (`%`) and voice (`+`); Libera.Chat and OFTC have only operator and voice.
 
@@ -61,7 +61,7 @@ Ranks come from the network, highest first. Most networks have owner (`~`), admi
 
 Vela goes by the channel ranks it sees. IRC operator and services powers aren't taken into account, so if you have them, use [slash commands](/reference/slash-commands#moderation).
 
-### Ban masks
+### Ban Masks
 
 **Ban**, **Kick + Ban**, **Quiet** and `/ban` ban a mask built from the person's `nick!user@host`. Choose its shape in **Settings → Networks → Moderation → Ban mask** ([`moderation.banMask`](/reference/settings#moderation.banMask)):
 
@@ -73,7 +73,7 @@ Vela goes by the channel ranks it sees. IRC operator and services powers aren't 
 
 If Vela doesn't know someone's host yet, it asks the server first. If the server doesn't answer, or they aren't online, Vela bans `nick!*@*`.
 
-### Kick reasons
+### Kick Reasons
 
 **Kick** and **Kick + Ban** use the reason in **Settings → Networks → Moderation → Kick reason** ([`moderation.kickReason`](/reference/settings#moderation.kickReason)). It's empty by default, which gives no reason; most servers then show your nick. `/kick` and `/kickban` use it too when you don't type a reason.
 
@@ -89,7 +89,7 @@ A quiet keeps someone in the channel without letting them talk. Networks do it i
 
 On other networks **Quiet** isn't shown. **Unquiet** removes a quiet with the same mask Vela would set, so a quiet someone set with another mask needs `/mode`.
 
-## Several people at once
+## Several People at Once
 
 In the member list, **⌘-click** to add or remove people, and **⇧-click** to select everyone between. Right-click anyone in the selection to act on all of them:
 
@@ -99,7 +99,7 @@ In the member list, **⌘-click** to add or remove people, and **⇧-click** to 
 
 An item shows only if you can do it to everyone selected. Rank changes go out together, as many per line as the network allows (`+ooo wren ada theo`).
 
-## Slash commands
+## Slash Commands
 
 Everything in the menu has a slash command, and the menu sends the same thing:
 

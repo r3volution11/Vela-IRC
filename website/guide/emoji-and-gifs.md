@@ -11,7 +11,7 @@ Click the **smiley** at the right end of the message field, or press <kbd>⇧⌘
 In this version of Vela the picker has emoji only, with no tabs and no GIF settings. **GIF search** (the **GIFs** tab, described below) is being tested and arrives in a later version, once KLIPY, the GIF service it uses, has approved Vela. Until then, it's only in development builds, and off until you turn it on.
 :::
 
-## From the keyboard {#keys}
+## From the Keyboard {#keys}
 
 | Key | Does |
 | --- | --- |
@@ -43,21 +43,21 @@ Picking a GIF adds it to the message field as a small **GIF** chip. Add some wor
 
 GIF previews play while they're in view. To show still images instead, turn off **Play previews** in **Settings → Media → GIFs**. With **Reduce Motion** on in macOS, they're always still.
 
-### Where GIFs come from {#services}
+### Where GIFs Come From {#services}
 
 GIFs are powered by [KLIPY](https://klipy.com). KLIPY's **Powered by KLIPY** logo is under the results (white in a dark theme, gray in a light one), and **View on KLIPY** opens your search, or what's trending, on klipy.com. You can switch to [GIPHY](https://giphy.com) in **Settings → Media → GIFs**; it needs a key of your own (see below).
 
 Vela never mixes services or changes their results: you see them in the order the service sends them, and the GIFs load straight from it.
 
-### Turning GIFs off {#turning-off}
+### Turning GIFs Off {#turning-off}
 
 **Search GIFs** in **Settings → Media → GIFs** shows or hides the **GIFs** tab. It's off to start with. While it's off, Vela never contacts a GIF service. Nothing is sent until you open the **GIFs** tab anyway: opening the picker on **Emoji** contacts nobody.
 
-### Content rating {#rating}
+### Content Rating {#rating}
 
 **Content rating** in **Settings → Media → GIFs** sets the most explicit GIFs search shows, like a film rating: **G** (for everyone), **PG**, **PG-13** or **R** (adults). It starts at **R**, the loosest. KLIPY never returns nudity, even at **R**.
 
-### Your own key {#own-key}
+### Your Own Key {#own-key}
 
 Vela has a KLIPY key built in, shared by everyone using Vela. When it's busy, the GIFs tab says **GIF search is busy right now**. **Try Again** works again after a minute, or you can use a free key of your own:
 
@@ -70,7 +70,7 @@ GIPHY always needs your own key: create an app on [GIPHY's developer dashboard](
 
 Keys are kept in your Keychain, never in settings.json. **Remove** forgets yours, and KLIPY goes back to Vela's key.
 
-### When something goes wrong {#problems}
+### When Something Goes Wrong {#problems}
 
 | The GIFs tab says | What to do |
 | --- | --- |

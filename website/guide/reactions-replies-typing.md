@@ -1,9 +1,9 @@
 ---
-title: Reactions, replies & typing
+title: Reactions, Replies & Typing
 description: React to messages with emoji, reply to a specific message, see who's typing and delete your own messages in Vela, on IRC servers that support IRCv3 message tags.
 ---
 
-# Reactions, replies & typing
+# Reactions, Replies & Typing
 
 Modern IRC servers support a few things chat apps have made familiar. Vela supports them all, and quietly hides them on servers that don't. **Reply** works everywhere: without server support, it answers the usual IRC way.
 
@@ -21,17 +21,17 @@ Hover a message and click the **reply** arrow, or right-click the message and ch
 
 **On servers without reply support** (Libera.Chat, and most bouncers), **Reply** answers the usual IRC way instead: it puts the sender's nick in the message field, as in `marisol: `, and your message goes out as a normal one. That works on any message, in channels and private conversations alike.
 
-## Typing indicators
+## Typing Indicators
 
 When someone is typing in the current channel or conversation, you'll see "**wren is typing…**" just above the message field ("Several people are typing…" when it's busy). The line only takes up room while someone's typing: the conversation slides up gently to make space, and stays put if you've scrolled up to read.
 
 Vela tells others when you're typing, too. It doesn't when you're typing a command, or while [Writing Tools](/guide/sending-messages#writing-tools) is working on your message, and you can turn it off with **Send typing indicators** in **Settings → Messages → Typing**.
 
-## Deleting your messages
+## Deleting Your Messages
 
 On servers that support message deletion, hover one of your own messages, click **…** and choose **Delete Message**. After you confirm, it shows as **Message deleted** for everyone whose client supports it.
 
-## When do these work?
+## When Do These Work?
 
 They need the server to support **IRCv3 message tags** (and, for deletion, `draft/message-redaction`), and to allow the specific tags involved. Vela checks what the server offers each time it connects:
 

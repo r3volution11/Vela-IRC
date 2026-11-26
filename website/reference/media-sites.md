@@ -1,9 +1,9 @@
 ---
-title: Supported media sites
+title: Supported Media Sites
 description: Every site whose links Vela plays or previews (YouTube, Vimeo, Twitch, Tenor, GIPHY, KLIPY, Reddit, IMDb and more, plus image and video files), the links it recognizes and what it fetches.
 ---
 
-# Supported media sites
+# Supported Media Sites
 
 Vela recognizes links to these sites and shows what's behind them right in the conversation: a video you can play, a GIF, an image, or a preview built from the site's own information. Any other link gets an ordinary [link preview](/guide/inline-media#link-previews) with the page's title, description and image.
 
@@ -69,7 +69,7 @@ Reddit videos play in Vela's own player, and links to posts get a preview with t
 - **Reddit posts:** Reddit answers apps with a challenge page instead of the post, so Vela reads only Reddit's public oEmbed for the title and author. Short and share links are followed to the post first.
 - **Reddit images:** Images load straight from Reddit's image servers, like any other image.
 
-## Image and video files
+## Image and Video Files
 
 A link to an image or video file on any site shows the file itself.
 
@@ -81,7 +81,7 @@ A link to an image or video file on any site shows the file itself.
 - **GitHub:** Vela loads the file from `raw.githubusercontent.com`, never the `github.com` page. A rule for either domain applies.
 - **Image and video files:** Images load from the link's own site, up to your size limit. For a video file, Vela checks its type and size first and reads only enough for a still frame; the rest streams when you play it.
 
-## Link previews behind bot checks
+## Link Previews Behind Bot Checks
 
 Some sites answer apps with a bot check (a “Just a moment…” page, or an empty one that needs JavaScript) instead of the page. Vela then opens the page in a private Safari engine session, lets the site's own check run, reads the title, description and image, and throws the session away. It takes a second or two, only for those sites, and the preview is saved. Any site behind such a check works this way; the one below is checked against the real site. **Settings → Media → Load previews from sites that need a browser** turns it off.
 

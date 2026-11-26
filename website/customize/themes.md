@@ -1,9 +1,9 @@
 ---
-title: Choosing a theme
+title: Choosing a Theme
 description: Pick one of Vela's 21 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), use different themes for Light and Dark Mode, and change a theme's accent color and message box border.
 ---
 
-# Choosing a theme
+# Choosing a Theme
 
 Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [21 built-in themes](/reference/built-in-themes), and you can [import](/customize/vs-code-themes), [edit](/customize/theme-editor) or [write](/customize/creating-themes) your own.
 
@@ -11,13 +11,13 @@ Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs,
 
 <Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 21 built-in themes." />
 
-## Light and dark
+## Light and Dark
 
 Out of the box, Vela follows your Mac: **Palenight** in Dark Mode and **Lighter** in Light Mode, switching automatically when macOS does. You can pick a different theme for each mode, or turn matching off and use one theme all the time.
 
-The **Match System Appearance** switch is in the **Theme** menu and in **Settings → Appearance → System appearance**, along with the **Dark Mode theme** and **Light Mode theme** pickers.
+The **Match System Appearance** switch is in the **Theme** menu and in **Settings → Appearance → System Appearance**, along with the **Dark Mode theme** and **Light Mode theme** pickers.
 
-## Select Theme: the quickest way
+## Select Theme: The Quickest Way
 
 Press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…**) and move through the list with the arrow keys. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back.
 
@@ -25,16 +25,16 @@ Each theme in the list has a tiny picture of a window in its colors: the sidebar
 
 With **Match System Appearance** on, the theme you pick becomes the theme for the mode your Mac is in right now, and the other mode keeps its own. With it off, the theme you pick is used all the time.
 
-## The theme gallery
+## The Theme Gallery
 
 **Settings → Appearance** shows every theme as a small preview of Vela's window in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark** and **Light** to filter. Hover a card for the theme's author and description. See [Previews are drawn for you](/customize/creating-themes#previews).
 
 - **Click** a theme to use it. It follows the same rule as Select Theme: with **Match System Appearance** on, it becomes the theme for the current mode.
 - **Right-click** a theme for more: **Use in Dark Mode** or **Use in Light Mode** (which keeps matching on), **Customize in Theme Editor…**, and, for your own themes, **Show in Finder** and **Delete Theme…**.
 
-## Accent color {#accent-color}
+## Accent Color {#accent-color}
 
-<Screenshot src="/screenshots/settings-accent.webp" alt="Settings → Appearance: the Presets menus, the Message box section with its Border and Border color rows, then the Accent color row above the theme gallery, with round swatches from Palenight's colors and a ring around Cyan, and the first row of theme cards" caption="Accent color, at the top of the theme gallery." />
+<Screenshot src="/screenshots/settings-accent.webp" alt="Settings → Appearance: the Presets menus, the Message Box section with its Border and Border color rows, then the Accent color row above the theme gallery, with round swatches from Palenight's colors and a ring around Cyan, and the first row of theme cards" caption="Accent color, at the top of the theme gallery." />
 
 Every theme has an **accent color**, used for buttons, the selected channel, links, mention highlights, focus rings and more. To use a different one, pick it from **Accent color** at the top of **Settings → Appearance → Theme**.
 
@@ -50,9 +50,9 @@ From the [command palette](/guide/command-palette): **Theme: Next Accent Color**
 
 If a theme has no other colors that work as an accent, the row says so. If you've set the theme's accent yourself in settings.json, the row says that instead, and picking a swatch replaces it. The picker saves its choice in [settings.json](/customize/settings-json#accent-colors), so it survives updates and travels with your settings.
 
-## Message box border {#message-box-border}
+## Message Box Border {#message-box-border}
 
-The message box has a quiet border that doesn't change while you type; the blinking cursor shows where you're typing. To change it, go to **Settings → Appearance → Message box**:
+The message box has a quiet border that doesn't change while you type; the blinking cursor shows where you're typing. To change it, go to **Settings → Appearance → Message Box**:
 
 - **Border** sets the style:
   - **None:** no border, just the field's own background color.
@@ -72,7 +72,7 @@ A color you choose shows whether or not you're typing, with either style, and it
 
 From the [command palette](/guide/command-palette): **Typing: Message Box Border: None**, **Subtle** and **Accent When Typing**. The style is [`appearance.messageBoxBorder`](/reference/settings#appearance.messageBoxBorder) in settings.json, and the color is saved in [`appearance.colorCustomizations`](/customize/settings-json#message-box-border-color).
 
-## Your own themes
+## Your Own Themes
 
 Themes you import, save from the theme editor or write yourself live in the **Themes folder**. Open it with **Theme → Reveal Themes Folder**. Drop a theme file in, and it appears in the list right away; edit one in your text editor, and Vela reloads it the moment you save.
 
@@ -80,7 +80,7 @@ If a theme file has a mistake, Vela keeps showing the last version that worked a
 
 A theme of your own with the same file name as a built-in one (for example `nord.json`) replaces the built-in in the list.
 
-## Adjusting a theme without editing it
+## Adjusting a Theme Without Editing It
 
 To change just a color or two, add `appearance.colorCustomizations` to [settings.json](/customize/settings-json#color-customizations). (The [accent color](#accent-color) and [message box border color](#message-box-border) pickers save their choices there too.) Overrides can apply to every theme or only to one:
 
@@ -100,7 +100,7 @@ Every built-in theme is opaque, so every color is exactly as designed. A theme c
 
 The theme's colors tint the material, so it still looks like the theme. **Settings → Appearance → Details → Translucency** shows what the current theme uses. To try it on any theme, choose **Translucency** in the [theme editor](/customize/theme-editor), or add `"vibrancy"` for the theme in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations). With **Reduce Transparency** on in **System Settings → Accessibility → Display**, every theme is drawn opaque. See [Translucency](/customize/creating-themes#translucency).
 
-## What themes don't change
+## What Themes Don't Change
 
 - **Layout, fonts, sizes and spacing** aren't part of themes. Set them in **Settings → Layout** and **Settings → Messages**, or pick a layout, message style and density in [Settings → Presets](/guide/presets).
 - **Menus, context menus, alerts and file pickers** are drawn by macOS. They follow the theme's light or dark type, not its colors.

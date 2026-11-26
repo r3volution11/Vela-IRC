@@ -1,18 +1,18 @@
 ---
-title: Joining channels
+title: Joining Channels
 description: Join IRC channels in Vela with Join Channel (⌘J) or /join, use channel keys, auto-join channels on connect, start private conversations, leave, remove, detach or hide channels, and reopen them.
 ---
 
-# Joining channels
+# Joining Channels
 
-## Join a channel
+## Join a Channel
 
 - **Join Channel…** (<kbd>⌘J</kbd>, or **File → Join Channel…**) asks for a channel name and an optional key on the selected network. It's also in the sidebar's **+** menu and a network's right-click menu.
 - **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`.
 
 Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in the Join Channel sheet if you leave it out.
 
-## Join automatically
+## Join Automatically
 
 To join a channel every time you connect, add it to the network's **Channels** list: right-click the network, choose **Edit Network…** and add it under **Channels**, with its key if it has one. Keys are stored in your Keychain.
 
@@ -20,7 +20,7 @@ Vela also remembers channels you had open and rejoins them after a reconnect. Le
 
 Through a bouncer, the bouncer rejoins your channels for you. See [Connecting through a bouncer](/guide/bouncers).
 
-## Private conversations
+## Private Conversations
 
 To message someone privately:
 
@@ -30,11 +30,11 @@ To message someone privately:
 
 Conversations appear under the network in the sidebar, after its channels.
 
-## Arrange channels and conversations
+## Arrange Channels and Conversations
 
 New channels and conversations go at the end of their network's list. Drag them into any order in the sidebar, rail or tabs: channels stay above conversations, and each moves within its own group. Moving channels also reorders the network's auto-join list. To go back to alphabetical order, right-click the network and choose **Sort Channels A–Z**. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 
-## Leave or remove
+## Leave or Remove
 
 Right-click a channel in the sidebar or tabs:
 
@@ -47,13 +47,13 @@ You can also type `/part` (or `/leave`, optionally with a reason) to leave, and 
 
 Through a bouncer, leaving works differently: the bouncer stays in the channel. See [Through a bouncer](#through-a-bouncer) below.
 
-### Asking first
+### Asking First
 
 <Screenshot src="/screenshots/settings-channels.webp" alt="Settings → Networks: the list of networks, the Connection section, then the Channels section with Ask before leaving a channel and Ask before removing a channel on, and Closing a channel removes it from the bouncer off" caption="The Channels section of Settings → Networks." />
 
 Vela asks before you leave or remove a channel, including with a tab's **×**, and the sheet has a **Don't ask again** checkbox. To turn either question back on or off, use **Ask before leaving a channel** and **Ask before removing a channel** in **Settings → Networks → Channels**, or set `channels.confirmLeave` and `channels.confirmRemove` in [settings.json](/reference/settings#channels). `/part` and `/close` never ask, and closing a conversation or hiding a channel doesn't either.
 
-### Changed your mind?
+### Changed Your Mind?
 
 - **Edit → Undo** (<kbd>⌘Z</kbd>) right after leaving, removing, hiding or closing puts it back: a channel you left is joined again (and goes back on the auto-join list), and a removed or hidden channel or closed conversation returns where it was. **Redo** (<kbd>⇧⌘Z</kbd>) does it again. If you've typed since, <kbd>⌘Z</kbd> undoes the typing first.
 - **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) brings back the channel you removed or hid, or the conversation you closed, last. When that's a conversation, the menu says **Reopen Closed Conversation**. Press it again to go further back.
@@ -61,7 +61,7 @@ Vela asks before you leave or remove a channel, including with a tab's **×**, a
 
 A reopened channel comes back in its old place, muted or not, with the **New** line where you left off. It goes back on the auto-join list with its key, and Vela joins it again. Offline, it's joined when you connect. A hidden channel comes back still detached. The command palette has **Reopen Closed Channel** and a **Reopen** (or **Show**) command for each one too. Vela forgets the list when you quit.
 
-### Through a bouncer
+### Through a Bouncer
 
 On a network that goes through a bouncer (ZNC or soju), the bouncer stays in your channels for you, so leaving a channel in Vela doesn't have to mean leaving it on IRC:
 
@@ -77,15 +77,15 @@ If the bouncer sends a message from a detached channel (soju passes on mentions,
 
 If you're disconnected from the bouncer when you detach or remove a channel, Vela tells the bouncer after your next connection, even if you quit Vela in between. Joining a channel you left or detached sends a join to the bouncer.
 
-### Hidden channels
+### Hidden Channels
 
 A hidden channel is out of the tabs, sidebar and rail, but still on your bouncer, detached, keeping its history. Messages the bouncer passes on from it never bring it back by themselves. If you [save message history](/guide/messages-and-layouts#scrollback-and-history), they're kept for when you show it; either way, joining it again catches up from the bouncer. It stays hidden when you quit and reopen Vela. To get it back:
 
 - **Edit → Undo** (<kbd>⌘Z</kbd>) right after hiding it, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>).
-- Right-click the network, choose **Edit Network…**, and under **Hidden channels** click **Show** (back in the list, still detached) or **Join** (back, and joined).
+- Right-click the network, choose **Edit Network…**, and under **Hidden Channels** click **Show** (back in the list, still detached) or **Join** (back, and joined).
 - In the command palette (<kbd>⇧⌘P</kbd>), choose **Show #channel (Network)**.
 - Type `/join #channel`.
 
-## The server console
+## The Server Console
 
 Each network has a console (click the network's name in the sidebar) showing server messages, `/whois` replies and errors. You can type commands there, but not chat, because there's no channel to send to. Anything unrecognized is sent to the server as typed, so commands like `/list` and `/motd` work.

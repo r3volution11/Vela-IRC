@@ -1,13 +1,13 @@
 ---
-title: License & credits
+title: License & Credits
 description: Vela is open source under the Mozilla Public License 2.0. Credits for the Apple frameworks, libraries, data, IRC specifications, theme palettes, website tools and screenshot media Vela builds on.
 ---
 
-# License & credits
+# License & Credits
 
 Vela stands on a lot of other people's work: Apple's frameworks, open-source libraries, decades of IRC documentation, the editor themes its palettes come from, and the photos and films in its screenshots. Thank you to everyone below.
 
-## Vela's license
+## Vela's License
 
 Vela is free and open source under the **[Mozilla Public License 2.0](https://github.com/r3volution11/Vela-IRC/blob/main/LICENSE)**. In short:
 
@@ -17,13 +17,13 @@ Vela is free and open source under the **[Mozilla Public License 2.0](https://gi
 
 The source code is at [github.com/r3volution11/Vela-IRC](https://github.com/r3volution11/Vela-IRC). Contributions are welcome, especially themes; see [CONTRIBUTING.md](https://github.com/r3volution11/Vela-IRC/blob/main/CONTRIBUTING.md).
 
-## Built with {#built-with}
+## Built With {#built-with}
 
 Vela is a native Mac app, written in **[Swift](https://www.swift.org)** with **[SwiftUI](https://developer.apple.com/swiftui/)** and **[AppKit](https://developer.apple.com/documentation/appkit)**. It's built in [Xcode](https://developer.apple.com/xcode/), its unit tests use [Swift Testing](https://developer.apple.com/documentation/testing), and its app icon was made in [Icon Composer](https://developer.apple.com/icon-composer/).
 
 Vela was made with the help of AI. Its source code is open, so anyone can read exactly what it does.
 
-### Apple frameworks {#apple-frameworks}
+### Apple Frameworks {#apple-frameworks}
 
 | Framework | What Vela uses it for |
 | --- | --- |
@@ -68,7 +68,7 @@ Emoji in the [emoji picker](/guide/emoji-and-gifs) and the reaction picker are s
 | --- | --- | --- |
 | [KLIPY](https://klipy.com)'s "Powered by KLIPY" logo (white and gray) and "KLIPY" watermark, KLIPY's own files, unchanged | The logo under KLIPY's results in [GIF search](/guide/emoji-and-gifs#services), and the watermark in the corner of [KLIPY's GIFs](/guide/inline-media#gifs), as KLIPY's attribution guidelines ask | KLIPY's trademarks, not covered by Vela's license (the MPL) |
 
-## IRC specifications {#specifications}
+## IRC Specifications {#specifications}
 
 Vela's IRC support is written from these documents. Thanks to the people who keep IRC documented.
 
@@ -79,7 +79,7 @@ Vela's IRC support is written from these documents. Thanks to the people who kee
 - **[RFC 1459](https://www.rfc-editor.org/rfc/rfc1459.html)** and **[RFC 2812](https://www.rfc-editor.org/rfc/rfc2812.html)**: the original IRC protocol documents, which Modern IRC builds on. Vela's `rfc1459` nickname case rules come from RFC 1459.
 - **Bouncer extensions**: [soju](https://soju.im)'s [`soju.im/bouncer-networks`](https://codeberg.org/emersion/soju/src/branch/master/doc/ext/bouncer-networks.md) and [ZNC](https://znc.in)'s [`znc.in/playback`](https://wiki.znc.in/Playback).
 
-## Theme credits {#theme-credits}
+## Theme Credits {#theme-credits}
 
 Every built-in theme file was written for Vela and is distributed under Vela's license, with these attributions. Ports reuse their projects' published color palettes, adjusted where needed for legibility.
 
@@ -100,7 +100,7 @@ Every built-in theme file was written for Vela and is distributed under Vela's l
 
 The full attributions, including the exact changes made to each palette and the MIT license text, are in [THEME-CREDITS.md](https://github.com/r3volution11/Vela-IRC/blob/main/docs/THEME-CREDITS.md) and [THIRD_PARTY_NOTICES.md](https://github.com/r3volution11/Vela-IRC/blob/main/THIRD_PARTY_NOTICES.md).
 
-## Screenshots and demo media {#screenshots}
+## Screenshots and Demo Media {#screenshots}
 
 The screenshots on this site and in the README come from Vela's demo mode. Its conversations are made up, but the pictures, videos and link cards in it are real, loaded from the web when the screenshot is taken. They appear scaled down, and sometimes cropped or blurred, inside Vela's previews.
 
@@ -116,7 +116,7 @@ The screenshots on this site and in the README come from Vela's demo mode. Its c
 
 The link cards for [Swift.org](https://www.swift.org/blog/) and the [IRCv3 specifications](https://ircv3.net/irc/) show those sites' own icons. Swift and the Swift logo are trademarks of Apple Inc.; the IRCv3 logo belongs to the IRCv3 Working Group.
 
-## This website {#this-website}
+## This Website {#this-website}
 
 Built with [VitePress](https://vitepress.dev), which runs on [Vue](https://vuejs.org) and [Vite](https://vite.dev), with code highlighting by [Shiki](https://shiki.style) and search by [MiniSearch](https://github.com/lucaong/minisearch), all MIT-licensed. It's styled in Vela's own Palenight and Lighter themes, and its images are [WebP](https://developers.google.com/speed/webp). The site's source is in the [`website` folder](https://github.com/r3volution11/Vela-IRC/tree/main/website) of the Vela repository; if something here is wrong or unclear, **Suggest a change to this page** at the bottom of any page.
 

@@ -9,7 +9,7 @@ description: Fix common Vela problems, such as connecting, TLS errors, ZNC login
 Ask in **#vela** on **Libera.Chat**, Vela's own channel. See [Where can I get help?](#get-help)
 :::
 
-## Can't connect {#cant-connect}
+## Can't Connect {#cant-connect}
 
 Start with the network's **server console**: click the network's name in the sidebar (or its first tab; in the [Focus layout](/guide/presets#focus), press <kbd>⌘P</kbd> and choose the network's console). Vela writes connection errors there.
 
@@ -27,50 +27,50 @@ Start with the network's **server console**: click the network's name in the sid
 
 **It disconnects when my Mac sleeps.** That's deliberate: Vela says goodbye with "Computer going to sleep" and reconnects when your Mac wakes, as long as **Reconnect automatically** is on in **Settings → Networks** (it is by default). To stay online around the clock, use a [bouncer](/guide/bouncers).
 
-## Link previews aren't showing
+## Link Previews Aren't Showing
 
 Check these, roughly in order:
 
 - **Is media off for this channel?** Look at the picture icon in the channel header, or right-click the channel. See [Inline media & privacy](/guide/inline-media#per-channel).
-- **Settings → Media.** Is **Load previews automatically** on? If it's off, click a link's **Load preview** button instead. **Show link previews** can also be off on its own, and with **Videos** set to **Off** there's no player.
-- **A blocked preview.** A small chip such as "Adult site · preview blocked" or "Blocked site" says why; click **Show once** or **Always allow**. See [Blocked previews](/guide/inline-media#blocked-previews).
-- **Site rules.** Does **Settings → Media → Site rules** set the site to **Nothing** or **Text only**, or is **Only load previews from sites listed here** on? See [Site rules](/guide/inline-media#site-rules).
+- **Settings → Media.** Is **Load previews automatically** on? If it's off, click a link's **Load Preview** button instead. **Show link previews** can also be off on its own, and with **Videos** set to **Off** there's no player.
+- **A blocked preview.** A small chip such as "Adult site · preview blocked" or "Blocked site" says why; click **Show Once** or **Always Allow**. See [Blocked previews](/guide/inline-media#blocked-previews).
+- **Site rules.** Does **Settings → Media → Site Rules** set the site to **Nothing** or **Text only**, or is **Only load previews from sites listed here** on? See [Site rules](/guide/inline-media#site-rules).
 - **Image size.** Images larger than the limit (10 MB by default) show a placeholder you can click.
 - **Local addresses.** Vela never previews links to `localhost`, private IP addresses or `.local` names.
 - **The site itself.** Some sites block automated requests or need a login, so there's nothing to show. A failed preview is retried after a while.
 
-### A link shows no preview, or only the site's name {#bot-check}
+### A Link Shows No Preview, or Only the Site's Name {#bot-check}
 
 Some sites, such as IMDb, only show their page to a browser and answer apps with a bot check. Vela gets past most of these by loading the page in a private Safari engine session ([Sites that need a browser](/guide/inline-media#sites-that-need-a-browser)):
 
 - **Is Load previews from sites that need a browser on?** It's in **Settings → Media → Loading**, and on by default. With it off, those sites show only their name.
 - **Wait a moment.** These previews take a second or two longer than others, and Vela loads one such page at a time.
 - **Some checks want a person.** A site that asks you to solve a puzzle, or blocks apps outright, can't be previewed. Vela doesn't try that link again until it restarts.
-- **A site rule, the adult-site filter or Load preview** comes first: Vela never opens a blocked site or your local network in the engine, and loads nothing until you click **Load preview** when previews don't load automatically.
+- **A site rule, the adult-site filter or Load Preview** comes first: Vela never opens a blocked site or your local network in the engine, and loads nothing until you click **Load Preview** when previews don't load automatically.
 
 A video card that won't play may be a video its owner doesn't allow to be embedded. Right-click it and choose **Open in Browser**.
 
-## Reactions, replies or typing indicators are missing
+## Reactions, Replies or Typing Indicators Are Missing
 
 They need the server, and any bouncer in between, to support IRCv3 message tags. Older ZNC versions don't pass them through. See [Reactions, replies & typing](/guide/reactions-replies-typing#when-do-these-work).
 
-## Notifications don't appear
+## Notifications Don't Appear
 
 - Check **System Settings → Notifications → Vela** and any Focus that might be filtering it.
 - Check **Settings → Notifications** in Vela.
 - Vela doesn't notify you about the conversation you're looking at while Vela is in front.
 - Muted channels only notify you when someone mentions you.
 
-## The sidebar and tabs are gone {#focus}
+## The Sidebar and Tabs Are Gone {#focus}
 
 You're probably using the **Focus** layout, which shows only the conversation. Switch channels with <kbd>⌘P</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, or bring the sidebar or tabs back with **View → Layout → Sidebar** (or **Tabs on Top**, or **Tabs in Title Bar**). See [Focus](/guide/presets#focus).
 
-## Spelling or autocorrect doesn't behave as expected {#typing}
+## Spelling or Autocorrect Doesn't Behave as Expected {#typing}
 
 - **Check Settings → Messages → Typing.** Autocorrect, text replacements, and smart quotes and dashes follow your Mac's keyboard settings until you change them in Vela (or in the **Edit** menu, or by right-clicking the message field). After that, they stay the way you set them. Click **Use macOS Setting** to follow macOS again.
 - **Some words are never corrected on purpose:** commands, nicks of people in the conversation, `#channels`, links, `:emoji:` codes and `` `code` ``. See [What's never corrected](/guide/sending-messages#irc-safe).
 
-## Catch Me Up doesn't appear {#catch-me-up}
+## Catch Me Up Doesn't Appear {#catch-me-up}
 
 - **Is Apple Intelligence ready?** The box at the top of **Settings → AI Providers** says. Catch Me Up needs a Mac with Apple silicon, Apple Intelligence turned on in System Settings, its model downloaded, and a supported language. See [What you need](/guide/apple-intelligence#requirements).
 - **Are enough messages new?** The button waits for 25 new messages by default (**Show the button after**). To catch up on fewer, right-click the channel and choose **Catch Me Up**.
@@ -79,32 +79,32 @@ You're probably using the **Focus** layout, which shows only the conversation. S
 - **Using a bouncer?** Messages ZNC, soju or a server with chat history replays when Vela connects count as new once they're newer than where you stopped reading. A channel Vela has never had open starts counting when it first joins, so its older history stays read. See [Bouncers](/guide/bouncers).
 - **Did you go to another channel?** A summary keeps going while you're elsewhere, and its card is there when you come back. After you've read the channel, choose **Catch Me Up** again to see it.
 - **Does the card say "Waiting…"?** Summaries are written one at a time, in the order you asked for them, so a card waits while another channel's summary is written. It starts on its own when its turn comes; dismiss it to take it out of line.
-- **Is the New line turned off?** With **Show the New line** off (Settings → Messages → Unread messages) there's no button. Right-click the channel and choose **Catch Me Up**, or use the command palette.
+- **Is the New line turned off?** With **Show the New line** off (Settings → Messages → Unread Messages) there's no button. Right-click the channel and choose **Catch Me Up**, or use the command palette.
 
 If a summary looks wrong, click a topic to read the messages behind it, or click **Regenerate**. Summaries can contain mistakes.
 
 If the card says it skipped some messages, Apple Intelligence's safety checks declined that part of the conversation; the rest is summarized. "This conversation's language isn't supported for summaries yet" means people are writing in a language Apple Intelligence can't summarize; changing your Mac's settings won't help.
 
-## Translate isn't offered {#translate}
+## Translate Isn't Offered {#translate}
 
 - **It's for other people's messages** in a language other than the one in **Settings → Intelligence → Translate into**.
 - **The message needs enough words** for its language to be clear. Short replies, emoji and bare links aren't offered.
 - **macOS must be able to translate between the two languages.**
 - **A declined download** stops automatic translation from that language. Choose **Translate** on one of its messages to be asked again.
 
-## Ollama or LM Studio isn't found {#local-models}
+## Ollama or LM Studio Isn't Found {#local-models}
 
-- **Is it running?** Ollama's server starts when you open Ollama (its icon is in the menu bar). LM Studio's server has to be turned on, in its **Developer** tab. Then click **Look Again** in **Settings → AI Providers → On this Mac**.
+- **Is it running?** Ollama's server starts when you open Ollama (its icon is in the menu bar). LM Studio's server has to be turned on, in its **Developer** tab. Then click **Look Again** in **Settings → AI Providers → On This Mac**.
 - **Is it on its usual port?** Vela looks on `127.0.0.1`, at port 11434 for Ollama and 1234 for LM Studio. For another port, or a server on another Mac, add it by hand: **Add Provider → Other OpenAI-Compatible Server**. See [Other servers](/guide/ai-models#local-servers).
 - **No models yet?** Vela still finds it, and says it has no models. Download one in Ollama or LM Studio, then **Test** it in **Settings → AI Providers**.
 
-## A key doesn't pass Test Connection {#api-key}
+## A Key Doesn't Pass Test Connection {#api-key}
 
 - **"Didn't accept this key":** copy the whole key again from the provider's page (**Get a Key** opens it), or make a new one. Each provider's keys start the same way: `sk-` for OpenAI, `sk-ant-` for Anthropic and `AIza` for Google Gemini, and the sheet says when a key looks like another provider's.
 - **"Out of credit or over its limit":** OpenAI and Anthropic need credit on your account; Gemini's free tier has limits. Check billing with the provider.
 - **"Couldn't reach":** check your internet connection. It also appears when the provider is busy or slow to answer. **Continue Anyway** adds the provider, and Vela tries the key when it's first used.
 
-## Catch Me Up or a Recap fails with your own model {#ai-provider-errors}
+## Catch Me Up or a Recap Fails with Your Own Model {#ai-provider-errors}
 
 The card or the Recap says what went wrong, with **Try Again**, **Try with Apple Intelligence** where it can run, and **Open Settings** when a key, an address or a model needs fixing. Vela never switches to another provider on its own.
 
@@ -118,25 +118,25 @@ The card or the Recap says what went wrong, with **Try Again**, **Try with Apple
 
 See [When something goes wrong](/guide/ai-models#problems) for every message.
 
-## Siri or Shortcuts doesn't find Vela {#siri}
+## Siri or Shortcuts Doesn't Find Vela {#siri}
 
 Open Vela once, so macOS registers its actions. If Vela's actions still don't appear, check that there's **only one copy of Vela.app** on your Mac (an old copy in Downloads, or one you built yourself, confuses macOS about which to use), delete the others, and open Vela from Applications. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#troubleshooting).
 
 **Siri doesn't understand "Catch Me Up in Vela" and the other phrases.** They're in English, so they work when Siri's language is English (**System Settings → Apple Intelligence & Siri → Language**). In other languages, use Vela's actions in the **Shortcuts** app instead.
 
-## A vela:// link or a script doesn't work {#links-and-scripts}
+## A vela:// Link or a Script Doesn't Work {#links-and-scripts}
 
 - **A link brings Vela forward with a note instead.** The note says why: a channel you're not in, a name on more than one network (add `network=` to the link), or a part of the link Vela doesn't know. See [What links can't do](/guide/automation#link-safety).
 - **Alfred, Raycast or a script isn't allowed to control Vela.** Turn on **Vela** under that app in **System Settings → Privacy & Security → Automation**. See [Alfred & Raycast](/guide/alfred-and-raycast#troubleshooting).
 - **A script's error** has a number and says what's wrong. See [Errors](/guide/automation#errors).
 
-## macOS asks about the Keychain
+## macOS Asks About the Keychain
 
 Vela keeps passwords, channel keys, client certificates and AI providers' API keys in your login keychain, where macOS lets only the copy of Vela that saved them read them. Every release is signed by the same developer, so updating Vela never asks.
 
 macOS does ask, once for each saved password, when a differently signed copy saved them: for example, if you built Vela yourself and then installed a release. Enter your Mac password and click **Always Allow**, and it won't ask about that item again. If you click **Deny**, Vela can't read the password, and logging in fails until you allow it.
 
-## A theme or settings.json has a mistake
+## A Theme or settings.json Has a Mistake
 
 Vela never leaves you with a broken window. If a theme file can't be read, Vela keeps the last version that worked and explains the problem in **Settings → Appearance**. [Creating themes → Troubleshooting](/customize/creating-themes#troubleshooting) explains each message.
 
@@ -144,7 +144,7 @@ If `settings.json` can't be read, Vela keeps your last good settings and says wh
 
 Saved settings.json in another editor while you had unsaved changes in the JSON view? The view says **settings.json changed on disk.** Choose **Reload** to take the other version, or **Keep My Changes** to keep yours and save over it. See [Unsaved changes](/customize/settings-editor#unsaved).
 
-## Where Vela keeps your files {#where-files-live}
+## Where Vela Keeps Your Files {#where-files-live}
 
 Vela is sandboxed, so everything lives in its container:
 
@@ -170,55 +170,55 @@ Vela is sandboxed, so everything lives in its container:
 
 ## FAQ
 
-### I can't find a setting
+### I Can't Find a Setting
 
 Type what you're looking for in the **Search** field at the top of the Settings sidebar. Vela searches every setting, by name, key, description and value, and shows the matches in **Settings → Advanced**. See [Settings editor](/customize/settings-editor#search).
 
 Two settings have moved: **Reconnect automatically** is in **Settings → Networks**, and **Keep messages** is in **Settings → Messages → History**.
 
-### My messages are gone after I restart Vela {#history-gone}
+### My Messages Are Gone After I Restart Vela {#history-gone}
 
 **Save message history** is off unless you turn it on (in **Settings → Messages → History**), so messages are kept only while Vela is open. A bouncer or a server with chat history fills your channels in again when you reconnect. Your channels and where you stopped reading are saved either way. To keep messages on your Mac, turn on **Save message history**. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
 
 If you used Vela before this setting existed, nothing changed for you: your history is still saved.
 
-### ⌘W closed a channel instead of the window {#command-w}
+### ⌘W Closed a Channel Instead of the Window {#command-w}
 
 <kbd>⌘W</kbd> closes the tab, as in a browser: it does what the selected tab's **×** does, and asks first where that asks. <kbd>⇧⌘W</kbd> closes the window. Closed something by mistake? <kbd>⌘Z</kbd> right away, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>), brings it back. See [Leave or remove](/guide/joining-channels#leave-or-remove).
 
-### Which macOS versions does Vela support?
+### Which macOS Versions Does Vela Support?
 
 macOS 26 Tahoe or later, on Apple silicon and Intel Macs. Catch Me Up and Writing Tools need Apple Intelligence, which needs Apple silicon (Catch Me Up and Recap also work with [a model of your own](/guide/ai-models), on any Mac); [translation](/guide/apple-intelligence#translate-messages) doesn't. On macOS 27, [Siri can do more](/guide/siri-shortcuts#macos-27) with Vela.
 
-### Does Vela send my messages to an AI service?
+### Does Vela Send My Messages to an AI Service?
 
 Not unless you set one up. You can choose [a model of your own](/guide/ai-models) (OpenAI, Anthropic, Google Gemini, or Ollama or LM Studio on your Mac) for Catch Me Up and Recap; Vela then asks first, and sends it the messages you ask about, their nicks and your nick, never channel or network names. **Settings → AI Privacy** says what each one gets, and takes your OK back. See [AI privacy](/guide/ai-privacy). Otherwise, [Catch Me Up](/guide/apple-intelligence#catch-me-up) summaries and [translations](/guide/apple-intelligence#translate-messages) are made on your Mac by Apple's on-device models, and Vela has no server of its own. A later version will let you send long catch-ups to Apple's [Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) (macOS 27 or later, off by default), where requests are encrypted and not stored, and Apple can't read them. This version never does. [Writing Tools](/guide/sending-messages#writing-tools), which you start yourself, is Apple's feature, and Apple Intelligence handles it as it does in any app. See [Privacy](/help/privacy#apple-intelligence).
 
-### Is Vela free?
+### Is Vela Free?
 
 Yes. Vela is free and open source under the [Mozilla Public License 2.0](/help/license), with no ads, accounts or in-app purchases.
 
-### Does Vela update itself?
+### Does Vela Update Itself?
 
 Yes, from version 1.1. It checks once a day and offers a new version when you open Vela; **Vela → Check for Updates…** checks right away, and **Settings → Updates** turns the checks off or installs updates automatically. Vela 1.0 has no updater, so it never offers 1.1: download the new version from the [Install](/guide/install#from-1-0) page and replace the old one, once. After that, updates come to you. See [Updates](/guide/updates).
 
-### An update won't install
+### An Update Won't Install
 
 Make sure Vela is in your **Applications** folder and you opened it from there. An app running from the disk image or from **Downloads** can't replace itself. See [Updates](/guide/updates#troubleshooting).
 
-### Can I search my messages?
+### Can I Search My Messages?
 
 Yes. Run **Search Messages…** from the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) to search your saved history and what your open channels hold. See [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
 
-### Can I upload images or sync between Macs?
+### Can I Upload Images or Sync Between Macs?
 
 Not yet. Image uploads, iCloud sync and DCC are on the [roadmap](https://github.com/r3volution11/Vela-IRC/blob/main/ROADMAP.md). To script Vela, see [Links & AppleScript](/guide/automation).
 
-### How do I register my nickname?
+### How Do I Register My Nickname?
 
 Registration is handled by each network's services, usually NickServ. On Libera.Chat, for example, `/msg NickServ REGISTER yourpassword you@example.com`. Check your network's documentation. Once registered, set **Authentication** to **SASL PLAIN** in the network's settings so Vela logs you in automatically.
 
-### Where can I get help? {#get-help}
+### Where Can I Get Help? {#get-help}
 
 Join **#vela** on **Libera.Chat**, Vela's own channel, and ask there.
 
@@ -227,6 +227,6 @@ Join **#vela** on **Libera.Chat**, Vela's own channel, and ask there.
 
 IRC is live chat, so stay a while if nobody answers right away.
 
-### How do I report a bug or ask for a feature?
+### How Do I Report a Bug or Ask for a Feature?
 
 Open an issue on [GitHub](https://github.com/r3volution11/Vela-IRC/issues/new/choose). Include your macOS and Vela versions and, if it's a connection problem, which network or bouncer you use. **Never paste passwords or private logs.**

@@ -1,9 +1,9 @@
 ---
-title: Creating themes
+title: Creating Themes
 description: A step-by-step guide to making Vela themes, in the theme editor or as a JSON file of color tokens. Themes set colors only, never layout, and Vela draws their previews for you.
 ---
 
-# Creating themes
+# Creating Themes
 
 A Vela theme is a small JSON file that gives a color to each part of the window. You can make one in the [theme editor](/customize/theme-editor) without seeing any JSON, or write the file yourself in any text editor. This guide covers both, step by step, from a three-color theme to one ready to share.
 
@@ -11,7 +11,7 @@ A Vela theme is a small JSON file that gives a color to each part of the window.
 A Vela theme changes **colors** (plus, optionally, whether the window is see-through) and nothing else. Unlike themes for some IRC clients or browsers, a Vela theme can't change the layout, fonts, text size, spacing, icons or how anything behaves. Those are your [settings](/customize/settings-json) and [presets](/guide/presets), so **every theme works with every layout**, and you can switch themes as often as you like without losing your setup.
 :::
 
-## Colors only, by design {#colors-only}
+## Colors Only, by Design {#colors-only}
 
 How Vela looks is split between the theme and your settings:
 
@@ -27,11 +27,11 @@ So a theme you design with the sidebar and Modern messages also looks right with
 
 Theme files have no keys for anything else. If a file has one anyway (say, `"font": "Menlo"`), Vela loads the theme, ignores that key and says so in **Settings → Appearance**: "“font” isn't a theme key, so it's ignored. Themes only contain colors: fonts, sizes and layout are settings." (See [Typos and skipped values](#problems).) To change layout or type, use **Settings** (<kbd>⌘,</kbd>), the [settings reference](/reference/settings) or [Settings → Presets](/guide/presets).
 
-## Quick start {#quick-start}
+## Quick Start {#quick-start}
 
 There are two ways to start. Both end with an ordinary theme file in your Themes folder, so you can move between the theme editor and a text editor at any time. (Saving from the theme editor writes the file in Vela's own format, without comments.)
 
-### Start from a theme in the theme editor {#start-in-the-editor}
+### Start from a Theme in the Theme Editor {#start-in-the-editor}
 
 The quickest way to a polished theme is to start from one you like:
 
@@ -47,7 +47,7 @@ The quickest way to a polished theme is to start from one you like:
 A built-in theme sets nearly every color itself, and the copy keeps all of them. So changing, say, `accent` changes only the colors that still follow it, which in a copy of a built-in theme is very few. To recolor everything that uses the accent, change those tokens too. (To switch to another of the theme's own colors without making a theme, the [accent color](/customize/themes#accent-color) picker in Settings does all of that for you.) In the editor, a token marked **Set** keeps its own color; one marked **Inherited** follows the others. See [How defaults work](#how-defaults-work).
 :::
 
-### Write a theme file from scratch {#start-from-a-file}
+### Write a Theme File from Scratch {#start-from-a-file}
 
 A theme file can be tiny, because Vela works out every color you leave out:
 
@@ -79,7 +79,7 @@ macOS may ask whether your editor can access data from other apps the first time
 
 You can also write a theme anywhere and bring it in with **Theme → Import Theme…**. Import rewrites the file in Vela's own format, so comments aren't kept; to keep them, put the file in the Themes folder yourself.
 
-### Where your themes live {#where-themes-live}
+### Where Your Themes Live {#where-themes-live}
 
 Vela is sandboxed, so the Themes folder is inside its container:
 
@@ -93,7 +93,7 @@ Vela is sandboxed, so the Themes folder is inside its container:
 - **A mistake never breaks the window.** If you save a file with an error in it, Vela keeps using the last version that worked and explains the problem in **Settings → Appearance**. See [Troubleshooting](#troubleshooting).
 - **Replacing a built-in theme:** a file named like a built-in theme (for example `nord.json`) takes that theme's place in the gallery. It can still start from the original with `"include": "Nord"`.
 
-## Anatomy of a theme file {#the-theme-file}
+## Anatomy of a Theme File {#the-theme-file}
 
 Here's a theme with every key filled in. Only `name` and `type` are required.
 
@@ -149,7 +149,7 @@ Theme files are JSON with comments: `//` and `/* */` comments and trailing comma
 
 There are no other keys. In particular, there's nothing for fonts, sizes, spacing, layout or images: see [Colors only, by design](#colors-only). Vela warns about any other key, and about token names it doesn't know: see [Typos and skipped values](#problems).
 
-### Writing colors {#color-values}
+### Writing Colors {#color-values}
 
 Colors are hex strings in one of four forms, with or without capitals:
 
@@ -174,25 +174,25 @@ Vela checks the same things itself when it loads the file, and lists what it ski
 
 In VS Code, a `.json` file with comments shows "Comments are not permitted in JSON". Name the file `.jsonc` instead (Vela reads both), or click **JSON** in the status bar and choose **JSON with Comments**.
 
-## Color tokens {#tokens}
+## Color Tokens {#tokens}
 
 Each color in a theme belongs to a **token**: a name for one part of the window, such as `sidebar.background` (the sidebar's background) or `chat.timestamp` (the timestamps on messages). Vela has 129 tokens in 13 groups, each named after the part of the window it colors:
 
 | Group | Tokens | Colors |
 | --- | --- | --- |
 | [Window](/reference/theme-tokens#window) | 4 | The base background and text colors most other tokens are worked out from, and dividers. |
-| [Title bar](/reference/theme-tokens#title-bar) | 4 | The bar above the conversation: channel name, topic and buttons. |
+| [Title Bar](/reference/theme-tokens#title-bar) | 4 | The bar above the conversation: channel name, topic and buttons. |
 | [Sidebar](/reference/theme-tokens#sidebar) | 15 | The list of networks and channels: selected, unread and mentioned channels, badges, disconnected networks. |
 | [Rail](/reference/theme-tokens#rail) | 8 | The collapsed, icon-only sidebar. |
 | [Tabs](/reference/theme-tokens#tabs) | 16 | Tab stacks, when you use tabs instead of the sidebar. |
 | [Chat](/reference/theme-tokens#chat) | 29 | The conversation: message text, timestamps, links, your nick, mentions, joins and parts, notices, errors, day dividers, the New line, selection and code. |
 | [Input](/reference/theme-tokens#input) | 7 | The message field and the bar around it. |
-| [Member list](/reference/theme-tokens#member-list) | 7 | The channel's member list. |
+| [Member List](/reference/theme-tokens#member-list) | 7 | The channel's member list. |
 | [Embeds](/reference/theme-tokens#embeds) | 7 | Link previews and media cards. |
-| [Reactions, replies & typing](/reference/theme-tokens#reactions-replies-typing) | 9 | Reactions, reply quotes and "is typing" lines. |
+| [Reactions, Replies & Typing](/reference/theme-tokens#reactions-replies-typing) | 9 | Reactions, reply quotes and "is typing" lines. |
 | [Controls](/reference/theme-tokens#controls) | 14 | The accent, buttons, focus rings and popovers such as the command palette. |
 | [Status](/reference/theme-tokens#status) | 3 | Success, warning and error colors, such as connection states. |
-| [Settings window](/reference/theme-tokens#settings-window) | 6 | The Settings window and the theme editor. |
+| [Settings Window](/reference/theme-tokens#settings-window) | 6 | The Settings window and the theme editor. |
 
 Token names follow a pattern: the part of the window, a dot, then the role. The common roles are:
 
@@ -202,7 +202,7 @@ Token names follow a pattern: the part of the window, a dot, then the role. The 
 
 The [theme token reference](/reference/theme-tokens) lists every token in a table with four columns: the **token** name to use in `colors`, a **description** of what it colors, and its **dark default** and **light default**, the value it gets when you don't set it (see [How defaults work](#how-defaults-work)). The theme editor shows the same descriptions and defaults, and you can search them there.
 
-### Where to start {#where-to-start}
+### Where to Start {#where-to-start}
 
 You don't need to set all 129. A good order:
 
@@ -214,7 +214,7 @@ You don't need to set all 129. A good order:
 6. **Palettes:** `nickColors` and `ircColors` 0–15.
 7. **The rest**, if you use them: embeds, reactions, tabs, the rail and the Settings window.
 
-### The accent tokens {#accent-tokens}
+### The Accent Tokens {#accent-tokens}
 
 Three tokens work together:
 
@@ -222,7 +222,7 @@ Three tokens work together:
 - **`accentText`** is the accent used **as text** on the conversation's background: links, your nick and mentions. Dark themes use `accent` itself; light themes default to a darker shade, because a bright accent that works as a fill is often too light to read as text. Set it when your accent is too light or too dark to read.
 - **`accentForeground`** is text drawn **on** the accent, such as the number on a mention badge. By default, Vela picks white or a dark shade of the accent, whichever reads better.
 
-## How defaults work {#how-defaults-work}
+## How Defaults Work {#how-defaults-work}
 
 Every token has a default for dark themes and one for light themes, and most defaults are **worked out from other tokens**. That's why a three-color theme looks complete. For example, in a dark theme:
 
@@ -273,11 +273,11 @@ Steps 4 and 5 are your own overrides, including the accent and message box borde
 A color that's set (by you, or by a theme you start from) stays put when you change the colors it would otherwise follow. The theme editor marks each token **Set** or **Inherited**, and shows the default of every inherited one. To make a set token follow the others again, click its reset arrow, or delete it from `colors`.
 :::
 
-## Nick colors and mIRC colors {#nick-colors-and-mirc-colors}
+## Nick Colors and mIRC Colors {#nick-colors-and-mirc-colors}
 
 Besides tokens, a theme has two palettes.
 
-### Nick colors {#nick-colors}
+### Nick Colors {#nick-colors}
 
 `nickColors` is the list of colors nicknames are drawn in, when **Colored nicknames** is on in **Settings → Messages**: on messages, in the member list, and where a message mentions someone (unless **Color nicks in messages** is off). Avatars are tinted from it too. Your own nick isn't from the palette; it uses `chat.selfNick` everywhere.
 
@@ -293,7 +293,7 @@ Besides tokens, a theme has two palettes.
 - **Aim higher than the minimum:** 4.5:1 against `chat.background` keeps nicks easy to read. The theme editor marks a color under 3:1 with a dot; hover it for the ratio.
 - **Leave it out** and the theme gets Vela's default palette for its type. An empty list does the same. Setting `nickColors` replaces the whole default palette.
 
-### mIRC colors {#irc-colors}
+### mIRC Colors {#irc-colors}
 
 `ircColors` are the colors behind mIRC formatting codes, which other IRC clients use to send colored text (when **mIRC formatting** is on in **Settings → Messages**). They're numbered from 0 to 98:
 
@@ -344,7 +344,7 @@ To try it without editing a file, use **Translucency** (**None**, **Sidebar** or
 Text on a material sits over whatever is behind the window. So for a theme with `vibrancy`, the [contrast checks](#checking-contrast) measure each surface on a material as its tint over a stand-in for the least favorable desktop: the material over white for a dark theme, over black for a light one. Text that only just passes on an opaque background may need a little more contrast, or a stronger tint.
 :::
 
-## Building on another theme {#building-on-another-theme}
+## Building on Another Theme {#building-on-another-theme}
 
 `include` starts your theme from another one, so your file holds only what's different. The value is a theme's name or id: a built-in theme or one of yours.
 
@@ -382,7 +382,7 @@ Colors from the included theme count as set, so they don't follow your base colo
 - **Changing a built-in theme in place:** name your file after the built-in (for example `nord.json`), add `"include": "Nord"` and set only what you want to change. Your theme takes the built-in's place in the gallery.
 - **The theme editor merges includes.** When it opens a theme that uses `include`, it copies in the included colors, so a theme you save from the editor or export from it stands on its own.
 
-## Light and dark {#light-and-dark}
+## Light and Dark {#light-and-dark}
 
 Every theme is either `"dark"` or `"light"`. The `type`:
 
@@ -392,7 +392,7 @@ Every theme is either `"dark"` or `"light"`. The `type`:
 
 Set it to match your backgrounds. A dark theme marked `"light"` gets light menus and defaults meant for light backgrounds.
 
-### Making a pair {#pairs}
+### Making a Pair {#pairs}
 
 To follow your Mac between Dark Mode and Light Mode, make two themes: one of each type. For example, a light partner for Harbor:
 
@@ -409,7 +409,7 @@ To follow your Mac between Dark Mode and Light Mode, make two themes: one of eac
 }
 ```
 
-Then turn on **Match System Appearance** (in the **Theme** menu or **Settings → Appearance → System appearance**) and choose **Harbor** as the **Dark Mode theme** and **Harbor Light** as the **Light Mode theme**. You can also right-click each card in the gallery and choose **Use in Dark Mode** or **Use in Light Mode**. In settings.json, that's:
+Then turn on **Match System Appearance** (in the **Theme** menu or **Settings → Appearance → System Appearance**) and choose **Harbor** as the **Dark Mode theme** and **Harbor Light** as the **Light Mode theme**. You can also right-click each card in the gallery and choose **Use in Dark Mode** or **Use in Light Mode**. In settings.json, that's:
 
 ```jsonc
 "appearance.followSystem": true,
@@ -422,7 +422,7 @@ Tips for a pair:
 - **Keep the same hues, at different strengths.** The light theme's accent and nick colors need to be deeper to read on a light background. Vela's default light nick palette, in the [token reference](/reference/theme-tokens#nick-colors), is a good model.
 - **Start the light theme from a light theme.** `include` copies the included theme's colors, so including your dark theme in a light one brings its dark colors along. Start from Lighter or Vela Paper in the theme editor instead.
 
-## Checking contrast {#checking-contrast}
+## Checking Contrast {#checking-contrast}
 
 The theme editor checks your theme's text against its backgrounds as you edit, using the WCAG contrast ratio (from 1:1, no contrast, to 21:1, black on white). There are three levels:
 
@@ -434,7 +434,7 @@ The theme editor checks your theme's text against its backgrounds as you edit, u
 
 In the [theme editor](/customize/theme-editor):
 
-- **Contrast issues** in the left column, with a count, lists every token involved in a failing check.
+- **Contrast Issues** in the left column, with a count, lists every token involved in a failing check.
 - **Each failing token says what's wrong.** On a text color: "3.9:1 on chat.background, needs 4.5:1". On a background: "chat.foreground on this is 3.9:1, needs 4.5:1". Fix either color.
 - **A nick color under 3:1** gets a dot under its well; hover it for the ratio.
 
@@ -459,11 +459,11 @@ swift run vela-theme-tool preview path/to/harbor.json harbor.png  # render a moc
 
 `check` also lists [typos and skipped values](#problems) in the file, marked ⚠ (unknown keys and tokens) or ✗ (a value it can't use, such as a bad `vibrancy`). A ✗ counts as a failure, a ⚠ doesn't.
 
-## Previews are drawn for you {#previews}
+## Previews Are Drawn for You {#previews}
 
 Vela draws your theme's preview card for you from its colors; there's nothing to make. A theme has no thumbnail or screenshot to provide, and no key for one.
 
-<Screenshot src="/screenshots/settings-themes.webp" alt="Settings → Appearance: two rows of theme cards (Solarized Light, Tokyo Night and Vela Graphite, then Vela Mist, Vela Paper and Volcano), each a miniature window in its own colors, then the System appearance section and the Make your own section with Customize…, Import Theme… and Reveal Themes Folder" caption="Every card is drawn from the theme's own colors." />
+<Screenshot src="/screenshots/settings-themes.webp" alt="Settings → Appearance: two rows of theme cards (Solarized Light, Tokyo Night and Vela Graphite, then Vela Mist, Vela Paper and Volcano), each a miniature window in its own colors, then the System appearance section and the Make Your Own section with Customize…, Import Theme… and Reveal Themes Folder" caption="Every card is drawn from the theme's own colors." />
 
 Each card in **Settings → Appearance** is a miniature of Vela's window, drawn live in that theme:
 
@@ -478,11 +478,11 @@ Each card in **Settings → Appearance** is a miniature of Vela's window, drawn 
 
 **The card shows your own layout:** sidebar, rail or tabs, your message layout, avatars, timestamps, colored nicks, the member list, the monospace font and the message box border. In other words, it's your Vela in that theme. It includes your [color overrides](/customize/settings-json#color-customizations) for the theme, such as a picked accent, and it's redrawn the moment you save the file. **Hover a card** for the theme's author and description.
 
-The same drawing is the **Live preview** in the theme editor, and the layout and preset pictures in **Settings → Layout**, **Settings → Presets** and **Settings → Messages** are drawn in your theme the same way. **Select Theme** (<kbd>⌃⌘T</kbd>) shows a tiny version: the sidebar with its selected row and a mention badge, and the conversation with nick colors, a link and a message that mentions you.
+The same drawing is the **Live Preview** in the theme editor, and the layout and preset pictures in **Settings → Layout**, **Settings → Presets** and **Settings → Messages** are drawn in your theme the same way. **Select Theme** (<kbd>⌃⌘T</kbd>) shows a tiny version: the sidebar with its selected row and a mention badge, and the conversation with nick colors, a link and a message that mentions you.
 
 A card is a summary. It doesn't show selections, hover colors, link previews, the Settings window's colors or mIRC colors, and its translucency is only a stand-in for your real desktop, so check those in the app; see [Testing your theme](#testing). If Vela can't draw a theme at all (because the theme it includes is missing, say), its card shows a warning sign instead; if parts of the file were skipped, its name has a small warning triangle.
 
-## Testing your theme {#testing}
+## Testing Your Theme {#testing}
 
 A theme has to work with every layout, so try yours in more than one. With your theme in use and the file open in your editor:
 
@@ -496,11 +496,11 @@ A theme has to work with every layout, so try yours in more than one. With your 
 8. **Popovers.** Open the command palette (<kbd>⇧⌘P</kbd>) and the emoji picker.
 9. **The Settings window.** It uses the `settings.*` colors; open a few panes, including **Advanced**.
 10. **Translucency.** If your theme sets `vibrancy`, look at it over a light and a dark desktop picture, with the window in front and behind other windows. See [Translucency](#translucency).
-11. **Contrast.** In the theme editor, check that **Contrast issues** is empty, or that you're happy with what's left.
+11. **Contrast.** In the theme editor, check that **Contrast Issues** is empty, or that you're happy with what's left.
 
 Layouts and presets never change your theme, and themes never change your layout, so whatever you test with, the theme file stays the same.
 
-## Importing a VS Code theme {#vs-code}
+## Importing a VS Code Theme {#vs-code}
 
 Vela's themes are modeled on VS Code's, so you can also start from any VS Code color theme: choose **Theme → Import Theme…** and pick its `.json` file or a whole `.vsix` extension. Vela turns it into an ordinary theme file in your Themes folder, which you can then edit like any other.
 
@@ -508,17 +508,17 @@ Vela's themes are modeled on VS Code's, so you can also start from any VS Code c
 - **What doesn't:** syntax highlighting, font styles such as bold and italic, and icon themes have no place in Vela; syntax colors are only used to fill out the nick palette when the terminal colors are too few. A single `.json` file that builds on another file in its extension can't find it, so import the `.vsix` instead.
 - **Readability comes first:** faint text colors are dropped, so Vela works out readable ones, and accent-colored text is adjusted to 4.5:1.
 
-The full mapping is in [Importing VS Code themes](/customize/vs-code-themes). After importing, check **Contrast issues** in the theme editor.
+The full mapping is in [Importing VS Code themes](/customize/vs-code-themes). After importing, check **Contrast Issues** in the theme editor.
 
-## Sharing and submitting {#sharing-your-theme}
+## Sharing and Submitting {#sharing-your-theme}
 
-### Sharing a theme
+### Sharing a Theme
 
 - **Export it** from the theme editor with **Export…**. You get a `.json` file that stands on its own, with any included theme merged in.
 - **Or share the file** from your Themes folder: right-click its card and choose **Show in Finder**. If it uses `include` with another theme of yours, share that one too, or export it from the theme editor instead.
 - **To install a theme** someone sent you, choose **Theme → Import Theme…**, or drop the file in your Themes folder. Import never replaces a theme: if you already have one with that name, the new one is named "Harbor (Imported)". To update a theme you already have, replace its file in the Themes folder.
 
-### Proposing a built-in theme
+### Proposing a Built-In Theme
 
 To propose a theme for Vela's built-in collection, open a [theme submission](https://github.com/r3volution11/Vela-IRC/issues/new?template=theme_submission.yml) with the theme's JSON, or send a pull request. A built-in theme needs:
 
@@ -531,7 +531,7 @@ A pull request adds the file to `Packages/VelaKit/Sources/VelaTheme/BuiltInTheme
 
 ## Troubleshooting {#troubleshooting}
 
-### My theme doesn't appear {#not-in-the-gallery}
+### My Theme Doesn't Appear {#not-in-the-gallery}
 
 - **Is it in the right folder?** Open it with **Settings → Appearance → Reveal Themes Folder**. The file has to be directly in that folder, not in a subfolder.
 - **Does it end in `.json` or `.jsonc`?** TextEdit may add `.rtf` or `.txt`. Also check that the name doesn't start with a dot.
@@ -539,7 +539,7 @@ A pull request adds the file to `Packages/VelaKit/Sources/VelaTheme/BuiltInTheme
 - **Is the gallery filtered?** Choose **All** above the gallery.
 - **Did it take a built-in's place?** A file named like a built-in theme (`nord.json`) appears under its own `name`, in place of the built-in.
 
-### Settings → Appearance says "Couldn't load my-theme.json" {#error-messages}
+### Settings → Appearance Says "Couldn't load my-theme.json" {#error-messages}
 
 Vela explains what's wrong, and keeps using the last version of the file that worked until you fix it. **Show in Finder** shows you the file. Common messages:
 
@@ -553,9 +553,9 @@ Vela explains what's wrong, and keeps using the last version of the file that wo
 | The included theme “Nope” wasn't found. | Check the name or id in `include`. Until then, the theme's card shows a warning sign, and if it's the theme in use, Vela shows Palenight (or Lighter, for a light theme) instead. |
 | The themes include each other in a loop: A → B → A. | Remove one of the `include`s. |
 
-### Settings → Appearance says "Parts of my-theme.json were ignored" {#problems}
+### Settings → Appearance Says "Parts of my-theme.json were ignored" {#problems}
 
-<Screenshot src="/screenshots/settings-theme-problems.webp" alt="Settings → Appearance: the Make your own section, then a red callout titled Parts of harbor.json were ignored, listing that fontSize isn't a theme key because themes only contain colors, that glass isn't a vibrancy value and the three valid values, and that colors.sidebar.backgroud isn't a theme color token with the suggestion sidebar.background, then The rest of the theme works and a Show in Finder button, and the Dock icon section below it" caption="A theme file with three mistakes. The theme still loads." />
+<Screenshot src="/screenshots/settings-theme-problems.webp" alt="Settings → Appearance: the Make Your Own section, then a red callout titled Parts of harbor.json were ignored, listing that fontSize isn't a theme key because themes only contain colors, that glass isn't a vibrancy value and the three valid values, and that colors.sidebar.backgroud isn't a theme color token with the suggestion sidebar.background, then The rest of the theme works and a Show in Finder button, and the Dock icon section below it" caption="A theme file with three mistakes. The theme still loads." />
 
 The theme loaded and works, but Vela skipped part of the file: a key or token name it doesn't know (usually a typo) or a value it can't use. Everything else in the file is used. The same list shows at the top of the [theme editor](/customize/theme-editor) when you open the theme there, and `vela-theme-tool check` prints it too. The theme's card gets a small warning triangle.
 
@@ -571,7 +571,7 @@ The callout is a warning, or an error when a value was skipped (the `vibrancy` m
 
 Colors are stricter: a malformed color stops the theme from loading, as in the table above, because Vela can't guess what you meant.
 
-### A color doesn't change {#color-doesnt-change}
+### A Color Doesn't Change {#color-doesnt-change}
 
 - **An override in settings.json wins.** Colors in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations) apply on top of the theme, and so do the [accent color](/customize/themes#accent-color) and [message box border color](/customize/themes#message-box-border) you pick in **Settings → Appearance**, which are saved there. **Settings → Appearance → Details → Color overrides** counts the ones you wrote yourself. The theme editor leaves all overrides out, so a theme can look right in the editor and different after you save it. Choose **Default** in the accent and border color pickers, or remove the entries from settings.json.
 - **The token name has a typo.** Vela ignores names it doesn't know, and lists them under "Parts of … were ignored" in **Settings → Appearance**, with the token you probably meant. See [Typos and skipped values](#problems). The `$schema` line also makes your editor underline them.
@@ -581,6 +581,6 @@ Colors are stricter: a malformed color stops the theme from loading, as in the t
 - **The window is inactive and translucent.** With `vibrancy`, the material turns solid while Vela isn't the frontmost window, which changes how tinted surfaces look. See [Translucency](#translucency).
 - **It's drawn by macOS.** Menus, alerts and file pickers follow only the theme's `type`.
 
-### The fonts, sizes or layout didn't change
+### The Fonts, Sizes or Layout Didn't Change
 
 That's by design: a theme only sets colors. Change fonts and text size in **Settings → Messages**, the layout in **Settings → Layout**, or a layout, message style and density in [Settings → Presets](/guide/presets). See [Colors only, by design](#colors-only).

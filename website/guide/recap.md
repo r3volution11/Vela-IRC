@@ -5,24 +5,24 @@ description: A report of what was said in an IRC channel, on a network or everyw
 
 # Recap
 
-A **Recap** is a report of what was said while you were away, in a window of its own. It covers a channel, a whole network or every network, for anyone or one person, since your first unread message or over a span you pick. Apple Intelligence writes it on your Mac (or [a model of your own](/guide/ai-models)), as short as it can be: an overview, the topics, what was for you, what was decided and who said they'd do what, and the links people shared. Each item links to its message, and **More detail** looks closer at any of them.
+A **Recap** is a report of what was said while you were away, in a window of its own. It covers a channel, a whole network or every network, for anyone or one person, since your first unread message or over a span you pick. Apple Intelligence writes it on your Mac (or [a model of your own](/guide/ai-models)), as short as it can be: an overview, the topics, what was for you, what was decided and who said they'd do what, and the links people shared. Each item links to its message, and **More Detail** looks closer at any of them.
 
 [Catch Me Up](/guide/apple-intelligence#catch-me-up) is the quick version: a small card for one channel's unread messages. A Recap is for when there's more to catch up on, or you want to look back on purpose.
 
-<Screenshot src="/screenshots/recap-palenight.webp" alt="A Recap window in the Palenight theme: “Recap of Libera.Chat”, a bar with Who, Where and When and a Summary or Log switch, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More detail" caption="A Recap of a network, in Palenight." />
+<Screenshot src="/screenshots/recap-palenight.webp" alt="A Recap window in the Palenight theme: “Recap of Libera.Chat”, a bar with Who, Where and When and a Summary or Log switch, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More Detail" caption="A Recap of a network, in Palenight." />
 
 ## Open a Recap {#open}
 
 - **Go → Recap…** (<kbd>⇧⌘R</kbd>) recaps the channel or conversation you're in. From a network's console, it recaps the whole network.
 - **Right-click** a channel or conversation in the sidebar, the rail or the tabs and choose **Recap…**, or a network and choose **Recap Network…**.
 - **Right-click a person** in the member list, or a nick in a message, and choose **Recap Conversations with alice…**.
-- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
+- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Buffer: Recap…**, **Buffer: Recap Conversations With…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
 - On a [Catch Me Up card](/guide/apple-intelligence#catch-me-up), click **Open Full Recap**.
 - Ask Siri: "Recap #vela in Vela", "Recap today in Vela" or "Open a recap in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 You can have several Recaps open at once. Opening the same Recap again brings its window to the front.
 
-## What it covers {#scope}
+## What It Covers {#scope}
 
 The bar under the title says what the Recap covers. Change any of it and the Recap reads the messages again.
 
@@ -44,25 +44,25 @@ The switch at the right of the bar shows the Recap two ways.
 
 - **Overview:** a few short bullets on the whole stretch, the most important first.
 - **Topics:** each subject people talked about, with a sentence or two on what was said or decided, who took part, and a link to where it starts.
-- **For you:** messages that named you, and private messages, with what they asked of you. **No reply yet** marks a question or request you haven't answered: you didn't reply to it, name them afterwards, write back in the private conversation, or say anything in that channel within half an hour of it.
-- **Decisions and follow-ups:** what was **Decided**, **Open questions** left unanswered, and **Follow-ups**: who said they'd do what.
-- **Links shared:** videos, images, sites with several links, and other pages, with who shared each one and when. Titles come from link previews Vela has already loaded; nothing is fetched for a Recap.
+- **For You:** messages that named you, and private messages, with what they asked of you. **No reply yet** marks a question or request you haven't answered: you didn't reply to it, name them afterwards, write back in the private conversation, or say anything in that channel within half an hour of it.
+- **Decisions and Follow-Ups:** what was **Decided**, **Open Questions** left unanswered, and **Follow-Ups**: who said they'd do what.
+- **Links Shared:** videos, images, sites with several links, and other pages, with who shared each one and when. Titles come from link previews Vela has already loaded; nothing is fetched for a Recap.
 
-**For you** and **Links shared** are found on your Mac, so they show at once. The rest fills in as it's written: "Reading 340 of 1,200 messages", then "Writing the Recap…". A long stretch is read in parts, and each part's topics show as **Topics so far** until they're combined.
+**For You** and **Links Shared** are found on your Mac, so they show at once. The rest fills in as it's written: "Reading 340 of 1,200 messages", then "Writing the Recap…". A long stretch is read in parts, and each part's topics show as **Topics so far** until they're combined.
 
 **Log** shows every matching message as it was written, by conversation and day, in nick colors. It uses no AI model, so it works on any Mac, and right away. While Apple Intelligence is off or not available, and Recap doesn't use a model of your own, a Recap opens on **Log**, and **Summary** is dimmed and says why.
 
-## Go to the messages {#jump}
+## Go to the Messages {#jump}
 
 Every topic, note and link has a time link, such as **2:14 PM in #vela ↗**. Click it and the main window shows that channel, scrolls to the message and highlights it, loading older saved history first if it needs to. In a log, hover a message and click its arrow, or double-click it.
 
-## More detail {#more-detail}
+## More Detail {#more-detail}
 
-Click **More detail** under a topic, a decision, an open question or a follow-up. The model that wrote the Recap reads just the messages behind it and writes a few more points, in order: what was said, by whom, and what was decided or left open. It's one short pass, so it's quick. **Less detail** hides them again.
+Click **More Detail** under a topic, a decision, an open question or a follow-up. The model that wrote the Recap reads just the messages behind it and writes a few more points, in order: what was said, by whom, and what was decided or left open. It's one short pass, so it's quick. **Less detail** hides them again.
 
-**More detail** is ready once the Recap is written.
+**More Detail** is ready once the Recap is written.
 
-## Copy and save {#copy-and-save}
+## Copy and Save {#copy-and-save}
 
 The buttons at the top of the window:
 
@@ -70,16 +70,16 @@ The buttons at the top of the window:
 | --- | --- | --- |
 | **Stop** | <kbd>⌘.</kbd> | Stops writing. What's written stays. |
 | **Regenerate** | <kbd>⌘R</kbd> | Reads the messages again, new ones included, and writes a new Recap. |
-| **Copy as Markdown** | | Copies the Recap (or the log) as Markdown, with any **More detail** you opened. |
+| **Copy as Markdown** | | Copies the Recap (or the log) as Markdown, with any **More Detail** you opened. |
 | **Save as Markdown…** | <kbd>⌘S</kbd> | Saves the same as a `.md` file, wherever you choose. |
 
-## How long it takes {#limits}
+## How Long It Takes {#limits}
 
 - **Up to the latest 2,000 messages are summarized.** That's a few minutes of work for Apple Intelligence on a base M1; OpenAI, Anthropic and Gemini usually read them in one pass. For a bigger stretch, the Recap says how many it left out; narrow it to a channel, a person or a shorter span to cover the rest.
-- **Up to 10,000 messages are gathered,** the newest, for the log and for **For you** and **Links shared**.
+- **Up to 10,000 messages are gathered,** the newest, for the log and for **For You** and **Links Shared**.
 - **A long Recap asks first,** such as "About 2 minutes on this Mac." or "About 2 minutes with Ollama.", and says which model reads how many messages ("llama3 (Ollama) reads 2,000 messages in one pass."). Click **Start**, or **Show Log** to read the messages instead. The estimate gets better as Vela learns how fast your Mac is.
 - **You can keep using Vela meanwhile.** A Recap runs at low priority, and you can **Stop** it any time.
-- **One summary at a time.** Recaps, More detail and Catch Me Up take turns with Apple Intelligence, so a Mac with 8 GB of memory never runs two at once. A Recap waiting its turn says "Waiting for another summary to finish…". A Recap with a model of your own doesn't wait.
+- **One summary at a time.** Recaps, More Detail and Catch Me Up take turns with Apple Intelligence, so a Mac with 8 GB of memory never runs two at once. A Recap waiting its turn says "Waiting for another summary to finish…". A Recap with a model of your own doesn't wait.
 - **Long lines are cut,** and links are reduced to the site they point to, as for Catch Me Up.
 - **A part the model won't summarize is skipped,** and the Recap says how many messages it left out, instead of failing.
 - **[Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) comes in a later version.** When it does, a long Recap will be able to use it, as a long catch-up will.
@@ -88,13 +88,13 @@ The buttons at the top of the window:
 A summary can misread a conversation or leave out something that matters. Click through to the messages before you act on something.
 :::
 
-## Another model {#models}
+## Another Model {#models}
 
-Recap uses the **Default model** in **Settings → AI Providers**, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The footer of a finished Recap says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change Model** writes it again with another; **More detail** asks the model that wrote it. **Buffer: Recap With…** in the command palette picks the model first. A hosted model reads far more at once than the one on your Mac, so a long Recap usually takes one pass. See [AI providers](/guide/ai-models).
+Recap uses the **Default model** in **Settings → AI Providers**, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The footer of a finished Recap says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change Model** writes it again with another; **More Detail** asks the model that wrote it. **Buffer: Recap With…** in the command palette picks the model first. A hosted model reads far more at once than the one on your Mac, so a long Recap usually takes one pass. See [AI providers](/guide/ai-models).
 
 The first time a Recap would use a provider you haven't allowed, Vela shows what it would be sent and waits for your OK. Until you give it, the Recap says so, with **Review…**, **Use Apple Intelligence** (where it can run) and **Show Log**. If the provider fails, the Recap says why, with **Try Again**, **Try with Apple Intelligence** (where it can run), **Open Settings** when Settings can fix it, and **Show Log**: Vela never switches to another provider on its own. See [When something goes wrong](/guide/ai-models#problems).
 
-## What's sent, and what's kept {#privacy}
+## What's Sent, and What's Kept {#privacy}
 
 - **Apple Intelligence reads the messages and your nick,** so it can say what was asked of "you". It isn't told any channel's, network's or server's name, or who the Recap is about. Several conversations are told apart by number only, and what the server itself sent a channel isn't read at all.
 - **It runs on your Mac,** on the Apple Intelligence model that macOS keeps there.
@@ -104,8 +104,8 @@ The first time a Recap would use a provider you haven't allowed, Vela shows what
 
 See [Privacy](/help/privacy) for everything else.
 
-## Turn it off {#settings}
+## Turn It Off {#settings}
 
 **Offer Recap** in **Settings → Intelligence → Recap** turns Recap off everywhere: the Go menu item, the right-click items, the palette commands, the card's **Open Full Recap** and Siri. In settings.json it's [`intelligence.recap`](/reference/settings#intelligence.recap).
 
-<Screenshot src="/screenshots/recap-lighter.webp" alt="A Recap of #vela in the Lighter theme: Topics, with More detail open on the first one, then For you, where wren asked you to review the sidebar rail PR" caption="A Recap of #vela in Lighter, with More detail on a topic." />
+<Screenshot src="/screenshots/recap-lighter.webp" alt="A Recap of #vela in the Lighter theme: Topics, with More Detail open on the first one, then For You, where wren asked you to review the sidebar rail PR" caption="A Recap of #vela in Lighter, with More Detail on a topic." />

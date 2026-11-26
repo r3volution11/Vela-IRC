@@ -1,13 +1,13 @@
 ---
-title: Inline media & privacy
+title: Inline Media & Privacy
 description: How Vela shows images, GIFs, link previews and videos inline, what it fetches and from where, and how to limit it with site rules, the adult-site filter and blur.
 ---
 
-# Inline media & privacy
+# Inline Media & Privacy
 
 When someone posts a link, Vela can show what's behind it right in the conversation: images and GIFs, a preview with the page's title and description, or a video you can play in place. Up to four links per message get a preview.
 
-## What you'll see
+## What You'll See
 
 - **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** turned on in macOS, they show the first frame and a play button. Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click to open it in your browser or copy it.
 - **Link previews** show a page's site name and icon, title, description and image, in [three sizes](#link-previews).
@@ -21,11 +21,11 @@ Hover a message's previews and click the chevron to hide them, or right-click a 
 
 The settings below are in **Settings → Media**, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search, which comes in a later version, has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
 
-## Link previews
+## Link Previews
 
 <Screenshot src="/screenshots/media-link-standard.webp" alt="A Standard link preview: the site, the title and two lines of description beside a thumbnail" caption="Standard link previews, the default." />
 
-Pick how much a link preview shows in **Settings → Media → Link previews**:
+Pick how much a link preview shows in **Settings → Media → Link Previews**:
 
 | Size | What it shows |
 | --- | --- |
@@ -43,7 +43,7 @@ Turn off **Show link previews** to show web pages as plain links. Images and vid
 
 From the command palette: **Media: Minimal Link Previews**, **Standard Link Previews**, **Large Link Previews** and **Toggle Link Previews**.
 
-### Sites that need a browser {#sites-that-need-a-browser}
+### Sites That Need a Browser {#sites-that-need-a-browser}
 
 Some sites, such as [IMDb](/reference/media-sites#link-previews-behind-bot-checks), answer apps with a bot check instead of the page: a "Just a moment…" page, or an empty one that only fills in with JavaScript. A plain request finds nothing to preview there. So for those sites, and only those, Vela loads the page once more in a private Safari engine (WebKit) session, out of sight, and builds the preview from what it finds:
 
@@ -53,7 +53,7 @@ Some sites, such as [IMDb](/reference/media-sites#link-previews-behind-bot-check
 - **Honest.** The site sees WebKit, Safari's engine, because that's what loads the page. Vela never pretends to be another app and never answers a check itself.
 - **A second or two, once.** It happens only for sites that need it, one page at a time, and the preview is [kept like any other](#what-vela-fetches-and-what-that-means-for-privacy), so the page isn't loaded again. On IMDb it takes a second or so and moves about 0.7 MB, mostly the check's own script and the page itself; without the blocking it would be nearly 2 MB.
 - **When it doesn't work.** If a check doesn't let the engine through, the link keeps a plain preview with just the site's name (or none), and Vela doesn't try that link again until it restarts.
-- **Never where your settings say no:** blocked sites, adult sites, your local network, or a link waiting for you to click **Load preview**. Sites set to **Text only** work as usual, since only text is read.
+- **Never where your settings say no:** blocked sites, adult sites, your local network, or a link waiting for you to click **Load Preview**. Sites set to **Text only** work as usual, since only text is read.
 
 Turn it off with **Load previews from sites that need a browser** in **Settings → Media → Loading** ([`media.browserFallback`](/reference/settings#media.browserFallback)). Those sites then show just their name. Right-click a preview that was loaded this way to see **Preview Loaded with Safari's Engine** at the bottom of the menu.
 
@@ -75,7 +75,7 @@ The video site's player loads only when you press **▶**. See [what Vela fetche
 
 From the command palette: **Media: Play Videos Inline**, **Compact Videos** and **Videos as Links**.
 
-### Watching a video
+### Watching a Video
 
 - **Expand** a playing video with the button in its top-right corner, or right-click it and choose **Expand Video**. It fills the Vela window and keeps playing. Press <kbd>Esc</kbd>, click outside the video or click **Return** to put it back in the conversation.
 - **Full screen** still works: the player's own full-screen button uses macOS full screen.
@@ -129,7 +129,7 @@ Any other link to a `.gif`, `.webp` or `.apng` file plays inline as an [image](#
 
 To find the GIF behind a page or a short link, Vela fetches the page, as it does for any [link preview](#what-vela-fetches-and-what-that-means-for-privacy). A link that already says which GIF it is, such as a GIPHY page or a file on Tenor's, GIPHY's or KLIPY's servers, needs no page: Vela loads only the GIF.
 
-## What Vela fetches, and what that means for privacy
+## What Vela Fetches, and What That Means for Privacy
 
 To build a preview, Vela downloads the linked page or image **from your Mac**. That's how every chat app with link previews works, and it means:
 
@@ -143,27 +143,27 @@ To build a preview, Vela downloads the linked page or image **from your Mac**. T
 
 If that's more than you want, the rest of this page shows how to turn previews off, limit them per channel or per site, hide previews of adult sites and blur images.
 
-## Turning previews off {#controlling-media}
+## Turning Previews Off {#controlling-media}
 
 ### Everywhere
 
-- **Load previews automatically.** Turn this off and Vela fetches nothing until you click a link's **Load preview** button. Also in the command palette: **Media: Load Previews Automatically**.
+- **Load previews automatically.** Turn this off and Vela fetches nothing until you click a link's **Load Preview** button. Also in the command palette: **Media: Load Previews Automatically**.
 - **Load previews from sites that need a browser** off keeps Vela from ever running a page's scripts: sites behind a bot check show just their name. See [Sites that need a browser](#sites-that-need-a-browser).
 - **Show link previews** off shows web pages as plain links. With **Videos** set to **Off** as well, video links stay plain links too.
 
-### Per channel
+### Per Channel
 
 Click the **picture icon** in a channel's header, or right-click the channel and choose **Disable Inline Media**. That channel shows plain links from then on. **Settings → Media** counts the channels you've turned off and can turn them all back on.
 
 To turn media off for a whole network, right-click the network in the sidebar (or its tab) and choose **Disable Inline Media on This Network**. Behind the scenes this adds `"<network id>/*"` to [`media.disabledBuffers`](/reference/settings#media.disabledBuffers) in settings.json.
 
-## Hiding adult sites {#adult-sites}
+## Hiding Adult Sites {#adult-sites}
 
 **Hide previews of adult sites** (in **Settings → Media → Restrictions**) is on by default. Links to adult sites stay clickable, but Vela doesn't preview them: it fetches no page, image, thumbnail or player from the site. A quiet chip says why instead.
 
-<Screenshot src="/screenshots/media-restrictions.webp" alt="Blocked previews: chips reading “Adult site · preview blocked” and “Blocked site”, each with Show once and a second button, above a link preview whose thumbnail is blurred" caption="Blocked previews show a chip saying why." />
+<Screenshot src="/screenshots/media-restrictions.webp" alt="Blocked previews: chips reading “Adult site · preview blocked” and “Blocked site”, each with Show Once and a second button, above a link preview whose thumbnail is blurred" caption="Blocked previews show a chip saying why." />
 
-### How it works
+### How It Works
 
 - **A list that comes with Vela.** Vela checks each link's site, and any site the link redirects to, against a list of about 42,000 adult domains bundled with the app, plus the adult-only `.xxx`, `.porn`, `.adult` and `.sex` domains. A listed domain covers its subdomains too.
 - **Checked on your Mac, never online.** Your links aren't sent anywhere to be checked, and Vela never downloads the list. It's refreshed with each new version of Vela.
@@ -172,30 +172,30 @@ To turn media off for a whole network, right-click the network in the sidebar (o
 
 Turn the filter off with the switch, or run **Media: Hide Adult Site Previews** from the command palette.
 
-### When it gets it wrong
+### When It Gets It Wrong
 
-- **A site you trust is blocked.** Click **Always allow** on its chip. That gives the site an **Everything** [site rule](#site-rules), and your rules always beat the list. **Show once** shows just that preview without changing your settings.
+- **A site you trust is blocked.** Click **Always Allow** on its chip. That gives the site an **Everything** [site rule](#site-rules), and your rules always beat the list. **Show Once** shows just that preview without changing your settings.
 - **An adult site gets through.** No list is complete. Right-click its preview and choose **Block Previews from ‹site›**, or [blur images](#blur) where that matters.
 - **The list is wrong for everyone?** [Open an issue on GitHub](https://github.com/r3volution11/Vela-IRC/issues/new/choose) with the domain.
 
-### Blocked previews
+### Blocked Previews
 
 | Chip | Why | Buttons |
 | --- | --- | --- |
-| **Adult site · preview blocked** | The site is on the adult list. | Show once, Always allow |
-| **Page marked adult · preview blocked** | The page labels itself adult. | Show once, Always allow |
-| **Blocked site** | You set the site to **Nothing**. | Show once, Unblock |
-| **Not on your allowed sites** | [Only listed sites](#only-load-previews-from-listed-sites) get previews, and this one isn't listed. | Show once, Always allow |
+| **Adult site · preview blocked** | The site is on the adult list. | Show Once, Always Allow |
+| **Page marked adult · preview blocked** | The page labels itself adult. | Show Once, Always Allow |
+| **Blocked site** | You set the site to **Nothing**. | Show Once, Unblock |
+| **Not on your allowed sites** | [Only listed sites](#only-load-previews-from-listed-sites) get previews, and this one isn't listed. | Show Once, Always Allow |
 
-- **Show once** shows that one preview and changes nothing else.
-- **Always allow** sets the site to **Everything**.
+- **Show Once** shows that one preview and changes nothing else.
+- **Always Allow** sets the site to **Everything**.
 - **Unblock** removes your rule for the site.
 
 Right-click a chip for the same actions, or to open or copy the link. You can also select a chip's text, such as the site's name, and copy it.
 
-## Site rules
+## Site Rules
 
-Site rules decide what each site may show. Add them in **Settings → Media → Site rules**: type a domain such as `example.com` (or paste a link; Vela keeps just the domain), choose what it may show, and click **Add**.
+Site rules decide what each site may show. Add them in **Settings → Media → Site Rules**: type a domain such as `example.com` (or paste a link; Vela keeps just the domain), choose what it may show, and click **Add**.
 
 | Rule | What it means |
 | --- | --- |
@@ -205,7 +205,7 @@ Site rules decide what each site may show. Add them in **Settings → Media → 
 
 Sites without a rule follow your other settings.
 
-### Which rule applies
+### Which Rule Applies
 
 - **A rule covers subdomains.** A rule for `example.com` also covers `img.example.com`, but not `badexample.com`.
 - **The most specific rule wins.** A rule for `i.example.com` beats one for `example.com`, so you can block a site but allow its image host, or the other way round.
@@ -213,7 +213,7 @@ Sites without a rule follow your other settings.
 - **Video and GIF sites follow their main domain.** A rule for `youtube.com` also covers `youtu.be` links and YouTube's thumbnails. The same goes for `vimeo.com`, `twitch.tv` and `streamable.com`, and for `reddit.com`, whose rule also covers `redd.it` links, Reddit videos (`v.redd.it`), its images (`i.redd.it`, `preview.redd.it`) and its other media servers. Likewise `tenor.com` covers `media.tenor.com`, `giphy.com` covers `gph.is` links and GIPHY's media servers, and `klipy.com` covers KLIPY's GIF servers (`static.klipy.com`). [Supported media sites](/reference/media-sites) lists the domains each site's rule covers.
 - **Rules apply wherever a site turns up:** a link to it, a redirect to it, or an image from it in another site's preview.
 
-### From a preview
+### From a Preview
 
 Right-click any preview for:
 
@@ -222,7 +222,7 @@ Right-click any preview for:
 
 The menu offers the site without `www.`, and a video or GIF site's main domain for its links and media. If a rule for a broader domain already covers the link, the menu changes that rule. A new rule applies straight away to every preview from the site, including the ones on screen.
 
-### Only load previews from listed sites
+### Only Load Previews from Listed Sites
 
 Turn on **Only load previews from sites listed here** to make your rules an allow list: only sites set to **Everything** or **Text only** get previews, and every other link shows a **Not on your allowed sites** chip. If no site is set to either yet, no previews load at all.
 
@@ -240,7 +240,7 @@ Rules are stored in [`media.siteRules`](/reference/settings#media.siteRules), wi
 
 **Only load previews from sites listed here** is [`media.restrictToAllowed`](/reference/settings#media.restrictToAllowed).
 
-## Blur images until clicked {#blur}
+## Blur Images Until Clicked {#blur}
 
 Turn on **Blur images until clicked** (in **Settings → Media → Restrictions**) and images, GIFs, link preview images, video thumbnails and video stills stay blurred, with **Click to show**, until you click them. The first click only reveals: it doesn't open the viewer or start the video. To hide something again, right-click it and choose **Blur Again**.
 

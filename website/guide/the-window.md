@@ -1,15 +1,15 @@
 ---
-title: The window
+title: The Window
 description: A tour of Vela's main window, the sidebar and its collapsible rail, tab stacks, arranging networks and channels, the conversation header, the member list and unread badges.
 ---
 
-# The window
+# The Window
 
 <Screenshot src="/screenshots/preset-modern.webp" alt="Vela's main window: the sidebar on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list, in Palenight." eager />
 
 Vela's window has up to three panes: **navigation** on the left (or tabs along the top, or none in the Focus layout), the **conversation** in the middle and the **member list** on the right. Every part of it, down to the title bar, is drawn with your [theme](/customize/themes).
 
-## Sidebar, tabs or Focus {#sidebar-or-tabs}
+## Sidebar, Tabs or Focus {#sidebar-or-tabs}
 
 Choose how you move between networks and channels with a [window layout](/guide/presets#window-layout) in **Settings → Presets** or **View → Layout**, or with the **Sidebar**, **Tabs** and **Focus** cards under **Navigation** in **Settings → Layout**:
 
@@ -17,7 +17,7 @@ Choose how you move between networks and channels with a [window layout](/guide/
 - **Tabs on Top** and **Tabs in Title Bar** give you [Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks), great for one network and a few channels.
 - **Focus** shows neither, just the conversation. Switch channels with **Go to Conversation…** (<kbd>⌘P</kbd>) or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>. See [Focus](/guide/presets#focus).
 
-## The sidebar
+## The Sidebar
 
 Each network has a header with a status dot (connected, connecting or offline) and its name. Click the header to open that network's server console, or click its chevron to fold its channels away; a folded network still shows a badge when something inside it needs you.
 
@@ -30,7 +30,7 @@ Under each network are its channels (`#`) and private conversations. A channel's
 
 Drag the sidebar's edge to resize it, and drag networks and channels to [rearrange them](#arranging-networks-and-channels). The **+** at the bottom adds a network or joins a channel. Right-click anything for more: mark as read, mute, inline media, [automatic translation](/guide/apple-intelligence#automatic), [Catch Me Up](/guide/apple-intelligence#catch-me-up), leave, hide or remove a channel (see [Leave or remove](/guide/joining-channels#leave-or-remove)), close a conversation, and network actions. <kbd>⌘W</kbd> closes the selected channel or conversation as a tab's **×** would, and the **File** menu item says what it will do (**Remove Channel…**, for example). <kbd>⇧⌘W</kbd> closes the window.
 
-## The rail
+## The Rail
 
 <Screenshot src="/screenshots/sidebar-rail.webp" alt="The collapsed sidebar: a thin rail with network initials, channel tiles and the window buttons stacked vertically" caption="Collapsed to a rail. The window buttons stack vertically to fit." />
 
@@ -44,7 +44,7 @@ Collapse the sidebar with <kbd>⌃⌘S</kbd>, **View → Collapse Sidebar** or t
 
 The red, yellow and green window buttons stack vertically when the rail is showing and sit side by side otherwise. Double-clicking an empty part of the title strip zooms or minimizes the window, following your setting in **System Settings → Desktop & Dock**.
 
-## Arranging networks and channels
+## Arranging Networks and Channels
 
 Drag a network, channel or conversation to put it where you want it. This works in the sidebar, the rail, the [tab bars](/guide/tab-stacks) and **Settings → Networks**, and the order is the same everywhere. The others slide aside to show where it will land; let go to drop it, or press <kbd>Esc</kbd> to put it back. From the keyboard, **Network → Move Channel Up** and **Move Channel Down** (<kbd>⌥⇧⌘[</kbd> and <kbd>⌥⇧⌘]</kbd>) move the selected channel or conversation, and **Move Network Up** and **Move Network Down** (<kbd>⌃⌥⌘[</kbd> and <kbd>⌃⌥⌘]</kbd>) move its network. With tabs they say Left and Right. In [Focus](/guide/presets#focus), with no sidebar or tabs to move them in, they're dimmed.
 
@@ -57,7 +57,7 @@ To put a network's channels and conversations back in alphabetical order, right-
 
 With VoiceOver or Full Keyboard Access, use the **Move Up** and **Move Down** actions (**Move Left** and **Move Right** on tabs) instead of dragging.
 
-## The conversation
+## The Conversation
 
 The header shows the channel name, how many people are in it and the topic. On the right:
 
@@ -68,15 +68,15 @@ With [tabs](/guide/tab-stacks) at the top or the bottom, you can hide the header
 
 When you're offline or connecting, the header says so, and the message field offers a **Reconnect** button. If you've left a channel, it offers **Join** instead. Otherwise it ends with a smiley, which opens the [emoji picker](/guide/emoji-and-gifs), and a send button, unless you've hidden it. See [Sending messages](/guide/sending-messages).
 
-Messages are separated by **day dividers**. A **New** marker shows where you stopped reading (in a busy channel, with a **Catch Me Up** button that [summarizes what you missed](/guide/apple-intelligence#catch-me-up)), and when you've scrolled up, a **Jump to present** button takes you back to the newest messages. See [Messages & layouts](/guide/messages-and-layouts).
+Messages are separated by **day dividers**. A **New** marker shows where you stopped reading (in a busy channel, with a **Catch Me Up** button that [summarizes what you missed](/guide/apple-intelligence#catch-me-up)), and when you've scrolled up, a **Jump to Present** button takes you back to the newest messages. See [Messages & layouts](/guide/messages-and-layouts).
 
 The messages work from the keyboard too. Press <kbd>⌥⌘2</kbd> to select one, move with <kbd>↑</kbd> and <kbd>↓</kbd>, and press <kbd>R</kbd> to reply, <kbd>E</kbd> to react or <kbd>Space</kbd> for all its actions; <kbd>Esc</kbd> goes back to the message field. See [The messages](/reference/keyboard-shortcuts#the-messages).
 
-## The member list
+## The Member List
 
 The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it.
 
-## Moving around
+## Moving Around
 
 | To | Press |
 | --- | --- |
@@ -93,7 +93,7 @@ The list of people in the channel, grouped by rank. See [Member list](/guide/mem
 
 All of them are listed in [Keyboard shortcuts](/reference/keyboard-shortcuts).
 
-### With the keyboard alone
+### With the Keyboard Alone
 
 Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Focus Tabs**), **Focus Messages**, **Focus Message Box** and **Focus Member List** go straight to one, and <kbd>F6</kbd> goes round them. The row or tab the keyboard is on has a ring in your theme's focus color.
 
@@ -103,6 +103,6 @@ Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Fo
 
 <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. Switching channels from the sidebar or the tabs leaves the keyboard there until you do.
 
-## The Dock icon
+## The Dock Icon
 
 Vela's Dock icon shows a badge with the number of mentions and private messages you haven't read yet, and a small amber mark when a network has gone offline. You can count every channel message instead, show a dot rather than a number, or have the icon bounce for mentions and private messages: see [The Dock icon](/guide/notifications#dock) in Notifications.

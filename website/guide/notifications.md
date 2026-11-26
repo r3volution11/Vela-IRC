@@ -1,18 +1,18 @@
 ---
-title: Notifications & highlights
+title: Notifications & Highlights
 description: How Vela notifies you about mentions and private messages, how highlight words work globally and per network, muting channels, and the Dock icon's badge, offline mark and bouncing.
 ---
 
-# Notifications & highlights
+# Notifications & Highlights
 
-## What counts as a highlight
+## What Counts as a Highlight
 
 A message **highlights** you when it contains your current nickname, or one of your **highlight words**, as a whole word. Matching ignores case and treats the characters IRC allows in nicks as part of a word, so `doug` matches "doug: hi" and "thanks Doug!" but not "dougie" or "doug_away".
 
 Add highlight words in two places:
 
-- **Settings → Notifications → Highlight words** apply on every network.
-- A network's own **Highlight words** (right-click it → **Edit Network…**) apply only there.
+- **Settings → Notifications → Highlight Words** apply on every network.
+- A network's own **Highlight Words** (right-click it → **Edit Network…**) apply only there.
 
 Highlighted messages get a tinted background and an accent bar in the conversation, and the channel's name turns the accent color in the sidebar, with a badge counting mentions.
 
@@ -29,7 +29,7 @@ Turn either kind off, or turn off the sound, in **Settings → Notifications**. 
 
 On macOS 27, you can ask Siri to "reply to this" while a notification from Vela is showing. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#macos-27).
 
-## Muting a channel
+## Muting a Channel
 
 Right-click a channel or conversation and choose **Mute**. A muted channel:
 
@@ -39,7 +39,7 @@ Right-click a channel or conversation and choose **Mute**. A muted channel:
 
 Choose **Unmute** to undo it.
 
-## Unread counts
+## Unread Counts
 
 - The sidebar and tabs show how many messages you haven't read in each channel, and a separate accent-colored badge for mentions and private messages.
 - Messages a [bouncer](/guide/bouncers) replays when Vela connects count too, in these badges and the Dock's, when they're newer than where you stopped reading. They're counted quietly: no banners, sounds or Dock bounces for old messages.
@@ -50,13 +50,13 @@ Choose **Unmute** to undo it.
 
 Prefer a calmer sidebar? Turn off **Settings → Layout → Unread counts** and channels show a small dot instead of a number (accent-colored for mentions).
 
-## The Dock icon {#dock}
+## The Dock Icon {#dock}
 
 Vela's Dock icon can show a badge counting what you haven't read, a mark when a network goes offline, and bounce when someone wants you. Choose all of it in **Settings → Notifications → Dock**.
 
 <Screenshot src="/screenshots/settings-dock.webp" alt="Settings → Notifications: the Dock section, with the badge switch on, Count set to Mentions and highlight words and Private messages, Style set to 99+, the offline mark switch on beside a small Vela icon wearing the amber mark, and Bounce the Dock icon set to Off, then the Highlight words section" caption="The Dock section of Settings → Notifications." />
 
-### The badge {#dock-badge}
+### The Badge {#dock-badge}
 
 **Show a badge on the Dock icon** is on by default. Under **Count**, check any combination of:
 
@@ -80,7 +80,7 @@ Turn the badge off or on from the [command palette](/guide/command-palette) too,
 macOS can hide app badges. If Vela's never appears, check that **Badge application icon** is on for Vela in **System Settings → Notifications**.
 :::
 
-### When a network is offline {#offline}
+### When a Network Is Offline {#offline}
 
 When a network drops and isn't back within about 10 seconds, Vela draws a small **amber mark** with an unplugged cable on the bottom-left corner of its Dock icon, opposite the badge. It goes away as soon as every network is connected again.
 

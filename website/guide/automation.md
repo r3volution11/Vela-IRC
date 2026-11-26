@@ -12,9 +12,9 @@ Vela can be driven from outside the app in two ways:
 
 For Siri, the Shortcuts app and Spotlight, see [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts). Vela's own Alfred workflow and Raycast extension, built on both, are in [Alfred & Raycast](/guide/alfred-and-raycast). **Settings → [Integrations](/guide/integrations)** has all of them, with a few links to try.
 
-<Screenshot src="/screenshots/settings-automation.webp" alt="The end of Settings → Integrations: the Spotlight card, then the AppleScript and vela:// links card with Scripting version 1, Open Dictionary, and four links to try, each with a copy button" />
+<Screenshot src="/screenshots/settings-automation.webp" alt="The end of Settings → Integrations: the Spotlight card, then the AppleScript and vela:// Links card with Scripting version 1, Open Dictionary, and four links to try, each with a copy button" />
 
-## vela:// links {#links}
+## vela:// Links {#links}
 
 Open one from the terminal with `open`, from a browser, or from any app that opens links:
 
@@ -52,7 +52,7 @@ Give each conversation one way only: `channel`, `nick` or `id`. Names, nicks and
 
 Encode what a URL can't hold as it is: `#` as `%23`, a space as `%20`, `&` as `%26`. A `+` is a plus sign, not a space. If you type `#` as it is (`vela://join/#vela`), Vela understands that too.
 
-### What links can't do {#link-safety}
+### What Links Can't Do {#link-safety}
 
 Any web page can open a `vela://` link, so links are limited to showing things:
 
@@ -74,7 +74,7 @@ Vela has an AppleScript dictionary: click **Open Dictionary** in **Settings → 
 
 The first time an app sends Vela a command, macOS asks: "“Raycast” wants access to control “Vela”." Click **Allow**. You can change your mind in **System Settings → Privacy & Security → Automation**. Because you're asked, scripts can do things links can't, like sending messages.
 
-### Networks and conversations
+### Networks and Conversations
 
 ```sh
 osascript -e 'tell application "Vela" to get name of every network'
@@ -156,7 +156,7 @@ osascript -e 'tell application "Vela" to set away "In a meeting"'
 osascript -e 'tell application "Vela" to set back'
 ```
 
-### Sending messages {#sending}
+### Sending Messages {#sending}
 
 ```sh
 osascript -e 'tell application "Vela" to send message "Deploy finished ✅" to conversation "#ops" of network "Libera.Chat"'
@@ -209,7 +209,7 @@ Vela has its own [Alfred workflow and Raycast extension](/guide/alfred-and-rayca
 - **Asking is cheap.** Reading networks, conversations and their counts goes through what Vela has open, never its database, so a script filter can ask on every keystroke.
 - **Check `scripting version`** if you share your script. It's 1 today, and it only goes up when a term your script uses might be renamed, removed or behave differently, so a script can say "Update Vela" or "Update this script" instead of failing halfway.
 
-## Message search {#message-search}
+## Message Search {#message-search}
 
 Vela can search your messages. **Go: Search Messages…** in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>), `vela://search`, AppleScript's `search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords) and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions) all open the same search at the top of the window.
 

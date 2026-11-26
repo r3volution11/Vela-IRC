@@ -116,8 +116,8 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 
 | Choice | Options |
 |---|---|
-| **Window layout** | **Sidebar**, **Tabs on Top**, **Tabs in Title Bar**, or **Focus** (no navigation at all: switch with ⌘P or ⌘1–⌘9) |
-| **Message style** | **Modern** (grouped under each name), **Classic IRC** (`[time] <nick> message`, monospaced) or **Columns** |
+| **Window Layout** | **Sidebar**, **Tabs on Top**, **Tabs in Title Bar**, or **Focus** (no navigation at all: switch with ⌘P or ⌘1–⌘9) |
+| **Message Style** | **Modern** (grouped under each name), **Classic IRC** (`[time] <nick> message`, monospaced) or **Columns** |
 | **Density** | **Compact**, **Standard** or **Comfortable** line and message spacing (never your font size) |
 
 ### Messages and media
@@ -130,7 +130,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 - **Site rules and an adult-site filter:** show everything, text only or nothing per site. Adult sites' previews are hidden by default, checked on your Mac against a list bundled with Vela. Images can stay blurred until clicked.
 - **[mIRC](https://www.mirc.com) formatting:** bold, italic, underline, strikethrough, monospace, colors (including hex) and reverse.
 - **Reactions, replies, typing indicators and message deletion,** where the server supports IRCv3 message tags.
-- **Day dividers, a "New" marker** at your last read position, and a "Jump to present" button.
+- **Day dividers, a "New" marker** at your last read position, and a "Jump to Present" button.
 
 ### Apple Intelligence, Siri and Shortcuts
 

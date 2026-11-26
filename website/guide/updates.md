@@ -13,7 +13,7 @@ Every update is signed, and Vela checks the signature before it installs anythin
 Vela updates itself from version 1.1. Version 1.0 has no updater, so it never offers a new version: download the latest version once, as [Install → From Vela 1.0](/guide/install#from-1-0) explains, and from then on updates come to you.
 :::
 
-## Checking for updates
+## Checking for Updates
 
 Choose **Vela → Check for Updates…**. If there's a new version, a window shows what's new in it, with three choices:
 
@@ -31,7 +31,7 @@ You can also check from:
 
 The first time a new version opens, **What's New in Vela** shows what changed in it. See [Install](/guide/install#updating).
 
-## When Vela offers an update
+## When Vela Offers an Update
 
 With **Check for updates automatically** on, Vela checks once a day, in the background. When it finds a new version:
 
@@ -40,7 +40,7 @@ With **Check for updates automatically** on, Vela checks once a day, in the back
 
 ## Settings
 
-<Screenshot src="/screenshots/settings-updates.webp" alt="Settings → Updates: Vela 1.5.0 with “Vela is up to date. Last checked 2 hours ago.” and a Check for Updates button, then the Automatic updates section with Check for updates automatically on and Install updates automatically off, and a link to what an update check sends" caption="Settings → Updates." />
+<Screenshot src="/screenshots/settings-updates.webp" alt="Settings → Updates: Vela 1.5.0 with “Vela is up to date. Last checked 2 hours ago.” and a Check for Updates button, then the Automatic Updates section with Check for updates automatically on and Install updates automatically off, and a What an Update Check Sends link" caption="Settings → Updates." />
 
 Open **Settings → Updates**.
 
@@ -53,7 +53,7 @@ Open **Settings → Updates**.
 
 With **Install updates automatically** on, Vela doesn't interrupt you to install. Settings and the About window say "Version 1.2.0 will be installed when you quit Vela." If Vela stays open for more than a week, it offers to install the update then, the same way it offers a new version.
 
-## What an update check sends {#privacy}
+## What an Update Check Sends {#privacy}
 
 An update check asks **velairc.app** for its list of releases (the update feed). The request carries what any web request does, such as your IP address, and a User-Agent with Vela's version and the updater's (Sparkle's). Nothing about you, your Mac or how you use Vela is sent: no system profile, no identifier and no usage data.
 
@@ -61,7 +61,7 @@ An update downloads from **GitHub**, where Vela's releases are published. The re
 
 velairc.app is hosted by GitHub Pages, so GitHub handles both. See [Privacy](/help/privacy#updates). To stop the checks, turn off **Check for updates automatically**.
 
-## Development builds
+## Development Builds
 
 Vela Dev, the development build you get from building Vela yourself with `scripts/run.sh --dev` or in Xcode, never checks for updates or installs them. Its About window and **Settings → Updates** say "Updates are turned off in development builds.", with the controls turned off.
 

@@ -1,9 +1,9 @@
 ---
-title: Adding a network
+title: Adding a Network
 description: Add an IRC network to Vela, with presets for Libera.Chat, OFTC and others, TLS, SASL or client-certificate login, auto-join channels and perform commands.
 ---
 
-# Adding a network
+# Adding a Network
 
 Choose **File → Add Network…** (<kbd>⇧⌘N</kbd>), click **+** at the bottom of the sidebar, or go to **Settings → Networks**. The **Add Network** sheet opens.
 
@@ -57,9 +57,9 @@ When you [drag the network's channels](/guide/the-window#arranging-networks-and-
 
 Channels you join later are remembered too: Vela rejoins the channels you had open unless you left them (with **Leave Channel** or `/part`) or removed them.
 
-Through a bouncer, channels you've hidden are listed under **Hidden channels**, with **Show** and **Join** for each. See [Hidden channels](/guide/joining-channels#hidden-channels).
+Through a bouncer, channels you've hidden are listed under **Hidden Channels**, with **Show** and **Join** for each. See [Hidden channels](/guide/joining-channels#hidden-channels).
 
-## Perform on connect
+## Perform on Connect
 
 Commands to run after connecting, one per line, exactly as you'd type them in the message field. The box never checks spelling, autocorrects or substitutes anything, so what you type is what's sent. For example:
 
@@ -72,10 +72,10 @@ Commands to run after connecting, one per line, exactly as you'd type them in th
 Perform commands are saved in `networks.json` as plain text. Don't put passwords here; use SASL instead.
 :::
 
-## Highlight words and ignore list
+## Highlight Words and Ignore List
 
-- **Highlight words** count as mentions on this network only, in addition to your nickname and the words in **Settings → Notifications**. See [Notifications & highlights](/guide/notifications).
-- **Ignore list** hides messages from matching people. Masks use `nick!user@host` with `*` wildcards; a bare nick like `troll` matches any user and host. You can also use `/ignore` and `/unignore`.
+- **Highlight Words** count as mentions on this network only, in addition to your nickname and the words in **Settings → Notifications**. See [Notifications & highlights](/guide/notifications).
+- **Ignore List** hides messages from matching people. Masks use `nick!user@host` with `*` wildcards; a bare nick like `troll` matches any user and host. You can also use `/ignore` and `/unignore`.
 
 ## Connection
 
@@ -87,7 +87,7 @@ Whether Vela reconnects after a dropped connection, and after your Mac wakes, is
 
 **Settings → Networks → Moderation** sets the ban mask and the default kick reason that bans and kicks use on every network. See [Ban masks](/guide/user-menu#ban-masks) and [Kick reasons](/guide/user-menu#kick-reasons).
 
-## Editing and removing networks
+## Editing and Removing Networks
 
 Right-click a network in the sidebar, or use the **Network** menu, to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**. **Settings → Networks** lists them all; double-click one to edit it, or drag it to change the order your networks appear in. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 

@@ -43,7 +43,7 @@ The phrases are in English, so they work when Siri's language is English. In oth
 - **A summary already made** in the channel's card is used as it is, however long the stretch.
 - **Siri waits about 15 seconds at most.** If the summary isn't ready by then (another channel's summary is being written first, say), Siri opens Vela, where the card carries on with it rather than starting over.
 
-## Shortcuts actions {#shortcuts}
+## Shortcuts Actions {#shortcuts}
 
 In the **Shortcuts** app, search for "Vela" to find its actions, or click **Open Shortcuts** in **Settings → Integrations → Shortcuts and Siri**, which lists them all.
 
@@ -69,7 +69,7 @@ Actions that return something can feed the next action: **Check Mentions** passe
 Make a "Back at my desk" shortcut: **Connect Network** for your favorite network, then **Set Back**, then **Catch Me Up**. Or use the Shortcuts app's automations to run **Set Away** with a message such as "In a meeting" when a Focus turns on, and **Set Back** when it turns off.
 :::
 
-### What actions need {#requirements}
+### What Actions Need {#requirements}
 
 - **Vela opens if it isn't running.** You don't need to start it first. **Catch Me Up** and **Check Mentions** count what's unread from where you last read each channel, so they give the same answer right after Siri opens Vela as they do later.
 - **Catch Me Up may bring Vela to the front** for a long stretch, to show its summary in the channel. When it can't (in an automation that runs in the background, say), the summary starts anyway, and Siri says to open the channel in Vela to read it.
@@ -99,7 +99,7 @@ You can also let Spotlight search your messages. It's off unless you turn it on:
 - **Spotlight forgets them** when you turn the setting off, turn off **Save message history** or delete saved history. Removing a channel, closing a private conversation or removing a network removes its messages, and a message its sender deletes is removed too. With **Keep messages** set, they leave Spotlight when Vela would delete them.
 - **It costs almost nothing while you chat.** Vela adds messages in batches, away from what draws the window, and never more than 2,000 from one batch (a bouncer replaying thousands of lines at once adds its newest).
 
-## With the new Siri in macOS 27 {#macos-27}
+## With the New Siri in macOS 27 {#macos-27}
 
 On macOS 27 or later, Siri can do more with Vela:
 

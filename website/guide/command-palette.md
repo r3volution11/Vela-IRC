@@ -1,9 +1,9 @@
 ---
-title: Command palette & quick switcher
+title: Command Palette & Quick Switcher
 description: Run any Vela command from the keyboard with the command palette (⇧⌘P), jump to any channel or conversation with the quick switcher (⌘P or ⌘K), and preview themes live with Select Theme (⌃⌘T).
 ---
 
-# Command palette & quick switcher
+# Command Palette & Quick Switcher
 
 Vela has a [VS Code](https://code.visualstudio.com)-style palette that floats at the top of the window. It opens in three ways (and AI commands open its list of [models](#choose-a-model)):
 
@@ -17,13 +17,13 @@ They're also in the menu bar: **View → Command Palette…**, **Go → Go to Co
 
 Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
 
-## Go to a conversation
+## Go to a Conversation
 
 <kbd>⌘P</kbd> (or <kbd>⌘K</kbd>, if your fingers know [Slack](https://slack.com) and [Discord](https://discord.com)) lists every channel, private conversation and network console, with unread and mention badges. With nothing typed, the ones you visited most recently come first.
 
 Add the network's name to narrow things down: `vela libera` finds `#vela` on Libera.Chat. Type `>` to switch to commands, and <kbd>Backspace</kbd> in the empty field to switch back.
 
-## Run a command
+## Run a Command
 
 <kbd>⇧⌘P</kbd> lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
 
@@ -45,7 +45,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **Settings** | Open Settings, Search…, Open settings.json, Intelligence, AI Providers, AI Privacy, Integrations |
 | **Integrations** | Install Alfred Workflow… (see [Integrations](/guide/integrations)), and Open in Raycast Store once the Raycast extension is in the Store |
 | **Go** | Go to Conversation…, Search Messages…, Previous / Next Conversation, Previous / Next Tab, Previous / Next Network, Previous / Next Unread, Focus Sidebar (or Focus Tabs), Focus Messages, Focus Message Box, Focus Member List, Focus Next / Previous Area |
-| **Buffer** | Mark as Read, Mark All as Read, Mute / Unmute, Enable / Disable Inline Media, Blur Images, Translate Messages Automatically, Catch Me Up, Catch Me Up With… and Recap With… (once you've [added a provider](/guide/ai-models)), Recap…, Recap Conversations with…, Don't Log This Channel (while chat logs are on), Close (a conversation), Reopen Closed Channel, and Reopen _#channel_ (_network_) for each one in File → Recently Closed |
+| **Buffer** | Mark as Read, Mark All as Read, Mute / Unmute, Enable / Disable Inline Media, Blur Images, Translate Messages Automatically, Catch Me Up, Catch Me Up With… and Recap With… (once you've [added a provider](/guide/ai-models)), Recap…, Recap Conversations With…, Don't Log This Channel (while chat logs are on), Close (a conversation), Reopen Closed Channel, and Reopen _#channel_ (_network_) for each one in File → Recently Closed |
 | **Channel** | Join…, Leave _#channel_ or Join _#channel_, Hide _#channel_ (a channel detached on a bouncer), Remove _#channel_, and Show _#channel_ (_network_) for each [hidden channel](/guide/joining-channels#hidden-channels) |
 | **Network** | Add Network…, Recap _network_… and Recap All Networks… (see [Recap](/guide/recap)), Sort Channels A–Z (for the network you're in), Move Network Left / Right (Up / Down with the sidebar; not in Focus), and Connect, Disconnect, Reconnect, Edit… and Remove… for each network |
 | **AI** | Set Default Model…, Manage Providers… (see [AI providers](/guide/ai-models)) |
@@ -53,15 +53,15 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 
 Commands also match words that aren't in their names: "nick list" finds Toggle Member List, "zen" or "distraction free" finds Layout: Focus, "spacing" finds the densities, "zoom in" finds Bigger, "nsfw" finds Hide Adult Site Previews, "alphabetical" finds Sort Channels A–Z, "summary" finds Catch Me Up, "report" finds Recap, "api key" or "ollama" finds Manage Providers and Settings: AI Providers, "consent" finds Settings: AI Privacy, "autocorrect" finds Correct Spelling Automatically, and "alfred", "raycast" or "spotlight" finds Settings: Integrations.
 
-## Choose a model
+## Choose a Model
 
 **AI: Set Default Model…**, **Buffer: Catch Me Up With…** and **Buffer: Recap With…** open the palette's list of models: Apple's first (**Automatic (Apple)**, then **Apple Intelligence on this Mac**), then each provider you've added, under its name, with its recommended model marked **recommended**. The model in use is checked, and the highlight starts on it. **Return** makes it the default, or catches up or writes the Recap with it; **Esc** leaves things as they were. Apple's models aren't listed while Apple Intelligence can't run. **AI: Manage Providers…** opens **Settings → AI Providers**, where you add them. See [AI providers](/guide/ai-models).
 
-## Search messages
+## Search Messages
 
 **Go: Search Messages…** opens message search at the top of the window, where the palette was. Type a few words to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. See [Message search](/guide/automation#message-search).
 
-## Select a theme
+## Select a Theme
 
 <kbd>⌃⌘T</kbd> (or **Theme → Select Theme…**) lists every theme. As you move through the list, the whole app switches to the highlighted theme, so you can see it on your own conversations. **Return** keeps it; **Esc** goes back to the theme you had.
 

@@ -1,23 +1,23 @@
 ---
-title: Chat logs
+title: Chat Logs
 description: Save plain-text logs of your channels and conversations, one folder per network, with a size limit. What's in them, where they go, how files rotate, and how to leave a channel out.
 ---
 
-# Chat logs
+# Chat Logs
 
 Vela can keep a plain-text copy of your channels and private conversations: one folder for each network, with a file for each channel or conversation. Logs hold what people wrote, the way they wrote it, so you can search them, keep them or open them in any text editor.
 
 Chat logs are **off by default**. They're separate from Vela's [message history](/guide/messages-and-layouts#scrollback-and-history) (**Save message history**), which is what Vela shows when you scroll up and is off by default too. Logs are a copy for you, in files you own; Vela writes them whether or not it saves history, and never loads them back.
 
-## Turning logs on
+## Turning Logs On
 
-Open **Settings → Messages**, scroll to **Chat logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
+Open **Settings → Messages**, scroll to **Chat Logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
 
-<Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" caption="The Chat logs section of Settings → Messages." />
+<Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat Logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" caption="The Chat logs section of Settings → Messages." />
 
 You can also run **Chat: Save Chat Logs** from the [command palette](/guide/command-palette), or set [`logging.enabled`](/reference/settings#logging.enabled) in settings.json.
 
-## Where logs go
+## Where Logs Go
 
 By default, logs go in a `Logs` folder inside Vela's data folder:
 
@@ -31,7 +31,7 @@ To open the folder, click **Reveal in Finder**, choose **File → Show Chat Logs
 
 If the folder you chose isn't available when Vela starts (it was deleted or moved, or it's on a disk that isn't connected), Vela saves logs in its own folder instead and says so in Settings. Connect the disk and restart Vela, or click **Choose…** to pick the folder again.
 
-## How logs are organized
+## How Logs Are Organized
 
 Each network gets a folder named after it. Inside, each channel and private conversation has a file named after it, and full files are renamed with the dates they cover:
 
@@ -52,7 +52,7 @@ Logs/
 - **Bouncer networks** each get their own folder, named after the network on the bouncer.
 - **Server messages** go in `server.log` when **Include server messages** is on. A private conversation with someone called "server" is logged as `server (query).log`.
 
-## What a log looks like
+## What a Log Looks Like
 
 Logs are UTF-8 text with one line per message or event, each starting with its date and time on your Mac's clock:
 
@@ -77,7 +77,7 @@ Logs are UTF-8 text with one line per message or event, each starting with its d
 | `--- Log opened …` | Vela started writing to this file: it opened, logging was turned on, or this is a new file |
 | `--- Log closed …` | Vela stopped writing to it: it quit, logging was turned off, the folder changed, or the file was full |
 
-## What's in a log, and what isn't
+## What's in a Log, and What Isn't
 
 Logs hold **only what was written**:
 
@@ -97,7 +97,7 @@ They never include:
 
 **Nothing is logged twice.** When a [bouncer](/guide/bouncers) or the server replays messages after you connect, Vela adds only the ones newer than what the log already had, so what was said while Vela was closed or offline fills in the gap. Messages Vela loads from its own history, at launch or when you scroll up, are never logged again. A new log starts with the first line Vela sees live, so joining a channel doesn't fill its log with what was said before you arrived.
 
-## How big logs get
+## How Big Logs Get
 
 When a log reaches the size in **Start a new file at**, Vela ends it, renames it with the dates it covers (`#vela 2026-10-02 – 2026-11-01.log`) and starts a new one. **Files to keep** is how many files each channel keeps, counting the current one; when there are more, the oldest are deleted.
 
@@ -105,13 +105,13 @@ When a log reaches the size in **Start a new file at**, Vela ends it, renames it
 
 A new size applies from the next line Vela writes; a smaller number of files applies the next time a file fills up. Full files sort by date, and a channel that fills more than one file in a day gets `(2)`, `(3)` and so on.
 
-## Leaving a channel out
+## Leaving a Channel Out
 
 To stop logging a channel or conversation, right-click it and choose **Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, right-click the network and choose **Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in the command palette does the same for the channel you're in.
 
-Settings → Messages → **Chat logs** shows how many channels and networks aren't logged, with **Clear** to log them all again. In settings.json they're listed in [`logging.excludedBuffers`](/reference/settings#logging.excludedBuffers).
+Settings → Messages → **Chat Logs** shows how many channels and networks aren't logged, with **Clear** to log them all again. In settings.json they're listed in [`logging.excludedBuffers`](/reference/settings#logging.excludedBuffers).
 
-## Opening logs in other apps
+## Opening Logs in Other Apps
 
 Logs are ordinary text files, so anything that reads text works:
 
@@ -126,7 +126,7 @@ Logs are ordinary text files, so anything that reads text works:
 
 Vela writes new lines about once a second, and when it quits.
 
-If Vela can't write a log, for example because the disk is full or it no longer has permission to use the folder, Settings → Messages → **Chat logs** says what went wrong. Lines it couldn't write are left out, and logging carries on once the problem is fixed.
+If Vela can't write a log, for example because the disk is full or it no longer has permission to use the folder, Settings → Messages → **Chat Logs** says what went wrong. Lines it couldn't write are left out, and logging carries on once the problem is fixed.
 
 ## Privacy
 

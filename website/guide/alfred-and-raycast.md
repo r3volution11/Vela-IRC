@@ -13,7 +13,7 @@ Both need Vela 1.5 or later. They talk to Vela through its [AppleScript dictiona
 
 ## Alfred {#alfred}
 
-### Install the workflow {#alfred-install}
+### Install the Workflow {#alfred-install}
 
 You need **Alfred 5 or later** with the Powerpack, which workflows need. The workflow comes with Vela.
 
@@ -58,7 +58,7 @@ Hold a modifier to see what it will do in the result's subtitle. Messages are se
 
 ## Raycast {#raycast}
 
-### Install the extension {#raycast-install}
+### Install the Extension {#raycast-install}
 
 The extension is coming to the Raycast Store, and **Settings → Integrations** will open it there. Until then, you can add it from [its source code](https://github.com/r3volution11/vela-raycast-extension), with [Node.js](https://nodejs.org) 22.22 or later:
 

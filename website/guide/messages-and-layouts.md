@@ -1,9 +1,9 @@
 ---
-title: Messages & layouts
+title: Messages & Layouts
 description: Vela's three message layouts (Classic, Modern and Compact columns), fonts and spacing, timestamps, join/part display, nick colors, mIRC formatting, unread messages and scrollback.
 ---
 
-# Messages & layouts
+# Messages & Layouts
 
 Vela can lay out a conversation three ways. Switch with the **Layout** cards at the top of **Settings → Messages**, or pick a [message style](/guide/presets#message-style) in **Settings → Presets**, **View → Message Style** or the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>, type "message style"). The change applies instantly.
 
@@ -25,13 +25,13 @@ Like [Slack](https://slack.com) or [Discord](https://discord.com): consecutive m
 
 Messages are grouped when they arrive within **5 minutes** of each other (**Group messages within** in Settings, `chat.groupingInterval` in settings.json). Turn on **Avatars** to show initials next to each group; they're off by default.
 
-## Compact columns
+## Compact Columns
 
 <Screenshot src="/screenshots/layout-columns.webp" alt="The Compact columns layout: time, a right-aligned nick column and the message text in aligned columns" />
 
 Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, in tidy columns divided by a thin rule. Adjust the **Name column width** to fit the nicks you see most.
 
-## Text and spacing
+## Text and Spacing
 
 In **Settings → Messages**:
 
@@ -52,7 +52,7 @@ Turn timestamps on or off, move them (see [Timestamp position](#timestamp-positi
 
 Below the settings, a sample shows what your timestamps look like.
 
-### Timestamp position
+### Timestamp Position
 
 **Position** puts the time on the **Left**, **Right**, **Top** or **Bottom** of each message. Each layout keeps its own position, so you can have times on the right in Modern and in a column on the left in Classic. The control sets the layout you're using; **Other layouts** shows the others' and lets you change them too. The preview at the top of **Settings → Messages** follows along.
 
@@ -76,7 +76,7 @@ A few details:
 
 In settings.json these are [`chat.timestampPosition.classic`](/reference/settings#chat.timestampPosition.classic), [`chat.timestampPosition.grouped`](/reference/settings#chat.timestampPosition.grouped) and [`chat.timestampPosition.columns`](/reference/settings#chat.timestampPosition.columns), each `"left"`, `"right"`, `"top"` or `"bottom"`. In the [command palette](/guide/command-palette), **Chat: Timestamps on the Left**, **on the Right**, **at the Top** and **at the Bottom** set the layout you're using, and turn timestamps on if they're off.
 
-## Joins, parts and other noise
+## Joins, Parts and Other Noise
 
 **Joins and parts** controls join, part, quit and nick-change messages:
 
@@ -86,7 +86,7 @@ In settings.json these are [`chat.timestampPosition.classic`](/reference/setting
 
 The same choices are in **View → Message Style** and the command palette (**Chat: Show Join/Part Messages**, **Collapse** and **Hide**). In settings.json it's [`chat.showJoinPart`](/reference/settings#chat.showJoinPart): `"show"`, `"collapse"` or `"hide"`.
 
-## Colors and formatting
+## Colors and Formatting
 
 - **Colored nicknames** gives everyone a color from your theme's nick palette. People talking in the same channel get different colors while the palette has room, so two nicks never look alike just because their names hash alike. When someone's usual color would look like the color of a person they're talking with (orange beside red, say), they get the nearest color from the palette that's clearly different; otherwise everyone keeps their usual color. In a crowded channel where every clearly different color is taken, someone new shares the color of a person who isn't talking right now rather than look like someone who is. If that person comes back and the two end up talking side by side in look-alike colors, one of them (usually the one who'd been away) moves to the nearest clearly different color, everywhere at once: their messages, the member list and mentions. Each nick changes color like that at most once per conversation; otherwise a nick keeps its color once given, and usually has the same one in every channel. Palette colors that would read as plain text are skipped, and colors in a theme's palette that look alike are nudged a little apart when the theme loads, so more of them read as different.
 - **Your own nick** always has your theme's own color for it, in your messages, avatar, the member list and reply quotes alike, and nobody else is given that color or one that looks like it.
@@ -95,24 +95,24 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 - **Large emoji** shows messages that are only emoji at a bigger size.
 - Messages that **mention you** get a tinted background and an accent bar. See [Notifications & highlights](/guide/notifications).
 
-## Reading a conversation
+## Reading a Conversation
 
 - **Day dividers** ("Today", "Yesterday", "Monday, November 10") separate days.
 - A **New** line shows where you stopped reading. In a busy channel, it offers **Catch Me Up**, a summary of what you missed, written by Apple Intelligence or [a model of your own](/guide/ai-models). See [Catch Me Up](/guide/apple-intelligence#catch-me-up). You can turn the line off; see [Unread messages](#unread-messages).
-- When you scroll up, **Jump to present** brings you back to the newest messages, with a count of what arrived meanwhile. So does <kbd>Esc</kbd> in the message field, when there's no reply or paste to cancel.
+- When you scroll up, **Jump to Present** brings you back to the newest messages, with a count of what arrived meanwhile. So does <kbd>Esc</kbd> in the message field, when there's no reply or paste to cancel.
 - **From the keyboard,** <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> in the message field scroll the conversation. Press <kbd>⌥⌘2</kbd> to pick a message instead: <kbd>↑</kbd> and <kbd>↓</kbd> move through the messages, skipping joins and parts, and the selected one has a highlight in your theme's selection color. Then <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>Return</kbd> opens its link, <kbd>U</kbd> opens the sender's menu, <kbd>T</kbd> translates and <kbd>Space</kbd> shows every action. <kbd>Esc</kbd> goes back to the message field. VoiceOver reads each message as you select it. See [The messages](/reference/keyboard-shortcuts#the-messages).
 - While you scroll, messages passing under the pointer don't light up or show their toolbar. The one under the pointer does as soon as you stop.
 - **Right-click** a message anywhere, its text included, or Control-click it (or hover it and click **…**) to copy its text, link or the sender's nick, message or `/whois` them, [translate it](/guide/apple-intelligence#translate-messages), or [react and reply](/guide/reactions-replies-typing). Right-click a link to copy that link.
 - **Select text** in a message to copy part of it, links included: drag across it, double-click a word or triple-click the line, then press <kbd>⌘C</kbd>, or right-click it for **Copy**, **Look Up** and **Share…** along with the message's own items. A click on a link opens it right away; a drag that starts on a link selects text instead. [Link previews](/guide/inline-media#link-previews) work the same way.
 
-## Unread messages
+## Unread Messages
 
-**Settings → Messages → Unread messages** sets where channels open and whether new messages are marked.
+**Settings → Messages → Unread Messages** sets where channels open and whether new messages are marked.
 
 **When you open a channel**:
 
-- **Jump to first unread** (the default) opens a channel with unread messages at the New line, so you pick up where you stopped. **Jump to present** takes you down to the newest messages.
-- **Show newest** opens every channel at the bottom, with the newest messages in view: no **Jump to present** button, nothing to scroll down to. Coming back to Vela from another app also shows the newest messages, and the conversation stays at the bottom as messages arrive. If you scroll up yourself, Vela leaves you there, and **Jump to present** counts what's arriving below, like irssi's `-- more --`.
+- **Jump to first unread** (the default) opens a channel with unread messages at the New line, so you pick up where you stopped. **Jump to Present** takes you down to the newest messages.
+- **Show newest** opens every channel at the bottom, with the newest messages in view: no **Jump to Present** button, nothing to scroll down to. Coming back to Vela from another app also shows the newest messages, and the conversation stays at the bottom as messages arrive. If you scroll up yourself, Vela leaves you there, and **Jump to Present** counts what's arriving below, like irssi's `-- more --`.
 
 **Show the New line** is on by default. Turn it off and messages appear just as they came in, with nothing marking which are new. With **Jump to first unread**, channels still open at the first message you haven't read; it just isn't marked.
 
@@ -124,7 +124,7 @@ For a classic IRC feel, where everything is simply there as it came in, choose *
 
 In settings.json these are [`chat.openAt`](/reference/settings#chat.openAt) (`"firstUnread"` or `"newest"`) and [`chat.showUnreadMarker`](/reference/settings#chat.showUnreadMarker). In the command palette, they're **Chat: Open Channels at Newest Messages** and **Chat: Show New Line**.
 
-## Scrollback and history
+## Scrollback and History
 
 Each channel keeps the most recent **1,000** messages in memory (**Messages kept in memory**). Scroll up and older messages load from disk, if you save history, then from the server if it supports [`chathistory`](/reference/ircv3).
 

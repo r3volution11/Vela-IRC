@@ -1,9 +1,9 @@
 ---
-title: IRCv3 support
+title: IRCv3 Support
 description: The IRCv3 capabilities and client tags Vela supports, from server-time, chathistory, SASL and STS to reactions, replies, typing, redaction and soju and ZNC extensions.
 ---
 
-# IRCv3 support
+# IRCv3 Support
 
 Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and the [IRCv3 specifications](https://ircv3.net/irc/). When it connects, it negotiates capabilities with `CAP LS 302` and asks for everything below that the server offers. Features that depend on a capability simply don't appear when the server lacks it.
 
@@ -29,7 +29,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`standard-replies`](https://ircv3.net/specs/extensions/standard-replies) | Shows `FAIL`, `WARN` and `NOTE` replies; failures appear in the conversation you're looking at. |
 | [`draft/message-redaction`](https://ircv3.net/specs/extensions/message-redaction) | Lets you delete your own messages, and shows deleted messages as **Message deleted**. |
 
-## Client tags
+## Client Tags
 
 These ride on `message-tags`. Vela respects the server's `CLIENTTAGDENY`, so a feature the server blocks is hidden.
 
@@ -39,7 +39,7 @@ These ride on `message-tags`. Vela respects the server's `CLIENTTAGDENY`, so a f
 | `+draft/reply` | [Replies](/guide/reactions-replies-typing#replies). Without it, **Reply** starts your message with the sender's `nick: `, the usual IRC way. |
 | `+typing` | [Typing indicators](/guide/reactions-replies-typing#typing-indicators) (sending them can be turned off) |
 
-## Bouncer extensions
+## Bouncer Extensions
 
 | Capability | What Vela does with it |
 | --- | --- |
@@ -52,7 +52,7 @@ These ride on `message-tags`. Vela respects the server's `CLIENTTAGDENY`, so a f
 
 See [Connecting through a bouncer](/guide/bouncers).
 
-## Also supported
+## Also Supported
 
 - **TLS** with certificate validation, an opt-in **Allow invalid certificates** for self-signed bouncers, and **client certificates** (CertFP).
 - **`ISUPPORT`**: the network name, channel types, member prefixes, case mapping (so `Nick[a]` and `nick{a}` are the same person), history limits and `CLIENTTAGDENY`.
@@ -60,6 +60,6 @@ See [Connecting through a bouncer](/guide/bouncers).
 - **[mIRC](https://www.mirc.com) formatting**: bold, italic, underline, strikethrough, monospace, colors 0–98, hex colors and reverse.
 - **Reconnection** with backoff, after a dropped connection, a network change, or your Mac waking up.
 
-## Requested, not used yet
+## Requested, Not Used Yet
 
 Vela already asks for `draft/read-marker`, but doesn't yet sync your read position between clients. That's on the [roadmap](https://github.com/r3volution11/Vela-IRC/blob/main/ROADMAP.md), along with `draft/multiline`, `draft/metadata-2` avatars, message editing once the spec settles, and image uploads through soju's `FILEHOST`.

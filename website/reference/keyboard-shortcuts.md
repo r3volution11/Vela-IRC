@@ -1,13 +1,13 @@
 ---
-title: Keyboard shortcuts
+title: Keyboard Shortcuts
 description: "Every keyboard shortcut in Vela, the native macOS IRC client: the command palette, moving around, the sidebar and tabs, messages, the member list, settings and the theme editor."
 ---
 
-# Keyboard shortcuts
+# Keyboard Shortcuts
 
 Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>).
 
-## The essentials
+## The Essentials
 
 | Action | Shortcut |
 | --- | --- |
@@ -17,7 +17,7 @@ Every command, with or without a shortcut, is also in the [command palette](/gui
 | Focus the message box | <kbd>⌘L</kbd> |
 | Settings | <kbd>⌘,</kbd> |
 
-## Moving around
+## Moving Around
 
 | Action | Shortcut |
 | --- | --- |
@@ -36,7 +36,7 @@ Every command, with or without a shortcut, is also in the [command palette](/gui
 | Focus the member list, showing it first if it's hidden | <kbd>⌥⌘4</kbd> |
 | Next / previous area: the sidebar or tabs (unless the layout is Focus), the messages, the message box and the member list, in turn | <kbd>F6</kbd> / <kbd>⇧F6</kbd> |
 
-## The sidebar
+## The Sidebar
 
 With the sidebar or the rail focused (<kbd>⌥⌘1</kbd>). The selected row has a ring in your theme's focus color.
 
@@ -64,7 +64,7 @@ With the tabs focused (<kbd>⌥⌘1</kbd>). The selected tab has a ring in your 
 
 These also work when you reach a tab with <kbd>Tab</kbd>, with **Keyboard navigation** on in **System Settings → Keyboard**.
 
-## The member list
+## The Member List
 
 With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a ring in your theme's focus color.
 
@@ -91,7 +91,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 
 **View → Layout**, **Message Style** and **Density** have no shortcuts. In the command palette, type "layout", "message style" or "density" for **Layout: Focus**, **Message Style: Columns**, **Density: Compact** and the rest. See [Presets](/guide/presets).
 
-## Networks and channels
+## Networks and Channels
 
 | Action | Shortcut |
 | --- | --- |
@@ -107,7 +107,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Redo it | <kbd>⇧⌘Z</kbd> |
 | Cancel dragging a network, channel or tab (it goes back where it was) | <kbd>Esc</kbd> |
 
-## The message field
+## The Message Field
 
 | Action | Shortcut |
 | --- | --- |
@@ -126,7 +126,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Show Spelling and Grammar | <kbd>⌘:</kbd> |
 | Check Document Now (check the message's spelling) | <kbd>⌘;</kbd> |
 
-## The emoji picker {#emoji-and-gifs}
+## The Emoji Picker {#emoji-and-gifs}
 
 Press <kbd>⇧⌘E</kbd>, or click the smiley in the message field, to open the [emoji picker](/guide/emoji-and-gifs). Its search field has the keyboard.
 
@@ -138,7 +138,7 @@ Press <kbd>⇧⌘E</kbd>, or click the smiley in the message field, to open the 
 
 GIF search joins the picker in a later version (it's only in development builds for now). With it, <kbd>Tab</kbd> or <kbd>⌃Tab</kbd> switches between **Emoji** and **GIFs**, <kbd>Return</kbd> sends a GIF search without waiting, and <kbd>Delete</kbd> at the start of the message removes the GIF you picked.
 
-## The messages
+## The Messages
 
 Press <kbd>⌥⌘2</kbd> (**Go → Focus Messages**), or <kbd>F6</kbd> until you get there, to pick a message with the keyboard. The newest message is selected, or the lowest one in view if you've scrolled up. Joins, parts and other events are skipped; a collapsed run of joins and parts can be selected.
 
@@ -159,7 +159,7 @@ Press <kbd>⌥⌘2</kbd> (**Go → Focus Messages**), or <kbd>F6</kbd> until you
 
 Typing anything else goes back to the message field and types it there.
 
-## The Recap window {#recap}
+## The Recap Window {#recap}
 
 In a [Recap](/guide/recap) window:
 
@@ -171,7 +171,7 @@ In a [Recap](/guide/recap) window:
 | Start a long Recap after its estimate | <kbd>Return</kbd> |
 | Close the window (and forget the Recap) | <kbd>⌘W</kbd> |
 
-## In the palette
+## In the Palette
 
 | Action | Shortcut |
 | --- | --- |
@@ -182,7 +182,7 @@ In a [Recap](/guide/recap) window:
 | Switch from conversations to commands | type <kbd>></kbd> |
 | Switch back to conversations | <kbd>Backspace</kbd> in the empty field |
 
-## Message search
+## Message Search
 
 In [message search](/guide/automation#message-search) (**Go: Search Messages…** in the command palette):
 
@@ -204,7 +204,7 @@ In [message search](/guide/automation#message-search) (**Go: Search Messages…*
 | Pick the card | <kbd>Space</kbd> or <kbd>Return</kbd> |
 | Close Settings | <kbd>⌘W</kbd> |
 
-## The settings editor
+## The Settings Editor
 
 In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 
@@ -219,7 +219,7 @@ In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 | Show suggestions | <kbd>⌃Space</kbd>, <kbd>⌥Esc</kbd> or <kbd>F5</kbd> |
 | Indent / outdent | <kbd>Tab</kbd> / <kbd>⇧Tab</kbd> |
 
-## Images and the theme editor
+## Images and the Theme Editor
 
 | Action | Shortcut |
 | --- | --- |
@@ -228,6 +228,6 @@ In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 | Save the theme (theme editor) | <kbd>⌘S</kbd> |
 | Close the theme editor | <kbd>⌘W</kbd> |
 
-## Standard macOS shortcuts
+## Standard macOS Shortcuts
 
 The usual ones work as you'd expect: <kbd>⌘Q</kbd> quits, <kbd>⌘H</kbd> hides Vela, <kbd>⌘M</kbd> minimizes the window, and <kbd>⌘C</kbd> / <kbd>⌘V</kbd> copy and paste. As in a browser, <kbd>⌘W</kbd> closes the tab in the main window and <kbd>⇧⌘W</kbd> closes the window; in other windows, such as Settings, <kbd>⌘W</kbd> closes the window.

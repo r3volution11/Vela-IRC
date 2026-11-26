@@ -1,9 +1,9 @@
 ---
-title: Sending messages
+title: Sending Messages
 description: Vela's message field, with the send button, the emoji picker, Tab completion, history and drafts, replies, paste confirmation, slash commands, and IRC-safe spelling, autocorrect and Writing Tools.
 ---
 
-# Sending messages
+# Sending Messages
 
 Type in the message field at the bottom of the window and press **Return** to send. Press <kbd>⌘L</kbd> to jump to the field from anywhere.
 
@@ -30,7 +30,7 @@ The field grows as you type, up to eight lines, then scrolls. IRC limits how lon
 
 The field has a quiet border that stays the same while you type. To remove it, change its color, or have it turn the accent color while you type, see [Message box border](/customize/themes#message-box-border).
 
-## Tab completion
+## Tab Completion
 
 Press <kbd>Tab</kbd> after typing the start of a word:
 
@@ -41,7 +41,7 @@ Press <kbd>Tab</kbd> after typing the start of a word:
 
 Press <kbd>Tab</kbd> again to cycle through the other matches.
 
-## History and drafts
+## History and Drafts
 
 <kbd>↑</kbd> on the first line brings back the messages you've sent in this channel, newest first, and <kbd>↓</kbd> walks forward again to what you were typing. History lasts until you quit Vela.
 
@@ -53,7 +53,7 @@ Hover a message and click the **reply** arrow (or right-click it and choose **Re
 
 Replies need server support (IRCv3 message tags). On servers without it, such as Libera.Chat or through most bouncers, **Reply** answers the usual IRC way instead: it puts the sender's nick in the field, as in `wren: `, with no bar, and your message goes out as a normal one. See [Reactions, replies & typing](/guide/reactions-replies-typing#replies).
 
-## Pasting several lines
+## Pasting Several Lines
 
 On IRC, every line is a separate message, and pasting a wall of text can flood a channel (or get you kicked). When you paste more than three lines, Vela asks first: **Send 12 lines to #channel?**
 
@@ -63,17 +63,17 @@ On IRC, every line is a separate message, and pasting a wall of text can flood a
 
 Pasted text is always sent as-is, even if a line starts with `/`.
 
-## Slash commands
+## Slash Commands
 
 Messages that start with `/` are commands: `/me waves`, `/join #vela`, `/msg nick hi`, `/topic …` and many more. See the full list in [Slash commands](/reference/slash-commands). To send a message that starts with a slash, type two: `//shrug` sends `/shrug`.
 
 Commands Vela doesn't know are sent to the server as typed, so commands like `/list`, `/motd` or `/names` work too.
 
-## When you can't send
+## When You Can't Send
 
 If you're offline, or you've left the channel, the field says so (**Offline — reconnect to send** or **Not in channel — /join to rejoin**) and shows a **Reconnect** or **Join** button in place of the send button. A channel you left on a [bouncer](/guide/bouncers) says **Left here, still on your bouncer — join to catch up**, and **Join** reattaches it. While Vela is connecting, a spinner takes the button's place. Commands still work, and so does the smiley: you can add emoji to a message before you're back. See [Leave or remove](/guide/joining-channels#leave-or-remove).
 
-## Typing options {#typing}
+## Typing Options {#typing}
 
 <Screenshot src="/screenshots/settings-typing.webp" alt="Settings → Messages → Typing: switches for spelling, grammar, autocorrect, text replacements, smart quotes and dashes, Writing Tools, the send button and typing indicators, some marked Same as macOS, then the Memory section" caption="Settings → Messages → Typing." />
 
@@ -98,7 +98,7 @@ Change one in Vela and it stays the way you set it, whatever macOS does. A **Use
 
 While **Smart quotes and dashes** follows macOS, quotes and dashes each follow their own macOS switch. Once you set it in Vela, it turns both on or off.
 
-### The Edit menu {#edit-menu}
+### The Edit Menu {#edit-menu}
 
 The same switches are in **Edit → Spelling and Grammar** (**Check Spelling While Typing**, **Check Grammar With Spelling**, **Correct Spelling Automatically**) and **Edit → Substitutions** (**Smart Quotes**, **Smart Dashes**, **Text Replacement**), and in the **Spelling and Grammar** and **Substitutions** submenus when you right-click the message field. Whichever you use:
 
@@ -108,7 +108,7 @@ The same switches are in **Edit → Spelling and Grammar** (**Check Spelling Whi
 
 The Edit menu also has **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Show Substitutions**. In the [command palette](/guide/command-palette), type "typing" for **Typing: Check Spelling While Typing**, **Check Grammar**, **Correct Spelling Automatically**, **Use Text Replacements**, **Use Smart Quotes and Dashes** and **Use Writing Tools**.
 
-### What's never corrected {#irc-safe}
+### What's Never Corrected {#irc-safe}
 
 Autocorrect, text replacements, smart quotes and dashes, and Writing Tools leave the parts of a message that IRC depends on exactly as you typed them:
 
@@ -130,9 +130,9 @@ With [Apple Intelligence](/guide/apple-intelligence#requirements) turned on, rig
 
 Its changes are a single undo step, so <kbd>⌘Z</kbd> puts your message back the way it was. When Apple Intelligence isn't available, the **Writing Tools** setting says why.
 
-### Good to know
+### Good to Know
 
 - **Grammar checking only underlines.** Right-click an underlined word for suggestions.
 - **Return sends exactly what you typed.** It doesn't autocorrect the last word first.
-- **Perform on connect** commands in the [network editor](/guide/adding-a-network#perform-on-connect) are never checked or corrected.
+- **Perform on Connect** commands in the [network editor](/guide/adding-a-network#perform-on-connect) are never checked or corrected.
 - All of these are keys in [settings.json](/reference/settings#input): [`input.spellCheck`](/reference/settings#input.spellCheck), [`input.grammarCheck`](/reference/settings#input.grammarCheck), [`input.autocorrect`](/reference/settings#input.autocorrect), [`input.textReplacements`](/reference/settings#input.textReplacements), [`input.smartPunctuation`](/reference/settings#input.smartPunctuation), [`input.writingTools`](/reference/settings#input.writingTools), [`input.showSendButton`](/reference/settings#input.showSendButton) and [`input.sendTypingIndicators`](/reference/settings#input.sendTypingIndicators). The three that can follow macOS take `true`, `false`, or `"system"` to follow it (the same as leaving them out).

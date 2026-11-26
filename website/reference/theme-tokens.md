@@ -1,9 +1,9 @@
 ---
-title: Theme tokens
+title: Theme Tokens
 description: The complete list of Vela theme color tokens, with what each one colors and its default for dark and light themes, plus the nick and mIRC color palettes.
 ---
 
-# Theme tokens
+# Theme Tokens
 
 Every color in Vela comes from one of these tokens. Use them in a [theme file](/customize/creating-themes)'s `colors`, in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations), or find them in the [theme editor](/customize/theme-editor).
 

@@ -7,7 +7,7 @@ description: The Vela app has no telemetry, analytics or accounts. Who Vela talk
 
 **The Vela app has no telemetry, no analytics, no crash reporting service and no accounts.** There is no Vela server, and nobody but you knows how you use it. The one thing Vela does on its own is check velairc.app for a new version once a day, which sends only Vela's version and which you can turn off: see [Updates](#updates). Your messages go to an AI provider only if you add one and allow it: see [AI providers](#ai-providers). (This website is a separate matter: see [This website](#this-website).)
 
-## Who Vela talks to
+## Who Vela Talks To
 
 Vela only makes connections for things you've set up or turned on:
 
@@ -30,7 +30,7 @@ Vela never fetches previews from your local network (`localhost`, private IP add
 
 **This version of Vela has no GIF search,** so it never contacts KLIPY or GIPHY for one. (A GIF link someone posts is a link like any other: its preview loads from the GIF's site, under your [preview settings](/guide/inline-media#gifs).) When GIF search arrives, a GIF you send goes out as its address, and the clients of the people in the channel that show images load it from KLIPY or GIPHY, as with any link. GIPHY's links include a tracking token that its terms don't let Vela remove, so it goes to everyone who loads the GIF; KLIPY's don't. Its **Search GIFs** setting turns it off, and Vela then never contacts a GIF service. See [Emoji & GIFs](/guide/emoji-and-gifs#privacy).
 
-## Apple Intelligence, translation and Siri {#apple-intelligence}
+## Apple Intelligence, Translation and Siri {#apple-intelligence}
 
 - **Catch Me Up, Recap and translation run on your Mac.** Summaries come from the Apple Intelligence model on your Mac, and translations from Apple's Translation framework. Your conversations aren't sent to Apple, to Vela's developers or anyone else (unless you add [an AI provider](#ai-providers) of your own), and summaries and translations are kept only in memory. See [Apple Intelligence & translation](/guide/apple-intelligence#privacy).
 - **Your own AI models, only if you add them.** Catch Me Up and Recap can use OpenAI, Anthropic, Google Gemini or a server such as Ollama. Translation always stays on your Mac. See [AI providers](#ai-providers).
@@ -41,7 +41,7 @@ Vela never fetches previews from your local network (`localhost`, private IP add
 - **Spotlight gets names only, unless you turn on messages:** your channel names, the nicks of people you talk to in private, and their networks. Turn off **Show channels in Spotlight** in **Settings → Integrations** to remove them from Spotlight's results. Your messages reach Spotlight only if you turn on **Search messages in Spotlight** (off by default, and only while message history is saved); turning it off, or deleting saved history, removes them. Spotlight's index stays on your Mac. See [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight). On macOS 27, the same names are also kept for Siri, hidden from Spotlight's results, so Siri can find a channel or a nick when you ask it to send a message; the setting doesn't remove those. See [Spotlight](/guide/siri-shortcuts#spotlight).
 - **Siri learns where you send messages.** When you send one, Vela tells Siri which channel it went to, so Siri can suggest it later; it never shares the text. What you say to Siri is handled by Siri, under Apple's privacy policy. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#privacy).
 
-## AI providers {#ai-providers}
+## AI Providers {#ai-providers}
 
 **Nothing goes to an AI provider unless you add one.** Out of the box, Catch Me Up and Recap use Apple Intelligence on your Mac, and Vela never contacts OpenAI, Anthropic, Google or anyone else for them. If you add a provider in **Settings → AI Providers**:
 
@@ -55,7 +55,7 @@ Vela never fetches previews from your local network (`localhost`, private IP add
 
 See [AI privacy](/guide/ai-privacy) for what **Settings → AI Privacy** shows.
 
-## Links, scripts, Alfred and Raycast {#automation}
+## Links, Scripts, Alfred and Raycast {#automation}
 
 - **Links and scripts stay on your Mac.** `vela://` links only show things in Vela: they never send a message, join a channel without asking or hand anything back. See [What links can't do](/guide/automation#link-safety).
 - **Only apps you allow can script Vela.** macOS asks you once for each app, such as Alfred, Raycast or Script Editor, and lists them in **System Settings → Privacy & Security → Automation**, where you can turn them off. See [AppleScript](/guide/automation#applescript).
@@ -74,7 +74,7 @@ Vela checks for new versions with [Sparkle](https://sparkle-project.org), the op
 - **When:** once a day while **Check for updates automatically** is on (the default), and whenever you choose **Check for Updates…**. Development builds (Vela Dev) never check.
 - **Turning it off:** turn off **Check for updates automatically** in **Settings → Updates** or the **About** window ([`updates.checkAutomatically`](/reference/settings#updates.checkAutomatically)). Vela then connects to velairc.app only when you choose **Check for Updates…**.
 
-## What other IRC users can see
+## What Other IRC Users Can See
 
 This is how IRC works in any client, but it's worth knowing:
 
@@ -82,7 +82,7 @@ This is how IRC works in any client, but it's worth knowing:
 - **CTCP replies.** Like most IRC clients, Vela answers `VERSION` (with "Vela" and its version), `TIME` (your local time) and `PING` requests automatically.
 - **Typing indicators**, on servers that support them. Turn off **Send typing indicators** in **Settings → Messages → Typing** to keep your typing private.
 
-## What's stored on your Mac
+## What's Stored on Your Mac
 
 Everything stays on your Mac, inside Vela's sandbox container:
 
@@ -103,7 +103,7 @@ Outside the container, macOS keeps your channel and conversation names in Spotli
 
 Vela is sandboxed: it can only reach its own container and files you choose, such as a theme you import or a folder for chat logs. See [where files live](/help/troubleshooting#where-files-live) and [how to remove everything](/guide/install#uninstalling).
 
-## This website {#this-website}
+## This Website {#this-website}
 
 velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics** to learn which pages help people and how many download Vela. That's the website only: the Vela app never sends anything to Google, or to anyone else.
 
@@ -118,6 +118,6 @@ velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics*
 
 The site's search runs in your browser; only the words you search for are counted, as above. GitHub may log visits as described in the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Download** buttons link to Vela's releases on GitHub.
 
-## Open source
+## Open Source
 
 You don't have to take our word for any of this: Vela's [source code](https://github.com/r3volution11/Vela-IRC) is public.

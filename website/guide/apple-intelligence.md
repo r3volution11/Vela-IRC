@@ -1,9 +1,9 @@
 ---
-title: Apple Intelligence & translation
+title: Apple Intelligence & Translation
 description: Catch up on busy IRC channels with on-device Apple Intelligence summaries, translate messages from other languages, and proofread with Writing Tools in Vela.
 ---
 
-# Apple Intelligence & translation
+# Apple Intelligence & Translation
 
 Vela uses Apple's built-in intelligence to help with busy channels and other languages:
 
@@ -14,7 +14,7 @@ Vela uses Apple's built-in intelligence to help with busy channels and other lan
 
 Summaries, Recaps and translations are made on your Mac. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch Me Up or Recap: a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
 
-## What you need {#requirements}
+## What You Need {#requirements}
 
 Catch Me Up, Recap's summaries and Writing Tools use **Apple Intelligence**, so they need:
 
@@ -24,7 +24,7 @@ Catch Me Up, Recap's summaries and Writing Tools use **Apple Intelligence**, so 
 
 **Translation doesn't need Apple Intelligence**, so it also works on Macs that can't run it. Neither do Catch Me Up and Recap when they use [a model of your own](/guide/ai-models).
 
-## The Settings pane {#settings}
+## The Settings Pane {#settings}
 
 <Screenshot src="/screenshots/settings-intelligence.webp" alt="Settings → Intelligence: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Integrations for Siri, Shortcuts and Spotlight" caption="Settings → Intelligence." />
 
@@ -49,7 +49,7 @@ While Apple Intelligence isn't available, the Catch Me Up settings are dimmed, u
 
 ## Catch Me Up
 
-<Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch Me Up card under the New marker in #swift: “While you were away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" caption="Catch Me Up in #swift." />
+<Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch Me Up card under the New marker in #swift: “While You Were Away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" caption="Catch Me Up in #swift." />
 
 Come back to a busy channel and a **Catch Me Up** button appears at the end of the **New** marker, the line that shows where you stopped reading. Click it, and a card opens right there, under the marker:
 
@@ -63,14 +63,14 @@ The buttons at the top of the card copy the summary (**Copy Summary**), write a 
 
 **Messages your bouncer replays count as new.** When Vela connects to ZNC, soju or a server with chat history, the messages it replays from while you were away count as unread once they're newer than where you stopped reading, so the New line and Catch Me Up cover them. See [Bouncers](/guide/bouncers).
 
-### When the button appears
+### When the Button Appears
 
 The **Catch Me Up** button shows when all of these are true:
 
 - **Offer Catch Me Up in busy channels** is on in **Settings → Intelligence**. It's on by default.
 - Apple Intelligence is ready, or Catch Me Up uses [a model of your own](/guide/ai-models).
 - At least **25** messages are new. Change the number with **Show the button after**: 10, 25, 50 or 100 new messages.
-- The **New** line is showing. The button sits on it, so with **Show the New line** turned off in **Settings → Messages → Unread messages**, there's no button. See [Unread messages](/guide/messages-and-layouts#unread-messages).
+- The **New** line is showing. The button sits on it, so with **Show the New line** turned off in **Settings → Messages → Unread Messages**, there's no button. See [Unread messages](/guide/messages-and-layouts#unread-messages).
 
 You can also catch up whenever you like, however little is new, even with the button or the New line turned off:
 
@@ -86,13 +86,13 @@ Without the New line, the card opens where the new messages start, just above th
 
 In settings.json, the switch is [`intelligence.catchUp`](/reference/settings#intelligence.catchUp) and the number is [`intelligence.catchUpThreshold`](/reference/settings#intelligence.catchUpThreshold), which takes any number.
 
-### Another model {#models}
+### Another Model {#models}
 
 Catch Me Up uses the **Default model** in **Settings → AI Providers**, which is **Automatic (Apple)** until you choose another, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The card's footer says which model wrote the summary, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change** writes it again with another. **Buffer: Catch Me Up With…** in the command palette picks the model first, and Siri uses Catch Me Up's model too.
 
 The first time Catch Me Up would use a provider you haven't allowed, Vela shows what it would be sent and waits for your OK. OpenAI, Anthropic and Gemini usually read the whole stretch in one pass, so the parts and timings below are Apple Intelligence's. See [AI providers](/guide/ai-models).
 
-### What it reads, and how long it takes {#catch-up-limits}
+### What It Reads, and How Long It Takes {#catch-up-limits}
 
 - **The new messages, actions and notices** after the New marker (or where it would be, with the New line off). Joins, parts, other events, deleted messages, and anything the server, the network or a bouncer sent the channel itself (a server notice, say) are left out, and links are reduced to the site they point to.
 - **At most the latest 600.** For a longer stretch, the card says "Covers the latest 600 messages." A [Recap](/guide/recap) reads up to 2,000.
@@ -104,7 +104,7 @@ The first time Catch Me Up would use a provider you haven't allowed, Vela shows 
 - **A part it won't summarize is skipped,** which is now rare. Apple Intelligence's safety checks can still decline part of a conversation. The rest is still summarized, and the card says how many messages it skipped. Only when it declines all of it does the card say it couldn't summarize the conversation.
 - **A summary is kept until new messages arrive**, so opening the card again shows it straight away. **Regenerate** writes a fresh one.
 
-### Private Cloud Compute for long catch-ups {#private-cloud-compute}
+### Private Cloud Compute for Long Catch-Ups {#private-cloud-compute}
 
 ::: info Private Cloud Compute is coming in a later version
 In this version of Vela, every catch-up is summarized on your Mac, and there's no Private Cloud Compute switch. Apps need Apple's permission to use Private Cloud Compute, and Vela is waiting for it. Until then, it's only in development builds.
@@ -127,7 +127,7 @@ If something goes wrong, the card says why and offers **Try Again**, or **Open S
 A summary can misread a conversation or leave out something that matters. Click a topic to read the messages behind it before you act on it.
 :::
 
-## Translate messages
+## Translate Messages
 
 <Screenshot src="/screenshots/ai-translate.webp" alt="#vela-offtopic with messages in Spanish, Japanese and German, each followed by its English translation and a “Translated from …” caption" caption="Automatic translation in #vela-offtopic." />
 
@@ -139,7 +139,7 @@ With VoiceOver, use the message's **Translate** action. It's also offered on oth
 
 While Vela works, the caption reads "Translating from Spanish…". If a translation fails, it reads "Couldn't translate from Spanish"; hover it for the reason, or click it and choose **Try Again**.
 
-### Translate a channel automatically {#automatic}
+### Translate a Channel Automatically {#automatic}
 
 Right-click a channel or conversation and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from the command palette. To cover every channel on a network, right-click the network and choose the same item.
 
@@ -149,13 +149,13 @@ Right-click a channel or conversation and choose **Translate Messages Automatica
 
 **Settings → Intelligence → Translation** counts where it's on ("Translated automatically in 2 channels"), and **Clear** turns it off everywhere. In settings.json it's [`translation.autoTranslate`](/reference/settings#translation.autoTranslate).
 
-### Languages and downloads {#languages}
+### Languages and Downloads {#languages}
 
 **Translate into** (in **Settings → Intelligence → Translation**) starts as **Same as Mac**, your Mac's first preferred language. You can choose any language Apple supports, regional variants included. When you change it, translations on screen are redone in the new language, and the rest as they scroll back into view. In settings.json it's [`translation.language`](/reference/settings#translation.language).
 
 The first time you translate from a language, **macOS asks to download it**. That's Apple's own prompt: macOS downloads each language once, from Apple, and translation happens on your Mac from then on.
 
-### What can be translated {#translation-limits}
+### What Can Be Translated {#translation-limits}
 
 - **A message needs enough words** for its language to be clear: about a dozen letters, or a few Chinese, Japanese or Korean characters. Short replies, emoji and bare links aren't offered.
 - **IRC bits are ignored** when Vela works out a message's language: nicks, links, channel names, `:emoji:` codes and code.

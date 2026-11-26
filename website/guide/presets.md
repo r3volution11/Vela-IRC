@@ -15,7 +15,7 @@ Pick any layout with any style and any density. Each row changes only its own se
 
 <Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: four window layout cards, three message style cards, the density control and a preview of messages" />
 
-The cards are drawn in your own theme and with your own settings, so each one shows what you'd get. The **Preview** under them is your chat as it looks now, with your theme, font and other message settings. **Make it yours**, at the bottom, links to **Layout**, **Messages**, **Media** and **Themes** for everything else.
+The cards are drawn in your own theme and with your own settings, so each one shows what you'd get. The **Preview** under them is your chat as it looks now, with your theme, font and other message settings. **Make It Yours**, at the bottom, links to **Layout**, **Messages**, **Media** and **Themes** for everything else.
 
 The cards work from the keyboard: <kbd>Tab</kbd> goes from row to row, <kbd>←</kbd> and <kbd>→</kbd> move between the cards in a row (<kbd>Home</kbd> and <kbd>End</kbd> go to the first and the last), and <kbd>Space</kbd> or <kbd>Return</kbd> picks one. VoiceOver reads each card as a button, says which one is selected, and says when a row is customized.
 
@@ -23,9 +23,9 @@ You can also choose from:
 
 - the **View** menu: **View → Layout**, **View → Message Style** and **View → Density**, with a checkmark next to the choice your settings match. **View → Layout** also has **Tabs at Bottom** and **Always Show Server Row** (with tabs only), and **View → Message Style** has **Show**, **Collapse** and **Hide Join/Part Messages**.
 - the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type "layout", "message style" or "density" to list them.
-- the **Presets** section at the top of **Settings → Appearance**: a menu each for **Window layout**, **Message style** and **Density**, which reads **Customized** when no choice matches. **All presets** brings you here.
+- the **Presets** section at the top of **Settings → Appearance**: a menu each for **Window Layout**, **Message Style** and **Density**, which reads **Customized** when no choice matches. **All Presets** brings you here.
 
-## Window layout
+## Window Layout
 
 | Layout | What you get |
 | --- | --- |
@@ -50,11 +50,11 @@ With no sidebar or tabs to show unread counts, **Go to Conversation…** shows t
 
 Earlier versions of Vela don't know Focus: if one of them reads your settings.json, it shows the sidebar.
 
-### Tabs at the bottom
+### Tabs at the Bottom
 
-Tabs can also sit at the bottom, above the message box (**View → Layout → Tabs at Bottom**, or **Settings → Layout → Placement**). It isn't one of the four cards, so the Window layout row says **Customized** while they're there.
+Tabs can also sit at the bottom, above the message box (**View → Layout → Tabs at Bottom**, or **Settings → Layout → Placement**). It isn't one of the four cards, so the Window Layout row says **Customized** while they're there.
 
-## Message style
+## Message Style
 
 | Style | What you get |
 | --- | --- |
@@ -86,7 +86,7 @@ Each row shows which choice your settings match. If you've changed one of a row'
 
 Picking a card again resets just that row's settings and leaves the other rows alone. Your own changes elsewhere, like your font size, media and unread settings, are never touched.
 
-## What each choice sets
+## What Each Choice Sets
 
 Every choice writes only the settings in its row. A dash means it leaves that setting alone. Click a setting to read what it does.
 
@@ -94,11 +94,11 @@ Every choice writes only the settings in its row. A dash means it leaves that se
 
 A choice that matches Vela's default is removed from [settings.json](/customize/settings-json) rather than written, so it keeps following the default. Choosing **Sidebar**, **Modern** and **Standard** on a new install leaves settings.json as it was.
 
-## Coming from an earlier version
+## Coming from an Earlier Version
 
 Vela 1.5 replaced the four one-click presets (Classic IRC, Modern Chat, Tabbed and Focus) with these three rows. Updating changes nothing on screen: your settings stay exactly as they were, and each row shows the choice they match.
 
-| If you used | Window layout | Message style | Density |
+| If you used | Window Layout | Message Style | Density |
 | --- | --- | --- | --- |
 | **Classic IRC** | Sidebar | Classic IRC | Customized (1 and 2 points) |
 | **Modern Chat** | Sidebar | Modern | Standard |
@@ -107,6 +107,6 @@ Vela 1.5 replaced the four one-click presets (Classic IRC, Modern Chat, Tabbed a
 
 The old presets also set things like the font size, media sizes and how unread messages show. Those stay as they were; change them in **Settings → Messages** and **Settings → Media**. If you used the old **Focus** preset, the new **Focus** layout goes further: no tabs at all.
 
-## Making your own
+## Making Your Own
 
 There's no "save as preset", but every value is a key in [settings.json](/customize/settings-json), so you can keep your favorite setup in a file and paste it back whenever you like.
