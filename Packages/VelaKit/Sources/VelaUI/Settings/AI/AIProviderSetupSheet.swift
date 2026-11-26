@@ -209,14 +209,14 @@ struct AIProviderSetupSheet: View {
     private var subtitle: String {
         switch step {
         case .choose:
-            "Have Catch me up and Recap written by a model from your own account. You'll need an API key: making one takes a minute."
+            "Have Catch Me Up and Recap written by a model from your own account. You'll need an API key: making one takes a minute."
         case .key:
             kind.modelsBlurb ?? ""
         case .allow:
             if let connectedEntry {
-                "\(connectedEntry.name) is connected. Allow it, and choose whether Catch me up and Recap use it."
+                "\(connectedEntry.name) is connected. Allow it, and choose whether Catch Me Up and Recap use it."
             } else {
-                "Last step: what \(kind.displayName) is sent, and whether Catch me up and Recap use it."
+                "Last step: what \(kind.displayName) is sent, and whether Catch Me Up and Recap use it."
             }
         }
     }
@@ -387,7 +387,7 @@ struct AIProviderSetupSheet: View {
             AIConsentDetails(entry: entry, foregroundKey: ThemeKey.settingsForeground)
             SettingsCard {
                 SettingsToggle(
-                    "Use it for Catch me up and Recap",
+                    "Use it for Catch Me Up and Recap",
                     detail: "Makes it the default model. You can choose another, or one for each feature, at any time.",
                     isOn: $makeDefault
                 )

@@ -232,9 +232,9 @@ struct CommandPaletteView: View {
         case .themes: "Select Theme (↑↓ to preview)"
         case .models:
             switch modelPurpose {
-            case .catchUp: "Catch me up with a model"
+            case .catchUp: "Catch Me Up with a model"
             case .recap: "Write the Recap with a model"
-            case .defaultModel, nil: "Default model for Catch me up and Recap"
+            case .defaultModel, nil: "Default model for Catch Me Up and Recap"
             }
         }
     }
@@ -398,7 +398,7 @@ struct CommandPaletteView: View {
         }
     }
 
-    /// Uses the model picked: as the default, or for one Catch me up card
+    /// Uses the model picked: as the default, or for one Catch Me Up card
     /// or one Recap (which ask for consent first if the provider needs it).
     private func choose(_ choice: AIModelChoice) {
         switch modelPurpose {

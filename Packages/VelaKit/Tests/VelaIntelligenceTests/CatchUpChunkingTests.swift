@@ -6,7 +6,7 @@ import Foundation
 import Testing
 @testable import VelaIntelligence
 
-@Suite("Catch me up chunking")
+@Suite("Catch Me Up chunking")
 struct CatchUpChunkingTests {
     @Test func chunksStayWithinBudgetInOrder() {
         let costs = [3, 4, 2, 5, 1, 6, 2]

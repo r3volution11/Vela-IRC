@@ -22,7 +22,7 @@ public final class FoundationModelSummarizer: ConversationSummarizer {
     let cloudTimings = CatchUpCloudTimings()
     /// How long a Recap's requests take on this Mac, this session.
     let recapTimings = RecapTimings()
-    /// One summary at a time: Catch me up cards, Recaps and More detail
+    /// One summary at a time: Catch Me Up cards, Recaps and More detail
     /// take turns with Apple Intelligence.
     let lane = ModelLane()
 

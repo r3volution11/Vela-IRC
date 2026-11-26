@@ -68,7 +68,7 @@ With [tabs](/guide/tab-stacks) at the top or the bottom, you can hide the header
 
 When you're offline or connecting, the header says so, and the message field offers a **Reconnect** button. If you've left a channel, it offers **Join** instead. Otherwise it ends with a smiley, which opens the [emoji picker](/guide/emoji-and-gifs), and a send button, unless you've hidden it. See [Sending messages](/guide/sending-messages).
 
-Messages are separated by **day dividers**. A **New** marker shows where you stopped reading (in a busy channel, with a **Catch me up** button that [summarizes what you missed](/guide/apple-intelligence#catch-me-up)), and when you've scrolled up, a **Jump to present** button takes you back to the newest messages. See [Messages & layouts](/guide/messages-and-layouts).
+Messages are separated by **day dividers**. A **New** marker shows where you stopped reading (in a busy channel, with a **Catch Me Up** button that [summarizes what you missed](/guide/apple-intelligence#catch-me-up)), and when you've scrolled up, a **Jump to present** button takes you back to the newest messages. See [Messages & layouts](/guide/messages-and-layouts).
 
 The messages work from the keyboard too. Press <kbd>⌥⌘2</kbd> to select one, move with <kbd>↑</kbd> and <kbd>↓</kbd>, and press <kbd>R</kbd> to reply, <kbd>E</kbd> to react or <kbd>Space</kbd> for all its actions; <kbd>Esc</kbd> goes back to the message field. See [The messages](/reference/keyboard-shortcuts#the-messages).
 

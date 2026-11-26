@@ -6,7 +6,7 @@ import Foundation
 import Testing
 @testable import VelaIntelligence
 
-@Suite("Catch me up transcript")
+@Suite("Catch Me Up transcript")
 struct CatchUpTranscriptTests {
     typealias F = CatchUpFixtures
 

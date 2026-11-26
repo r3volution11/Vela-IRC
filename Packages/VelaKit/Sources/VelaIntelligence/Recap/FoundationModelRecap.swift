@@ -6,7 +6,7 @@ import Foundation
 import VelaStore
 
 /// Recaps with Apple's Foundation Models: the ``RecapEngine`` on the same
-/// on-device model as Catch me up (and Private Cloud Compute for long ones,
+/// on-device model as Catch Me Up (and Private Cloud Compute for long ones,
 /// while `intelligence.privateCloudCompute` is on), at a low priority, one
 /// summary at a time (``ModelLane``).
 extension FoundationModelSummarizer: RecapSummarizer {
@@ -56,7 +56,7 @@ extension FoundationModelSummarizer: RecapSummarizer {
         }
     }
 
-    /// The Catch me up router's models, with this session's Recap timings.
+    /// The Catch Me Up router's models, with this session's Recap timings.
     func recapRouter(checkingAvailability: Bool, model: AppleModel = .automatic) throws -> RecapRouter {
         let catchUp = try router(checkingAvailability: checkingAvailability, model: model)
         var router = RecapRouter(onDevice: catchUp.onDevice, cloud: catchUp.cloud, timings: recapTimings)

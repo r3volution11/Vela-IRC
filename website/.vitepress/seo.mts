@@ -102,7 +102,7 @@ export const softwareApplication = {
     'SASL PLAIN and EXTERNAL, client certificates and TLS',
     'ZNC and soju bouncer support',
     'Command palette, quick switcher and message search',
-    'Catch me up and Recap with Apple Intelligence, or OpenAI, Anthropic, Google Gemini, Ollama and LM Studio',
+    'Catch Me Up and Recap with Apple Intelligence, or OpenAI, Anthropic, Google Gemini, Ollama and LM Studio',
     'Siri, Shortcuts, Spotlight, Alfred, Raycast, AppleScript and vela:// links',
     'VS Code-style settings.json with live reload',
   ],

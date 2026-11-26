@@ -5,7 +5,7 @@
 import Foundation
 import VelaCore
 
-/// A Recap's messages as Apple Intelligence reads them: Catch me up's
+/// A Recap's messages as Apple Intelligence reads them: Catch Me Up's
 /// numbered transcript (``CatchUpTranscript``: `[12] nick: text`, links
 /// reduced to their site, long lines cut) over every conversation in turn,
 /// numbered from 1 across all of them, so a line number names one message.

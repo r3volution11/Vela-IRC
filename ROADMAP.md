@@ -57,7 +57,7 @@
 - [x] **Basic in-app theme editor** with live preview
 - [x] **Typing:** IRC-safe spelling, grammar, autocorrect, text replacements and smart quotes, following macOS until changed
 - [x] **Apple Intelligence**
-  - [x] Catch me up: on-device summaries of what you missed
+  - [x] Catch Me Up: on-device summaries of what you missed
   - [x] Writing Tools in the message field
   - [x] On-device message translation, per message or per channel
 - [x] **Siri, Shortcuts and Spotlight:** App Shortcuts phrases, Shortcuts actions, channel names in Spotlight, and the macOS 27 Siri messages domain
@@ -72,13 +72,13 @@
 - [x] **Emoji picker and send button** in the message box
 - [x] **Tabs shrink to fit** before they scroll
 - [x] **Nick colors in message text,** with your own nick's color kept for you
-- [x] **Catch me up:** bouncer replays count, one summary at a time, progress, and Siri hands long catch-ups to Vela
+- [x] **Catch Me Up:** bouncer replays count, one summary at a time, progress, and Siri hands long catch-ups to Vela
 - [x] **A redesigned welcome screen**
 
 ## Milestone 3: your models, your tools (1.5.0)
 
 - [x] **Presets** as three choices that combine freely: window layout, message style and density, with the new **Focus** layout
-- [x] **AI providers:** Catch me up and Recap with OpenAI, Anthropic or Google Gemini and your own key, or Ollama and LM Studio on your Mac, with **Settings → AI Privacy**
+- [x] **AI providers:** Catch Me Up and Recap with OpenAI, Anthropic or Google Gemini and your own key, or Ollama and LM Studio on your Mac, with **Settings → AI Privacy**
 - [x] **Automation:** `vela://` links and an AppleScript dictionary
 - [x] **Message search,** and your saved messages in Spotlight (opt-in)
 - [x] **Integrations:** **Settings → Integrations**, an Alfred workflow and a Raycast extension

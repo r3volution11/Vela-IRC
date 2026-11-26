@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// What the Catch me up engine needs from a language model. The live one
+/// What the Catch Me Up engine needs from a language model. The live one
 /// wraps Foundation Models (`FoundationModelsCatchUpModel`); tests use a fake.
 /// Replies are plain text in ``CatchUpReply``'s format, which the engine
 /// reads.

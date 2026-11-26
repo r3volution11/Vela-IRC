@@ -6,7 +6,7 @@ import Foundation
 import VelaCore
 @testable import VelaIntelligence
 
-/// Lines and requests for the Catch me up tests.
+/// Lines and requests for the Catch Me Up tests.
 enum CatchUpFixtures {
     static let bufferID = BufferID(networkID: UUID(uuidString: "6B1F7F0E-61A4-4C6B-9D55-0C3E2A1F0001")!, foldedName: "#vela")
 

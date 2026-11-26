@@ -5,7 +5,7 @@
 import Foundation
 
 /// Canned Recaps for demo mode, screenshots and tests; work on any Mac.
-/// Each conversation's topics are Catch me up's canned ones (hand-written
+/// Each conversation's topics are Catch Me Up's canned ones (hand-written
 /// for the demo channels), with hand-written overviews, decisions,
 /// questions and follow-ups for the demo's channels, each shown only when
 /// its message is among the lines read. Results stream in three steps.
@@ -101,7 +101,7 @@ extension CannedSummarizer: RecapSummarizer {
                     if let found = line(containing: you.anchor) { notesForYou[found.id] = you.text }
                 }
             }
-            // Catch me up's canned topics for the same lines.
+            // Catch Me Up's canned topics for the same lines.
             let request = CatchUpRequest(
                 bufferID: conversation.id, bufferName: conversation.name, networkName: conversation.networkName,
                 ownNick: conversation.ownNick,

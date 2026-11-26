@@ -31,7 +31,7 @@ nonisolated public struct AIProviderEntry: Codable, Sendable, Hashable, Identifi
     /// a `/`.
     public var id: String
     public var kind: AIProviderKind
-    /// As shown in menus and on the Catch me up card.
+    /// As shown in menus and on the Catch Me Up card.
     public var name: String
     /// A custom server's base URL, such as `http://localhost:11434/v1`.
     public var baseURL: String?
@@ -239,7 +239,7 @@ public enum AIFeature: String, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .catchUp: "Catch me up"
+        case .catchUp: "Catch Me Up"
         case .recap: "Recap"
         }
     }
@@ -285,7 +285,7 @@ extension SettingsStore {
     }
 
     /// Whether `feature` uses one of Apple's models, read without decoding
-    /// the providers: the common case, checked cheaply where Catch me up
+    /// the providers: the common case, checked cheaply where Catch Me Up
     /// decides whether to show its button.
     public func usesAppleModel(for feature: AIFeature) -> Bool {
         let choice = AIModelChoice(settingValue: self[feature.modelKey])

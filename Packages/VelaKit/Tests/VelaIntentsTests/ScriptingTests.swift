@@ -244,13 +244,13 @@ struct ScriptingTests {
         _ = try await run(.catchUp, direct: swift, fixture)
         #expect(fixture.services.catchUp.card(for: swift.bufferID) != nil)
         fixture.app.settings[.intelligenceCatchUp] = false
-        await #expect(throws: AutomationError.turnedOff("Catch me up")) {
+        await #expect(throws: AutomationError.turnedOff("Catch Me Up")) {
             _ = try await run(.catchUp, direct: swift, fixture)
         }
     }
 
     /// `catch up` (and Alfred's and Raycast's Catch Me Up) on a Mac without
-    /// Apple Intelligence, with Catch me up set to your own provider's model.
+    /// Apple Intelligence, with Catch Me Up set to your own provider's model.
     @Test func catchUpWithYourProviderWithoutAppleIntelligence() async throws {
         let fixture = try await AutomationFixture.withProviderOnly()
         VelaAutomation.shared = fixture.automation

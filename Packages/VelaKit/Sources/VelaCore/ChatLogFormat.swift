@@ -20,7 +20,7 @@ import VelaIRC
 //
 // Times are local to the Mac. Only what was written is kept: mIRC
 // formatting codes are removed, links stay as they were typed, and link
-// previews, images, videos, translations and Catch me up summaries are
+// previews, images, videos, translations and Catch Me Up summaries are
 // never logged.
 
 /// What one log line says, in a form that can leave the main actor.

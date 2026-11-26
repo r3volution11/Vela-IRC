@@ -89,7 +89,7 @@ Logs hold **only what was written**:
 They never include:
 
 - Link previews, images, GIFs and videos: only the link someone posted.
-- Translations, Catch me up summaries, reactions and typing indicators.
+- Translations, Catch Me Up summaries, reactions and typing indicators.
 - Colors, bold and other mIRC formatting: the text is kept, the formatting codes are removed.
 - Vela's own notes in a channel, such as "Disconnected".
 

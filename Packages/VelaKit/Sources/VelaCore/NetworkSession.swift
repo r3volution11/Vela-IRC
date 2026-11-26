@@ -188,7 +188,7 @@ public final class NetworkSession: Identifiable {
     /// compares nicks: the address you connect to, the server's own name,
     /// the network's name (yours for it, and the one it announces), and a
     /// bouncer's service (`*status`, BouncerServ). A line "from" one of
-    /// these is the server or network talking, never a person: Catch me up
+    /// these is the server or network talking, never a person: Catch Me Up
     /// and Recap leave such lines out of what they send to an AI model,
     /// which is never told a server's or network's name.
     public var serverNames: Set<String> {

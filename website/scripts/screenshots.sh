@@ -110,7 +110,7 @@ shot media-blur           1280x800 1400 --theme Palenight --preset modern --sele
 shot media-gifs           1280x800 1400 --theme Palenight --preset modern --select "#macdev" \
   --set chat.openAt=newest
 
-# Apple Intelligence: a Catch me up card (the demo's summaries are canned)
+# Apple Intelligence: a Catch Me Up card (the demo's summaries are canned)
 # and #vela-offtopic's Spanish, Japanese and German lines, translated.
 shot ai-catch-up  1280x800 1400 --theme Palenight --preset modern --select "#swift" \
   --set intelligence.catchUpThreshold=1 --catch-up
@@ -137,7 +137,7 @@ pane() {
 # Settings → Presets: the window layouts, message styles and densities, down
 # to the preview.
 pane settings-presets      820x960 presets
-# The whole Intelligence pane: Catch me up, Recap, Translation, Writing
+# The whole Intelligence pane: Catch Me Up, Recap, Translation, Writing
 # Tools, and the links to AI Providers, AI Privacy and Integrations.
 pane settings-intelligence 820x1030 intelligence
 # AI Providers and the whole of AI Privacy. Demo mode has no providers and

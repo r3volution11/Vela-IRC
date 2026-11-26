@@ -9,8 +9,8 @@
 /// request would fall back to the Mac. Until Apple grants it, release builds
 /// leave out the setting (`intelligence.privateCloudCompute`) and its switch
 /// in Settings → Apple Intelligence, never offer Private Cloud Compute to
-/// Catch me up, and don't mention it to Siri (scripts/verify-release.sh
-/// checks). Catch me up always runs on the Mac there.
+/// Catch Me Up, and don't mention it to Siri (scripts/verify-release.sh
+/// checks). Catch Me Up always runs on the Mac there.
 public enum PrivateCloudComputeAvailability {
     #if DEBUG
     public static let isBuiltIn = true

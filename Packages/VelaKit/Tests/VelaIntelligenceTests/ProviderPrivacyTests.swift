@@ -100,7 +100,7 @@ struct ProviderPrivacyTests {
 
     /// What the server (or the network, or a bouncer) sends a channel
     /// itself is shown there but never sent: its name stands where a nick
-    /// would, and its words name servers. Catch me up and Recap gather
+    /// would, and its words name servers. Catch Me Up and Recap gather
     /// people's lines only, from a real session (``ServerLineFixture``).
     @Test(arguments: AIProviderKind.allCases)
     func serverLinesNeverReachAProvider(kind: AIProviderKind) async throws {
@@ -108,7 +108,7 @@ struct ProviderPrivacyTests {
         defer { fixture.remove() }
         fixture.expectServerLinesShown()
 
-        // Catch me up.
+        // Catch Me Up.
         let request = fixture.catchUpRequest
         #expect(request.lines.map { "\($0.nick): \($0.text)" } == ServerLineFixture.peoplesLines)
         let catchUp = RoutingHarness(reply: { prompt in

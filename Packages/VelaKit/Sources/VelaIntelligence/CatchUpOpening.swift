@@ -6,7 +6,7 @@ import Foundation
 import VelaCore
 import VelaStore
 
-/// Opening a buffer's Catch me up card: shared by the marker button, the
+/// Opening a buffer's Catch Me Up card: shared by the marker button, the
 /// context menu and the palette (VelaUI's `CatchUpActions`), and by
 /// `vela://catchup` links and the AppleScript `catch up` command.
 extension CatchUpStore {
@@ -43,7 +43,7 @@ extension CatchUpStore {
     /// nothing new and when the button comes back.
     ///
     /// - Parameter model: A model chosen for this summary ("Catch Me Up
-    ///   With…"); nil uses Catch me up's setting.
+    ///   With…"); nil uses Catch Me Up's setting.
     public func openCard(for buffer: BufferModel, session: NetworkSession, app: AppModel, model: AIModelChoice? = nil) {
         // Build the request before selecting: selecting marks the buffer
         // read, but the New marker it places covers the same lines.

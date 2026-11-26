@@ -11,13 +11,13 @@ import VelaStore
 @MainActor
 @Suite("Catch Me Up intent")
 struct CatchMeUpIntentTests {
-    /// With Catch me up turned off in Vela's settings, Siri says so
+    /// With Catch Me Up turned off in Vela's settings, Siri says so
     /// instead of summarizing.
     @Test func answersThatItIsTurnedOff() {
         let app = AppModel.demo()
         #expect(CatchMeUpIntent.refusal(app.settings) == nil)
         app.settings[.intelligenceCatchUp] = false
-        #expect(CatchMeUpIntent.refusal(app.settings) == "Catch me up is turned off in Vela's settings.")
+        #expect(CatchMeUpIntent.refusal(app.settings) == "Catch Me Up is turned off in Vela's settings.")
     }
 
     /// It runs in the background, and can bring Vela forward to the card

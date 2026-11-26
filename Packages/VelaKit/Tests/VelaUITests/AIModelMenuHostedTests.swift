@@ -102,7 +102,7 @@ extension LinkSelectionTests {
             #expect(shown == "Claude Opus 5.5 (recommended)")
         }
 
-        /// Settings → Intelligence: Catch me up's and Recap's own menus.
+        /// Settings → Intelligence: Catch Me Up's and Recap's own menus.
         @Test func aFeaturesModelShowsItsChoice() async throws {
             let app = AppModel.demo()
             await app.ready()

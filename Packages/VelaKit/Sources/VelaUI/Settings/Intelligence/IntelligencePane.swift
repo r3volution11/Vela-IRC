@@ -9,7 +9,7 @@ import VelaIntelligence
 import VelaStore
 import VelaTheme
 
-/// Settings → Intelligence: what the features do. Catch me up, Recap (each
+/// Settings → Intelligence: what the features do. Catch Me Up, Recap (each
 /// with its own model, once there's a choice), translation and Writing
 /// Tools, then links to AI Providers (where models come from), AI Privacy
 /// (what's sent where) and Integrations (Siri, Shortcuts and Spotlight).
@@ -65,7 +65,7 @@ struct IntelligencePane: View {
         }
     }
 
-    /// The providers' models Catch me up and Recap use, by name, for the
+    /// The providers' models Catch Me Up and Recap use, by name, for the
     /// subtitle.
     private var providerModelTitles: [String] {
         let models = intelligence.models
@@ -90,7 +90,7 @@ struct IntelligencePane: View {
             : "Summaries, translation and Writing Tools. Summaries and translation run on this Mac."
     }
 
-    /// While Apple Intelligence can't run and Catch me up or Recap uses it:
+    /// While Apple Intelligence can't run and Catch Me Up or Recap uses it:
     /// why, and what to do. Its status otherwise is on AI Providers.
     @ViewBuilder
     private var appleStatus: some View {
@@ -109,5 +109,5 @@ struct IntelligencePane: View {
         }
     }
 
-    static let unavailableHint = "Catch me up and Recap can use a model of your own instead, set up in AI Providers."
+    static let unavailableHint = "Catch Me Up and Recap can use a model of your own instead, set up in AI Providers."
 }

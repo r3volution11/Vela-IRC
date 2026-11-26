@@ -7,7 +7,7 @@ import VelaCore
 import VelaIRC
 import VelaStore
 
-// Shared "Catch me up" types. The in-channel card (VelaUI) and the Siri /
+// Shared "Catch Me Up" types. The in-channel card (VelaUI) and the Siri /
 // Shortcuts intent (VelaIntents) both go through `ConversationSummarizer`.
 
 /// One thing someone said, as handed to the summarizer.
@@ -35,7 +35,7 @@ nonisolated public struct CatchUpLine: Sendable, Hashable {
 /// and its name stands where a nick would (`irc.example.org: …`); its
 /// words are often about the server or network too. Prompts carry message
 /// text and nicks only, never a channel's, network's or server's name, so
-/// Catch me up and Recap leave those lines out (they aren't conversation).
+/// Catch Me Up and Recap leave those lines out (they aren't conversation).
 nonisolated public enum PromptSpeaker {
     /// Whether `nick` is a person's: not empty, without the dot every
     /// server name has and no nick can (`irc.libera.chat`), not starting
@@ -60,7 +60,7 @@ nonisolated public struct CatchUpRequest: Sendable, Hashable {
     public var ownNick: String
     /// Oldest first.
     public var lines: [CatchUpLine]
-    /// The model to summarize with, when it isn't the one Catch me up's
+    /// The model to summarize with, when it isn't the one Catch Me Up's
     /// setting picks: chosen on the card ("Change") or in the palette
     /// ("Catch Me Up With…"). Nil follows the settings.
     public var model: AIModelChoice?

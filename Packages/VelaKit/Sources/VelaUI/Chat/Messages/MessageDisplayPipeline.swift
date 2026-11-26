@@ -14,7 +14,7 @@ nonisolated enum DisplayItemID: Hashable, Sendable {
     /// A day divider, keyed by `year * 10_000 + month * 100 + day`.
     case day(Int)
     case unreadMarker
-    /// The Catch me up card, where its stretch starts (under the unread
+    /// The Catch Me Up card, where its stretch starts (under the unread
     /// marker it was opened from).
     case catchUpCard
     case line(UUID)
@@ -50,7 +50,7 @@ nonisolated enum DisplayItem: Identifiable, Hashable, Sendable {
     /// The first moment of a calendar day.
     case dayDivider(Date, key: Int)
     case unreadMarker
-    /// The Catch me up summary while it's open: before the first line it
+    /// The Catch Me Up summary while it's open: before the first line it
     /// covers, right after the unread marker when that's still there.
     case catchUpCard
     case line(LineItem)
@@ -76,7 +76,7 @@ nonisolated struct MessageDisplayOptions: Equatable, Sendable {
     /// Off, lines run on as they came in: no row, and groups and
     /// membership runs aren't broken where the unread lines start.
     var showsUnreadMarker = true
-    /// Show the Catch me up card before the first line newer than this
+    /// Show the Catch Me Up card before the first line newer than this
     /// (`CatchUpCard.anchor`); nil while no card is open.
     /// Independent of `unreadMarkerAfter`, which moves or goes when the
     /// window loses focus; when both mark the same line, the marker comes first.
@@ -230,7 +230,7 @@ nonisolated struct DisplayItems: RandomAccessCollection, Sendable {
         tail.contains { $0.id == id } || head.contains { $0.id == id }
     }
 
-    /// What to scroll to for the Catch me up card: the unread marker right
+    /// What to scroll to for the Catch Me Up card: the unread marker right
     /// above it, so both show, or the card itself once the marker has moved
     /// on. Nil when there's no card.
     var catchUpCardScrollTarget: DisplayItemID? {

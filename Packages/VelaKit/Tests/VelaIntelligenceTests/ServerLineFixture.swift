@@ -9,7 +9,7 @@ import Testing
 import VelaIRC
 import VelaStore
 
-/// A channel where the server itself has spoken, as Catch me up and Recap
+/// A channel where the server itself has spoken, as Catch Me Up and Recap
 /// find it: a real (not demo) app with one network, PoliticsNet at
 /// irc.politicsnet.example, whose server calls itself `politicsd` (no dot,
 /// so only its welcome gives it away), and #secret-project with people's
@@ -92,7 +92,7 @@ struct ServerLineFixture {
         }
     }
 
-    /// Catch me up's request for the channel.
+    /// Catch Me Up's request for the channel.
     var catchUpRequest: CatchUpRequest {
         CatchUpRequest(buffer: buffer, session: session, since: .distantPast)
     }

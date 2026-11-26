@@ -20,7 +20,7 @@ import VelaStore
 ///   their place, and the pill counts what arrived meanwhile, like irssi's
 ///   "-- more --": scrolling up is the only thing that unpins the list.
 ///
-/// Either way, a Catch me up card asked for from a channel's menu or the
+/// Either way, a Catch Me Up card asked for from a channel's menu or the
 /// palette is brought into view.
 nonisolated enum ListLanding: Equatable, Sendable {
     /// Settle on the newest line, pinned. The bottom the list starts at is
@@ -30,7 +30,7 @@ nonisolated enum ListLanding: Equatable, Sendable {
     case bottom
     /// This row (the New line, or the first unread row) near the top.
     case unread(DisplayItemID)
-    /// The Catch me up card that was asked for.
+    /// The Catch Me Up card that was asked for.
     case catchUpCard
     /// Leave the list where it is (coming back to Vela).
     case stay
@@ -39,7 +39,7 @@ nonisolated enum ListLanding: Equatable, Sendable {
     /// the window.
     ///
     /// - Parameters:
-    ///   - revealsCatchUpCard: A Catch me up card for this buffer is waiting
+    ///   - revealsCatchUpCard: A Catch Me Up card for this buffer is waiting
     ///     to be shown (opened from a context menu or the palette).
     ///   - unreadTarget: Where the unread lines start
     ///     (``unreadTarget(in:after:)``); nil when nothing's unread, and the

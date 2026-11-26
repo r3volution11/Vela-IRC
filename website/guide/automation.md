@@ -1,13 +1,13 @@
 ---
 title: Links & AppleScript
-description: Open channels, drafts, Catch me up, Recap and message search with vela:// links, and script Vela from Alfred, Raycast or the terminal with its AppleScript dictionary.
+description: Open channels, drafts, Catch Me Up, Recap and message search with vela:// links, and script Vela from Alfred, Raycast or the terminal with its AppleScript dictionary.
 ---
 
 # Links & AppleScript
 
 Vela can be driven from outside the app in two ways:
 
-- **`vela://` links** open things in Vela: a channel, a private conversation, Catch me up, a Recap, message search, or a message box with text filled in. A link only ever *shows* things, so it's safe to put one anywhere: on a web page, in your notes, in an Alfred or Raycast quicklink.
+- **`vela://` links** open things in Vela: a channel, a private conversation, Catch Me Up, a Recap, message search, or a message box with text filled in. A link only ever *shows* things, so it's safe to put one anywhere: on a web page, in your notes, in an Alfred or Raycast quicklink.
 - **The AppleScript dictionary** lets a script read your networks and conversations and act: send a message, join a channel, mark things read, set yourself away. macOS asks you first, once for each app that wants to script Vela.
 
 For Siri, the Shortcuts app and Spotlight, see [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts). Vela's own Alfred workflow and Raycast extension, built on both, are in [Alfred & Raycast](/guide/alfred-and-raycast). **Settings → [Integrations](/guide/integrations)** has all of them, with a few links to try.
@@ -32,7 +32,7 @@ A link that opens Vela waits until your networks and conversations are back, the
 | `vela://open?id=…` | Shows a conversation by its id (the `id` AppleScript gives it). |
 | `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it. Otherwise it opens **Join Channel** with the channel filled in, and you click **Join**. |
 | `vela://join/%23vela` | The same, on the network you're looking at. Channel names in messages are links like this. |
-| `vela://catchup?network=Libera.Chat&channel=%23vela` | Opens the conversation with its [Catch me up](/guide/apple-intelligence#catch-me-up) card. Without a conversation, the unmuted one with the most unread messages; with nothing unread, Vela says you're all caught up. If Catch me up is turned off or can't run, it shows the conversation with a note saying why. |
+| `vela://catchup?network=Libera.Chat&channel=%23vela` | Opens the conversation with its [Catch Me Up](/guide/apple-intelligence#catch-me-up) card. Without a conversation, the unmuted one with the most unread messages; with nothing unread, Vela says you're all caught up. If Catch Me Up is turned off or can't run, it shows the conversation with a note saying why. |
 | `vela://recap?network=Libera.Chat&channel=%23vela&span=today` | Opens a [Recap](/guide/recap). Every parameter is optional: `vela://recap` is every network since your first unread message. |
 | `vela://draft?network=Libera.Chat&channel=%23vela&text=Hello%20all` | Puts the text in the conversation's message box. You press <kbd>Return</kbd> to send it. |
 | `vela://search?q=release%20notes` | Opens [message search](#message-search) with the words. |
@@ -135,7 +135,7 @@ osascript -e 'tell application "Vela" to get {id, name} of current conversation'
 | `send message` *text* `to` *conversation* | Sends the text. [More below](#sending). |
 | `draft message` *text* `to` *conversation* | Shows the conversation with the text added to its message box, after anything already there, as a [`draft` link](#link-safety) does: up to 4,000 characters, and text that starts with `/` goes in as `//…`. Nothing is sent. |
 | `join` *text* [`on` *network*] [`key` *text*] | Joins a channel (adding `#` if you leave it out) without switching to it, and returns it once the server says you're in, or after a few seconds. Without a network: the one you're looking at, or the only one you're connected to. |
-| `catch up` [*conversation*] | Brings Vela to the front with the conversation's Catch me up card. Without one, the unmuted conversation with the most unread messages; with nothing unread, it does nothing. |
+| `catch up` [*conversation*] | Brings Vela to the front with the conversation's Catch Me Up card. Without one, the unmuted conversation with the most unread messages; with nothing unread, it does nothing. |
 | `open recap` [*conversation or network*] [`person` *text*] [`span` *span*] | Opens a Recap: the conversation, else the network, else every network. With a `person`, a conversation's Recap covers its whole network. Spans: `since unread` (the default), `last half hour`, `last hour`, `last four hours`, `today`, `last day`, `last three days`, `last week`. |
 | `mark read` *conversation* | Marks everything in it read. |
 | `mark all read` | Marks every channel and conversation read, and returns how many had something unread. |
@@ -183,8 +183,8 @@ When a command can't do what it's asked, the script gets an error with a message
 | 1004 | There's nothing to send (or search for). |
 | 1005 | Too many lines without `allowing multiple lines true`, more than 50 IRC messages, a draft over 4,000 characters, or a search over 500. |
 | 1006 | A network console takes commands, not messages. |
-| 1007 | Catch me up or Recap is turned off in Settings. |
-| 1008 | The model Catch me up uses can't run: Apple Intelligence isn't available, and Catch me up isn't set to [a model of your own](/guide/ai-models). |
+| 1007 | Catch Me Up or Recap is turned off in Settings. |
+| 1008 | The model Catch Me Up uses can't run: Apple Intelligence isn't available, and Catch Me Up isn't set to [a model of your own](/guide/ai-models). |
 | 1009 | That isn't a channel name. |
 | 1010 | Vela isn't ready yet. Try again in a moment. |
 

@@ -47,7 +47,7 @@ struct AutomationFixture {
         try await make { _ in IntelligenceServices.demo() }
     }
 
-    /// A Mac without Apple Intelligence, with Catch me up and Recap set to
+    /// A Mac without Apple Intelligence, with Catch Me Up and Recap set to
     /// one of your own providers' models (Anthropic's).
     static func withProviderOnly() async throws -> AutomationFixture {
         try await make { app in
@@ -216,7 +216,7 @@ struct VelaLinkRouterTests {
         #expect(fixture.presenter.calls.last == .offerToJoin("#debian", fixture.oftc.id))
     }
 
-    // MARK: Catch me up, Recap, drafts, search
+    // MARK: Catch Me Up, Recap, drafts, search
 
     @Test func catchUpOpensTheCard() async throws {
         let fixture = try await AutomationFixture.make()
@@ -226,7 +226,7 @@ struct VelaLinkRouterTests {
         #expect(fixture.app.showRequest?.bufferID == swift.id)
     }
 
-    /// Without Apple Intelligence, Catch me up runs on your own provider's
+    /// Without Apple Intelligence, Catch Me Up runs on your own provider's
     /// model when it's set to one, as it does in the window and for Siri.
     @Test func catchUpUsesYourProviderWithoutAppleIntelligence() async throws {
         let fixture = try await AutomationFixture.withProviderOnly()
@@ -256,7 +256,7 @@ struct VelaLinkRouterTests {
         }
         #expect(fixture.services.catchUp.card(for: swift.id) == nil)
         #expect(fixture.app.showRequest?.bufferID == swift.id)
-        #expect(fixture.presenter.notices == ["Catch me up is turned off in Vela's settings."])
+        #expect(fixture.presenter.notices == ["Catch Me Up is turned off in Vela's settings."])
     }
 
     @Test func recapIsFilledIn() async throws {

@@ -85,7 +85,7 @@ nonisolated public struct AIModelMenuSection: Identifiable, Hashable, Sendable {
 
 /// Your own AI models: the providers in `intelligence.providers` (keys in
 /// the Keychain), their model lists, the model each feature uses, and
-/// consent. Decides where each Catch me up and Recap goes
+/// consent. Decides where each Catch Me Up and Recap goes
 /// (``ModelRoutingSummarizer``). With no provider set up, everything is
 /// Apple's, and nothing here reads the Keychain or the network.
 ///
@@ -266,7 +266,7 @@ public final class AIModels {
     }
 
     /// Settings → AI Privacy: ask again before sending it anything. Until
-    /// you agree again, Catch me up and Recap send it nothing and ask.
+    /// you agree again, Catch Me Up and Recap send it nothing and ask.
     public func withdrawConsent(_ providerID: String) {
         update(providerID) { $0.consented = false }
     }

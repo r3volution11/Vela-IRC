@@ -2,7 +2,7 @@
 
 - macOS 26 or later
 - A Mac with Apple silicon or Intel (Vela is a universal app)
-- Catch me up and Writing Tools also need Apple silicon with Apple Intelligence turned on. Everything else, translation included, works without it.
+- Catch Me Up and Writing Tools also need Apple silicon with Apple Intelligence turned on. Everything else, translation included, works without it.
 
 ## Install
 

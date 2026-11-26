@@ -21,8 +21,8 @@ struct VelaShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: CatchMeUpIntent(),
             phrases: [
-                "Catch me up in \(.applicationName)",
-                "Catch me up on \(\.$channel) in \(.applicationName)",
+                "Catch Me Up in \(.applicationName)",
+                "Catch Me Up on \(\.$channel) in \(.applicationName)",
                 "What did I miss in \(.applicationName)",
                 "Summarize \(\.$channel) in \(.applicationName)",
             ],

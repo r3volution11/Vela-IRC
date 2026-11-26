@@ -23,7 +23,7 @@ enum AIModelActions {
     }
 }
 
-/// "Change ⌄" under a Catch me up card or a Recap: every model that can be
+/// "Change ⌄" under a Catch Me Up card or a Recap: every model that can be
 /// chosen (Apple's first, then your providers'), checked where it's the one
 /// that wrote it; choosing one writes it again with that model. Apple's
 /// models are dimmed while Apple Intelligence can't run.

@@ -61,7 +61,7 @@ nonisolated struct RecapRouter: Sendable {
     }
 }
 
-/// Lets one summary at a time use Apple Intelligence: Catch me up cards,
+/// Lets one summary at a time use Apple Intelligence: Catch Me Up cards,
 /// Recaps (several windows can be open) and More detail take turns, in
 /// the order they asked, so a Mac with 8 GB of memory never runs two at
 /// once. Cancelling a waiting turn takes it out of line.

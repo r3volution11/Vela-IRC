@@ -161,8 +161,8 @@ private struct AIProviderRow: View {
             Button("Remove", role: .destructive) { models.removeProvider(entry.id) }
         } message: {
             Text(entry.kind.requiresKey
-                ? "Its key is deleted from your Keychain, and Catch me up and Recap go back to Apple Intelligence or the default model if they used it."
-                : "Catch me up and Recap go back to Apple Intelligence or the default model if they used it.")
+                ? "Its key is deleted from your Keychain, and Catch Me Up and Recap go back to Apple Intelligence or the default model if they used it."
+                : "Catch Me Up and Recap go back to Apple Intelligence or the default model if they used it.")
         }
     }
 

@@ -19,13 +19,13 @@ import VelaIntelligence
 /// - Private Cloud Compute is on and available (`intelligence.privateCloudCompute`),
 ///   reads the stretch in one pass, and is expected to take no longer
 ///   than ``patience``; or
-/// - Catch me up uses one of your providers' models (`intelligence.catchUpModel`),
+/// - Catch Me Up uses one of your providers' models (`intelligence.catchUpModel`),
 ///   which reads it in one pass, expected within ``patience`` too. It
 ///   must have your OK already: Siri can't ask for it, and says to open
 ///   Vela instead.
 ///
 /// A longer stretch isn't cut short: Siri opens Vela to the channel, where
-/// the Catch me up card summarizes all of it (``Outcome/openInVela``). Siri
+/// the Catch Me Up card summarizes all of it (``Outcome/openInVela``). Siri
 /// also waits at most ``patience`` for a quick one (it may be waiting its
 /// turn behind a card's summary, or Private Cloud Compute may have fallen
 /// back to the Mac); a summary still being written then is handed to the

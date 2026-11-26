@@ -98,7 +98,7 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 ## Reading a conversation
 
 - **Day dividers** ("Today", "Yesterday", "Monday, November 10") separate days.
-- A **New** line shows where you stopped reading. In a busy channel, it offers **Catch me up**, a summary of what you missed, written by Apple Intelligence or [a model of your own](/guide/ai-models). See [Catch me up](/guide/apple-intelligence#catch-me-up). You can turn the line off; see [Unread messages](#unread-messages).
+- A **New** line shows where you stopped reading. In a busy channel, it offers **Catch Me Up**, a summary of what you missed, written by Apple Intelligence or [a model of your own](/guide/ai-models). See [Catch Me Up](/guide/apple-intelligence#catch-me-up). You can turn the line off; see [Unread messages](#unread-messages).
 - When you scroll up, **Jump to present** brings you back to the newest messages, with a count of what arrived meanwhile. So does <kbd>Esc</kbd> in the message field, when there's no reply or paste to cancel.
 - **From the keyboard,** <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> in the message field scroll the conversation. Press <kbd>⌥⌘2</kbd> to pick a message instead: <kbd>↑</kbd> and <kbd>↓</kbd> move through the messages, skipping joins and parts, and the selected one has a highlight in your theme's selection color. Then <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>Return</kbd> opens its link, <kbd>U</kbd> opens the sender's menu, <kbd>T</kbd> translates and <kbd>Space</kbd> shows every action. <kbd>Esc</kbd> goes back to the message field. VoiceOver reads each message as you select it. See [The messages](/reference/keyboard-shortcuts#the-messages).
 - While you scroll, messages passing under the pointer don't light up or show their toolbar. The one under the pointer does as soon as you stop.
@@ -118,7 +118,7 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 
 Messages a [bouncer](/guide/bouncers) or a server with chat history replays when Vela connects count as unread too, once they're newer than where you stopped reading, so the New line covers what you missed while Vela was closed. Replayed messages never pop up notifications or play sounds.
 
-Either way, unread counts in the sidebar, the rail and on tabs work as usual. Without the New line, the **Catch me up** button isn't offered, because it sits on the line; right-click the channel and choose **Catch Me Up**, or use the [command palette](/guide/command-palette), instead. See [Catch me up](/guide/apple-intelligence#catch-me-up).
+Either way, unread counts in the sidebar, the rail and on tabs work as usual. Without the New line, the **Catch Me Up** button isn't offered, because it sits on the line; right-click the channel and choose **Catch Me Up**, or use the [command palette](/guide/command-palette), instead. See [Catch Me Up](/guide/apple-intelligence#catch-me-up).
 
 For a classic IRC feel, where everything is simply there as it came in, choose **Show newest** and turn off the New line.
 
@@ -135,7 +135,7 @@ Each channel keeps the most recent **1,000** messages in memory (**Messages kept
 - **Off** (the default for new installs): messages, reactions and link previews live in memory while Vela is open. When you connect again, a [bouncer](/guide/bouncers) or a server with `chathistory` sends the latest messages, and older ones as you scroll up. Without one, a channel starts empty after a restart.
 - **On:** they're saved in a local database on your Mac, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed.
 
-Either way, Vela saves your channels and conversations, where you stopped reading, and whether each is muted, so unread counts, the **New** line and [Catch me up](/guide/apple-intelligence#catch-me-up) still work with what a bouncer replays. In settings.json it's [`history.save`](/reference/settings#history.save); in the [command palette](/guide/command-palette), **Chat: Save Message History**.
+Either way, Vela saves your channels and conversations, where you stopped reading, and whether each is muted, so unread counts, the **New** line and [Catch Me Up](/guide/apple-intelligence#catch-me-up) still work with what a bouncer replays. In settings.json it's [`history.save`](/reference/settings#history.save); in the [command palette](/guide/command-palette), **Chat: Save Message History**.
 
 **Turning it off** asks what to do with the history already saved: **Delete Saved History** removes it from your Mac, and **Keep What's Saved** leaves it, so it still shows in your channels while nothing new is added. **Delete Saved History…**, under the setting (or **Chat: Delete Saved History…** in the command palette), removes saved messages, reactions and link previews whenever you like, after asking. Your channels, read positions, settings and chat logs stay, and the messages on screen stay until you quit.
 

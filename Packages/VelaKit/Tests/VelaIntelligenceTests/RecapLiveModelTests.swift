@@ -16,7 +16,7 @@ import Testing
 struct RecapLiveModelTests {
     typealias F = RecapFixtures
 
-    /// The Catch me up live test's afternoon in #vela, `times` over.
+    /// The Catch Me Up live test's afternoon in #vela, `times` over.
     private func lines(repeating times: Int) -> [RecapLine] {
         var lines: [RecapLine] = []
         for round in 0..<times {

@@ -44,7 +44,7 @@ nonisolated public struct MessageSearchRequest: Equatable, Sendable, Identifiabl
 /// What Vela's automation can do, shared by `vela://` links
 /// (``VelaLinkRouter``), the AppleScript dictionary (Scripting/) and,
 /// where they overlap, the App Intents: finding networks and
-/// conversations by name or id, showing them, Catch me up, Recap, search,
+/// conversations by name or id, showing them, Catch Me Up, Recap, search,
 /// and (for AppleScript only) sending, joining and marking read.
 ///
 /// Everything runs on the main actor and is quick: lookups go through the
@@ -177,14 +177,14 @@ public final class VelaAutomation {
         app.requestShow(buffer.id, draft: draft, appendingDraft: draft != nil, line: line)
     }
 
-    /// Opens `buffer` with its Catch me up card, as its menu item does.
-    /// Throws, without opening anything, while Catch me up is off or the
+    /// Opens `buffer` with its Catch Me Up card, as its menu item does.
+    /// Throws, without opening anything, while Catch Me Up is off or the
     /// model it uses can't run: Apple Intelligence, unless it uses one of
     /// your own providers' models, which don't need it (as for Siri and
     /// Recap).
     public func openCatchUp(_ buffer: BufferModel, session: NetworkSession) throws {
         guard buffer.kind != .server else { throw AutomationError.serverBuffer(network: session.displayName) }
-        guard app.settings[.intelligenceCatchUp] else { throw AutomationError.turnedOff("Catch me up") }
+        guard app.settings[.intelligenceCatchUp] else { throw AutomationError.turnedOff("Catch Me Up") }
         services.availability.refresh()
         let status = services.status(for: .catchUp)
         guard status.isAvailable else { throw AutomationError.intelligenceUnavailable(status.detail) }
@@ -192,7 +192,7 @@ public final class VelaAutomation {
         app.requestShow(buffer.id)
     }
 
-    /// The conversation Catch me up picks without one: the unmuted one with
+    /// The conversation Catch Me Up picks without one: the unmuted one with
     /// the most unread messages.
     public var busiestUnread: (session: NetworkSession, buffer: BufferModel)? {
         guard let buffer = app.busiestUnreadBuffer, let session = app.session(for: buffer.id.networkID) else { return nil }

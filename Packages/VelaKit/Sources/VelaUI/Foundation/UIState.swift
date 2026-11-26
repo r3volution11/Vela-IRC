@@ -197,7 +197,7 @@ public enum CommandPaletteMode: Hashable {
 public enum AIModelPickerPurpose: Hashable {
     /// `intelligence.model`.
     case defaultModel
-    /// Catch me up in this buffer, with the model picked.
+    /// Catch Me Up in this buffer, with the model picked.
     case catchUp(BufferID)
     /// A Recap of this scope, with the model picked.
     case recap(RecapScope)

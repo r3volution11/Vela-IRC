@@ -8,8 +8,8 @@ import VelaIntelligence
 import VelaStore
 
 extension VelaCommandCatalog {
-    /// Catch me up (Apple Intelligence summaries) for the selected buffer:
-    /// "Buffer: Catch Me Up", while Catch me up is on and Apple
+    /// Catch Me Up (Apple Intelligence summaries) for the selected buffer:
+    /// "Buffer: Catch Me Up", while Catch Me Up is on and Apple
     /// Intelligence is ready.
     var catchUpCommands: [VelaCommand] {
         guard let intelligence = context.intelligence else { return [] }

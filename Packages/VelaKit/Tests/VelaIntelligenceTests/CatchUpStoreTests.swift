@@ -41,7 +41,7 @@ nonisolated final class ManualSummarizer: ConversationSummarizer {
 }
 
 @MainActor
-@Suite("Catch me up store")
+@Suite("Catch Me Up store")
 struct CatchUpStoreTests {
     typealias F = CatchUpFixtures
 
@@ -321,7 +321,7 @@ struct CatchUpStoreTests {
         #expect(await eventually { summarizer.call(0).terminated.value })
     }
 
-    /// Catch me up turned off: every card closes and its summary stops.
+    /// Catch Me Up turned off: every card closes and its summary stops.
     @Test func closeAllStopsEverything() async throws {
         let summarizer = ManualSummarizer()
         let store = CatchUpStore(summarizer: summarizer)

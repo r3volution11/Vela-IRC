@@ -9,7 +9,7 @@ import VelaIntelligence
 import VelaStore
 import VelaTheme
 
-/// The message list's row for the open Catch me up card, under the New
+/// The message list's row for the open Catch Me Up card, under the New
 /// marker, lined up with the message text.
 struct CatchUpCardRow: View {
     @Environment(\.chatStyle) private var style
@@ -95,7 +95,7 @@ struct CatchUpCardView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Catch me up")
+        .accessibilityLabel("Catch Me Up")
     }
 
     // MARK: Header and footer
@@ -106,7 +106,7 @@ struct CatchUpCardView: View {
                 .font(.system(size: max(10, style.fontSize - 2), weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
-            Text(card.isNothingNew ? "Catch me up" : "While you were away · \(CatchUpActions.messagesLabel(card.messageCount))")
+            Text(card.isNothingNew ? "Catch Me Up" : "While you were away · \(CatchUpActions.messagesLabel(card.messageCount))")
                 .font(style.font(size: max(9, style.fontSize - 2), weight: .medium))
                 .foregroundStyle(theme[ThemeKey.embedSiteName])
                 .lineLimit(1)
@@ -153,7 +153,7 @@ struct CatchUpCardView: View {
         }
     }
 
-    /// The model asked for on this card, or the one Catch me up uses.
+    /// The model asked for on this card, or the one Catch Me Up uses.
     private var currentModel: AIModelChoice {
         card.request.model ?? intelligence.models.modelSettings.choice(for: .catchUp)
     }
@@ -525,7 +525,7 @@ private struct CatchUpCardButton: View {
     }
 }
 
-/// The accent capsule used by "Catch me up" and the card's inline buttons.
+/// The accent capsule used by "Catch Me Up" and the card's inline buttons.
 struct CatchUpCapsuleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         CatchUpCapsuleBody(configuration: configuration)

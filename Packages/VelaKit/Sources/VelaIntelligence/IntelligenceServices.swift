@@ -14,10 +14,10 @@ import VelaStore
 public final class IntelligenceServices {
     public let availability: IntelligenceAvailability
     @ObservationIgnored public let summarizer: any ConversationSummarizer
-    /// Catch me up cards and cached summaries, shared by the message list
+    /// Catch Me Up cards and cached summaries, shared by the message list
     /// and the Siri / Shortcuts intent.
     @ObservationIgnored public let catchUp: CatchUpStore
-    /// Writes Recaps: the same model as Catch me up, taking turns with it.
+    /// Writes Recaps: the same model as Catch Me Up, taking turns with it.
     @ObservationIgnored public let recapSummarizer: any RecapSummarizer
     /// Recap windows asked for from outside a window (Siri, Shortcuts).
     public let recaps = RecapRequests()

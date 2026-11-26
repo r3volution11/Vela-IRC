@@ -265,7 +265,7 @@ struct LocalModelsSection: View {
         case .connect(let models):
             return models.isEmpty
                 ? "Download a model in \(server.name) first, or connect now and Test it later."
-                : "Connect it to use its models for Catch me up and Recap. No key needed."
+                : "Connect it to use its models for Catch Me Up and Recap. No key needed."
         case .connected(_, let running, _):
             return running ? nil : server.startHint
         case .open:

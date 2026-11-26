@@ -28,7 +28,7 @@ struct IntelligenceStatusTests {
 }
 
 @MainActor
-@Suite("Catch me up requests")
+@Suite("Catch Me Up requests")
 struct CatchUpBufferRequestTests {
     /// A deleted message's text stays in memory; it never reaches the model.
     @Test func deletedMessagesAreLeftOut() async throws {

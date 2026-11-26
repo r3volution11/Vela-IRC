@@ -43,7 +43,7 @@ nonisolated final class FakeCloud: CatchUpCloud {
     }
 }
 
-@Suite("Catch me up with Private Cloud Compute")
+@Suite("Catch Me Up with Private Cloud Compute")
 struct CatchUpRouterTests {
     typealias F = CatchUpFixtures
 

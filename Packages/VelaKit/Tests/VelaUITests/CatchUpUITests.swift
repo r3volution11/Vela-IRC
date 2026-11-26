@@ -11,7 +11,7 @@ import VelaStore
 @testable import VelaUI
 
 @MainActor
-@Suite("Catch me up in the message list")
+@Suite("Catch Me Up in the message list")
 struct CatchUpUITests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -41,7 +41,7 @@ struct CatchUpUITests {
         #expect(CatchUpEligibility.showsButton(isEnabled: true, status: .available, unreadLines: 1, threshold: 0))
     }
 
-    /// Asked for explicitly, so offered whenever Catch me up is on and
+    /// Asked for explicitly, so offered whenever Catch Me Up is on and
     /// Apple Intelligence is ready, new messages or not: with nothing new,
     /// choosing it says why (or shows the latest summary again).
     @Test func menusAndThePaletteAreOfferedWhileCatchUpIsOn() {
@@ -61,7 +61,7 @@ struct CatchUpUITests {
 
     @Test func nothingNewSaysWhenTheButtonComesBack() {
         #expect(CatchUpEligibility.nothingNewDetail(threshold: 25, showsNewLine: true)
-            == "Catch me up summarizes the messages you missed. Its button appears on the New line when 25 or more messages are new.")
+            == "Catch Me Up summarizes the messages you missed. Its button appears on the New line when 25 or more messages are new.")
         #expect(CatchUpEligibility.nothingNewDetail(threshold: 1, showsNewLine: true).hasSuffix("when a new message arrives."))
         #expect(CatchUpEligibility.nothingNewDetail(threshold: 0, showsNewLine: true).hasSuffix("when a new message arrives."))
         let noLine = CatchUpEligibility.nothingNewDetail(threshold: 25, showsNewLine: false)
@@ -373,7 +373,7 @@ struct CatchUpUITests {
     }
 
     /// The button lives on the New line; with the line off, the footer
-    /// says where Catch me up is instead.
+    /// says where Catch Me Up is instead.
     @Test func settingsFooterFollowsTheNewLine() {
         #expect(IntelligenceCatchUpSection.footer(showsNewLine: true).hasPrefix("A button on the New line"))
         let off = IntelligenceCatchUpSection.footer(showsNewLine: false)

@@ -45,11 +45,11 @@ nonisolated public enum IntelligenceStatus: Equatable, Sendable {
     public func detail(privateCloudCompute: Bool) -> String {
         switch self {
         case .available where privateCloudCompute:
-            "Catch me up summaries are made on this Mac, except long ones, which go to Apple's Private Cloud Compute. Nothing else is sent anywhere."
+            "Catch Me Up summaries are made on this Mac, except long ones, which go to Apple's Private Cloud Compute. Nothing else is sent anywhere."
         case .available:
-            "Catch me up summaries are made on this Mac. The conversation isn't sent anywhere."
+            "Catch Me Up summaries are made on this Mac. The conversation isn't sent anywhere."
         case .turnedOff:
-            "Turn on Apple Intelligence in System Settings → Apple Intelligence & Siri to use Catch me up and Writing Tools."
+            "Turn on Apple Intelligence in System Settings → Apple Intelligence & Siri to use Catch Me Up and Writing Tools."
         case .deviceNotEligible:
             "Apple Intelligence needs a Mac with Apple silicon. Translation still works."
         case .modelNotReady:

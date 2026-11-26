@@ -18,7 +18,7 @@ struct VelaCommandContext {
     let uiState: UIState
     let openWindow: OpenWindowAction
     let openSettings: OpenSettingsAction
-    /// Apple Intelligence (Catch me up), where the builder has it: the
+    /// Apple Intelligence (Catch Me Up), where the builder has it: the
     /// palette does, the menu bar doesn't.
     var intelligence: IntelligenceServices? = nil
     /// The updater, for Check for Updates…, where the builder has it (the

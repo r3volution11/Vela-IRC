@@ -1,11 +1,11 @@
 ---
 title: Alfred & Raycast
-description: Jump to an IRC channel or private conversation, send a message, and open Catch me up or a Recap from Alfred or Raycast, with Vela's workflow and extension.
+description: Jump to an IRC channel or private conversation, send a message, and open Catch Me Up or a Recap from Alfred or Raycast, with Vela's workflow and extension.
 ---
 
 # Alfred & Raycast
 
-Vela has an **Alfred workflow** and a **Raycast extension**. From either one, jump to a channel or private conversation, see where you're mentioned and what's unread, send a message, and open [Catch me up](/guide/apple-intelligence#catch-me-up) or a [Recap](/guide/recap), without switching to Vela first.
+Vela has an **Alfred workflow** and a **Raycast extension**. From either one, jump to a channel or private conversation, see where you're mentioned and what's unread, send a message, and open [Catch Me Up](/guide/apple-intelligence#catch-me-up) or a [Recap](/guide/recap), without switching to Vela first.
 
 Both need Vela 1.5 or later. They talk to Vela through its [AppleScript dictionary](/guide/automation#applescript) and its [`vela://` links](/guide/automation#links), on your Mac. Neither ever opens Vela just to list things: if Vela isn't running, they say so and offer to open it.
 
@@ -31,7 +31,7 @@ You can also download **Vela.alfredworkflow** from the workflow's [latest releas
 | --- | --- |
 | `vela` | List your channels and private conversations: mentions first, then what's unread, then the rest. Type to filter by name or network (`vela libera`). |
 | `vela unread` | Only the ones with something unread (`vela mentions` for mentions, `vela dm` for private conversations). |
-| `vela catch` | **Catch Me Up**: open Catch me up for the unmuted conversation with the most unread messages. |
+| `vela catch` | **Catch Me Up**: open Catch Me Up for the unmuted conversation with the most unread messages. |
 | `vela recap` | **Open Recap**: a Recap of every network since you last read. |
 | `vela mark` | **Mark All Read**: mark every channel and conversation read. |
 | `vsearch` *words* | Open [message search](/guide/automation#message-search) in Vela on the words. |
@@ -47,7 +47,7 @@ Each result shows the channel's or person's name, its network, and how many ment
 | Press | On a conversation |
 | --- | --- |
 | <kbd>↩</kbd> | Shows it in Vela. |
-| <kbd>⌘↩</kbd> | Opens it with its Catch me up card. |
+| <kbd>⌘↩</kbd> | Opens it with its Catch Me Up card. |
 | <kbd>⌥↩</kbd> | Opens a Recap of it, since your first unread message. |
 | <kbd>⌃↩</kbd> | Writes a message to it: type the message, then <kbd>↩</kbd> sends it, or <kbd>⌘↩</kbd> puts it in Vela's message box instead, without sending it. Not for a channel you've left. |
 | <kbd>⇧↩</kbd> | Marks it read, when something's unread. |
@@ -77,7 +77,7 @@ Raycast adds the extension as a development extension, and keeps it after you st
 | --- | --- |
 | **Search Conversations** | Every channel and private conversation, in three sections: **Mentions**, **Unread** and **All**. Each row shows its network, the unread count, mentions as a red `@` tag, and whether it's muted or a channel you've left. Type to filter by name or network. |
 | **Send Message** | Pick a channel you're in or a private conversation (mentions and unread ones first), and send a message. Raycast keeps what you've typed if you close it before sending. |
-| **Catch Me Up** | Opens Catch me up for the unmuted conversation with the most unread messages, or says you're all caught up. |
+| **Catch Me Up** | Opens Catch Me Up for the unmuted conversation with the most unread messages, or says you're all caught up. |
 | **Unread Conversations** | A menu bar command, off until you turn it on in **Raycast Settings → Extensions → Vela**. It shows how many mentions you have, and its menu lists the conversations with mentions or something unread (choose one to open it), then **Catch Me Up**, **Mark All Read**, **Search Conversations…** and **Open Vela**. It reads Vela every 5 minutes and when you open its menu, and never while Vela isn't running. |
 
 ### Actions in Search Conversations {#raycast-actions}
@@ -86,7 +86,7 @@ Raycast adds the extension as a development extension, and keeps it after you st
 | --- | --- | --- |
 | **Open in Vela** | <kbd>↩</kbd> | Shows the conversation in Vela. |
 | **Write Message** | <kbd>⌘↩</kbd> | A form to write a message and send it. Not for a channel you've left. |
-| **Catch Me Up** | <kbd>⌘U</kbd> | Opens it with its Catch me up card. |
+| **Catch Me Up** | <kbd>⌘U</kbd> | Opens it with its Catch Me Up card. |
 | **Open Recap** | <kbd>⇧⌘R</kbd> | Opens a Recap of it, since your first unread message. |
 | **Draft in Vela** | <kbd>⇧⌘D</kbd> | A form whose text goes into Vela's message box; you press <kbd>Return</kbd> in Vela to send it. |
 | **Mark Read** | <kbd>⇧⌘U</kbd> | Marks it read, when something's unread. |
@@ -102,7 +102,7 @@ The first time Alfred or Raycast asks Vela for something, macOS asks: "“Alfred
 
 If you clicked **Don't Allow**, the workflow and the extension say so and offer to open the settings: in **System Settings → Privacy & Security → Automation**, turn on **Vela** under **Alfred** or **Raycast**.
 
-Showing a conversation from Raycast, copying a link, and searching from Alfred use `vela://` links, which need no permission. Listing conversations, sending, drafting, Catch me up, Recap and marking read need it. See [What links can't do](/guide/automation#link-safety) for why.
+Showing a conversation from Raycast, copying a link, and searching from Alfred use `vela://` links, which need no permission. Listing conversations, sending, drafting, Catch Me Up, Recap and marking read need it. See [What links can't do](/guide/automation#link-safety) for why.
 
 ## Vela Dev {#vela-dev}
 
@@ -121,7 +121,7 @@ They then use Vela Dev's bundle id (`io.github.r3volution11.Vela.dev`) and its `
 - **"Vela is still starting."** Vela was just opened and is restoring your networks. Alfred asks again every second; in Raycast, press <kbd>⌘R</kbd> in a moment.
 - **"This workflow needs Vela 1.5 or later"** (or **"This extension needs Vela 1.5 or later"** in Raycast). The workflow and the extension need Vela 1.5 or later. Choose **Vela → Check for Updates…**.
 - **"You're not in #vela" or "You're not connected."** Messages go only to channels you're in and networks you're connected to. Join or reconnect in Vela, or put the text in the message box instead (<kbd>⌘↩</kbd> in Alfred, **Draft in Vela** in Raycast).
-- **Catch me up or Recap says it's turned off, or that Apple Intelligence isn't available.** Turn it on in **Settings → Intelligence**. Without Apple Intelligence, set it to [one of your own AI models](/guide/ai-models) there, and it works from Alfred and Raycast too; see [Apple Intelligence](/guide/apple-intelligence#requirements).
+- **Catch Me Up or Recap says it's turned off, or that Apple Intelligence isn't available.** Turn it on in **Settings → Intelligence**. Without Apple Intelligence, set it to [one of your own AI models](/guide/ai-models) there, and it works from Alfred and Raycast too; see [Apple Intelligence](/guide/apple-intelligence#requirements).
 - **Counts look out of date.** Alfred shows the list it saw last at once, then reads it again if it's more than 5 seconds old. In Raycast, press <kbd>⌘R</kbd>.
 - **No notification from Alfred.** Check that Alfred may post notifications in **System Settings → Notifications**.
 - **The wrong Vela answers.** Check the **App** setting ([Vela Dev](#vela-dev)).

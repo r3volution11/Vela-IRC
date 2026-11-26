@@ -12,7 +12,7 @@ import VelaTheme
 /// Settings → AI Privacy: what Vela sends to AI models and where, plainly.
 /// Apple Intelligence on this Mac; what any provider gets and never gets;
 /// each provider you've added, where its messages go, whether it may be
-/// sent them (Allow… shows the consent sheet; Withdraw makes Catch me up
+/// sent them (Allow… shows the consent sheet; Withdraw makes Catch Me Up
 /// and Recap ask again before using it) and its policies; and Spotlight,
 /// whose settings are in Integrations.
 struct AIPrivacyPane: View {
@@ -42,7 +42,7 @@ struct AIPrivacyPane: View {
     private var appleSection: some View {
         let privateCloudCompute = IntelligenceCatchUpSection.offersPrivateCloudCompute && app.settings[.intelligencePrivateCloudCompute]
         return SettingsSection("Apple Intelligence") {
-            info("Catch me up and Recap", Self.appleSummaries(privateCloudCompute: privateCloudCompute), systemImage: "apple.intelligence")
+            info("Catch Me Up and Recap", Self.appleSummaries(privateCloudCompute: privateCloudCompute), systemImage: "apple.intelligence")
             info("Translation", "On this Mac, with Apple's Translation framework. macOS downloads each language from Apple once.", systemImage: "translate")
             info("Writing Tools", "Apple's own, in the message box: Apple Intelligence handles what you type as it does in any app.", systemImage: "pencil.and.outline")
         }
@@ -65,7 +65,7 @@ struct AIPrivacyPane: View {
         }
     }
 
-    static let sentFooter = "Only for a Catch me up or a Recap you ask for, with the model you chose. Links are shortened to the site they point to. Vela keeps no record of what it sends or gets back."
+    static let sentFooter = "Only for a Catch Me Up or a Recap you ask for, with the model you chose. Links are shortened to the site they point to. Vela keeps no record of what it sends or gets back."
 
     // MARK: Providers
 
@@ -73,7 +73,7 @@ struct AIPrivacyPane: View {
         let providers = intelligence.models.providers
         return SettingsSection("Your providers", footer: providers.isEmpty ? nil : Self.providersFooter) {
             if providers.isEmpty {
-                SettingsRow("No providers", detail: "Catch me up and Recap use Apple Intelligence on this Mac.") {
+                SettingsRow("No providers", detail: "Catch Me Up and Recap use Apple Intelligence on this Mac.") {
                     SettingsLinkButton("AI Providers", systemImage: SettingsPane.aiProviders.systemImage) { navigate(.aiProviders) }
                         .fixedSize()
                         .accessibilityHint("Opens Settings → AI Providers, where you add one")
@@ -85,7 +85,7 @@ struct AIPrivacyPane: View {
         }
     }
 
-    static let providersFooter = "Withdraw stops Vela sending a provider anything: Catch me up and Recap ask again before they use it. What it already received is kept under its own policy."
+    static let providersFooter = "Withdraw stops Vela sending a provider anything: Catch Me Up and Recap ask again before they use it. What it already received is kept under its own policy."
 
     private func providerRow(_ entry: AIProviderEntry) -> some View {
         HStack(alignment: .top, spacing: 12) {

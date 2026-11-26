@@ -8,7 +8,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 
-/// When Catch me up is offered. Pure, so it's tested without views.
+/// When Catch Me Up is offered. Pure, so it's tested without views.
 nonisolated enum CatchUpEligibility {
     /// Messages, actions and notices newer than `marker` (the buffer's New
     /// marker): what a summary would cover. Lines are in time order.
@@ -33,7 +33,7 @@ nonisolated enum CatchUpEligibility {
     }
 
     /// The context menu and palette: asked for explicitly, so they're
-    /// offered whenever Catch me up is on and Apple Intelligence is ready.
+    /// offered whenever Catch Me Up is on and Apple Intelligence is ready.
     /// With nothing new, choosing one shows the latest summary again or
     /// says why there's none (see ``CatchUpActions/open(_:session:app:store:)``).
     static func canOffer(isEnabled: Bool, status: IntelligenceStatus, kind: BufferKind) -> Bool {
@@ -51,15 +51,15 @@ nonisolated enum CatchUpEligibility {
     /// last read it.": when the button will be back.
     static func nothingNewDetail(threshold: Int, showsNewLine: Bool) -> String {
         guard showsNewLine else {
-            return "Catch me up summarizes the messages you missed. Ask again when something's new."
+            return "Catch Me Up summarizes the messages you missed. Ask again when something's new."
         }
         let count = max(1, threshold)
         let messages = count == 1 ? "a new message arrives" : "\(count) or more messages are new"
-        return "Catch me up summarizes the messages you missed. Its button appears on the New line when \(messages)."
+        return "Catch Me Up summarizes the messages you missed. Its button appears on the New line when \(messages)."
     }
 }
 
-/// Opening, refreshing and copying Catch me up summaries, shared by the
+/// Opening, refreshing and copying Catch Me Up summaries, shared by the
 /// marker button, the card, the context menu and the palette.
 @MainActor
 enum CatchUpActions {
@@ -79,7 +79,7 @@ enum CatchUpActions {
     /// nothing new and when the button comes back.
     ///
     /// - Parameter model: A model chosen for this summary ("Catch Me Up
-    ///   With…"); nil uses Catch me up's setting.
+    ///   With…"); nil uses Catch Me Up's setting.
     static func open(_ buffer: BufferModel, session: NetworkSession, app: AppModel, store: CatchUpStore, model: AIModelChoice? = nil) {
         store.openCard(for: buffer, session: session, app: app, model: model)
     }
@@ -135,7 +135,7 @@ enum CatchUpActions {
     }
 }
 
-/// Demo mode's `--catch-up` launch argument opens the first Catch me up
+/// Demo mode's `--catch-up` launch argument opens the first Catch Me Up
 /// card that's offered, so screenshots can show it:
 /// `scripts/demo-screenshot.sh Vela.app out.png --select "#swift" --set intelligence.catchUpThreshold=1 --catch-up`.
 @MainActor

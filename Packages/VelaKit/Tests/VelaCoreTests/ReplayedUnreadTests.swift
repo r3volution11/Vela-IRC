@@ -10,7 +10,7 @@ import VelaStore
 
 /// History a bouncer replays (ZNC's playback, chathistory) counts as unread
 /// when it's newer than where you last read, so badges, the New line and
-/// Catch me up show what you missed. It never notifies.
+/// Catch Me Up show what you missed. It never notifies.
 @MainActor
 @Suite("Replayed history and unread counts")
 struct ReplayedUnreadTests {

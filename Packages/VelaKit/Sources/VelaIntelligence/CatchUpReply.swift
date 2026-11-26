@@ -5,7 +5,7 @@
 import Foundation
 import Synchronization
 
-/// The plain-text reply Catch me up asks Apple Intelligence for, one item
+/// The plain-text reply Catch Me Up asks Apple Intelligence for, one item
 /// per line, and a tolerant parser for it:
 ///
 ///     OVERVIEW: redfern and bluejay argued about the minimum wage; maple_ asked you about the polls.

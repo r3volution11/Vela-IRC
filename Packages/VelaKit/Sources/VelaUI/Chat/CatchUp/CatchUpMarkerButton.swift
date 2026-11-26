@@ -8,7 +8,7 @@ import VelaIntelligence
 import VelaStore
 import VelaTheme
 
-/// "Catch me up" on the New marker, when Catch me up is on, Apple
+/// "Catch Me Up" on the New marker, when Catch Me Up is on, Apple
 /// Intelligence is ready and at least `intelligence.catchUpThreshold`
 /// messages are new. Hidden while a card covers them (one left from an
 /// earlier stretch doesn't).
@@ -40,12 +40,12 @@ struct CatchUpMarkerButton: View {
                 HStack(spacing: 4) {
                     Image(systemName: "apple.intelligence")
                         .font(.system(size: max(9, style.fontSize - 3), weight: .semibold))
-                    Text("Catch me up")
+                    Text("Catch Me Up")
                 }
             }
             .buttonStyle(CatchUpCapsuleButtonStyle())
             .help("Summarize the \(CatchUpActions.messagesLabel(unread)) you missed\(writer)")
-            .accessibilityLabel("Catch me up")
+            .accessibilityLabel("Catch Me Up")
             .accessibilityHint("Summarizes the \(CatchUpActions.messagesLabel(unread)) you missed\(writer)")
             .onAppear {
                 if CatchUpDemo.takeLaunchRequest(isDemo: app.isDemo) {

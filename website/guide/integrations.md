@@ -15,7 +15,7 @@ You can also open the pane from the [command palette](/guide/command-palette): *
 
 ## Alfred {#alfred}
 
-Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred) comes with the app. Type `vela` in Alfred to jump to a channel or private conversation, send a message, or open Catch me up or a Recap. It needs **Alfred 5 or later** with the Powerpack.
+Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred) comes with the app. Type `vela` in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. It needs **Alfred 5 or later** with the Powerpack.
 
 - **Install Workflow…**, there when Alfred 5 or later is installed, opens the workflow in Alfred. Alfred shows its own sheet with the workflow's settings: click **Import**. If you already have it, Alfred offers to update it. The command palette's **Integrations: Install Alfred Workflow…** does the same, or opens this pane when you don't have Alfred 5 or later.
 - The status line says which Alfred you have ("Alfred 5 is installed") and which version of the workflow comes with this Vela ("Workflow 1.0.0 included"). With two versions of Alfred installed, Vela uses the one that's running.

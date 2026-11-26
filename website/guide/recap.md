@@ -7,7 +7,7 @@ description: A report of what was said in an IRC channel, on a network or everyw
 
 A **Recap** is a report of what was said while you were away, in a window of its own. It covers a channel, a whole network or every network, for anyone or one person, since your first unread message or over a span you pick. Apple Intelligence writes it on your Mac (or [a model of your own](/guide/ai-models)), as short as it can be: an overview, the topics, what was for you, what was decided and who said they'd do what, and the links people shared. Each item links to its message, and **More detail** looks closer at any of them.
 
-[Catch me up](/guide/apple-intelligence#catch-me-up) is the quick version: a small card for one channel's unread messages. A Recap is for when there's more to catch up on, or you want to look back on purpose.
+[Catch Me Up](/guide/apple-intelligence#catch-me-up) is the quick version: a small card for one channel's unread messages. A Recap is for when there's more to catch up on, or you want to look back on purpose.
 
 <Screenshot src="/screenshots/recap-palenight.webp" alt="A Recap window in the Palenight theme: “Recap of Libera.Chat”, a bar with Who, Where and When and a Summary or Log switch, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More detail" caption="A Recap of a network, in Palenight." />
 
@@ -17,7 +17,7 @@ A **Recap** is a report of what was said while you were away, in a window of its
 - **Right-click** a channel or conversation in the sidebar, the rail or the tabs and choose **Recap…**, or a network and choose **Recap Network…**.
 - **Right-click a person** in the member list, or a nick in a message, and choose **Recap Conversations with alice…**.
 - In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
-- On a [Catch me up card](/guide/apple-intelligence#catch-me-up), click **Open Full Recap**.
+- On a [Catch Me Up card](/guide/apple-intelligence#catch-me-up), click **Open Full Recap**.
 - Ask Siri: "Recap #vela in Vela", "Recap today in Vela" or "Open a recap in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 You can have several Recaps open at once. Opening the same Recap again brings its window to the front.
@@ -79,8 +79,8 @@ The buttons at the top of the window:
 - **Up to 10,000 messages are gathered,** the newest, for the log and for **For you** and **Links shared**.
 - **A long Recap asks first,** such as "About 2 minutes on this Mac." or "About 2 minutes with Ollama.", and says which model reads how many messages ("llama3 (Ollama) reads 2,000 messages in one pass."). Click **Start**, or **Show Log** to read the messages instead. The estimate gets better as Vela learns how fast your Mac is.
 - **You can keep using Vela meanwhile.** A Recap runs at low priority, and you can **Stop** it any time.
-- **One summary at a time.** Recaps, More detail and Catch me up take turns with Apple Intelligence, so a Mac with 8 GB of memory never runs two at once. A Recap waiting its turn says "Waiting for another summary to finish…". A Recap with a model of your own doesn't wait.
-- **Long lines are cut,** and links are reduced to the site they point to, as for Catch me up.
+- **One summary at a time.** Recaps, More detail and Catch Me Up take turns with Apple Intelligence, so a Mac with 8 GB of memory never runs two at once. A Recap waiting its turn says "Waiting for another summary to finish…". A Recap with a model of your own doesn't wait.
+- **Long lines are cut,** and links are reduced to the site they point to, as for Catch Me Up.
 - **A part the model won't summarize is skipped,** and the Recap says how many messages it left out, instead of failing.
 - **[Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) comes in a later version.** When it does, a long Recap will be able to use it, as a long catch-up will.
 

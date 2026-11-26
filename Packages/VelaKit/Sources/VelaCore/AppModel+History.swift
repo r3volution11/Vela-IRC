@@ -12,7 +12,7 @@ import VelaStore
 /// Whether message history is saved on this Mac. On, messages, reactions,
 /// link previews and downloaded images are kept on disk; off, they live in
 /// memory while Vela runs. Buffer state (channels, read positions, mute,
-/// order) is saved either way, so unread counts and Catch me up still work
+/// order) is saved either way, so unread counts and Catch Me Up still work
 /// with what a bouncer replays.
 extension AppModel {
     /// What sessions do with the database: save and load, load what was

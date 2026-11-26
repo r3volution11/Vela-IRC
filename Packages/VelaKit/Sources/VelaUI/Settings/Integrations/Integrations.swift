@@ -203,7 +203,7 @@ enum ShortcutsIntegration {
     /// never one of the user's: an example sends people to the channel it
     /// names. Each is one of the App Shortcuts' phrases (Vela/VelaShortcuts.swift).
     static let phrases = [
-        "Catch me up in Vela",
+        "Catch Me Up in Vela",
         "Check my Vela mentions",
         "Send a message with Vela",
         "Open #vela on Libera.Chat in Vela",

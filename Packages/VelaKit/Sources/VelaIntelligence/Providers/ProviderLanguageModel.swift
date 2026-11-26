@@ -56,7 +56,7 @@ nonisolated extension AIProviderAPI {
     }
 }
 
-/// ``CatchUpLanguageModel`` on one of your providers' models: Catch me up
+/// ``CatchUpLanguageModel`` on one of your providers' models: Catch Me Up
 /// and Recap run their engines on it as on Apple's model, with the
 /// model's real context size, so a long stretch takes fewer passes
 /// (usually one). The provider doesn't count tokens for free, so the

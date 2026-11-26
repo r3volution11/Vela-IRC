@@ -7,7 +7,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 
-/// Settings → Intelligence → Catch me up: the button on the New marker, how
+/// Settings → Intelligence → Catch Me Up: the button on the New marker, how
 /// many new messages it waits for, its model (where there's a choice) and,
 /// on macOS 27 or later in development builds, Private Cloud Compute for
 /// long catch-ups. Dimmed while its model can't run (Apple Intelligence
@@ -25,11 +25,11 @@ struct IntelligenceCatchUpSection: View {
         let usesCloud = Self.offersPrivateCloudCompute && settings[.intelligencePrivateCloudCompute]
         let usesProvider = !settings.usesAppleModel(for: .catchUp)
         SettingsSection(
-            "Catch me up",
+            "Catch Me Up",
             footer: Self.footer(showsNewLine: settings[.chatShowUnreadMarker], privateCloudCompute: usesCloud, provider: usesProvider)
         ) {
             Group {
-                SettingsToggle("Offer Catch me up in busy channels", isOn: $settings[.intelligenceCatchUp])
+                SettingsToggle("Offer Catch Me Up in busy channels", isOn: $settings[.intelligenceCatchUp])
                 SettingsMenuRow(
                     title: "Show the button after",
                     selection: $settings[.intelligenceCatchUpThreshold],
@@ -85,7 +85,7 @@ struct IntelligenceCatchUpSection: View {
     static let privateCloudComputeDetail = "Long catch-ups are sent to Apple's Private Cloud Compute, encrypted. They aren't stored, and Apple can't read them. Short catch-ups, translation and everything else stay on this Mac."
 
     /// The button lives on the New line; with the line turned off
-    /// (`chat.showUnreadMarker`), say where Catch me up is instead. Where
+    /// (`chat.showUnreadMarker`), say where Catch Me Up is instead. Where
     /// summaries are made follows `privateCloudCompute`.
     static func footer(showsNewLine: Bool, privateCloudCompute: Bool = false, provider: Bool = false) -> String {
         let privacy = provider

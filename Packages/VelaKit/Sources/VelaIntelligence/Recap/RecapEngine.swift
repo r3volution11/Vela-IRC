@@ -5,7 +5,7 @@
 import Foundation
 import Synchronization
 
-/// Writes a Recap with a language model, on Catch me up's model protocol
+/// Writes a Recap with a language model, on Catch Me Up's model protocol
 /// (``CatchUpLanguageModel``), budgets and chunking:
 ///
 /// 1. **One pass** when the whole transcript fits one request, streamed.

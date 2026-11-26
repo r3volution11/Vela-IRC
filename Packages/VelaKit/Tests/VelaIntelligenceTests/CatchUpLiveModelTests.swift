@@ -13,7 +13,7 @@ import Testing
 ///
 /// Prints each summary and how long it took.
 @MainActor
-@Suite("Catch me up with the live model", .enabled(if: ProcessInfo.processInfo.environment["VELA_LIVE_MODEL"] == "1"), .serialized)
+@Suite("Catch Me Up with the live model", .enabled(if: ProcessInfo.processInfo.environment["VELA_LIVE_MODEL"] == "1"), .serialized)
 struct CatchUpLiveModelTests {
     typealias F = CatchUpFixtures
 

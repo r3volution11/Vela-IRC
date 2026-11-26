@@ -7,7 +7,7 @@ import VelaCore
 import VelaStore
 
 // Recap: a report of a stretch of conversation, in a window of its own.
-// Catch me up is a small card for one channel's unread messages; a Recap
+// Catch Me Up is a small card for one channel's unread messages; a Recap
 // covers a channel, a network or everything, for anyone or one person,
 // since your first unread message or over any span, as an Apple
 // Intelligence summary or as a plain log. Everything here lives in memory
@@ -441,7 +441,7 @@ nonisolated public struct RecapSummary: Sendable, Hashable {
     /// Who wrote it, for "…that Apple Intelligence wouldn't summarize".
     public var writerName: String { venue.writerName }
 
-    /// Where it was written, as Catch me up says it.
+    /// Where it was written, as Catch Me Up says it.
     public var provenance: String {
         CatchUpSummary(
             overview: "", topics: [], addressedToYou: [], messageCount: 0, isComplete: true,

@@ -46,7 +46,7 @@ struct UnreadSettingsTests {
         #expect(marker.defaultValue == .bool(true))
         #expect(marker.title == "Chat: Show New Line")
         #expect(marker.settingsCategory == .chat)
-        #expect(marker.summary.contains("Catch me up"))
+        #expect(marker.summary.contains("Catch Me Up"))
 
         let document = SettingsCatalog.defaultSettingsDocument()
         #expect(document.contains("\"chat.openAt\": \"firstUnread\""))

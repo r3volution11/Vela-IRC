@@ -7,7 +7,7 @@ import Observation
 import VelaCore
 import VelaStore
 
-/// One "Catch me up" card: the conversation it covers and how far
+/// One "Catch Me Up" card: the conversation it covers and how far
 /// summarizing it has got. Observable on its own, so a streaming summary
 /// redraws only its card.
 @Observable
@@ -101,19 +101,19 @@ nonisolated struct CatchUpRangeKey: Hashable, Sendable {
     }
 }
 
-/// A request to scroll a buffer's list to its Catch me up card. Each one
+/// A request to scroll a buffer's list to its Catch Me Up card. Each one
 /// is distinct, so asking twice still scrolls.
 nonisolated public struct CatchUpReveal: Equatable, Sendable {
     public let id = UUID()
     public let bufferID: BufferID
 }
 
-/// Catch me up summaries for the whole app: the open card per buffer and
+/// Catch Me Up summaries for the whole app: the open card per buffer and
 /// finished summaries cached per buffer and range, shared by the cards and
 /// the Siri / Shortcuts intent. One per app, owned by ``IntelligenceServices``.
 ///
 /// A card stays open until it's dismissed, replaced by a newer stretch, its
-/// buffer closes or Catch me up is turned off. Going to another buffer
+/// buffer closes or Catch Me Up is turned off. Going to another buffer
 /// leaves it, and its summary keeps being written. Each buffer's latest
 /// stretch is also remembered for the session (see ``reopen(_:reveal:)``),
 /// so its summary stays reachable after the buffer is read.
@@ -276,7 +276,7 @@ public final class CatchUpStore {
     }
 
     /// Closes every card and stops their summaries (unless Siri is waiting
-    /// for one): Catch me up was turned off.
+    /// for one): Catch Me Up was turned off.
     public func closeAll() {
         for id in cards.keys { dismiss(id) }
     }

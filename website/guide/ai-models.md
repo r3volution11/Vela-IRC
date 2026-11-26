@@ -1,11 +1,11 @@
 ---
 title: AI providers
-description: Use OpenAI, Anthropic (Claude), Google Gemini, or Ollama or LM Studio on your Mac, for Catch me up and Recap. Vela finds local models and walks you through getting a key.
+description: Use OpenAI, Anthropic (Claude), Google Gemini, or Ollama or LM Studio on your Mac, for Catch Me Up and Recap. Vela finds local models and walks you through getting a key.
 ---
 
 # AI providers
 
-[Catch me up](/guide/apple-intelligence#catch-me-up) and [Recap](/guide/recap) use Apple Intelligence on your Mac by default. You can also have them written by a model of your own choosing:
+[Catch Me Up](/guide/apple-intelligence#catch-me-up) and [Recap](/guide/recap) use Apple Intelligence on your Mac by default. You can also have them written by a model of your own choosing:
 
 - **A model on your Mac**, with [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai): free, no key, no account, and nothing leaves your Mac. Vela finds them for you.
 - **OpenAI**, **Anthropic (Claude)** or **Google Gemini**, with your own API key. Usage is billed by the provider to your account; Gemini has a free tier, with limits.
@@ -13,7 +13,7 @@ description: Use OpenAI, Anthropic (Claude), Google Gemini, or Ollama or LM Stud
 
 **Nothing changes until you add one.** Apple Intelligence stays the default (**Automatic (Apple)**) until you choose another model, and with no provider added, Vela never contacts one.
 
-A model of your own also works on a Mac that can't run Apple Intelligence (an Intel Mac, say), so Catch me up and Recap's summaries are there too. When you ask Siri to catch you up, it uses the same model as Catch me up.
+A model of your own also works on a Mac that can't run Apple Intelligence (an Intel Mac, say), so Catch Me Up and Recap's summaries are there too. When you ask Siri to catch you up, it uses the same model as Catch Me Up.
 
 **Translation stays with Apple's Translation framework**, on your Mac, and **Writing Tools** is part of macOS: neither uses your models.
 
@@ -24,7 +24,7 @@ A model of your own also works on a Mac that can't run Apple Intelligence (an In
 Open **Settings → AI Providers** (<kbd>⌘,</kbd>), or run **AI: Manage Providers…** or **Settings: AI Providers** from the [command palette](/guide/command-palette). From top to bottom:
 
 - **Apple Intelligence:** a box that says whether it's ready on this Mac, with **Open System Settings** when it needs turning on.
-- **Default model:** the model Catch me up and Recap use, **Automatic (Apple)** until you choose another. See [Choose a model](#choose).
+- **Default model:** the model Catch Me Up and Recap use, **Automatic (Apple)** until you choose another. See [Choose a model](#choose).
 - **Providers:** the ones you've added. With none yet, **Add a Provider…** walks you through adding OpenAI, Anthropic or Gemini; **Add Provider**, at the top of the section, adds any kind. See [Add OpenAI, Anthropic or Gemini](#add) and [Other servers](#local-servers).
 - **On this Mac:** Ollama or LM Studio, found for you. See [Models on your Mac](#on-this-mac).
 
@@ -42,12 +42,12 @@ When **Settings → AI Providers** opens, Vela looks for [Ollama](https://ollama
 | **LM Studio is running on this Mac, with no models yet.** | Download a model in LM Studio first, or **Connect** now and **Test** it later. |
 | **LM Studio is installed, but isn't running.** | Click **Open LM Studio**, and turn on its server in its **Developer** tab. (Ollama's server starts when you open Ollama.) |
 | **Ollama is connected as Ollama.** | It's set up. Its models are in the model menus. |
-| **Ollama is connected as Ollama, but isn't running.** | Click **Open Ollama**, so Catch me up and Recap can reach it. |
+| **Ollama is connected as Ollama, but isn't running.** | Click **Open Ollama**, so Catch Me Up and Recap can reach it. |
 | Neither is installed | **ollama.com** and **lmstudio.ai** take you to them. Once one is running, Vela finds it. |
 
 **When Vela looks:** when the pane opens, when you click **Look Again**, when you come back to Vela with the pane open, and 3 seconds after you click **Open Ollama** or **Open LM Studio**. Never on a timer, and never in demo mode. It asks only your Mac (`127.0.0.1`, on Ollama's port 11434 and LM Studio's port 1234), only for the list of models, and gives up after a second. Whether each app is installed, it asks macOS.
 
-After **Connect**, a sheet asks "Send messages to Ollama?". It shows what Ollama or LM Studio will be sent (it stays on your Mac), and whether Catch me up and Recap should use it: **Use it for Catch me up and Recap** makes the model you pick the default. **Allow** gives your OK. **Not Now** keeps it connected, and Vela asks the first time it's used.
+After **Connect**, a sheet asks "Send messages to Ollama?". It shows what Ollama or LM Studio will be sent (it stays on your Mac), and whether Catch Me Up and Recap should use it: **Use it for Catch Me Up and Recap** makes the model you pick the default. **Allow** gives your OK. **Not Now** keeps it connected, and Vela asks the first time it's used.
 
 A model on your Mac can take a while to answer on a slower Mac: the server loads it first, then reads the messages. Vela waits up to 5 minutes for it to start answering. See [Other servers](#local-servers) for its **Context**.
 
@@ -62,7 +62,7 @@ Never made an API key? The setup sheet walks you through it. In **Settings → A
    - Google Gemini: [aistudio.google.com/apikey](https://aistudio.google.com/apikey), in Google AI Studio. Sign in with your Google account, choose **Create API key**, and copy the key.
 3. **Paste it.** Vela checks its shape as you paste: "Looks like an OpenAI key.", or what's wrong, such as a key that's cut short ("OpenAI keys start with sk-. Check that you copied the whole key."), or one that belongs to another provider, with **Use Anthropic Instead**, say. Another provider's key can't be tested here.
 4. **Test Connection.** Vela asks the provider for its list of models with the key, and says **Connected. 42 models are available.**, or, under **Couldn't connect**, what went wrong: a key it didn't accept, an account out of credit, or no internet connection. Testing sends nothing but the key and the request for the list, and saves nothing. **Continue** tests the key first if you haven't. When the problem isn't the key (no connection, or the provider is busy or slow), **Continue Anyway** goes on, and Vela tries the key when it's first used.
-5. **Allow it.** "Send messages to OpenAI?" shows exactly what the provider will be sent, and never sent (see [AI privacy](/guide/ai-privacy#sent)), with a link to its data policy. **Use it for Catch me up and Recap** makes it the default model, with its recommended model picked; choose another from **Model**, or turn it off to keep your default. It starts on unless your default is already another provider's model.
+5. **Allow it.** "Send messages to OpenAI?" shows exactly what the provider will be sent, and never sent (see [AI privacy](/guide/ai-privacy#sent)), with a link to its data policy. **Use it for Catch Me Up and Recap** makes it the default model, with its recommended model picked; choose another from **Model**, or turn it off to keep your default. It starts on unless your default is already another provider's model.
 6. **Allow and Add** adds the provider, with your OK, and saves the key in your Keychain. **Cancel**, at any step, adds nothing and saves nothing; **Back** goes back a step.
 
 You can add each of OpenAI, Anthropic and Gemini once, and as many servers as you like.
@@ -81,7 +81,7 @@ Click a provider to open it:
 - **API key:** **Saved in your Keychain**, with **Remove Key**; or a field to paste one, with **Save** and **Get a key**. A key you save is tested right away.
 - **Models:** how many it has and Vela's recommended one (**Vela's picks** until its list is fetched), with **Test**, which fetches the list again: **Connected** says how many it found, or **Couldn't connect** says what went wrong.
 - **Permission:** whether it may be sent messages, with a link to **AI Privacy**, where you allow it or take it back.
-- **Remove Anthropic…** (with the provider's name) asks first, then removes it: its key is deleted from your Keychain, and Catch me up and Recap go back to the default model (or Apple Intelligence) if they used it.
+- **Remove Anthropic…** (with the provider's name) asks first, then removes it: its key is deleted from your Keychain, and Catch Me Up and Recap go back to the default model (or Apple Intelligence) if they used it.
 
 ### Keys {#keys}
 
@@ -107,19 +107,19 @@ Vela's recommended picks:
 
 Once Vela has fetched a provider's list, its menus offer every model that writes text (not image, speech or embedding models). Lists are fetched when you test a key or **Connect**, when you click **Test** or save a key, and when Settings → AI Providers shows a provider whose list is missing or more than a day old. They're kept between launches, in Vela's cache folder (model names and limits only).
 
-### For Catch me up or Recap only {#per-feature}
+### For Catch Me Up or Recap only {#per-feature}
 
-**Catch me up** and **Recap** each have a **Model** setting in their own section of **Settings → Intelligence**. It starts as **Same as default**; choose a model to use it for that feature only. The setting appears once you've added a provider that's on.
+**Catch Me Up** and **Recap** each have a **Model** setting in their own section of **Settings → Intelligence**. It starts as **Same as default**; choose a model to use it for that feature only. The setting appears once you've added a provider that's on.
 
 ### For one summary {#change}
 
-Under a finished Catch me up card, and at the end of a Recap, Vela says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic)." or "Summarized on this Mac by Apple Intelligence." Once you've added a provider, **Change** (**Change Model** in a Recap) lists the models, with the one that wrote it checked: choose one to write it again with that model, or **Manage Providers…** to open **Settings → AI Providers**. The card keeps the model you chose when you **Regenerate**, and a Recap's **More detail** asks the model that wrote it.
+Under a finished Catch Me Up card, and at the end of a Recap, Vela says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic)." or "Summarized on this Mac by Apple Intelligence." Once you've added a provider, **Change** (**Change Model** in a Recap) lists the models, with the one that wrote it checked: choose one to write it again with that model, or **Manage Providers…** to open **Settings → AI Providers**. The card keeps the model you chose when you **Regenerate**, and a Recap's **More detail** asks the model that wrote it.
 
 From the [command palette](/guide/command-palette), **Buffer: Catch Me Up With…** and **Buffer: Recap With…** (there once you've added a provider) let you pick the model first, and **AI: Set Default Model…** changes the default. They list the models the same way, with the one in use checked.
 
 ## The first time: what's sent {#consent}
 
-A provider is never sent anything until you've agreed. If you added it with the setup sheet, or clicked **Allow** after **Connect**, you agreed there. Otherwise (a server you added from **Add Provider**, say, or one you chose **Not Now** for), the first time Catch me up or a Recap would use it, Vela shows the same sheet, "Send messages to Ollama?", and sends nothing until you click **Allow and Continue**. **Cancel** sends nothing: the card or Recap says "Vela needs your OK before it sends messages to Ollama.", with **Review…** to see the sheet again and **Use Apple Intelligence** where it can run (a Recap also has **Show Log**).
+A provider is never sent anything until you've agreed. If you added it with the setup sheet, or clicked **Allow** after **Connect**, you agreed there. Otherwise (a server you added from **Add Provider**, say, or one you chose **Not Now** for), the first time Catch Me Up or a Recap would use it, Vela shows the same sheet, "Send messages to Ollama?", and sends nothing until you click **Allow and Continue**. **Cancel** sends nothing: the card or Recap says "Vela needs your OK before it sends messages to Ollama.", with **Review…** to see the sheet again and **Use Apple Intelligence** where it can run (a Recap also has **Show Log**).
 
 Siri can't ask for your OK. If catching up from Siri would use a provider you haven't allowed, Siri says so: catch up in Vela once, and allow it there.
 
@@ -150,7 +150,7 @@ On the server's row:
 - **Patience.** Vela waits up to 90 seconds for a hosted provider to start answering (or to go on, once it has), and up to 5 minutes for a server, whose model may need loading first.
 - **Retries.** When a provider is busy or limiting requests, Vela waits as long as it asks, up to 20 seconds (1 second, then 2, if it doesn't say), and tries again, twice at most.
 - **A part it won't summarize is skipped.** If the provider's safety checks turn down part of a long stretch, the rest is still summarized, and the footer says how many messages were skipped.
-- **One catch-up at a time.** Catch me up cards still take turns, whatever their model. A Recap with a model of your own doesn't wait for Apple Intelligence.
+- **One catch-up at a time.** Catch Me Up cards still take turns, whatever their model. A Recap with a model of your own doesn't wait for Apple Intelligence.
 - **Nothing is logged or tracked.** Vela keeps no record of what it sends or gets back, and no analytics of any kind. Requests carry no cookies and leave nothing on disk.
 
 ## When something goes wrong {#problems}

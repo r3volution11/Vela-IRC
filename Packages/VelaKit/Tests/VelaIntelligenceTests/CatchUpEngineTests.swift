@@ -7,7 +7,7 @@ import FoundationModels
 import Testing
 @testable import VelaIntelligence
 
-@Suite("Catch me up engine")
+@Suite("Catch Me Up engine")
 struct CatchUpEngineTests {
     typealias F = CatchUpFixtures
 
@@ -648,7 +648,7 @@ struct CatchUpEngineTests {
     }
 }
 
-@Suite("Catch me up mention notes")
+@Suite("Catch Me Up mention notes")
 struct CatchUpMentionNoteTests {
     typealias F = CatchUpFixtures
 
@@ -678,7 +678,7 @@ struct CatchUpMentionNoteTests {
     }
 }
 
-@Suite("Catch me up nick case")
+@Suite("Catch Me Up nick case")
 struct CatchUpNickCaseTests {
     typealias F = CatchUpFixtures
 

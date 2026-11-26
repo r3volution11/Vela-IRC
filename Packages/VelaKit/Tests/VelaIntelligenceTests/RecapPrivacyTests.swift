@@ -89,7 +89,7 @@ struct RecapPrivacyTests {
 
     /// What the server, the network or a bouncer sent the channel itself
     /// is never gathered, so its name never stands where a nick would
-    /// (``ServerLineFixture``). Catch me up's request leaves it out too.
+    /// (``ServerLineFixture``). Catch Me Up's request leaves it out too.
     @MainActor
     @Test func serverLinesNeverReachAPrompt() async throws {
         let fixture = try await ServerLineFixture.make()

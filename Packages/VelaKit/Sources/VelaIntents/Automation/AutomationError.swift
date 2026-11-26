@@ -33,9 +33,9 @@ nonisolated public enum AutomationError: Error, Equatable, LocalizedError {
     case queryTooLong(Int, limit: Int)
     case invalidChannelName(String)
     case noConnectedNetworks
-    /// Catch me up or Recap is turned off in Settings.
+    /// Catch Me Up or Recap is turned off in Settings.
     case turnedOff(String)
-    /// The model Catch me up uses can't run (Apple Intelligence, when it
+    /// The model Catch Me Up uses can't run (Apple Intelligence, when it
     /// isn't one of your own providers'), and why.
     case intelligenceUnavailable(String)
     /// Vela isn't ready to be scripted (it's still starting, or quitting).

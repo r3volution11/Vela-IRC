@@ -622,7 +622,7 @@ struct MessageListView: View {
         }
     }
 
-    /// Brings the Catch me up card into view: the New marker above it (or
+    /// Brings the Catch Me Up card into view: the New marker above it (or
     /// the card, once the marker has moved on or when it's hidden) near the
     /// top, so the card has room to grow beneath it.
     private func revealCatchUpCard() {

@@ -11,15 +11,15 @@ import VelaStore
 
 /// Summarizes what you missed in a channel with Apple Intelligence. Siri
 /// speaks the overview; the snippet lists the topics. A stretch too long
-/// to wait for opens Vela to the channel instead, with the Catch me up
+/// to wait for opens Vela to the channel instead, with the Catch Me Up
 /// card summarizing all of it (see ``SiriCatchUp``), or, when it's longer
 /// than a card reads, a Recap of it (``RecapIntent``).
 public struct CatchMeUpIntent: AppIntent {
     /// What Siri says instead of catching up, if it can't at all: while
-    /// Catch me up is turned off (`intelligence.catchUp`).
+    /// Catch Me Up is turned off (`intelligence.catchUp`).
     @MainActor
     static func refusal(_ settings: SettingsStore) -> String? {
-        settings[.intelligenceCatchUp] ? nil : "Catch me up is turned off in Vela's settings."
+        settings[.intelligenceCatchUp] ? nil : "Catch Me Up is turned off in Vela's settings."
     }
 
     public static let title: LocalizedStringResource = "Catch Me Up"
@@ -54,7 +54,7 @@ public struct CatchMeUpIntent: AppIntent {
     @Dependency private var services: IntelligenceServices
 
     public static var parameterSummary: some ParameterSummary {
-        Summary("Catch me up on \(\.$channel)")
+        Summary("Catch Me Up on \(\.$channel)")
     }
 
     public init() {}
@@ -78,7 +78,7 @@ public struct CatchMeUpIntent: AppIntent {
         let (session, buffer) = target
         let header = CatchUpSnippetView.Header(channel: buffer.name, network: session.displayName)
 
-        // Apple Intelligence, or the provider's model Catch me up uses.
+        // Apple Intelligence, or the provider's model Catch Me Up uses.
         services.availability.refresh()
         let status = services.status(for: .catchUp)
         guard status.isAvailable else { throw IntentFailure(status.detail) }
@@ -128,7 +128,7 @@ public struct CatchMeUpIntent: AppIntent {
         }
     }
 
-    /// Opens the Catch me up card for a stretch too long for Siri to wait
+    /// Opens the Catch Me Up card for a stretch too long for Siri to wait
     /// for. Brings Vela forward to the channel when it can (Siri says
     /// it's opening Vela first); otherwise the card starts summarizing
     /// where it'll be when the channel is next opened. Returns what Siri

@@ -42,7 +42,7 @@ struct ListLandingTests {
         #expect(ListLanding.onOpen(openAt: .newest, revealsCatchUpCard: false, unreadTarget: nil) == .bottom)
     }
 
-    /// Catch me up from a context menu or the palette is asked for, so
+    /// Catch Me Up from a context menu or the palette is asked for, so
     /// it's shown either way.
     @Test func anAskedForCatchUpCardWins() {
         for openAt in ChatOpenPosition.allCases {

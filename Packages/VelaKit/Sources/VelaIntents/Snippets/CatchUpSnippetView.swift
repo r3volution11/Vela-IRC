@@ -5,7 +5,7 @@
 import SwiftUI
 import VelaIntelligence
 
-/// A Catch me up summary: which channel, then the topics. Siri speaks the
+/// A Catch Me Up summary: which channel, then the topics. Siri speaks the
 /// overview, so the snippet doesn't repeat it.
 struct CatchUpSnippetView: View {
     struct Header {

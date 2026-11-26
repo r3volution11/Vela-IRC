@@ -49,7 +49,7 @@ struct IntegrationsPane: View {
         return IntegrationCard(
             "Alfred",
             icon: .of(alfred, or: "hat.widebrim"),
-            summary: "Type “vela” in Alfred to jump to a channel or private conversation, send a message, or open Catch me up or a Recap. The workflow comes with Vela, and needs Alfred 5 or later with the Powerpack.",
+            summary: "Type “vela” in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. The workflow comes with Vela, and needs Alfred 5 or later with the Powerpack.",
             status: AlfredWorkflow.status(alfred: alfred, workflowVersion: workflowVersion, isBundled: isBundled),
             learnMore: AlfredWorkflow.guideURL
         ) {

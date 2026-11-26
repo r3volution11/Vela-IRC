@@ -74,7 +74,7 @@ struct AIModelsUITests {
         } else {
             Issue.record("expected a Recap")
         }
-        // Catch me up off: no "Catch Me Up With…".
+        // Catch Me Up off: no "Catch Me Up With…".
         app.settings[.intelligenceCatchUp] = false
         defer { app.settings[.intelligenceCatchUp] = true }
         #expect(!commands().map(\.title).contains("Catch Me Up With…"))

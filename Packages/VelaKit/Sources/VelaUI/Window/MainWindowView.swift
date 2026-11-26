@@ -103,7 +103,7 @@ struct MainWindowView: View {
             // The expanded player had the keyboard focus.
             if EmbedPlayerStore.shared.selectedBufferChanged() { uiState.focusInput() }
         }
-        // A Catch me up card stays, and keeps summarizing, while you're in
+        // A Catch Me Up card stays, and keeps summarizing, while you're in
         // other buffers; only a "nothing new" card closes when you leave,
         // and cards of closed buffers go.
         .onChange(of: app.selectedBufferID, initial: true) { _, selected in
@@ -111,7 +111,7 @@ struct MainWindowView: View {
                 app.session(for: id.networkID)?.buffer(id: id) != nil
             }
         }
-        // Turning Catch me up off closes every card.
+        // Turning Catch Me Up off closes every card.
         .onChange(of: app.settings[.intelligenceCatchUp]) { _, isOn in
             if !isOn { intelligence.catchUp.closeAll() }
         }

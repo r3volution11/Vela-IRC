@@ -119,7 +119,7 @@ nonisolated enum MessageKeyCommand: Equatable, Sendable {
 /// Which rows the keyboard selects, and where it goes from one.
 ///
 /// Messages and collapsed join/part runs are selected (Return expands a
-/// run); day dividers, the New line, the Catch me up card and events
+/// run); day dividers, the New line, the Catch Me Up card and events
 /// (joins and parts shown one by one, topics, modes, server messages),
 /// which have nothing to do, are skipped.
 nonisolated enum MessageSelection {

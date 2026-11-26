@@ -7,51 +7,51 @@ description: Catch up on busy IRC channels with on-device Apple Intelligence sum
 
 Vela uses Apple's built-in intelligence to help with busy channels and other languages:
 
-- **[Catch me up](#catch-me-up)** summarizes what you missed in a channel.
+- **[Catch Me Up](#catch-me-up)** summarizes what you missed in a channel.
 - **[Recap](/guide/recap)** writes a fuller report of a channel, a network or everything, for anyone or one person, over any span, in a window of its own.
 - **[Translate](#translate-messages)** shows messages from other languages in yours.
 - **[Writing Tools](#writing-tools)** proofreads and rewrites what you type.
 
-Summaries, Recaps and translations are made on your Mac. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch me up or Recap: a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
+Summaries, Recaps and translations are made on your Mac. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch Me Up or Recap: a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
 
 ## What you need {#requirements}
 
-Catch me up, Recap's summaries and Writing Tools use **Apple Intelligence**, so they need:
+Catch Me Up, Recap's summaries and Writing Tools use **Apple Intelligence**, so they need:
 
 - a Mac with Apple silicon;
 - Apple Intelligence turned on in **System Settings → Apple Intelligence & Siri**, with its model downloaded (macOS downloads it after you turn Apple Intelligence on);
 - a language Apple Intelligence supports.
 
-**Translation doesn't need Apple Intelligence**, so it also works on Macs that can't run it. Neither do Catch me up and Recap when they use [a model of your own](/guide/ai-models).
+**Translation doesn't need Apple Intelligence**, so it also works on Macs that can't run it. Neither do Catch Me Up and Recap when they use [a model of your own](/guide/ai-models).
 
 ## The Settings pane {#settings}
 
-<Screenshot src="/screenshots/settings-intelligence.webp" alt="Settings → Intelligence: the Catch me up section, with Offer Catch me up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Integrations for Siri, Shortcuts and Spotlight" caption="Settings → Intelligence." />
+<Screenshot src="/screenshots/settings-intelligence.webp" alt="Settings → Intelligence: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Integrations for Siri, Shortcuts and Spotlight" caption="Settings → Intelligence." />
 
-**Settings → Intelligence** is about what the features do: it has a section each for Catch me up, [Recap](/guide/recap), Translation and Writing Tools, then links to the two panes after it, and to [Siri, Shortcuts and Spotlight](/guide/siri-shortcuts) in **Settings → [Integrations](/guide/integrations)**. Its subtitle says where summaries are made.
+**Settings → Intelligence** is about what the features do: it has a section each for Catch Me Up, [Recap](/guide/recap), Translation and Writing Tools, then links to the two panes after it, and to [Siri, Shortcuts and Spotlight](/guide/siri-shortcuts) in **Settings → [Integrations](/guide/integrations)**. Its subtitle says where summaries are made.
 
 The AI panes come next in the Settings sidebar:
 
 - **Settings → [AI Providers](/guide/ai-models)**: where the models come from. Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, and Ollama or LM Studio on your Mac, which Vela finds for you.
 - **Settings → [AI Privacy](/guide/ai-privacy)**: what's sent where, plainly, with each provider's permission and policies.
 
-At the top of **AI Providers**, a box says whether Apple Intelligence is ready. While it isn't, and Catch me up or Recap uses it, **Intelligence** shows the same box, with **AI Providers** to choose a model of your own instead:
+At the top of **AI Providers**, a box says whether Apple Intelligence is ready. While it isn't, and Catch Me Up or Recap uses it, **Intelligence** shows the same box, with **AI Providers** to choose a model of your own instead:
 
 | Status | What it means |
 | --- | --- |
 | **Apple Intelligence is on** | Everything's ready. |
 | **Apple Intelligence is off** | Click **Open System Settings** and turn it on in **Apple Intelligence & Siri**. |
 | **Not available on this Mac** | Apple Intelligence needs a Mac with Apple silicon. Translation still works. |
-| **Apple Intelligence is getting ready** | macOS is still downloading the model. Catch me up is ready, and this box says so, as soon as the download finishes. |
+| **Apple Intelligence is getting ready** | macOS is still downloading the model. Catch Me Up is ready, and this box says so, as soon as the download finishes. |
 | **Language not supported yet** | Apple Intelligence doesn't support your Mac's language yet. **Open System Settings** takes you there. |
 
-While Apple Intelligence isn't available, the Catch me up settings are dimmed, unless Catch me up uses [a model of your own](/guide/ai-models).
+While Apple Intelligence isn't available, the Catch Me Up settings are dimmed, unless Catch Me Up uses [a model of your own](/guide/ai-models).
 
-## Catch me up
+## Catch Me Up
 
-<Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch me up card under the New marker in #swift: “While you were away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" caption="Catch me up in #swift." />
+<Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch Me Up card under the New marker in #swift: “While you were away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" caption="Catch Me Up in #swift." />
 
-Come back to a busy channel and a **Catch me up** button appears at the end of the **New** marker, the line that shows where you stopped reading. Click it, and a card opens right there, under the marker:
+Come back to a busy channel and a **Catch Me Up** button appears at the end of the **New** marker, the line that shows where you stopped reading. Click it, and a card opens right there, under the marker:
 
 - **An overview** of what happened, written as you watch.
 - **Topics**, each with a title, who took part and a one-line summary. Click a topic to jump to its first message, which is briefly highlighted. A topic Apple Intelligence couldn't place in the conversation has no link.
@@ -61,14 +61,14 @@ The buttons at the top of the card copy the summary (**Copy Summary**), write a 
 
 **Open Full Recap**, under the card, opens a [Recap](/guide/recap) of the same messages: a fuller report in a window of its own, with what was decided, who said they'd do what, the links shared and **More detail** on anything. Use it when there's more than a card covers.
 
-**Messages your bouncer replays count as new.** When Vela connects to ZNC, soju or a server with chat history, the messages it replays from while you were away count as unread once they're newer than where you stopped reading, so the New line and Catch me up cover them. See [Bouncers](/guide/bouncers).
+**Messages your bouncer replays count as new.** When Vela connects to ZNC, soju or a server with chat history, the messages it replays from while you were away count as unread once they're newer than where you stopped reading, so the New line and Catch Me Up cover them. See [Bouncers](/guide/bouncers).
 
 ### When the button appears
 
-The **Catch me up** button shows when all of these are true:
+The **Catch Me Up** button shows when all of these are true:
 
-- **Offer Catch me up in busy channels** is on in **Settings → Intelligence**. It's on by default.
-- Apple Intelligence is ready, or Catch me up uses [a model of your own](/guide/ai-models).
+- **Offer Catch Me Up in busy channels** is on in **Settings → Intelligence**. It's on by default.
+- Apple Intelligence is ready, or Catch Me Up uses [a model of your own](/guide/ai-models).
 - At least **25** messages are new. Change the number with **Show the button after**: 10, 25, 50 or 100 new messages.
 - The **New** line is showing. The button sits on it, so with **Show the New line** turned off in **Settings → Messages → Unread messages**, there's no button. See [Unread messages](/guide/messages-and-layouts#unread-messages).
 
@@ -76,21 +76,21 @@ You can also catch up whenever you like, however little is new, even with the bu
 
 - Right-click a channel or conversation (in the sidebar, the rail or the tabs) and choose **Catch Me Up**.
 - Run **Buffer: Catch Me Up** from the [command palette](/guide/command-palette).
-- Ask Siri, "Catch me up in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
+- Ask Siri, "Catch Me Up in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 Without the New line, the card opens where the new messages start, just above the first one.
 
 **With nothing new,** Catch Me Up shows the summary you made earlier in that channel, until you quit Vela, so a stretch you've since read is still one click away. If there's no earlier summary, a card at the end of the conversation says there's nothing new, and when the button will be back. In the command palette, the command says which you'll get: **earlier summary** or **nothing new**.
 
-**Offer Catch me up in busy channels** turns Catch me up off everywhere: the button, the right-click item and the palette command go, open cards close, and Siri says it's turned off in Vela's settings.
+**Offer Catch Me Up in busy channels** turns Catch Me Up off everywhere: the button, the right-click item and the palette command go, open cards close, and Siri says it's turned off in Vela's settings.
 
 In settings.json, the switch is [`intelligence.catchUp`](/reference/settings#intelligence.catchUp) and the number is [`intelligence.catchUpThreshold`](/reference/settings#intelligence.catchUpThreshold), which takes any number.
 
 ### Another model {#models}
 
-Catch me up uses the **Default model** in **Settings → AI Providers**, which is **Automatic (Apple)** until you choose another, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The card's footer says which model wrote the summary, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change** writes it again with another. **Buffer: Catch Me Up With…** in the command palette picks the model first, and Siri uses Catch me up's model too.
+Catch Me Up uses the **Default model** in **Settings → AI Providers**, which is **Automatic (Apple)** until you choose another, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The card's footer says which model wrote the summary, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change** writes it again with another. **Buffer: Catch Me Up With…** in the command palette picks the model first, and Siri uses Catch Me Up's model too.
 
-The first time Catch me up would use a provider you haven't allowed, Vela shows what it would be sent and waits for your OK. OpenAI, Anthropic and Gemini usually read the whole stretch in one pass, so the parts and timings below are Apple Intelligence's. See [AI providers](/guide/ai-models).
+The first time Catch Me Up would use a provider you haven't allowed, Vela shows what it would be sent and waits for your OK. OpenAI, Anthropic and Gemini usually read the whole stretch in one pass, so the parts and timings below are Apple Intelligence's. See [AI providers](/guide/ai-models).
 
 ### What it reads, and how long it takes {#catch-up-limits}
 
@@ -168,7 +168,7 @@ Writing Tools leaves commands, nicks, channel names, links and code alone, and i
 
 ## Privacy
 
-- **With Apple Intelligence, Catch me up and Recap run on your Mac,** on the model that macOS keeps on it. The messages they read and the summaries they write stay on your Mac, and summaries are kept only in memory: a Recap only as long as its window is open.
+- **With Apple Intelligence, Catch Me Up and Recap run on your Mac,** on the model that macOS keeps on it. The messages they read and the summaries they write stay on your Mac, and summaries are kept only in memory: a Recap only as long as its window is open.
 - **Apple Intelligence reads the messages and your nick,** so the summary can say what was asked of "you". It isn't told the channel's, the network's or the server's name, or who a Recap is about, and what the server itself sent a channel isn't read at all.
 - **Private Cloud Compute comes in a later version.** In it, you'll be able to send a catch-up too long for one pass on your Mac to Apple's Private Cloud Compute (macOS 27 or later, off by default): encrypted, used only to write the summary, not stored, and not readable by Apple. See [Private Cloud Compute for long catch-ups](#private-cloud-compute).
 - **Translation runs on your Mac,** with Apple's Translation framework, and so does working out a message's language. Only the language downloads come from Apple, and macOS asks before each one. Translations are kept only in memory.

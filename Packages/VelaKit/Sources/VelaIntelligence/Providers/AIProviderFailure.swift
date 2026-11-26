@@ -5,7 +5,7 @@
 import Foundation
 
 /// Why one of your providers couldn't write a summary, or why Vela didn't
-/// ask it to, in words the Catch me up card, a Recap and Siri show as
+/// ask it to, in words the Catch Me Up card, a Recap and Siri show as
 /// they are. A failure never falls back to another provider: the card
 /// offers Try with Apple Intelligence instead, when Apple's model can run.
 nonisolated public struct AIProviderFailure: Error, Sendable, Hashable {

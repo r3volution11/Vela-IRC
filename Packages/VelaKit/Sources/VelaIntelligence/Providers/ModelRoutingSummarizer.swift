@@ -5,7 +5,7 @@
 import Foundation
 import VelaStore
 
-/// Catch me up and Recap, each on the model it uses (``AIModels``): Apple's
+/// Catch Me Up and Recap, each on the model it uses (``AIModels``): Apple's
 /// (the summarizer this wraps, on this Mac or with Private Cloud Compute)
 /// or one of your providers', running the same engines with the same
 /// prompts, which carry only messages, nicks and your own nick. A
@@ -28,7 +28,7 @@ public final class ModelRoutingSummarizer: ConversationSummarizer, RecapSummariz
     /// a long transcript read and a short summary written.
     nonisolated static let providerSecondsPerPass = 8.0
 
-    // MARK: Catch me up
+    // MARK: Catch Me Up
 
     public nonisolated func summarize(_ request: CatchUpRequest) -> AsyncThrowingStream<CatchUpSummary, Error> {
         AsyncThrowingStream { continuation in

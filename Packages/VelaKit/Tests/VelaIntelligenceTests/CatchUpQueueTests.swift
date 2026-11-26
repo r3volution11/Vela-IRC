@@ -10,7 +10,7 @@ import VelaCore
 /// Summaries are written one at a time, in the order they're asked for,
 /// with Siri's first.
 @MainActor
-@Suite("Catch me up queue")
+@Suite("Catch Me Up queue")
 struct CatchUpQueueTests {
     typealias F = CatchUpFixtures
 

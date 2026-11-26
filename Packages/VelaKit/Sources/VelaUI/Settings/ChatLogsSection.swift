@@ -124,7 +124,7 @@ struct ChatLogsSection: View {
 
     // MARK: Text
 
-    static let footer = "Logs are plain text: a folder for each network, with a file for each channel or conversation. They hold what people wrote, links included, but not link previews, images, videos, translations or Catch me up summaries. To leave a channel out, right-click it and choose Don't Log This Channel."
+    static let footer = "Logs are plain text: a folder for each network, with a file for each channel or conversation. They hold what people wrote, links included, but not link previews, images, videos, translations or Catch Me Up summaries. To leave a channel out, right-click it and choose Don't Log This Channel."
 
     /// 1–100 MB, with 10 MB recommended, plus a value set by hand.
     static func sizeOptions(current: Int) -> [(value: Int, label: String)] {

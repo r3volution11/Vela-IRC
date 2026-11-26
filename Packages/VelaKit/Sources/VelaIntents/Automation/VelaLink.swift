@@ -24,7 +24,7 @@ import VelaCore
 /// | `vela://open?network=Libera.Chat&channel=%23vela` | Shows a channel (`nick=` for a private conversation, `id=` for a conversation id). |
 /// | `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it; otherwise opens Join Channel, filled in. |
 /// | `vela://join/%23vela` | The same, on the network you're looking at (the form Vela uses in messages). |
-/// | `vela://catchup?network=…&channel=…` | Opens the conversation with its Catch me up card. |
+/// | `vela://catchup?network=…&channel=…` | Opens the conversation with its Catch Me Up card. |
 /// | `vela://recap?network=…&channel=…&person=…&span=today` | Opens a Recap, filled in. Every parameter is optional. |
 /// | `vela://draft?network=…&channel=…&text=…` | Puts the text in the conversation's message box. You press Return. |
 /// | `vela://search?q=…` | Opens message search with the query (`network=`, `channel=` or `nick=` narrow it). |
@@ -41,7 +41,7 @@ nonisolated public enum VelaLink: Equatable, Sendable {
     case open(ConversationReference)
     /// Show a channel you're in, or offer to join it.
     case join(channel: String, network: String?)
-    /// Open Catch me up for a conversation (the busiest unread one if nil).
+    /// Open Catch Me Up for a conversation (the busiest unread one if nil).
     case catchUp(ConversationReference?)
     /// Open a Recap.
     case recap(RecapLink)

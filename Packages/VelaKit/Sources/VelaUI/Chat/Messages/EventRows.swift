@@ -286,7 +286,7 @@ struct DayDividerRow: View {
     }
 }
 
-/// The "New" line above the first unread message, with "Catch me up" at
+/// The "New" line above the first unread message, with "Catch Me Up" at
 /// its end when a summary is on offer (`CatchUpMarkerButton`).
 struct UnreadMarkerRow: View {
     @Environment(\.theme) private var theme

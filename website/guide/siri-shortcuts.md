@@ -19,7 +19,7 @@ If you're in channels with the same name on more than one network, add the netwo
 
 | To | Say |
 | --- | --- |
-| Get a summary of what you missed | "Catch me up in Vela", "Catch me up on #vela in Vela", "What did I miss in Vela", "Summarize #vela in Vela" |
+| Get a summary of what you missed | "Catch Me Up in Vela", "Catch Me Up on #vela in Vela", "What did I miss in Vela", "Summarize #vela in Vela" |
 | Open a [Recap](/guide/recap) | "Open a recap in Vela", "Recap my channels in Vela", "Recap #vela in Vela", "Recap today in Vela" |
 | Hear who mentioned you | "Check my Vela mentions", "Check mentions in Vela", "Who mentioned me in Vela" |
 | Send a message | "Send a message with Vela", "Send a message to #vela with Vela", "Message #vela in Vela" |
@@ -34,10 +34,10 @@ Siri asks for anything you leave out, such as the message. Before sending, it ma
 
 The phrases are in English, so they work when Siri's language is English. In other languages, use Vela's actions in the [Shortcuts app](#shortcuts) instead.
 
-**Catch me up** needs [Apple Intelligence](/guide/apple-intelligence#requirements), or uses [your own model](/guide/ai-models) when you've chosen one for it (Siri can't ask for your OK to send it messages: catch up in Vela once first). Siri reads the overview aloud and shows the topics. With nothing unread, it says "You're all caught up." Name a channel you've already caught up on and Siri gives you that summary again, until you quit Vela; with no summary to give, it says "There's nothing new in #vela." Siri never cuts a catch-up short:
+**Catch Me Up** needs [Apple Intelligence](/guide/apple-intelligence#requirements), or uses [your own model](/guide/ai-models) when you've chosen one for it (Siri can't ask for your OK to send it messages: catch up in Vela once first). Siri reads the overview aloud and shows the topics. With nothing unread, it says "You're all caught up." Name a channel you've already caught up on and Siri gives you that summary again, until you quit Vela; with no summary to give, it says "There's nothing new in #vela." Siri never cuts a catch-up short:
 
 - **A short stretch** (about 100 messages, which your Mac reads in one quick pass) Siri summarizes and reads out itself.
-- **A longer one opens Vela.** Siri says so ("That's 412 messages in #vela. Opening Vela to catch you up."), and Vela opens to the channel with the [Catch me up card](/guide/apple-intelligence#catch-me-up) summarizing all of it. Siri may ask first whether to open Vela.
+- **A longer one opens Vela.** Siri says so ("That's 412 messages in #vela. Opening Vela to catch you up."), and Vela opens to the channel with the [Catch Me Up card](/guide/apple-intelligence#catch-me-up) summarizing all of it. Siri may ask first whether to open Vela.
 - **One longer than a card covers** (over 600 messages) opens a [Recap](/guide/recap) of the channel instead, which reads more: "That's 1240 messages in #vela. Opening a Recap in Vela." In an automation that runs in the background, or while Recap is turned off, it opens the card as above.
 - **With [Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) on** (in a later version, on macOS 27 or later), Siri will summarize a long stretch itself, as long as Private Cloud Compute can read it in one pass and is expected to answer in about 15 seconds. Otherwise it will open Vela as above.
 - **A summary already made** in the channel's card is used as it is, however long the stretch.
@@ -56,7 +56,7 @@ In the **Shortcuts** app, search for "Vela" to find its actions, or click **Open
 | **Join Channel** | Channel, Network (optional), Key (optional) | Joins the channel (adding `#` if you leave it out) without switching to it, and returns it. Without a network, it uses the only network you're connected to, or the one you're looking at, or asks. |
 | **Check Mentions** | | Says how many mentions and private messages are waiting ("You have 3 mentions in #vela."), shows up to six channels and conversations, and returns them. |
 | **Open Recap** | Channel (optional), Person (optional), Network (optional), Time Span | Opens a [Recap](/guide/recap) in Vela: the channel, else the network, else every network; since your first unread message, or the last 30 minutes, hour, 4 hours, today, the last day, 3 days or week. With a person, it's their messages, messages that name them and your private conversation with them (with a channel, on the channel's whole network). Apple Intelligence, or [your own model](/guide/ai-models) if you chose one for Recap, writes it in Vela; without either, it shows as a log. |
-| **Catch Me Up** | Channel (optional) | Summarizes what's new with Apple Intelligence, or your own model if you chose one for Catch me up: the overview as the result, the topics underneath. A stretch too long to summarize quickly opens Vela to the channel, with the Catch me up card summarizing all of it. Without a channel, it picks the unmuted one with the most unread messages; with nothing unread, it says "You're all caught up." |
+| **Catch Me Up** | Channel (optional) | Summarizes what's new with Apple Intelligence, or your own model if you chose one for Catch Me Up: the overview as the result, the topics underneath. A stretch too long to summarize quickly opens Vela to the channel, with the Catch Me Up card summarizing all of it. Without a channel, it picks the unmuted one with the most unread messages; with nothing unread, it says "You're all caught up." |
 | **Set Away** | Message (optional) | Marks you away on every network you're connected to, like `/away`. The message defaults to "Away". |
 | **Set Back** | | Marks you back on every connected network, like `/back`. |
 | **Mark All as Read** | | Marks every channel and conversation as read. |

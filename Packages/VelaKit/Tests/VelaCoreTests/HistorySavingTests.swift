@@ -157,7 +157,7 @@ struct HistorySavingTests {
 
     /// With nothing saved, what a bouncer replays after a relaunch still
     /// counts as unread past the saved read position (for badges, the New
-    /// line and Catch me up).
+    /// line and Catch Me Up).
     @Test func offStillCountsAReplayAgainstTheSavedReadPosition() async throws {
         let scratch = try ScratchDatabase()
         defer { scratch.cleanup() }

@@ -7,7 +7,7 @@ import Foundation
 /// The words a Recap sends to Apple Intelligence. Pure, so prompts are
 /// tested without a model.
 ///
-/// As with Catch me up (``CatchUpPrompts``), nothing here names a channel,
+/// As with Catch Me Up (``CatchUpPrompts``), nothing here names a channel,
 /// a network or the person a Recap is about: the prompts carry the
 /// transcript lines ("[12] nick: message"), the reader's nick (so the
 /// recap can say "you"), and Apple Intelligence's own notes on earlier
@@ -77,12 +77,12 @@ nonisolated enum RecapPrompts {
         return lines.joined(separator: "\n")
     }
 
-    /// The reply format (``RecapReply``). Like Catch me up's, it's plain
+    /// The reply format (``RecapReply``). Like Catch Me Up's, it's plain
     /// text with an example, and counted as part of the instructions.
     ///
     /// Measured on the live model: a placeholder like `[<first line>-<last
     /// line>]` had it copy whole transcript lines into the reply, so every
-    /// item names one line by number, worded as Catch me up's is, and a
+    /// item names one line by number, worded as Catch Me Up's is, and a
     /// topic's lines are worked out here (to where the next one starts).
     /// "In your own words" and an example of each kind keep the notes short.
     static func format(ownNick: String, pass: Pass) -> String {

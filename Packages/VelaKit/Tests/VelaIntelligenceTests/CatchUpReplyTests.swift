@@ -6,7 +6,7 @@ import Foundation
 import Testing
 @testable import VelaIntelligence
 
-@Suite("Catch me up reply format")
+@Suite("Catch Me Up reply format")
 struct CatchUpReplyTests {
     typealias Topic = CatchUpDraft.Topic
 

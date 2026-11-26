@@ -122,13 +122,13 @@ Prefer less? Switch to **compact** previews, turn media off for a channel, or al
   eyebrow="Apple Intelligence"
   title="See what you missed"
   src="/screenshots/ai-catch-up.webp"
-  alt="A Catch me up card in #swift: an overview of four new messages, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button"
+  alt="A Catch Me Up card in #swift: an overview of four new messages, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button"
   link="/guide/apple-intelligence"
   linkText="Apple Intelligence & translation"
   reverse
 >
 
-Back to a busy channel? **Catch me up** summarizes what you missed, topic by topic, with Apple Intelligence on your Mac.
+Back to a busy channel? **Catch Me Up** summarizes what you missed, topic by topic, with Apple Intelligence on your Mac.
 
 - **Translate** messages from other languages, one at a time or a whole channel as they arrive.
 - **Writing Tools** proofreads your message without touching commands, nicks or links.

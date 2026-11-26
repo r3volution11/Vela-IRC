@@ -9,7 +9,7 @@ import VelaIntelligence
 import VelaStore
 import VelaTheme
 
-/// Settings → AI Providers: where Catch me up and Recap's models come
+/// Settings → AI Providers: where Catch Me Up and Recap's models come
 /// from. Apple Intelligence's status, the default model, your providers
 /// (added with the setup sheet, or filled in on their rows), and Ollama or
 /// LM Studio on this Mac, found when the pane appears and connected in one
@@ -22,7 +22,7 @@ struct AIProvidersPane: View {
     @State private var setup: AIProviderSetupRequest?
     @State private var finder = LocalModelsFinder()
 
-    static let subtitle = "Where Catch me up and Recap's models come from: Apple Intelligence, a model running on this Mac, or OpenAI, Anthropic or Google Gemini with your own key."
+    static let subtitle = "Where Catch Me Up and Recap's models come from: Apple Intelligence, a model running on this Mac, or OpenAI, Anthropic or Google Gemini with your own key."
 
     var body: some View {
         let models = intelligence.models
@@ -31,7 +31,7 @@ struct AIProvidersPane: View {
             SettingsSection("Default model") {
                 AIModelSettingRow(
                     title: "Default model",
-                    detail: "For Catch me up and Recap. Each can choose its own in Intelligence.",
+                    detail: "For Catch Me Up and Recap. Each can choose its own in Intelligence.",
                     key: .intelligenceModel
                 )
             }
@@ -66,7 +66,7 @@ struct AIProvidersPane: View {
         }
     }
 
-    static let appleReady = "Built into macOS, with nothing to set up or pay for. It's the default for Catch me up and Recap until you choose another model."
+    static let appleReady = "Built into macOS, with nothing to set up or pay for. It's the default for Catch Me Up and Recap until you choose another model."
 
     static let appleUnavailable = "You can use a model of your own instead: one on this Mac, or from OpenAI, Anthropic or Google Gemini."
 }
