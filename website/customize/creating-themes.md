@@ -220,7 +220,7 @@ Three tokens work together:
 
 - **`accent`** is the theme's signature color, used for **fills**: the selected channel, mention badges, buttons, focus rings and the active tab.
 - **`accentText`** is the accent used **as text** on the conversation's background: links, your nick and mentions. Dark themes use `accent` itself; light themes default to a darker shade, because a bright accent that works as a fill is often too light to read as text. Set it when your accent is too light or too dark to read.
-- **`accentForeground`** is text drawn **on** the accent, such as the number on a mention badge. By default, Vela picks white or a dark shade of the accent, whichever reads better.
+- **`accentForeground`** is text drawn **on** the accent, such as the number on a mention badge. By default, Vela picks white or a dark shade of the accent, whichever reads better. Vela's own light themes use an accent deep enough for white text (4.5:1), such as Lighter's teal `#2A7F85`.
 
 ## How Defaults Work {#how-defaults-work}
 

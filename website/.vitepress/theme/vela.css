@@ -29,18 +29,18 @@
 
   --vp-c-brand-1: #00737c; /* accentText */
   --vp-c-brand-2: #00666e; /* chat.mention */
-  --vp-c-brand-3: #39adb5; /* accent */
-  --vp-c-brand-soft: rgba(57, 173, 181, 0.14);
+  --vp-c-brand-3: #2a7f85; /* accent */
+  --vp-c-brand-soft: rgba(42, 127, 133, 0.14);
 
   --vp-button-brand-border: transparent;
-  --vp-button-brand-text: #0e3438; /* button.foreground */
-  --vp-button-brand-bg: #39adb5; /* button.background */
+  --vp-button-brand-text: #ffffff; /* button.foreground */
+  --vp-button-brand-bg: #2a7f85; /* button.background */
   --vp-button-brand-hover-border: transparent;
-  --vp-button-brand-hover-text: #0e3438;
-  --vp-button-brand-hover-bg: #4fbac1; /* button.hoverBackground */
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-hover-bg: #267278; /* button.hoverBackground */
   --vp-button-brand-active-border: transparent;
-  --vp-button-brand-active-text: #0e3438;
-  --vp-button-brand-active-bg: #2fa1a9;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-active-bg: #22666a;
   --vp-button-alt-bg: #e6ebed; /* button.secondaryBackground */
   --vp-button-alt-text: #37474f; /* button.secondaryForeground */
   --vp-button-alt-hover-bg: #dce3e6;
@@ -48,8 +48,8 @@
 
   --vp-c-tip-1: #00737c;
   --vp-c-tip-2: #00666e;
-  --vp-c-tip-3: #39adb5;
-  --vp-c-tip-soft: rgba(57, 173, 181, 0.12);
+  --vp-c-tip-3: #2a7f85;
+  --vp-c-tip-soft: rgba(42, 127, 133, 0.12);
   --vp-c-note-1: #3f6aa6; /* chat.link */
   --vp-c-note-soft: rgba(63, 106, 166, 0.1);
   --vp-c-warning-1: #8c6200;
@@ -76,13 +76,13 @@
 
   --vp-home-hero-name-color: transparent;
   --vp-home-hero-name-background: linear-gradient(120deg, #00838f 10%, #3f6aa6 90%);
-  --vp-home-hero-image-background-image: radial-gradient(circle at 35% 40%, rgba(57, 173, 181, 0.55), transparent 60%),
+  --vp-home-hero-image-background-image: radial-gradient(circle at 35% 40%, rgba(42, 127, 133, 0.55), transparent 60%),
     radial-gradient(circle at 65% 60%, rgba(106, 66, 216, 0.35), transparent 60%);
   --vp-home-hero-image-filter: blur(56px);
 
   --vela-selection: rgba(128, 203, 196, 0.4); /* chat.selectionBackground */
   --vela-shot-shadow: 0 1px 2px rgba(38, 50, 56, 0.08), 0 12px 32px -8px rgba(38, 50, 56, 0.22);
-  --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(57, 173, 181, 0.22), transparent 70%);
+  --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(42, 127, 133, 0.22), transparent 70%);
 }
 
 /* ── Palenight (dark) ────────────────────────────────────────────────── */

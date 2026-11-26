@@ -64,7 +64,7 @@ copyright notices are reproduced here as that license requires.
   - License: MIT — Copyright (c) 2011 Ethan Schoonover
 - Solarized's bright terminal colors are greys, so IRC colors are mapped by palette meaning; slots 9 and 11 are derived tints.
 - **Dark** (accent cyan `#2AA198`): body text `#93A1A1` (base1) instead of `#839496` (base0) so highlighted rows stay above 4.5:1; mentions `#EEE8D5`; links `#45A3E6`; `chat.error` `#F06560`; four lightened nick tints.
-- **Light** (accent gold `#B58900`, from the original's badges and buttons; `accentText` `#7A5C00`): body text `#586E75` (base01) because base00 `#657B83` is 4.1:1; sidebar, input and popover text darkened to about `#4E636A`–`#52676E`; links `#1A6FAF`, embed titles `#16609A`; notice `#B5410F`, action `#B92D6F`, error `#C42B28`; nick variants `#A67D00`, `#22877F`, `#6F8000`.
+- **Light** (accent gold `#936E00` with white text: the original's badge gold `#B58900`, deepened so white reads at 4.7:1; primary buttons `#817540`, the original's `#AC9D57` deepened the same way, 4.6:1; `accentText` `#7A5C00`; warnings and IRC color 8 keep `#B58900`): body text `#586E75` (base01) because base00 `#657B83` is 4.1:1; sidebar, input and popover text darkened to about `#4E636A`–`#52676E`; links `#1A6FAF`, embed titles `#16609A`; notice `#B5410F`, action `#B92D6F`, error `#C42B28`; nick variants `#A67D00`, `#22877F`, `#6F8000`.
 
 ### Rosé Pine — `rose-pine.json`
 

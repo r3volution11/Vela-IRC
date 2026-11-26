@@ -314,7 +314,11 @@ The **Accent color** picker in Settings → Appearance writes here too. It
 offers a theme's own `nickColors` and `ircColors` 0–15 that work as an accent
 (not grey, clear of the text color, 3:1 against the window and sidebar, and
 distinct from each other; at most ten), and switching to one recolors every
-token the theme draws in its accent, keeping text readable. It writes into the
+token the theme draws in its accent, keeping text readable. Text on accent
+fills (`accentForeground`) becomes white in a light theme whenever white reads
+at 4.5:1 on the new accent, and otherwise a dark shade of it; a dark theme
+keeps its own `accentForeground` (re-tinted to the new hue) while that still
+reads, then white, then a dark shade. It writes into the
 theme's own scope and lists the keys it wrote under `"$accentPicker"`, so
 choosing Default removes exactly those; entries written by hand always win
 (except `accent` itself). See
