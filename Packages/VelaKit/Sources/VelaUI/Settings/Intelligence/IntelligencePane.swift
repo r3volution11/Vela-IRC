@@ -43,7 +43,7 @@ struct IntelligencePane: View {
                     SettingsLinkButton("Messages → Typing", systemImage: "text.bubble") { navigate(.messages) }
                 }
             }
-            SettingsSection("Models and privacy") {
+            SettingsSection("Models and Privacy") {
                 SettingsRow("AI Providers", detail: "Apple Intelligence, models on this Mac, and OpenAI, Anthropic or Google Gemini with your own key.") {
                     SettingsLinkButton("AI Providers", systemImage: SettingsPane.aiProviders.systemImage) { navigate(.aiProviders) }
                         .accessibilityHint("Opens Settings → AI Providers.")

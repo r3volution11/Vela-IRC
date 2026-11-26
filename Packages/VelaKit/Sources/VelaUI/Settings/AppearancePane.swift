@@ -78,7 +78,7 @@ struct AppearancePane: View {
                 .accessibilityLabel("Show themes")
             }
 
-            SettingsSection("System appearance") {
+            SettingsSection("System Appearance") {
                 SettingsToggle(
                     "Match system appearance",
                     detail: "Switch between a dark and a light theme when macOS changes between Dark and Light Mode.",
@@ -93,7 +93,7 @@ struct AppearancePane: View {
             }
 
             SettingsSection(
-                "Make your own",
+                "Make Your Own",
                 footer: "Themes are JSON files of color tokens, like VS Code themes. Vela reloads them the moment you save, and keeps the last working version if a file has a mistake."
             ) {
                 SettingsRow("Theme Editor", detail: "Change any color with a live preview of the whole app, then save or export it.") {
@@ -171,7 +171,7 @@ struct AppearancePane: View {
         case .subtle: "A quiet line that stays the same while you type."
         case .accent: "The line turns the accent color while you type."
         }
-        return SettingsSection("Message box") {
+        return SettingsSection("Message Box") {
             SettingsSegmentedRow(
                 title: "Border",
                 detail: detail,
@@ -714,7 +714,7 @@ struct QuickPresetsStrip: View {
             }
             .padding(10)
         } accessory: {
-            SettingsLinkButton("All presets") { navigate(.presets) }
+            SettingsLinkButton("All Presets") { navigate(.presets) }
         }
     }
 }

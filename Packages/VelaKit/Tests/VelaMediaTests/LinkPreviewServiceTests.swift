@@ -246,7 +246,7 @@ import Testing
         }
         #expect(server.requests(to: "https://short.example/nsfw").count == 1)
 
-        // …but "Show once" applies at once.
+        // …but "Show Once" applies at once.
         var once = strict
         once.allowedOnce = ["nsfw.example"]
         let preview = try await service.preview(for: link, policy: once)

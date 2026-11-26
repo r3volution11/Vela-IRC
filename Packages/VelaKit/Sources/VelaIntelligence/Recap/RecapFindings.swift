@@ -310,7 +310,7 @@ nonisolated public struct RecapFindings: Sendable, Hashable {
         }
         let rest = pages.filter { (byHost[$0.host]?.count ?? 0) < siteGroupMinimum }
         if !rest.isEmpty {
-            groups.append(RecapLinkGroup(id: "pages", title: sites.isEmpty ? "Pages" : "Other pages", links: rest))
+            groups.append(RecapLinkGroup(id: "pages", title: sites.isEmpty ? "Pages" : "Other Pages", links: rest))
         }
         return groups
     }

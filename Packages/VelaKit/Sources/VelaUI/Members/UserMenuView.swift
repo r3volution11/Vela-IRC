@@ -303,7 +303,7 @@ struct KickReasonSheet: View {
     /// "Kick wren from #vela", "Kick and ban 3 people from #vela".
     static func title(for request: KickRequest, channel: String?) -> String {
         let who = request.nicks.count == 1 ? request.nicks[0] : "\(request.nicks.count) people"
-        let verb = request.ban ? "Kick and ban" : "Kick"
+        let verb = request.ban ? "Kick and Ban" : "Kick"
         return channel.map { "\(verb) \(who) from \($0)" } ?? "\(verb) \(who)"
     }
 

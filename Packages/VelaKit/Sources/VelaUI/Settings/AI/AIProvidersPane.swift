@@ -28,7 +28,7 @@ struct AIProvidersPane: View {
         let models = intelligence.models
         SettingsPage("AI Providers", subtitle: Self.subtitle, pane: .aiProviders) {
             appleIntelligence
-            SettingsSection("Default model") {
+            SettingsSection("Default Model") {
                 AIModelSettingRow(
                     title: "Default model",
                     detail: "For Catch Me Up and Recap. Each can choose its own in Intelligence.",

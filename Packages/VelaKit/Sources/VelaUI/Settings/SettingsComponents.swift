@@ -82,7 +82,7 @@ struct SettingsPageHeader: View {
                     .accessibilityAddTraits(.isHeader)
                 if let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty {
                     Spacer(minLength: 8)
-                    SettingsLinkButton("Show in settings editor", systemImage: "slider.horizontal.3") {
+                    SettingsLinkButton("Show in Settings Editor", systemImage: "slider.horizontal.3") {
                         uiState.settingsEditor.showInEditor("\(SettingsQuery.panePrefix)\(pane.rawValue)")
                     }
                     .help("See this pane's settings in Advanced, as they're stored in settings.json")

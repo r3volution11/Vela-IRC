@@ -36,7 +36,7 @@ struct IntegrationsTests {
         #expect(SettingsPane.groups.contains([.intelligence, .aiProviders, .aiPrivacy, .integrations]))
         #expect(SettingsPane.groups.flatMap { $0 } == SettingsPane.allCases)
         // Its settings (Spotlight's) belong to Intelligence in settings.json,
-        // so the pane has no "Show in settings editor" link of its own.
+        // so the pane has no "Show in Settings Editor" link of its own.
         #expect(SettingsCategory.categories(forPane: SettingsPane.integrations.rawValue).isEmpty)
     }
 
@@ -212,7 +212,7 @@ extension LinkSelectionTests {
         @Test func everyCardHasItsControls() async throws {
             let host = try await PresetsPaneHost(theme: "Palenight", size: CGSize(width: 820, height: 2200), pane: .integrations)
             defer { host.close() }
-            for tool in ["Alfred", "Raycast", "Shortcuts and Siri", "Spotlight", "AppleScript and vela:// links"] {
+            for tool in ["Alfred", "Raycast", "Shortcuts and Siri", "Spotlight", "AppleScript and vela:// Links"] {
                 #expect(host.element(labeled: "Learn more about \(tool)") != nil, "\(tool)")
             }
             #expect(host.element(labeled: "Install Workflow…") != nil || host.element(labeled: "Get Alfred") != nil)

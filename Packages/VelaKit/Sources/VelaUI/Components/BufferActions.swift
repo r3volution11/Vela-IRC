@@ -112,7 +112,7 @@ struct JoinChannelSheet: View {
     var body: some View {
         let session = app.session(for: networkID)
         VStack(alignment: .leading, spacing: 14) {
-            Text("Join a channel on \(session?.displayName ?? "network")")
+            Text("Join a Channel on \(session?.displayName ?? "network")")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
             TextField("Channel", text: $channel)

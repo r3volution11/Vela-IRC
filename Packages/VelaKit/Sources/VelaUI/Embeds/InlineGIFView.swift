@@ -35,7 +35,7 @@ struct InlineGIFView: View {
     let compact: Bool
     let maxImageHeight: CGFloat
     /// Called instead of showing an error when a rendition redirects into a
-    /// blocked site, so the link can show why (and offer "Show once").
+    /// blocked site, so the link can show why (and offer "Show Once").
     var onBlocked: ((SiteBlock) -> Void)?
     let onHide: () -> Void
 

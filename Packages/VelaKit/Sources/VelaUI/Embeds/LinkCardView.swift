@@ -338,7 +338,7 @@ struct LinkCardView: View {
     @ViewBuilder
     private var showImageAction: some View {
         if blur.isBlurred, imageURL != nil {
-            Button("Show image") {
+            Button("Show Image") {
                 if reduceMotion {
                     blur.reveal()
                 } else {

@@ -142,7 +142,7 @@ struct AIConsentDetails: View {
                 .foregroundStyle(theme[foregroundKey])
                 .fixedSize(horizontal: false, vertical: true)
             if let policy = entry.kind.dataPolicyURL {
-                SettingsLinkButton("\(entry.kind.displayName)'s data policy", systemImage: "arrow.up.right.square") {
+                SettingsLinkButton("\(entry.kind.displayName)'s Data Policy", systemImage: "arrow.up.right.square") {
                     NSWorkspace.shared.open(policy)
                 }
                 .accessibilityHint("Opens it in your browser")

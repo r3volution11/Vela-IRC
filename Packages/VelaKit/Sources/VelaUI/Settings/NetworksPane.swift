@@ -212,7 +212,7 @@ struct NetworksPane: View {
                 .font(.system(size: 30, weight: .light))
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
-            Text("No networks yet")
+            Text("No Networks Yet")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             Text("Add an IRC network such as Libera.Chat, or a soju or ZNC bouncer.")

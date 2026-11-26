@@ -54,7 +54,7 @@ struct MediaPane: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                sectionTitle("Link previews")
+                sectionTitle("Link Previews")
                 SettingsCard {
                     SettingsToggle(
                         "Show link previews",
@@ -131,7 +131,7 @@ struct MediaPane: View {
 
             SettingsSection(
                 "Restrictions",
-                footer: "For exceptions, click “Show once” or “Always allow” on a blocked preview, or add a site rule below."
+                footer: "For exceptions, click “Show Once” or “Always Allow” on a blocked preview, or add a site rule below."
             ) {
                 SettingsToggle(
                     "Hide previews of adult sites",
@@ -193,7 +193,7 @@ struct MediaPane: View {
         let rules = app.siteRules.entries
         let listedCount = rules.values.count(where: { $0 != .block })
         return SettingsSection(
-            "Site rules",
+            "Site Rules",
             footer: "Everything shows previews, images and players. Text only shows titles and descriptions, without images or players. Nothing never contacts the site. Most specific rule wins: a rule for i.example.com beats one for example.com."
         ) {
             SiteRulesEditor(

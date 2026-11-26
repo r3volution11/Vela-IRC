@@ -38,7 +38,7 @@ struct ColorCustomizationsEditor: View {
         VStack(alignment: .leading, spacing: 10) {
             groupBox(
                 scope: nil,
-                title: "All themes",
+                title: "All Themes",
                 subtitle: "Applied on top of every theme.",
                 entries: model.topLevel,
                 customizations: customizations

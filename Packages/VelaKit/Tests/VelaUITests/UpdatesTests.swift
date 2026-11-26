@@ -262,7 +262,7 @@ struct UpdatesTests {
     @Test func updatesPaneIsInSettings() {
         #expect(SettingsPane.updates.title == "Updates")
         #expect(SettingsPane.groups.flatMap { $0 } == SettingsPane.allCases)
-        // "Show in settings editor" on the pane filters to its two settings.
+        // "Show in Settings Editor" on the pane filters to its two settings.
         #expect(SettingsCategory.categories(forPane: SettingsPane.updates.rawValue) == [.updates])
     }
 }

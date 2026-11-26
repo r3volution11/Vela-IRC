@@ -119,7 +119,7 @@ struct LocalModelsSection: View {
             ))
         }
         let shown = offers.filter { $0.1 != .none }
-        SettingsSection("On this Mac", footer: Self.footer) {
+        SettingsSection("On This Mac", footer: Self.footer) {
             if !models.canAddProviders {
                 getThemRow
             } else if !finder.hasLooked, shown.isEmpty {

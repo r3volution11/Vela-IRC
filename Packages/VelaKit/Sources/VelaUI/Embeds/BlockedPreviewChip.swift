@@ -9,7 +9,7 @@ import VelaTheme
 
 /// Stands in for a preview the media policy blocked: a quiet capsule, in
 /// the style of `EmbedChip`, saying why ("Adult site · preview blocked",
-/// the site), with small "Show once" and "Always allow" (or, for the user's
+/// the site), with small "Show Once" and "Always Allow" (or, for the user's
 /// own block, "Unblock") buttons. Nothing from the site is fetched until one
 /// of them is clicked. The reason and the domain can be selected and copied;
 /// clicking them does nothing.
@@ -20,7 +20,7 @@ struct BlockedPreviewChip: View {
     let block: SiteBlock
     /// The link as posted.
     let url: URL
-    /// Adds `block.domain` to the line's "Show once" set.
+    /// Adds `block.domain` to the line's "Show Once" set.
     let onShowOnce: () -> Void
     let onHide: () -> Void
 
@@ -57,7 +57,7 @@ struct BlockedPreviewChip: View {
         .help(url.absoluteString)
         .contextMenu {
             ForEach(Self.actions(for: block.reason), id: \.self) { action in
-                Button(action.menuTitle) { perform(action) }
+                Button(action.title) { perform(action) }
             }
             Divider()
             Button("Open Link") { EmbedActions.open(url) }
@@ -98,15 +98,8 @@ struct BlockedPreviewChip: View {
         case alwaysAllow
         case unblock
 
+        /// On the chip and in its context menu.
         var title: String {
-            switch self {
-            case .showOnce: "Show once"
-            case .alwaysAllow: "Always allow"
-            case .unblock: "Unblock"
-            }
-        }
-
-        var menuTitle: String {
             switch self {
             case .showOnce: "Show Once"
             case .alwaysAllow: "Always Allow"
@@ -132,7 +125,7 @@ struct BlockedPreviewChip: View {
         }
     }
 
-    /// "Show once", then the lasting fix.
+    /// "Show Once", then the lasting fix.
     static func actions(for reason: BlockReason) -> [Action] {
         [.showOnce, lastingAction(for: reason)]
     }

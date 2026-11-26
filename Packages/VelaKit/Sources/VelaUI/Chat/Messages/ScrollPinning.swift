@@ -257,7 +257,7 @@ nonisolated struct ScrollPinning: Sendable {
         return !(metrics.map(Self.isAtBottom) ?? false)
     }
 
-    /// Follow the bottom (sending a message, "Jump to present").
+    /// Follow the bottom (sending a message, "Jump to Present").
     mutating func pin() { isPinned = true }
 
     /// Stop following the bottom (jumping to a message or the unread marker).

@@ -241,11 +241,11 @@ enum EmbedPresentation: Hashable {
     /// The "Load …" chip's icon and title.
     static func loadChipLabel(_ kind: LoadChipKind) -> (systemImage: String, title: String) {
         switch kind {
-        case .image: ("photo", "Load image")
+        case .image: ("photo", "Load Image")
         case .gif: ("photo.stack", "Load GIF")
-        case .video: ("film", "Load video")
-        case .videoEmbed(let provider): ("play.rectangle", "Load \(provider.displayName) video")
-        case .page: ("link", "Load preview")
+        case .video: ("film", "Load Video")
+        case .videoEmbed(let provider): ("play.rectangle", "Load \(provider.displayName) Video")
+        case .page: ("link", "Load Preview")
         }
     }
 }
@@ -267,7 +267,7 @@ private struct LinkEmbedView: View {
         case failed
     }
 
-    /// The fetch restarts when the link's policy changes ("Show once", a new
+    /// The fetch restarts when the link's policy changes ("Show Once", a new
     /// site rule) or the decision starts wanting a preview ("Load preview").
     private struct FetchKey: Equatable {
         var shouldFetch: Bool

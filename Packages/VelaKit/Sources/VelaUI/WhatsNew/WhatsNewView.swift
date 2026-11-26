@@ -101,7 +101,7 @@ struct WhatsNewView: View {
 
     private var footer: some View {
         HStack(spacing: 12) {
-            SettingsLinkButton("Full changelog", systemImage: "arrow.up.right.square") {
+            SettingsLinkButton("Full Changelog", systemImage: "arrow.up.right.square") {
                 openURL(Changelog.fullChangelogURL)
             }
             .help(Changelog.fullChangelogURL.absoluteString)

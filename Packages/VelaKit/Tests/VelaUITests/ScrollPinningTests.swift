@@ -276,7 +276,7 @@ struct ScrollPinningTests {
         #expect(!r126)
         #expect(pinning.isPinned)
 
-        // "Jump to present" that fell short of the bottom asks for another scroll.
+        // "Jump to Present" that fell short of the bottom asks for another scroll.
         var short = self.pinning(pinned: false, at: at(distance: 5000))
         short.pin()
         _ = short.update(at(distance: 60), driver: .programmatic)

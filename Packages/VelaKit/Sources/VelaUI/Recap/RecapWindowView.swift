@@ -531,7 +531,7 @@ private struct RecapPersonPicker: View {
     var body: some View {
         let matches = filtered
         VStack(alignment: .leading, spacing: 8) {
-            Text("Recap conversations with")
+            Text("Recap Conversations With")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             ThemedTextField("Type a nick", text: $query, accessibilityName: "Nick") {

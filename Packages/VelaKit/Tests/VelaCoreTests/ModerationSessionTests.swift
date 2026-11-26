@@ -175,7 +175,7 @@ struct ModerationSessionTests {
         let menu = session.userMenu(for: [wren], in: vela)
         #expect(menu.titles.contains("Kick"))
         // wren isn't in #swift, so they can be invited there.
-        #expect(menu.submenu("Invite to")?.count == 1)
+        #expect(menu.submenu("Invite To")?.count == 1)
         #expect(menu.item(.invite(channel: "#swift")) != nil)
         #expect(menu.titles.contains("Quiet"))
         // Ignoring and unignoring.

@@ -557,7 +557,7 @@ struct ComposerTextView: NSViewRepresentable {
                 // A pending paste or a reply first, as before; then a Tab
                 // completion being cycled through, which ends, leaving the
                 // word. With nothing to cancel: back to the newest message,
-                // like Jump to present.
+                // like Jump to Present.
                 if parent.actions.escape() {
                     // Cancelled.
                 } else if completion != nil {

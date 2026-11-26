@@ -278,7 +278,7 @@ struct EmptyStateView: View {
                         .frame(width: sceneSize.width, height: sceneSize.height)
                 }
                 GlassTitle(
-                    title: welcome ? "Welcome to Vela" : "Pick a conversation",
+                    title: welcome ? "Welcome to Vela" : "Pick a Conversation",
                     scene: scene,
                     font: style.font(size: titleSize, weight: .bold),
                     size: titleSize

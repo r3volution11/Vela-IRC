@@ -25,11 +25,11 @@ public enum PresetAxis: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    /// "Window layout".
+    /// "Window Layout".
     public var title: String {
         switch self {
-        case .windowLayout: "Window layout"
-        case .messageStyle: "Message style"
+        case .windowLayout: "Window Layout"
+        case .messageStyle: "Message Style"
         case .density: "Density"
         }
     }

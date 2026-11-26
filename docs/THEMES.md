@@ -472,7 +472,7 @@ Base colors most other tokens derive from.
 | `window.border` | Outline just inside the edges of Vela's windows (the main window, Settings and the Theme Editor). | `pane.divider` | `pane.divider` |
 | `pane.divider` | Dividers between the sidebar, conversation and member list. | `mix(window.background, #000000, 30%)` | `mix(window.background, window.foreground, 12%)` |
 
-### Title bar
+### Title Bar
 
 The toolbar area above the conversation.
 
@@ -593,7 +593,7 @@ The message composer.
 | `input.focusBorder` | Border of the message field while it has focus, with the Accent when typing border style. | `focusBorder` | `focusBorder` |
 | `input.iconForeground` | Buttons and icons inside the composer. | `mix(input.foreground, input.background, 35%)` | `mix(input.foreground, input.background, 35%)` |
 
-### Member list
+### Member List
 
 The channel member list.
 
@@ -621,7 +621,7 @@ Link previews and inline media cards.
 | `embed.siteName` | Site name above the link preview title. | `chat.secondaryForeground` | `chat.secondaryForeground` |
 | `embed.placeholderBackground` | Placeholder shown while an image or video loads. | `mix(embed.background, chat.foreground, 6%)` | `mix(embed.background, chat.foreground, 6%)` |
 
-### Reactions, replies & typing
+### Reactions, Replies & Typing
 
 IRCv3 message reactions, reply quotes and typing indicators.
 
@@ -668,7 +668,7 @@ Semantic colors for connection state and feedback.
 | `status.warning` | Connecting/away state and warnings. | `#FFCB6B` | `#A86400` |
 | `status.error` | Disconnected state and errors. | `#FF6B81` | `#D32F2F` |
 
-### Settings window
+### Settings Window
 
 The Settings window.
 
@@ -681,14 +681,14 @@ The Settings window.
 | `settings.border` | Settings section separators. | `pane.divider` | `pane.divider` |
 | `settings.controlBackground` | Text fields and grouped rows in Settings. | `input.background` | `input.background` |
 
-### Nick colors
+### Nick Colors
 
 `nickColors` is an array of colors. Each nickname starts from the entry its name hashes to (case-insensitively, RFC 1459 case mapping), so a nick usually keeps its color across channels and launches. In a conversation, people who talk get different entries while the palette has room. Someone whose usual entry is taken by, or looks like the color of, a person in the current exchange gets the entry closest to their usual one that is clearly different; when none is, a look-alike keeps its usual color. Two people given look-alike entries at different times who then talk side by side are parted: one of them, usually the one who spoke less recently, moves to the nearest clearly different entry, at most once per conversation. Entries that would read as plain text (close to `chat.foreground`) or fall under 3:1 against `chat.background` aren't used. When the theme loads, entries that look alike (an OKLab distance under 0.11) are moved a little apart, by an OKLab distance of at most 0.06 and at most 25° of hue, losing at most a third of their chroma, staying at 3:1 and clear of the text; entries that look like no other are used as written. Entries that look like `chat.selfNick` are kept for your own nick, unless a small change makes one clearly different from it and from the rest.
 
 - Dark default: `#F07178` `#F78C6C` `#FFCB6B` `#C3E88D` `#7FDBCA` `#89DDFF` `#82AAFF` `#B4A5FF` `#C792EA` `#FF9CAC` `#E6B07E` `#A8D8A0`
 - Light default: `#C62828` `#BF4A12` `#8C6200` `#4E7A12` `#1B7D4F` `#00727C` `#1565C0` `#3949AB` `#6A3FB5` `#9C27B0` `#AD1457` `#7D5A3C`
 
-### IRC colors
+### IRC Colors
 
 `ircColors` maps mIRC color indexes to colors. 0–15 default to mIRC's classic values; 16–98 to the standard extended palette.
 

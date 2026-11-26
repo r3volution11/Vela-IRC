@@ -161,7 +161,7 @@ struct IntegrationsPane: View {
     private var appleScript: some View {
         let scriptEditor = apps.scriptEditor
         return IntegrationCard(
-            "AppleScript and vela:// links",
+            "AppleScript and vela:// Links",
             icon: .of(scriptEditor, or: "applescript"),
             summary: "Script Vela from Script Editor, the terminal or Shortcuts' Run AppleScript, and open channels, drafts, a Recap or message search with vela:// links. Links only show things; a script can send messages once you allow its app.",
             status: IntegrationStatus(.info, "Scripting version \(VelaAutomation.scriptingVersion)"),
@@ -193,7 +193,7 @@ private struct SourceCodeLink: View {
     let of: String
 
     var body: some View {
-        SettingsLinkButton("Source code", systemImage: "chevron.left.forwardslash.chevron.right") { openURL(url) }
+        SettingsLinkButton("Source Code", systemImage: "chevron.left.forwardslash.chevron.right") { openURL(url) }
             .help(url.absoluteString)
             .accessibilityLabel("Source code of \(of)")
             .accessibilityHint("Opens it on GitHub in your browser.")
@@ -288,7 +288,7 @@ private struct LinkExamplesRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Links to try")
+            Text("Links to Try")
                 .font(.system(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)

@@ -89,7 +89,7 @@ struct RecapFindingsTests {
             F.line("nadia", "no links here", minute: 7),
         ]
         var findings = RecapFindings(F.input([F.conversation("#vela", lines)]))
-        #expect(findings.links.map(\.title) == ["Videos", "Images", "github.com", "Other pages"])
+        #expect(findings.links.map(\.title) == ["Videos", "Images", "github.com", "Other Pages"])
         #expect(findings.linkCount == 6)
         let video = findings.links[0].links[0]
         #expect(video.shares == 2)
@@ -156,11 +156,11 @@ struct RecapMarkdownTests {
         #expect(markdown.hasPrefix("# Recap of #vela\n\nLibera.Chat · Last hour\n\n> Vela has #vela back to 2:14 PM.\n\n## Overview\n\n- kenji landed the \\*theme\\* engine.\n"))
         #expect(markdown.contains("## Topics\n\n### Theme engine\n\nIt landed.\n\n*kenji · "))
         #expect(markdown.contains("- kenji said it reads tokens."))
-        #expect(markdown.contains("## For you\n\n- **wren** asked you to review the PR. ("))
+        #expect(markdown.contains("## For You\n\n- **wren** asked you to review the PR. ("))
         #expect(markdown.contains("No reply yet"))
-        #expect(markdown.contains("## Decisions and follow-ups\n\n### Decided\n\n- Palenight is the default. ("))
-        #expect(markdown.contains("### Follow-ups\n\n- **priya**: Do the contrast pass.\n"))
-        #expect(markdown.contains("## Links shared\n\n### Pages\n\n- [github.com/x/y/pull/1](https://github.com/x/y/pull/1) — wren, "))
+        #expect(markdown.contains("## Decisions and Follow-Ups\n\n### Decided\n\n- Palenight is the default. ("))
+        #expect(markdown.contains("### Follow-Ups\n\n- **priya**: Do the contrast pass.\n"))
+        #expect(markdown.contains("## Links Shared\n\n### Pages\n\n- [github.com/x/y/pull/1](https://github.com/x/y/pull/1) — wren, "))
         #expect(markdown.contains("---\n\nSummarized on this Mac by Apple Intelligence. May contain mistakes."))
         #expect(!markdown.contains("Overview\n\n\n"))
     }

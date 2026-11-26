@@ -46,7 +46,7 @@ struct CatchUpSnippetView: View {
                 topics(summary)
                 if !summary.addressedToYou.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label("For you", systemImage: "at")
+                        Label("For You", systemImage: "at")
                             .font(.subheadline.weight(.semibold))
                         ForEach(summary.addressedToYou, id: \.self) { note in
                             Text(note)

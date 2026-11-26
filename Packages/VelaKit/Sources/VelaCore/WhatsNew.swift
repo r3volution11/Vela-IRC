@@ -100,7 +100,7 @@ public struct WhatsNewNotice: Identifiable {
     /// does (``HistorySaveMigration``), unless it's been turned off since.
     public static let historyKeptOnUpgrade = WhatsNewNotice(
         id: "history.keptOnUpgrade",
-        title: "Your chat history is still saved",
+        title: "Your Chat History Is Still Saved",
         message: "Vela now asks before saving your chat history. Yours is still being saved, as before. You can turn it off in Settings → Messages → History.",
         settingsPane: "messages",
         settingsButtonTitle: "Open History Settings"
@@ -114,7 +114,7 @@ public struct WhatsNewNotice: Identifiable {
     /// unless it's been changed since.
     public static let modernChatSpacingMoved = WhatsNewNotice(
         id: "chat.modernSpacingMoved",
-        title: "More room between messages",
+        title: "More Room Between Messages",
         message: "Modern Chat now has 4 points between lines and 12 between messages, up from 2 and 6. Your spacing was Modern Chat's, so it moved with it. You can change it in Settings → Messages.",
         settingsPane: "messages",
         settingsButtonTitle: "Open Messages Settings"

@@ -147,7 +147,7 @@ struct MessagesPane: View {
             }
 
             SettingsSection(
-                "Unread messages",
+                "Unread Messages",
                 footer: "Show newest also applies when you come back to Vela. Unread counts in the sidebar and on tabs work the same either way."
             ) {
                 SettingsSegmentedRow(

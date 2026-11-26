@@ -17,7 +17,7 @@ struct NotificationsPane: View {
         @Bindable var settings = app.settings
 
         SettingsPage("Notifications", subtitle: "Decide what deserves your attention while Vela is in the background.", pane: .notifications) {
-            SettingsSection("Notify me about") {
+            SettingsSection("Notify Me About") {
                 SettingsToggle(
                     "Highlights",
                     detail: "When someone mentions your nick or a highlight word.",
@@ -34,7 +34,7 @@ struct NotificationsPane: View {
             DockSettingsSection()
 
             SettingsSection(
-                "Highlight words",
+                "Highlight Words",
                 footer: "Your nick always counts as a highlight. Words here apply on every network; add network-specific words in that network's settings."
             ) {
                 StringListEditor(

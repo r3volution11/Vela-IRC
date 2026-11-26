@@ -20,7 +20,7 @@ public protocol LinkPreviewCache: Sendable {
 /// - A preview the policy partly refused (e.g. its oEmbed endpoint is on a
 ///   blocked site) is kept in memory only, for that policy.
 /// - Failures are remembered briefly, per policy, so re-rendering scrollback
-///   does not hammer a broken site while unblocking a site or "Show once"
+///   does not hammer a broken site while unblocking a site or "Show Once"
 ///   takes effect at once.
 /// - All requests send the honest `defaultUserAgent`, no cookies, and
 ///   every request (including redirect hops and oEmbed endpoints) is checked

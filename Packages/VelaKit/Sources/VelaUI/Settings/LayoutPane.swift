@@ -96,7 +96,7 @@ struct LayoutPane: View {
             }
             .opacity(usesSidebar ? 1 : 0.6)
 
-            SettingsSection("Member list") {
+            SettingsSection("Member List") {
                 SettingsToggle("Show member list", detail: "The list of people in the current channel, on the right.", isOn: $settings[.memberListVisible])
                 SettingsSliderRow(
                     title: "Width",

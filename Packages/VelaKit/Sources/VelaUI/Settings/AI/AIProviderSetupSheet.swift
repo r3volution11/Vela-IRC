@@ -292,7 +292,7 @@ struct AIProviderSetupSheet: View {
                 }
                 .disabled(added)
             }
-            Text("To use a model on this Mac with no key or account, close this and connect Ollama or LM Studio under On this Mac.")
+            Text("To use a model on this Mac with no key or account, close this and connect Ollama or LM Studio under On This Mac.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
@@ -304,7 +304,7 @@ struct AIProviderSetupSheet: View {
 
     private var keyStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            numbered(1, "Get a key") {
+            numbered(1, "Get a Key") {
                 VStack(alignment: .leading, spacing: 8) {
                     if let steps = kind.keySteps { caption(steps) }
                     if let url = kind.keyURL {
@@ -316,7 +316,7 @@ struct AIProviderSetupSheet: View {
                     if let cost = kind.costNote { caption(cost) }
                 }
             }
-            numbered(2, "Paste it here") {
+            numbered(2, "Paste It Here") {
                 VStack(alignment: .leading, spacing: 6) {
                     ThemedTextField(kind.keyPlaceholder, text: $keyDraft, isSecure: true, monospaced: true, accessibilityName: "\(kind.displayName) API key") {
                         continueFromKey()
@@ -325,7 +325,7 @@ struct AIProviderSetupSheet: View {
                     shapeNote
                 }
             }
-            numbered(3, "Test it") {
+            numbered(3, "Test It") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Button("Test Connection") { runCheck() }

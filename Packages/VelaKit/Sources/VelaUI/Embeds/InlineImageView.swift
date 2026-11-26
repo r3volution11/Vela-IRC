@@ -35,7 +35,7 @@ struct InlineImageView: View {
     /// image (e.g. an image host's HTML viewer page).
     var onUnsupported: (() -> Void)?
     /// Called instead of showing an error when the image redirects into a
-    /// blocked site, so the link can show why (and offer "Show once").
+    /// blocked site, so the link can show why (and offer "Show Once").
     var onBlocked: ((SiteBlock) -> Void)?
     /// KLIPY's watermark goes in the corner while the picture shows (a
     /// KLIPY GIF; see `GIFCornerMarks`).

@@ -323,7 +323,7 @@ struct SettingsEditorView: View {
                 .accessibilityHidden(true)
             Spacer(minLength: 8)
             if let category = group.category, let pane = SettingsPane(rawValue: category.paneID) {
-                SettingsLinkButton("\(pane.title) pane", systemImage: "arrow.up.forward.square") {
+                SettingsLinkButton("\(pane.title) Pane", systemImage: "arrow.up.forward.square") {
                     uiState.settingsEditor.requestedPane = pane
                 }
                 .help("Open the \(pane.title) pane")
@@ -370,14 +370,14 @@ struct SettingsEditorView: View {
         let query = SettingsQuery(editor.query)
         let (title, message): (String, String) = {
             if query.words.isEmpty, query.modified {
-                return ("No modified settings", "Every setting uses its default. Settings you change show up here.")
+                return ("No Modified Settings", "Every setting uses its default. Settings you change show up here.")
             }
             if query.words.isEmpty, query.unknown {
-                return ("No unknown settings", "Every key in settings.json is one Vela knows.")
+                return ("No Unknown Settings", "Every key in settings.json is one Vela knows.")
             }
             let words = query.words.joined(separator: " ")
             return (
-                words.isEmpty ? "No settings match" : "No settings match “\(words)”",
+                words.isEmpty ? "No Settings Match" : "No Settings Match “\(words)”",
                 query.hasFilters ? "Try fewer words, or remove a filter." : "Try fewer or different words."
             )
         }()

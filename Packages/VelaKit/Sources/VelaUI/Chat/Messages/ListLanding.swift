@@ -11,7 +11,7 @@ import VelaStore
 ///
 /// - **First unread** (the default): a list with unread lines opens at the
 ///   New line (or, with the line hidden, at the first unread row) a little
-///   below the top, and "Jump to present" takes the reader down; one with
+///   below the top, and "Jump to Present" takes the reader down; one with
 ///   nothing unread opens at the newest line. Coming back to Vela leaves
 ///   the list where it is.
 /// - **Newest**: every list opens at the bottom and stays pinned there, so

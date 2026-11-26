@@ -7,12 +7,12 @@ import Observation
 import VelaMedia
 
 /// What the user did to the previews in each chat line: hid them, clicked
-/// "Load preview", chose "Show once" on a blocked site, revealed a blurred
+/// "Load preview", chose "Show Once" on a blocked site, revealed a blurred
 /// image, or found that an "image" link is really a page.
 ///
 /// Kept outside the row views so the choices survive rows being re-created
 /// while scrolling, and in memory only: a relaunch starts from the settings
-/// again ("Show once" really is once).
+/// again ("Show Once" really is once).
 @Observable
 final class EmbedLineStore {
     static let shared = EmbedLineStore()
@@ -24,7 +24,7 @@ final class EmbedLineStore {
     }
 
     private var collapsed: Set<UUID> = []
-    /// "Show once" domains per line. They cover every link in the line, so a
+    /// "Show Once" domains per line. They cover every link in the line, so a
     /// site that two of its links (or one link's redirect) lead to opens once.
     private var allowedOnce: [UUID: Set<String>] = [:]
     private var loadRequested: Set<LinkKey> = []
@@ -41,12 +41,12 @@ final class EmbedLineStore {
         if value { collapsed.insert(lineID) } else { collapsed.remove(lineID) }
     }
 
-    /// The domains the user chose "Show once" for in this line.
+    /// The domains the user chose "Show Once" for in this line.
     func allowedOnce(in lineID: UUID) -> Set<String> {
         allowedOnce[lineID] ?? []
     }
 
-    /// "Show once" on a blocked chip: previews from `domain` (and its
+    /// "Show Once" on a blocked chip: previews from `domain` (and its
     /// subdomains) load in this line until relaunch.
     func allowOnce(_ domain: String, in lineID: UUID) {
         allowedOnce[lineID, default: []].insert(domain)
@@ -106,7 +106,7 @@ extension EmbedLineStore {
     }
 
     /// The preview remembered for `link`, if the line's policy (with its
-    /// "Show once" sites) lets the link load at all.
+    /// "Show Once" sites) lets the link load at all.
     func rememberedPreview(
         for link: EmbedLink, in lineID: UUID, context: VelaMedia.PreviewContext, memory: EmbedMemory = .shared
     ) -> LinkPreview? {

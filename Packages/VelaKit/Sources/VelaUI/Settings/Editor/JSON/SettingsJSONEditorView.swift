@@ -412,7 +412,7 @@ private struct JSONProblemsBar: View {
                         if diagnostics.isEmpty {
                             Image(systemName: "checkmark.circle")
                                 .foregroundStyle(theme[ThemeKey.statusSuccess])
-                            Text("No problems")
+                            Text("No Problems")
                         } else {
                             Image(systemName: session.problemsExpanded ? "chevron.down" : "chevron.right")
                                 .font(.system(size: 9, weight: .semibold))

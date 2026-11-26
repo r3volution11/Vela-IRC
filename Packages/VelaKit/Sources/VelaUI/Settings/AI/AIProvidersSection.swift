@@ -337,7 +337,7 @@ private struct AIProviderRow: View {
             if !hasKey, let url = entry.kind.keyURL {
                 HStack(spacing: 6) {
                     caption("Usage is billed to the account the key belongs to.")
-                    SettingsLinkButton("Get a key", systemImage: "arrow.up.right.square") { NSWorkspace.shared.open(url) }
+                    SettingsLinkButton("Get a Key", systemImage: "arrow.up.right.square") { NSWorkspace.shared.open(url) }
                         .fixedSize()
                         .accessibilityHint("Opens \(entry.kind.displayName)'s keys page in your browser")
                 }

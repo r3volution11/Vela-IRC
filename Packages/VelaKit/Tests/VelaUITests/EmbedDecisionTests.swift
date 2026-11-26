@@ -240,10 +240,10 @@ struct EmbedPresentationTests {
     }
 
     @Test func loadChipLabels() {
-        #expect(EmbedPresentation.loadChipLabel(.image).title == "Load image")
-        #expect(EmbedPresentation.loadChipLabel(.video).title == "Load video")
-        #expect(EmbedPresentation.loadChipLabel(.videoEmbed(.youtube)).title == "Load YouTube video")
-        #expect(EmbedPresentation.loadChipLabel(.page).title == "Load preview")
+        #expect(EmbedPresentation.loadChipLabel(.image).title == "Load Image")
+        #expect(EmbedPresentation.loadChipLabel(.video).title == "Load Video")
+        #expect(EmbedPresentation.loadChipLabel(.videoEmbed(.youtube)).title == "Load YouTube Video")
+        #expect(EmbedPresentation.loadChipLabel(.page).title == "Load Preview")
     }
 }
 

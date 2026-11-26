@@ -47,7 +47,7 @@ struct UpdatesPane: View {
             }
 
             SettingsSection(
-                "Automatic updates",
+                "Automatic Updates",
                 footer: "An update check asks velairc.app for the newest version and sends only Vela's version. Updates download from GitHub. Nothing about you or how you use Vela is sent."
             ) {
                 SettingsToggle(
@@ -65,7 +65,7 @@ struct UpdatesPane: View {
             }
 
             HStack(spacing: 16) {
-                SettingsLinkButton("What an update check sends", systemImage: "hand.raised") { openURL(Self.privacyURL) }
+                SettingsLinkButton("What an Update Check Sends", systemImage: "hand.raised") { openURL(Self.privacyURL) }
                     .help(Self.privacyURL.absoluteString)
             }
             .padding(.horizontal, 4)

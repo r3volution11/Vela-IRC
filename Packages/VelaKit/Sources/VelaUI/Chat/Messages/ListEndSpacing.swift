@@ -21,7 +21,7 @@ nonisolated enum ListEndSpacing {
     static let typingLineTopPadding: CGFloat = 4
     /// Between the typing text and the composer.
     static let typingLineBottomPadding: CGFloat = 5
-    /// The Jump to present pill's distance above the list's bottom edge, or
+    /// The Jump to Present pill's distance above the list's bottom edge, or
     /// above the typing line.
     static let pillInset: CGFloat = 12
 
@@ -39,7 +39,7 @@ nonisolated enum ListEndSpacing {
         height(typingLine: typingLine) - resting
     }
 
-    /// The Jump to present pill's distance from the list's bottom edge.
+    /// The Jump to Present pill's distance from the list's bottom edge.
     static func pillBottomPadding(typingLine: CGFloat?) -> CGFloat {
         pillInset + max(0, typingLine ?? 0)
     }

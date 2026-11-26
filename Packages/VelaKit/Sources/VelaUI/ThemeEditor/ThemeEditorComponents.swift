@@ -75,10 +75,10 @@ struct TokenListView: View {
     private var title: String {
         if !query.trimmingCharacters(in: .whitespaces).isEmpty { return "Results for “\(query)”" }
         switch filter {
-        case .all: return "All tokens"
+        case .all: return "All Tokens"
         case .group(let id): return ThemeRegistry.groups.first { $0.id == id }?.title ?? id
-        case .modified: return "Set in this theme"
-        case .issues: return "Contrast issues"
+        case .modified: return "Set in This Theme"
+        case .issues: return "Contrast Issues"
         }
     }
 

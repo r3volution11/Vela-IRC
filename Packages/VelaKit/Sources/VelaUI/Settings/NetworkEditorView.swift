@@ -387,7 +387,7 @@ struct NetworkEditorView: View {
     private var hiddenChannelsSection: some View {
         if case .existing(let id) = target, let session = app.session(for: id), !session.hiddenChannels.isEmpty {
             SettingsSection(
-                "Hidden channels",
+                "Hidden Channels",
                 footer: "Channels you left here and hid. \(session.bouncerName) is still in them and keeps their history. Show puts one back in the list; Join also joins it, to catch up."
             ) {
                 ForEach(session.hiddenChannels) { hidden in
@@ -419,7 +419,7 @@ struct NetworkEditorView: View {
 
     private var performSection: some View {
         SettingsSection(
-            "Perform on connect",
+            "Perform on Connect",
             footer: "Commands run after connecting, one per line. They're saved in networks.json in plain text, so don't put passwords here."
         ) {
             ThemedTextEditor(
@@ -436,7 +436,7 @@ struct NetworkEditorView: View {
 
     private var listsSection: some View {
         VStack(alignment: .leading, spacing: 22) {
-            SettingsSection("Highlight words", footer: "On this network only, in addition to your nick and the words in Settings → Notifications.") {
+            SettingsSection("Highlight Words", footer: "On this network only, in addition to your nick and the words in Settings → Notifications.") {
                 StringListEditor(
                     items: $draft.highlightWords,
                     placeholder: "Add a word",
@@ -445,7 +445,7 @@ struct NetworkEditorView: View {
                     monospaced: false
                 )
             }
-            SettingsSection("Ignore list", footer: "Hide messages from matching people. Masks use nick!user@host with * wildcards.") {
+            SettingsSection("Ignore List", footer: "Hide messages from matching people. Masks use nick!user@host with * wildcards.") {
                 StringListEditor(
                     items: $draft.ignoreMasks,
                     placeholder: "nick!*@*",

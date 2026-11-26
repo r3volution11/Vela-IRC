@@ -20,7 +20,7 @@ struct ChatLogsSection: View {
         let logs = app.chatLogs
 
         VStack(alignment: .leading, spacing: 10) {
-            SettingsSection("Chat logs", footer: Self.footer) {
+            SettingsSection("Chat Logs", footer: Self.footer) {
                 SettingsToggle(
                     "Save chat logs",
                     detail: "Keep a plain-text copy of your channels and conversations on this Mac.",

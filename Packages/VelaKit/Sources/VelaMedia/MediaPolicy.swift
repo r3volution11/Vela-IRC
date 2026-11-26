@@ -16,7 +16,7 @@ public enum BlockReason: String, Sendable, Hashable, Codable {
     case notAllowed
 }
 
-/// A blocked site and why. `domain` is what a "Show once" / "Always allow" /
+/// A blocked site and why. `domain` is what a "Show Once" / "Always Allow" /
 /// "Unblock" action should act on: the rule's own domain for `userBlocked`,
 /// the listed domain for `adultSite`, the suggested rule domain otherwise.
 public struct SiteBlock: Sendable, Hashable, Codable {
@@ -51,7 +51,7 @@ public enum SiteVerdict: Sendable, Hashable {
 ///
 /// `verdict(for:)` decides per URL, in this order:
 /// 1. forbidden: a non-`http(s)` scheme or a private-network host;
-/// 2. allowed once (`allowedOnce`, from "Show once"): everything;
+/// 2. allowed once (`allowedOnce`, from "Show Once"): everything;
 /// 3. the most specific site rule (always beats the adult list);
 /// 4. the adult-site list (bundled plus `extraAdultDomains`), when `filterAdultSites`;
 /// 5. `restrictToAllowedDomains`: blocked unless an allow/textOnly rule matched;
@@ -72,7 +72,7 @@ public struct MediaPolicy: Sendable, Hashable {
     public var extraAdultDomains: Set<String> = []
     /// False makes every site text-only (e.g. a per-link decision that images are off).
     public var imagesAllowed: Bool = true
-    /// Domains the user chose "Show once" for; they get everything,
+    /// Domains the user chose "Show Once" for; they get everything,
     /// bypassing rules, the adult list and the allowed-sites restriction.
     public var allowedOnce: Set<String> = []
     /// Only sites with an allow or textOnly rule get previews.

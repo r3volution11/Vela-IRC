@@ -246,7 +246,7 @@ enum MessageListScroll: Equatable {
     case pageUp, pageDown
     /// To the oldest message loaded (older ones load from there).
     case top
-    /// To the newest message, following new ones again (Jump to present).
+    /// To the newest message, following new ones again (Jump to Present).
     case present
 }
 

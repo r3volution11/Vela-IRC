@@ -56,7 +56,7 @@ import Testing
     }
 
     @Test func forbiddenBeatsEverything() {
-        // Neither a rule nor "Show once" opens a private host.
+        // Neither a rule nor "Show Once" opens a private host.
         let policy = MediaPolicy(siteRules: rules(["localhost": "allow"]), allowedOnce: ["localhost"])
         #expect(policy.verdict(for: url("http://localhost/")) == .forbidden)
     }
@@ -158,7 +158,7 @@ import Testing
         #expect(blocked.verdict(for: url("https://nsfw.example/")).block?.reason == .userBlocked)
     }
 
-    // MARK: Show once
+    // MARK: Show Once
 
     @Test func allowedOnceBeatsRulesAdultListAndRestriction() {
         var policy = MediaPolicy(
@@ -194,7 +194,7 @@ import Testing
             reason: .notAllowed, domain: "example.com"
         )))
         #expect(policy.verdict(for: url("https://notimgur.com/")).block?.reason == .notAllowed)
-        // Video links name the provider's domain, which is what "Always allow" should add.
+        // Video links name the provider's domain, which is what "Always Allow" should add.
         #expect(policy.verdict(for: url("https://youtu.be/dQw4w9WgXcQ")).block?.domain == "youtube.com")
 
         var open = policy

@@ -759,7 +759,7 @@ public final class AppModel: SessionHost {
         settings[.mediaSiteRules] = raw
     }
 
-    /// "Always allow" on a blocked preview: an allow rule for its site.
+    /// "Always Allow" on a blocked preview: an allow rule for its site.
     public func alwaysAllow(_ block: SiteBlock) {
         setSiteRule(.allow, forDomain: block.domain)
     }

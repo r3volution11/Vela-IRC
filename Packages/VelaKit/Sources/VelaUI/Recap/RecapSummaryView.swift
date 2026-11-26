@@ -10,8 +10,8 @@ import VelaStore
 import VelaTheme
 
 /// A summary Recap's sections: where the summary has got (or why there's
-/// none), then Overview, Topics, For you, Decisions and follow-ups, and
-/// Links shared. For you and the links are found on this Mac and show at
+/// none), then Overview, Topics, For You, Decisions and Follow-Ups, and
+/// Links Shared. For You and the links are found on this Mac and show at
 /// once; the rest fill in as Apple Intelligence writes them.
 struct RecapSummaryView: View {
     @Environment(AppModel.self) private var app
@@ -40,7 +40,7 @@ struct RecapSummaryView: View {
                 }
             }
             if let summary, !summary.topics.isEmpty {
-                RecapSection(title: summary.topicsAreProvisional ? "Topics so far" : "Topics", count: summary.topics.count) {
+                RecapSection(title: summary.topicsAreProvisional ? "Topics So Far" : "Topics", count: summary.topics.count) {
                     VStack(alignment: .leading, spacing: 22) {
                         ForEach(summary.topics) { topic in
                             RecapTopicView(topic: topic, session: session, format: format)
@@ -49,7 +49,7 @@ struct RecapSummaryView: View {
                 }
             }
             if !session.findings.forYou.isEmpty {
-                RecapSection(title: "For you", count: session.findings.forYou.count, note: unansweredNote) {
+                RecapSection(title: "For You", count: session.findings.forYou.count, note: unansweredNote) {
                     VStack(alignment: .leading, spacing: 14) {
                         ForEach(session.findings.forYou) { item in
                             RecapForYouRow(item: item, note: summary?.notesForYou[item.id], format: format, conversationNames: names)
@@ -58,7 +58,7 @@ struct RecapSummaryView: View {
                 }
             }
             if let summary, !summary.notes.isEmpty {
-                RecapSection(title: "Decisions and follow-ups", count: summary.notes.count) {
+                RecapSection(title: "Decisions and Follow-Ups", count: summary.notes.count) {
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(RecapNote.Kind.allCases, id: \.self) { kind in
                             let notes = summary.notes(kind)
@@ -78,7 +78,7 @@ struct RecapSummaryView: View {
                 }
             }
             if !session.findings.links.isEmpty {
-                RecapSection(title: "Links shared", count: session.findings.linkCount) {
+                RecapSection(title: "Links Shared", count: session.findings.linkCount) {
                     VStack(alignment: .leading, spacing: 16) {
                         ForEach(session.findings.links) { group in
                             RecapLinkGroupView(group: group, format: format, conversationNames: names)
@@ -376,7 +376,7 @@ struct RecapJumpLink: View {
     }
 }
 
-/// "More detail" under a topic or note, then its points as they're written.
+/// "More Detail" under a topic or note, then its points as they're written.
 struct RecapMoreDetail: View {
     @Environment(\.theme) private var theme
     @Environment(\.recapTypography) private var type
@@ -389,7 +389,7 @@ struct RecapMoreDetail: View {
         VStack(alignment: .leading, spacing: 7) {
             switch state {
             case nil:
-                button("More detail", systemImage: "text.magnifyingglass", action: ask)
+                button("More Detail", systemImage: "text.magnifyingglass", action: ask)
                     .disabled(session.summaryPhase == .running)
                     .help(session.summaryPhase == .running ? "Available once the Recap is written" : "A closer look at just these messages")
             case .loading(let detail):
@@ -397,7 +397,7 @@ struct RecapMoreDetail: View {
                 RecapStatusLine(text: detail == nil ? "Looking closer…" : "Writing…")
             case .done(let detail):
                 points(detail.points)
-                button("Less detail", systemImage: "chevron.up") { session.clearDetail(id) }
+                button("Less Detail", systemImage: "chevron.up") { session.clearDetail(id) }
             case .failed(let message):
                 Text(message)
                     .font(type.meta)

@@ -66,7 +66,7 @@ public struct PreviewContext: Sendable, Hashable {
 public struct PreviewOverrides: Sendable, Hashable {
     /// Clicked "Load preview" (matters when auto-load is off).
     public var loadRequested: Bool
-    /// Domains the user chose "Show once" for on this link's blocked chip.
+    /// Domains the user chose "Show Once" for on this link's blocked chip.
     public var allowedOnce: Set<String>
     /// Clicked a blurred image (or GIF) to reveal it.
     public var revealed: Bool
@@ -106,7 +106,7 @@ public enum PreviewPlan: Sendable, Hashable {
     case pending
     /// Auto-load is off: offer to load.
     case loadChip(LoadChipKind)
-    /// A quiet chip saying why, with "Show once" and "Always allow" / "Unblock".
+    /// A quiet chip saying why, with "Show Once" and "Always Allow" / "Unblock".
     case blocked(SiteBlock)
     /// The image inline (`preview?.mediaURL`, or the classified image URL).
     case image(PreviewImageSize)
@@ -125,7 +125,7 @@ public struct PreviewDecision: Sendable, Hashable {
     public var plan: PreviewPlan
     /// Fetch the preview (with `policy`) because the plan needs it.
     public var shouldFetch: Bool
-    /// The policy for this link: the buffer's, plus the link's "Show once"
+    /// The policy for this link: the buffer's, plus the link's "Show Once"
     /// domains (lifting the allowed-sites restriction or the adult filter for
     /// this preview when that is what blocked it), and with images turned off
     /// when `showsImages` is false. Use it for the fetch and every image load.
@@ -319,10 +319,10 @@ public enum PreviewDecider {
 
     // MARK: - Helpers
 
-    /// The buffer's policy plus the link's "Show once" domains. When "Show
+    /// The buffer's policy plus the link's "Show Once" domains. When "Show
     /// once" lifted an allowed-sites block, the restriction is off for this
     /// preview (its images and redirects may live elsewhere); likewise the
-    /// adult filter after "Show once" on an adult chip.
+    /// adult filter after "Show Once" on an adult chip.
     static func linkPolicy(
         url: URL,
         classification: MediaClassification,

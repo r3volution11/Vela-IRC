@@ -308,7 +308,7 @@ import Testing
         #expect(blocked.plan == .blocked(block))
         #expect(!blocked.shouldFetch)
 
-        // Show once: refetch with a policy that lets the hop through.
+        // Show Once: refetch with a policy that lets the hop through.
         let once = decide(short, fetchBlock: block, policy: adultPolicy, overrides: PreviewOverrides(allowedOnce: ["nsfw.example"]))
         #expect(once.plan == .pending)
         #expect(once.shouldFetch)
@@ -374,7 +374,7 @@ import Testing
         let textOnly = decide(link, preview: labelled, policy: MediaPolicy(siteRules: rules(["example.com": "textOnly"])))
         #expect(textOnly.plan == .card(.standard))
         #expect(!textOnly.showsImages)
-        // …as do switching the filter off and "Show once".
+        // …as do switching the filter off and "Show Once".
         #expect(decide(link, preview: labelled, policy: MediaPolicy(filterAdultSites: false)).plan == .card(.standard))
         let once = decide(link, preview: labelled, overrides: PreviewOverrides(allowedOnce: ["example.com"]))
         #expect(once.plan == .card(.standard))
@@ -391,7 +391,7 @@ import Testing
             == .card(.standard))
     }
 
-    // MARK: Show once
+    // MARK: Show Once
 
     @Test func showOnceOnANotListedSiteLiftsTheRestrictionForThatPreview() {
         let policy = MediaPolicy(restrictToAllowedDomains: true)
@@ -530,7 +530,7 @@ import Testing
         // The page's media on a blocked host.
         let mediaBlocked = MediaPolicy(siteRules: rules(["media.tenor.com": "block"]))
         #expect(decide(tenorShort, preview: tenorPreview(), policy: mediaBlocked).plan.isBlocked)
-        // "Show once" for the media host lifts it for this link.
+        // "Show Once" for the media host lifts it for this link.
         let once = decide(
             tenorShort, preview: tenorPreview(), policy: mediaBlocked,
             overrides: PreviewOverrides(allowedOnce: ["media.tenor.com"])

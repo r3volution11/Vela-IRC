@@ -37,7 +37,7 @@ struct CatchUpCardRow: View {
     }
 }
 
-/// "While you were away · N messages": the streamed overview, the topics
+/// "While You Were Away · N messages": the streamed overview, the topics
 /// (each jumps to where it starts), notes on where you were mentioned, and
 /// Copy / Regenerate / Dismiss. Drawn like a link card.
 struct CatchUpCardView: View {
@@ -106,7 +106,7 @@ struct CatchUpCardView: View {
                 .font(.system(size: max(10, style.fontSize - 2), weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
-            Text(card.isNothingNew ? "Catch Me Up" : "While you were away · \(CatchUpActions.messagesLabel(card.messageCount))")
+            Text(card.isNothingNew ? "Catch Me Up" : "While You Were Away · \(CatchUpActions.messagesLabel(card.messageCount))")
                 .font(style.font(size: max(9, style.fontSize - 2), weight: .medium))
                 .foregroundStyle(theme[ThemeKey.embedSiteName])
                 .lineLimit(1)

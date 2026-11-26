@@ -58,7 +58,7 @@ struct AIPrivacyPane: View {
     // MARK: What's sent
 
     private var whatsSentSection: some View {
-        SettingsSection("What a provider gets", footer: Self.sentFooter) {
+        SettingsSection("What a Provider Gets", footer: Self.sentFooter) {
             info("Sent", AIConsentText.sent, systemImage: "text.bubble")
             info("Never sent", AIConsentText.neverSent, systemImage: "eye.slash")
             info("Your keys", "Kept in your Keychain, and sent only to their own provider. Never in settings.json.", systemImage: "key")
@@ -71,7 +71,7 @@ struct AIPrivacyPane: View {
 
     private var providersSection: some View {
         let providers = intelligence.models.providers
-        return SettingsSection("Your providers", footer: providers.isEmpty ? nil : Self.providersFooter) {
+        return SettingsSection("Your Providers", footer: providers.isEmpty ? nil : Self.providersFooter) {
             if providers.isEmpty {
                 SettingsRow("No providers", detail: "Catch Me Up and Recap use Apple Intelligence on this Mac.") {
                     SettingsLinkButton("AI Providers", systemImage: SettingsPane.aiProviders.systemImage) { navigate(.aiProviders) }
@@ -108,10 +108,10 @@ struct AIPrivacyPane: View {
                 if entry.kind.dataPolicyURL != nil || entry.kind.privacyPolicyURL != nil {
                     HStack(spacing: 14) {
                         if let url = entry.kind.dataPolicyURL {
-                            policyLink("Data policy", url, entry)
+                            policyLink("Data Policy", url, entry)
                         }
                         if let url = entry.kind.privacyPolicyURL {
-                            policyLink("Privacy policy", url, entry)
+                            policyLink("Privacy Policy", url, entry)
                         }
                     }
                     .padding(.top, 2)

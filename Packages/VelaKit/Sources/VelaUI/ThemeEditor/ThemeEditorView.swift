@@ -342,7 +342,7 @@ struct ThemeEditorView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
-                    filterItem(.all, title: "All tokens", count: ThemeRegistry.tokens.count)
+                    filterItem(.all, title: "All Tokens", count: ThemeRegistry.tokens.count)
                     Spacer().frame(height: 6)
                     ForEach(ThemeRegistry.groups) { group in
                         let tokens = ThemeRegistry.tokens(in: group.id)
@@ -354,8 +354,8 @@ struct ThemeEditorView: View {
                         )
                     }
                     Spacer().frame(height: 6)
-                    filterItem(.modified, title: "Set in this theme", systemImage: "paintbrush", count: draft.colors.keys.filter { ThemeRegistry.token($0) != nil }.count)
-                    filterItem(.issues, title: "Contrast issues", systemImage: "exclamationmark.triangle", count: Set(findings.map(\.foreground)).count, warns: !findings.isEmpty)
+                    filterItem(.modified, title: "Set in This Theme", systemImage: "paintbrush", count: draft.colors.keys.filter { ThemeRegistry.token($0) != nil }.count)
+                    filterItem(.issues, title: "Contrast Issues", systemImage: "exclamationmark.triangle", count: Set(findings.map(\.foreground)).count, warns: !findings.isEmpty)
                 }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
@@ -363,7 +363,7 @@ struct ThemeEditorView: View {
 
             SettingsHairline()
             VStack(alignment: .leading, spacing: 6) {
-                Text("Live preview")
+                Text("Live Preview")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 LayoutSchematic(config: LayoutSchematicConfig(settings: app.settings), theme: theme)

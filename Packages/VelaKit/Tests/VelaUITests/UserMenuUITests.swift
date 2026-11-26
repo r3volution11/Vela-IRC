@@ -585,6 +585,6 @@ struct MentionInsertionTests {
     @Test func kickSheetTitles() {
         let id = BufferID(networkID: UUID(), foldedName: "#vela")
         #expect(KickReasonSheet.title(for: KickRequest(bufferID: id, nicks: ["wren"], ban: false, reason: ""), channel: "#vela") == "Kick wren from #vela")
-        #expect(KickReasonSheet.title(for: KickRequest(bufferID: id, nicks: ["a", "b"], ban: true, reason: ""), channel: "#vela") == "Kick and ban 2 people from #vela")
+        #expect(KickReasonSheet.title(for: KickRequest(bufferID: id, nicks: ["a", "b"], ban: true, reason: ""), channel: "#vela") == "Kick and Ban 2 people from #vela")
     }
 }

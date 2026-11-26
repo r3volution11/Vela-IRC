@@ -146,7 +146,7 @@ nonisolated public enum RecapMarkdown {
         }
 
         if !findings.forYou.isEmpty {
-            out += "## For you\n\n"
+            out += "## For You\n\n"
             for item in findings.forYou {
                 let note = summary?.notesForYou[item.id]
                 var line = "- **\(inline(item.nick))** "
@@ -164,7 +164,7 @@ nonisolated public enum RecapMarkdown {
         }
 
         if let summary, !summary.notes.isEmpty {
-            out += "## Decisions and follow-ups\n\n"
+            out += "## Decisions and Follow-Ups\n\n"
             for kind in RecapNote.Kind.allCases {
                 let notes = summary.notes(kind)
                 guard !notes.isEmpty else { continue }
@@ -188,7 +188,7 @@ nonisolated public enum RecapMarkdown {
         }
 
         if !findings.links.isEmpty {
-            out += "## Links shared\n\n"
+            out += "## Links Shared\n\n"
             for group in findings.links {
                 out += "### \(inline(group.title))\n\n"
                 for link in group.links {
@@ -257,8 +257,8 @@ nonisolated public enum RecapMarkdown {
     public static func title(_ kind: RecapNote.Kind) -> String {
         switch kind {
         case .decision: "Decided"
-        case .question: "Open questions"
-        case .followUp: "Follow-ups"
+        case .question: "Open Questions"
+        case .followUp: "Follow-Ups"
         }
     }
 

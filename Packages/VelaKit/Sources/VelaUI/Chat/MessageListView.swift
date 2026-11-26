@@ -21,7 +21,7 @@ import VelaTheme
 /// the unread marker, per `chat.openAt`; see `ListLanding`) and stays pinned
 /// there — through new lines, media that loads late, reactions, the composer
 /// growing, resizes and style changes — until the reader scrolls up. Then
-/// nothing moves them and a "Jump to present" pill counts what's new.
+/// nothing moves them and a "Jump to Present" pill counts what's new.
 /// Sending a message always returns to the bottom. The bottom is always the
 /// space after the last row (`DisplayItemID.end`), never the content's
 /// bottom edge, which is partly estimated (see `scrollToBottom()`). And
@@ -913,7 +913,7 @@ private struct HistoryHeader: View {
     }
 }
 
-/// Floating "Jump to present" button shown while scrolled up.
+/// Floating "Jump to Present" button shown while scrolled up.
 private struct JumpToPresentPill: View {
     @Environment(\.theme) private var theme
     let count: Int
@@ -924,7 +924,7 @@ private struct JumpToPresentPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text("Jump to present")
+                Text("Jump to Present")
                 if count > 0 {
                     Text("·")
                     Text(count == 1 ? "1 new" : "\(count) new")
@@ -940,7 +940,7 @@ private struct JumpToPresentPill: View {
             .background(Capsule().fill(theme[ThemeKey.accent]))
             .overlay(Capsule().fill(hovering ? theme[ThemeKey.accentForeground].opacity(0.1) : .clear))
             .devTag(
-                "Jump to present",
+                "Jump to Present",
                 tokens: [ThemeKey.accent, ThemeKey.accentForeground],
                 font: .system(size: 12, weight: .semibold),
                 padding: EdgeInsets(top: 7, leading: 14, bottom: 7, trailing: 14)
@@ -951,6 +951,6 @@ private struct JumpToPresentPill: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help("Jump to the newest messages")
-        .accessibilityLabel(count > 0 ? "Jump to present, \(count) new messages" : "Jump to present")
+        .accessibilityLabel(count > 0 ? "Jump to Present, \(count) new messages" : "Jump to Present")
     }
 }

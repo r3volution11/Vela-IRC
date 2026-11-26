@@ -114,7 +114,7 @@ final class PresetsPaneHost {
         (element.isAccessibilitySelected?() ?? false)
     }
 
-    /// Whether a row's heading says it's customized ("Message style,
+    /// Whether a row's heading says it's customized ("Message Style,
     /// customized"), as VoiceOver reads it.
     func saysCustomized(_ axis: PresetAxis) -> Bool {
         element(labeled: "\(axis.title), customized") != nil

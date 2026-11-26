@@ -68,7 +68,7 @@ struct PresetsPane: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Make it yours")
+                Text("Make It Yours")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)

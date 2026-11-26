@@ -41,7 +41,7 @@ struct UserMenuModelTests {
     @Test func aRegularUserSeesNoModeration() {
         let menu = menu(own: "", targets: [wren], invite: ["#swift"])
         #expect(menu.title == "wren")
-        #expect(menu.titles == ["Message", "Mention", "Whois", "Ping", "CTCP", "Invite to", "Copy Nick", "Copy Host Mask", "Ignore"])
+        #expect(menu.titles == ["Message", "Mention", "Whois", "Ping", "CTCP", "Invite To", "Copy Nick", "Copy Host Mask", "Ignore"])
         #expect(menu.submenu("CTCP")?.count == 3)
         #expect(menu.item(.ctcp("VERSION"))?.title == "Version")
         #expect(menu.item(.invite(channel: "#swift")) != nil)

@@ -13,18 +13,18 @@ import Foundation
 public enum ThemeRegistry {
     public static let groups: [ThemeTokenGroup] = [
         .init(id: "window", title: "Window", description: "Base colors most other tokens derive from."),
-        .init(id: "titleBar", title: "Title bar", description: "The toolbar area above the conversation."),
+        .init(id: "titleBar", title: "Title Bar", description: "The toolbar area above the conversation."),
         .init(id: "sidebar", title: "Sidebar", description: "The network and channel list."),
         .init(id: "rail", title: "Rail", description: "The collapsed, icon-only sidebar."),
         .init(id: "tabs", title: "Tabs", description: "Vivaldi-style tab stacks used when navigation is set to tabs."),
         .init(id: "chat", title: "Chat", description: "The conversation view."),
         .init(id: "input", title: "Input", description: "The message composer."),
-        .init(id: "memberList", title: "Member list", description: "The channel member list."),
+        .init(id: "memberList", title: "Member List", description: "The channel member list."),
         .init(id: "embed", title: "Embeds", description: "Link previews and inline media cards."),
-        .init(id: "reactions", title: "Reactions, replies & typing", description: "IRCv3 message reactions, reply quotes and typing indicators."),
+        .init(id: "reactions", title: "Reactions, Replies & Typing", description: "IRCv3 message reactions, reply quotes and typing indicators."),
         .init(id: "controls", title: "Controls", description: "Accent, buttons, scrollbars and popovers."),
         .init(id: "status", title: "Status", description: "Semantic colors for connection state and feedback."),
-        .init(id: "settings", title: "Settings window", description: "The Settings window."),
+        .init(id: "settings", title: "Settings Window", description: "The Settings window."),
     ]
 
     public static let tokens: [ThemeToken] = window + titleBar + sidebar + rail + tabs + chat + input + memberList

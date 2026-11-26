@@ -162,7 +162,7 @@ extension LinkSelectionTests {
             let all = texts(in: hosted.window)
             #expect(all.contains { $0.contains("Vela is up to date.") }, "\(all)")
             #expect(all.contains { $0.contains("Last checked just now.") })
-            #expect(element(labeled: "Show in settings editor", in: hosted.window) != nil)
+            #expect(element(labeled: "Show in Settings Editor", in: hosted.window) != nil)
 
             let check = try #require(element(labeled: "Check for Updates", in: hosted.window))
             #expect(check.accessibilityPerformPress?() == true)

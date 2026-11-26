@@ -15,7 +15,7 @@ struct DockIconSection: View {
     var body: some View {
         let settings = app.settings
         let current = settings[.appearanceAppIcon]
-        SettingsSection("Dock icon", footer: DockIcon.note) {
+        SettingsSection("Dock Icon", footer: DockIcon.note) {
             SettingsRow("App icon", detail: "\(DockIcon.title(current)). \(DockIcon.summary(current)).") {
                 HStack(spacing: 4) {
                     ForEach(AppIcon.allCases, id: \.self) { icon in

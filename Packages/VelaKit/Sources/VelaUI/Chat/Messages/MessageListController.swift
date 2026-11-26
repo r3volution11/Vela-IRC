@@ -27,7 +27,7 @@ final class MessageListController {
     var expandedRuns: Set<UUID> = []
     /// Message awaiting delete confirmation.
     var pendingDeletion: ChatLine?
-    /// Show the "Jump to present" pill.
+    /// Show the "Jump to Present" pill.
     var showsJumpToPresent = false
     /// Conversation lines that arrived while scrolled away from the bottom.
     var unseenCount = 0

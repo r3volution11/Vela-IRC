@@ -7,7 +7,7 @@ import SwiftUI
 import VelaTheme
 
 /// One tool on Settings → Integrations: its icon, name, what it does and
-/// whether it's ready, its buttons and a "Learn more" link, then any rows
+/// whether it's ready, its buttons and a "Learn More" link, then any rows
 /// of its own (settings, examples) on the same card, and a footer.
 struct IntegrationCard<Actions: View, Rows: View>: View {
     @Environment(\.theme) private var theme
@@ -75,7 +75,7 @@ struct IntegrationCard<Actions: View, Rows: View>: View {
                 }
                 HStack(spacing: 12) {
                     actions
-                    SettingsLinkButton("Learn more", systemImage: "book") { openURL(learnMore) }
+                    SettingsLinkButton("Learn More", systemImage: "book") { openURL(learnMore) }
                         .help(learnMore.absoluteString)
                         .accessibilityLabel("Learn more about \(title)")
                         .accessibilityHint("Opens the guide on velairc.app in your browser.")
