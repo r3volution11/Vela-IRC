@@ -188,13 +188,65 @@ struct AccentRecolorTests {
 
     @Test func darkAccentGetsLightText() throws {
         // A light theme picking a dark accent: white text on it.
-        let foreground = AccentRecolor.accentForeground(on: hex("#283593"), like: hex("#0E3438"))
+        let foreground = AccentRecolor.accentForeground(on: hex("#283593"), like: hex("#0E3438"), in: .light)
         #expect(foreground.contrastRatio(against: hex("#283593")) >= 4.5)
         #expect(!foreground.isDark)
         // A light accent keeps a dark, re-tinted foreground.
-        let dark = AccentRecolor.accentForeground(on: hex("#89DDFF"), like: hex("#1F1B2E"))
+        let dark = AccentRecolor.accentForeground(on: hex("#89DDFF"), like: hex("#1F1B2E"), in: .dark)
         #expect(dark.isDark)
         #expect(dark.contrastRatio(against: hex("#89DDFF")) >= 4.5)
+    }
+
+    /// A mid-tone blue that both white and black read on at 4.5:1.
+    static let midTone = hex("#3A78C0")
+
+    @Test func lightThemeMidTonePickGetsWhite() {
+        #expect(ThemeColor.white.contrastRatio(against: Self.midTone) >= 4.5)
+        #expect(ThemeColor.black.contrastRatio(against: Self.midTone) >= 4.5)
+        // White wins even over a theme's own black that would also read.
+        #expect(AccentRecolor.accentForeground(on: Self.midTone, like: .black, in: .light) == .white)
+        #expect(AccentRecolor.accentForeground(on: Self.midTone, like: hex("#0E3438"), in: .light) == .white)
+        #expect(AccentRecolor.accentForeground(on: hex("#2A7F85"), like: .white, in: .light) == .white)
+    }
+
+    @Test func lightThemeVeryLightPickGetsDarkText() {
+        // White can't read on yellow or light cyan: a dark shade of the accent.
+        for value in ["#FFCB6B", "#89DDFF", "#C3E88D"] {
+            let fill = hex(value)
+            for original in [ThemeColor.white, hex("#0E3438")] {
+                let foreground = AccentRecolor.accentForeground(on: fill, like: original, in: .light)
+                #expect(foreground.isDark, "\(value)")
+                #expect(foreground.contrastRatio(against: fill) >= 4.5, "\(value)")
+            }
+        }
+    }
+
+    @Test func darkThemesKeepTheirOwnForeground() {
+        // A dark theme's own text still wins whenever it reads.
+        #expect(AccentRecolor.accentForeground(on: Self.midTone, like: .black, in: .dark) == .black)
+        let tinted = AccentRecolor.accentForeground(on: hex("#89DDFF"), like: hex("#1F1B2E"), in: .dark)
+        #expect(tinted == hex("#1F1B2E").withHue(of: hex("#89DDFF")))
+        // A dark fill under dark text gets white, as before.
+        #expect(AccentRecolor.accentForeground(on: hex("#283593"), like: hex("#1F1B2E"), in: .dark) == .white)
+    }
+
+    @Test func pickerWritesWhiteTextInLightThemes() throws {
+        // A light theme with dark text on its accent, picking a mid-tone: white.
+        let light = ThemeDefinition(name: "Light", type: .light, colors: [
+            "window.background": "#FAFAFA", "window.foreground": "#37474F",
+            "accent": "#FFCB6B", "accentForeground": "#000000",
+        ])
+        let lightBase = try ThemeResolver.resolve(light, id: "light", includeLoader: { _ in nil }, overrides: [:])
+        let lightOverrides = AccentRecolor.overrides(for: light, base: lightBase, accent: Self.midTone)
+        #expect(lightOverrides[ThemeKey.accentForeground] == .white)
+        // The same pick in a dark theme keeps the theme's black.
+        let dark = ThemeDefinition(name: "Dark", type: .dark, colors: [
+            "window.background": "#202030", "window.foreground": "#D0D0E0",
+            "accent": "#FFCB6B", "accentForeground": "#000000",
+        ])
+        let darkBase = try ThemeResolver.resolve(dark, id: "dark", includeLoader: { _ in nil }, overrides: [:])
+        let darkOverrides = AccentRecolor.overrides(for: dark, base: darkBase, accent: Self.midTone)
+        #expect(darkOverrides[ThemeKey.accentForeground] == .black)
     }
 
     @Test func lightnessAdjustmentReachesContrast() {

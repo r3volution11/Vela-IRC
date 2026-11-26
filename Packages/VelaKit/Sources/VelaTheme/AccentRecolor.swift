@@ -18,7 +18,8 @@ import Foundation
 /// - semantic colors (success, warnings, errors, joins and parts) never
 ///   change, even when they match the accent.
 ///
-/// `accentForeground` is re-chosen to read at 4.5:1 on the new accent and
+/// `accentForeground` is re-chosen to read at 4.5:1 on the new accent (in a
+/// light theme, white whenever white reads) and
 /// `accentText` is lightened or darkened to 4.5:1 on the window, chat and
 /// settings backgrounds. Finally every contrast pair the theme audit checks
 /// is kept at least as readable as the theme had it (or at the audit's
@@ -54,7 +55,7 @@ public enum AccentRecolor {
         let oldForeground = base.color(ThemeKey.accentForeground).withAlpha(1)
         let accent = color.withAlpha(1)
         let text = accentText(for: accent, in: base)
-        let foreground = accentForeground(on: accent, like: oldForeground)
+        let foreground = accentForeground(on: accent, like: oldForeground, in: base.kind)
 
         var result: [String: ThemeColor] = [
             ThemeKey.accent: accent,
@@ -104,10 +105,15 @@ public enum AccentRecolor {
         return accent.adjustingLightness(toReach: textContrast, against: backgrounds)
     }
 
-    /// Text for accent-colored fills: the theme's own choice (a dark one
-    /// re-tinted to the new hue) when it still reads at 4.5:1, otherwise
-    /// white or a dark shade of the accent.
-    static func accentForeground(on fill: ThemeColor, like original: ThemeColor) -> ThemeColor {
+    /// Text for accent-colored fills. A light theme gets white whenever it
+    /// reads at 4.5:1 on the new accent, as on the built-in light themes'
+    /// buttons. Otherwise (and always in a dark theme) it's the theme's own
+    /// choice (a dark one re-tinted to the new hue) when that still reads at
+    /// 4.5:1, then white, then a dark shade of the accent.
+    static func accentForeground(on fill: ThemeColor, like original: ThemeColor, in kind: ThemeKind) -> ThemeColor {
+        if kind == .light, ThemeColor.white.contrastRatio(against: fill) >= textContrast {
+            return .white
+        }
         let tinted = original.isDark && original.chroma > 0.005 ? original.withHue(of: fill) : original
         for candidate in [tinted, original, .white] where candidate.contrastRatio(against: fill) >= textContrast {
             return candidate
