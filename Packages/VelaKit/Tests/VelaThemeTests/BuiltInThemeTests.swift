@@ -80,6 +80,18 @@ struct BuiltInThemeTests {
         #expect(body >= 4.5, "\(id): body text contrast \(body)")
         let failures = ThemeAudit.audit(theme).filter { !$0.passes }
         #expect(failures.isEmpty, "\(id): \(failures)")
+
+        // Light themes put light text on their accent: a deep enough accent
+        // for white, not dark text on a pale one. The primary button's text
+        // stays readable under the pointer too.
+        if expected.kind == .light {
+            for key in [ThemeKey.accentForeground, ThemeKey.buttonForeground, ThemeKey.sidebarHighlightBadgeForeground] {
+                #expect(!theme.color(key).isDark, "\(id): \(key) should be light text")
+            }
+            let hover = theme.color(ThemeKey.buttonForeground)
+                .contrastRatio(against: ThemeAudit.surface(ThemeKey.buttonHoverBackground, in: theme))
+            #expect(hover >= 4.5, "\(id): button.foreground on button.hoverBackground \(hover)")
+        }
     }
 
     @Test func namesAreUnique() throws {

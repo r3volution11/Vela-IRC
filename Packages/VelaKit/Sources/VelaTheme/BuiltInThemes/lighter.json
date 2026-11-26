@@ -29,15 +29,15 @@
     "sidebar.highlightForeground": "#00737C",
     "sidebar.badgeBackground": "#DCE3E6",
     "sidebar.badgeForeground": "#37474F",
-    "sidebar.highlightBadgeBackground": "#39ADB5",
-    "sidebar.highlightBadgeForeground": "#0E3438",
+    "sidebar.highlightBadgeBackground": "#2A7F85",
+    "sidebar.highlightBadgeForeground": "#FFFFFF",
     "sidebar.disconnectedForeground": "#A3B3BA",
     "sidebar.border": "#E2E7EA",
 
     // Rail
     "rail.background": "#E8ECEE",
     "rail.foreground": "#4B626D",
-    "rail.activeIndicator": "#39ADB5",
+    "rail.activeIndicator": "#2A7F85",
 
     // Chat
     "chat.background": "#FAFAFA",
@@ -47,7 +47,7 @@
     "chat.link": "#3F6AA6",
     "chat.selfNick": "#00737C",
     "chat.highlightBackground": "#E3F2F3",
-    "chat.highlightBorder": "#39ADB5",
+    "chat.highlightBorder": "#2A7F85",
     "chat.notice": "#B5522B",
     "chat.action": "#6B45D0",
     "chat.event": "#78909C",
@@ -71,7 +71,7 @@
     "input.foreground": "#263238",
     "input.placeholder": "#8FA2AB",
     "input.border": "#DCE3E6",
-    "input.focusBorder": "#39ADB5",
+    "input.focusBorder": "#2A7F85",
     "input.iconForeground": "#78909C",
 
     // Member list
@@ -84,7 +84,7 @@
     // Embeds
     "embed.background": "#FFFFFF",
     "embed.border": "#E0E6E9",
-    "embed.accent": "#39ADB5",
+    "embed.accent": "#2A7F85",
     "embed.title": "#3F6AA6",
     "embed.description": "#4B626D",
     "embed.siteName": "#6E8792",
@@ -94,19 +94,19 @@
     "reaction.background": "#F0F3F4",
     "reaction.border": "#DCE3E6",
     "reaction.selfBackground": "#DDF0F1",
-    "reaction.selfBorder": "#39ADB5",
+    "reaction.selfBorder": "#2A7F85",
     "reply.quoteBar": "#CFD8DC",
     "reply.foreground": "#607D8B",
     "typing.foreground": "#607D8B",
 
     // Controls
-    "accent": "#39ADB5",
+    "accent": "#2A7F85",
     "accentText": "#00737C",
-    "accentForeground": "#0E3438",
-    "focusBorder": "#39ADB5",
-    "button.background": "#39ADB5",
-    "button.foreground": "#0E3438",
-    "button.hoverBackground": "#4FBAC1",
+    "accentForeground": "#FFFFFF",
+    "focusBorder": "#2A7F85",
+    "button.background": "#2A7F85",
+    "button.foreground": "#FFFFFF",
+    "button.hoverBackground": "#267278",
     "button.secondaryBackground": "#E6EBED",
     "button.secondaryForeground": "#37474F",
     "scrollbar.thumb": "#546E7A33",

@@ -190,9 +190,11 @@ struct WelcomeSceneTests {
 
     @Test func lightThemeDrawsDay() throws {
         let image = try #require(WelcomeSceneRendering.render(day, size: size))
-        // The sun takes the accent's teal; the sky is light.
+        // The sun takes the accent's teal (pale: its center is mostly
+        // white); the sky is light.
         let sun = image.pixel(Int(0.74 * size.width), Int(0.24 * size.height))
-        #expect(sun.b > sun.r + 0.1, "sun \(sun)")
+        #expect(sun.b > sun.r + 0.05, "sun \(sun)")
+        #expect(sun.g > sun.r + 0.05, "sun \(sun)")
         let sky = image.luma(in: CGRect(x: 0.40, y: 0.10, width: 0.20, height: 0.10))
         #expect(sky > 0.75, "sky \(sky)")
         #expect(groups(day).contains("sun"))

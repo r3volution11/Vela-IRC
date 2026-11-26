@@ -29,15 +29,15 @@
     "sidebar.highlightForeground": "#7A5C00",
     "sidebar.badgeBackground": "#DDD6C1",
     "sidebar.badgeForeground": "#586E75",
-    "sidebar.highlightBadgeBackground": "#B58900",
-    "sidebar.highlightBadgeForeground": "#002B36",
+    "sidebar.highlightBadgeBackground": "#936E00",
+    "sidebar.highlightBadgeForeground": "#FFFFFF",
     "sidebar.disconnectedForeground": "#93A1A1",
     "sidebar.border": "#DDD6C1",
 
     // Rail
     "rail.background": "#DDD6C1",
     "rail.foreground": "#584C27",
-    "rail.activeIndicator": "#B58900",
+    "rail.activeIndicator": "#936E00",
 
     // Chat
     "chat.background": "#FDF6E3",
@@ -47,7 +47,7 @@
     "chat.link": "#1A6FAF",
     "chat.selfNick": "#7A5C00",
     "chat.highlightBackground": "#F7EDD1",
-    "chat.highlightBorder": "#B58900",
+    "chat.highlightBorder": "#936E00",
     "chat.notice": "#B5410F",
     "chat.action": "#B92D6F",
     "chat.event": "#657B83",
@@ -61,7 +61,7 @@
     "chat.unreadMarker": "#DC322F",
     "chat.hoverBackground": "#EEE8D5AA",
     "chat.selectionBackground": "#DFCA8866",
-    "chat.findMatchBackground": "#B5890033",
+    "chat.findMatchBackground": "#936E0033",
     "chat.codeBackground": "#EEE8D5",
     "chat.codeForeground": "#52676E",
 
@@ -71,7 +71,7 @@
     "input.foreground": "#4E636A",
     "input.placeholder": "#839496",
     "input.border": "#DDD6C1",
-    "input.focusBorder": "#B58900",
+    "input.focusBorder": "#936E00",
     "input.iconForeground": "#657B83",
 
     // Member list
@@ -84,7 +84,7 @@
     // Embeds
     "embed.background": "#EEE8D5",
     "embed.border": "#DDD6C1",
-    "embed.accent": "#B58900",
+    "embed.accent": "#936E00",
     "embed.title": "#16609A",
     "embed.description": "#52676E",
     "embed.siteName": "#657B83",
@@ -94,19 +94,19 @@
     "reaction.background": "#F5EFDC",
     "reaction.border": "#DDD6C1",
     "reaction.selfBackground": "#F7EDD1",
-    "reaction.selfBorder": "#B58900",
+    "reaction.selfBorder": "#936E00",
     "reply.quoteBar": "#93A1A1",
     "reply.foreground": "#657B83",
     "typing.foreground": "#657B83",
 
     // Controls
-    "accent": "#B58900",
+    "accent": "#936E00",
     "accentText": "#7A5C00",
-    "accentForeground": "#002B36",
-    "focusBorder": "#B58900",
-    "button.background": "#AC9D57",
-    "button.foreground": "#002B36",
-    "button.hoverBackground": "#9B8D4E",
+    "accentForeground": "#FFFFFF",
+    "focusBorder": "#936E00",
+    "button.background": "#817540",
+    "button.foreground": "#FFFFFF",
+    "button.hoverBackground": "#74693A",
     "button.secondaryBackground": "#DDD6C1",
     "button.secondaryForeground": "#073642",
     "scrollbar.thumb": "#586E7533",
