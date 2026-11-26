@@ -90,7 +90,7 @@ struct IntegrationsPane: View {
             if inStore {
                 Button("Open in Raycast Store") { openURL(RaycastExtension.storeURL(raycastInstalled: raycast != nil)) }
                     .buttonStyle(ThemedButtonStyle(prominent: raycast != nil))
-                    .accessibilityHint(raycast != nil ? "Shows the Vela extension in Raycast, where you can install it." : "Opens the Vela extension's Store page in your browser.")
+                    .accessibilityHint(raycast != nil ? "Shows the Vela IRC extension in Raycast, where you can install it." : "Opens the Vela IRC extension's Store page in your browser.")
             } else {
                 Button("View on GitHub") { openURL(RaycastExtension.repositoryURL) }
                     .buttonStyle(ThemedButtonStyle())

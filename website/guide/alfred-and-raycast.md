@@ -5,7 +5,7 @@ description: Jump to an IRC channel or private conversation, send a message, and
 
 # Alfred & Raycast
 
-Vela has an **Alfred workflow** and a **Raycast extension**. From either one, jump to a channel or private conversation, see where you're mentioned and what's unread, send a message, and open [Catch Me Up](/guide/apple-intelligence#catch-me-up) or a [Recap](/guide/recap), without switching to Vela first.
+Vela has an **Alfred workflow** and a **Raycast extension**, both called **Vela IRC** in Alfred and Raycast. From either one, jump to a channel or private conversation, see where you're mentioned and what's unread, send a message, and open [Catch Me Up](/guide/apple-intelligence#catch-me-up) or a [Recap](/guide/recap), without switching to Vela first.
 
 Both need Vela 1.5 or later. They talk to Vela through its [AppleScript dictionary](/guide/automation#applescript) and its [`vela://` links](/guide/automation#links), on your Mac. Neither ever opens Vela just to list things: if Vela isn't running, they say so and offer to open it.
 
@@ -18,10 +18,10 @@ Both need Vela 1.5 or later. They talk to Vela through its [AppleScript dictiona
 You need **Alfred 5 or later** with the Powerpack, which workflows need. The workflow comes with Vela.
 
 1. Open **Settings → Integrations** (<kbd>⌘,</kbd>) and click **Install Workflow…** under **Alfred**. (Or run **Integrations: Install Alfred Workflow…** from the [command palette](/guide/command-palette).)
-2. Alfred shows the workflow's settings. The defaults are fine: the keywords `vela` and `vsearch`, and **Vela** as the app. Click **Import**.
+2. Alfred shows the workflow, **Vela IRC**, and its settings. The defaults are fine: the keywords `vela` and `vsearch`. Click **Import**.
 3. Type `vela` in Alfred. The first time, macOS asks whether Alfred may control Vela: click **Allow** (see [Permissions](#permissions)).
 
-To change a keyword later, open **Alfred Preferences → Workflows**, select **Vela** and click **Configure Workflow…**.
+To change a keyword later, open **Alfred Preferences → Workflows**, select **Vela IRC** and click **Configure Workflow…**.
 
 You can also download **Vela.alfredworkflow** from the workflow's [latest release](https://github.com/r3volution11/vela-alfred-workflow/releases/latest) and double-click it. Its releases can be newer than the copy that comes with Vela. Installing either one again updates the workflow and keeps your settings.
 
@@ -60,7 +60,7 @@ Hold a modifier to see what it will do in the result's subtitle. Messages are se
 
 ### Install the Extension {#raycast-install}
 
-The extension is coming to the Raycast Store, and **Settings → Integrations** will open it there. Until then, you can add it from [its source code](https://github.com/r3volution11/vela-raycast-extension), with [Node.js](https://nodejs.org) 22.22 or later:
+The extension is coming to the Raycast Store as **Vela IRC**, and **Settings → Integrations** will open it there. Until then, you can add it from [its source code](https://github.com/r3volution11/vela-raycast-extension), with [Node.js](https://nodejs.org) 22.22 or later:
 
 ```sh
 git clone https://github.com/r3volution11/vela-raycast-extension.git
@@ -78,7 +78,7 @@ Raycast adds the extension as a development extension, and keeps it after you st
 | **Search Conversations** | Every channel and private conversation, in three sections: **Mentions**, **Unread** and **All**. Each row shows its network, the unread count, mentions as a red `@` tag, and whether it's muted or a channel you've left. Type to filter by name or network. |
 | **Send Message** | Pick a channel you're in or a private conversation (mentions and unread ones first), and send a message. Raycast keeps what you've typed if you close it before sending. |
 | **Catch Me Up** | Opens Catch Me Up for the unmuted conversation with the most unread messages, or says you're all caught up. |
-| **Unread Conversations** | A menu bar command, off until you turn it on in **Raycast Settings → Extensions → Vela**. It shows how many mentions you have, and its menu lists the conversations with mentions or something unread (choose one to open it), then **Catch Me Up**, **Mark All Read**, **Search Conversations…** and **Open Vela**. It reads Vela every 5 minutes and when you open its menu, and never while Vela isn't running. |
+| **Unread Conversations** | A menu bar command, off until you turn it on in **Raycast Settings → Extensions → Vela IRC**. It shows how many mentions you have, and its menu lists the conversations with mentions or something unread (choose one to open it), then **Catch Me Up**, **Mark All Read**, **Search Conversations…** and **Open Vela**. It reads Vela every 5 minutes and when you open its menu, and never while Vela isn't running. |
 
 ### Actions in Search Conversations {#raycast-actions}
 
@@ -106,12 +106,14 @@ Showing a conversation from Raycast, copying a link, and searching from Alfred u
 
 ## Vela Dev {#vela-dev}
 
-If you work on Vela, both can talk to **Vela Dev**, the development build, instead of the Vela you use every day:
+If you work on Vela, both can talk to **Vela Dev**, the development build, instead of the Vela you use every day. There's no setting for it: they offer Vela Dev only once it's installed on your Mac and they've seen it running.
 
-- **Alfred:** in the workflow's settings (**Configure Workflow…**), set **App** to **Vela Dev**.
-- **Raycast:** in **Raycast Settings → Extensions → Vela**, set **App** to **Vela Dev**.
+- **Alfred:** the `vela` list ends with **Use Vela Dev**. While the workflow talks to Vela Dev, the subtitles start with "Vela Dev ·", and **Use Vela** at the end of the list switches back.
+- **Raycast:** **Search Conversations** has a **Vela** / **Vela Dev** menu in its search bar, and **Send Message** has an **App** field. **Catch Me Up** and the menu bar command follow the one you chose.
 
-They then use Vela Dev's bundle id (`io.github.r3volution11.Vela.dev`) and its `vela-dev://` links. macOS asks for permission again, since Vela Dev is a separate app.
+If you delete Vela Dev, both go back to Vela.
+
+On Vela Dev, they use its bundle id (`io.github.r3volution11.Vela.dev`) and its `vela-dev://` links. macOS asks for permission again, since Vela Dev is a separate app.
 
 ## Troubleshooting {#troubleshooting}
 
@@ -124,7 +126,7 @@ They then use Vela Dev's bundle id (`io.github.r3volution11.Vela.dev`) and its `
 - **Catch Me Up or Recap says it's turned off, or that Apple Intelligence isn't available.** Turn it on in **Settings → Intelligence**. Without Apple Intelligence, set it to [one of your own AI models](/guide/ai-models) there, and it works from Alfred and Raycast too; see [Apple Intelligence](/guide/apple-intelligence#requirements).
 - **Counts look out of date.** Alfred shows the list it saw last at once, then reads it again if it's more than 5 seconds old. In Raycast, press <kbd>⌘R</kbd>.
 - **No notification from Alfred.** Check that Alfred may post notifications in **System Settings → Notifications**.
-- **The wrong Vela answers.** Check the **App** setting ([Vela Dev](#vela-dev)).
+- **The wrong Vela answers.** In Alfred, look at the end of the `vela` list: **Use Vela** there means the workflow is talking to Vela Dev. In Raycast, check the menu in **Search Conversations**' search bar. See [Vela Dev](#vela-dev).
 
 ## Privacy {#privacy}
 

@@ -2,8 +2,8 @@
 
 Vela's Alfred workflow and Raycast extension live in their own repositories:
 
-- **Alfred workflow:** [r3volution11/vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow). Its releases carry `Vela.alfredworkflow`, which the Alfred Gallery updates from.
-- **Raycast extension:** [r3volution11/vela-raycast-extension](https://github.com/r3volution11/vela-raycast-extension), published to the Raycast Store as `vela-irc` (author `r3volution11`).
+- **Alfred workflow:** [r3volution11/vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow), named **Vela IRC** in Alfred. Its GitHub releases carry `Vela.alfredworkflow`. The Alfred Gallery doesn't update from them: its first listing is a pull request plus a **Submit New Workflow** issue on [alfredapp/gallery-edits](https://github.com/alfredapp/gallery-edits), once the Alfred team invites it from the forum, and every new version after that needs an **Update Existing Workflow** issue there. The workflow's README has the steps.
+- **Raycast extension:** [r3volution11/vela-raycast-extension](https://github.com/r3volution11/vela-raycast-extension), titled **Vela IRC** and published to the Raycast Store as `vela-irc` (author `r3volution11`).
 
 Both talk to Vela through its AppleScript dictionary (`Vela/Vela.sdef`) and its `vela://` links. **Settings → Integrations** lists them, with Siri and Shortcuts, Spotlight, and AppleScript and links. See [Integrations](https://velairc.app/guide/integrations) on the website.
 

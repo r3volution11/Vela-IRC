@@ -405,7 +405,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
 
 ## The Alfred workflow
 
-The Alfred workflow and the Raycast extension live in their own repositories, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow) and [vela-raycast-extension](https://github.com/r3volution11/vela-raycast-extension), which build, test and release them: the workflow's releases carry `Vela.alfredworkflow` (the Alfred Gallery updates from them), and the extension goes to the Raycast Store. A Vela release carries neither.
+The Alfred workflow and the Raycast extension live in their own repositories, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow) and [vela-raycast-extension](https://github.com/r3volution11/vela-raycast-extension), which build, test and release them: the workflow's GitHub releases carry `Vela.alfredworkflow`, and the extension goes to the Raycast Store. Both are named **Vela IRC** there. The Alfred Gallery doesn't update from GitHub releases: every new version of the workflow needs an **Update Existing Workflow** issue on [alfredapp/gallery-edits](https://github.com/alfredapp/gallery-edits), and the first listing is a pull request plus a **Submit New Workflow** issue there, after the Alfred team invites it from the forum (the workflow's README has the steps). A Vela release carries neither.
 
 The app carries a built copy of the workflow, which **Settings → Integrations → Install Workflow…** opens in Alfred:
 

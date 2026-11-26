@@ -15,7 +15,7 @@ You can also open the pane from the [command palette](/guide/command-palette): *
 
 ## Alfred {#alfred}
 
-Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred) comes with the app. Type `vela` in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. It needs **Alfred 5 or later** with the Powerpack.
+Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred), **Vela IRC** in Alfred, comes with the app. Type `vela` in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. It needs **Alfred 5 or later** with the Powerpack.
 
 - **Install Workflow…**, there when Alfred 5 or later is installed, opens the workflow in Alfred. Alfred shows its own sheet with the workflow's settings: click **Import**. If you already have it, Alfred offers to update it. The command palette's **Integrations: Install Alfred Workflow…** does the same, or opens this pane when you don't have Alfred 5 or later.
 - The status line says which Alfred you have ("Alfred 5 is installed") and which version of the workflow comes with this Vela ("Workflow 1.0.0 included"). With two versions of Alfred installed, Vela uses the one that's running.
@@ -24,9 +24,9 @@ Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred) comes with the app. T
 
 ## Raycast {#raycast}
 
-Vela's [Raycast extension](/guide/alfred-and-raycast#raycast) searches your conversations, sends messages, catches you up and can show your mentions in the menu bar. Raycast installs extensions only from the Raycast Store.
+Vela's [Raycast extension](/guide/alfred-and-raycast#raycast), **Vela IRC** in Raycast, searches your conversations, sends messages, catches you up and can show your mentions in the menu bar. Raycast installs extensions only from the Raycast Store.
 
-- **It's coming to the Raycast Store.** Until it's there, the status line says "Coming to the Raycast Store", and **View on GitHub** opens the extension's [source code](https://github.com/r3volution11/vela-raycast-extension), which says how to add it with Node.js. See [Install the extension](/guide/alfred-and-raycast#raycast-install).
+- **It's coming to the Raycast Store.** Until it's there, the status line says "Coming to the Raycast Store", and **View on GitHub** opens the extension's [source code](https://github.com/r3volution11/vela-raycast-extension), which says how to add it with Node.js. See [Install the Extension](/guide/alfred-and-raycast#raycast-install).
 - Once it's in the Store, **Open in Raycast Store** shows it in Raycast, where you install it with one click, or opens its Store page in your browser if you don't have Raycast. **Source Code** then opens its repository, and the palette has **Integrations: Open in Raycast Store** too.
 - **Get Raycast** opens [raycast.com](https://www.raycast.com) when Raycast isn't installed.
 
