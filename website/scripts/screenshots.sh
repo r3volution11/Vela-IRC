@@ -165,7 +165,7 @@ pane settings-channels     820x736 networks
 pane settings-updates      820x560 updates
 pane settings-accent       820x728 appearance --accent Cyan
 # The last two rows of theme cards, drawn from each theme's colors, down to
-# the end of "Make your own".
+# the end of "Make Your Own".
 pane settings-themes       820x725 appearance --settings-scroll 1404
 pane settings-app-icon     820x632 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
 pane settings-dock         820x580 notifications --settings-scroll 262

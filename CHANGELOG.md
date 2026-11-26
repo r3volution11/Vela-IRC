@@ -4,6 +4,9 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ## Unreleased
 
+- **Catch Me Up is spelled the same everywhere**, in the app, Siri and Shortcuts, AppleScript and the guide. Headings and buttons now use title case too: Settings section headers (**Settings → Messages → Unread Messages**, **Settings → AI Providers → On This Mac**), the Recap's sections (**For You**, **Decisions and Follow-Ups**, **Links Shared**, also in Markdown it saves), and buttons such as **Jump to Present**, **Show Once** and **Load Preview**. Names only: no setting or link changed.
+- The guide calls the Alfred workflow and the Raycast extension by their names in Alfred and Raycast, **Vela IRC**, and says how they offer **Vela Dev** now that it isn't a setting.
+
 ## 1.5.0 - 2026-11-25
 
 Vela 1.5 brings presets you mix yourself, AI models of your own, and Vela in the rest of your Mac. The highlights:
