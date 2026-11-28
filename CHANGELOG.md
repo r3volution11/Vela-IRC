@@ -8,6 +8,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - The guide calls the Alfred workflow and the Raycast extension by their names in Alfred and Raycast, **Vela IRC**, and says how they offer **Vela Dev** now that it isn't a setting.
 - **White text on the accent in Lighter and Solarized Light.** Buttons such as **Add Network…**, mention badges, the selected item in Settings, **Jump to Present**, the send button and the other accent fills had dark text on a pale accent. The accents are deeper now, so white reads at 4.5:1: Lighter's teal is `#2A7F85` (was `#39ADB5`), and Solarized Light's gold is `#936E00` (was `#B58900`) with buttons in `#817540` (was `#AC9D57`). Colors you set yourself in `appearance.colorCustomizations` still win.
 - **The accent color picker puts white text on the new accent in light themes** whenever white reads on it (4.5:1), and a dark shade of the accent when it doesn't, as on a yellow. Dark themes are unchanged. An accent you picked before keeps its text color until you pick it again.
+- **`/mode #channel` shows the channel's modes** and when it was created, as does `/mode` on its own in a channel. Vela used to keep the answer to itself.
 
 ## 1.5.0 - 2026-11-25
 

@@ -60,7 +60,7 @@ These work in the current channel, and need operator (or half-op) rights there. 
 | `/kickban <nick> [reason]` | Bans someone, then kicks them, with the reason you type or your default one. Alias: `/kb`. |
 | `/quiet <nick or mask> [more…]` | Lets someone stay but not talk, the way the network does it: `+q` on Libera.Chat, OFTC and other Solanum-style servers, a mute ban on InspIRCd (`+b m:`) and UnrealIRCd (`+b ~q:`). Elsewhere Vela says it can't. |
 | `/unquiet <nick or mask> [more…]` | Removes a quiet. |
-| `/mode [target] <modes> [args]` | Sets modes. Without a target, it applies to the current channel (or, in the server console, to you). For example `/mode +m` or `/mode #vela +b *!*@spam.example`. |
+| `/mode [target] [modes] [args]` | Sets modes. Without a target, it applies to the current channel (or, in the server console, to you). For example `/mode +m` or `/mode #vela +b *!*@spam.example`. Without modes it shows them: `/mode #vela` (or `/mode` in a channel) shows the channel's modes and when it was created, in that channel if you're in it, otherwise where you typed it. |
 
 ## Ignoring
 

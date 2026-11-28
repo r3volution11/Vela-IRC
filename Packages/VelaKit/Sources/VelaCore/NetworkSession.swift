@@ -128,6 +128,10 @@ public final class NetworkSession: Identifiable {
     /// (folded names), joined after connecting: Vela doesn't send JOINs to
     /// bouncers otherwise, and the bouncer may have left them.
     @ObservationIgnored var pendingJoins: Set<String> = []
+    /// Channels you asked for the modes of with `/mode` (folded names),
+    /// until the creation time that ends the answer. Only these answers
+    /// show: a bouncer replays the same numerics on its own.
+    @ObservationIgnored private var modeQueries: Set<String> = []
     /// Detaches sent to the bouncer and not yet confirmed, by folded name
     /// (see NetworkSession+Bouncer.swift).
     @ObservationIgnored var detachRequests: [String: DetachRequest] = [:]
@@ -425,6 +429,7 @@ public final class NetworkSession: Identifiable {
             historyBatches.values.forEach { $0.buffer.isLoadingHistory = false }
             historyBatches = [:]
             partingChannels = []
+            modeQueries = []
             requeueUnconfirmedDetaches()
             if let reason {
                 lastError = reason
@@ -966,11 +971,19 @@ public final class NetworkSession: Identifiable {
         case "311", "312", "313", "317", "318", "319", "320", "330", "338", "378", "379", "671", "276", "314", "369":
             info(whoisText(message.command, params), in: active)
         case "324":   // RPL_CHANNELMODEIS
-            if let channel = params.first, let buffer = buffer(named: channel) {
-                buffer.modes = params.dropFirst().joined(separator: " ")
+            guard let channel = params.first else { break }
+            let modes = params.dropFirst().joined(separator: " ")
+            let own = self.buffer(named: channel)
+            own?.modes = modes
+            if modeQueries.contains(fold(channel)) {
+                info(own == nil ? "Modes of \(channel): \(modes)" : "Modes: \(modes)", in: own ?? active, kind: .mode)
             }
-        case "329":
-            break
+        case "329":   // RPL_CREATIONTIME
+            guard let channel = params.first, modeQueries.remove(fold(channel)) != nil,
+                  params.count >= 2, let seconds = TimeInterval(params[1]) else { break }
+            let created = Date(timeIntervalSince1970: seconds).formatted(date: .abbreviated, time: .shortened)
+            let own = self.buffer(named: channel)
+            info(own == nil ? "\(channel) was created \(created)" : "Created \(created)", in: own ?? active, kind: .mode)
         case "331":
             if let channel = params.first, let buffer = buffer(named: channel) { buffer.topic = nil }
         case "332":   // RPL_TOPIC
@@ -1325,6 +1338,7 @@ public final class NetworkSession: Identifiable {
             send(IRCMessage(command: "WHOIS", params: [nick]))
         case .mode(let target, let args):
             let name = target ?? (buffer.kind == .server ? nick : buffer.name)
+            if args.isEmpty, isupport.isChannel(name) { modeQueries.insert(fold(name)) }
             send(IRCMessage(command: "MODE", params: [name] + args))
         case .kick(let nick, let reason):
             guard buffer.kind == .channel else { return }

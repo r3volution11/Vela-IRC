@@ -144,6 +144,49 @@ struct SessionTests {
         #expect(buffer.topic == "New topic")
     }
 
+    /// `/mode` in a channel asks for its modes: the answer shows there.
+    @Test func modeQueryShowsModesAndCreationInTheChannel() {
+        let (session, _) = makeSession()
+        feed(session, ":doug!d@host JOIN #vela")
+        let buffer = try! #require(session.buffer(named: "#vela"))
+        session.submit("/mode", in: buffer)
+        feed(session, ":irc.test 324 doug #Vela +Cnstl 50", ":irc.test 329 doug #vela 1700000000")
+        let created = Date(timeIntervalSince1970: 1_700_000_000).formatted(date: .abbreviated, time: .shortened)
+        #expect(buffer.lines.suffix(2).map(\.text) == ["Modes: +Cnstl 50", "Created \(created)"])
+        #expect(buffer.lines.suffix(2).allSatisfy { $0.kind == .mode })
+        #expect(buffer.modes == "+Cnstl 50")
+
+        // Answered: the same reply again (a bouncer replaying it) stays quiet.
+        let count = buffer.lines.count
+        feed(session, ":irc.test 324 doug #vela +Cnst", ":irc.test 329 doug #vela 1700000000")
+        #expect(buffer.lines.count == count)
+        #expect(buffer.modes == "+Cnst")
+    }
+
+    @Test func unrequestedModeReplyOnlyUpdatesModes() {
+        let (session, _) = makeSession()
+        feed(session, ":doug!d@host JOIN #vela")
+        let buffer = try! #require(session.buffer(named: "#vela"))
+        let count = buffer.lines.count
+        let serverCount = session.serverBuffer.lines.count
+        feed(session, ":irc.test 324 doug #vela +nt", ":irc.test 329 doug #vela 1700000000")
+        #expect(buffer.modes == "+nt")
+        #expect(buffer.lines.count == count)
+        #expect(session.serverBuffer.lines.count == serverCount)
+    }
+
+    @Test func modeQueryForAChannelYoureNotInShowsInTheActiveBuffer() {
+        let (session, host) = makeSession()
+        feed(session, ":doug!d@host JOIN #vela")
+        let vela = try! #require(session.buffer(named: "#vela"))
+        host.visible = vela.id
+        session.submit("/mode #other", in: vela)
+        feed(session, ":irc.test 324 doug #other +nt", ":irc.test 329 doug #other 1700000000")
+        let created = Date(timeIntervalSince1970: 1_700_000_000).formatted(date: .abbreviated, time: .shortened)
+        #expect(session.buffer(named: "#other") == nil)
+        #expect(vela.lines.suffix(2).map(\.text) == ["Modes of #other: +nt", "#other was created \(created)"])
+    }
+
     @Test func typingIndicatorsAndReactions() {
         let (session, _) = makeSession()
         feed(session,
