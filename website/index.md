@@ -52,38 +52,22 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
 
 </ShowcaseRow>
 
-<ShowcaseRow
+<LayoutShowcase
   eyebrow="Layouts & Presets"
   title="Classic, Modern or Somewhere in Between"
-  src="/screenshots/preset-classic.webp"
-  alt="The Classic IRC message style: one-line monospace messages with timestamps and angle-bracketed nicks"
   link="/guide/presets"
   linkText="Mix Your Own"
-  reverse
 >
 
-Pick a message style: Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), or Columns like [WeeChat](https://weechat.org).
+**Settings → Presets** sets up the window in three picks that combine freely. Try them below:
 
-**Settings → Presets** puts it together in three picks that combine freely: a window layout (**Sidebar**, **Tabs on Top**, **Tabs in Title Bar** or **Focus**), a message style (**Modern**, **Classic IRC** or **Columns**) and a density (**Compact**, **Standard** or **Comfortable**). Your theme is never changed. Fine-tune anything afterwards, down to every setting in a searchable, VS Code-style [settings editor](/customize/settings-editor).
+- **A window layout.** A sidebar for lots of networks, **[Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks)** for a few (networks in one row, that network's channels in the next), or **[Focus](/guide/presets#focus)**: nothing but the conversation, and <kbd>⌘P</kbd> takes you anywhere.
+- **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), or Columns like [WeeChat](https://weechat.org).
+- **A density**, from Compact to Comfortable.
 
-</ShowcaseRow>
+Presets never change your theme.
 
-<ShowcaseRow
-  eyebrow="Sidebar or Tab Stacks"
-  title="Navigate the Way You Think"
-  src="/screenshots/tabs-title-bar.webp"
-  alt="Pill-shaped tab stacks in the title bar: networks on the left, the selected network's channels beside them"
-  link="/guide/tab-stacks"
-  linkText="Tab Stacks"
->
-
-On a lot of networks? Use the compact sidebar, which folds into a thin rail when you want more room.
-
-On just a few? Switch to **[Vivaldi](https://vivaldi.com)-style tab stacks**: networks in one row, that network's channels in the next. Put them at the top, in the title bar or above the message field, with corners anywhere from square to pill.
-
-Want nothing but the conversation? The **[Focus](/guide/presets#focus)** layout hides both, and <kbd>⌘P</kbd> takes you anywhere.
-
-</ShowcaseRow>
+</LayoutShowcase>
 
 <ShowcaseRow
   eyebrow="Inline Media"

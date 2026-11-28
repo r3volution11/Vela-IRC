@@ -6,6 +6,7 @@ import { inBrowser, type Theme } from 'vitepress'
 import { h } from 'vue'
 import Screenshot from './components/Screenshot.vue'
 import ShowcaseRow from './components/ShowcaseRow.vue'
+import LayoutShowcase from './components/LayoutShowcase.vue'
 import HomeHeroShot from './components/HomeHeroShot.vue'
 import HomeRequirements from './components/HomeRequirements.vue'
 import NavDownload from './components/NavDownload.vue'
@@ -29,6 +30,7 @@ export default {
     // Usable in any page
     app.component('Screenshot', Screenshot)
     app.component('ShowcaseRow', ShowcaseRow)
+    app.component('LayoutShowcase', LayoutShowcase)
     app.component('DownloadCard', DownloadCard)
     app.component('AnalyticsSettings', AnalyticsSettings)
 
