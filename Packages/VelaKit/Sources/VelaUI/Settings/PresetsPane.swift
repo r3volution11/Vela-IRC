@@ -13,9 +13,10 @@ import VelaTheme
 /// A row whose settings were changed by hand says "Customized", and picking
 /// a choice again resets just that row.
 ///
-/// The pictures are `LayoutSchematic` drawings in the current theme and with
-/// the current settings, so each card shows what you'd get; the preview at
-/// the bottom is the live chat style.
+/// The pictures are ``PresetPixelPicture``s: little 8-bit drawings of what
+/// each choice changes, in the current theme's colors (the rows at the top
+/// of Appearance show the same ones). The preview at the bottom is the live
+/// chat style.
 struct PresetsPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -27,29 +28,19 @@ struct PresetsPane: View {
             "Presets",
             subtitle: "Choose where things live, how messages look and how much room they get. Each row changes only its own settings, never your theme or anything else."
         ) {
-            PresetAxisSection(axis: .windowLayout, settings: settings, navigate: navigate) { current in
-                PresetChoicePicker(axis: .windowLayout, current: current, arrangement: PresetCardGrid(minimumItemWidth: 112, spacing: 10)) { choice in
-                    settings.choose(choice)
-                } item: { choice, state in
-                    PresetChoiceCard(choice: choice, state: state) {
-                        LayoutSchematic(config: Self.config(for: choice, settings: settings), theme: theme)
+            ForEach(PresetAxis.allCases) { axis in
+                PresetAxisSection(axis: axis, settings: settings, navigate: navigate) { current in
+                    PresetChoicePicker(
+                        axis: axis,
+                        current: current,
+                        arrangement: PresetCardGrid(minimumItemWidth: axis == .windowLayout ? 112 : 140, spacing: 10)
+                    ) { choice in
+                        settings.choose(choice)
+                    } item: { choice, state in
+                        PresetChoiceCard(choice: choice, state: state) {
+                            PresetPixelPicture(choice: choice)
+                        }
                     }
-                }
-            }
-
-            PresetAxisSection(axis: .messageStyle, settings: settings, navigate: navigate) { current in
-                PresetChoicePicker(axis: .messageStyle, current: current, arrangement: PresetCardGrid(minimumItemWidth: 140, spacing: 10)) { choice in
-                    settings.choose(choice)
-                } item: { choice, state in
-                    PresetChoiceCard(choice: choice, state: state) {
-                        LayoutSchematic(config: Self.config(for: choice, settings: settings), theme: theme, scope: .messages)
-                    }
-                }
-            }
-
-            PresetAxisSection(axis: .density, settings: settings, navigate: navigate) { current in
-                DensityControl(current: current) { choice in
-                    settings.choose(choice)
                 }
             }
 
@@ -86,14 +77,6 @@ struct PresetsPane: View {
             }
             .padding(.horizontal, 4)
         }
-    }
-
-    /// The drawing for `choice`: the current settings with the choice's on
-    /// top, without media (it's about the arrangement, and small).
-    static func config(for choice: PresetChoice, settings: SettingsStore) -> LayoutSchematicConfig {
-        var config = LayoutSchematicConfig(choice: choice, settings: settings)
-        config.showMedia = false
-        return config
     }
 }
 
@@ -228,7 +211,10 @@ enum PresetKeyboard {
 ///
 /// Picking writes the settings without an animation: the main window then
 /// lays itself out once, not on every frame of a transition.
-private struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
+///
+/// Settings → Presets lays its cards out with it, and Appearance its rows of
+/// little pictures.
+struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
     let axis: PresetAxis
     let current: PresetChoice?
     let arrangement: Arrangement
@@ -292,7 +278,7 @@ private struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
     }
 }
 
-/// A pressed card or segment dips slightly, unless Reduce Motion is on.
+/// A pressed card or picture dips slightly, unless Reduce Motion is on.
 private struct PresetPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -479,99 +465,5 @@ private struct SelectedBadge: View {
             .padding(2)
             .background(Circle().fill(theme[ThemeKey.settingsControlBackground]))
             .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Density
-
-/// Compact, Standard and Comfortable as one segmented control in the
-/// theme's colors, each with a little drawing of its spacing. With spacing
-/// of your own, no segment is selected.
-private struct DensityControl: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
-    let current: PresetChoice?
-    let choose: (PresetChoice) -> Void
-
-    var body: some View {
-        let highContrast = contrast == .increased
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-        PresetChoicePicker(axis: .density, current: current, arrangement: HStackLayout(spacing: 3), choose: choose) { choice, state in
-            DensitySegment(choice: choice, state: state)
-        }
-        .padding(3)
-        .background(shape.fill(theme[ThemeKey.settingsControlBackground]))
-        .overlay(shape.strokeBorder(theme[highContrast ? ThemeKey.settingsSecondaryForeground : ThemeKey.settingsBorder], lineWidth: highContrast ? 1.5 : 1))
-        .devTag("Density control", tokens: [ThemeKey.settingsControlBackground, ThemeKey.settingsBorder, ThemeKey.accent])
-    }
-}
-
-private struct DensitySegment: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let choice: PresetChoice
-    let state: PresetItemState
-
-    @State private var isHovered = false
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6.5, style: .continuous)
-        let foreground = state.isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.settingsForeground]
-        HStack(spacing: 8) {
-            DensityGlyph(gap: Self.glyphGap(for: choice), color: foreground)
-                .frame(width: 16, height: 16)
-                .accessibilityHidden(true)
-            Text(choice.name)
-                .font(.system(size: 12, weight: state.isSelected ? .semibold : .medium))
-                .foregroundStyle(foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 7)
-        .padding(.horizontal, 6)
-        .background(shape.fill(background))
-        .overlay {
-            if state.isHighlighted {
-                shape.strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2)
-                    .accessibilityHidden(true)
-            }
-        }
-        .contentShape(shape)
-        .onHover { isHovered = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: state)
-    }
-
-    private var background: Color {
-        if state.isSelected { return theme[ThemeKey.accent] }
-        if isHovered { return theme[ThemeKey.settingsForeground].opacity(0.06) }
-        return .clear
-    }
-
-    /// The drawing's gap between lines, from the choice's message spacing:
-    /// about 1, 3 and 5 points.
-    static func glyphGap(for choice: PresetChoice) -> CGFloat {
-        guard case .number(let spacing) = choice.values[SettingKey<Double>.chatMessageSpacing.key] else { return 3 }
-        return min(5.5, 0.75 + spacing / 4)
-    }
-}
-
-/// Three lines of "text" `gap` points apart, centered.
-private struct DensityGlyph: View {
-    let gap: CGFloat
-    let color: Color
-
-    var body: some View {
-        Canvas { context, size in
-            let thickness: CGFloat = 1.5
-            let widths: [CGFloat] = [1, 0.62, 0.84]
-            let total = thickness * 3 + gap * 2
-            var y = (size.height - total) / 2
-            for width in widths {
-                let rect = CGRect(x: 0, y: y, width: size.width * width, height: thickness)
-                context.fill(Path(roundedRect: rect, cornerRadius: thickness / 2), with: .color(color))
-                y += thickness + gap
-            }
-        }
     }
 }

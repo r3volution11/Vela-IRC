@@ -440,6 +440,41 @@ extension LinkSelectionTests {
             }
         }
 
+        /// The rows at the top of Appearance: the same choices as pictures,
+        /// each a labeled button, picking one writes only its row, and a
+        /// customized row says so.
+        @Test func appearanceRowsPickLikeThePresetsPane() async throws {
+            let host = try await PresetsPaneHost(theme: "Palenight", configure: { settings in
+                settings[.chatLineSpacing] = 3
+            }, pane: .appearance)
+            defer { host.close() }
+            let settings = host.app.settings
+            #expect(host.saysCustomized(.density))
+            #expect(!host.saysCustomized(.windowLayout))
+            for axis in PresetAxis.allCases {
+                for choice in axis.choices {
+                    let picture = try #require(host.element(labeled: choice.name), "\(choice.name)")
+                    #expect(host.isSelected(picture) == ["sidebar", "modern"].contains(choice.id), "\(choice.name)")
+                }
+            }
+
+            let before = settings.values
+            let columns = try #require(host.element(labeled: "Columns"))
+            #expect(columns.accessibilityPerformPress?() == true)
+            #expect(settings.currentChoice(for: .messageStyle) == .columns)
+            #expect(settings.currentChoice(for: .density) == nil, "the density stays customized")
+            let changed = Set(before.keys).union(settings.values.keys).filter { before[$0] != settings.values[$0] }
+            #expect(changed.isSubset(of: PresetAxis.messageStyle.keys))
+
+            let compact = try #require(host.element(labeled: "Compact"))
+            #expect(compact.accessibilityPerformPress?() == true)
+            #expect(settings.currentChoice(for: .density) == .compact)
+            try await host.settle()
+            #expect(!host.saysCustomized(.density))
+            #expect(host.isSelected(try #require(host.element(labeled: "Compact"))))
+            #expect(host.isSelected(try #require(host.element(labeled: "Columns"))))
+        }
+
         @Test func pressingACardWritesOnlyItsAxis() async throws {
             let host = try await PresetsPaneHost(theme: "Lighter") { settings in
                 settings[.chatFontSize] = 15

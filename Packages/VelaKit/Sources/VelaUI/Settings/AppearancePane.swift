@@ -694,7 +694,9 @@ private struct AccentSwatchButton: View {
     }
 }
 
-/// The three preset choices as pop-up menus, at the top of Appearance.
+/// The three preset rows at the top of Appearance: a little 8-bit picture
+/// of each choice, as on Settings → Presets' cards, with its name. A row
+/// whose settings match no choice says "Customized".
 struct QuickPresetsStrip: View {
     @Environment(AppModel.self) private var app
     let navigate: (SettingsPane) -> Void
@@ -705,70 +707,118 @@ struct QuickPresetsStrip: View {
             "Presets",
             footer: "Where things live, how messages look and how much room they get, each on its own. Presets never change your theme."
         ) {
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(PresetAxis.allCases) { axis in
-                    QuickPresetMenu(axis: axis, current: settings.currentChoice(for: axis)) { choice in
-                        settings.choose(choice)
-                    }
+            ForEach(PresetAxis.allCases) { axis in
+                QuickPresetRow(axis: axis, current: settings.currentChoice(for: axis)) { choice in
+                    settings.choose(choice)
                 }
             }
-            .padding(10)
         } accessory: {
             SettingsLinkButton("All Presets") { navigate(.presets) }
         }
     }
 }
 
-/// One axis: its name over a menu of its choices, the current one checked
-/// ("Customized" when none is).
-private struct QuickPresetMenu: View {
+/// One axis: its name on the left, its choices' pictures on the right, in
+/// columns that line up from row to row.
+private struct QuickPresetRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
     let axis: PresetAxis
     let current: PresetChoice?
     let choose: (PresetChoice) -> Void
 
+    private static let spacing: CGFloat = 8
+    /// Room for the most choices any row has, so the columns line up.
+    private static var pictureWidth: CGFloat {
+        let most = CGFloat(PresetAxis.allCases.map(\.choices.count).max() ?? 4)
+        return most * PresetPictureTile.width + (most - 1) * spacing
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(axis.title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                .accessibilityHidden(true)
-            Menu {
-                ForEach(axis.choices) { choice in
-                    Toggle(isOn: Binding(get: { choice == current }, set: { if $0 { choose(choice) } })) {
-                        Label(choice.name, systemImage: choice.systemImage)
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(axis.title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(theme[ThemeKey.settingsForeground])
+                if current == nil {
+                    SettingsPill(text: "Customized", prominent: contrast == .increased, tinted: contrast != .increased)
+                }
+            }
+            .padding(.top, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // "Window Layout, customized": no choice is selected, and why.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(current == nil ? "\(axis.title), customized" : axis.title)
+            .accessibilityAddTraits(.isHeader)
+
+            PresetChoicePicker(axis: axis, current: current, arrangement: HStackLayout(alignment: .top, spacing: Self.spacing), choose: choose) { choice, state in
+                PresetPictureTile(choice: choice, state: state)
+            }
+            .frame(width: Self.pictureWidth, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+    }
+}
+
+/// A choice's little picture with its name under it. Selected: an accent
+/// border and the name in the accent; the keyboard's ring is drawn outside
+/// it in the theme's focus color.
+struct PresetPictureTile: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let choice: PresetChoice
+    let state: PresetItemState
+
+    @State private var isHovered = false
+
+    /// 88 by 55 points: 32 × 20 pixels of 2¾ points.
+    static let width: CGFloat = 88
+
+    var body: some View {
+        let highContrast = contrast == .increased
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        VStack(spacing: 5) {
+            PresetPixelPicture(choice: choice)
+                .frame(width: Self.width)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(borderColor(highContrast: highContrast), lineWidth: borderWidth(highContrast: highContrast)))
+                .overlay {
+                    if state.isHighlighted {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2.5)
+                            .padding(-4)
+                            .accessibilityHidden(true)
                     }
                 }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: current?.systemImage ?? "slider.horizontal.3")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(theme[ThemeKey.accent])
-                        .frame(width: 14)
-                    Text(current?.name ?? "Customized")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(theme[ThemeKey.settingsForeground])
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(theme[ThemeKey.settingsBackground]))
-                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(theme[ThemeKey.settingsBorder]))
-                .contentShape(Rectangle())
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .help(current?.summary ?? "Your \(axis.title.lowercased()) settings match none of these. Pick one to reset them.")
-            .accessibilityLabel(axis.title)
-            .accessibilityValue(current?.name ?? "Customized")
+            Text(choice.name)
+                .font(.system(size: 11, weight: state.isSelected ? .semibold : .regular))
+                .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: Self.width)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: state)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
+        .devTag(
+            "Preset picture",
+            tokens: [state.isSelected ? ThemeKey.accent : ThemeKey.settingsBorder, state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground],
+            font: .system(size: 11)
+        )
+    }
+
+    private func borderColor(highContrast: Bool) -> Color {
+        if state.isSelected { return theme[ThemeKey.accent] }
+        if isHovered { return theme[ThemeKey.settingsSecondaryForeground].opacity(highContrast ? 1 : 0.55) }
+        return highContrast ? theme[ThemeKey.settingsSecondaryForeground].opacity(0.8) : theme[ThemeKey.settingsBorder]
+    }
+
+    private func borderWidth(highContrast: Bool) -> CGFloat {
+        if state.isSelected { return highContrast ? 3 : 2 }
+        return highContrast ? 1.5 : 1
     }
 }
 
