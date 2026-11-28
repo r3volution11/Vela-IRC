@@ -216,7 +216,9 @@ pane() {
 }
 # Settings → Presets: the window layouts, message styles and densities, down
 # to the preview.
-pane settings-presets      820x960 presets
+pane settings-presets      820x1060 presets
+# The Presets rows at the top of Settings → Appearance.
+pane settings-appearance-presets 820x560 appearance
 # The whole Intelligence pane: Catch Me Up, Recap, Translation, Writing
 # Tools, and the links to AI Providers, AI Privacy and Integrations.
 pane settings-intelligence 820x1030 intelligence
@@ -243,16 +245,17 @@ pane settings-chat-logs    820x575 messages --settings-scroll 9999 --set logging
 pane settings-channels     820x736 networks
 # Updates, in the demo's "up to date" state.
 pane settings-updates      820x560 updates
-pane settings-accent       820x728 appearance --accent Cyan
+# Appearance from the top down to Accent color and the first theme cards.
+pane settings-accent       820x952 appearance --accent Cyan
 # The last two rows of theme cards, drawn from each theme's colors, down to
 # the end of "Make Your Own".
-pane settings-themes       820x725 appearance --settings-scroll 1404
+pane settings-themes       820x725 appearance --settings-scroll 1628
 pane settings-app-icon     820x632 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
 pane settings-dock         820x580 notifications --settings-scroll 262
 # A theme file with typos (screenshot-themes/harbor.json, copied into the
 # demo's own Themes folder): what Settings → Appearance says about it.
 pane settings-theme-problems 820x580 appearance --themes-dir "$root/website/scripts/screenshot-themes" \
-  --settings-scroll 2082
+  --settings-scroll 2306
 
 # The settings editor (Settings → Advanced): the UI view, filtered to
 # @modified, and the JSON view of a small settings.json with a typo and a

@@ -13,9 +13,9 @@ description: Pick Vela's window layout, message style (Modern, Classic IRC or Co
 
 Pick any layout with any style and any density. Each row changes only its own settings, in one go, so choosing a layout never touches your message style, your font, your media settings or anything else you've set. **Presets never change your theme.**
 
-<Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: four window layout cards, three message style cards, the density control and a preview of messages" />
+<Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
 
-The cards are drawn in your own theme and with your own settings, so each one shows what you'd get. The **Preview** under them is your chat as it looks now, with your theme, font and other message settings. **Make It Yours**, at the bottom, links to **Layout**, **Messages**, **Media** and **Themes** for everything else.
+Each card has a little 8-bit picture of what it changes, in your theme's colors: the whole window for a layout, a few messages for a style or a density. The **Preview** under them is your chat as it looks now, with your theme, font and other message settings. **Make It Yours**, at the bottom, links to **Layout**, **Messages**, **Media** and **Themes** for everything else.
 
 The cards work from the keyboard: <kbd>Tab</kbd> goes from row to row, <kbd>←</kbd> and <kbd>→</kbd> move between the cards in a row (<kbd>Home</kbd> and <kbd>End</kbd> go to the first and the last), and <kbd>Space</kbd> or <kbd>Return</kbd> picks one. VoiceOver reads each card as a button, says which one is selected, and says when a row is customized.
 
@@ -23,7 +23,9 @@ You can also choose from:
 
 - the **View** menu: **View → Layout**, **View → Message Style** and **View → Density**, with a checkmark next to the choice your settings match. **View → Layout** also has **Tabs at Bottom** and **Always Show Server Row** (with tabs only), and **View → Message Style** has **Show**, **Collapse** and **Hide Join/Part Messages**.
 - the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type "layout", "message style" or "density" to list them.
-- the **Presets** section at the top of **Settings → Appearance**: a menu each for **Window Layout**, **Message Style** and **Density**, which reads **Customized** when no choice matches. **All Presets** brings you here.
+- the **Presets** section at the top of **Settings → Appearance**: a row each for **Window Layout**, **Message Style** and **Density**, with the same pictures, smaller, and **Customized** beside a row when no choice matches. They work from the keyboard like the cards. **All Presets** brings you here.
+
+<Screenshot src="/screenshots/settings-appearance-presets.webp" alt="The Presets section at the top of Settings → Appearance: rows of little 8-bit pictures for the window layouts, message styles and densities, with Sidebar, Modern and Standard selected" />
 
 ## Window Layout
 

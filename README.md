@@ -112,7 +112,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 
 ### Presets
 
-**Settings → Presets** has three choices that combine freely, each changing only its own settings, with picture cards drawn in your own theme and a live preview. They're in the **View** menu and the command palette too. Presets never touch your theme, and you can keep tweaking afterwards.
+**Settings → Presets** has three choices that combine freely, each changing only its own settings, with little 8-bit pictures of each choice in your theme's colors and a live preview. They're in the **View** menu and the command palette too. Presets never touch your theme, and you can keep tweaking afterwards.
 
 | Choice | Options |
 |---|---|
