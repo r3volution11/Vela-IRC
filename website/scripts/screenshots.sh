@@ -9,9 +9,12 @@
 #   website/scripts/screenshots.sh build/Vela.app   # use an existing build
 #   website/scripts/screenshots.sh build/Vela.app theme-nord home-palenight
 #                                                   # only the named shots
+#   website/scripts/screenshots.sh build/Vela.app layouts tweaks
+#                                                   # only the home page's layout showcase
 #
-# Needs cwebp (`brew install webp`) and network access: the demo's #vela and
-# #media channels show images, videos and link cards that load from the web.
+# Needs cwebp (`brew install webp`), Node (for the showcase's list of themes)
+# and network access: the demo's #vela and #media channels show images,
+# videos and link cards that load from the web.
 set -euo pipefail
 
 root="${0:A:h:h:h}"          # repository root
@@ -90,6 +93,83 @@ shot tabs-pill      1280x800 1400 --theme Palenight --preset tabbed --set tabs.r
 
 # The collapsed sidebar (rail).
 shot sidebar-rail   1280x800 1400 --theme Palenight --preset modern --set sidebar.collapsed=true
+
+# The home page's layout showcase (.vitepress/theme/layoutShowcase.json):
+# every window layout, message style and density in each of its themes
+# (layouts/), then each option of its "Make It Yours" cards (tweaks/). These
+# run four at a time (set VELA_SHOT_JOBS to change that): each demo run is
+# its own instance of Vela, with its own settings and Themes folder. Name
+# "layouts" or "tweaks", or single shots such as
+# layouts/dracula-focus-classic-compact, to make only those.
+zmodload zsh/parameter
+showcase="$root/website/.vitepress/theme/layoutShowcase.json"
+# "id:Name" for each of the showcase's themes, the names from the theme files.
+showcase_themes=(${(f)"$(node -e '
+  const fs = require("fs")
+  const [showcase, dir] = process.argv.slice(1)
+  for (const id of JSON.parse(fs.readFileSync(showcase, "utf8")).themes)
+    console.log(`${id}:${fs.readFileSync(`${dir}/${id}.json`, "utf8").match(/"name":\s*"([^"]+)"/)[1]}`)
+' "$showcase" "$root/Packages/VelaKit/Sources/VelaTheme/BuiltInThemes")"})
+mkdir -p "$out/layouts" "$out/tweaks"
+
+# showcase_shot <name> <group> <window size> <output width> [demo args…]
+showcase_shot() {
+  local name=$1 group=$2 size=$3 width=$4
+  shift 4
+  if (( ${#only} )) && (( ! ${only[(Ie)$name]} && ! ${only[(Ie)$group]} )); then return; fi
+  while (( ${#jobstates} >= ${VELA_SHOT_JOBS:-4} )); do sleep 0.2; done
+  (
+    local png="$work/${name//\//-}.png"
+    if ! "$root/scripts/demo-screenshot.sh" "$app" "$png" --size "$size" "$@" >/dev/null; then
+      echo "$name: snapshot failed" >&2
+      exit 1
+    fi
+    sips -Z "$width" "$png" >/dev/null
+    cwebp -quiet -q 82 -m 6 -sharp_yuv "$png" -o "$out/$name.webp"
+    printf '%-44s %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)"
+  ) &
+}
+
+for entry in "${showcase_themes[@]}"; do
+  for layout in sidebar tabsOnTop tabsInTitleBar focus; do
+    for style in modern classic columns; do
+      for density in compact standard comfortable; do
+        showcase_shot "layouts/${entry%%:*}-$layout-$style-$density" layouts 1280x800 1600 \
+          --snapshot-delay 8 --select "#vela" --theme "${entry#*:}" --preset modern \
+          --layout "$layout" --message-style "$style" --density "$density"
+      done
+    done
+  done
+done
+
+# The cards: a small window on #swift (a few lines of plain text), without
+# the member list, so the sidebar fits and the tabs and the conversation get
+# the room. card <theme id:Name> <card> <option> [demo args…]
+card() {
+  local theme=$1 name="$2-$3"
+  shift 3
+  showcase_shot "tweaks/${theme%%:*}-$name" tweaks 640x416 720 --snapshot-delay 5 --select "#swift" \
+    --theme "${theme#*:}" --preset modern --set memberList.visible=false "$@"
+}
+for entry in "${showcase_themes[@]}"; do
+  card "$entry" sidebar open --layout sidebar
+  card "$entry" sidebar rail --layout sidebar --set sidebar.collapsed=true
+  for placement in top titleBar bottom; do
+    card "$entry" tab-placement "$placement" --layout tabsOnTop --set "tabs.placement=$placement"
+  done
+  card "$entry" tab-corners square  --layout tabsOnTop --set tabs.roundness=0
+  card "$entry" tab-corners rounded --layout tabsOnTop
+  card "$entry" tab-corners pill    --layout tabsOnTop --set tabs.roundness=1
+  for position in top left right; do
+    card "$entry" times "$position" --layout focus --set "chat.timestampPosition.grouped=$position"
+  done
+  card "$entry" avatars off --layout focus
+  card "$entry" avatars on  --layout focus --set chat.showAvatars=true
+  card "$entry" text-size small    --layout focus --set chat.fontSize=11
+  card "$entry" text-size standard --layout focus
+  card "$entry" text-size large    --layout focus --set chat.fontSize=16
+done
+wait
 
 # Inline media. media-compact is #vela with every preview at its smallest;
 # the rest show the demo's #media channel (a Vimeo video, an ESO article and

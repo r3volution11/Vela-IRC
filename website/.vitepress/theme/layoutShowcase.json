@@ -1,0 +1,79 @@
+{
+  "$comment": "The home page's layout showcase (components/LayoutShowcase.vue). Its screenshots come from scripts/screenshots.sh, which reads this file too; scripts/generate.mjs checks it and warns about missing shots. Window layouts, message styles and densities come from Presets.swift (_generated/presets.json).",
+  "themes": ["palenight", "lighter", "dracula", "gruvbox-dark", "vela-paper"],
+  "defaultThemes": { "dark": "palenight", "light": "lighter" },
+  "tweaks": [
+    {
+      "id": "sidebar",
+      "title": "Fold the Sidebar",
+      "text": "Down to a rail of network icons when you want more room.",
+      "shortcuts": ["⌃⌘S"],
+      "key": "sidebar.collapsed",
+      "default": "open",
+      "options": [
+        { "id": "open", "label": "Sidebar" },
+        { "id": "rail", "label": "Rail" }
+      ]
+    },
+    {
+      "id": "tab-placement",
+      "title": "Move the Tabs",
+      "text": "Tab stacks under the channel's name, in the title bar or above the message box.",
+      "key": "tabs.placement",
+      "default": "top",
+      "options": [
+        { "id": "top", "label": "Top" },
+        { "id": "titleBar", "label": "Title Bar" },
+        { "id": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "id": "tab-corners",
+      "title": "Round the Tabs",
+      "text": "Corners anywhere from square to pill.",
+      "key": "tabs.roundness",
+      "default": "rounded",
+      "options": [
+        { "id": "square", "label": "Square" },
+        { "id": "rounded", "label": "Rounded" },
+        { "id": "pill", "label": "Pill" }
+      ]
+    },
+    {
+      "id": "times",
+      "title": "Place the Time",
+      "text": "Beside the name, in the margin or at the right edge.",
+      "key": "chat.timestampPosition.grouped",
+      "default": "top",
+      "options": [
+        { "id": "top", "label": "By Name" },
+        { "id": "left", "label": "Margin" },
+        { "id": "right", "label": "Right" }
+      ]
+    },
+    {
+      "id": "avatars",
+      "title": "Show Avatars",
+      "text": "Initials beside each run of messages and in the member list.",
+      "key": "chat.showAvatars",
+      "default": "off",
+      "options": [
+        { "id": "off", "label": "Off" },
+        { "id": "on", "label": "On" }
+      ]
+    },
+    {
+      "id": "text-size",
+      "title": "Size the Text",
+      "text": "Bigger or smaller, whatever the density.",
+      "shortcuts": ["⌘+", "⌘−"],
+      "key": "chat.fontSize",
+      "default": "standard",
+      "options": [
+        { "id": "small", "label": "Smaller" },
+        { "id": "standard", "label": "Standard" },
+        { "id": "large", "label": "Bigger" }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,12 @@
 //   _generated/presets.md        what each preset choice sets (Presets.swift)
 //   _generated/theme-tokens.md   the token reference (docs/THEMES.md, between its TOKEN TABLE markers)
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
+//   _generated/theme-swatches.json  each built-in theme's name, type and four main colors (the home page's theme menu)
+//
+// It also checks that the home page's layout showcase
+// (.vitepress/theme/layoutShowcase.json) names real themes and settings,
+// and warns about any of its screenshots that scripts/screenshots.sh hasn't
+// made yet.
 //
 // reference/media-sites.md is generated from MediaSites.swift too, but by
 // Swift (`vela-media-tool docs --write`), so it's committed; this only checks
@@ -40,8 +46,9 @@ const warn = (message) => warnings.push(message)
 const cell = (text) =>
   String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{\{/g, '{&#123;')
 
-/** Swift string literal contents → text. */
-const unescapeSwift = (text) => text.replace(/\\(["\\])/g, '$1')
+/** Swift string literal contents → text, `\u{2060}` escapes included. */
+const unescapeSwift = (text) =>
+  text.replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16))).replace(/\\(["\\])/g, '$1')
 
 /** Strips JSONC comments and trailing commas, leaving strings alone. */
 function parseJSONC(text) {
@@ -386,6 +393,45 @@ writeFileSync(
   join(out, 'theme-names.json'),
   JSON.stringify(Object.fromEntries(guideRows.map((row) => [row.file.replace(/\.json$/, ''), row.name])), null, 2),
 )
+
+// The four colors the home page's theme menu shows beside each name: the
+// background, the text, the accent and links. (The sidebar's background,
+// next in the gallery, is too close to the window's to tell apart that small.)
+const themeSwatches = {}
+for (const row of guideRows) {
+  const theme = parseJSONC(readFileSync(join(themeDir, row.file), 'utf8'))
+  const c = theme.colors ?? {}
+  const colors = [c['window.background'], c['chat.foreground'] ?? c['window.foreground'], c['accent'], c['chat.link']]
+  if (!colors.every((color) => hexColor.test(color ?? ''))) fail(`${row.file} is missing one of its four main colors`)
+  themeSwatches[row.file.replace(/\.json$/, '')] = { name: theme.name, type: theme.type, colors }
+}
+writeFileSync(join(out, 'theme-swatches.json'), JSON.stringify(themeSwatches, null, 2))
+
+// ─── Layout showcase (home page) ─────────────────────────────────────────
+
+// Every screenshot the showcase can show: one per theme, window layout,
+// message style and density, and one per theme and option of each "Make It
+// Yours" card. scripts/screenshots.sh makes them.
+const showcase = JSON.parse(readFileSync(join(website, '.vitepress/theme/layoutShowcase.json'), 'utf8'))
+for (const id of [...showcase.themes, showcase.defaultThemes.dark, showcase.defaultThemes.light]) {
+  if (!themeSwatches[id]) fail(`layoutShowcase.json names the theme ${id}, which isn't a built-in theme`)
+}
+let missingShots = 0
+const expectShot = (path) => {
+  if (!existsSync(join(website, 'public', path))) missingShots++
+}
+for (const theme of showcase.themes) {
+  for (const layout of presets.filter((c) => c.axis === 'windowLayout'))
+    for (const style of presets.filter((c) => c.axis === 'messageStyle'))
+      for (const density of presets.filter((c) => c.axis === 'density'))
+        expectShot(`screenshots/layouts/${theme}-${layout.id}-${style.id}-${density.id}.webp`)
+  for (const tweak of showcase.tweaks) for (const option of tweak.options) expectShot(`screenshots/tweaks/${theme}-${tweak.id}-${option.id}.webp`)
+}
+for (const tweak of showcase.tweaks) {
+  if (!settingKeys.has(tweak.key)) fail(`layoutShowcase.json's ${tweak.id} card links to unknown setting ${tweak.key}`)
+  if (!tweak.options.some((option) => option.id === tweak.default)) fail(`layoutShowcase.json's ${tweak.id} card has no option ${tweak.default}`)
+}
+if (missingShots) warn(`${missingShots} layout showcase screenshot(s) missing; run website/scripts/screenshots.sh`)
 
 // ─── Image sizes ─────────────────────────────────────────────────────────
 
