@@ -650,7 +650,7 @@ html:not(.dark) .dark-only {
 
 @media (min-width: 960px) {
   .layout-explorer {
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr);
     /* The caption's row takes what the pickers need beyond the picture,
        so the caption stays right under it. */
     grid-template-rows: auto 1fr;
@@ -780,8 +780,9 @@ html:not(.dark) .dark-only {
 
 .layout-segmented__option {
   position: relative;
-  flex: 1 1 0;
-  min-width: 0;
+  /* Each segment starts at its label's width and they share what's left,
+     so a long label like "Comfortable" never spills out of the group. */
+  flex: 1 0 auto;
   padding: 5px 6px;
   border-radius: 7px;
   color: var(--vp-c-text-2);
