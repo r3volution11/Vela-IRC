@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import Observation
 import Testing
 @testable import VelaCore
 import VelaIRC
@@ -271,6 +272,25 @@ struct SessionTests {
         #expect(session.buffer(named: "#vela")!.lines.count == count)
     }
 
+    /// Observation tells of a new line before it's added; the lines'
+    /// revision tells after, with the line there. The message list reads
+    /// both (`BufferModel.linesRevision`).
+    @Test func theLinesRevisionTellsOfALineOnceItsThere() {
+        let (session, _) = makeSession()
+        feed(session, ":doug!d@host JOIN #vela", ":alice!a@host PRIVMSG #vela :hi")
+        let buffer = try! #require(session.buffer(named: "#vela"))
+        let toldOfLines = LastLine(), toldOfRevision = LastLine()
+        withObservationTracking { _ = buffer.lines } onChange: {
+            MainActor.assumeIsolated { toldOfLines.text = buffer.lines.last?.text }
+        }
+        withObservationTracking { _ = buffer.linesRevision } onChange: {
+            MainActor.assumeIsolated { toldOfRevision.text = buffer.lines.last?.text }
+        }
+        feed(session, ":alice!a@host PRIVMSG #vela :anyone here?")
+        #expect(toldOfLines.text == "hi")
+        #expect(toldOfRevision.text == "anyone here?")
+    }
+
     @Test func ignoredUsersAreDropped() {
         let (session, _) = makeSession()
         session.config.ignoreMasks = ["spammer"]
@@ -307,6 +327,10 @@ struct SessionTests {
         // Channels first; each group in the order buffers were opened.
         #expect(session.buffers.map(\.name) == ["#beta", "#alpha", "zed"])
     }
+}
+
+private final class LastLine: @unchecked Sendable {
+    var text: String?
 }
 
 @MainActor

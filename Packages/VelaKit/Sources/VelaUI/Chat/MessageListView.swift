@@ -74,6 +74,10 @@ struct MessageListView: View {
             showsUnreadMarker: style.showUnreadMarker,
             catchUpCardAfter: intelligence.catchUp.cards[buffer.id]?.anchor
         )
+        // Observed too: it changes once a change to the lines is made, so
+        // the list catches up if SwiftUI ran this body before it was
+        // (macOS 26, `BufferModel.linesRevision`).
+        let _ = buffer.linesRevision
         let items = controller.displayCache.items(for: buffer.lines, options: options)
         let textGeneration = controller.prepareText(
             palette: .cached(theme: theme, style: style),

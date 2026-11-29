@@ -200,7 +200,15 @@ public final class BufferModel: Identifiable, Hashable {
     public var name: String
     public let kind: BufferKind
 
-    public internal(set) var lines: [ChatLine] = []
+    public internal(set) var lines: [ChatLine] = [] {
+        didSet { linesRevision &+= 1 }
+    }
+    /// Counts changes to `lines`, each once it's made. Observation tells of
+    /// a change before it's made, and on macOS 26 SwiftUI can update a view
+    /// right there: the view takes the old lines and isn't told again (the
+    /// message list missed a line until the next one came). A view showing
+    /// the lines reads this too, so it's told again after.
+    public private(set) var linesRevision = 0
     public internal(set) var topic: String?
     public internal(set) var topicSetBy: String?
     public internal(set) var modes: String?
