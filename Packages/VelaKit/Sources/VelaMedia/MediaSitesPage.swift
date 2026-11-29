@@ -120,8 +120,8 @@ extension MediaSite.Category {
         case .videos: "Videos"
         case .gifs: "GIFs"
         case .reddit: "Reddit"
-        case .files: "Image and video files"
-        case .botChecks: "Link previews behind bot checks"
+        case .files: "Image and Video Files"
+        case .botChecks: "Link Previews Behind Bot Checks"
         }
     }
 

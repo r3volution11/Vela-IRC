@@ -112,7 +112,7 @@ struct GIFEmbedTests {
     @Test func loadChip() {
         #expect(EmbedPresentation.loadChipLabel(.gif).systemImage == "photo.stack")
         #expect(EmbedPresentation.loadChipLabel(.gif).title == "Load GIF")
-        #expect(EmbedPresentation.loadChipLabel(.videoEmbed(.reddit)).title == "Load Reddit video")
+        #expect(EmbedPresentation.loadChipLabel(.videoEmbed(.reddit)).title == "Load Reddit Video")
     }
 
     @Test func failureChipsNameTheGIF() {
