@@ -68,6 +68,9 @@ public final class AppModel: SessionHost {
     /// first, at most ``recentlyClosedLimit``. Kept in memory only: quitting
     /// forgets them. See AppModel+RecentlyClosed.swift.
     public internal(set) var recentlyClosed: [ClosedBuffer] = []
+    /// Activity: mentions, highlight words and replies to you, for the bell.
+    /// Saved with `history.save`. See Activity.swift.
+    public let activity = ActivityStore()
     /// The main window's undo manager, set by the scene layer. Leaving,
     /// removing and closing are registered there, on the same stack as
     /// typing in the message box, so ⌘Z puts things back.
@@ -1024,13 +1027,16 @@ nonisolated extension ShowRequest {
 }
 
 /// One message in a buffer: its line id, and its time, which tells how far
-/// back to load history to find it.
+/// back to load history to find it. Its IRCv3 msgid, when known, finds the
+/// line when the id doesn't (a bouncer replayed it with a new one).
 nonisolated public struct LineReference: Equatable, Hashable, Sendable {
     public var id: UUID
     public var time: Date
+    public var msgid: String?
 
-    public init(id: UUID, time: Date) {
+    public init(id: UUID, time: Date, msgid: String? = nil) {
         self.id = id
         self.time = time
+        self.msgid = msgid
     }
 }

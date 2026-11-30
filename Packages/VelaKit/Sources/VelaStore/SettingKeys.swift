@@ -647,6 +647,17 @@ extension SettingKey where Value == [String] {
 }
 
 extension SettingKey where Value == Bool {
+    public static var highlightReplies: SettingKey<Bool> {
+        .init("highlight.replies", default: true,
+              summary: "Count a reply to one of your messages (IRCv3 replies) as a mention even when it doesn't say your nick: it notifies, adds to mention badges and shows in Activity.")
+    }
+    public static var activityShowButton: SettingKey<Bool> {
+        .init("activity.showButton", default: true,
+              summary: "Show the Activity bell beside the channel buttons, with a count of unread mentions. Go → Activity opens the list either way.")
+    }
+}
+
+extension SettingKey where Value == Bool {
     public static var historySave: SettingKey<Bool> {
         .init("history.save", default: false,
               summary: "Save messages, reactions and link previews on this Mac, so they're still there after Vela restarts. Off, they're kept in memory only while Vela is open; your channels, read positions and channel settings are still saved. Macs with history from before this setting existed keep saving it.")
@@ -882,6 +893,8 @@ public enum SettingsCatalog {
             SettingKey.dockBounce.descriptor,
             SettingKey.dockBounceFor.descriptor,
             SettingKey.highlightWords.descriptor,
+            SettingKey.highlightReplies.descriptor,
+            SettingKey.activityShowButton.descriptor,
             SettingKey.inputShowSendButton.descriptor,
             SettingKey.inputSendTypingIndicators.descriptor,
             SettingKey.inputSpellCheck.descriptor,

@@ -201,6 +201,7 @@ const categoryNames = {
   notifications: 'Notifications',
   dock: 'Dock',
   highlight: 'Highlights',
+  activity: 'Activity',
   input: 'Input',
   connection: 'Connection',
   channels: 'Channels',
