@@ -203,9 +203,29 @@ public final class ActivityStore {
         return true
     }
 
+    /// Adds what was saved (read from the database at launch) to what's
+    /// been recorded meanwhile, which is kept: a saved copy of an entry
+    /// (same id, or same msgid in the same channel) is left out. Newest
+    /// first, at most ``limit``. Doesn't tell ``onChange``: the entries
+    /// recorded meanwhile were saved as they came.
+    func merge(_ loaded: [ActivityEntry]) {
+        guard !entries.isEmpty else {
+            load(loaded)
+            return
+        }
+        let ids = Set(entries.map(\.id))
+        let msgids = Set(entries.compactMap { entry in entry.msgid.map { MsgidKey(bufferID: entry.bufferID, msgid: $0) } })
+        let saved = loaded.filter { entry in
+            !ids.contains(entry.id) && !(entry.msgid.map { msgids.contains(MsgidKey(bufferID: entry.bufferID, msgid: $0)) } ?? false)
+        }
+        load(entries + saved)
+    }
+
     /// Marks what's in `bufferID` up to `time` read: the channel was read
-    /// that far (its mention badge cleared).
+    /// that far (its mention badge cleared). Called whenever a channel is
+    /// read, so it costs nothing while everything's read.
     func markRead(in bufferID: BufferID, upTo time: Date) {
+        guard unreadCount > 0 else { return }
         setRead(true, ids: entries.lazy.filter { !$0.isRead && $0.bufferID == bufferID && $0.time <= time }.map(\.id))
     }
 
@@ -224,7 +244,20 @@ public final class ActivityStore {
         remove(ids: [lineID])
     }
 
+    /// Removes the entry for a redacted line: by its id, or by its msgid in
+    /// its channel (the entry may be for a copy of it with another id).
+    func remove(lineID: UUID, msgid: String?, in bufferID: BufferID) {
+        guard let msgid else { return remove(lineID: lineID) }
+        remove(ids: entries.lazy.filter { $0.id == lineID || ($0.msgid == msgid && $0.bufferID == bufferID) }.map(\.id))
+    }
+
     // MARK: Private
+
+    /// A msgid is unique within its channel.
+    private nonisolated struct MsgidKey: Hashable {
+        let bufferID: BufferID
+        let msgid: String
+    }
 
     private func contains(_ entry: ActivityEntry) -> Bool {
         entries.contains { existing in

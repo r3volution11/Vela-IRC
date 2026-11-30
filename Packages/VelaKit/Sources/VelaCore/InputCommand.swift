@@ -215,26 +215,65 @@ nonisolated public struct IgnoreMatcher: Sendable {
     public var isEmpty: Bool { patterns.isEmpty }
 }
 
+/// What a mention said: your nick, or one of your highlight words.
+nonisolated public enum HighlightMatch: Equatable, Sendable {
+    case nick
+    /// A highlight word, as the message wrote it ("Deploy" for "deploy").
+    case word(String)
+}
+
 /// Detects whether a message mentions the user.
 nonisolated public struct HighlightMatcher: Sendable {
     private let regex: NSRegularExpression?
+    /// The capture groups of the nick and of the words, when there are any.
+    private let nickGroup: Int?
+    private let wordGroup: Int?
 
     public init(nick: String, words: [String]) {
-        let terms = ([nick] + words)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .map(NSRegularExpression.escapedPattern(for:))
-        guard !terms.isEmpty else {
+        func term(_ text: String) -> String? {
+            let trimmed = text.trimmingCharacters(in: .whitespaces)
+            return trimmed.isEmpty ? nil : NSRegularExpression.escapedPattern(for: trimmed)
+        }
+        let nickTerm = term(nick)
+        let wordTerms = words.compactMap(term)
+        // One group for the nick, one for every word: which one matched
+        // says why it's a mention (``match(_:)``).
+        var groups: [String] = []
+        if let nickTerm { groups.append("(\(nickTerm))") }
+        if !wordTerms.isEmpty { groups.append("(\(wordTerms.joined(separator: "|")))") }
+        nickGroup = nickTerm == nil ? nil : 1
+        wordGroup = wordTerms.isEmpty ? nil : groups.count
+        guard !groups.isEmpty else {
             regex = nil
             return
         }
         // Word-ish boundaries that treat IRC nick characters as part of the word.
-        let pattern = "(?<![\\w\\[\\]\\\\`^{|}-])(?:\(terms.joined(separator: "|")))(?![\\w\\[\\]\\\\`^{|}-])"
+        let pattern = "(?<![\\w\\[\\]\\\\`^{|}-])(?:\(groups.joined(separator: "|")))(?![\\w\\[\\]\\\\`^{|}-])"
         regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
     }
 
     public func matches(_ text: String) -> Bool {
         guard let regex else { return false }
         return regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    /// Why `text` mentions you: your nick if it says it anywhere, otherwise
+    /// the first highlight word it says, as written. Nil when it doesn't.
+    /// Slower than ``matches(_:)``: only for mentions being recorded.
+    public func match(_ text: String) -> HighlightMatch? {
+        guard let regex else { return nil }
+        var word: String?
+        var saysNick = false
+        regex.enumerateMatches(in: text, range: NSRange(text.startIndex..., in: text)) { result, _, stop in
+            guard let result else { return }
+            if let nickGroup, result.range(at: nickGroup).location != NSNotFound {
+                saysNick = true
+                stop.pointee = true
+            } else if word == nil, let wordGroup, let range = Range(result.range(at: wordGroup), in: text) {
+                word = String(text[range])
+            }
+        }
+        if saysNick { return .nick }
+        return word.map(HighlightMatch.word)
     }
 }

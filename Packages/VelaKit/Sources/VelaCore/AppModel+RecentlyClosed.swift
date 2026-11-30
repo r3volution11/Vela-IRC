@@ -131,6 +131,8 @@ extension AppModel {
         remember(closed)
         selectNeighbor(of: channel, in: session)
         session.hide(channel)
+        // Out of the list, like a removed channel: its mentions go too.
+        activityBufferClosed(channel)
         registerUndoClose(closed)
     }
 

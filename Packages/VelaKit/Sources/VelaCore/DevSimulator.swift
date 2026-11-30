@@ -11,8 +11,8 @@ import VelaStore
 
 /// Vela Dev's state simulator (Developer menu, Debug builds only): puts the
 /// window into states that are hard to reach on a real network on demand —
-/// offline, connecting, an incoming mention, a very long nick and message, a
-/// huge channel, a reconnect storm.
+/// offline, connecting, an incoming mention or reply to you, a very long
+/// nick and message, a huge channel, a reconnect storm.
 ///
 /// It all happens on a network of its own, "Simulator". Your real networks
 /// are never touched, and nothing is saved: the network lives in memory
@@ -112,6 +112,27 @@ public final class DevSimulator {
             "\(Self.nick) ping — the build is green again",
         ]
         feed(session, ":\(nick)!\(nick)@user/\(nick) PRIVMSG \(Self.channelName) :\(texts[mentionCount % texts.count])")
+        return session.buffer(named: Self.channelName)?.lines.last
+    }
+
+    /// You ask something in #simulator and someone replies to it (IRCv3
+    /// `+draft/reply`) without saying your nick: a mention while
+    /// `highlight.replies` is on, like ``mention()`` otherwise. Returns the
+    /// reply.
+    @discardableResult
+    public func replyToYou() -> ChatLine? {
+        let session = ensureOnline()
+        mentionCount += 1
+        let nick = ScrollBenchmarkContent.Generator.nicks[mentionCount % ScrollBenchmarkContent.Generator.nicks.count]
+        let asked = "sim-\(UUID().uuidString)"
+        let exchanges = [
+            ("does anyone know why the nightly build is red?", "a flaky test, I'm rerunning it now"),
+            ("which theme should the screenshots use?", "Palenight, it looks great with the grouped layout"),
+            ("is the release still on for Friday?", "yes, the notes are almost done"),
+        ]
+        let (question, answer) = exchanges[mentionCount % exchanges.count]
+        feed(session, "@msgid=\(asked) :\(Self.nick)!\(Self.nick)@simulator.invalid PRIVMSG \(Self.channelName) :\(question)")
+        feed(session, "@msgid=sim-\(UUID().uuidString);+draft/reply=\(asked) :\(nick)!\(nick)@user/\(nick) PRIVMSG \(Self.channelName) :\(answer)")
         return session.buffer(named: Self.channelName)?.lines.last
     }
 
@@ -354,6 +375,20 @@ final class SimulatorHost: SessionHost {
         app?.session(session, didReceiveNotable: line, in: buffer)
     }
 
+    /// In Activity like a real network's mentions (never saved: see
+    /// `AppModel.saveActivity(_:)`).
+    func session(_ session: NetworkSession, didReceiveActivity line: ChatLine, in buffer: BufferModel, reason: ActivityReason, matchedWord: String?) {
+        app?.session(session, didReceiveActivity: line, in: buffer, reason: reason, matchedWord: matchedWord)
+    }
+
+    func session(_ session: NetworkSession, didMarkRead buffer: BufferModel, upTo time: Date) {
+        app?.session(session, didMarkRead: buffer, upTo: time)
+    }
+
+    func session(_ session: NetworkSession, didClose buffer: BufferModel) {
+        app?.activityBufferClosed(buffer)
+    }
+
     func session(_ session: NetworkSession, didUpdateBouncerNetworks networks: [BouncerNetwork]) {}
     /// Never saved to networks.json.
     func sessionDidChangeConfig(_ session: NetworkSession) {}
@@ -362,7 +397,10 @@ final class SimulatorHost: SessionHost {
     func sessionDidChangeConnection(_ session: NetworkSession) {}
     /// Not logged.
     func session(_ session: NetworkSession, didAdd line: ChatLine, to buffer: BufferModel) {}
-    func session(_ session: NetworkSession, didRedact line: ChatLine, by nick: String?, reason: String?, at time: Date, isHistory: Bool, in buffer: BufferModel) {}
+    /// Not logged, but out of Activity.
+    func session(_ session: NetworkSession, didRedact line: ChatLine, by nick: String?, reason: String?, at time: Date, isHistory: Bool, in buffer: BufferModel) {
+        app?.activityLineRedacted(line, in: buffer)
+    }
     /// Never donated to Siri.
     func session(_ session: NetworkSession, didSendComposerMessageIn buffer: BufferModel) {}
 

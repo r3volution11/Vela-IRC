@@ -71,6 +71,9 @@ public final class AppModel: SessionHost {
     /// Activity: mentions, highlight words and replies to you, for the bell.
     /// Saved with `history.save`. See Activity.swift.
     public let activity = ActivityStore()
+    /// Saves Activity's changes to the database, in order, off the main
+    /// actor. Nil without a database (demo mode). See AppModel+Activity.swift.
+    @ObservationIgnored let activityWriter: ActivityWriter?
     /// The main window's undo manager, set by the scene layer. Leaving,
     /// removing and closing are registered there, on the same stack as
     /// typing in the message box, so ⌘Z puts things back.
@@ -153,6 +156,8 @@ public final class AppModel: SessionHost {
             preferences: isDemo ? InMemoryChatLogPreferences() : UserDefaultsChatLogPreferences(),
             isDemo: isDemo
         )
+        self.activityWriter = isDemo ? nil : database.map(ActivityWriter.init(database:))
+        activity.onChange = { [weak self] change in self?.saveActivity(change) }
     }
 
     /// The production configuration rooted in Application Support.
@@ -234,6 +239,9 @@ public final class AppModel: SessionHost {
         }
         Task {
             for session in sessions { await session.restoreBuffers() }
+            // Before anything can be read or recorded: selecting a channel
+            // marks its mentions read.
+            await loadActivity()
             restoreSelection()
             for session in sessions where session.config.autoConnect && !isOrphanedChild(session) {
                 session.connect()
@@ -247,6 +255,7 @@ public final class AppModel: SessionHost {
         observeSystem()
         observeDockSettings()
         observeHistorySetting()
+        observeHighlightSettings()
         chatLogs.start(networkIDs: Set(networkStore.networks.map(\.id)))
         updateDock()
         pruneHistoryIfNeeded()
@@ -300,6 +309,7 @@ public final class AppModel: SessionHost {
         behavior.autoReconnect = settings[.connectionAutoReconnect]
         behavior.sendTypingIndicators = settings[.inputSendTypingIndicators]
         behavior.highlightWords = settings[.highlightWords]
+        behavior.highlightReplies = settings[.highlightReplies]
         behavior.scrollbackInMemory = max(200, settings[.chatScrollbackInMemory])
         behavior.banMaskStyle = settings[.moderationBanMask]
         behavior.defaultKickReason = settings[.moderationKickReason]
@@ -362,7 +372,7 @@ public final class AppModel: SessionHost {
             subtitle: session.displayName,
             body: IRCFormatting.strip(body),
             bufferID: buffer.id,
-            lineID: line.id,
+            line: LineReference(id: line.id, time: line.time, msgid: line.msgid),
             playSound: settings[.notifySound]
         )
     }
@@ -573,6 +583,10 @@ public final class AppModel: SessionHost {
         }
         if selectedBufferID?.networkID == id { selectedBufferID = nil }
         forgetClosed(inNetwork: id)
+        // Its saved entries go with the rest of it (deleteNetwork), and after
+        // any of its entries still waiting to be written.
+        activity.remove(networkID: id)
+        activityWriter?.enqueue(.deleteNetwork(id))
         savedMessagesObserver?.networkRemoved(id)
         for purpose in [Keychain.SecretPurpose.serverPassword, .saslPassword, .nickServPassword] {
             keychain.deleteSecret(account: Keychain.account(networkID: id, purpose: purpose))
@@ -869,9 +883,8 @@ public final class AppModel: SessionHost {
         monitor.start(queue: DispatchQueue(label: "vela.path-monitor"))
         pathMonitor = monitor
 
-        (notifier as? UserNotificationNotifier)?.onActivate = { [weak self] bufferID in
-            self?.select(bufferID: bufferID)
-            NSApp.activate()
+        (notifier as? UserNotificationNotifier)?.onActivate = { [weak self] bufferID, line in
+            self?.notificationClicked(bufferID, line: line)
         }
 
         // Switching to Vela stops a Dock bounce.
@@ -880,6 +893,13 @@ public final class AppModel: SessionHost {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.cancelDockAttention() }
         })
+    }
+
+    /// A notification was clicked: shows its message. The scene layer
+    /// selects the buffer, activates Vela, opens the main window if it's
+    /// closed and scrolls to the line (loading older history to find it).
+    func notificationClicked(_ bufferID: BufferID, line: LineReference?) {
+        requestShow(bufferID, line: line)
     }
 
     private func systemWillSleep() {
@@ -905,6 +925,7 @@ public final class AppModel: SessionHost {
         stopDockUpdates()
         settings.flush()
         for session in sessions { session.shutdown() }
+        activityWriter?.flush()
         // Write what's queued and end each log with "Log closed".
         chatLogs.shutdown()
         // Demo data is throwaway: remove this run's scratch folders.
@@ -960,6 +981,7 @@ public final class AppModel: SessionHost {
         let wasSelected = selectedBufferID?.networkID == session.id
         sessions.removeAll { $0 === session }
         lastSelectedOnNetwork[session.id] = nil
+        activity.remove(networkID: session.id)
         guard wasSelected else { return }
         selectedBufferID = nil
         if let buffer = orderedBuffers.first { select(buffer) }
