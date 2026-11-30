@@ -1,6 +1,6 @@
 ---
 title: Notifications & Highlights
-description: How Vela notifies you about mentions and private messages, how highlight words work globally and per network, muting channels, and the Dock icon's badge, offline mark and bouncing.
+description: How Vela notifies you about mentions, replies and private messages, how highlight words work globally and per network, muting channels, and the Dock icon's badge, offline mark and bouncing.
 ---
 
 # Notifications & Highlights
@@ -14,7 +14,17 @@ Add highlight words in two places:
 - **Settings → Notifications → Highlight Words** apply on every network.
 - A network's own **Highlight Words** (right-click it → **Edit Network…**) apply only there.
 
-Highlighted messages get a tinted background and an accent bar in the conversation, and the channel's name turns the accent color in the sidebar, with a badge counting mentions.
+Changes to your highlight words apply right away, on networks you're already connected to as well.
+
+Highlighted messages get a tinted background and an accent bar in the conversation, and the channel's name turns the accent color in the sidebar, with a badge counting mentions. Every mention in a channel also goes in [Activity](/guide/activity), unless you were looking at that channel when it came in.
+
+### Replies to You {#replies}
+
+A reply to one of your messages counts as a mention too, even when it doesn't say your nick. It posts a notification, counts in the channel's mention badge and the [Dock badge](#dock-badge), gets the mention highlight in the conversation and goes in [Activity](/guide/activity).
+
+It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel. See [Replies](/guide/reactions-replies-typing#replies).
+
+To count only your nick and highlight words, turn off **Count Replies to You as Mentions** in **Settings → Notifications**. In settings.json it's [`highlight.replies`](/reference/settings#highlight.replies), on by default.
 
 ## Notifications
 
@@ -23,9 +33,11 @@ Vela posts a macOS notification for:
 - **Highlights**, when someone mentions you.
 - **Private messages**, every message in a one-to-one conversation.
 
-You don't get notified about the conversation you're looking at while Vela is in front. Click a notification to jump straight to its conversation. The first time Vela has something to tell you, macOS asks whether to allow notifications.
+You don't get notified about the conversation you're looking at while Vela is in front. Click a notification to jump straight to its message in the conversation. If you closed Vela's window, it opens again. The first time Vela has something to tell you, macOS asks whether to allow notifications.
 
-Turn either kind off, or turn off the sound, in **Settings → Notifications**. Banner style, lock screen previews and Focus filters are up to macOS: click **Open Notification Settings…** to change them.
+Turn either kind off, or turn off the sound, in **Settings → Notifications**. Banner style, lock screen previews and Focus filters are up to macOS: click **Open Notification Settings…** to change them. Turning off **Highlights** stops the banners only: mentions still count in badges and go in [Activity](/guide/activity).
+
+Missed a banner, or dismissed it too soon? The bell in the channel's title bar opens [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>), a list of your mentions in every channel. Click one to go to its message.
 
 On macOS 27, you can ask Siri to "reply to this" while a notification from Vela is showing. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#macos-27).
 
@@ -34,7 +46,7 @@ On macOS 27, you can ask Siri to "reply to this" while a notification from Vela 
 Right-click a channel or conversation and choose **Mute**. A muted channel:
 
 - doesn't count toward unread totals, and shows a **bell with a slash** instead of an unread count;
-- doesn't notify you, **except when someone mentions you**. Mentions always get through;
+- doesn't notify you, **except when someone mentions you**. Mentions always get through, and go in [Activity](/guide/activity);
 - never counts toward the [Dock badge](#dock-badge) and never bounces the Dock icon, mentions included.
 
 Choose **Unmute** to undo it.
@@ -42,7 +54,7 @@ Choose **Unmute** to undo it.
 ## Unread Counts
 
 - The sidebar and tabs show how many messages you haven't read in each channel, and a separate accent-colored badge for mentions and private messages.
-- Messages a [bouncer](/guide/bouncers) replays when Vela connects count too, in these badges and the Dock's, when they're newer than where you stopped reading. They're counted quietly: no banners, sounds or Dock bounces for old messages.
+- Messages a [bouncer](/guide/bouncers) replays when Vela connects count too, in these badges and the Dock's, when they're newer than where you stopped reading. They're counted quietly: no banners, sounds or Dock bounces for old messages. Mentions among them go in [Activity](/guide/activity), so you can find them.
 - The Dock icon shows a badge too: see [The Dock icon](#dock).
 - **Mark as Read** (right-click a channel) or **Mark All as Read** (in the **Go** menu) clears them.
 - Ask Siri "Check my Vela mentions" to hear where you're mentioned, or run **Check Mentions** in [Shortcuts](/guide/siri-shortcuts#shortcuts).

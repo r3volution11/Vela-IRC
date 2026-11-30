@@ -27,7 +27,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`chghost`](https://ircv3.net/specs/extensions/chghost), [`setname`](https://ircv3.net/specs/extensions/setname) | Updates hosts and real names without a fake quit and rejoin. |
 | [`invite-notify`](https://ircv3.net/specs/extensions/invite-notify) | Shows invitations to channels you're in. |
 | [`standard-replies`](https://ircv3.net/specs/extensions/standard-replies) | Shows `FAIL`, `WARN` and `NOTE` replies; failures appear in the conversation you're looking at. |
-| [`draft/message-redaction`](https://ircv3.net/specs/extensions/message-redaction) | Lets you delete your own messages, and shows deleted messages as **Message deleted**. |
+| [`draft/message-redaction`](https://ircv3.net/specs/extensions/message-redaction) | Lets you delete your own messages, and shows deleted messages as **Message deleted**. A deleted message leaves [Activity](/guide/activity) too. |
 
 ## Client Tags
 
@@ -36,7 +36,7 @@ These ride on `message-tags`. Vela respects the server's `CLIENTTAGDENY`, so a f
 | Tag | Used for |
 | --- | --- |
 | `+draft/react`, `+draft/unreact` | [Reactions](/guide/reactions-replies-typing#reactions) |
-| `+draft/reply` | [Replies](/guide/reactions-replies-typing#replies). Without it, **Reply** starts your message with the sender's `nick: `, the usual IRC way. |
+| `+draft/reply` | [Replies](/guide/reactions-replies-typing#replies). Without it, **Reply** starts your message with the sender's `nick: `, the usual IRC way. A reply to one of your messages [counts as a mention](/guide/notifications#replies). |
 | `+typing` | [Typing indicators](/guide/reactions-replies-typing#typing-indicators) (sending them can be turned off) |
 
 ## Bouncer Extensions

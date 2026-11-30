@@ -41,7 +41,7 @@ Settings (<kbd>⌘,</kbd>) has thirteen panes:
 | **Messages** | Message layout, fonts, spacing, timestamps, join/part display, nick colors and avatars; typing: spelling, autocorrect, Writing Tools, typing indicators and the send button; whether message history is saved, and for how long; and chat logs. |
 | **Media** | Link preview size, video players, images, the adult-site filter, blurring and site rules. |
 | **Networks** | Add, edit, connect and remove networks and bouncers, whether to reconnect automatically, whether to ask before leaving or removing a channel, and moderation defaults. |
-| **Notifications** | Highlights, private messages and sounds; the Dock icon's badge, offline mark and bouncing; and your highlight words. |
+| **Notifications** | Highlights, private messages and sounds; the Dock icon's badge, offline mark and bouncing; your highlight words; and whether replies to you count as mentions. |
 | **Intelligence** | Catch Me Up and Recap summaries (and the model each uses), translation and Writing Tools. See [Apple Intelligence](/guide/apple-intelligence). |
 | **AI Providers** | Where Catch Me Up and Recap's models come from: Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, and Ollama or LM Studio on your Mac. See [AI providers](/guide/ai-models). |
 | **AI Privacy** | What's sent to AI models and where, and which providers may be sent messages. See [AI privacy](/guide/ai-privacy). |

@@ -1,0 +1,112 @@
+---
+title: Activity
+description: Activity lists every time someone in a channel said your nick or a highlight word, or replied to you, so you can jump to the message behind a notification.
+---
+
+# Activity
+
+**Activity** is a list of the times someone in a channel mentioned you while you weren't looking: they said your nick or one of your [highlight words](/guide/notifications#what-counts-as-a-highlight), or replied to one of your messages. It's behind the **bell** in the channel's title bar, which counts the ones you haven't read.
+
+It's for finding the message behind a notification. Click an entry and Vela takes you to that message in its channel.
+
+<!-- screenshot: activity.webp -->
+
+## What's in It {#what-counts}
+
+Activity records a message in a channel when you weren't looking at that channel and the message:
+
+- says your nick;
+- says one of your highlight words, from **Settings → Notifications → Highlight Words** or the network's own (see [Highlight words](/guide/adding-a-network#highlight-words-and-ignore-list));
+- replies to one of your messages, on servers that support replies (see [Replies count as mentions](#replies)).
+
+A mention that arrives while you're looking at its channel isn't recorded: you've seen it.
+
+These are recorded too:
+
+- **Mentions a bouncer replays.** When a [bouncer](/guide/bouncers), or a server with chat history, replays what you missed, mentions newer than where you stopped reading go in Activity. Replayed messages still don't post banners or play sounds, so Activity is where you find them.
+- **Mentions in muted channels.** Mentions already get through a [mute](/guide/notifications#muting-a-channel) to notify you, and they go in Activity too.
+- **Mentions with banners turned off.** **Highlights** in **Settings → Notifications** ([`notifications.highlights`](/reference/settings#notifications.highlights)) only turns the banners on or off. Activity records mentions either way.
+
+What isn't in Activity:
+
+- **Private messages.** Each conversation has its own badge in the sidebar and tabs.
+- **Kicks and other events.**
+
+## The Bell {#bell}
+
+The bell is in the channel's title bar, beside the member list button, with a count of the entries you haven't read. It's there in every layout: the sidebar or the rail, tabs on top, at the bottom or in the title bar, and [Focus](/guide/presets#focus). It's there with no channel selected, too.
+
+To open Activity:
+
+- click the bell;
+- choose **Go → Activity** (<kbd>⇧⌘A</kbd>), which also closes it;
+- or open the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+
+The bell's count is drawn in your theme's `activity.badgeBackground` and `activity.badgeForeground` colors, which match the sidebar's mention badge unless your theme sets them. See [Theme tokens](/reference/theme-tokens).
+
+## Go to a Message {#open}
+
+Activity is a timeline, newest first. Each entry shows:
+
+- a dot while it's unread;
+- who said it, and where, as `#channel · Network`;
+- when;
+- two lines of the message, with your nick or the highlight word that matched emphasized.
+
+A reply says **Replied:**, with a reply arrow.
+
+**Click an entry** to open it. Vela switches to its channel, scrolls to the message and flashes it, loading older history first if it needs to. Opening an entry marks it read.
+
+## Unread or All {#filter}
+
+The **Unread / All** filter shows just the entries you haven't read, or every entry.
+
+## Read and Unread {#read}
+
+- **Reading the channel marks its entries read.** That happens at the same moment the channel's mention badge clears, so catching up in the channel catches up Activity too.
+- **Opening an entry** marks it read.
+- **Right-click an entry** for **Mark as Read** (or **Mark as Unread**), **Remove** and **Copy Message**.
+- **Mark All Read**, at the bottom, marks every entry read.
+- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?**, and clicking it again clears the list.
+
+## From the Keyboard {#keyboard}
+
+| Action | Shortcut |
+| --- | --- |
+| Open or close Activity (**Go → Activity**) | <kbd>⇧⌘A</kbd> |
+| Move through the entries | <kbd>↑</kbd> <kbd>↓</kbd> |
+| Go to the message | <kbd>Return</kbd> |
+| Remove the entry | <kbd>Delete</kbd> |
+
+## Hide the Bell {#hide-the-bell}
+
+Choose **View → Show Activity Button** to hide the bell, and again to bring it back. In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
+
+With the bell hidden, <kbd>⇧⌘A</kbd> still opens Activity, as a panel at the top of the window.
+
+## Replies Count as Mentions {#replies}
+
+A reply to one of your messages counts as a mention, even when it doesn't say your nick. That's true everywhere, not just in Activity: it posts a notification, counts in the channel's mention badge and the Dock's badge, and gets the mention highlight in the conversation.
+
+It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel.
+
+To count only your nick and highlight words, turn off **Count Replies to You as Mentions** in **Settings → Notifications** ([`highlight.replies`](/reference/settings#highlight.replies)). See [Replies to you](/guide/notifications#replies).
+
+## Saved With Your History {#saving}
+
+Activity follows **Save message history**, in **Settings → Messages → History** ([`history.save`](/reference/settings#history.save)):
+
+- **While it's on,** Activity is saved with your history, so it's still there after you quit and reopen Vela.
+- **While it's off** (the default for new installs), Activity is kept in memory only while Vela runs.
+
+Activity keeps the newest 500 entries. Saved Activity goes with your saved history:
+
+- **Delete Saved History…** removes saved Activity too.
+- **Keep messages** ([`history.retentionDays`](/reference/settings#history.retentionDays)) removes old entries along with old messages.
+
+Entries also go when what they point to does:
+
+- **Leaving or removing a channel**, or removing a network, removes its entries.
+- **A message its sender deletes** (on servers that support [message deletion](/guide/reactions-replies-typing#deleting-your-messages)) disappears from Activity.
+
+See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-mac).

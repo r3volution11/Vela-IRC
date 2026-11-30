@@ -29,6 +29,7 @@ Every command, with or without a shortcut, is also in the [command palette](/gui
 | Next conversation, across every network | <kbd>⌥⌘↓</kbd> |
 | Previous conversation with unread messages | <kbd>⌥⇧⌘↑</kbd> |
 | Next conversation with unread messages | <kbd>⌥⇧⌘↓</kbd> |
+| Open or close [Activity](/guide/activity), your mentions in every channel (**Go → Activity**) | <kbd>⇧⌘A</kbd> |
 | Channel or conversation 1–9 of the current network, in tab order (the console has no number) | <kbd>⌘1</kbd> … <kbd>⌘9</kbd> |
 | Focus the sidebar, or the tabs (**Go → Focus Sidebar** or **Focus Tabs**; the [Focus layout](/guide/presets#focus) has neither) | <kbd>⌥⌘1</kbd> |
 | Focus the messages | <kbd>⌥⌘2</kbd> |
@@ -170,6 +171,17 @@ In a [Recap](/guide/recap) window:
 | Save as Markdown… | <kbd>⌘S</kbd> |
 | Start a long Recap after its estimate | <kbd>Return</kbd> |
 | Close the window (and forget the Recap) | <kbd>⌘W</kbd> |
+
+## Activity {#activity}
+
+In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the channel's title bar):
+
+| Action | Shortcut |
+| --- | --- |
+| Move through the entries | <kbd>↑</kbd> <kbd>↓</kbd> |
+| Go to the message | <kbd>Return</kbd> |
+| Remove the entry | <kbd>Delete</kbd> |
+| Close Activity | <kbd>⇧⌘A</kbd> |
 
 ## In the Palette
 

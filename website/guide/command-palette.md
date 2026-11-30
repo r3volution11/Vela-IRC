@@ -51,6 +51,8 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **AI** | Set Default Model…, Manage Providers… (see [AI providers](/guide/ai-models)) |
 | **Help** | What's New in Vela, About Vela, Check for Updates… |
 
+**Activity**, **Mark All Activity as Read** and **Clear Activity** are there too: type "activity" to find them. See [Activity](/guide/activity).
+
 Commands also match words that aren't in their names: "nick list" finds Toggle Member List, "zen" or "distraction free" finds Layout: Focus, "spacing" finds the densities, "zoom in" finds Bigger, "nsfw" finds Hide Adult Site Previews, "alphabetical" finds Sort Channels A–Z, "summary" finds Catch Me Up, "report" finds Recap, "api key" or "ollama" finds Manage Providers and Settings: AI Providers, "consent" finds Settings: AI Privacy, "autocorrect" finds Correct Spelling Automatically, and "alfred", "raycast" or "spotlight" finds Settings: Integrations.
 
 ## Choose a Model

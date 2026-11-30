@@ -93,7 +93,7 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 - **Color nicks in messages** colors the nick of anyone in the channel (or the person you're talking with, in a conversation) where a message mentions them, in the same color as everywhere else. Right-clicking a colored nick opens that person's menu. It's on by default and needs **Colored nicknames**. Only whole nicks of two or more characters are colored, never inside a link or a channel name, and never over colors the sender chose. A mention of you keeps its own highlight. In settings.json it's [`chat.colorNicksInText`](/reference/settings#chat.colorNicksInText); the command palette has **Chat: Toggle Nick Colors in Messages**.
 - **[mIRC](https://www.mirc.com) formatting** shows bold, italic, underline, strikethrough, monospace, colors (including hex colors) and reverse text sent by other clients. Turn it off to see plain text.
 - **Large emoji** shows messages that are only emoji at a bigger size.
-- Messages that **mention you** get a tinted background and an accent bar. See [Notifications & highlights](/guide/notifications).
+- Messages that **mention you** get a tinted background and an accent bar, and so do [replies to your messages](/guide/notifications#replies). See [Notifications & highlights](/guide/notifications).
 
 ## Reading a Conversation
 
@@ -116,7 +116,7 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 
 **Show the New line** is on by default. Turn it off and messages appear just as they came in, with nothing marking which are new. With **Jump to first unread**, channels still open at the first message you haven't read; it just isn't marked.
 
-Messages a [bouncer](/guide/bouncers) or a server with chat history replays when Vela connects count as unread too, once they're newer than where you stopped reading, so the New line covers what you missed while Vela was closed. Replayed messages never pop up notifications or play sounds.
+Messages a [bouncer](/guide/bouncers) or a server with chat history replays when Vela connects count as unread too, once they're newer than where you stopped reading, so the New line covers what you missed while Vela was closed. Replayed messages never pop up notifications or play sounds, but mentions among them go in [Activity](/guide/activity).
 
 Either way, unread counts in the sidebar, the rail and on tabs work as usual. Without the New line, the **Catch Me Up** button isn't offered, because it sits on the line; right-click the channel and choose **Catch Me Up**, or use the [command palette](/guide/command-palette), instead. See [Catch Me Up](/guide/apple-intelligence#catch-me-up).
 
@@ -132,14 +132,14 @@ Each channel keeps the most recent **1,000** messages in memory (**Messages kept
 
 **Save message history**, in **Settings → Messages → History**, decides whether messages are kept on your Mac:
 
-- **Off** (the default for new installs): messages, reactions and link previews live in memory while Vela is open. When you connect again, a [bouncer](/guide/bouncers) or a server with `chathistory` sends the latest messages, and older ones as you scroll up. Without one, a channel starts empty after a restart.
-- **On:** they're saved in a local database on your Mac, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed.
+- **Off** (the default for new installs): messages, reactions, link previews and [Activity](/guide/activity) live in memory while Vela is open. When you connect again, a [bouncer](/guide/bouncers) or a server with `chathistory` sends the latest messages, and older ones as you scroll up. Without one, a channel starts empty after a restart.
+- **On:** they're saved in a local database on your Mac, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed. Activity is saved too, so it's still there after a restart.
 
 Either way, Vela saves your channels and conversations, where you stopped reading, and whether each is muted, so unread counts, the **New** line and [Catch Me Up](/guide/apple-intelligence#catch-me-up) still work with what a bouncer replays. In settings.json it's [`history.save`](/reference/settings#history.save); in the [command palette](/guide/command-palette), **Chat: Save Message History**.
 
-**Turning it off** asks what to do with the history already saved: **Delete Saved History** removes it from your Mac, and **Keep What's Saved** leaves it, so it still shows in your channels while nothing new is added. **Delete Saved History…**, under the setting (or **Chat: Delete Saved History…** in the command palette), removes saved messages, reactions and link previews whenever you like, after asking. Your channels, read positions, settings and chat logs stay, and the messages on screen stay until you quit.
+**Turning it off** asks what to do with the history already saved: **Delete Saved History** removes it from your Mac, and **Keep What's Saved** leaves it, so it still shows in your channels while nothing new is added. **Delete Saved History…**, under the setting (or **Chat: Delete Saved History…** in the command palette), removes saved messages, reactions, link previews and Activity whenever you like, after asking. Your channels, read positions, settings and chat logs stay, and the messages on screen stay until you quit.
 
-To limit how much saved history is kept, set **Keep messages** (from a week to two years). Older messages are removed when Vela starts. By default saved history is kept forever. In settings.json it's [`history.retentionDays`](/reference/settings#history.retentionDays), which takes any number of days. It applies while history is saved, and to history you kept when you turned saving off.
+To limit how much saved history is kept, set **Keep messages** (from a week to two years). Older messages are removed when Vela starts, and older Activity entries with them. By default saved history is kept forever. In settings.json it's [`history.retentionDays`](/reference/settings#history.retentionDays), which takes any number of days. It applies while history is saved, and to history you kept when you turned saving off.
 
 While history is saved, **Search Messages…** in the command palette finds messages in it, and you can let Spotlight search it too: see [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).
 

@@ -83,6 +83,11 @@
 - [x] **Message search,** and your saved messages in Spotlight (opt-in)
 - [x] **Integrations:** **Settings → Integrations**, an Alfred workflow and a Raycast extension
 
+## Next release
+
+- [x] **Activity:** your mentions, highlight words and replies to you in every channel, in a list behind a bell, with a jump to each message
+- [x] **Replies to you count as mentions,** in notifications and badges too
+
 ## Later
 
 - **GIF search** in releases (built, in development builds for now), once KLIPY approves Vela's key

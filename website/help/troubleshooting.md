@@ -60,6 +60,15 @@ They need the server, and any bouncer in between, to support IRCv3 message tags.
 - Check **Settings → Notifications** in Vela.
 - Vela doesn't notify you about the conversation you're looking at while Vela is in front.
 - Muted channels only notify you when someone mentions you.
+- Messages a [bouncer](/guide/bouncers) replays when Vela connects never notify you. Mentions among them are in [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>), which lists every mention in your channels, banner or not.
+
+## A Reply to Me Doesn't Count as a Mention {#replies}
+
+- **Is Count Replies to You as Mentions on?** It's in **Settings → Notifications**, and on by default ([`highlight.replies`](/reference/settings#highlight.replies)).
+- **Does the server support replies?** It takes IRCv3 replies (`+draft/reply`) and message IDs, from the server and any bouncer in between. See [When do these work?](/guide/reactions-replies-typing#when-do-these-work)
+- **Is your message still loaded?** Vela recognizes a reply to you when your original message is still loaded in the channel.
+
+See [Replies to you](/guide/notifications#replies).
 
 ## The Sidebar and Tabs Are Gone {#focus}
 
@@ -157,7 +166,7 @@ Vela is sandboxed, so everything lives in its container:
 | `settings.json` | Your [settings](/customize/settings-json) |
 | `networks.json` | Your networks (never passwords) |
 | `Themes/` | Your own themes |
-| `vela.sqlite` | Your channels and read positions, plus message history and cached link previews if [Save message history](/guide/messages-and-layouts#scrollback-and-history) is on |
+| `vela.sqlite` | Your channels and read positions, plus message history, [Activity](/guide/activity) and cached link previews if [Save message history](/guide/messages-and-layouts#scrollback-and-history) is on |
 | `Logs/` | [Chat logs](/guide/chat-logs), if you turned them on and didn't choose another folder |
 
 **Settings → Advanced → ⋯ → Reveal Data Folder** opens it in Finder. Passwords, channel keys, certificates and AI providers' API keys are in your login keychain, under `io.github.r3volution11.Vela`.

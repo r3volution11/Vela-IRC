@@ -63,6 +63,9 @@ The header shows the channel name, how many people are in it and the topic. On t
 
 - **Media** (picture icon) turns inline images and previews on or off for this channel. See [Inline media & privacy](/guide/inline-media).
 - **Members** (people icon) shows or hides the member list (<kbd>⇧⌘M</kbd>).
+- **Activity** (bell icon) counts your unread mentions in every channel, and opens [Activity](/guide/activity) to list them (<kbd>⇧⌘A</kbd>). Click one to go to its message.
+
+The bell is beside the member list button in every layout, Focus and tabs in the title bar included, and with no channel selected. **View → Show Activity Button** hides it.
 
 With [tabs](/guide/tab-stacks) at the top or the bottom, you can hide the header. Right-click it and choose **Hide Channel Title Bar**, or use **View → Show Channel Title Bar**. The tabs move up into the title bar, and the topic moves behind the **ⓘ** button. See [Hide the channel title bar](/guide/tab-stacks#hide-the-channel-title-bar).
 

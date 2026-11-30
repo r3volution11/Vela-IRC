@@ -74,7 +74,7 @@ Perform commands are saved in `networks.json` as plain text. Don't put passwords
 
 ## Highlight Words and Ignore List
 
-- **Highlight Words** count as mentions on this network only, in addition to your nickname and the words in **Settings → Notifications**. See [Notifications & highlights](/guide/notifications).
+- **Highlight Words** count as mentions on this network only, in addition to your nickname and the words in **Settings → Notifications**. Like your nick, they notify you, count in mention badges and go in [Activity](/guide/activity). See [Notifications & highlights](/guide/notifications).
 - **Ignore List** hides messages from matching people. Masks use `nick!user@host` with `*` wildcards; a bare nick like `troll` matches any user and host. You can also use `/ignore` and `/unignore`.
 
 ## Connection

@@ -19,6 +19,8 @@ Put the tab stacks where they suit you, in **Settings → Layout → Placement**
 - **Title bar** (`titleBar`), next to the window buttons. Your networks become a compact segmented group with the channel tabs beside them, and the topic moves into a popover behind the **ⓘ** button. This saves the most room.
 - **Bottom** (`bottom`), just above the message field, with tabs hanging from the conversation. It isn't one of the window layouts in **Settings → Presets**, which says **Customized** while the tabs are at the bottom.
 
+Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the member list button.
+
 <Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" caption="In the title bar." />
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />

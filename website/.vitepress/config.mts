@@ -30,6 +30,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Inline Media & Privacy', link: '/guide/inline-media' },
       { text: 'Reactions, Replies & Typing', link: '/guide/reactions-replies-typing' },
       { text: 'Notifications & Highlights', link: '/guide/notifications' },
+      { text: 'Activity', link: '/guide/activity' },
       { text: 'Member List', link: '/guide/member-list' },
       { text: 'User Menu & Moderation', link: '/guide/user-menu' },
       { text: 'Chat Logs', link: '/guide/chat-logs' },

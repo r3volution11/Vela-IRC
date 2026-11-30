@@ -19,6 +19,8 @@ Reactions appear as chips under the message, each with a count; yours are highli
 
 Hover a message and click the **reply** arrow, or right-click the message and choose **Reply**. From the keyboard, pick the message (<kbd>⌥⌘2</kbd>, then <kbd>↑</kbd> and <kbd>↓</kbd>) and press <kbd>R</kbd>. A bar above the message field shows who you're replying to (<kbd>Esc</kbd> cancels). Your reply appears with a small quote of the original above it; click the quote to jump to the original message.
 
+When someone replies to one of your messages, it counts as a mention, even if it doesn't say your nick: you're notified, it counts in the mention badges, and it goes in [Activity](/guide/activity). See [Replies to you](/guide/notifications#replies).
+
 **On servers without reply support** (Libera.Chat, and most bouncers), **Reply** answers the usual IRC way instead: it puts the sender's nick in the message field, as in `marisol: `, and your message goes out as a normal one. That works on any message, in channels and private conversations alike.
 
 ## Typing Indicators

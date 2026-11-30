@@ -130,6 +130,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 - **Site rules and an adult-site filter:** show everything, text only or nothing per site. Adult sites' previews are hidden by default, checked on your Mac against a list bundled with Vela. Images can stay blurred until clicked.
 - **[mIRC](https://www.mirc.com) formatting:** bold, italic, underline, strikethrough, monospace, colors (including hex) and reverse.
 - **Reactions, replies, typing indicators and message deletion,** where the server supports IRCv3 message tags.
+- **Activity:** a bell beside the member list button lists every time someone in a channel said your nick or a highlight word, or replied to you, while you weren't looking, including mentions your bouncer replays. Click one to jump to the message. Replies to you count as mentions everywhere, in notifications and badges too.
 - **Day dividers, a "New" marker** at your last read position, and a "Jump to Present" button.
 
 ### Apple Intelligence, Siri and Shortcuts
@@ -195,6 +196,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 | Collapse/expand sidebar | ⌃⌘S |
 | Previous / next conversation | ⌥⌘↑ / ⌥⌘↓ |
 | Next unread | ⌥⇧⌘↓ |
+| Activity: your mentions in every channel | ⇧⌘A |
 | Focus the sidebar or tabs / messages / message box / member list | ⌥⌘1 / ⌥⌘2 / ⌥⌘3 (or ⌘L) / ⌥⌘4 |
 | Previous / next tab | ⇧⌘[ / ⇧⌘] |
 | Add network | ⇧⌘N |
@@ -235,7 +237,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 
 - **No telemetry, analytics or accounts.** Vela talks to the IRC servers you add, and otherwise only for things you use, such as link previews.
 - **Update checks send only Vela's version.** Once a day, Vela asks velairc.app (hosted by GitHub Pages) whether there's a new version; updates download from GitHub. No system profile, identifier or usage data is sent. Turn the checks off in **Settings → Updates**. See [Privacy](https://velairc.app/help/privacy#updates).
-- **Message history is saved only if you want.** **Save message history** (`history.save`) is off for new installs: messages, reactions and link previews stay in memory while Vela runs, and a bouncer or `chathistory` server fills them in again. Your channels and read positions are saved either way. Turned on, history goes in a local SQLite database, and **Delete Saved History…** removes it any time. Plain-text chat logs are a separate opt-in.
+- **Message history is saved only if you want.** **Save message history** (`history.save`) is off for new installs: messages, reactions, link previews and Activity stay in memory while Vela runs, and a bouncer or `chathistory` server fills them in again. Your channels and read positions are saved either way. Turned on, history goes in a local SQLite database, and **Delete Saved History…** removes it any time. Plain-text chat logs are a separate opt-in.
 - **Link previews** fetch the linked page or image, which reveals your IP address to that site. You can control this:
   - Turn previews off entirely, or switch to click-to-load.
   - Disable media for a network or channel.
