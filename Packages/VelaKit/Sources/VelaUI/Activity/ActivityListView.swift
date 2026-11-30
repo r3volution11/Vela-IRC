@@ -1,0 +1,539 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import AppKit
+import SwiftUI
+import VelaCore
+import VelaStore
+import VelaTheme
+
+/// The Activity list, in the bell's popover or the panel at the top of the
+/// window: mentions of your nick, your highlight words and replies to you,
+/// newest first, with an Unread / All filter. Clicking an entry shows its
+/// message (`AppModel.open(_:)`, which marks it read). ↑ and ↓ move the
+/// selection, Return opens, Delete removes and Esc closes; each entry's
+/// context menu marks it read or unread, copies it or removes it.
+///
+/// Made only while the list is open; each row's text is made once, as it
+/// first scrolls into view (`ActivityRowCache`), and the list stays lazy
+/// for all 500 entries.
+struct ActivityListView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    @Environment(\.chatStyle) private var style
+
+    /// Closes the list: after opening an entry (`true`), or for Esc.
+    let close: (_ openedEntry: Bool) -> Void
+    /// Whether it takes the keyboard focus when it opens (not in a snapshot).
+    var takesFocus = true
+
+    @State private var selection: UUID?
+    @State private var cache = ActivityRowCache()
+    @State private var openedAt = Date()
+    @State private var confirmsClear = false
+    @State private var contentHeight: CGFloat?
+
+    static let width: CGFloat = 380
+    /// The rows' part of the list's height, at most: about 460 in all.
+    nonisolated static let maxListHeight: CGFloat = 380
+    static let messageFontSize: CGFloat = 12.5
+
+    var body: some View {
+        @Bindable var uiState = uiState
+        let store = app.activity
+        let shown = Self.shown(store.entries, filter: uiState.activityFilter)
+
+        VStack(spacing: 0) {
+            header(filter: $uiState.activityFilter)
+            Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
+            if shown.isEmpty {
+                emptyState(allCaughtUp: !store.entries.isEmpty)
+            } else {
+                list(shown)
+            }
+            Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
+            footer(store)
+        }
+        .frame(width: Self.width)
+        .background(theme[ThemeKey.popoverBackground])
+        .background {
+            if takesFocus {
+                ActivityKeyCatcher { handle($0) }
+            }
+        }
+        .devTag(
+            "ActivityPopover",
+            tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, ThemeKey.chatSecondaryForeground]
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Activity")
+        // "Clear All?" goes back to Clear All after a few seconds.
+        .task(id: confirmsClear) {
+            guard confirmsClear else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { confirmsClear = false }
+        }
+    }
+
+    /// The entries the filter shows, newest first.
+    static func shown(_ entries: [ActivityEntry], filter: ActivityFilter) -> [ActivityEntry] {
+        filter == .unread ? entries.filter { !$0.isRead } : entries
+    }
+
+    // MARK: Header and footer
+
+    private func header(filter: Binding<ActivityFilter>) -> some View {
+        HStack(spacing: 8) {
+            Text("Activity")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.popoverForeground])
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            ActivityFilterControl(selection: filter)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+    }
+
+    private func footer(_ store: ActivityStore) -> some View {
+        HStack(spacing: 8) {
+            ActivityFooterButton(title: "Mark All Read") {
+                store.markAllRead()
+            }
+            .disabled(store.unreadCount == 0)
+            Spacer(minLength: 8)
+            ActivityFooterButton(title: confirmsClear ? "Clear All?" : "Clear All", isDestructive: confirmsClear) {
+                if confirmsClear {
+                    confirmsClear = false
+                    selection = nil
+                    store.removeAll()
+                } else {
+                    confirmsClear = true
+                }
+            }
+            .disabled(store.entries.isEmpty)
+            .accessibilityHint(confirmsClear ? "Removes every entry from Activity" : "Asks again before removing every entry")
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 36)
+    }
+
+    // MARK: Rows
+
+    private func list(_ shown: [ActivityEntry]) -> some View {
+        let formatter = rowFormatter()
+        let height = min(Self.maxListHeight, contentHeight ?? Self.estimatedHeight(of: shown))
+        return ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(spacing: 1) {
+                    ForEach(shown) { entry in
+                        let model = cache.model(for: entry, formatter: formatter)
+                        Button { open(entry) } label: {
+                            ActivityRow(model: model, isRead: entry.isRead, isSelected: entry.id == selection)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu { menu(for: entry) }
+                        .accessibilityLabel((entry.isRead ? "" : "Unread, ") + model.accessibilityLabel)
+                        .accessibilityAddTraits(entry.id == selection ? .isSelected : [])
+                        .accessibilityAction(named: entry.isRead ? "Mark as Unread" : "Mark as Read") { toggleRead(entry) }
+                        .accessibilityAction(named: "Remove") { remove(entry.id) }
+                        .id(entry.id)
+                    }
+                }
+                .padding(6)
+                // Clamped here, so a long list's estimate growing as it
+                // scrolls doesn't update the list.
+                .onGeometryChange(for: CGFloat.self, of: { min($0.size.height, Self.maxListHeight) }, action: { contentHeight = $0 })
+                .themedScrollers()
+            }
+            .scrollIndicators(height >= Self.maxListHeight ? .automatic : .never)
+            .frame(height: height)
+            .onChange(of: selection) { _, id in
+                if let id { proxy.scrollTo(id) }
+            }
+        }
+    }
+
+    /// Until the rows are measured: one or two lines of text each.
+    static func estimatedHeight(of shown: [ActivityEntry]) -> CGFloat {
+        shown.prefix(10).reduce(12) { height, entry in height + (entry.text.count > 52 ? 61 : 45) }
+    }
+
+    @ViewBuilder
+    private func menu(for entry: ActivityEntry) -> some View {
+        Button {
+            toggleRead(entry)
+        } label: {
+            Label(entry.isRead ? "Mark as Unread" : "Mark as Read", systemImage: entry.isRead ? "envelope.badge" : "envelope.open")
+        }
+        Button {
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.setString(ActivityFormat.copiedText(of: entry), forType: .string)
+        } label: {
+            Label("Copy Message", systemImage: "doc.on.doc")
+        }
+        Divider()
+        Button(role: .destructive) {
+            remove(entry.id)
+        } label: {
+            Label("Remove", systemImage: "trash")
+        }
+    }
+
+    /// Makes rows from entries; only called for rows not made yet.
+    private func rowFormatter() -> ActivityRowFormatter {
+        let pattern = cache.timePattern(clock: app.settings[.chatClock])
+        cache.prepare(ActivityRowCache.Context(theme: theme, colorNicks: style.colorNicks, timePattern: pattern))
+        let app = app
+        let theme = theme
+        let colorNicks = style.colorNicks
+        return ActivityRowFormatter(
+            now: openedAt,
+            time: cache.timeFormatter(pattern: pattern),
+            style: ActivityFormat.MessageStyle(
+                emphasis: theme[ThemeKey.chatMention],
+                secondary: theme[ThemeKey.chatSecondaryForeground],
+                fontSize: Self.messageFontSize
+            ),
+            selfNick: { app.session(for: $0)?.nick },
+            networkName: { app.session(for: $0.bufferID.networkID)?.displayName ?? $0.networkName },
+            nickColor: { entry in
+                guard colorNicks else { return theme[ThemeKey.popoverForeground] }
+                return theme.nickColor(for: entry.nick, in: app.lookup(entry.bufferID)?.buffer).color
+            }
+        )
+    }
+
+    // MARK: Empty
+
+    private func emptyState(allCaughtUp: Bool) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: allCaughtUp ? "checkmark.circle" : "bell")
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                .padding(.bottom, 2)
+                .accessibilityHidden(true)
+            Text(allCaughtUp ? "You're All Caught Up" : "No Activity Yet")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.popoverForeground])
+            Text(allCaughtUp
+                 ? "Nothing unread. Choose All to see earlier mentions."
+                 : "When someone in a channel mentions your nick, says one of your highlight words or replies to you, it shows up here.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 32)
+        .padding(.vertical, 30)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Actions
+
+    private func open(_ entry: ActivityEntry) {
+        close(true)
+        guard app.lookup(entry.bufferID) != nil else {
+            app.activity.markRead(entry.id)
+            uiState.automationNotice = AutomationNotice(message: "\(entry.channel) isn't open in Vela anymore.")
+            return
+        }
+        app.open(entry)
+    }
+
+    private func toggleRead(_ entry: ActivityEntry) {
+        if entry.isRead {
+            app.activity.markUnread(entry.id)
+        } else {
+            app.activity.markRead(entry.id)
+        }
+    }
+
+    /// Removes an entry; the selection moves to the one after it.
+    private func remove(_ id: UUID) {
+        if selection == id {
+            let ids = Self.shown(app.activity.entries, filter: uiState.activityFilter).map(\.id)
+            selection = ActivitySelection.afterRemoving(id, from: ids)
+        }
+        app.activity.remove(id)
+    }
+
+    private func handle(_ key: ActivityKey) -> Bool {
+        let shown = Self.shown(app.activity.entries, filter: uiState.activityFilter)
+        let ids = shown.map(\.id)
+        switch key {
+        case .close:
+            close(false)
+            return true
+        case .open:
+            if let entry = shown.first(where: { $0.id == selection }) ?? shown.first { open(entry) }
+            return true
+        case .remove:
+            if let selection, ids.contains(selection) { remove(selection) }
+            return true
+        case .up, .down, .pageUp, .pageDown, .home, .end:
+            let moved = ActivitySelection.moved(selection, key, in: ids)
+            guard moved != selection, let moved else { return true }
+            selection = moved
+            if let entry = shown.first(where: { $0.id == moved }) {
+                let model = cache.model(for: entry, formatter: rowFormatter())
+                KeyboardAnnouncement.post((entry.isRead ? "" : "Unread, ") + model.accessibilityLabel)
+            }
+            return true
+        }
+    }
+}
+
+// MARK: - Selection
+
+/// Where the list's keyboard selection goes.
+enum ActivitySelection {
+    /// Rows a Page Up or Page Down moves by.
+    static let page = 6
+
+    /// The selection after `key`. With none yet, any move selects the
+    /// first row.
+    static func moved(_ current: UUID?, _ key: ActivityKey, in ids: [UUID]) -> UUID? {
+        guard !ids.isEmpty else { return nil }
+        guard let current, let index = ids.firstIndex(of: current) else { return ids.first }
+        let target = switch key {
+        case .up: index - 1
+        case .down: index + 1
+        case .pageUp: index - page
+        case .pageDown: index + page
+        case .home: 0
+        case .end: ids.count - 1
+        case .open, .remove, .close: index
+        }
+        return ids[min(ids.count - 1, max(0, target))]
+    }
+
+    /// The selection once `removed` is gone from `ids`: the row after it,
+    /// or before it at the end, or none.
+    static func afterRemoving(_ removed: UUID, from ids: [UUID]) -> UUID? {
+        guard let index = ids.firstIndex(of: removed) else { return nil }
+        if index + 1 < ids.count { return ids[index + 1] }
+        return index > 0 ? ids[index - 1] : nil
+    }
+}
+
+// MARK: - Row
+
+/// One entry: the unread dot, who and where, when, and the message.
+private struct ActivityRow: View {
+    @Environment(\.theme) private var theme
+    let model: ActivityRowModel
+    let isRead: Bool
+    let isSelected: Bool
+
+    /// The row's own, so hovering redraws one row rather than the list.
+    @State private var isHovered = false
+
+    var body: some View {
+        let secondary = theme[ThemeKey.chatSecondaryForeground]
+        let background = isSelected ? ThemeKey.chatSelectionBackground : isHovered ? ThemeKey.chatHoverBackground : nil
+        HStack(alignment: .top, spacing: 7) {
+            Circle()
+                .fill(theme[ThemeKey.accent])
+                .frame(width: 7, height: 7)
+                .opacity(isRead ? 0 : 1)
+                .padding(.top, 5)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(model.nick)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(model.nickColor)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                    Text(model.place)
+                        .font(.system(size: 11))
+                        .foregroundStyle(secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 6)
+                    Text(model.time)
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                Text(model.message)
+                    .font(.system(size: ActivityListView.messageFontSize))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground])
+                    .lineLimit(2)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 10)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(background.map { theme[$0] } ?? .clear)
+        )
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .devTag(
+            "Activity row",
+            tokens: [
+                ThemeKey.popoverForeground, ThemeKey.chatSecondaryForeground, ThemeKey.chatMention, ThemeKey.accent,
+                background ?? ThemeKey.popoverBackground,
+            ],
+            font: .system(size: ActivityListView.messageFontSize),
+            padding: EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 10)
+        )
+    }
+}
+
+// MARK: - Controls
+
+/// Unread | All, drawn like the emoji picker's tabs.
+private struct ActivityFilterControl: View {
+    @Environment(\.theme) private var theme
+    @Binding var selection: ActivityFilter
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(ActivityFilter.allCases, id: \.self) { filter in
+                let selected = selection == filter
+                Button {
+                    selection = filter
+                } label: {
+                    Text(filter.title)
+                        .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(theme[selected ? ThemeKey.popoverForeground : ThemeKey.chatSecondaryForeground])
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 20)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(selected ? theme[ThemeKey.chatSelectionBackground] : .clear)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+                .accessibilityLabel("Show \(filter.title)")
+            }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(theme[ThemeKey.inputBackground]))
+        .devTag(
+            "Activity filter",
+            tokens: [ThemeKey.inputBackground, ThemeKey.chatSelectionBackground, ThemeKey.popoverForeground, ThemeKey.chatSecondaryForeground]
+        )
+    }
+}
+
+/// Mark All Read and Clear All.
+private struct ActivityFooterButton: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    let title: String
+    var isDestructive = false
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        let foreground = isDestructive ? ThemeKey.statusError : ThemeKey.popoverForeground
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(theme[foreground])
+                .padding(.horizontal, 8)
+                .frame(minHeight: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(isHovered && isEnabled ? theme[ThemeKey.chatHoverBackground] : .clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.4)
+        .onHover { isHovered = $0 }
+        .devTag(
+            "Activity footer button",
+            tokens: [foreground, ThemeKey.chatHoverBackground],
+            font: .system(size: 12, weight: .medium),
+            padding: EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)
+        )
+    }
+}
+
+// MARK: - Keys
+
+/// The keys the list does something with.
+enum ActivityKey: Equatable {
+    case up, down, pageUp, pageDown, home, end
+    /// Return: show the selected entry's message.
+    case open
+    /// Delete or Forward Delete: remove the selected entry.
+    case remove
+    /// Esc.
+    case close
+
+    init?(_ event: NSEvent) {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        switch event.keyCode {
+        case 126 where modifiers.isEmpty: self = .up
+        case 125 where modifiers.isEmpty: self = .down
+        case 116 where modifiers.isEmpty: self = .pageUp
+        case 121 where modifiers.isEmpty: self = .pageDown
+        case 115 where modifiers.isEmpty: self = .home
+        case 119 where modifiers.isEmpty: self = .end
+        case 36 where modifiers.isEmpty, 76 where modifiers.isEmpty: self = .open
+        case 51 where modifiers.isEmpty || modifiers == .command, 117 where modifiers.isEmpty: self = .remove
+        case 53 where modifiers.isEmpty: self = .close
+        default: return nil
+        }
+    }
+}
+
+/// Takes the keyboard focus when the list opens and turns the keys it gets
+/// into ``ActivityKey``s. Invisible and never hit: clicks go to the rows.
+private struct ActivityKeyCatcher: NSViewRepresentable {
+    let onKey: (ActivityKey) -> Bool
+
+    func makeNSView(context: Context) -> ActivityKeyView {
+        let view = ActivityKeyView()
+        view.onKey = onKey
+        return view
+    }
+
+    func updateNSView(_ view: ActivityKeyView, context: Context) {
+        view.onKey = onKey
+    }
+}
+
+final class ActivityKeyView: NSView {
+    var onKey: (ActivityKey) -> Bool = { _ in false }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window else { return }
+        // After the popover or panel is in place.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window === window else { return }
+            window.makeFirstResponder(self)
+        }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if let key = ActivityKey(event), onKey(key) { return }
+        super.keyDown(with: event)
+    }
+
+    // The rows are what VoiceOver reads.
+    override func isAccessibilityElement() -> Bool { false }
+}

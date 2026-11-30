@@ -66,6 +66,9 @@ struct MainWindowView: View {
         .overlay {
             ExpandedVideoOverlay()
         }
+        // The Activity list while the bell is hidden (or a snapshot's), under
+        // the palette.
+        .activityOverlays()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
                 CommandPaletteView(mode: mode)

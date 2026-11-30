@@ -36,6 +36,8 @@ import VelaTheme
 /// `--no-networks` starts the demo without networks, so the main window
 /// shows the welcome screen of a first launch, and `--no-selection` keeps
 /// the networks but opens no conversation ("Pick a conversation").
+/// `--activity` shows the Activity list open, drawn in the window under the
+/// bell as its popover looks (`ActivitySnapshot`).
 /// Demo mode uses a temporary Themes folder (see `DemoArguments`), which
 /// `--themes-dir` fills with copies of a folder's themes. Used by
 /// `scripts/demo-screenshot.sh`, CI and docs.

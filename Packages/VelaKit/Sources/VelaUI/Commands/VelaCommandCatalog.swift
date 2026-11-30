@@ -87,6 +87,10 @@ struct VelaCommandCatalog {
         /// Go → Recap…: a Recap of the selected channel. Free in the menus,
         /// AppKit's text views and macOS's standard set.
         static let recap = KeyboardShortcut("r", modifiers: [.shift, .command])
+        /// Go → Activity: the bell's list of mentions, highlight words and
+        /// replies. Free in the menus, AppKit's text views and macOS's
+        /// standard set.
+        static let activity = KeyboardShortcut("a", modifiers: [.shift, .command])
         /// ⌥⌘1–⌥⌘4: the window's areas in screen order (`FocusArea`), with
         /// ⌥⌘3, the message box, forwarded to ⌘L (`AlternateShortcuts`).
         /// F6 / ⇧F6 go round them, as in Slack.
@@ -121,6 +125,7 @@ struct VelaCommandCatalog {
             return
         }
         uiState.commandPalette = mode
+        uiState.isActivityShown = false
         // The palette lives in the main window; bring it forward when the
         // shortcut is used from Settings or the theme editor.
         openWindow(id: WindowID.main)
@@ -153,6 +158,7 @@ struct VelaCommandCatalog {
             keywords: ["find", "search", "history", "grep", "look up"]
         ) { [context] in
             context.uiState.commandPalette = nil
+            context.uiState.isActivityShown = false
             context.uiState.messageSearch = MessageSearchRequest(query: "")
             context.openWindow(id: WindowID.main)
         }
@@ -1035,9 +1041,10 @@ struct VelaCommandCatalog {
     /// Every command, for the palette (which hides disabled ones).
     var all: [VelaCommand] {
         var commands: [VelaCommand] = [
-            goToConversation, searchMessages,
-            toggleSidebar, toggleMemberList, toggleChannelTitleBar, toggleFullScreen,
+            goToConversation, searchMessages, activity,
+            toggleSidebar, toggleMemberList, toggleChannelTitleBar, toggleActivityButton, toggleFullScreen,
         ]
+        commands += activityCommands
         commands += presetCommands
         commands.append(tabsAtBottom)
         commands.append(toggleServerTabRow)

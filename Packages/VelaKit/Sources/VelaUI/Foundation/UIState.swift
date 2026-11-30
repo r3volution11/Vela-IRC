@@ -25,6 +25,12 @@ public final class UIState {
     var joinChannelPrefill: String?
     /// Message search, while it's open, and what it opened with.
     var messageSearch: MessageSearchRequest?
+    /// The Activity list, while it's open: the bell's popover, or a panel
+    /// at the top of the window while the bell is hidden
+    /// (`activity.showButton`). The bell and Go → Activity (⇧⌘A) toggle it.
+    var isActivityShown = false
+    /// Activity's Unread / All filter, kept for the session.
+    var activityFilter: ActivityFilter = .all
     /// A short notice at the top of the main window (a link Vela couldn't follow).
     var automationNotice: AutomationNotice?
     /// Network awaiting removal confirmation.

@@ -188,6 +188,9 @@ private struct TitleBarTabStack: View {
             if let buffer = app.selectedBuffer, let selected = app.selectedSession {
                 ConnectionPill(session: selected)
                 HeaderAccessoryButtons(buffer: buffer, session: selected, showsTopicButton: true)
+            } else if !app.sessions.isEmpty {
+                // Nothing selected: the bell stays at the end of the strip.
+                ActivityButton()
             }
         }
         .padding(.leading, trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]))
