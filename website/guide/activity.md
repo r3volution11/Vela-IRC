@@ -67,7 +67,7 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 - **Opening an entry** marks it read.
 - **Right-click an entry** for **Mark as Read** (or **Mark as Unread**), **Remove** and **Copy Message**.
 - **Mark All Read**, at the bottom, marks every entry read.
-- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?**, and clicking it again clears the list.
+- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and clicking it again clears the list. Clearing can't be undone, and neither can **Clear Activity** in the command palette, which doesn't ask.
 
 ## From the Keyboard {#keyboard}
 
@@ -75,12 +75,14 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 | --- | --- |
 | Open or close Activity (**Go → Activity**) | <kbd>⇧⌘A</kbd> |
 | Move through the entries | <kbd>↑</kbd> <kbd>↓</kbd> |
-| Go to the message | <kbd>Return</kbd> |
+| Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
+| Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
+| Close Activity | <kbd>Esc</kbd> |
 
 ## Hide the Bell {#hide-the-bell}
 
-Choose **View → Show Activity Button** to hide the bell, and again to bring it back. In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
+Choose **View → Show Activity Button** to hide the bell, and again to bring it back, or turn off **Show Activity button** in **Settings → Notifications**. In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
 
 With the bell hidden, <kbd>⇧⌘A</kbd> still opens Activity, as a panel at the top of the window.
 
@@ -90,7 +92,7 @@ A reply to one of your messages counts as a mention, even when it doesn't say yo
 
 It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel.
 
-To count only your nick and highlight words, turn off **Count Replies to You as Mentions** in **Settings → Notifications** ([`highlight.replies`](/reference/settings#highlight.replies)). See [Replies to you](/guide/notifications#replies).
+To count only your nick and highlight words, turn off **Count replies to you as mentions** in **Settings → Notifications** ([`highlight.replies`](/reference/settings#highlight.replies)). See [Replies to you](/guide/notifications#replies).
 
 ## Saved With Your History {#saving}
 

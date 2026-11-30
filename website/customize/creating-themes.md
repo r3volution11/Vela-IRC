@@ -176,7 +176,7 @@ In VS Code, a `.json` file with comments shows "Comments are not permitted in JS
 
 ## Color Tokens {#tokens}
 
-Each color in a theme belongs to a **token**: a name for one part of the window, such as `sidebar.background` (the sidebar's background) or `chat.timestamp` (the timestamps on messages). Vela has 129 tokens in 13 groups, each named after the part of the window it colors:
+Each color in a theme belongs to a **token**: a name for one part of the window, such as `sidebar.background` (the sidebar's background) or `chat.timestamp` (the timestamps on messages). Vela has 131 tokens in 13 groups, each named after the part of the window it colors:
 
 | Group | Tokens | Colors |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ Each color in a theme belongs to a **token**: a name for one part of the window,
 | [Member List](/reference/theme-tokens#member-list) | 7 | The channel's member list. |
 | [Embeds](/reference/theme-tokens#embeds) | 7 | Link previews and media cards. |
 | [Reactions, Replies & Typing](/reference/theme-tokens#reactions-replies-typing) | 9 | Reactions, reply quotes and "is typing" lines. |
-| [Controls](/reference/theme-tokens#controls) | 14 | The accent, buttons, focus rings and popovers such as the command palette. |
+| [Controls](/reference/theme-tokens#controls) | 16 | The accent, buttons, focus rings, popovers such as the command palette, and the count on the Activity bell. |
 | [Status](/reference/theme-tokens#status) | 3 | Success, warning and error colors, such as connection states. |
 | [Settings Window](/reference/theme-tokens#settings-window) | 6 | The Settings window and the theme editor. |
 

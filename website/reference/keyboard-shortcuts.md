@@ -179,9 +179,10 @@ In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the channel's
 | Action | Shortcut |
 | --- | --- |
 | Move through the entries | <kbd>↑</kbd> <kbd>↓</kbd> |
-| Go to the message | <kbd>Return</kbd> |
+| Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
+| Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
-| Close Activity | <kbd>⇧⌘A</kbd> |
+| Close Activity | <kbd>Esc</kbd> or <kbd>⇧⌘A</kbd> |
 
 ## In the Palette
 

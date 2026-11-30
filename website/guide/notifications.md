@@ -24,7 +24,7 @@ A reply to one of your messages counts as a mention too, even when it doesn't sa
 
 It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel. See [Replies](/guide/reactions-replies-typing#replies).
 
-To count only your nick and highlight words, turn off **Count Replies to You as Mentions** in **Settings → Notifications**. In settings.json it's [`highlight.replies`](/reference/settings#highlight.replies), on by default.
+To count only your nick and highlight words, turn off **Count replies to you as mentions** in **Settings → Notifications**. In settings.json it's [`highlight.replies`](/reference/settings#highlight.replies), on by default.
 
 ## Notifications
 

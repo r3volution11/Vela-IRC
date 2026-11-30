@@ -64,7 +64,7 @@ They need the server, and any bouncer in between, to support IRCv3 message tags.
 
 ## A Reply to Me Doesn't Count as a Mention {#replies}
 
-- **Is Count Replies to You as Mentions on?** It's in **Settings → Notifications**, and on by default ([`highlight.replies`](/reference/settings#highlight.replies)).
+- **Is Count replies to you as mentions on?** It's in **Settings → Notifications**, and on by default ([`highlight.replies`](/reference/settings#highlight.replies)).
 - **Does the server support replies?** It takes IRCv3 replies (`+draft/reply`) and message IDs, from the server and any bouncer in between. See [When do these work?](/guide/reactions-replies-typing#when-do-these-work)
 - **Is your message still loaded?** Vela recognizes a reply to you when your original message is still loaded in the channel.
 
