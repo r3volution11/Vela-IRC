@@ -9,7 +9,8 @@ import VelaStore
 import VelaTheme
 
 /// What notifies you, the Dock icon's badge, offline mark and bouncing,
-/// plus app-wide highlight words.
+/// app-wide highlight words (and whether replies count), and the Activity
+/// bell.
 struct NotificationsPane: View {
     @Environment(AppModel.self) private var app
 
@@ -43,6 +44,22 @@ struct NotificationsPane: View {
                     itemName: "highlight word",
                     emptyMessage: "No extra highlight words.",
                     monospaced: false
+                )
+                SettingsToggle(
+                    "Count replies to you as mentions",
+                    detail: "A reply to one of your messages notifies you and shows in Activity, even when it doesn't say your nick. Needs a server that supports IRCv3 replies.",
+                    isOn: $settings[.highlightReplies]
+                )
+            }
+
+            SettingsSection(
+                "Activity",
+                footer: "Activity lists the mentions of your nick, your highlight words and replies to you in channels, newest first. Clicking one shows its message."
+            ) {
+                SettingsToggle(
+                    "Show Activity button",
+                    detail: "A bell beside the channel buttons, with a count of unread mentions. Go → Activity (\(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.activity))) opens the list either way.",
+                    isOn: $settings[.activityShowButton]
                 )
             }
 
