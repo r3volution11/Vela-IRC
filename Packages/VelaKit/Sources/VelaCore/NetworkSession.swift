@@ -41,6 +41,16 @@ public protocol SessionHost: AnyObject {
     /// A channel was removed or a conversation closed (``NetworkSession/close(_:)``).
     /// Optional.
     func session(_ session: NetworkSession, didClose buffer: BufferModel)
+    /// Someone mentioned you in a channel (`line` is a highlight) while you
+    /// weren't looking at it, or a bouncer replayed such a line from after
+    /// where you'd read: for Activity. Muted channels and
+    /// `notifications.highlights` don't change what's told. Never for your
+    /// own lines, private messages or the server console. Optional.
+    func session(_ session: NetworkSession, didReceiveActivity line: ChatLine, in buffer: BufferModel, reason: ActivityReason, matchedWord: String?)
+    /// A channel was read up to `time` (``NetworkSession/markRead(_:)`` and
+    /// ``NetworkSession/markRead(_:upTo:)``), even when its counts were
+    /// already clear: Activity marks its mentions up to then read. Optional.
+    func session(_ session: NetworkSession, didMarkRead buffer: BufferModel, upTo time: Date)
 }
 
 /// User preferences that influence protocol behavior.
@@ -48,6 +58,9 @@ nonisolated public struct SessionBehavior: Sendable, Equatable {
     public var autoReconnect = true
     public var sendTypingIndicators = true
     public var highlightWords: [String] = []
+    /// A reply (IRCv3 `+draft/reply`) to one of your messages in a channel
+    /// is a mention (`highlight.replies`).
+    public var highlightReplies = true
     public var scrollbackInMemory = 1000
     public var historyFetchLimit = 100
     /// How bans and quiets mask a nick (`moderation.banMask`).
@@ -83,7 +96,11 @@ public final class NetworkSession: Identifiable {
     public internal(set) var buffers: [BufferModel] = []
     public private(set) var bouncerNetworks: [BouncerNetwork] = []
 
-    @ObservationIgnored public weak var host: SessionHost?
+    /// Global highlight words come from the host, so the matchers are made
+    /// again when it's set (a session is made before it has one).
+    @ObservationIgnored public weak var host: SessionHost? {
+        didSet { rebuildMatchers() }
+    }
     @ObservationIgnored private let database: VelaDatabase?
     @ObservationIgnored private let transportFactory: (@Sendable (IRCClientConfig) -> any IRCTransport)?
     @ObservationIgnored private var client: IRCClient?
@@ -151,7 +168,7 @@ public final class NetworkSession: Identifiable {
     public internal(set) var hiddenChannels: [HiddenChannel] = []
     /// Where channel keys are read from. The app sets its own.
     @ObservationIgnored var keychain: Keychain = .shared
-    @ObservationIgnored private var highlightMatcher = HighlightMatcher(nick: "", words: [])
+    @ObservationIgnored private(set) var highlightMatcher = HighlightMatcher(nick: "", words: [])
     @ObservationIgnored var ignoreMatcher = IgnoreMatcher(masks: [])
     /// CTCP requests you sent that haven't been answered yet.
     @ObservationIgnored var pendingCTCP: [PendingCTCPRequest] = []
@@ -667,7 +684,10 @@ public final class NetworkSession: Identifiable {
 
         if let destination { typingStopped(nick: source.nick, in: destination) }
 
-        let isHighlight = !fromSelf && (destination?.kind ?? .channel) == .channel && highlightMatcher.matches(text)
+        // Mentions are only in channels, from others.
+        let mayMention = !fromSelf && (destination?.kind ?? .channel) == .channel
+        let repliesToSelf = mayMention && isReplyToSelf(message.replyTo, in: destination)
+        let isHighlight = mayMention && (repliesToSelf || highlightMatcher.matches(text))
         let line = ChatLine(
             msgid: message.msgid,
             time: message.serverTime ?? Date(),
@@ -686,7 +706,17 @@ public final class NetworkSession: Identifiable {
             enqueue(line.record(networkID: id, bufferName: fold(target)))
             return
         }
-        add(line, to: destination)
+        add(line, to: destination, repliesToSelf: repliesToSelf)
+    }
+
+    /// Whether a reply to `parent` (a msgid) answers one of your own lines
+    /// in `buffer`, when `highlight.replies` makes that a mention. Looks
+    /// only when the line is a reply. The parent must be in memory: one
+    /// that's only in the database (scrolled out long ago) isn't found, and
+    /// the reply is then a mention only if it says your nick or a word.
+    private func isReplyToSelf(_ parent: String?, in buffer: BufferModel?) -> Bool {
+        guard let parent, let buffer, host?.behavior.highlightReplies ?? true else { return false }
+        return buffer.line(withMsgid: parent)?.isSelf == true
     }
 
     private func handleTagMessage(_ message: IRCMessage, isHistory: Bool) {
@@ -1728,6 +1758,9 @@ public final class NetworkSession: Identifiable {
     /// line, including lines that arrived while the buffer was on screen.
     public func markRead(_ buffer: BufferModel) {
         let readTo = [buffer.lastReadAt, buffer.lines.last?.time].compactMap { $0 }.max() ?? Date()
+        // Activity hears either way: a mention can be unread there while the
+        // channel's own counts are clear.
+        noteRead(buffer, upTo: readTo)
         guard buffer.unreadCount > 0 || buffer.highlightCount > 0 || buffer.lastReadAt != readTo else { return }
         buffer.unreadCount = 0
         buffer.highlightCount = 0
@@ -1743,6 +1776,7 @@ public final class NetworkSession: Identifiable {
     /// read before) stay uncounted.
     public func markRead(_ buffer: BufferModel, upTo time: Date) {
         let readTo = max(buffer.lastReadAt ?? .distantPast, time)
+        noteRead(buffer, upTo: readTo)
         // Replayed lines after the read position counted once there was one.
         let countsHistory = buffer.lastReadAt != nil
         var unread = 0
@@ -1762,6 +1796,13 @@ public final class NetworkSession: Identifiable {
         buffer.lastReadAt = readTo
         persistBuffer(buffer)
         host?.sessionDidChangeUnreadCounts(self)
+    }
+
+    /// Tells the host a channel was read up to `time`, for Activity (only
+    /// channels have mentions there).
+    private func noteRead(_ buffer: BufferModel, upTo time: Date) {
+        guard buffer.kind == .channel else { return }
+        host?.session(self, didMarkRead: buffer, upTo: time)
     }
 
     public func setMuted(_ muted: Bool, for buffer: BufferModel) {
@@ -1915,7 +1956,10 @@ public final class NetworkSession: Identifiable {
 
     // MARK: Lines
 
-    func add(_ line: ChatLine, to buffer: BufferModel) {
+    /// Adds `line` to `buffer`, saving it and counting it as unread when it
+    /// is. `repliesToSelf`: it's a mention because it replies to one of your
+    /// lines (`highlight.replies`), which Activity says.
+    func add(_ line: ChatLine, to buffer: BufferModel, repliesToSelf: Bool = false) {
         // A copy of a line already shown (a bouncer replaying what we saw
         // live) is neither shown nor stored again.
         guard buffer.append(line, limit: host?.behavior.scrollbackInMemory ?? 1000) else { return }
@@ -1926,13 +1970,14 @@ public final class NetworkSession: Identifiable {
         }
         guard !line.isSelf else { return }
         if line.isHistory {
-            countReplayed(line, in: buffer)
+            countReplayed(line, in: buffer, repliesToSelf: repliesToSelf)
             return
         }
 
         let visible = host?.isBufferVisible(buffer.id) ?? false
         if !visible && line.kind.isConversation {
             countUnread(line, in: buffer)
+            recordActivity(line, in: buffer, repliesToSelf: repliesToSelf)
             host?.sessionDidChangeUnreadCounts(self)
         }
         if line.isHighlight || (buffer.kind == .query && line.kind.isConversation) {
@@ -1963,7 +2008,7 @@ public final class NetworkSession: Identifiable {
     /// Dock bounces for old news. Lines from before the read position, older
     /// history loaded by scrolling up, and history in a buffer never read
     /// (no read position yet) stay read.
-    private func countReplayed(_ line: ChatLine, in buffer: BufferModel) {
+    private func countReplayed(_ line: ChatLine, in buffer: BufferModel, repliesToSelf: Bool) {
         guard line.kind.isConversation, !handlingOlderHistory,
               let lastRead = buffer.lastReadAt, line.time > lastRead else { return }
         if host?.isBufferVisible(buffer.id) ?? false {
@@ -1975,7 +2020,27 @@ public final class NetworkSession: Identifiable {
             return
         }
         countUnread(line, in: buffer)
+        recordActivity(line, in: buffer, repliesToSelf: repliesToSelf)
         scheduleUnreadCountsChange()
+    }
+
+    /// Tells the host about a mention in a channel that wasn't on screen,
+    /// for Activity: why it's one, and the highlight word it said. Called
+    /// for every line counted as unread; only mentions go further, so the
+    /// matcher runs again only for them. Muted channels count too, and
+    /// `notifications.highlights` doesn't matter: it's only about banners.
+    private func recordActivity(_ line: ChatLine, in buffer: BufferModel, repliesToSelf: Bool) {
+        guard line.isHighlight, buffer.kind == .channel, let host else { return }
+        var reason = ActivityReason.nick
+        var word: String?
+        // A reply to you is one first, whatever else it says.
+        if repliesToSelf {
+            reason = .reply
+        } else if case .word(let said) = highlightMatcher.match(line.text) {
+            reason = .word
+            word = said
+        }
+        host.session(self, didReceiveActivity: line, in: buffer, reason: reason, matchedWord: word)
     }
 
     /// The time of the line just before `line` in `buffer`. Replayed lines

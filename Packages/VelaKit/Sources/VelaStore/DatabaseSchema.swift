@@ -126,6 +126,36 @@ extension VelaDatabase {
                 """)
         }
 
+        // Activity: mentions, highlight words and replies to you in
+        // channels (`ActivityRecord`), the newest few hundred. A row holds
+        // what the list shows, so it outlives its message (retention,
+        // closing the channel keeps messages but not these). One row per
+        // msgid in a channel, as for messages.
+        migrator.registerMigration("v4-activity") { db in
+            try db.execute(sql: """
+                CREATE TABLE activity (
+                    id           TEXT    PRIMARY KEY,
+                    network_id   TEXT    NOT NULL,
+                    buffer_name  TEXT    NOT NULL,
+                    channel      TEXT    NOT NULL,
+                    network_name TEXT    NOT NULL,
+                    msgid        TEXT,
+                    time         REAL    NOT NULL,
+                    nick         TEXT    NOT NULL,
+                    text         TEXT    NOT NULL,
+                    is_action    INTEGER NOT NULL DEFAULT 0,
+                    reason       TEXT    NOT NULL,
+                    matched_word TEXT,
+                    is_read      INTEGER NOT NULL DEFAULT 0
+                );
+
+                CREATE INDEX activity_time ON activity (time);
+                CREATE INDEX activity_buffer_time ON activity (network_id, buffer_name, time);
+                CREATE UNIQUE INDEX activity_msgid
+                    ON activity (network_id, buffer_name, msgid) WHERE msgid IS NOT NULL;
+                """)
+        }
+
         return migrator
     }
 }

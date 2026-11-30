@@ -17,8 +17,10 @@ struct DevSimulatorTests {
     @MainActor
     private final class RecordingNotifier: Notifier {
         var posts: [(title: String, body: String)] = []
-        func post(title: String, subtitle: String, body: String, bufferID: BufferID, lineID: UUID?, playSound: Bool) {
+        var lines: [LineReference?] = []
+        func post(title: String, subtitle: String, body: String, bufferID: BufferID, line: LineReference?, playSound: Bool) {
             posts.append((title, body))
+            lines.append(line)
         }
     }
 
@@ -115,6 +117,29 @@ struct DevSimulatorTests {
         #expect(next.id != line.id)
         #expect(fixture.channel.highlightCount == 2)
         #expect(fixture.notifier.posts.count == 2)
+    }
+
+    @Test func mentionsAndRepliesToYouGoInActivity() throws {
+        let fixture = makeFixture()
+        defer { fixture.simulator.removeNetwork() }
+        let mention = try #require(fixture.simulator.mention())
+        let reply = try #require(fixture.simulator.replyToYou())
+        #expect(reply.isHighlight)
+        #expect(!reply.text.contains(DevSimulator.nick))
+        let parent = try #require(reply.replyTo.flatMap(fixture.channel.line(withMsgid:)))
+        #expect(parent.isSelf)
+        #expect(fixture.channel.highlightCount == 2)
+        #expect(fixture.notifier.posts.count == 2)
+        #expect(fixture.notifier.lines.last??.id == reply.id)
+        #expect(fixture.app.activity.entries.map(\.id) == [reply.id, mention.id])
+        #expect(fixture.app.activity.entries.map(\.reason) == [.reply, .nick])
+        #expect(fixture.app.activity.entries.first?.networkName == DevSimulator.networkName)
+
+        // Reading #simulator reads them; taking the network away takes them.
+        fixture.app.select(fixture.channel)
+        #expect(fixture.app.activity.unreadCount == 0)
+        fixture.simulator.removeNetwork()
+        #expect(fixture.app.activity.entries.isEmpty)
     }
 
     @Test func aVeryLongNickAndMessageAreSelected() throws {

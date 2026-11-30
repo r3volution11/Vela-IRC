@@ -57,7 +57,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .history: ["history", "logging"]
         case .media: ["media"]
         case .gifs: ["gifs"]
-        case .notifications: ["notifications", "dock", "highlight"]
+        case .notifications: ["notifications", "dock", "highlight", "activity"]
         case .connection: ["connection", "channels"]
         case .moderation: ["moderation"]
         case .intelligence: ["intelligence", "translation"]
@@ -224,6 +224,8 @@ public enum SettingsMetadata {
         "history.save": "Save Message History",
         "history.retentionDays": "Keep Messages (Days)",
         "dock.showOffline": "Show Offline Mark",
+        "highlight.replies": "Count Replies as Mentions",
+        "activity.showButton": "Show Activity Button",
         "logging.enabled": "Save Chat Logs",
         "logging.maxFileSizeMB": "Max File Size (MB)",
         "logging.keepFiles": "Files to Keep",

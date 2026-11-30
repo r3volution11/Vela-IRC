@@ -14,15 +14,38 @@ enum DemoContent {
     static func populate(_ app: AppModel, selectsChannel: Bool = true) {
         let libera = makeSession(name: "Libera.Chat", host: "irc.libera.chat", nick: "doug")
         let oftc = makeSession(name: "OFTC", host: "irc.oftc.net", nick: "doug")
-        let soju = makeSession(name: "Ergo Testnet", host: "testnet.ergo.chat", nick: "doug")
+        // "vela" is a highlight word there (Activity's word mention).
+        let soju = makeSession(name: "Ergo Testnet", host: "testnet.ergo.chat", nick: "doug", highlightWords: ["vela"])
 
         populateLibera(libera)
         populateOFTC(oftc)
         populateErgo(soju)
         oftc.connectionState = .disconnected
+        populateActivity(app, libera: libera, oftc: oftc, ergo: soju)
 
         app.installDemoSessions([libera, oftc, soju], selectsChannel: selectsChannel)
         applyDemoMediaSettings(app, libera: libera)
+    }
+
+    /// Activity (the bell): the demo's mentions, which never went through
+    /// a session. #vela's is read (you answered it); #ergo's reply to you
+    /// and #debian's newest mention are unread, the only unread lines
+    /// there, each counted in its channel's mention badge. Out of the way
+    /// of the screenshots: #ergo and #debian aren't shown in any.
+    private static func populateActivity(_ app: AppModel, libera: NetworkSession, oftc: NetworkSession, ergo: NetworkSession) {
+        func entry(_ session: NetworkSession, _ channel: String, _ msgid: String, _ reason: ActivityReason, word: String? = nil, read: Bool) -> ActivityEntry? {
+            guard let buffer = session.buffer(named: channel), let line = buffer.line(withMsgid: msgid) else { return nil }
+            var entry = ActivityEntry(line: line, in: buffer, networkName: session.displayName, reason: reason, matchedWord: word)
+            entry.isRead = read
+            return entry
+        }
+        app.activity.load([
+            entry(libera, "#vela", "demo-highlight", .nick, read: true),
+            entry(ergo, "#ergo", "demo-ergo-reply", .reply, read: false),
+            entry(ergo, "#ergo", "demo-ergo-word", .word, word: "Vela", read: true),
+            entry(oftc, "#debian", "demo-debian-mention", .nick, read: false),
+            entry(oftc, "#debian", "demo-debian-thanks", .nick, read: true),
+        ].compactMap { $0 })
     }
 
     /// Demo-only media settings (written to the demo's throwaway settings
@@ -39,8 +62,9 @@ enum DemoContent {
         }
     }
 
-    private static func makeSession(name: String, host: String, nick: String) -> NetworkSession {
-        let config = NetworkConfig(name: name, host: host, nick: nick)
+    private static func makeSession(name: String, host: String, nick: String, highlightWords: [String] = []) -> NetworkSession {
+        var config = NetworkConfig(name: name, host: host, nick: nick)
+        config.highlightWords = highlightWords
         let session = NetworkSession(config: config, database: nil)
         session.connectionState = .connected
         session.echoesWithoutServer = true
@@ -232,10 +256,18 @@ enum DemoContent {
         session.info("Disconnected: Connection reset by peer", in: session.serverBuffer)
         let debian = session.ensureBuffer(name: "#debian", kind: .channel, persist: false)
         debian.topic = "Debian GNU/Linux support"
+        // Two mentions for Activity: one read, and one since.
         debian.insertSorted([
             say("rafael", "apt full-upgrade went smoothly on trixie", 300),
             say("bea", "nice — any issues with the new kernel?", 298),
+            say("doug", "none here. I kept notes on the upgrade, happy to share", 297, isSelf: true),
+            say("bea", "doug: yes please, that would save me an evening", 295, msgid: "demo-debian-thanks", highlight: true),
+            say("rafael", "doug: did those upgrade notes ever make it to the wiki? the release team is asking", 240,
+                msgid: "demo-debian-mention", highlight: true),
         ])
+        debian.lastReadAt = time(250)
+        debian.unreadCount = 1
+        debian.highlightCount = 1
     }
 
     private static func populateErgo(_ session: NetworkSession) {
@@ -243,11 +275,20 @@ enum DemoContent {
         let ergo = session.ensureBuffer(name: "#ergo", kind: .channel, persist: false)
         ergo.topic = "Ergo IRCd · IRCv3 testing ground"
         members([("@", "slingamn"), ("", "doug"), ("", "tester")], in: ergo, session: session)
+        // Activity: "Vela" is a highlight word here (read), and slingamn's
+        // answer replies to your question (unread).
         ergo.insertSorted([
+            say("tester", "first time on the testnet with Vela, and chathistory just works", 95, msgid: "demo-ergo-word", highlight: true),
             say("tester", "testing \u{02}bold\u{02}, \u{1D}italic\u{1D}, \u{1F}underline\u{1F} and \u{03}04red\u{03} \u{03}09,01green on black\u{03} formatting", 50),
             say("tester", "\u{11}monospace code()\u{11} and \u{1E}strikethrough\u{1E}", 49),
             say("slingamn", "reactions and typing indicators work here", 48, msgid: "demo-ergo-1"),
+            say("doug", "does chathistory send the reactions back too, or only the messages?", 32, msgid: "demo-ergo-doug", isSelf: true),
+            say("slingamn", "both: the TAGMSGs come back in the same batch", 31, msgid: "demo-ergo-reply", highlight: true,
+                replyTo: "demo-ergo-doug"),
         ])
         ergo.setReaction(msgid: "demo-ergo-1", nick: "doug", emoji: "🎉", active: true)
+        ergo.lastReadAt = time(40)
+        ergo.unreadCount = 1
+        ergo.highlightCount = 1
     }
 }

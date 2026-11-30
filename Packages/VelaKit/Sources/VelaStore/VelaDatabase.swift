@@ -5,8 +5,8 @@
 import Foundation
 internal import GRDB
 
-/// SQLite storage for scrollback, buffer state, reactions and the link
-/// preview cache. Configuration lives in plain JSON files instead (see
+/// SQLite storage for scrollback, buffer state, reactions, Activity and the
+/// link preview cache. Configuration lives in plain JSON files instead (see
 /// ``NetworkConfigStore`` and ``SettingsStore``) so it can sync as files.
 ///
 /// All methods are `async` and safe to call from any isolation domain; GRDB
@@ -428,25 +428,126 @@ public final class VelaDatabase: Sendable {
 
     /// Removes a buffer's saved state (closing it in the UI). By default its
     /// message history (and the reactions on it) is kept as a log; with
-    /// `keepMessages: false` messages and reactions are deleted too.
+    /// `keepMessages: false` messages, reactions and Activity entries are
+    /// deleted too.
     public func deleteBuffer(_ buffer: BufferKey, keepMessages: Bool = true) async throws {
         try await writer.write { db in
             let arguments: StatementArguments = [buffer.networkID.uuidString, buffer.foldedName]
             if !keepMessages {
                 try db.execute(sql: "DELETE FROM messages WHERE network_id = ? AND buffer_name = ?", arguments: arguments)
                 try db.execute(sql: "DELETE FROM reactions WHERE network_id = ? AND buffer_name = ?", arguments: arguments)
+                try db.execute(sql: "DELETE FROM activity WHERE network_id = ? AND buffer_name = ?", arguments: arguments)
             }
             try db.execute(sql: "DELETE FROM buffers WHERE network_id = ? AND folded_name = ?", arguments: arguments)
         }
     }
 
-    /// Deletes everything stored for a network: buffers, messages, reactions.
+    /// Deletes everything stored for a network: buffers, messages,
+    /// reactions, Activity entries.
     public func deleteNetwork(_ networkID: UUID) async throws {
         try await writer.write { db in
             let arguments: StatementArguments = [networkID.uuidString]
             try db.execute(sql: "DELETE FROM messages WHERE network_id = ?", arguments: arguments)
             try db.execute(sql: "DELETE FROM reactions WHERE network_id = ?", arguments: arguments)
+            try db.execute(sql: "DELETE FROM activity WHERE network_id = ?", arguments: arguments)
             try db.execute(sql: "DELETE FROM buffers WHERE network_id = ?", arguments: arguments)
+        }
+    }
+
+    // MARK: Activity
+
+    /// The newest `limit` Activity entries, newest first. Read with the
+    /// `activity_time` index.
+    public func latestActivity(limit: Int) async throws -> [ActivityRecord] {
+        guard limit > 0 else { return [] }
+        return try await writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: "SELECT \(Self.activityColumns) FROM activity ORDER BY time DESC, rowid DESC LIMIT ?",
+                arguments: [limit]
+            ).compactMap(Self.activity(from:))
+        }
+    }
+
+    /// Makes `writes` in order, in one transaction: a burst of changes
+    /// (a bouncer's replay) is one write.
+    public func writeActivity(_ writes: [ActivityWrite]) async throws {
+        guard !writes.isEmpty else { return }
+        try await writer.write { db in
+            for write in writes { try Self.apply(write, in: db) }
+        }
+    }
+
+    /// Adds entries, skipping any already saved (same id, or same msgid in
+    /// the same channel).
+    public func insertActivity(_ records: [ActivityRecord]) async throws {
+        try await writeActivity([.insert(records)])
+    }
+
+    public func setActivityRead(_ isRead: Bool, ids: [UUID]) async throws {
+        try await writeActivity([.setRead(ids: ids, isRead: isRead)])
+    }
+
+    public func deleteActivity(ids: [UUID]) async throws {
+        try await writeActivity([.delete(ids: ids)])
+    }
+
+    public func deleteAllActivity() async throws {
+        try await writeActivity([.deleteAll])
+    }
+
+    /// Deletes a channel's entries.
+    public func deleteActivity(in buffer: BufferKey) async throws {
+        try await writeActivity([.deleteBuffer(buffer)])
+    }
+
+    /// Deletes a network's entries.
+    public func deleteActivity(networkID: UUID) async throws {
+        try await writeActivity([.deleteNetwork(networkID)])
+    }
+
+    /// Deletes entries older than `date`.
+    public func pruneActivity(olderThan date: Date) async throws {
+        try await writeActivity([.prune(olderThan: date)])
+    }
+
+    /// Keeps only the newest `count` entries.
+    public func trimActivity(keeping count: Int) async throws {
+        try await writeActivity([.trim(keeping: count)])
+    }
+
+    private static func apply(_ write: ActivityWrite, in db: Database) throws {
+        switch write {
+        case .insert(let records):
+            let statement = try db.cachedStatement(sql: insertActivitySQL)
+            for record in records { try statement.execute(arguments: arguments(for: record)) }
+        case .setRead(let ids, let isRead):
+            let statement = try db.cachedStatement(sql: "UPDATE activity SET is_read = ? WHERE id = ?")
+            for id in ids { try statement.execute(arguments: [isRead, id.uuidString]) }
+        case .delete(let ids):
+            let statement = try db.cachedStatement(sql: "DELETE FROM activity WHERE id = ?")
+            for id in ids { try statement.execute(arguments: [id.uuidString]) }
+        case .deleteAll:
+            try db.execute(sql: "DELETE FROM activity")
+        case .deleteBuffer(let buffer):
+            try db.execute(
+                sql: "DELETE FROM activity WHERE network_id = ? AND buffer_name = ?",
+                arguments: [buffer.networkID.uuidString, buffer.foldedName]
+            )
+        case .deleteNetwork(let networkID):
+            try db.execute(sql: "DELETE FROM activity WHERE network_id = ?", arguments: [networkID.uuidString])
+        case .prune(let date):
+            try db.execute(sql: "DELETE FROM activity WHERE time < ?", arguments: [date.timeIntervalSince1970])
+        case .trim(let count):
+            // Newest first, as ``latestActivity(limit:)`` reads them.
+            try db.execute(
+                sql: """
+                    DELETE FROM activity WHERE rowid NOT IN (
+                        SELECT rowid FROM activity ORDER BY time DESC, rowid DESC LIMIT ?
+                    )
+                    """,
+                arguments: [max(0, count)]
+            )
         }
     }
 
@@ -485,11 +586,12 @@ public final class VelaDatabase: Sendable {
 
     /// Deletes messages older than `date` (history retention), plus
     /// reactions that no longer point at a stored message and were
-    /// recorded before `date`.
+    /// recorded before `date`, and Activity entries older than `date`.
     public func pruneMessages(olderThan date: Date) async throws {
         try await writer.write { db in
             let cutoff = date.timeIntervalSince1970
             try db.execute(sql: "DELETE FROM messages WHERE time < ?", arguments: [cutoff])
+            try db.execute(sql: "DELETE FROM activity WHERE time < ?", arguments: [cutoff])
             try db.execute(
                 sql: """
                     DELETE FROM reactions WHERE time < ? AND NOT EXISTS (
@@ -537,10 +639,11 @@ public final class VelaDatabase: Sendable {
         )
     }
 
-    /// Deletes every saved message, its full-text index, every reaction and
-    /// every cached link preview, then compacts the file so the deleted text
-    /// doesn't linger in free pages or the write-ahead log. Buffer state
-    /// (channels, read positions, mute, order) is kept.
+    /// Deletes every saved message, its full-text index, every reaction,
+    /// every Activity entry and every cached link preview, then compacts the
+    /// file so the deleted text doesn't linger in free pages or the
+    /// write-ahead log. Buffer state (channels, read positions, mute, order)
+    /// is kept.
     ///
     /// The index is emptied in one step rather than row by row through its
     /// delete trigger, so this stays quick on a large history.
@@ -557,6 +660,7 @@ public final class VelaDatabase: Sendable {
             try db.execute(sql: "INSERT INTO messages_fts (messages_fts) VALUES ('delete-all')")
             if let triggerSQL { try db.execute(sql: triggerSQL) }
             try db.execute(sql: "DELETE FROM reactions")
+            try db.execute(sql: "DELETE FROM activity")
             try db.execute(sql: "DELETE FROM link_previews")
         }
         // What's left (buffer state) is small, so this is quick.
@@ -578,7 +682,8 @@ public final class VelaDatabase: Sendable {
                 fullTextEntries: try count("messages_fts_docsize"),
                 reactions: try count("reactions"),
                 linkPreviews: try count("link_previews"),
-                buffers: try count("buffers")
+                buffers: try count("buffers"),
+                activity: try count("activity")
             )
         }
     }
@@ -663,6 +768,57 @@ public final class VelaDatabase: Sendable {
             replyTo: row["reply_to"],
             tags: decodeTags(row["tags"]),
             isRedacted: row["is_redacted"]
+        )
+    }
+
+    private static let activityColumnNames = [
+        "id", "network_id", "buffer_name", "channel", "network_name", "msgid", "time", "nick", "text",
+        "is_action", "reason", "matched_word", "is_read",
+    ]
+
+    private static let activityColumns = activityColumnNames.joined(separator: ", ")
+
+    private static let insertActivitySQL = """
+        INSERT OR IGNORE INTO activity (\(activityColumns))
+        VALUES (\(Array(repeating: "?", count: activityColumnNames.count).joined(separator: ", ")))
+        """
+
+    private static func arguments(for record: ActivityRecord) -> StatementArguments {
+        [
+            record.id.uuidString,
+            record.networkID.uuidString,
+            record.bufferName,
+            record.channel,
+            record.networkName,
+            record.msgid,
+            record.time.timeIntervalSince1970,
+            record.nick,
+            record.text,
+            record.isAction,
+            record.reason,
+            record.matchedWord,
+            record.isRead,
+        ]
+    }
+
+    private static func activity(from row: Row) -> ActivityRecord? {
+        guard let id = UUID(uuidString: row["id"]),
+              let networkID = UUID(uuidString: row["network_id"])
+        else { return nil }
+        return ActivityRecord(
+            id: id,
+            networkID: networkID,
+            bufferName: row["buffer_name"],
+            channel: row["channel"],
+            networkName: row["network_name"],
+            msgid: row["msgid"],
+            time: Date(timeIntervalSince1970: row["time"]),
+            nick: row["nick"],
+            text: row["text"],
+            isAction: row["is_action"],
+            reason: row["reason"],
+            matchedWord: row["matched_word"],
+            isRead: row["is_read"]
         )
     }
 

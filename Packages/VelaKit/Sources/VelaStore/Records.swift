@@ -191,6 +191,87 @@ public struct LeftAutoJoin: Codable, Sendable, Hashable {
     }
 }
 
+/// One entry of Activity, the list of mentions behind the bell: a line in
+/// a channel that said your nick or a highlight word, or replied to you.
+/// It holds what the list shows, so it outlives its message.
+public struct ActivityRecord: Codable, Sendable, Hashable, Identifiable {
+    /// The line's id.
+    public var id: UUID
+    public var networkID: UUID
+    /// Case-folded channel name.
+    public var bufferName: String
+    /// The channel's name as shown ("#Vela").
+    public var channel: String
+    /// The network's name when the line arrived.
+    public var networkName: String
+    public var msgid: String?
+    public var time: Date
+    public var nick: String
+    /// IRC formatting removed.
+    public var text: String
+    public var isAction: Bool
+    /// Why it's a mention: `"nick"`, `"word"` or `"reply"`. The store
+    /// doesn't interpret it.
+    public var reason: String
+    /// The highlight word, as the line wrote it.
+    public var matchedWord: String?
+    public var isRead: Bool
+
+    public init(
+        id: UUID,
+        networkID: UUID,
+        bufferName: String,
+        channel: String,
+        networkName: String,
+        msgid: String? = nil,
+        time: Date,
+        nick: String,
+        text: String,
+        isAction: Bool = false,
+        reason: String,
+        matchedWord: String? = nil,
+        isRead: Bool = false
+    ) {
+        self.id = id
+        self.networkID = networkID
+        self.bufferName = bufferName
+        self.channel = channel
+        self.networkName = networkName
+        self.msgid = msgid
+        self.time = time
+        self.nick = nick
+        self.text = text
+        self.isAction = isAction
+        self.reason = reason
+        self.matchedWord = matchedWord
+        self.isRead = isRead
+    }
+
+    public var bufferKey: BufferKey {
+        BufferKey(networkID: networkID, foldedName: bufferName)
+    }
+}
+
+/// A change to the saved Activity entries, for
+/// ``VelaDatabase/writeActivity(_:)``, which makes a list of them in order,
+/// in one transaction.
+public enum ActivityWrite: Sendable, Hashable {
+    /// Adds entries, skipping any already saved (same id, or same msgid in
+    /// the same channel).
+    case insert([ActivityRecord])
+    case setRead(ids: [UUID], isRead: Bool)
+    case delete(ids: [UUID])
+    case deleteAll
+    /// A channel's entries: it was closed.
+    case deleteBuffer(BufferKey)
+    /// A network's entries: it was removed.
+    case deleteNetwork(UUID)
+    /// Entries older than a date (history retention).
+    case prune(olderThan: Date)
+    /// Keeps only the newest `count` entries.
+    case trim(keeping: Int)
+}
+
 /// Which kinds of history are saved on disk (see
 /// ``VelaDatabase/savedHistory()``). Buffer state isn't history: it's
 /// saved either way.
@@ -217,12 +298,15 @@ public struct StorageCounts: Sendable, Hashable {
     public var reactions: Int
     public var linkPreviews: Int
     public var buffers: Int
+    /// Activity entries.
+    public var activity: Int
 
-    public init(messages: Int = 0, fullTextEntries: Int = 0, reactions: Int = 0, linkPreviews: Int = 0, buffers: Int = 0) {
+    public init(messages: Int = 0, fullTextEntries: Int = 0, reactions: Int = 0, linkPreviews: Int = 0, buffers: Int = 0, activity: Int = 0) {
         self.messages = messages
         self.fullTextEntries = fullTextEntries
         self.reactions = reactions
         self.linkPreviews = linkPreviews
         self.buffers = buffers
+        self.activity = activity
     }
 }

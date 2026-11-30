@@ -77,5 +77,18 @@ import VelaStore  // deliberately not @testable: only the public contract
         try await db.storePreviewJSON(Data("{}".utf8), url: "https://example.com")
         _ = try await db.cachedPreviewJSON(url: "https://example.com")
         try await db.pruneMessages(olderThan: Date())
+
+        let mention = ActivityRecord(
+            id: UUID(), networkID: key.networkID, bufferName: key.foldedName, channel: "#vela",
+            networkName: "Libera", time: Date(), nick: "a", text: "doug: hi", reason: "nick"
+        )
+        try await db.insertActivity([mention])
+        _ = try await db.latestActivity(limit: 500)
+        try await db.setActivityRead(true, ids: [mention.id])
+        try await db.writeActivity([.delete(ids: [mention.id]), .trim(keeping: 500)])
+        try await db.deleteActivity(in: key)
+        try await db.deleteActivity(networkID: key.networkID)
+        try await db.pruneActivity(olderThan: Date())
+        try await db.deleteAllActivity()
     }
 }

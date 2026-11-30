@@ -29,14 +29,18 @@ extension AppModel {
         return saved
     }
 
-    /// Deletes saved messages, their search index, reactions and cached
-    /// link previews from disk, and empties the image cache. Channels, read
-    /// positions and settings stay, and so do the messages on screen until
-    /// Vela quits. Chat logs aren't touched.
+    /// Deletes saved messages, their search index, reactions, Activity's
+    /// entries and cached link previews from disk, and empties the image
+    /// cache. Channels, read positions and settings stay, and so do the
+    /// messages on screen and the Activity list until Vela quits. Chat logs
+    /// aren't touched.
     public func deleteSavedHistory() async throws {
         ImageLoader.removeDiskCache()
         savedMessagesObserver?.savedHistoryDeleted()
         guard let database else { return }
+        // Activity's changes still waiting are written first, or they'd
+        // land after the delete.
+        await activityWriter?.finish()
         do {
             try await database.deleteSavedHistory()
         } catch {

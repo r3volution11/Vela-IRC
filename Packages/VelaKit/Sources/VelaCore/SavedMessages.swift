@@ -92,5 +92,6 @@ extension AppModel {
 
     public func session(_ session: NetworkSession, didClose buffer: BufferModel) {
         savedMessagesObserver?.conversationRemoved(buffer.id)
+        activityBufferClosed(buffer)
     }
 }
