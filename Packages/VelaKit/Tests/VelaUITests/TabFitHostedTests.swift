@@ -146,8 +146,9 @@ extension LinkSelectionTests {
             (TabStackPlacement.top, 0.35, 1000.0),
             (TabStackPlacement.bottom, 0.0, 1000),
             (TabStackPlacement.top, 1.0, 1000),
-            // The network group and header buttons share the title bar.
-            (TabStackPlacement.titleBar, 0.35, 1400),
+            // The network group and header buttons (the Activity bell
+            // among them) share the title bar.
+            (TabStackPlacement.titleBar, 0.35, 1440),
         ])
         func unselectedTabsShrinkToFit(placement: TabStackPlacement, roundness: Double, width: Double) async throws {
             let hosted = try await host(placement, width: width, roundness: roundness) { app in

@@ -178,6 +178,7 @@ private struct ViewMenuItems: View {
         CommandMenuButton(commands.toggleSidebar)
         CommandMenuButton(commands.toggleMemberList)
         CommandMenuToggle(commands.toggleChannelTitleBar)
+        CommandMenuToggle(commands.toggleActivityButton)
 
         Divider()
 
@@ -214,6 +215,7 @@ private struct GoMenuItems: View {
 
     var body: some View {
         CommandMenuButton(commands.goToConversation)
+        CommandMenuButton(commands.activity)
 
         Divider()
 

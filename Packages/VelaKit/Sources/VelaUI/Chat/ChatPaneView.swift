@@ -35,7 +35,13 @@ struct ChatColumnView: View {
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
             } else {
+                // Nothing selected: the bell stays where the header has it.
                 Color.clear.frame(height: 52)
+                    .overlay(alignment: .trailing) {
+                        if !app.sessions.isEmpty {
+                            ActivityButton().padding(.trailing, 12)
+                        }
+                    }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .windowTitleBarArea()
                     .channelTitleBarMenu()
@@ -176,7 +182,8 @@ enum BufferTitle {
     }
 }
 
-/// Media toggle, member-list toggle and (in title-bar tab mode) a topic button.
+/// Media toggle, member-list toggle, the Activity bell and (in title-bar
+/// tab mode) a topic button.
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     let buffer: BufferModel
@@ -213,6 +220,7 @@ struct HeaderAccessoryButtons: View {
                     settings[.memberListVisible].toggle()
                 }
             }
+            ActivityButton()
         }
     }
 }

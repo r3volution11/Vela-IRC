@@ -120,6 +120,9 @@ struct IconButton: View {
     let systemImage: String
     let help: String
     var isActive = false
+    /// What VoiceOver says, when it's more than the tooltip ("Activity, 3
+    /// unread" for "Activity (⇧⌘A)").
+    var accessibilityLabel: String? = nil
     let action: () -> Void
 
     @State private var hovering = false
@@ -138,7 +141,7 @@ struct IconButton: View {
         }
         .buttonStyle(.plain)
         .help(help)
-        .accessibilityLabel(help)
+        .accessibilityLabel(accessibilityLabel ?? help)
         .onHover { hovering = $0 }
     }
 }

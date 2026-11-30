@@ -75,6 +75,7 @@ public enum ThemeAudit {
         .init(foreground: ThemeKey.buttonForeground, background: ThemeKey.buttonBackground, minimum: 4.5),
         .init(foreground: ThemeKey.buttonSecondaryForeground, background: ThemeKey.buttonSecondaryBackground, minimum: 4.5),
         .init(foreground: ThemeKey.popoverForeground, background: ThemeKey.popoverBackground, minimum: 4.5),
+        .init(foreground: ThemeKey.activityBadgeForeground, background: ThemeKey.activityBadgeBackground, minimum: 3),
         .init(foreground: ThemeKey.settingsForeground, background: ThemeKey.settingsBackground, minimum: 4.5),
         .init(foreground: ThemeKey.settingsSecondaryForeground, background: ThemeKey.settingsBackground, minimum: 3),
     ]

@@ -202,6 +202,10 @@ shot recap-palenight 780x1000 1100 --theme Palenight --preset modern --recap --r
 shot recap-lighter   780x1000 1100 --theme Lighter --preset modern --recap --recap-span 240 \
   --recap-detail --settings-scroll 290
 
+# Activity: the bell's list of mentions, highlight words and replies, open
+# under the bell in #vela's header.
+shot activity 1280x800 1400 --theme Palenight --preset modern --activity
+
 # A theme accent other than the default, in the main window.
 shot accent-cyan  1280x800 1400 --theme Palenight --preset modern --accent Cyan
 

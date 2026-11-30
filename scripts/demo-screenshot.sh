@@ -14,6 +14,7 @@
 #            --set key=value (any settings.json key), --size WxH,
 #            --snapshot-delay <seconds> (default 3; raise it for remote images),
 #            --select <buffer> ("#swift" or "OFTC/#debian"), --catch-up,
+#            --activity (the Activity list open under the bell),
 #            --no-networks (no networks: the first launch's welcome screen),
 #            --no-selection (the demo's networks with no conversation open),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
