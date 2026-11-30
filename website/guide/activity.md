@@ -9,7 +9,7 @@ description: Activity lists every time someone in a channel said your nick or a 
 
 It's for finding the message behind a notification. Click an entry and Vela takes you to that message in its channel.
 
-<!-- screenshot: activity.webp -->
+<Screenshot src="/screenshots/activity.webp" alt="Vela's window in Palenight with Activity open under the bell, which shows 2: a timeline of mentions from #vela, #ergo and #debian, newest first, with unread dots, nicks in their colors, the matched nick or word emphasized, a reply marked Replied, the Unread and All filter at the top and Mark All Read and Clear All at the bottom" caption="Activity, open from the bell in the channel header." />
 
 ## What's in It {#what-counts}
 
