@@ -435,6 +435,12 @@ public enum ThemeRegistry {
         t(ThemeKey.popoverBorder, "controls",
           "Popover border.",
           .mix(ThemeKey.popoverBackground, ThemeKey.popoverForeground, 0.12)),
+        t(ThemeKey.activityBadgeBackground, "controls",
+          "Badge on the Activity bell counting unread mentions, highlight words and replies.",
+          .ref(ThemeKey.sidebarHighlightBadgeBackground)),
+        t(ThemeKey.activityBadgeForeground, "controls",
+          "Text of the Activity bell's badge.",
+          .ref(ThemeKey.sidebarHighlightBadgeForeground)),
     ]
 
     private static let status: [ThemeToken] = [

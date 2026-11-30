@@ -661,6 +661,8 @@ Accent, buttons, scrollbars and popovers.
 | `popover.background` | Popovers, autocomplete lists and tooltips drawn by Vela. | `mix(window.background, #FFFFFF, 5%)` | `mix(window.background, #FFFFFF, 80%)` |
 | `popover.foreground` | Text in popovers. | `window.foreground` | `window.foreground` |
 | `popover.border` | Popover border. | `mix(popover.background, popover.foreground, 12%)` | `mix(popover.background, popover.foreground, 12%)` |
+| `activity.badgeBackground` | Badge on the Activity bell counting unread mentions, highlight words and replies. | `sidebar.highlightBadgeBackground` | `sidebar.highlightBadgeBackground` |
+| `activity.badgeForeground` | Text of the Activity bell's badge. | `sidebar.highlightBadgeForeground` | `sidebar.highlightBadgeForeground` |
 
 ### Status
 

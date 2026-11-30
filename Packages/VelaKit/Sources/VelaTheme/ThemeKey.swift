@@ -146,6 +146,8 @@ public enum ThemeKey {
     public static let popoverBackground = "popover.background"
     public static let popoverForeground = "popover.foreground"
     public static let popoverBorder = "popover.border"
+    public static let activityBadgeBackground = "activity.badgeBackground"
+    public static let activityBadgeForeground = "activity.badgeForeground"
 
     // Status
     public static let statusSuccess = "status.success"
