@@ -108,7 +108,7 @@ Activity keeps the newest 500 entries. Saved Activity goes with your saved histo
 
 Entries also go when what they point to does:
 
-- **Leaving or removing a channel**, or removing a network, removes its entries.
+- **Removing or hiding a channel**, or removing a network, removes its entries. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
 - **A message its sender deletes** (on servers that support [message deletion](/guide/reactions-replies-typing#deleting-your-messages)) disappears from Activity.
 
 See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-mac).

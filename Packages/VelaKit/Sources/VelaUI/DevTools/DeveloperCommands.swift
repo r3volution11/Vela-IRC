@@ -26,6 +26,7 @@ struct DeveloperMenuItems: View {
             CommandMenuButton(commands.simulateOnline)
             Divider()
             CommandMenuButton(commands.simulateMention)
+            CommandMenuButton(commands.simulateReply)
             CommandMenuButton(commands.simulateLongMessage)
             CommandMenuButton(commands.simulateHugeChannel)
             Divider()
@@ -47,7 +48,7 @@ extension VelaCommandCatalog {
         [
             inspectElement, layoutOutlines, performanceHUD,
             simulateOffline, simulateConnecting, simulateOnline,
-            simulateMention, simulateLongMessage, simulateHugeChannel,
+            simulateMention, simulateReply, simulateLongMessage, simulateHugeChannel,
             simulateReconnectStorm, removeSimulator,
         ]
     }
@@ -105,6 +106,14 @@ extension VelaCommandCatalog {
             id: "developer.simulateMention", category: .developer, title: "Simulate Incoming Mention",
             menuTitle: "Incoming Mention", keywords: ["simulator", "highlight", "notification"],
             perform: simulate { $0.mention() }
+        )
+    }
+
+    var simulateReply: VelaCommand {
+        VelaCommand(
+            id: "developer.simulateReply", category: .developer, title: "Simulate Reply to You",
+            menuTitle: "Reply to You", keywords: ["simulator", "reply", "mention", "activity", "notification"],
+            perform: simulate { $0.replyToYou() }
         )
     }
 
