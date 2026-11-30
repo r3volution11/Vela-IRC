@@ -146,16 +146,18 @@ enum SpotlightActivity {
 
 /// Shows a message in its conversation: scrolls to it and highlights it,
 /// loading older history first if it's further back than what's loaded.
+/// A line is found by its id, or by its IRCv3 msgid when the id isn't
+/// there (a bouncer replayed it, and it came back with a new one).
 @MainActor
 enum MessageJump {
     static func jump(to line: LineReference, in buffer: BufferModel, session: NetworkSession, uiState: UIState) {
-        if buffer.lines.contains(where: { $0.id == line.id }) {
-            uiState.scrollTarget = line.id
+        if let id = loadedLineID(for: line, in: buffer) {
+            uiState.scrollTarget = id
             return
         }
         Task {
             for _ in 0..<30 {
-                if buffer.lines.contains(where: { $0.id == line.id }) { break }
+                if loadedLineID(for: line, in: buffer) != nil { break }
                 guard buffer.hasMoreHistory, (buffer.lines.first?.time ?? .distantFuture) >= line.time else { break }
                 if buffer.isLoadingHistory {
                     try? await Task.sleep(for: .milliseconds(100))
@@ -165,10 +167,18 @@ enum MessageJump {
             }
             // Only a message that's there: a target that never turns up
             // would keep the list from landing where it should.
-            if buffer.lines.contains(where: { $0.id == line.id }) {
-                uiState.scrollTarget = line.id
+            if let id = loadedLineID(for: line, in: buffer) {
+                uiState.scrollTarget = id
             }
         }
+    }
+
+    /// The id of `line` among the lines `buffer` has loaded: its own, or
+    /// that of the line with its msgid. Nil while it isn't loaded.
+    static func loadedLineID(for line: LineReference, in buffer: BufferModel) -> UUID? {
+        if buffer.lines.contains(where: { $0.id == line.id }) { return line.id }
+        if let msgid = line.msgid, let found = buffer.line(withMsgid: msgid) { return found.id }
+        return nil
     }
 }
 
