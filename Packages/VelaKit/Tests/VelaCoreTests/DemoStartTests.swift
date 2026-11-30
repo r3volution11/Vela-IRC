@@ -30,4 +30,36 @@ struct DemoStartTests {
         #expect(app.sessions.count == 3)
         #expect(app.selectedBufferID == nil)
     }
+
+    /// Activity (the bell) has a few mentions, a highlight word and a reply
+    /// to you, some unread.
+    @Test func activity() throws {
+        let app = AppModel.demo()
+        let entries = app.activity.entries
+        #expect((5...7).contains(entries.count))
+        #expect((2...3).contains(app.activity.unreadCount))
+        #expect(Set(entries.map(\.reason)) == [.nick, .word, .reply])
+        #expect(entries.contains { $0.matchedWord == "Vela" })
+        // Each one jumps to a line that's there, in a channel whose mention
+        // badge counts its unread entries.
+        for entry in entries {
+            let session = try #require(app.session(for: entry.bufferID.networkID))
+            let buffer = try #require(session.buffer(id: entry.bufferID))
+            #expect(buffer.kind == .channel)
+            let line = try #require(buffer.lines.first { $0.id == entry.id })
+            #expect(line.isHighlight)
+            #expect(line.msgid == entry.msgid)
+        }
+        for session in app.sessions {
+            for buffer in session.channels {
+                let unread = entries.count { $0.bufferID == buffer.id && !$0.isRead }
+                #expect(buffer.highlightCount == unread, "\(buffer.name)")
+            }
+        }
+        // The reply answers one of yours.
+        let reply = try #require(entries.first { $0.reason == .reply })
+        let buffer = try #require(app.session(for: reply.bufferID.networkID)?.buffer(id: reply.bufferID))
+        let parent = try #require(buffer.lines.first { $0.id == reply.id }?.replyTo)
+        #expect(buffer.line(withMsgid: parent)?.isSelf == true)
+    }
 }

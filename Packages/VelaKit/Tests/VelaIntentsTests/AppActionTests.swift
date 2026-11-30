@@ -254,10 +254,12 @@ struct AppActionTests {
         vela.highlightCount = 2
         vela.unreadCount = 5
         let summary = app.mentionSummary
-        #expect(summary.entries.map(\.name) == ["#vela", "marisol"])
-        #expect(summary.totalMentions == 3)
-        #expect(summary.entries.last?.isPrivate == true)
+        // The demo's unread mentions in Activity: one each in #debian and #ergo.
+        #expect(summary.entries.map(\.name) == ["#vela", "marisol", "#debian", "#ergo"])
+        #expect(summary.totalMentions == 5)
+        #expect(summary.entries[1].isPrivate)
         #expect(summary.entries.first?.networkName == "Libera.Chat")
+        #expect(summary.entries.last?.networkName == "Ergo Testnet")
     }
 
     @Test func busiestUnreadBufferSkipsMuted() async throws {
