@@ -8,7 +8,7 @@
 #
 # Source:  https://github.com/Sinfonietta/hostfiles (pornography-hosts)
 # Commit:  ebc26a55c012af6ffc6978374de4f633043304c7
-# Date:    2026-11-28
+# Date:    2026-12-01
 # Domains: 41844
 #
 # The list is derived from Sinfonietta/hostfiles, used under its license:
