@@ -19,7 +19,7 @@ The member list on the right shows everyone in the current channel. Show or hide
 
 - **Double-click** someone to open a private conversation.
 - **Click** someone to select them. **⌘-click** adds or removes people, and **⇧-click** selects everyone between.
-- **Right-click** someone for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite To**, **Copy Nick**, **Copy Host Mask** and **Ignore**.
+- **Right-click** someone for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite to**, **Copy Nick**, **Copy Host Mask** and **Ignore**.
 
 If you're a half-op or higher in the channel, the menu also has the rank changes and moderation your rank allows: **Op**, **Voice** and the others, **Kick**, **Ban**, **Kick + Ban** (each with or without a reason) and, on networks that support it, **Quiet**. Anything you can't do isn't shown. See [Moderation](/guide/user-menu#moderation) for the rules.
 

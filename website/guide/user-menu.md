@@ -24,7 +24,7 @@ The menu only shows what you can actually do. If your rank in the channel doesn'
 | **Whois** | Shows who they are: host, real name, channels and account. |
 | **Ping** | Sends a CTCP PING. When they answer, Vela shows how long it took, such as "Ping reply from wren: 84 ms". |
 | **CTCP** | **Version** (which client they use), **Time** (their clock) and **Client Info** (which CTCP requests their client answers). |
-| **Invite To** | Your other channels on this network that they aren't in. |
+| **Invite to** | Your other channels on this network that they aren't in. |
 | **Copy Nick** | Copies their nick. |
 | **Copy Host Mask** | Copies `nick!user@host`, when Vela knows it. |
 | **Ignore** / **Unignore** | Hides their messages on this network, or stops hiding them. See [Ignoring someone](/guide/member-list#ignoring-someone). |

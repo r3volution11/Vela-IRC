@@ -46,7 +46,7 @@ extension VelaCommandCatalog {
         let output = RecapActions.preferredOutput(intelligence)
         var commands = [
             VelaCommand(
-                id: "buffer.recapPerson", category: .buffer, title: "Recap Conversations With…",
+                id: "buffer.recapPerson", category: .buffer, title: "Recap Conversations with…",
                 keywords: ["recap", "person", "nick", "user", "someone", "summary", "log", "history"]
             ) {
                 open(RecapWindowValue(scope: RecapScope(place: .network(session.id), output: output), choosesPerson: true))

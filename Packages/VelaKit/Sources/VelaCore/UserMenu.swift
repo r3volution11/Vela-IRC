@@ -244,7 +244,7 @@ nonisolated public struct UserMenu: Hashable, Sendable {
             ))
             if !context.inviteChannels.isEmpty {
                 talk.append(.submenu(
-                    title: "Invite To",
+                    title: "Invite to",
                     systemImage: "envelope",
                     entries: context.inviteChannels.map { item(.invite(channel: $0), $0, nil, needsConnection: true) }
                 ))

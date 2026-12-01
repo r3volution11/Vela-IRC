@@ -16,7 +16,7 @@ A **Recap** is a report of what was said while you were away, in a window of its
 - **Go → Recap…** (<kbd>⇧⌘R</kbd>) recaps the channel or conversation you're in. From a network's console, it recaps the whole network.
 - **Right-click** a channel or conversation in the sidebar, the rail or the tabs and choose **Recap…**, or a network and choose **Recap Network…**.
 - **Right-click a person** in the member list, or a nick in a message, and choose **Recap Conversations with alice…**.
-- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Buffer: Recap…**, **Buffer: Recap Conversations With…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
+- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
 - On a [Catch Me Up card](/guide/apple-intelligence#catch-me-up), click **Open Full Recap**.
 - Ask Siri: "Recap #vela in Vela", "Recap today in Vela" or "Open a recap in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 

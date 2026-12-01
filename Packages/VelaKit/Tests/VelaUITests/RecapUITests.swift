@@ -71,7 +71,7 @@ struct RecapUITests {
         let (app, libera, _) = try await demo()
         var opened: [RecapWindowValue] = []
         let commands = VelaCommandCatalog.recapCommands(app: app, intelligence: .demo()) { opened.append($0) }
-        #expect(commands.map(\.paletteTitle) == ["Buffer: Recap Conversations With…", "Network: Recap Libera.Chat…", "Network: Recap All Networks…"])
+        #expect(commands.map(\.paletteTitle) == ["Buffer: Recap Conversations with…", "Network: Recap Libera.Chat…", "Network: Recap All Networks…"])
         for command in commands { command.perform() }
         #expect(opened.map(\.scope.place) == [.network(libera.id), .network(libera.id), .everywhere])
         #expect(opened.map(\.choosesPerson) == [true, false, false])
