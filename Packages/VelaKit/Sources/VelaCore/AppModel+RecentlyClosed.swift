@@ -42,6 +42,9 @@ nonisolated public struct ClosedBuffer: Identifiable, Hashable, Sendable {
     /// A channel hidden rather than removed (Hide Channel): it's still on
     /// the bouncer, detached, and reopening it shows it again.
     public var wasHidden = false
+    /// A channel: its Activity entries, which closing it removes and
+    /// reopening it puts back.
+    public var activity: [ActivityEntry] = []
 }
 
 /// The undo manager's target for one buffer's undo and redo.
@@ -235,7 +238,8 @@ extension AppModel {
             autoJoin: autoJoin?.entry,
             autoJoinIndex: autoJoin?.index,
             key: key,
-            wasDetached: buffer.isDetached
+            wasDetached: buffer.isDetached,
+            activity: buffer.kind == .channel ? activity.entries.filter { $0.bufferID == buffer.id } : []
         )
     }
 
@@ -279,6 +283,7 @@ extension AppModel {
             }
         }
         let buffer = session.reopen(closed)
+        activity.restore(closed.activity)
         if selecting { select(buffer) }
         return buffer
     }

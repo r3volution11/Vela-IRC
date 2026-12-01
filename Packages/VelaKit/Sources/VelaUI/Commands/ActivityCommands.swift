@@ -69,7 +69,7 @@ extension VelaCommandCatalog {
                 id: "activity.clear", category: .notifications, title: "Clear Activity",
                 keywords: ["mentions", "highlights", "replies", "notifications", "bell", "remove", "delete", "empty"],
                 isEnabled: !store.entries.isEmpty
-            ) { store.removeAll() },
+            ) { app.clearActivity() },
         ]
     }
 }

@@ -251,6 +251,10 @@ struct ActivityListTests {
         #expect(try key(51, "\u{7f}", modifiers: .command) == .remove)
         #expect(try key(117, "\u{F728}") == .remove)
         #expect(try key(53, "\u{1b}") == .close)
+        // Undo and redo go to the main window's stack.
+        #expect(try key(6, "z", modifiers: .command) == .undo)
+        #expect(try key(6, "Z", modifiers: [.command, .shift]) == .redo)
+        #expect(try key(6, "z") == nil)
         // ⇧↑ and ⌥↩ are someone else's.
         #expect(try key(126, up, modifiers: [.function, .numericPad, .shift]) == nil)
         #expect(try key(36, "\r", modifiers: .option) == nil)
@@ -501,9 +505,22 @@ extension LinkSelectionTests {
             _ = element("Clear All", in: window)?.accessibilityPerformPress?()
             #expect(try await hosted.wait { element("Clear All?", in: window) != nil })
             #expect(hosted.app.activity.entries.count == 2)
+            let undoManager = UndoManager()
+            hosted.app.undoManager = undoManager
             _ = element("Clear All?", in: window)?.accessibilityPerformPress?()
             #expect(try await hosted.wait { hosted.app.activity.entries.isEmpty })
             #expect(try await hosted.wait { element("No Activity Yet", prefix: true, in: window) != nil })
+
+            // ⌘Z in the list undoes on the main window's stack: every entry
+            // is back, read as it was. ⇧⌘Z clears again.
+            let list = try #require(window)
+            try await hosted.press(.undo, in: list)
+            #expect(try await hosted.wait { hosted.app.activity.entries.map(\.id) == [entries[1].id, entries[0].id] })
+            #expect(hosted.app.activity.unreadCount == 0)
+            #expect(try await hosted.wait { element("Unread, wren", prefix: true, in: window) == nil && element("No Activity Yet", prefix: true, in: window) == nil })
+            try await hosted.press(.redo, in: list)
+            #expect(try await hosted.wait { hosted.app.activity.entries.isEmpty })
+            hosted.app.undoManager = nil
             try await close(hosted)
         }
 

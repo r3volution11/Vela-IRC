@@ -526,6 +526,108 @@ struct ActivityAppTests {
         #expect(app.activity.unreadCount == 0)
     }
 
+    // MARK: Undo
+
+    @Test func clearAllUndoesWithEveryEntryAsItWasAndRedoes() async throws {
+        let database = try VelaDatabase.inMemory()
+        let fixture = try makeApp(database: database, save: true)
+        defer { fixture.cleanup() }
+        let app = fixture.app
+        let undoManager = activityUndoManager(for: app)
+        fixture.mention("doug: one", msgid: "m1", minute: 1)
+        fixture.mention("doug: two", msgid: "m2", minute: 2)
+        fixture.mention("doug: three", in: "#swift", msgid: "m3", minute: 3)
+        app.activity.markRead(try #require(app.activity.entries.last).id)
+        let before = app.activity.entries
+
+        activityEvent(undoManager) { app.clearActivity() }
+        #expect(app.activity.entries.isEmpty)
+        #expect(undoManager.undoActionName == "Clear Activity")
+        await app.activityWritesFinished()
+        #expect(try await database.latestActivity(limit: 10).isEmpty)
+
+        undoManager.undo()
+        #expect(app.activity.entries == before)
+        #expect(app.activity.unreadCount == 2)
+        await app.activityWritesFinished()
+        let rows = try await database.latestActivity(limit: 10)
+        #expect(rows.map(\.text) == ["doug: three", "doug: two", "doug: one"])
+        #expect(rows.map(\.isRead) == [false, false, true])
+
+        #expect(undoManager.canRedo)
+        undoManager.redo()
+        #expect(app.activity.entries.isEmpty)
+        #expect(app.activity.unreadCount == 0)
+    }
+
+    @Test func removingAnEntryUndoes() throws {
+        let fixture = try makeApp()
+        defer { fixture.cleanup() }
+        let app = fixture.app
+        let undoManager = activityUndoManager(for: app)
+        fixture.mention("doug: one", msgid: "m1", minute: 1)
+        fixture.mention("doug: two", msgid: "m2", minute: 2)
+        let removed = try #require(app.activity.entries.last)
+
+        activityEvent(undoManager) { app.removeActivity(removed.id) }
+        #expect(app.activity.entries.map(\.text) == ["doug: two"])
+        #expect(undoManager.undoActionName == "Remove from Activity")
+
+        undoManager.undo()
+        #expect(app.activity.entries.map(\.text) == ["doug: two", "doug: one"])
+        #expect(app.activity.unreadCount == 2)
+        undoManager.redo()
+        #expect(app.activity.entries.map(\.text) == ["doug: two"])
+    }
+
+    /// Closing a channel takes its mentions out; ⌘Z, or reopening it,
+    /// brings them back as they were.
+    @Test func reopeningAClosedChannelBringsItsEntriesBack() throws {
+        let fixture = try makeApp()
+        defer { fixture.cleanup() }
+        let app = fixture.app
+        let undoManager = activityUndoManager(for: app)
+        fixture.mention("doug: in vela", msgid: "m1", minute: 1)
+        fixture.mention("doug: in swift", in: "#swift", msgid: "m2", minute: 2)
+        let vela = fixture.vela.id
+
+        activityEvent(undoManager) { app.close(fixture.vela) }
+        #expect(app.activity.entries.map(\.text) == ["doug: in swift"])
+        undoManager.undo()
+        #expect(app.activity.entries.map(\.text) == ["doug: in swift", "doug: in vela"])
+        #expect(app.activity.entries.last?.bufferID == vela)
+
+        activityEvent(undoManager) { app.close(fixture.vela) }
+        #expect(app.activity.entries.count == 1)
+        // Reopened with nothing saved, the channel has no lines yet, so
+        // selecting it doesn't read past its mentions: they stay unread.
+        app.reopenLastClosed()
+        #expect(app.activity.entries.count == 2)
+        #expect(app.activity.unreadCount == 2)
+    }
+
+    @Test func restoringSkipsWhatsThereAndKeepsTheNewest() {
+        let store = ActivityStore()
+        let buffer = BufferID(networkID: UUID(), foldedName: "#vela")
+        func entry(_ minute: Double, msgid: String? = nil, isRead: Bool = false) -> ActivityEntry {
+            ActivityEntry(
+                id: UUID(), bufferID: buffer, channel: "#vela", networkName: "Libera.Chat", msgid: msgid,
+                time: base.addingTimeInterval(minute * 60), nick: "ada", text: "\(minute)", reason: .nick, isRead: isRead
+            )
+        }
+        let kept = entry(2, msgid: "m2")
+        store.load([kept])
+        var changes: [ActivityChange] = []
+        store.onChange = { changes.append($0) }
+        let older = entry(1, isRead: true)
+        let newer = entry(3)
+        let copy = entry(2.5, msgid: "m2")
+        store.restore([older, newer, copy, kept])
+        #expect(store.entries.map(\.text) == ["3.0", "2.0", "1.0"])
+        #expect(store.unreadCount == 2)
+        #expect(changes == [.inserted([older, newer])])
+    }
+
     // MARK: Highlight settings
 
     @Test func editingGlobalHighlightWordsReachesAConnectedNetwork() async throws {
@@ -724,4 +826,20 @@ struct ActivityAppTests {
         await fixture.app.activityWritesFinished()
         #expect(try await database.latestActivity(limit: 10).map(\.text) == ["doug: in swift"])
     }
+}
+
+/// An undo manager that groups only where a test says.
+@MainActor
+private func activityUndoManager(for app: AppModel) -> UndoManager {
+    let undoManager = UndoManager()
+    undoManager.groupsByEvent = false
+    app.undoManager = undoManager
+    return undoManager
+}
+
+@MainActor
+private func activityEvent(_ undoManager: UndoManager, _ body: () -> Void) {
+    undoManager.beginUndoGrouping()
+    defer { undoManager.endUndoGrouping() }
+    body()
 }

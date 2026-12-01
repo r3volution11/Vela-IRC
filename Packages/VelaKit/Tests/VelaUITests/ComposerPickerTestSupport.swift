@@ -430,7 +430,7 @@ final class PickerHost {
     // MARK: Keys
 
     enum Key {
-        case up, down, left, right, returnKey, escape, tab, controlTab, delete
+        case up, down, left, right, returnKey, escape, tab, controlTab, delete, undo, redo
 
         private static func function(_ key: Int) -> String { String(Character(UnicodeScalar(UInt32(key))!)) }
 
@@ -445,6 +445,8 @@ final class PickerHost {
             case .tab: ("\t", [], 48)
             case .controlTab: ("\t", .control, 48)
             case .delete: ("\u{7f}", [], 51)
+            case .undo: ("z", .command, 6)
+            case .redo: ("Z", [.command, .shift], 6)
             }
         }
     }

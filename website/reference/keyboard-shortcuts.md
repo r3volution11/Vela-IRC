@@ -104,7 +104,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
 | Reopen what you closed last: a channel you removed or hid, or a conversation (again to go further back) | <kbd>⇧⌘T</kbd> |
 | [Recap](/guide/recap) the channel or conversation you're in, or the whole network from its console (**Go → Recap…**) | <kbd>⇧⌘R</kbd> |
-| Undo leaving, removing, hiding or closing, right after (Edit → Undo) | <kbd>⌘Z</kbd> |
+| Undo leaving, removing, hiding or closing, right after, or removing or clearing [Activity](/guide/activity) entries (Edit → Undo) | <kbd>⌘Z</kbd> |
 | Redo it | <kbd>⇧⌘Z</kbd> |
 | Cancel dragging a network, channel or tab (it goes back where it was) | <kbd>Esc</kbd> |
 
@@ -182,6 +182,8 @@ In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the channel's
 | Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
 | Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
+| Undo removing or clearing (**Edit → Undo**) | <kbd>⌘Z</kbd> |
+| Redo it | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> or <kbd>⇧⌘A</kbd> |
 
 ## In the Palette

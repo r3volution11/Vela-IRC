@@ -221,6 +221,32 @@ public final class ActivityStore {
         load(entries + saved)
     }
 
+    /// Puts back entries that were removed (Edit → Undo, a reopened
+    /// channel), with their read state, in time order. Ones already there
+    /// are skipped. Tells ``onChange``, so they're saved again while
+    /// `history.save` is on. Past ``limit``, the oldest go, as always.
+    func restore(_ restored: [ActivityEntry]) {
+        let ids = Set(entries.map(\.id))
+        let msgids = Set(entries.compactMap { entry in entry.msgid.map { MsgidKey(bufferID: entry.bufferID, msgid: $0) } })
+        let added = restored.filter { entry in
+            !ids.contains(entry.id) && !(entry.msgid.map { msgids.contains(MsgidKey(bufferID: entry.bufferID, msgid: $0)) } ?? false)
+        }
+        guard !added.isEmpty else { return }
+        var merged = (entries + added).sorted { $0.time > $1.time }
+        var dropped: [UUID] = []
+        if merged.count > Self.limit {
+            dropped = merged[Self.limit...].map(\.id)
+            merged.removeLast(merged.count - Self.limit)
+        }
+        entries = merged
+        setUnreadCount(merged.count(where: { !$0.isRead }))
+        let droppedIDs = Set(dropped)
+        let kept = added.filter { !droppedIDs.contains($0.id) }
+        if !kept.isEmpty { onChange?(.inserted(kept)) }
+        let droppedExisting = dropped.filter { ids.contains($0) }
+        if !droppedExisting.isEmpty { onChange?(.removed(ids: droppedExisting)) }
+    }
+
     /// Marks what's in `bufferID` up to `time` read: the channel was read
     /// that far (its mention badge cleared). Called whenever a channel is
     /// read, so it costs nothing while everything's read.
@@ -307,6 +333,43 @@ public final class ActivityStore {
 // MARK: - AppModel
 
 extension AppModel {
+    /// Removes an entry from Activity. Edit → Undo puts it back.
+    public func removeActivity(_ id: UUID) {
+        guard let entry = activity.entry(id: id) else { return }
+        activity.remove(id)
+        registerActivityUndo("Remove from Activity") { app in
+            app.undoRemovingActivity([entry], named: "Remove from Activity") { $0.removeActivity(id) }
+        }
+    }
+
+    /// Clear All and Clear Activity: empties Activity. Edit → Undo puts
+    /// every entry back, read or not as it was.
+    public func clearActivity() {
+        let cleared = activity.entries
+        guard !cleared.isEmpty else { return }
+        activity.removeAll()
+        registerActivityUndo("Clear Activity") { app in
+            app.undoRemovingActivity(cleared, named: "Clear Activity") { $0.clearActivity() }
+        }
+    }
+
+    /// Puts `entries` back; redo runs `redo`.
+    private func undoRemovingActivity(_ entries: [ActivityEntry], named name: String, redo: @escaping (AppModel) -> Void) {
+        activity.restore(entries)
+        registerActivityUndo(name, redo)
+    }
+
+    /// Registers an undo (or, while undoing, a redo) on the main window's
+    /// stack, beside closing channels and typing. The store is the target.
+    private func registerActivityUndo(_ name: String, _ action: @escaping (AppModel) -> Void) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: activity) { [weak self] _ in
+            guard let self else { return }
+            action(self)
+        }
+        undoManager.setActionName(name)
+    }
+
     /// Opens an Activity entry: marks it read and shows its message,
     /// selecting the channel, bringing the main window back if it's closed,
     /// and loading older history to find the line if need be.

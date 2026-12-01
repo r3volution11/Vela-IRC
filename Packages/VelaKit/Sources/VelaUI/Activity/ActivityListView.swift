@@ -108,7 +108,7 @@ struct ActivityListView: View {
                 if confirmsClear {
                     confirmsClear = false
                     selection = nil
-                    store.removeAll()
+                    app.clearActivity()
                 } else {
                     confirmsClear = true
                 }
@@ -259,7 +259,7 @@ struct ActivityListView: View {
             let ids = Self.shown(app.activity.entries, filter: uiState.activityFilter).map(\.id)
             selection = ActivitySelection.afterRemoving(id, from: ids)
         }
-        app.activity.remove(id)
+        app.removeActivity(id)
     }
 
     private func handle(_ key: ActivityKey) -> Bool {
@@ -274,6 +274,13 @@ struct ActivityListView: View {
             return true
         case .remove:
             if let selection, ids.contains(selection) { remove(selection) }
+            return true
+        case .undo, .redo:
+            // The list is its own window; the undo stack is the main
+            // window's, where Clear All and Remove put themselves.
+            guard let undoManager = app.undoManager else { return false }
+            if key == .undo, undoManager.canUndo { undoManager.undo() }
+            if key == .redo, undoManager.canRedo { undoManager.redo() }
             return true
         case .up, .down, .pageUp, .pageDown, .home, .end:
             let moved = ActivitySelection.moved(selection, key, in: ids)
@@ -307,7 +314,7 @@ enum ActivitySelection {
         case .pageDown: index + page
         case .home: 0
         case .end: ids.count - 1
-        case .open, .remove, .close: index
+        case .open, .remove, .close, .undo, .redo: index
         }
         return ids[min(ids.count - 1, max(0, target))]
     }
@@ -478,6 +485,8 @@ enum ActivityKey: Equatable {
     case remove
     /// Esc.
     case close
+    /// ⌘Z and ⇧⌘Z: Edit → Undo and Redo, on the main window's stack.
+    case undo, redo
 
     init?(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
@@ -491,6 +500,8 @@ enum ActivityKey: Equatable {
         case 36 where modifiers.isEmpty, 76 where modifiers.isEmpty: self = .open
         case 51 where modifiers.isEmpty || modifiers == .command, 117 where modifiers.isEmpty: self = .remove
         case 53 where modifiers.isEmpty: self = .close
+        case 6 where modifiers == .command: self = .undo
+        case 6 where modifiers == [.command, .shift]: self = .redo
         default: return nil
         }
     }
@@ -532,6 +543,13 @@ final class ActivityKeyView: NSView {
     override func keyDown(with event: NSEvent) {
         if let key = ActivityKey(event), onKey(key) { return }
         super.keyDown(with: event)
+    }
+
+    /// ⌘Z and ⇧⌘Z reach the views before the menu, so the list's window,
+    /// which has no undo stack of its own, undoes on the main window's.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.isKeyWindow == true, let key = ActivityKey(event), key == .undo || key == .redo, onKey(key) { return true }
+        return super.performKeyEquivalent(with: event)
     }
 
     // The rows are what VoiceOver reads.

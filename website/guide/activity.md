@@ -67,7 +67,8 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 - **Opening an entry** marks it read.
 - **Right-click an entry** for **Mark as Read** (or **Mark as Unread**), **Remove** and **Copy Message**.
 - **Mark All Read**, at the bottom, marks every entry read.
-- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and clicking it again clears the list. Clearing can't be undone, and neither can **Clear Activity** in the command palette, which doesn't ask.
+- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and clicking it again clears the list. **Clear Activity** in the command palette clears without asking.
+- **Changed your mind?** **Edit → Undo** (<kbd>⌘Z</kbd>) puts back what **Clear All**, **Clear Activity** or **Remove** took out, read or unread as it was, and **Redo** (<kbd>⇧⌘Z</kbd>) takes it out again. It works with Activity open, too.
 
 ## From the Keyboard {#keyboard}
 
@@ -78,6 +79,8 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 | Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
 | Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
+| Undo removing or clearing (**Edit → Undo**) | <kbd>⌘Z</kbd> |
+| Redo it | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> |
 
 ## Hide the Bell {#hide-the-bell}
@@ -108,7 +111,7 @@ Activity keeps the newest 500 entries. Saved Activity goes with your saved histo
 
 Entries also go when what they point to does:
 
-- **Removing or hiding a channel**, or removing a network, removes its entries. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
+- **Removing or hiding a channel**, or removing a network, removes its entries. Bringing the channel back with **Edit → Undo** or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) brings its entries back too. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
 - **A message its sender deletes** (on servers that support [message deletion](/guide/reactions-replies-typing#deleting-your-messages)) disappears from Activity.
 
 See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-mac).
