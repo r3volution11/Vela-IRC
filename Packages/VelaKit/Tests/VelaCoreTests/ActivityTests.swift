@@ -328,6 +328,68 @@ struct ActivityStoreTests {
         )
     }
 
+    // MARK: Expiry
+
+    @Test func readingStampsTheTimeAndUnreadingClearsIt() {
+        let store = ActivityStore()
+        let readTime = base.addingTimeInterval(3_600)
+        store.now = { readTime }
+        let mention = entry(1)
+        store.record(mention)
+        #expect(store.entry(id: mention.id)?.readAt == nil)
+        store.markRead(mention.id)
+        #expect(store.entry(id: mention.id)?.readAt == readTime)
+        store.markUnread(mention.id)
+        #expect(store.entry(id: mention.id)?.readAt == nil)
+    }
+
+    /// Read ones go `keepRead` after they were read (not after they were
+    /// said); unread ones `keepUnread` after they were said.
+    @Test func entriesExpireReadFromReadingUnreadFromArriving() {
+        let store = ActivityStore()
+        let day: TimeInterval = 86_400
+        let now = base.addingTimeInterval(40 * day)
+        // Said 35 days ago but read just now: stays.
+        let oldButJustRead = ActivityEntry(
+            id: UUID(), bufferID: channel, channel: "#vela", networkName: "Libera.Chat",
+            time: now.addingTimeInterval(-35 * day), nick: "ada", text: "just read", reason: .nick,
+            isRead: true, readAt: now.addingTimeInterval(-60)
+        )
+        let readFourDaysAgo = ActivityEntry(
+            id: UUID(), bufferID: channel, channel: "#vela", networkName: "Libera.Chat",
+            time: now.addingTimeInterval(-5 * day), nick: "ada", text: "read long ago", reason: .nick,
+            isRead: true, readAt: now.addingTimeInterval(-4 * day)
+        )
+        let unreadOld = ActivityEntry(
+            id: UUID(), bufferID: channel, channel: "#vela", networkName: "Libera.Chat",
+            time: now.addingTimeInterval(-31 * day), nick: "ada", text: "unread, a month old", reason: .nick
+        )
+        let unreadRecent = ActivityEntry(
+            id: UUID(), bufferID: channel, channel: "#vela", networkName: "Libera.Chat",
+            time: now.addingTimeInterval(-29 * day), nick: "ada", text: "unread, 29 days", reason: .nick
+        )
+        store.load([oldButJustRead, readFourDaysAgo, unreadOld, unreadRecent])
+        store.now = { now }
+        var changes: [ActivityChange] = []
+        store.onChange = { changes.append($0) }
+
+        let keepRead = ActivityLifetime.threeDays.duration
+        let keepUnread = ActivityLifetime.month.duration
+        #expect(store.nextExpiry(keepRead: keepRead, keepUnread: keepUnread) == unreadOld.time.addingTimeInterval(30 * day))
+        store.removeExpired(keepRead: keepRead, keepUnread: keepUnread)
+        #expect(Set(store.entries.map(\.text)) == ["just read", "unread, 29 days"])
+        #expect(store.unreadCount == 1)
+        #expect(changes == [.removed(ids: [readFourDaysAgo.id, unreadOld.id])])
+        // Next: the unread one, a day from now.
+        #expect(store.nextExpiry(keepRead: keepRead, keepUnread: keepUnread) == unreadRecent.time.addingTimeInterval(30 * day))
+
+        // Forever keeps everything.
+        store.removeExpired(keepRead: nil, keepUnread: nil)
+        #expect(store.entries.count == 2)
+        #expect(store.nextExpiry(keepRead: nil, keepUnread: nil) == nil)
+        #expect(ActivityLifetime.forever.duration == nil)
+    }
+
     @Test func duplicatesByMsgidAreRecordedOnce() {
         let store = ActivityStore()
         #expect(store.record(entry(1, msgid: "m1")))
@@ -626,6 +688,45 @@ struct ActivityAppTests {
         #expect(store.entries.map(\.text) == ["3.0", "2.0", "1.0"])
         #expect(store.unreadCount == 2)
         #expect(changes == [.inserted([older, newer])])
+    }
+
+    // MARK: Expiry
+
+    /// The times come from Settings; what expires leaves the database
+    /// too, and a shorter time applies at once.
+    @Test func expiredEntriesLeaveTheListAndTheDatabase() async throws {
+        let database = try VelaDatabase.inMemory()
+        let fixture = try makeApp(database: database, save: true)
+        defer { fixture.cleanup() }
+        let app = fixture.app
+        #expect(app.settings[.activityKeepRead] == .threeDays)
+        #expect(app.settings[.activityKeepUnread] == .month)
+        fixture.mention("doug: read", msgid: "m1", minute: 1)
+        fixture.mention("doug: unread", msgid: "m2", minute: 2)
+        let read = try #require(app.activity.entries.last)
+        app.activity.now = { base.addingTimeInterval(3_600) }
+        app.activity.markRead(read.id)
+
+        // Two days after it was read: still there.
+        app.activity.now = { base.addingTimeInterval(3_600 + 2 * 86_400) }
+        app.expireActivity()
+        #expect(app.activity.entries.count == 2)
+
+        // An hour for read ones: it's gone, from disk too.
+        app.settings[.activityKeepRead] = .hour
+        app.expireActivity()
+        #expect(app.activity.entries.map(\.text) == ["doug: unread"])
+        await app.activityWritesFinished()
+        #expect(try await database.latestActivity(limit: 10).map(\.text) == ["doug: unread"])
+
+        // Forever for unread ones keeps the rest, however old.
+        app.settings[.activityKeepUnread] = .forever
+        app.activity.now = { base.addingTimeInterval(400 * 86_400) }
+        app.expireActivity()
+        #expect(app.activity.entries.count == 1)
+        app.settings[.activityKeepUnread] = .week
+        app.expireActivity()
+        #expect(app.activity.entries.isEmpty)
     }
 
     // MARK: Highlight settings

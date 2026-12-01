@@ -61,7 +61,8 @@ struct ActivityDatabaseTests {
             isAction: true,
             reason: "word",
             matchedWord: "Doug",
-            isRead: true
+            isRead: true,
+            readAt: base.addingTimeInterval(30)
         )
         try await db.insertActivity([original])
         #expect(try await db.latestActivity(limit: 10) == [original])
@@ -143,6 +144,23 @@ struct ActivityDatabaseTests {
         #expect(saved.map(\.isRead) == [false, true])
     }
 
+    /// Reading keeps the first time it was read; unread forgets it.
+    @Test func readingRecordsWhen() async throws {
+        let db = try VelaDatabase.inMemory()
+        let entry = record("mention", at: 0)
+        try await db.insertActivity([entry])
+        let before = Date()
+        try await db.setActivityRead(true, ids: [entry.id])
+        let firstRead = try #require(try await db.latestActivity(limit: 1).first?.readAt)
+        #expect(firstRead >= before.addingTimeInterval(-1) && firstRead <= Date().addingTimeInterval(1))
+        try await db.setActivityRead(true, ids: [entry.id])
+        #expect(try await db.latestActivity(limit: 1).first?.readAt == firstRead)
+        try await db.setActivityRead(false, ids: [entry.id])
+        let unread = try #require(try await db.latestActivity(limit: 1).first)
+        #expect(!unread.isRead)
+        #expect(unread.readAt == nil)
+    }
+
     // MARK: Alongside messages
 
     @Test func removingANetworkOrDeletingABufferWithItsMessagesDeletesItsEntries() async throws {
@@ -194,7 +212,7 @@ struct ActivityDatabaseTests {
         var handle: OpaquePointer?
         #expect(sqlite3_open(url.path, &handle) == SQLITE_OK)
         #expect(sqlite3_exec(handle, "DROP TABLE activity", nil, nil, nil) == SQLITE_OK)
-        #expect(sqlite3_exec(handle, "DELETE FROM grdb_migrations WHERE identifier = 'v4-activity'", nil, nil, nil) == SQLITE_OK)
+        #expect(sqlite3_exec(handle, "DELETE FROM grdb_migrations WHERE identifier IN ('v4-activity', 'v5-activity-read-at')", nil, nil, nil) == SQLITE_OK)
         sqlite3_close(handle)
 
         let migrated = try VelaDatabase(url: url)
@@ -202,5 +220,33 @@ struct ActivityDatabaseTests {
         #expect(try await migrated.messageCount() == 1)
         try await migrated.insertActivity([record("after", at: 0)])
         #expect(try await texts(migrated) == ["after"])
+    }
+
+    /// A database from before read times (v4): entries already read count
+    /// from the migration, unread ones have none.
+    @Test func readEntriesGainAReadTime() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("VelaActivity-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("vela.sqlite")
+        let read = record("read", at: 0, isRead: true)
+        let unread = record("unread", at: 1)
+        do {
+            let db = try VelaDatabase(url: url)
+            try await db.insertActivity([read, unread])
+        }
+        var handle: OpaquePointer?
+        #expect(sqlite3_open(url.path, &handle) == SQLITE_OK)
+        #expect(sqlite3_exec(handle, "ALTER TABLE activity DROP COLUMN read_at", nil, nil, nil) == SQLITE_OK)
+        #expect(sqlite3_exec(handle, "DELETE FROM grdb_migrations WHERE identifier = 'v5-activity-read-at'", nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(handle)
+
+        let before = Date()
+        let migrated = try VelaDatabase(url: url)
+        let saved = try await migrated.latestActivity(limit: 10)
+        #expect(saved.map(\.text) == ["unread", "read"])
+        #expect(saved[0].readAt == nil)
+        let readAt = try #require(saved[1].readAt)
+        #expect(readAt >= before.addingTimeInterval(-1) && readAt <= Date().addingTimeInterval(1))
     }
 }

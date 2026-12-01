@@ -156,6 +156,15 @@ extension VelaDatabase {
                 """)
         }
 
+        // When each Activity entry was read, so read ones can go after
+        // `activity.keepRead`. Entries already read count from now.
+        migrator.registerMigration("v5-activity-read-at") { db in
+            try db.execute(sql: """
+                ALTER TABLE activity ADD COLUMN read_at REAL;
+                UPDATE activity SET read_at = ? WHERE is_read = 1;
+                """, arguments: [Date().timeIntervalSince1970])
+        }
+
         return migrator
     }
 }

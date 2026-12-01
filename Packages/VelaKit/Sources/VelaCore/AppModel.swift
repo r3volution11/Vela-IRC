@@ -71,6 +71,8 @@ public final class AppModel: SessionHost {
     /// Activity: mentions, highlight words and replies to you, for the bell.
     /// Saved with `history.save`. See Activity.swift.
     public let activity = ActivityStore()
+    /// The wait for Activity's next entry to expire (AppModel+Activity.swift).
+    @ObservationIgnored var activityExpiry = ActivityExpiry()
     /// Saves Activity's changes to the database, in order, off the main
     /// actor. Nil without a database (demo mode). See AppModel+Activity.swift.
     @ObservationIgnored let activityWriter: ActivityWriter?
@@ -157,7 +159,10 @@ public final class AppModel: SessionHost {
             isDemo: isDemo
         )
         self.activityWriter = isDemo ? nil : database.map(ActivityWriter.init(database:))
-        activity.onChange = { [weak self] change in self?.saveActivity(change) }
+        activity.onChange = { [weak self] change in
+            self?.saveActivity(change)
+            self?.scheduleActivityExpiry()
+        }
     }
 
     /// The production configuration rooted in Application Support.
@@ -242,6 +247,7 @@ public final class AppModel: SessionHost {
             // Before anything can be read or recorded: selecting a channel
             // marks its mentions read.
             await loadActivity()
+            expireActivity()
             restoreSelection()
             for session in sessions where session.config.autoConnect && !isOrphanedChild(session) {
                 session.connect()
@@ -256,6 +262,7 @@ public final class AppModel: SessionHost {
         observeDockSettings()
         observeHistorySetting()
         observeHighlightSettings()
+        observeActivitySettings()
         chatLogs.start(networkIDs: Set(networkStore.networks.map(\.id)))
         updateDock()
         pruneHistoryIfNeeded()

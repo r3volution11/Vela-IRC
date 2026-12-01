@@ -14,6 +14,11 @@ import VelaTheme
 struct NotificationsPane: View {
     @Environment(AppModel.self) private var app
 
+    /// How long Activity keeps a mention (`activity.keepRead`, `activity.keepUnread`).
+    static let lifetimes: [(value: ActivityLifetime, label: String)] = [
+        (.hour, "1 hour"), (.day, "1 day"), (.threeDays, "3 days"), (.week, "1 week"), (.month, "30 days"), (.forever, "Forever"),
+    ]
+
     var body: some View {
         @Bindable var settings = app.settings
 
@@ -54,12 +59,24 @@ struct NotificationsPane: View {
 
             SettingsSection(
                 "Activity",
-                footer: "Activity lists the mentions of your nick, your highlight words and replies to you in channels, newest first. Clicking one shows its message."
+                footer: "Activity lists the mentions of your nick, your highlight words and replies to you in channels, newest first. Clicking one shows its message. Mentions leave on their own after the times above."
             ) {
                 SettingsToggle(
                     "Show Activity button",
                     detail: "A bell beside the channel buttons, with a count of unread mentions. Go → Activity (\(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.activity))) opens the list either way.",
                     isOn: $settings[.activityShowButton]
+                )
+                SettingsMenuRow(
+                    title: "Keep read mentions",
+                    detail: "Counted from when you read them: open one, read its channel or mark it read.",
+                    selection: $settings[.activityKeepRead],
+                    options: Self.lifetimes
+                )
+                SettingsMenuRow(
+                    title: "Keep unread mentions",
+                    detail: "Counted from when they were said, so nothing stays forever.",
+                    selection: $settings[.activityKeepUnread],
+                    options: Self.lifetimes
                 )
             }
 

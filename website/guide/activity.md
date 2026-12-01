@@ -70,6 +70,17 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 - **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and clicking it again clears the list. **Clear Activity** in the command palette clears without asking.
 - **Changed your mind?** **Edit → Undo** (<kbd>⌘Z</kbd>) puts back what **Clear All**, **Clear Activity** or **Remove** took out, read or unread as it was, and **Redo** (<kbd>⇧⌘Z</kbd>) takes it out again. It works with Activity open, too.
 
+## How Long Mentions Stay {#expiry}
+
+Activity is about what's recent, so mentions leave on their own:
+
+- **A mention you've read** goes **3 days** after you read it: by opening it, reading its channel or marking it read. The clock starts when you read it, not when it was said, so an old mention you've only just seen doesn't vanish at once.
+- **A mention you haven't read** goes **30 days** after it was said, so nothing stays forever.
+
+Change either in **Settings → Notifications → Activity**, with **Keep read mentions** and **Keep unread mentions**: 1 hour, 1 day, 3 days, 1 week, 30 days or forever. A shorter time applies at once. In settings.json they're [`activity.keepRead`](/reference/settings#activity.keepRead) and [`activity.keepUnread`](/reference/settings#activity.keepUnread).
+
+Marking a read mention unread stops its clock, until you read it again.
+
 ## From the Keyboard {#keyboard}
 
 | Action | Shortcut |
@@ -104,7 +115,7 @@ Activity follows **Save message history**, in **Settings → Messages → Histor
 - **While it's on,** Activity is saved with your history, so it's still there after you quit and reopen Vela.
 - **While it's off** (the default for new installs), Activity is kept in memory only while Vela runs.
 
-Activity keeps the newest 500 entries. Saved Activity goes with your saved history:
+Activity keeps the newest 500 entries, and [mentions leave on their own](#expiry) after a while. Saved Activity goes with your saved history:
 
 - **Delete Saved History…** removes saved Activity too.
 - **Keep messages** ([`history.retentionDays`](/reference/settings#history.retentionDays)) removes old entries along with old messages.

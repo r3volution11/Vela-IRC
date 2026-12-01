@@ -226,6 +226,8 @@ public enum SettingsMetadata {
         "dock.showOffline": "Show Offline Mark",
         "highlight.replies": "Count Replies as Mentions",
         "activity.showButton": "Show Activity Button",
+        "activity.keepRead": "Keep Read Mentions",
+        "activity.keepUnread": "Keep Unread Mentions",
         "logging.enabled": "Save Chat Logs",
         "logging.maxFileSizeMB": "Max File Size (MB)",
         "logging.keepFiles": "Files to Keep",
@@ -302,6 +304,13 @@ public enum SettingsMetadata {
         // dock.badgeCounts and dock.bounceFor
         "mentions": "Mentions and highlight words",
         "channels": "All channel messages",
+        // activity.keepRead and activity.keepUnread
+        "1h": "1 hour",
+        "1d": "1 day",
+        "3d": "3 days",
+        "7d": "1 week",
+        "30d": "30 days",
+        "forever": "Forever",
         // dock.badgeStyle
         "capped": "Up to 99+",
         "exact": "Exact number",

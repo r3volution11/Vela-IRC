@@ -522,8 +522,12 @@ public final class VelaDatabase: Sendable {
             let statement = try db.cachedStatement(sql: insertActivitySQL)
             for record in records { try statement.execute(arguments: arguments(for: record)) }
         case .setRead(let ids, let isRead):
-            let statement = try db.cachedStatement(sql: "UPDATE activity SET is_read = ? WHERE id = ?")
-            for id in ids { try statement.execute(arguments: [isRead, id.uuidString]) }
+            // Read keeps the first time it was read; unread forgets it.
+            let statement = try db.cachedStatement(sql: """
+                UPDATE activity SET is_read = ?1, read_at = CASE WHEN ?1 THEN COALESCE(read_at, ?2) END WHERE id = ?3
+                """)
+            let now = Date().timeIntervalSince1970
+            for id in ids { try statement.execute(arguments: [isRead, now, id.uuidString]) }
         case .delete(let ids):
             let statement = try db.cachedStatement(sql: "DELETE FROM activity WHERE id = ?")
             for id in ids { try statement.execute(arguments: [id.uuidString]) }
@@ -773,7 +777,7 @@ public final class VelaDatabase: Sendable {
 
     private static let activityColumnNames = [
         "id", "network_id", "buffer_name", "channel", "network_name", "msgid", "time", "nick", "text",
-        "is_action", "reason", "matched_word", "is_read",
+        "is_action", "reason", "matched_word", "is_read", "read_at",
     ]
 
     private static let activityColumns = activityColumnNames.joined(separator: ", ")
@@ -798,6 +802,7 @@ public final class VelaDatabase: Sendable {
             record.reason,
             record.matchedWord,
             record.isRead,
+            record.readAt?.timeIntervalSince1970,
         ]
     }
 
@@ -818,7 +823,8 @@ public final class VelaDatabase: Sendable {
             isAction: row["is_action"],
             reason: row["reason"],
             matchedWord: row["matched_word"],
-            isRead: row["is_read"]
+            isRead: row["is_read"],
+            readAt: (row["read_at"] as Double?).map(Date.init(timeIntervalSince1970:))
         )
     }
 

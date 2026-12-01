@@ -101,6 +101,60 @@ extension AppModel {
         #endif
     }
 
+    // MARK: Expiry
+
+    /// `activity.keepRead` and `activity.keepUnread`, as durations (nil:
+    /// forever).
+    var activityLifetimes: (keepRead: TimeInterval?, keepUnread: TimeInterval?) {
+        (settings[.activityKeepRead].duration, settings[.activityKeepUnread].duration)
+    }
+
+    /// Removes the entries whose time is up, then waits for the next.
+    func expireActivity() {
+        let lifetimes = activityLifetimes
+        activity.removeExpired(keepRead: lifetimes.keepRead, keepUnread: lifetimes.keepUnread)
+        scheduleActivityExpiry(force: true)
+    }
+
+    /// Waits for the next entry's time to be up, then removes it. Called
+    /// after every change to the list (one pass over it): a new wait starts
+    /// only when something is due sooner than what's waited for. A wait is
+    /// at most six hours, so a changed clock is caught up with; waking early
+    /// just finds nothing due yet. Nothing expires in demo mode.
+    func scheduleActivityExpiry(force: Bool = false) {
+        guard !isDemo else { return }
+        let lifetimes = activityLifetimes
+        let next = activity.nextExpiry(keepRead: lifetimes.keepRead, keepUnread: lifetimes.keepUnread)
+        if !force, activityExpiry.task != nil, let current = activityExpiry.deadline, let next, next >= current { return }
+        activityExpiry.task?.cancel()
+        activityExpiry.deadline = next
+        guard let next else {
+            activityExpiry.task = nil
+            return
+        }
+        let delay = min(max(next.timeIntervalSinceNow, 1), ActivityExpiry.longestWait)
+        activityExpiry.task = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.expireActivity()
+        }
+    }
+
+    /// Follows `activity.keepRead` and `activity.keepUnread`: a shorter
+    /// time removes what's now past it at once.
+    func observeActivitySettings() {
+        withObservationTracking {
+            _ = settings[.activityKeepRead]
+            _ = settings[.activityKeepUnread]
+        } onChange: { [weak self] in
+            // Runs before the change lands; act on it right after.
+            Task { @MainActor in
+                self?.expireActivity()
+                self?.observeActivitySettings()
+            }
+        }
+    }
+
     // MARK: Highlight settings
 
     /// Follows `highlight.words` and `highlight.replies`, whether they
@@ -199,7 +253,8 @@ extension ActivityRecord {
             isAction: entry.isAction,
             reason: entry.reason.rawValue,
             matchedWord: entry.matchedWord,
-            isRead: entry.isRead
+            isRead: entry.isRead,
+            readAt: entry.readAt
         )
     }
 }
@@ -219,7 +274,18 @@ extension ActivityEntry {
             isAction: record.isAction,
             reason: ActivityReason(rawValue: record.reason) ?? .nick,
             matchedWord: record.matchedWord,
-            isRead: record.isRead
+            isRead: record.isRead,
+            readAt: record.readAt
         )
     }
+}
+
+/// Activity's expiry: the next time an entry goes, and the task waiting
+/// for it.
+struct ActivityExpiry {
+    /// The longest a wait lasts before looking again.
+    static let longestWait: TimeInterval = 6 * 3_600
+
+    var deadline: Date?
+    var task: Task<Void, Never>?
 }

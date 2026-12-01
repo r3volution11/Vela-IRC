@@ -136,6 +136,30 @@ public enum DockBadgeStyle: String, Codable, Sendable, CaseIterable, SettingValu
     case dot
 }
 
+/// How long an Activity entry stays: a read one from when it was read
+/// (`activity.keepRead`), an unread one from when it arrived
+/// (`activity.keepUnread`).
+public enum ActivityLifetime: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    case hour = "1h"
+    case day = "1d"
+    case threeDays = "3d"
+    case week = "7d"
+    case month = "30d"
+    case forever
+
+    /// How long, or nil for forever.
+    public var duration: TimeInterval? {
+        switch self {
+        case .hour: 3_600
+        case .day: 86_400
+        case .threeDays: 3 * 86_400
+        case .week: 7 * 86_400
+        case .month: 30 * 86_400
+        case .forever: nil
+        }
+    }
+}
+
 /// Whether and how long the Dock icon bounces for new messages while
 /// Vela is in the background (`dock.bounce`).
 public enum DockBounceStyle: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
@@ -657,6 +681,17 @@ extension SettingKey where Value == Bool {
     }
 }
 
+extension SettingKey where Value == ActivityLifetime {
+    public static var activityKeepRead: SettingKey<ActivityLifetime> {
+        .init("activity.keepRead", default: .threeDays,
+              summary: "How long a mention stays in Activity after you've read it, counted from when you read it: 1h, 1d, 3d, 7d, 30d or forever.")
+    }
+    public static var activityKeepUnread: SettingKey<ActivityLifetime> {
+        .init("activity.keepUnread", default: .month,
+              summary: "How long a mention you haven't read stays in Activity, counted from when it was said: 1h, 1d, 3d, 7d, 30d or forever.")
+    }
+}
+
 extension SettingKey where Value == Bool {
     public static var historySave: SettingKey<Bool> {
         .init("history.save", default: false,
@@ -895,6 +930,8 @@ public enum SettingsCatalog {
             SettingKey.highlightWords.descriptor,
             SettingKey.highlightReplies.descriptor,
             SettingKey.activityShowButton.descriptor,
+            SettingKey.activityKeepRead.descriptor,
+            SettingKey.activityKeepUnread.descriptor,
             SettingKey.inputShowSendButton.descriptor,
             SettingKey.inputSendTypingIndicators.descriptor,
             SettingKey.inputSpellCheck.descriptor,

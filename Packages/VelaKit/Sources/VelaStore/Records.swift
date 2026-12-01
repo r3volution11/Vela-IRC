@@ -216,6 +216,8 @@ public struct ActivityRecord: Codable, Sendable, Hashable, Identifiable {
     /// The highlight word, as the line wrote it.
     public var matchedWord: String?
     public var isRead: Bool
+    /// When it was read; nil while unread.
+    public var readAt: Date?
 
     public init(
         id: UUID,
@@ -230,7 +232,8 @@ public struct ActivityRecord: Codable, Sendable, Hashable, Identifiable {
         isAction: Bool = false,
         reason: String,
         matchedWord: String? = nil,
-        isRead: Bool = false
+        isRead: Bool = false,
+        readAt: Date? = nil
     ) {
         self.id = id
         self.networkID = networkID
@@ -245,6 +248,7 @@ public struct ActivityRecord: Codable, Sendable, Hashable, Identifiable {
         self.reason = reason
         self.matchedWord = matchedWord
         self.isRead = isRead
+        self.readAt = readAt
     }
 
     public var bufferKey: BufferKey {

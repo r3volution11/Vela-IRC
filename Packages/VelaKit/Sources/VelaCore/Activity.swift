@@ -58,6 +58,9 @@ nonisolated public struct ActivityEntry: Identifiable, Hashable, Sendable {
     /// line wrote it ("Deploy" for the word "deploy"). Nil otherwise.
     public let matchedWord: String?
     public internal(set) var isRead: Bool
+    /// When it was read, which starts `activity.keepRead`'s clock. Nil
+    /// while unread.
+    public internal(set) var readAt: Date?
 
     public init(
         id: UUID,
@@ -71,7 +74,8 @@ nonisolated public struct ActivityEntry: Identifiable, Hashable, Sendable {
         isAction: Bool = false,
         reason: ActivityReason,
         matchedWord: String? = nil,
-        isRead: Bool = false
+        isRead: Bool = false,
+        readAt: Date? = nil
     ) {
         self.id = id
         self.bufferID = bufferID
@@ -85,6 +89,9 @@ nonisolated public struct ActivityEntry: Identifiable, Hashable, Sendable {
         self.reason = reason
         self.matchedWord = matchedWord
         self.isRead = isRead
+        // Read without a time (made read, saved before times were kept):
+        // its clock starts now.
+        self.readAt = isRead ? (readAt ?? Date()) : nil
     }
 
     /// Where the message is, for ``AppModel/requestShow(_:draft:appendingDraft:line:)``.
@@ -131,6 +138,9 @@ public final class ActivityStore {
     public private(set) var entries: [ActivityEntry] = []
     /// Entries not read yet: the bell's badge.
     public private(set) var unreadCount = 0
+
+    /// The time, for when entries are read and expire. Tests set their own.
+    @ObservationIgnored var now: () -> Date = { Date() }
 
     /// Told about every change, to save it (``AppModel`` sets this while
     /// `history.save` is on). Not called by ``load(_:)``.
@@ -277,6 +287,35 @@ public final class ActivityStore {
         remove(ids: entries.lazy.filter { $0.id == lineID || ($0.msgid == msgid && $0.bufferID == bufferID) }.map(\.id))
     }
 
+    // MARK: Expiry
+
+    /// When an entry goes: a read one `keepRead` after it was read, an
+    /// unread one `keepUnread` after it was said. Nil keeps it.
+    nonisolated static func expiry(of entry: ActivityEntry, keepRead: TimeInterval?, keepUnread: TimeInterval?) -> Date? {
+        if entry.isRead {
+            guard let keepRead else { return nil }
+            return (entry.readAt ?? entry.time).addingTimeInterval(keepRead)
+        }
+        return keepUnread.map { entry.time.addingTimeInterval($0) }
+    }
+
+    /// Removes entries whose time is up (`activity.keepRead`,
+    /// `activity.keepUnread`), telling ``onChange``.
+    func removeExpired(keepRead: TimeInterval?, keepUnread: TimeInterval?) {
+        guard keepRead != nil || keepUnread != nil, !entries.isEmpty else { return }
+        let now = now()
+        remove(ids: entries.lazy.filter { entry in
+            Self.expiry(of: entry, keepRead: keepRead, keepUnread: keepUnread).map { $0 <= now } ?? false
+        }.map(\.id))
+    }
+
+    /// When the next entry goes, or nil if none will. One pass over at
+    /// most ``limit`` entries.
+    func nextExpiry(keepRead: TimeInterval?, keepUnread: TimeInterval?) -> Date? {
+        guard keepRead != nil || keepUnread != nil else { return nil }
+        return entries.lazy.compactMap { Self.expiry(of: $0, keepRead: keepRead, keepUnread: keepUnread) }.min()
+    }
+
     // MARK: Private
 
     /// A msgid is unique within its channel.
@@ -297,8 +336,10 @@ public final class ActivityStore {
         guard !wanted.isEmpty else { return }
         var changed: [UUID] = []
         var updated = entries
+        let readAt = isRead ? now() : nil
         for index in updated.indices where wanted.contains(updated[index].id) && updated[index].isRead != isRead {
             updated[index].isRead = isRead
+            updated[index].readAt = readAt
             changed.append(updated[index].id)
         }
         guard !changed.isEmpty else { return }
