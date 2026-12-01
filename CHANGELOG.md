@@ -4,10 +4,21 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ## Unreleased
 
+Vela 1.6 adds GIFs to the emoji picker and gathers your mentions in one place. The highlights:
+
+- **Search GIFs as you write.** The emoji picker (⇧⌘E) has a **GIFs** tab. Search KLIPY, pick a GIF, and it goes in the message box as a link you can add words to. Vela contacts KLIPY only while you use the tab, and **Settings → Media** turns GIFs off.
+- **Every mention in one list.** **Activity**, the bell beside the member list button (⇧⌘A), lists each time someone in a channel said your nick or a highlight word, or replied to you, and takes you to the message.
+- **Replies to you count as mentions,** with a notification and a badge, even when they don't say your nick.
+
+### GIF Search
+
 - **GIF search in the emoji picker.** The smiley at the end of the message box, or **Edit → Emoji & GIFs…** (⇧⌘E), now has a **GIFs** tab beside **Emoji**. It shows what's trending until you search; move with the arrow keys, press Return to pick, and Tab switches tabs. A GIF you pick goes in the message box as a chip you can add words to, and on IRC it's sent as its link, which clients that show images play. GIFs come from KLIPY, with Vela's own key, so there's nothing to set up, or from GIPHY with a key of your own. See [Emoji & GIFs](https://velairc.app/guide/emoji-and-gifs).
   - **Nothing is sent until you open the GIFs tab.** Opening Vela, or the picker on **Emoji**, contacts nobody. In the tab, KLIPY gets what you search for, your IP address and Vela's app key: no user ID, advertising ID or anything about your conversations. See [Privacy](https://velairc.app/help/privacy).
   - **Settings → Media → GIFs** turns GIF search off entirely (the tab goes away, and Vela never contacts a GIF service), sets the content rating (**R**, the loosest, to start), takes your own KLIPY or GIPHY key (kept in your Keychain) and shows still previews instead of playing ones.
   - Its settings: [`gifs.enabled`](https://velairc.app/reference/settings#gifs.enabled) (on to start with), [`gifs.provider`](https://velairc.app/reference/settings#gifs.provider), [`gifs.rating`](https://velairc.app/reference/settings#gifs.rating) and [`gifs.animatePreviews`](https://velairc.app/reference/settings#gifs.animatePreviews).
+
+### Activity and Mentions
+
 - **Activity: every mention in one list.** A bell beside the member list button, in every layout, counts the times someone in a channel said your nick or one of your highlight words, or replied to you, while you weren't looking at that channel. Click it, or choose **Go → Activity** (⇧⌘A), for a timeline of them, newest first, with an **Unread / All** filter: who said it, in which channel and network, when, and two lines of the message with your nick or the word that matched emphasized. Click one to jump to the message in its channel, which flashes, with older history loaded if needed. See [Activity](https://velairc.app/guide/activity).
   - **It finds what banners don't.** When a bouncer or chat history replays what you missed, mentions newer than where you stopped reading go in Activity; until now they only counted in badges. Mentions in muted channels go in too, and so do mentions while banners for highlights are off (`notifications.highlights`). Private messages, which have their own badges, and kicks and other events don't.
   - **Reading a channel marks its entries read,** as its mention badge clears, and opening an entry does too. Right-click an entry for **Mark as Read**, **Mark as Unread**, **Remove** and **Copy Message**, or use **Mark All Read** and **Clear All** at the bottom. **Edit → Undo** (⌘Z) puts back what you removed or cleared, even with Activity open. ↑ and ↓ move, Return opens and Delete removes. The command palette has **Activity**, **Mark All Activity as Read** and **Clear Activity**.
