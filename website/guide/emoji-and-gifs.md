@@ -1,29 +1,26 @@
 ---
 title: Emoji & GIFs
-description: Vela's emoji picker for the message field, opened with the smiley or ⇧⌘E. Search emoji and pick from the keyboard. GIF search, from KLIPY or GIPHY and sent as a link, comes in a later version.
+description: Vela's emoji and GIF picker for the message field, opened with the smiley or ⇧⌘E. Search emoji and GIFs from KLIPY or GIPHY, pick from the keyboard, and send a GIF as a link.
 ---
 
 # Emoji & GIFs
 
-Click the **smiley** at the right end of the message field, or press <kbd>⇧⌘E</kbd>, to open the picker, with a search field that's ready for typing.
+Click the **smiley** at the right end of the message field, or press <kbd>⇧⌘E</kbd>, to open the picker. It has two tabs, **Emoji** and **GIFs**, and a search field that's ready for typing. It opens on the tab you used last.
 
-::: info GIF search is coming in a later version
-In this version of Vela the picker has emoji only, with no tabs and no GIF settings. **GIF search** (the **GIFs** tab, described below) is being tested and arrives in a later version, once KLIPY, the GIF service it uses, has approved Vela. Until then, it's only in development builds, and off until you turn it on.
-:::
+With GIF search turned off (see [Turning GIFs Off](#turning-off)), the picker has emoji only, with no tabs.
 
 ## From the Keyboard {#keys}
 
 | Key | Does |
 | --- | --- |
 | Type | Search |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Move through the emoji |
-| <kbd>Return</kbd> | Pick the selected one; while searching with nothing selected, the first emoji found |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Move through the emoji or GIFs |
+| <kbd>Return</kbd> | Pick the selected one; while searching emoji with nothing selected, the first emoji found. On the **GIFs** tab, it also searches straight away, without waiting for you to pause |
+| <kbd>Tab</kbd> or <kbd>⌃Tab</kbd> | Switch between **Emoji** and **GIFs** |
 | <kbd>Esc</kbd> | Close, back to the message field |
 | <kbd>⇧⌘E</kbd> | Open or close the picker |
 
-With GIFs (in a later version), <kbd>Tab</kbd> or <kbd>⌃Tab</kbd> switches between **Emoji** and **GIFs**, and the arrows move through the GIFs too.
-
-**Edit → Emoji…** opens it too, and so does **Message Box: Emoji…** in the [command palette](/guide/command-palette). The system's **Emoji & Symbols** viewer is still <kbd>⌃⌘Space</kbd>, and `:shortcode:` completion still works as you type (see [Tab completion](/guide/sending-messages#tab-completion)).
+**Edit → Emoji & GIFs…** opens it too, and so does **Message Box: Emoji & GIFs…** in the [command palette](/guide/command-palette). With GIF search turned off, they're **Emoji…**. The system's **Emoji & Symbols** viewer is still <kbd>⌃⌘Space</kbd>, and `:shortcode:` completion still works as you type (see [Tab completion](/guide/sending-messages#tab-completion)).
 
 ## Emoji
 
@@ -32,8 +29,6 @@ Search by name or by a familiar word: "thumbs", "+1", "lol" or "tada". With noth
 Picking one puts it in the message field where your cursor was, and you carry on typing. The keyboard button at the bottom right opens the system's Character Viewer.
 
 ## GIFs
-
-*In a later version of Vela (see above).* With GIFs, the picker has two tabs, **Emoji** and **GIFs**, and opens on the one you used last.
 
 The **GIFs** tab shows what's trending until you search. Type at least two letters: the search starts once you pause, or straight away when you press <kbd>Return</kbd>. Scroll down for more.
 
@@ -51,7 +46,9 @@ Vela never mixes services or changes their results: you see them in the order th
 
 ### Turning GIFs Off {#turning-off}
 
-**Search GIFs** in **Settings → Media → GIFs** shows or hides the **GIFs** tab. It's off to start with. While it's off, Vela never contacts a GIF service. Nothing is sent until you open the **GIFs** tab anyway: opening the picker on **Emoji** contacts nobody.
+**Search GIFs** in **Settings → Media → GIFs** shows or hides the **GIFs** tab. It's on to start with. Turn it off and the **GIFs** tab goes away, the picker has emoji only, and Vela never contacts a GIF service. In [settings.json](/customize/settings-json), that's `"gifs.enabled": false`.
+
+Even with it on, nothing is sent until you open the **GIFs** tab: opening Vela, or the picker on **Emoji**, contacts nobody.
 
 ### Content Rating {#rating}
 
@@ -82,7 +79,8 @@ Keys are kept in your Keychain, never in settings.json. **Remove** forgets yours
 
 ## Privacy {#privacy}
 
-- **A search sends what you type, and your IP address, to KLIPY (or GIPHY).** So does loading the previews. Nothing else about you or your conversations goes with it.
+- **Only while the GIFs tab is open.** Vela contacts KLIPY (or GIPHY) when you open the **GIFs** tab, for what's trending, and when you search there. Opening Vela, or the picker on **Emoji**, contacts nobody, and with **Search GIFs** off nothing is ever sent.
+- **A search sends what you type, and your IP address.** With it go the content rating and Vela's own app key (or your key, if you use one). No user ID, advertising ID or anything else about you or your conversations, and Vela leaves the services' optional tracking off. Loading the previews reveals your IP address to the service too.
 - **Recipients load the GIF from the service** when their client shows it, as with any link. They learn nothing about you from that.
 - **GIPHY's links carry a tracking token** (`cid`). Its terms don't allow removing it, so everyone who sees the GIF loads it with that token. Settings mentions this when you choose GIPHY.
 - **Nothing is kept on disk.** Previews stay in memory while Vela is open, and so does the klipy.com page of each GIF you send, for the **via KLIPY** line under it.
@@ -91,11 +89,11 @@ See [Privacy](/help/privacy) for everything Vela connects to.
 
 ## Settings {#settings}
 
-In development builds, and in the later version that brings GIF search, these are in **Settings → Media → GIFs** and in [settings.json](/reference/settings#gifs). This version of Vela doesn't show them.
+All of these are in **Settings → Media → GIFs**, and in [settings.json](/reference/settings#gifs):
 
 | Setting | Key | Default |
 | --- | --- | --- |
-| **Search GIFs** | [`gifs.enabled`](/reference/settings#gifs.enabled) | Off |
+| **Search GIFs** | [`gifs.enabled`](/reference/settings#gifs.enabled) | On |
 | **Service** | [`gifs.provider`](/reference/settings#gifs.provider) | KLIPY |
 | **Content rating** | [`gifs.rating`](/reference/settings#gifs.rating) | R |
 | **Play previews** | [`gifs.animatePreviews`](/reference/settings#gifs.animatePreviews) | On |

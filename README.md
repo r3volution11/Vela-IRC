@@ -165,7 +165,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 - **Quick switcher** (⌘P or ⌘K) jumps to any channel or conversation with fuzzy search.
 - **Message search:** **Search Messages…** in the command palette finds messages in your saved history and your open channels, newest first, and shows each one in its conversation.
 - **Alfred and Raycast:** jump to a channel or private conversation, send a message, and open Catch Me Up or a Recap from Alfred (the workflow comes with Vela) or Raycast, mentions and unread first. Underneath are `vela://` links and an AppleScript dictionary, for your own scripts too. **Settings → Integrations** sets them up, with Siri, Shortcuts and Spotlight. See [Integrations](https://velairc.app/guide/integrations).
-- **Composer:** Tab completion for nicks, channels, `/commands` and `:emoji:` shortcodes, plus per-channel history and drafts. An emoji picker (⇧⌘E) and a send button. GIF search (KLIPY or GIPHY, sent as links) comes in a later version; for now it's only in development builds. Pasting multiple lines asks for confirmation before sending.
+- **Composer:** Tab completion for nicks, channels, `/commands` and `:emoji:` shortcodes, plus per-channel history and drafts. An emoji and GIF picker (⇧⌘E), with GIFs from KLIPY or GIPHY sent as links, and a send button. Pasting multiple lines asks for confirmation before sending.
 - **Typing options:** spelling, grammar, autocorrect, text replacements and smart quotes, following your Mac's settings until you change them. Commands, nicks, channel names, links and code are never corrected.
 - **User menu:** right-click a nick in the member list or in a message for Message, Mention, Whois, Ping, CTCP, Invite and Ignore, plus the ops, voices, kicks, bans and quiets your rank in the channel allows. Select several people in the member list to act on them all.
 - **Slash commands:**
@@ -235,7 +235,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 
 ## Privacy
 
-- **No telemetry, analytics or accounts.** Vela talks to the IRC servers you add, and otherwise only for things you use, such as link previews.
+- **No telemetry, analytics or accounts.** Vela talks to the IRC servers you add, and otherwise only for things you use, such as link previews and GIF search.
 - **Update checks send only Vela's version.** Once a day, Vela asks velairc.app (hosted by GitHub Pages) whether there's a new version; updates download from GitHub. No system profile, identifier or usage data is sent. Turn the checks off in **Settings → Updates**. See [Privacy](https://velairc.app/help/privacy#updates).
 - **Message history is saved only if you want.** **Save message history** (`history.save`) is off for new installs: messages, reactions, link previews and Activity stay in memory while Vela runs, and a bouncer or `chathistory` server fills them in again. Your channels and read positions are saved either way. Turned on, history goes in a local SQLite database, and **Delete Saved History…** removes it any time. Plain-text chat logs are a separate opt-in.
 - **Link previews** fetch the linked page or image, which reveals your IP address to that site. You can control this:
@@ -243,8 +243,8 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
   - Disable media for a network or channel.
   - Set per-site rules: everything, text only or nothing.
 - **No previews from your local network.** Vela never fetches previews from private, local or LAN addresses.
-- **No GIF search in this version,** so Vela never contacts a GIF service. When GIF search arrives (it's in development builds for now), it sends what you search for, and your IP address, to KLIPY (or GIPHY, with your own key), only while the GIFs tab is open. A GIF is sent as its link, which others' clients load from the service. Turning off **Search GIFs** (`gifs.enabled`) stops it contacting anyone.
-- **Passwords, channel keys, certificates and AI providers' API keys** are stored in the macOS Keychain. Vela is sandboxed.
+- **GIF search** sends what you search for, your IP address and Vela's app key to KLIPY (or GIPHY, with your own key), only while the GIFs tab is open: never at launch or when the picker opens on Emoji, and with no user ID or advertising ID. A GIF is sent as its link, which others' clients load from the service. Turn off **Search GIFs** (`gifs.enabled`) and Vela never contacts a GIF service.
+- **Passwords, channel keys, certificates, AI providers' API keys and GIF service keys** are stored in the macOS Keychain. Vela is sandboxed.
 - **On-device intelligence.** Catch Me Up summaries, Recaps and translations are made on your Mac. A later version will let you send long catch-ups to Apple's Private Cloud Compute (off by default; encrypted, not stored, not readable by Apple); this one never does. Siri learns which channels you message, never what you wrote.
 - **AI providers only if you add them.** Until you add OpenAI, Anthropic, Gemini or a server of your own, your messages go to no AI service. Once you do, Vela asks before it first sends one anything, and sends only the messages you ask about, their nicks and your nick, never channel, network or server names. See [AI privacy](https://velairc.app/guide/ai-privacy).
 - **Spotlight gets names only,** your channels and the people you talk to in private, unless you turn on **Search messages in Spotlight**. Its index stays on your Mac.

@@ -122,22 +122,25 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Scroll to the oldest message loaded / the newest | <kbd>Home</kbd> / <kbd>End</kbd> or <kbd>fn←</kbd> / <kbd>fn→</kbd> |
 | Move to the start / end of what you've typed | <kbd>⌘↑</kbd> / <kbd>⌘↓</kbd> |
 | Undo typing (and, after it, leaving or closing a channel) | <kbd>⌘Z</kbd> |
-| Open or close the emoji picker (**Edit → Emoji…**) | <kbd>⇧⌘E</kbd> |
+| Open or close the emoji and GIF picker (**Edit → Emoji & GIFs…**) | <kbd>⇧⌘E</kbd> |
 | Emoji & Symbols (macOS) | <kbd>⌃⌘Space</kbd> |
+| Remove the GIF you picked (at the start of the message) | <kbd>Delete</kbd> |
 | Show Spelling and Grammar | <kbd>⌘:</kbd> |
 | Check Document Now (check the message's spelling) | <kbd>⌘;</kbd> |
 
-## The Emoji Picker {#emoji-and-gifs}
+## The Emoji and GIF Picker {#emoji-and-gifs}
 
-Press <kbd>⇧⌘E</kbd>, or click the smiley in the message field, to open the [emoji picker](/guide/emoji-and-gifs). Its search field has the keyboard.
+Press <kbd>⇧⌘E</kbd>, or click the smiley in the message field, to open the [emoji and GIF picker](/guide/emoji-and-gifs). Its search field has the keyboard.
 
 | Action | Shortcut |
 | --- | --- |
-| Move through the emoji | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> |
-| Pick the selected one (while searching with nothing selected, the first emoji found) | <kbd>Return</kbd> |
+| Move through the emoji or GIFs | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> |
+| Pick the selected one (while searching emoji with nothing selected, the first emoji found) | <kbd>Return</kbd> |
+| Send a GIF search now, without waiting | <kbd>Return</kbd> |
+| Switch between Emoji and GIFs | <kbd>Tab</kbd> or <kbd>⌃Tab</kbd> |
 | Close, back to the message field | <kbd>Esc</kbd> |
 
-GIF search joins the picker in a later version (it's only in development builds for now). With it, <kbd>Tab</kbd> or <kbd>⌃Tab</kbd> switches between **Emoji** and **GIFs**, <kbd>Return</kbd> sends a GIF search without waiting, and <kbd>Delete</kbd> at the start of the message removes the GIF you picked.
+With GIF search turned off ([`gifs.enabled`](/reference/settings#gifs.enabled)), the picker has emoji only, and the menu item is **Edit → Emoji…**.
 
 ## The Messages
 

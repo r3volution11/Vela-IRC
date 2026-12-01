@@ -85,12 +85,12 @@
 
 ## Next release
 
+- [x] **GIF search** in the emoji picker, from KLIPY (or GIPHY with your own key), sent as a link
 - [x] **Activity:** your mentions, highlight words and replies to you in every channel, in a list behind a bell, with a jump to each message
 - [x] **Replies to you count as mentions,** in notifications and badges too
 
 ## Later
 
-- **GIF search** in releases (built, in development builds for now), once KLIPY approves Vela's key
 - **Private Cloud Compute for long catch-ups** in releases (opt-in, macOS 27; built, in development builds for now), once Apple grants Vela the entitlement
 
 - **Uploads:** paste or drag images, via IRCv3 FILEHOST (soju) and a custom uploader config

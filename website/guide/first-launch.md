@@ -39,7 +39,7 @@ Settings (<kbd>⌘,</kbd>) has thirteen panes:
 | **Appearance** | The theme gallery, the theme's accent color, the message box border, light/dark matching, the theme editor and theme import. |
 | **Layout** | Sidebar, tabs or Focus, tab placement and roundness, sidebar and member list sizes. |
 | **Messages** | Message layout, fonts, spacing, timestamps, join/part display, nick colors and avatars; typing: spelling, autocorrect, Writing Tools, typing indicators and the send button; whether message history is saved, and for how long; and chat logs. |
-| **Media** | Link preview size, video players, images, the adult-site filter, blurring and site rules. |
+| **Media** | Link preview size, video players, images, the adult-site filter, blurring, site rules and GIF search. |
 | **Networks** | Add, edit, connect and remove networks and bouncers, whether to reconnect automatically, whether to ask before leaving or removing a channel, and moderation defaults. |
 | **Notifications** | Highlights, private messages and sounds; the Dock icon's badge, offline mark and bouncing; your highlight words; and whether replies to you count as mentions. |
 | **Intelligence** | Catch Me Up and Recap summaries (and the model each uses), translation and Writing Tools. See [Apple Intelligence](/guide/apple-intelligence). |
