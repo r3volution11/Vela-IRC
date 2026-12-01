@@ -4,6 +4,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ## Unreleased
 
+## 1.6.0 - 2026-11-30
+
 Vela 1.6 adds GIFs to the emoji picker and gathers your mentions in one place. The highlights:
 
 - **Search GIFs as you write.** The emoji picker (⇧⌘E) has a **GIFs** tab. Search KLIPY, pick a GIF, and it goes in the message box as a link you can add words to. Vela contacts KLIPY only while you use the tab, and **Settings → Media** turns GIFs off.

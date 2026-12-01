@@ -83,11 +83,15 @@
 - [x] **Message search,** and your saved messages in Spotlight (opt-in)
 - [x] **Integrations:** **Settings → Integrations**, an Alfred workflow and a Raycast extension
 
-## Next release
+## Milestone 4: GIFs and your mentions (1.6.0)
 
 - [x] **GIF search** in the emoji picker, from KLIPY (or GIPHY with your own key), sent as a link
 - [x] **Activity:** your mentions, highlight words and replies to you in every channel, in a list behind a bell, with a jump to each message
 - [x] **Replies to you count as mentions,** in notifications and badges too
+
+## Next release
+
+- [ ] **Beta updates:** choose **Stable** or **Beta** in **Settings → Updates** to get early versions in the same Vela, with your own networks and history
 
 ## Later
 
