@@ -68,7 +68,12 @@ struct GIFSettingsSection: View {
             }
         }
         .id("gifs")
-        .onAppear(perform: readSavedKeys)
+        // The keys are only shown, so only read, while GIF search is on:
+        // with it off, GIFs cost nothing here either.
+        .onAppear { if app.settings[.gifsEnabled] { readSavedKeys() } }
+        .onChange(of: settings[.gifsEnabled]) { _, isOn in
+            if isOn { readSavedKeys() }
+        }
         .onChange(of: service) { _, _ in
             keyDraft = ""
             keyError = nil

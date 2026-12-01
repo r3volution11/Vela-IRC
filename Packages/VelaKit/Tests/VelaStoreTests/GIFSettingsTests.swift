@@ -10,10 +10,8 @@ import VelaFoundation
 @Suite("GIF settings")
 struct GIFSettingsTests {
     @Test func defaultsAndValues() {
-        // Off until KLIPY approves Vela's key; only in development builds meanwhile.
-        #expect(SettingKey<Bool>.gifsEnabled.defaultValue == false)
-        #expect(GIFAvailability.isBuiltIn, "tests run as a development build")
-        #expect(SettingsCatalog.all.contains { $0.key == "gifs.enabled" })
+        // GIF search is on to start with, in every build.
+        #expect(SettingKey<Bool>.gifsEnabled.defaultValue == true)
         #expect(SettingKey<Bool>.gifsAnimatePreviews.defaultValue == true)
         #expect(SettingKey<GIFService>.gifsProvider.defaultValue == .klipy)
         // "IRC is really a service for adults": the loosest rating.
@@ -21,6 +19,27 @@ struct GIFSettingsTests {
         #expect(SettingsCatalog.descriptor(forKey: "gifs.rating")?.enumValues == ["g", "pg", "pg-13", "r"])
         #expect(SettingsCatalog.descriptor(forKey: "gifs.provider")?.enumValues == ["klipy", "giphy"])
         #expect(SettingsCatalog.descriptor(forKey: "gifs.rating")?.defaultValue == .string("r"))
+    }
+
+    /// Every GIF setting is in the catalog (so the settings editor, the
+    /// reference and settings.json's checks know it), whatever the build.
+    @Test func everyGIFSettingIsKnown() {
+        let keys = SettingsCatalog.all.map(\.key).filter { $0.hasPrefix("gifs.") }
+        #expect(keys == ["gifs.enabled", "gifs.provider", "gifs.rating", "gifs.animatePreviews"])
+        #expect(SettingsCatalog.descriptor(forKey: "gifs.enabled")?.defaultValue == .bool(true))
+    }
+
+    /// The picker offers GIFs exactly while `gifs.enabled` is on.
+    @MainActor @Test func gifSearchFollowsTheSetting() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("VelaGIFSettings-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SettingsStore(fileURL: directory.appendingPathComponent("settings.json"), watchForChanges: false)
+        #expect(GIFAvailability.isOn(in: store))
+        store[.gifsEnabled] = false
+        #expect(!GIFAvailability.isOn(in: store))
+        store.reset(.gifsEnabled)
+        #expect(GIFAvailability.isOn(in: store))
     }
 
     @Test func liveOnTheMediaPane() {

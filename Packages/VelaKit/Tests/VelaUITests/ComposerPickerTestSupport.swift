@@ -254,9 +254,8 @@ final class PickerHost {
         DemoContent.populate(app)
         app.settings[.mediaShowLinkCards] = false
         app.settings[.mediaAutoLoad] = false
-        // Off by default (and only in development builds, as these tests are):
-        // on here, as for someone trying GIFs in Vela Dev.
-        app.settings[.gifsEnabled] = true
+        // GIF search is left as it starts, on (`gifs.enabled`); a test that
+        // turns it off does so in `configure`.
         configure(app)
         let session = try #require(app.sessions.first)
         let buffer = session.ensureBuffer(name: "##picker", kind: .channel, persist: false)

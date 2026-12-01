@@ -58,8 +58,8 @@ struct VelaCommands: Commands {
         // (Print… and Page Setup…) for the palette.
         CommandGroup(replacing: .printItem) {}
 
-        // Edit → Emoji… (⇧⌘E; Emoji & GIFs… while the picker has GIF
-        // search, GIFAvailability.isOn(in:)), then Spelling and Grammar and
+        // Edit → Emoji & GIFs… (⇧⌘E; Emoji… with GIF search turned off,
+        // GIFAvailability.isOn(in:)), then Spelling and Grammar and
         // Substitutions (typing settings).
         CommandGroup(replacing: .textEditing) {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in

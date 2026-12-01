@@ -67,7 +67,7 @@ struct ComposerPickerView: View {
     static let gridHeight: CGFloat = 292
 
     private var services: GIFSearchServices { injectedServices ?? .shared }
-    /// Only in development builds for now (`GIFAvailability`), and only when turned on.
+    /// GIF search is on (`gifs.enabled`, ``GIFAvailability``).
     private var gifsEnabled: Bool { GIFAvailability.isOn(in: app.settings) }
     /// The tab on screen: Emoji whenever GIFs are off.
     var shownTab: ComposerPickerTab { gifsEnabled ? tab : .emoji }
@@ -386,7 +386,7 @@ struct ComposerPickerButton: View {
 
     /// The tooltip, and VoiceOver's label and hint. GIFs are mentioned only
     /// while the picker has them (``GIFAvailability/isOn(in:)``), so never
-    /// in a release for now.
+    /// with GIFs turned off.
     static func labels(showsGIFs: Bool) -> (help: String, label: String, hint: String) {
         showsGIFs
             ? ("Emoji & GIFs (⇧⌘E)", "Emoji and GIFs", "Opens the emoji and GIF picker")

@@ -35,6 +35,11 @@ extension LinkSelectionTests {
             let hosted = try await host()
             defer { hosted.close() }
             #expect(hosted.pickerWindow == nil)
+            // GIF search is on from the start, yet the window and its message
+            // box ask no GIF service anything and make nothing for GIFs.
+            #expect(hosted.app.settings[.gifsEnabled])
+            #expect(hosted.gifs.transport.requests.isEmpty)
+            #expect(hosted.gifs.countMade() == 0)
             let smiley = try await hosted.windowPoint(of: "Emoji and GIFs")
             try await hosted.click(at: smiley)
             #expect(try await hosted.wait { hosted.searchField?.currentEditor() != nil }, "clicking the smiley didn't open the picker")
@@ -456,8 +461,7 @@ extension LinkSelectionTests {
             hosted.session.connectionState = .connected
             try await hosted.settle()
             #expect(try await hosted.shows("Send message"))
-            // GIFs off (and in a release, which has no GIF search yet): the
-            // smiley is just for emoji.
+            // GIFs turned off: the smiley is just for emoji.
             hosted.app.settings[.gifsEnabled] = false
             try await hosted.settle()
             #expect(try await hosted.shows("Emoji"))
