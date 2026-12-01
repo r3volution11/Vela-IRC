@@ -20,9 +20,11 @@
 #     public key in SUPublicEDKey, not the placeholder; Sparkle is the
 #     pinned version, and its framework, XPC services and helpers are
 #     signed (Developer ID, hardened runtime, timestamp);
-#   • no GIF key, and no Private Cloud Compute (its Settings switch, its
-#     mention in Siri's description of Catch Me Up, or the entitlement):
-#     both are in development builds only for now;
+#   • GIF search's KLIPY key is in Info.plist (VelaKLIPYAPIKey, 64 letters
+#     and digits; the key itself is never printed);
+#   • no Private Cloud Compute (its Settings switch, its mention in Siri's
+#     description of Catch Me Up, or the entitlement): it's in development
+#     builds only for now;
 #   • its App Intents metadata has every App Shortcut, Catch Me Up and Open
 #     Channel, and the VelaIntents package (check_app_intents in
 #     scripts/lib/release-checks.zsh);
@@ -46,7 +48,7 @@
 #                        Gatekeeper and stapled-ticket checks.
 #   --adhoc              An ad hoc build: also skip the Developer ID checks,
 #                        allow the local entitlements, and only note a
-#                        missing update key.
+#                        missing update key or GIF key.
 #   --results <file>     Append each result to <file> and leave the summary to
 #                        the caller (scripts/release.sh).
 #
@@ -57,6 +59,7 @@ script="${0:A}"
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/sparkle.zsh
+source scripts/lib/klipy.zsh
 
 usage() { sed -n '2,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 needs_value() { [[ $# -ge 2 && -n "$2" ]] || { print -u2 -r -- "$1 needs a value"; exit 2; } }
@@ -189,16 +192,23 @@ app_team=$(codesign -dvv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p' | head -n 
 [[ $app_team == "not set" ]] && app_team=""
 check_update_support "$app" "$entitlements" "$adhoc" "${team:-$app_team}"
 
-# GIF search is only in development builds for now (GIFAvailability): a
-# release carries no KLIPY key until KLIPY approves it for production.
-klipy_key=$(plist_value VelaKLIPYAPIKey)
-if [[ -z "$klipy_key" ]]; then
-  check_pass "GIF key" "none (GIF search is in development builds only)"
+# GIF search: the KLIPY key scripts/release.sh reads from 1Password made it
+# into Info.plist (lib/klipy.zsh says what a good one looks like). Only what's
+# wrong with it is printed, never the key.
+if plutil -extract VelaKLIPYAPIKey raw -o /dev/null "$info" >/dev/null 2>&1; then
+  klipy_problem=$(klipy_key_problem "$(plist_value VelaKLIPYAPIKey)")
 else
-  check_fail "GIF key" "Info.plist has VelaKLIPYAPIKey" \
-    "Releases carry no GIF key yet: check Vela/Info.plist and the build settings (docs/RELEASING.md, \"The GIF key\")."
+  klipy_problem="is missing"
 fi
-unset klipy_key
+if [[ -z "$klipy_problem" ]]; then
+  check_pass "GIF key" "VelaKLIPYAPIKey is a KLIPY key (64 letters and digits)"
+elif (( adhoc )); then
+  check_skip "GIF key" "VelaKLIPYAPIKey $klipy_problem; an ad hoc build can go without GIF search"
+else
+  check_fail "GIF key" "VelaKLIPYAPIKey $klipy_problem, so GIF search wouldn't work" \
+    "Unlock 1Password, check that scripts/klipy-key.sh --check passes, and build with scripts/release.sh, which reads the key from 1Password. Check that Vela/Info.plist has VelaKLIPYAPIKey = \$(VELA_KLIPY_API_KEY) (docs/RELEASING.md, \"The GIF key\")."
+fi
+unset klipy_problem
 
 # Private Cloud Compute is only in development builds for now
 # (PrivateCloudComputeAvailability): Vela doesn't have Apple's

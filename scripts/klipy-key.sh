@@ -4,10 +4,12 @@
 #   scripts/klipy-key.sh --local    # write Config/Secrets.xcconfig, so local
 #                                   # builds (Vela Dev) can search GIFs
 #   scripts/klipy-key.sh --remove   # delete Config/Secrets.xcconfig
-#   scripts/klipy-key.sh --check    # can the key be read from 1Password?
+#   scripts/klipy-key.sh --check    # can the key be read from 1Password, and
+#                                   # is it a KLIPY key (64 letters and digits)?
 #
-# Release builds don't need --local: scripts/release.sh reads the key itself.
-# Config/Secrets.xcconfig is git-ignored and readable only by you.
+# Release builds don't need --local: scripts/release.sh reads the key itself,
+# and its preflight runs --check. Config/Secrets.xcconfig is git-ignored and
+# readable only by you. The key is never printed.
 #
 # Options:
 #   --account <account>  The 1Password account (default: VELA_OP_ACCOUNT,
@@ -52,7 +54,7 @@ case $mode in
   local)
     command -v op >/dev/null || fail "This needs the 1Password CLI: brew install 1password-cli."
     klipy_write_xcconfig "$klipy_secrets_xcconfig" \
-      || fail "Couldn't read the key from $where. Is 1Password unlocked?"
+      || fail "Couldn't read a usable key from $where. Is 1Password unlocked? (scripts/klipy-key.sh --check says more.)"
     print -P "%F{green}✓%f Wrote $klipy_secrets_xcconfig (git-ignored). Build Vela Dev again to search GIFs."
     ;;
   remove)
@@ -62,7 +64,10 @@ case $mode in
   check)
     command -v op >/dev/null || fail "This needs the 1Password CLI: brew install 1password-cli."
     key=$(klipy_read_key) || fail "Couldn't read the key from $where. Is 1Password unlocked?"
-    klipy_key_is_valid "$key" || fail "$where has no usable key in its $klipy_key_field field."
-    print -P "%F{green}✓%f The KLIPY key in $where can be read (${#key} characters)."
+    problem=$(klipy_key_problem "$key")
+    unset key
+    [[ -z $problem ]] \
+      || fail "The key in the $klipy_key_field field of $where $problem. It should be KLIPY's app key: 64 letters and digits."
+    print -P "%F{green}✓%f The KLIPY key in $where can be read (64 letters and digits)."
     ;;
 esac

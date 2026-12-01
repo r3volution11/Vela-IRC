@@ -10,9 +10,10 @@
 #
 # Before archiving (after the quick certificate checks), it runs the preflight
 # checks (scripts/release-preflight.sh): git, version and changelog, CI, the
-# adult-domain list, generated files, the bundled Alfred workflow, the package
-# tests, the website, the media sites (scripts/check-media-sites.sh) and the
-# scroll benchmark (scripts/benchmark-scroll.sh). If one fails, no release is built. Once the DMG is made, notarized and stapled, scripts/verify-release.sh
+# GIF key, the adult-domain list, generated files, the bundled Alfred
+# workflow, the package tests, the website, the media sites
+# (scripts/check-media-sites.sh) and the scroll benchmark
+# (scripts/benchmark-scroll.sh). If one fails, no release is built. Once the DMG is made, notarized and stapled, scripts/verify-release.sh
 # checks the app inside it, and a failure there stops the release too. A
 # summary of every check ends the output. See docs/RELEASING.md,
 # "Release checks", for what each check needs.
@@ -70,6 +71,10 @@
 #     1Password (scripts/sparkle-key.sh --create, once), and Node.js
 #   • A real update key in Vela/Info.plist (SUPublicEDKey): a release refuses
 #     the placeholder (only --adhoc builds go without)
+#   • The GIF key (KLIPY) in 1Password, and the 1Password CLI (op) to read it:
+#     scripts/klipy-key.sh --check. It's built into the app through a private
+#     xcconfig that's deleted as soon as the archive is done, and never
+#     printed (only --adhoc builds go without)
 #
 # Environment overrides:
 #   VELA_TEAM_ID         Apple Developer Team ID (auto-detected from the certificate)
@@ -78,6 +83,9 @@
 #                        Where the update signing key is in 1Password
 #                        (default: my.1password.com, Personal,
 #                        "Vela - Sparkle - Mac Update Signing Key")
+#   VELA_KLIPY_VAULT, VELA_KLIPY_ITEM
+#                        Where the GIF key is in 1Password (default:
+#                        Personal, "Vela - KLIPY - Mac API Credentials")
 #
 # The app carries the Alfred workflow (Vela/Integrations/Vela.alfredworkflow,
 # which the preflight checks against integrations/alfred-workflow.json); the
@@ -93,6 +101,7 @@ invoked_from=$PWD
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/sparkle.zsh
+source scripts/lib/klipy.zsh
 
 notarize=1
 adhoc=0
@@ -223,6 +232,21 @@ if ! sparkle_key_is_valid "$public_key"; then
   else
     fail "$sparkle_info_plist has no update key yet (SUPublicEDKey is ${public_key:-missing}). Create it once with scripts/sparkle-key.sh --create and paste the public key it prints (docs/RELEASING.md, \"The update signing key\")."
   fi
+fi
+
+# ---------------------------------------------------------------- GIF key
+# GIF search's KLIPY key comes from 1Password (lib/klipy.zsh) and is built
+# into the app. A release can't ship without it, so 1Password is asked now,
+# not after the long build (the preflight's GIF key check asks too, and
+# covers --preflight). Ad hoc builds go on without it: their GIFs tab says
+# GIFs aren't set up.
+klipy_ready=0
+if command -v op >/dev/null && scripts/klipy-key.sh --check >/dev/null 2>&1; then
+  klipy_ready=1
+elif (( adhoc )); then
+  print -P "    %F{yellow}note:%f the KLIPY key couldn't be read from 1Password, so this build has no GIF search."
+else
+  fail "The KLIPY key (GIF search) couldn't be read from 1Password. Unlock 1Password, check that scripts/klipy-key.sh --check passes, and run this again (docs/RELEASING.md, \"The GIF key\")."
 fi
 
 # ---------------------------------------------------------------- signing setup
@@ -370,6 +394,27 @@ if (( ! adhoc )); then
   # target too, which have no such file.
   sign_settings+=(CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" OTHER_CODE_SIGN_FLAGS="--timestamp" VELA_ENTITLEMENTS=Vela/Vela.entitlements)
 fi
+# The KLIPY key goes to xcodebuild in an xcconfig only you can read, in a
+# private temporary folder, not on the command line, so it stays out of the
+# process list. -quiet keeps it out of the output and archive.log: without
+# it, xcodebuild prints every setting an -xcconfig file sets. The folder is
+# deleted as soon as the archive is done, and by the traps if the build fails
+# or is interrupted first.
+klipy_args=()
+klipy_dir=""
+remove_klipy_xcconfig() {
+  [[ -n "$klipy_dir" ]] && rm -rf "$klipy_dir"
+  klipy_dir=""
+}
+if (( klipy_ready )); then
+  trap 'remove_klipy_xcconfig; show_summary' EXIT
+  trap 'remove_klipy_xcconfig; exit 130' INT
+  trap 'remove_klipy_xcconfig; exit 143' TERM HUP
+  klipy_dir=$(umask 077; mktemp -d -t vela-klipy)
+  klipy_write_xcconfig "$klipy_dir/klipy.xcconfig" \
+    || fail "Couldn't read the KLIPY key from 1Password. Unlock 1Password, check that scripts/klipy-key.sh --check passes, and run this again."
+  klipy_args=(-xcconfig "$klipy_dir/klipy.xcconfig")
+fi
 xcodebuild archive \
   -project Vela.xcodeproj \
   -scheme Vela \
@@ -377,9 +422,13 @@ xcodebuild archive \
   -destination 'generic/platform=macOS' \
   -archivePath "$out/Vela.xcarchive" \
   -derivedDataPath "$derived_data" \
+  "${klipy_args[@]}" \
   ONLY_ACTIVE_ARCH=NO \
   "${sign_settings[@]}" \
   -quiet 2>&1 | tee "$out/archive.log" | grep -vE "CoreSimulator|appintentsmetadataprocessor" || true
+remove_klipy_xcconfig
+trap show_summary EXIT
+trap - INT TERM HUP
 # The App Intents metadata processor's lines are kept out of the way above but
 # stay in archive.log; the post-build checks look at what it wrote.
 [[ -d "$out/Vela.xcarchive/Products/Applications/Vela.app" ]] || fail "Archive failed."

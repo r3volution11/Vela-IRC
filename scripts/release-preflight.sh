@@ -25,6 +25,9 @@
 #                  is a valid feed without an item for this build yet.
 #   CI             The CI workflow passed for HEAD's commit, and so did the
 #                  Media sites workflow if it ran for it (needs gh, signed in).
+#   GIF key        scripts/klipy-key.sh --check: GIF search's KLIPY key can be
+#                  read from 1Password (which may ask you to approve) and is
+#                  64 letters and digits. The key is never printed.
 #   Adult domains  adult-domains.txt was refreshed since the previous release
 #                  (no release yet: in the last 30 days).
 #   Generated      The settings reference generator changes no committed file;
@@ -48,7 +51,8 @@
 #   --adhoc              For an ad hoc build (scripts/release.sh --adhoc): skip the
 #                        git, version and CI checks, the media check unless
 #                        --media-check is given, and the scroll benchmark unless
-#                        --scroll-benchmark is given.
+#                        --scroll-benchmark is given. A GIF key that can't be
+#                        read is only noted.
 #   --allow-dirty        Let uncommitted changes through (for testing the pipeline).
 #   --skip-tests         Don't run swift test.
 #   --skip-ci-check      Don't ask GitHub about CI.
@@ -71,6 +75,7 @@ script="${0:A}"
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/sparkle.zsh
+source scripts/lib/klipy.zsh
 
 remote=origin
 branch=main
@@ -373,6 +378,35 @@ check_updates() {
       "Bump CURRENT_PROJECT_VERSION: every release needs a new build number, or Sparkle won't offer it."
   else
     check_pass "Update feed" "$appcast is valid, with no item for build ${build_number:-?} yet"
+  fi
+}
+
+# ---------------------------------------------------------------- GIF key
+# GIF search's KLIPY key, which scripts/release.sh reads from 1Password and
+# builds into the app (lib/klipy.zsh; docs/RELEASING.md, "The GIF key").
+# klipy-key.sh --check says what's wrong, never the key.
+check_gif_key() {
+  check_section "GIF key"
+  local where="\"$klipy_item\" ($klipy_vault, $klipy_op_account)" why
+  if ! command -v op >/dev/null; then
+    if (( adhoc )); then
+      check_skip "GIF key" "the 1Password CLI (op) isn't installed; an ad hoc build goes without GIF search"
+    else
+      check_fail "GIF key" "the 1Password CLI (op) isn't installed, so the KLIPY key can't be read" \
+        "brew install 1password-cli, then turn on 1Password → Settings → Developer → Integrate with 1Password CLI, and unlock 1Password."
+    fi
+    return
+  fi
+  if why=$(scripts/klipy-key.sh --check 2>&1 >/dev/null); then
+    check_pass "GIF key" "the KLIPY key in $where can be read (64 letters and digits)"
+    return
+  fi
+  why=$(print -r -- "$why" | sed $'s/\x1b\\[[0-9;]*m//g' | sed -n 's/^error: //p' | tail -n 1)
+  if (( adhoc )); then
+    check_skip "GIF key" "the KLIPY key can't be read from 1Password; an ad hoc build goes without GIF search"
+  else
+    check_fail "GIF key" "${why:-the KLIPY key can't be read from $where}" \
+      "Unlock 1Password (it may ask you to approve), then check with scripts/klipy-key.sh --check. See docs/RELEASING.md, \"The GIF key\"."
   fi
 }
 
@@ -727,6 +761,7 @@ check_scroll_benchmark() {
 check_git
 check_version
 check_updates
+check_gif_key
 check_ci
 check_adult_domains
 check_generated
