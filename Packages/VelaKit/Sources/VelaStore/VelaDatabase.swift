@@ -17,23 +17,75 @@ internal import GRDB
 public final class VelaDatabase: Sendable {
     private let writer: any DatabaseWriter
 
+    /// Why a database wasn't opened.
+    public enum OpenError: Error, Equatable, LocalizedError {
+        /// A newer version of Vela, such as a beta, migrated the database
+        /// in ways this version doesn't know (it has migrations this
+        /// version doesn't). It's left exactly as it is: this version
+        /// neither migrates it nor writes to it, since its rows may not
+        /// mean what this version thinks.
+        case newerVersion
+
+        public var errorDescription: String? {
+            switch self {
+            case .newerVersion:
+                "A newer version of Vela, such as a beta, changed the message history in a way this version can't read."
+            }
+        }
+    }
+
     /// Opens (creating if needed) the database at `url` as a WAL-mode
     /// `DatabasePool` and runs pending migrations.
+    ///
+    /// - Throws: ``OpenError/newerVersion`` when a newer Vela migrated the
+    ///   database. It's checked on a read-only connection first, so such a
+    ///   database is never opened for writing; the migration checks again
+    ///   before it changes anything.
     public init(url: URL) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
+        if try Self.isFromNewerVersion(at: url) { throw OpenError.newerVersion }
         var configuration = Configuration()
         configuration.label = "VelaDatabase"
         configuration.busyMode = .timeout(5)
         writer = try DatabasePool(path: url.path(percentEncoded: false), configuration: configuration)
-        try Self.migrator.migrate(writer)
+        try Self.migrate(writer)
     }
 
     private init(writer: any DatabaseWriter) throws {
         self.writer = writer
-        try Self.migrator.migrate(writer)
+        try Self.migrate(writer)
+    }
+
+    /// Runs pending migrations, unless a newer Vela migrated the database
+    /// (checked again on the writer: GRDB's migrator would otherwise skip
+    /// the unknown migrations and carry on). Nothing else has the writer
+    /// before `init` returns.
+    private static func migrate(_ writer: any DatabaseWriter) throws {
+        let migrator = Self.migrator
+        try writer.barrierWriteWithoutTransaction { db in
+            if try migrator.hasBeenSuperseded(db) { throw OpenError.newerVersion }
+        }
+        try migrator.migrate(writer)
+    }
+
+    /// Whether the database at `url` has migrations this version of Vela
+    /// doesn't know: a newer version (a beta) changed it. Read on a
+    /// read-only connection, so it changes nothing; false when there's no
+    /// database there yet. Costs one open and one small query at launch.
+    public static func isFromNewerVersion(at url: URL) throws -> Bool {
+        let path = url.path(percentEncoded: false)
+        guard FileManager.default.fileExists(atPath: path) else { return false }
+        var configuration = Configuration()
+        configuration.label = "VelaDatabase.versionCheck"
+        configuration.readonly = true
+        configuration.busyMode = .timeout(5)
+        let queue = try DatabaseQueue(path: path, configuration: configuration)
+        defer { try? queue.close() }
+        let migrator = Self.migrator
+        return try queue.read { try migrator.hasBeenSuperseded($0) }
     }
 
     /// A private in-memory database (`DatabaseQueue`), for tests and previews.
