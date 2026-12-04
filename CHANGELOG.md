@@ -4,6 +4,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ## Unreleased
 
+## 1.6.1 - 2026-12-04
+
 - **Try betas, if you want to.** **Settings → Updates** has a new **Update Channel** section. **Get updates** stays on **Stable**, finished versions only, unless you choose **Beta**, which also offers betas of the next version before it's finished, with a warning that a beta can change your data in ways an older stable version can't read. The choice counts from the next check, without restarting Vela, and the command palette has **Updates: Switch to Beta** and **Updates: Switch to Stable**. Betas update themselves like any version. See [Stable and Beta Versions](https://velairc.app/guide/updates#channels) and the new setting [`updates.channel`](https://velairc.app/reference/settings#updates.channel).
   - **A beta says so.** Its version reads like "1.6.1 Beta 2" in the **About** window, **Settings** and **What's New**, and the **About** window adds the channel while you get betas or use one.
   - **What's New opens for each beta,** with everything since the last stable version, and again for the finished version after its betas.
