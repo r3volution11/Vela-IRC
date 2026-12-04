@@ -171,7 +171,17 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
                 next.httpMethod = request.httpMethod
                 for (name, value) in request.allHTTPHeaderFields ?? [:] { next.setValue(value, forHTTPHeaderField: name) }
                 client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: response)
-                client?.urlProtocolDidFinishLoading(self)
+                // Nothing more from this load: anything sent after the
+                // redirect races the delegate's decision. URLSession stops
+                // this load when it follows (a new load fetches `next`),
+                // and when the delegate refuses and cancels the task, as
+                // HTTPFetcher does. On a slow Mac (a 3-core VM) a finish
+                // sent here could reach the task after it had moved on to
+                // `next` and end it with no response
+                // (`MediaError.invalidResponse`); sending the 3xx as the
+                // response first ended it with `.http(302)` instead. A
+                // refusal that doesn't cancel gets no signal here, and
+                // would wait for the session's timeout.
                 return
             }
             let response = HTTPURLResponse(url: url, statusCode: stub.status, httpVersion: "HTTP/1.1", headerFields: headers)!
