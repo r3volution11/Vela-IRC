@@ -8,6 +8,7 @@ import Testing
 @testable import VelaCore
 import VelaIRC
 import VelaStore
+import VelaTestKit
 @testable import VelaUI
 
 private func makeSettings(_ style: NavigationStyle, _ placement: TabStackPlacement) -> SettingsStore {

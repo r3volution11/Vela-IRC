@@ -8,6 +8,7 @@ import Testing
 import VelaIntelligence
 import VelaIRC
 import VelaStore
+import VelaTestKit
 @testable import VelaUI
 
 @MainActor

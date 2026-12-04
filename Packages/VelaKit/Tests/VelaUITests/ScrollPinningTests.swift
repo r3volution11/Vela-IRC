@@ -7,6 +7,7 @@ import Foundation
 import Testing
 import VelaCore
 import VelaStore
+import VelaTestKit
 @testable import VelaUI
 
 @Suite("Scroll pinning")

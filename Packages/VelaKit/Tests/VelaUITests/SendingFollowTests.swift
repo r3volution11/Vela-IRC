@@ -10,6 +10,7 @@ import VelaIntelligence
 import VelaIRC
 import VelaMedia
 import VelaStore
+import VelaTestKit
 import VelaTheme
 @testable import VelaUI
 

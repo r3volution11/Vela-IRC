@@ -11,6 +11,7 @@ import Testing
 import UniformTypeIdentifiers
 import VelaCore
 import VelaMedia
+import VelaTestKit
 @testable import VelaUI
 
 @MainActor

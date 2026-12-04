@@ -438,7 +438,10 @@ struct RecentlyClosedTests {
 
         session.host = fakeHost
         session.connect()
-        let transport = try #require(await factory.waitForTransport(count: 1))
+        // Checked on the main actor: the session makes the transport once
+        // its connecting task gets a turn there.
+        try await waitUntil { factory.latest != nil }
+        let transport = try #require(factory.latest)
         try await waitUntil { session.buffer(named: "#kept")?.isJoined == true && transport.sentLines.filter { $0.hasPrefix("PART") }.count == 2 }
         try await Task.sleep(for: .milliseconds(100))
         #expect(Set(transport.sentLines.filter { $0.hasPrefix("PART") }) == ["PART #removed", "PART #left"])

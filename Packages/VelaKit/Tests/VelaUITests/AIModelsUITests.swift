@@ -7,6 +7,7 @@ import Testing
 @testable import VelaCore
 @testable import VelaIntelligence
 import VelaStore
+import VelaTestKit
 @testable import VelaUI
 
 /// Your own AI models in the interface: the palette's model list and

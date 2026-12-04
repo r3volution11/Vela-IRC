@@ -47,7 +47,9 @@ Thanks for helping build Vela! This guide covers the basics.
 - **No test relies on a real beep.** To count beeps, swap the hook and put it back afterwards (`Beep.sound = { … }`), or a controller's own, like `MessageListController.beep`.
 - **For work that's about sound,** keep it on: `VELA_TEST_SOUNDS=1 swift test --package-path Packages/VelaKit`.
 
-A test that saves to the real login keychain (under a throwaway service of its own, never Vela's) takes the `.savesToLoginKeychain` trait from `VelaTestKit` (`Packages/VelaKit/Tests/VelaTestKit`). It skips the test where the keychain is locked, as over SSH in a test VM, where every save fails with "User interaction is not allowed".
+**Waits count running time.** A test that waits for something checks for it on the main actor with `RunningDeadline` from `VelaTestKit` (`Packages/VelaKit/Tests/VelaTestKit`; `waitUntil` in `VelaCoreTests` wraps it), never with a bare sleep or a wall-clock deadline. A target's tests run at once and share the main actor, so under load a test can wait seconds for a turn there, and a wall-clock limit runs out though nothing it watched was slow.
+
+A test that saves to the real login keychain (under a throwaway service of its own, never Vela's) takes the `.savesToLoginKeychain` trait from `VelaTestKit`. It skips the test where the keychain is locked, as over SSH in a test VM, where every save fails with "User interaction is not allowed".
 
 To check that a run is silent, watch the alert sounds macOS plays while it runs. There's one line per sound, naming the process that asked for it (`swiftpm-testing-helper` or `xctest` for a test run). Look for `Incoming Request`: the `audio file path` line appears only when the sound is first loaded, not for every beep.
 

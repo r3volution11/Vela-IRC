@@ -239,7 +239,8 @@ struct BouncerChannelTests {
 
         // It stays left when Vela reconnects.
         session.reconnect()
-        let second = try #require(await wired.factory.waitForTransport(count: 2))
+        try await waitUntil { wired.factory.transports.count >= 2 }
+        let second = wired.factory.transports[1]
         try await waitUntil { session.buffer(named: "#c")?.isJoined == true && session.buffer(named: "#a")?.isJoined == true }
         try await Task.sleep(for: .milliseconds(100))
         #expect(second.sentLines.filter { $0.hasPrefix("JOIN") } == ["JOIN #a", "JOIN #c"])

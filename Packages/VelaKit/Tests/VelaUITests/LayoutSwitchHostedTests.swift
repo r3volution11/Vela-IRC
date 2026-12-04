@@ -7,6 +7,7 @@ import SwiftUI
 import Testing
 import VelaCore
 import VelaStore
+import VelaTestKit
 @testable import VelaUI
 
 extension LinkSelectionTests {

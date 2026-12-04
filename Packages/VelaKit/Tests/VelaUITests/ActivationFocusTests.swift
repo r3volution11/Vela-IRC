@@ -4,6 +4,7 @@
 
 import AppKit
 import Testing
+import VelaTestKit
 @testable import VelaUI
 
 /// Bringing Vela to the front (a global shortcut, ⌘Tab) puts the focus in

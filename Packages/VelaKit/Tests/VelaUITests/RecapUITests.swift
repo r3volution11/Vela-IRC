@@ -9,6 +9,7 @@ import Testing
 @testable import VelaCore
 @testable import VelaIntelligence
 import VelaStore
+import VelaTestKit
 import VelaTheme
 @testable import VelaUI
 

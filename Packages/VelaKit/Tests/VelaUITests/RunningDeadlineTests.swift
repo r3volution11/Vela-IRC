@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Testing
+import VelaTestKit
 
 @Suite("Running deadline")
 struct RunningDeadlineTests {

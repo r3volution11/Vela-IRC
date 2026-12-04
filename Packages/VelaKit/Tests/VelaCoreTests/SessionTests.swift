@@ -8,6 +8,7 @@ import Testing
 @testable import VelaCore
 import VelaIRC
 import VelaStore
+import VelaTestKit
 
 @MainActor
 final class FakeHost: SessionHost {
@@ -375,16 +376,15 @@ struct SessionTransportTests {
     }
 }
 
-/// Waits for `condition`, returning as soon as it holds. The limit is long
-/// because the full test run shares the main actor among many suites at
-/// once; 3 s timed out now and then under load. No test waits for it to
-/// run out.
+/// Waits for `condition`, checked on the main actor, returning as soon as it
+/// holds. The whole run shares the main actor among many suites at once,
+/// so the limit counts only time this test could run (`RunningDeadline`):
+/// a wall-clock limit ran out under load while other suites had the main
+/// actor. No test waits for it to run out.
 @MainActor
 func waitUntil(timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool) async throws {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        if ContinuousClock.now > deadline { throw WaitTimeout() }
-        try await Task.sleep(for: .milliseconds(20))
+    guard await RunningDeadline.wait(timeout: timeout, every: .milliseconds(20), until: { condition() }) else {
+        throw WaitTimeout()
     }
 }
 
