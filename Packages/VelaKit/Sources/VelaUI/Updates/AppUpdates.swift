@@ -98,6 +98,43 @@ extension UpdateChannel {
     }
 }
 
+/// Which version in the update feed to offer, once the updater has left out
+/// what this Mac or channel can't have.
+///
+/// Build numbers rise across channels, and the updater offers the highest
+/// build. So a stable fix released while a beta of the next version is out
+/// (1.6.2 after 1.7.0 Beta 2) has the higher build, though it's the older
+/// version: offered to someone on the beta, it would take them back a
+/// version, to one that can't read the history the beta changed. Versions
+/// older than the one running are never offered.
+public enum UpdateChoice {
+    /// The item with the highest build among those whose version isn't
+    /// older than `running`, or nil when every item is older. `version` is
+    /// what people see ("1.7.0 Beta 2"); its number is compared. The
+    /// updater then offers the item only if its build is higher than this
+    /// one's.
+    public static func best<Item>(
+        _ items: [Item],
+        running: String = AppVersion.current.number,
+        version: (Item) -> String,
+        build: (Item) -> String
+    ) -> Item? {
+        items
+            .filter { compare(number(of: version($0)), running) != .orderedAscending }
+            .max { compare(build($0), build($1)) == .orderedAscending }
+    }
+
+    /// "1.7.0" from "1.7.0 Beta 2".
+    static func number(of version: String) -> String {
+        String(version.split(separator: " ").first ?? Substring(version))
+    }
+
+    /// Numerically, part by part: 1.10 is newer than 1.9.
+    static func compare(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        lhs.compare(rhs, options: .numeric)
+    }
+}
+
 /// Links for the channel's explanations.
 enum UpdateChannelLinks {
     /// The newest stable release's disk image, as on velairc.app (GitHub's

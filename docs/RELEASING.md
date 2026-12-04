@@ -487,7 +487,7 @@ Afterwards, check it as people get it: `scripts/verify-release.sh ~/Downloads/Ve
 
 - **The stable release** is the usual one: on `next`, rename `## Unreleased` to `## 1.7.0 - <date>` and bump the build once more; fast-forward `main` (`git fetch . next:main`); then `scripts/release.sh --publish` on `main`. People on a beta are offered it, since its build is higher, and the stable item is for everyone.
 - **Then bring `main` back into `next`** (`git merge origin/main`, a fast-forward when nothing else landed), so the stable release's feed commit is there before the next beta.
-- **A fix to the stable version while a beta is out** (say 1.6.2 during 1.7.0's betas) is fine for the feed: a stable release may follow any beta. But its build is higher than the beta's and it's in no channel, so people on the beta are offered it too, and go back to the older version until the next beta. Ship a new beta right after it. Today `main` only fast-forwards from `next`, so such a fix would need a release branch (such as `release/1.6`), which the scripts don't handle yet.
+- **A fix to the stable version while a beta is out** (say 1.6.2 during 1.7.0's betas) is fine for the feed: a stable release may follow any beta. Its build is higher than the beta's and it's in no channel, but Vela never offers a version older than the one it's running, whatever the build (`UpdateChoice`, in Sparkle's `bestValidUpdate(in:for:)`, from 1.6.1 on), so people on the beta stay on it. Ship a new beta with the fix after it, so they get it too. Today `main` only fast-forwards from `next`, so such a fix would need a release branch (such as `release/1.6`), which the scripts don't handle yet.
 
 ### Betas and Saved Data
 

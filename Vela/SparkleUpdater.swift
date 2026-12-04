@@ -189,6 +189,13 @@ extension SparkleUpdater: SPUUpdaterDelegate {
         allowedChannels
     }
 
+    /// Never an older version than this one, though its build is higher
+    /// (a stable fix released during a beta): see `UpdateChoice`. Sparkle
+    /// has already left out other channels and what this Mac can't run.
+    func bestValidUpdate(in appcast: SUAppcast, for updater: SPUUpdater) -> SUAppcastItem? {
+        UpdateChoice.best(appcast.items, version: \.displayVersionString, build: \.versionString) ?? .empty()
+    }
+
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         status = .checking
     }
