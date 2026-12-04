@@ -63,7 +63,7 @@ Vela has two kinds of version:
 
 To get betas too, open **Settings → Updates** and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in the [command palette](/guide/command-palette), which asks first. It counts from the next check, without restarting Vela: choose **Check for Updates…**, or, with **Check for updates automatically** on, Vela checks again shortly after you switch. A beta updates itself like any version, to the next beta and then to the final release, and you keep your networks, settings and history.
 
-The **About** window shows the channel while you get betas or use one, as in "Version 1.6.1 Beta 2 (7) · Beta channel". For more about betas, and the newest one, see [Beta Versions](https://velairc.app/guide/beta).
+The **About** window shows the channel while you get betas or use one, as in "Version 1.6.1 Beta 2 (7) · Beta channel". For more about betas, and the newest one, see [Beta Versions](/guide/beta).
 
 ::: warning A beta can change your data
 A beta can change your data, such as your message history, in ways an older stable version can't read. If you go back to an older stable version, it doesn't touch that history: it says so, offers **Switch to Beta** or **Quit**, and works without saved messages until you're on a version that can read them. See [Troubleshooting](#troubleshooting).

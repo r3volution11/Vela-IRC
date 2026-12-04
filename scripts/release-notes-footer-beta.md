@@ -10,14 +10,14 @@ This is a beta: an early build of Vela's next version, so you can try what's new
 
 ## Get It
 
-- **As an update:** in Vela, open **Settings → Updates** and set **Get Updates** to **Beta**. Vela offers this beta, and each beta after it, the way it offers any update.
-- **By hand:** quit Vela, download **Vela.dmg** below, and drag the new **Vela** into **Applications**, replacing the one there. Then set **Get Updates** to **Beta** to keep getting betas.
+- **As an update:** in Vela, open **Settings → Updates** and set **Get updates** to **Beta**. Vela offers this beta, and each beta after it, the way it offers any update.
+- **By hand:** quit Vela, download **Vela.dmg** below, and drag the new **Vela** into **Applications**, replacing the one there. Then set **Get updates** to **Beta** to keep getting betas.
 
 Your settings, networks and saved history stay.
 
 ## Going Back to Stable
 
-Set **Get Updates** to **Stable**. Vela stays on this beta until a stable version newer than it comes out, usually this version's final release, and then offers it. Updates never go back to an older version. To go back sooner, install the stable version from [velairc.app](https://velairc.app) by hand; see [Beta Versions](https://velairc.app/guide/beta#going-back-to-stable) first.
+Set **Get updates** to **Stable**. Vela stays on this beta until a stable version newer than it comes out, usually this version's final release, and then offers it. Updates never go back to an older version. To go back sooner, install the stable version from [velairc.app](https://velairc.app) by hand; see [Beta Versions](https://velairc.app/guide/beta#going-back-to-stable) first.
 
 ## Found a Problem?
 

@@ -7,15 +7,15 @@ description: Try the next version of Vela early. What a beta is, the risk to you
 
 Before a new version of Vela is released, it comes out as betas: early builds of that version, so you can try what's new and help find problems before everyone gets it. Betas are for people who don't mind the odd bug. Everyone else is best on the stable version, which is what Vela gets unless you choose otherwise.
 
-A beta reads like "1.7.0 Beta 2" in **Vela → About Vela**. It's signed, notarized and checked like any release, and it updates itself the same way, as [Updates](/guide/updates) explains.
+A beta reads like "1.7.0 Beta 2" in **Vela → About Vela**, which also says "Beta channel" while you get betas or use one. It's signed, notarized and checked like any release, and it updates itself the same way, as [Updates](/guide/updates) explains.
 
 ::: warning A beta can change your saved data
-A beta uses your real networks, settings and saved history. It can change how they're stored in a way the current stable version can't read yet, so going back to an older version may leave your saved history out of reach until a newer one comes out. Before you switch, back up anything you can't lose: Vela keeps it all in `~/Library/Containers/io.github.r3volution11.Vela`.
+A beta uses your real networks, settings and saved history. It can change how they're stored in a way the current stable version can't read yet. If you go back to an older version, that version leaves your saved history alone rather than risk damaging it: it says so, offers **Switch to Beta** or **Quit**, and works without saved messages until you're on a version that can read them. Before you switch, back up anything you can't lose: Vela keeps it all in `~/Library/Containers/io.github.r3volution11.Vela`.
 :::
 
 ## Getting Betas
 
-Open **Settings → Updates** (<kbd>⌘,</kbd>) and set **Get Updates** to **Beta**.
+Open **Settings → Updates** (<kbd>⌘,</kbd>) and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in the [command palette](/guide/command-palette).
 
 The next time Vela checks, it offers the newest beta. Choose **Vela → Check for Updates…** to get it now. From then on, Vela offers each new beta, and each stable version too, whichever is newer, at the same moments it offers any update.
 
@@ -23,13 +23,13 @@ The next time Vela checks, it offers the newest beta. Choose **Vela → Check fo
 
 ## Going Back to Stable {#going-back-to-stable}
 
-Set **Get Updates** to **Stable**. Vela never updates to an older version, so it stays on the beta you have until a stable version newer than it comes out, usually the final release of that same version. Then Vela offers it as usual. You don't get any more betas in the meantime.
+Set **Get updates** back to **Stable**, or choose **Updates: Switch to Stable** in the command palette. Vela never updates to an older version, so it stays on the beta you have until a stable version newer than it comes out, usually the final release of that same version. Then Vela offers it as usual. You don't get any more betas in the meantime.
 
-To go back sooner, install the stable version by hand: quit Vela, download **Vela.dmg** from the [Install](/guide/install) page and drag it into **Applications**, replacing the beta. Keep in mind the warning above: if the beta changed how your saved data is stored, the older version may not be able to use it.
+To go back sooner, install the stable version by hand: choose **Download Stable Version** in **Settings → Updates** (or get **Vela.dmg** from the [Install](/guide/install) page), quit Vela and drag the new one into **Applications**, replacing the beta. Keep in mind the warning above: if the beta changed how your saved data is stored, the older version may not be able to use it.
 
 ## Where to Get the Newest Beta
 
-Every beta is published on GitHub as a pre-release: see [Vela's releases](https://github.com/r3volution11/Vela-IRC/releases). The newest beta is the most recent one marked **Pre-release**. Download its **Vela.dmg** and drag Vela into **Applications**, then set **Get Updates** to **Beta** to keep getting betas.
+Every beta is published on GitHub as a pre-release: see [Vela's releases](https://github.com/r3volution11/Vela-IRC/releases). The newest beta is the most recent one marked **Pre-release**. Download its **Vela.dmg** and drag Vela into **Applications**, then set **Get updates** to **Beta** to keep getting betas.
 
 The **Download** button on this website always gives the newest stable version, never a beta.
 

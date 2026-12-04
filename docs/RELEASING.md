@@ -422,7 +422,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
 
 ## Beta Releases
 
-Vela is one app with two update channels. People choose in **Settings → Updates → Get Updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
+Vela is one app with two update channels. People choose in **Settings → Updates → Get updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
 
 ### Channels, Branches and Tags
 
@@ -580,7 +580,7 @@ scripts/sparkle-key.sh --check    # does Vela/Info.plist have that public key?
 
 - **Each release is one `<item>`,** newest first, and earlier items stay: title, date, `sparkle:version` (the build number, which Sparkle compares), `sparkle:shortVersionString`, `sparkle:minimumSystemVersion` (from the app's `LSMinimumSystemVersion`), a link to the full changelog (Sparkle's **Version History** button, which opens the browser), and the enclosure: `https://github.com/r3volution11/Vela-IRC/releases/download/v<version>/Vela.dmg` with its length and EdDSA signature.
 - **Release notes** are the changelog section as HTML in the item's `<description>`, so Sparkle's window shows them without loading anything; relative links point at the files as of the tag.
-- **Betas:** an item with `<sparkle:channel>beta</sparkle:channel>` (`appcast.mjs add --channel beta --number 2`) is seen only by apps that allow that channel (`allowedChannels(for:)` in `SPUUpdaterDelegate`, from **Get Updates: Beta**). Items without a channel are for everyone. A beta's title and version read "Vela 1.7.0 Beta 2", and its enclosure is `releases/download/v1.7.0-beta.2/Vela.dmg`. See [Beta Releases](#beta-releases).
+- **Betas:** an item with `<sparkle:channel>beta</sparkle:channel>` (`appcast.mjs add --channel beta --number 2`) is seen only by apps that allow that channel (`allowedChannels(for:)` in `SPUUpdaterDelegate`, from **Get updates: Beta**). Items without a channel are for everyone. A beta's title and version read "Vela 1.7.0 Beta 2", and its enclosure is `releases/download/v1.7.0-beta.2/Vela.dmg`. See [Beta Releases](#beta-releases).
 - **The rules** `appcast.mjs check` enforces, since Sparkle offers the item with the highest build number among those the app's channels allow, whatever its version:
   1. Every build number is a whole number, in the feed once, and the items are newest first: build numbers strictly fall from the first item to the last, across both channels.
   2. A stable item has no `<sparkle:channel>` and a version like `1.7.0`; a beta has `<sparkle:channel>beta</sparkle:channel>` and a version like `1.7.0 Beta 2`. There's no other channel. The title is "Vela " and the version, the enclosure is the `Vela.dmg` of the release's tag, and no version is in the feed twice.
@@ -614,13 +614,13 @@ It builds five versions: 1.0.0 (1), 99.0.0 (99), 100.0.0 Beta 1 (100) and Beta 2
 | Scenario | Installed | Feed, newest first | What you do | It must update to |
 | --- | --- | --- | --- | --- |
 | `stable` | 1.0.0 (1) | 100.0.0 Beta 1 (100), 99.0.0 (99) | Nothing: it stays on Stable | 99.0.0, never the beta |
-| `stable-to-beta` | 1.0.0 (1) | 100.0.0 Beta 1 (100) | Set **Get Updates** to **Beta** and check | 100.0.0 Beta 1 (on Stable, it's offered nothing) |
-| `beta` | 100.0.0 Beta 1 (100) | 100.0.0 Beta 2 (101), Beta 1, 99.0.0 | Make sure **Get Updates** is **Beta** and check | 100.0.0 Beta 2 |
-| `beta-to-stable` | 100.0.0 Beta 2 (101) | 101.0.0 Beta 1 (103), 100.0.0 (102), the betas, 99.0.0 | Set **Get Updates** to **Stable** and check | 100.0.0, not the newer beta |
+| `stable-to-beta` | 1.0.0 (1) | 100.0.0 Beta 1 (100) | Set **Get updates** to **Beta** and check | 100.0.0 Beta 1 (on Stable, it's offered nothing) |
+| `beta` | 100.0.0 Beta 1 (100) | 100.0.0 Beta 2 (101), Beta 1, 99.0.0 | Make sure **Get updates** is **Beta** and check | 100.0.0 Beta 2 |
+| `beta-to-stable` | 100.0.0 Beta 2 (101) | 101.0.0 Beta 1 (103), 100.0.0 (102), the betas, 99.0.0 | Set **Get updates** to **Stable** and check | 100.0.0, not the newer beta |
 
 - **`--prepare`** checks everything short of installing: every build, its label and signature, the DMGs (made by `scripts/make-dmg.sh`, as releases are), `sign_update` and `sign_update --verify`, the signatures against the old app's public key, that a DMG with one changed byte is refused, each scenario's feed, and which item Sparkle would offer each installed app on Stable and on Beta (`appcast.mjs offer`), including that a beta set back to Stable is offered nothing until a stable release passes it. Then it serves the scenario's feed (`--scenario`, `stable` by default) and checks that the feed and the DMG download intact.
 - **Without it,** the scenario's app is installed in `build/update-test` with a fresh container, so it starts on its default channel, and opens, taking the focus. The script says what to do; choose **Install Update** when Sparkle offers the expected version (or **Vela Update Test → Check for Updates…** if nothing shows). It quits, installs and opens again; the script waits until the app is that version, running and correctly signed, and checks that it downloaded only that DMG. 101.0.0 Beta 1 (103) has no DMG, so a channel that lets it through fails the test.
-- **The beta scenarios need the app's channel support:** `updates.channel`, **Settings → Updates → Get Updates**, and `VelaVersionLabel` in `Vela/Info.plist`.
+- **The beta scenarios need the app's channel support:** `updates.channel`, **Settings → Updates → Get updates**, and `VelaVersionLabel` in `Vela/Info.plist`.
 - **Run it** after changing anything about updates or channels, and after updating Sparkle. `--port` picks another port than 8723.
 
 ### Updating Sparkle
