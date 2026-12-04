@@ -5,6 +5,7 @@
 import Foundation
 import Testing
 @testable import VelaStore
+import VelaTestKit
 
 @Suite struct KeychainTests {
     @Test func accountNames() {
@@ -20,10 +21,9 @@ import Testing
         #expect(Keychain.shared.service == "io.github.r3volution11.Vela")
     }
 
-    /// Touches the real login keychain, so it is skipped on CI. If the
-    /// keychain is locked or unavailable the test returns early instead of
-    /// failing.
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["CI"] == nil))
+    /// Touches the real login keychain, so it is skipped on CI, and where
+    /// the keychain is locked (over SSH).
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CI"] == nil), .savesToLoginKeychain)
     func secretRoundTrip() throws {
         let keychain = Keychain(service: "io.github.r3volution11.Vela.tests.\(UUID().uuidString)")
         let network = UUID()
@@ -34,12 +34,7 @@ import Testing
             keychain.deleteSecret(account: channelAccount)
         }
 
-        do {
-            try keychain.setSecret("hunter2", account: account)
-        } catch {
-            print("Skipping keychain round trip: \(error)")
-            return
-        }
+        try keychain.setSecret("hunter2", account: account)
         #expect(keychain.secret(account: account) == "hunter2")
 
         try keychain.setSecret("correct horse ✓", account: account)

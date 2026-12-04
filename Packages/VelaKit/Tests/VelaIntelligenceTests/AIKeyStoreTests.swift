@@ -5,13 +5,15 @@
 import Foundation
 import Testing
 import VelaStore
+import VelaTestKit
 @testable import VelaIntelligence
 
 /// Provider keys in the real Keychain, under a service of the test's own
-/// (never Vela's), removed afterwards.
+/// (never Vela's), removed afterwards. Skipped where the keychain is locked
+/// (over SSH).
 @Suite("AI provider keys in the Keychain")
 struct AIKeyStoreTests {
-    @Test func savesReadsAndRemovesUnderItsOwnAccount() throws {
+    @Test(.savesToLoginKeychain) func savesReadsAndRemovesUnderItsOwnAccount() throws {
         let service = "io.github.r3volution11.Vela.tests.\(UUID().uuidString)"
         let keychain = Keychain(service: service)
         defer { keychain.deleteSecret(account: Keychain.aiProviderKeyAccount("anthropic")) }

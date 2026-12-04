@@ -117,9 +117,13 @@ let package = Package(
         // test targets that open windows and send keys.
         .target(name: "VelaTestSupport", path: "Tests/VelaTestSupport"),
 
+        // Swift helpers the test targets share: `LoginKeychain`, whether
+        // tests can save to the real login keychain (not over SSH).
+        .target(name: "VelaTestKit", dependencies: ["VelaStore"], path: "Tests/VelaTestKit"),
+
         .testTarget(name: "VelaFoundationTests", dependencies: ["VelaFoundation"]),
         .testTarget(name: "VelaIRCTests", dependencies: ["VelaIRC"]),
-        .testTarget(name: "VelaStoreTests", dependencies: ["VelaStore"]),
+        .testTarget(name: "VelaStoreTests", dependencies: ["VelaStore", "VelaTestKit"]),
         .testTarget(
             name: "VelaThemeTests",
             dependencies: ["VelaTheme"],
@@ -133,7 +137,7 @@ let package = Package(
         .testTarget(name: "VelaCoreTests", dependencies: ["VelaCore", "VelaIRC"]),
         .testTarget(
             name: "VelaIntelligenceTests",
-            dependencies: ["VelaIntelligence", "VelaCore", "VelaStore", "VelaIRC"],
+            dependencies: ["VelaIntelligence", "VelaCore", "VelaStore", "VelaIRC", "VelaTestKit"],
             swiftSettings: mainActorByDefault
         ),
         .testTarget(
