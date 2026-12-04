@@ -237,7 +237,7 @@ elif [[ "$found_label" == "$expected_label" ]]; then
   check_pass "Version label" "\"$found_label\", so it reads $display_version"
 elif (( ! has_label )); then
   check_fail "Version label" "the app has no VelaVersionLabel, so it wouldn't say it's \"$expected_label\"" \
-    "Vela/Info.plist needs VelaVersionLabel = \$(VELA_VERSION_LABEL) (docs/RELEASING.md, \"Beta releases\"), then build again."
+    "Vela/Info.plist needs VelaVersionLabel = \$(VELA_VERSION_LABEL) (docs/RELEASING.md, \"Beta Releases\"), then build again."
 else
   shown_label="\"$found_label\""
   [[ -n "$found_label" ]] || shown_label="empty"

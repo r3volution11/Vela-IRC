@@ -58,7 +58,7 @@
 #
 # Options:
 #   --channel <channel>  stable (the default) or beta: which channel the
-#                        release is for (docs/RELEASING.md, "Beta releases").
+#                        release is for (docs/RELEASING.md, "Beta Releases").
 #   --beta-number <N>    With --channel beta: which beta it is. Without it,
 #                        the next one: one more than the highest
 #                        v<version>-beta.<N> tag here or on origin.
@@ -363,7 +363,7 @@ check_version() {
   elif [[ -n "$previous_version" && ( "$previous_version" == "$version" || "$(print -l -- "$previous_version" "$version" | sort -V | tail -n 1)" != "$version" ) ]]; then
     if [[ $channel == beta ]]; then
       check_fail "Version" "$version isn't newer than the previous stable release, $tag" \
-        "A beta's version is the one it leads to: set MARKETING_VERSION to the next version (docs/RELEASING.md, \"Beta releases\"). $edit_fix"
+        "A beta's version is the one it leads to: set MARKETING_VERSION to the next version (docs/RELEASING.md, \"Beta Releases\"). $edit_fix"
     else
       check_fail "Version" "$version isn't newer than the previous release, $tag" \
         "Pick the next version (docs/RELEASING.md, \"Before each release\"). $edit_fix"

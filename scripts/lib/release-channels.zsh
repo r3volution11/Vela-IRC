@@ -1,6 +1,6 @@
 # Shared by scripts/release.sh, scripts/release-preflight.sh and
 # scripts/verify-release.sh (sourced, not run): Vela's release channels, and
-# the git and GitHub steps a beta needs (docs/RELEASING.md, "Beta releases").
+# the git and GitHub steps a beta needs (docs/RELEASING.md, "Beta Releases").
 #
 #   Stable  Built from main and tagged v1.7.0. A normal GitHub release,
 #           marked Latest, which the website's Download button gives

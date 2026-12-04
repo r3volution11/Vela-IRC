@@ -9,7 +9,7 @@
 #   scripts/release.sh --skip-notarize      # sign only (for testing the pipeline)
 #   scripts/release.sh --adhoc              # no Developer ID at all (local testing)
 #
-# Channels (docs/RELEASING.md, "Beta releases"; scripts/lib/release-channels.zsh):
+# Channels (docs/RELEASING.md, "Beta Releases"; scripts/lib/release-channels.zsh):
 #   stable (the default)  Built from main, tagged v<version>, a GitHub release
 #                         marked Latest, and an update-feed item for everyone.
 #   beta                  Built from next, tagged v<version>-beta.<N>, a GitHub
@@ -345,7 +345,7 @@ if (( publish )); then
     # Headings, blank lines and HTML comments aren't entries.
     if [[ -z "$(print -r -- "$changelog_notes" | grep -vE '^[[:space:]]*(#|<!--|$)' || true)" ]]; then
       if [[ $channel == beta ]]; then
-        fail "CHANGELOG.md's \"## Unreleased\" section has no entries to make the beta's release notes from. List what's new since the last stable release there (docs/RELEASING.md, \"Beta releases\"), or give the notes with --notes <file>."
+        fail "CHANGELOG.md's \"## Unreleased\" section has no entries to make the beta's release notes from. List what's new since the last stable release there (docs/RELEASING.md, \"Beta Releases\"), or give the notes with --notes <file>."
       fi
       fail "CHANGELOG.md has no \"## $version\" section with entries to make the release notes from. Write it (docs/RELEASING.md, \"Before each release\"), or give the notes with --notes <file>."
     fi
@@ -640,7 +640,7 @@ sed 's/^/    /' "$out/SHA256SUMS"
 # With --publish: tag the commit that was built, push the tag, create the
 # GitHub release (stable: marked Latest; beta: a pre-release, never Latest),
 # check its download, then push the update feed (docs/RELEASING.md,
-# "Publishing" and "Beta releases"). If a step fails, nothing is deleted:
+# "Publishing" and "Beta Releases"). If a step fails, nothing is deleted:
 # the summary is followed by the commands left to finish by hand.
 (( publish )) || exit 0
 

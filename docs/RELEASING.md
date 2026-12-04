@@ -9,6 +9,8 @@ The website's **Download** button points at `https://github.com/r3volution11/Vel
 
 If no published release is marked latest, or the latest has no asset named `Vela.dmg`, that link returns 404.
 
+Betas are the exception: a beta is a pre-release, never marked latest, so the Download button keeps giving the newest stable release. `scripts/release.sh --publish --channel beta` builds one from `next`; see [Beta Releases](#beta-releases).
+
 A release has just the one disk image, with no version in its name: the release page already says which version it is. The mounted disk is named "Vela", and from version 2 on it carries the major version ("Vela 2"), so a major release looks like one. `--publish` takes care of both.
 
 Beside it, `SHA256SUMS` lists the DMG's SHA-256. The Alfred workflow and the Raycast extension aren't part of a Vela release: they're released from their own repositories, and the app carries a copy of the workflow for **Settings → Integrations**. See [The Alfred workflow](#the-alfred-workflow).
@@ -75,6 +77,8 @@ The release build you ship uses the same identity as the `build/Vela.app` that `
 
 ## Before each release
 
+This is a stable release, built from `main`. A beta is built from `next` and differs in a few steps; see [Beta Releases](#beta-releases).
+
 Start by running the release checks on their own:
 
 ```sh
@@ -87,9 +91,9 @@ The checks catch what can be checked. Deciding the version, writing the changelo
 
 1. **Pick the version.** Use [semantic versioning](https://semver.org): bump the major version for breaking changes to settings or theme files (2.0.0), the minor version for new features (1.1.0) and the patch for fixes only (1.0.1). Call out every breaking change in the changelog.
    - The version is `MARKETING_VERSION` in `Vela.xcodeproj/project.pbxproj` (the Vela target's Debug and Release configurations).
-   - Also bump `CURRENT_PROJECT_VERSION`, the build number, by 1 for every build you ship.
+   - Also bump `CURRENT_PROJECT_VERSION`, the build number, by 1 for every build you ship, betas included: it rises across both channels.
    - The easiest way is Xcode: Vela target → General → Version and Build.
-   - *Checked:* both configurations agree, the version is newer than the previous release's, the build number is higher than that release's, and the tag `v<version>` isn't taken.
+   - *Checked:* both configurations agree, the version is newer than the previous stable release's, the build number is higher than the previous release's in either channel, and the tag `v<version>` isn't taken.
 2. **Finish the changelog.** In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <yyyy-mm-dd>`. Read it through as a user would, and move anything that isn't user-facing out. Start a new empty `## Unreleased` section above it for the next cycle. The section also becomes the [release notes](#release-notes).
    - *Checked:* the newest version section has that heading and entries, and `## Unreleased` has none. Whether the entries read well is up to you.
 3. **Refresh the adult-domain list:** `scripts/update-adult-domains.sh`. Check its summary; see [The adult-domain list](#the-adult-domain-list).
@@ -136,30 +140,34 @@ Notarization usually takes a few minutes. If Apple rejects a submission, the scr
 
 `scripts/release.sh --preflight` runs these on their own, and so does `scripts/release-preflight.sh`. They build no app other than the scroll benchmark's own copy, and don't touch your files or branches: besides fetching `main` and the tags from `origin`, they write only to ignored folders (`build/release-preflight/` for logs and the SwiftPM build, `build/benchmark/`, `website/node_modules`, the website's build output).
 
-"The previous release" below is the newest `v*` tag in HEAD's history, other than this version's own tag.
+"The previous stable release" below is the newest `v<major>.<minor>.<patch>` tag in HEAD's history, other than this release's own tag; betas' tags (`v1.7.0-beta.2`) don't count. "The previous release in either channel" counts them too.
+
+The checks for a beta (`--channel beta`) differ where this list says so; see [Beta Releases](#beta-releases).
 
 #### Git
 
 Skipped for `--adhoc`.
 
-- **On main.** Releases are built from `main`. *If it fails:* merge your work into `main` and `git switch main`.
+- **On main.** Releases are built from `main`; a beta, from `next` (**On next**). *If it fails:* merge your work into `main` and `git switch main`.
 - **Clean working tree.** No uncommitted changes and no untracked files, so the release is exactly the commit CI tested. Ignored files such as `build/` don't count. *If it fails:* it lists the files. Commit them, stash them (`git stash -u`) or delete them. For a test build, `--allow-dirty` lets them through.
-- **Pushed.** After `git fetch`, `origin/main` contains HEAD. *If it fails:* `git push origin main` (pull first if `origin/main` moved on), then wait for CI.
-- **Tag `v<version>` is new.** Neither your clone nor `origin` has the tag. *If it fails:* if that version was released, bump the version and the changelog. If the tag was made by mistake and nothing was published, delete it, as the check says (`git tag -d v<version>`, `git push origin :refs/tags/v<version>`).
+- **Pushed.** After `git fetch`, `origin/main` contains HEAD (a beta: `origin/next`). *If it fails:* `git push origin main` (pull first if `origin/main` moved on), then wait for CI.
+- **Includes main** (a beta only). `next` contains `origin/main`, such as the last stable release's feed commit, so the beta's feed commit on `main` merges back into `next` and `git fetch . next:main` stays a fast-forward. *If it fails:* `git merge origin/main` on `next`, push it and wait for CI.
+- **Tag `v<version>` is new.** Neither your clone nor `origin` has the tag (a beta: `v<version>-beta.<N>`). For a beta, `v<version>` mustn't exist either: a beta of a version that's out would come after it. *If it fails:* if that version was released, bump the version and the changelog. If the tag was made by mistake and nothing was published, delete it, as the check says (`git tag -d v<version>`, `git push origin :refs/tags/v<version>`).
 
 #### Version
 
 Skipped for `--adhoc`.
 
-- **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>.<patch>`, and is newer than the previous release. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
-- **Build number.** `CURRENT_PROJECT_VERSION` is a whole number above 0, the same in both configurations, and higher than the previous release's (read from the project at its tag). *If it fails:* set it to one more than the previous release's (Xcode: Build).
-- **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.
-- **Changelog Unreleased.** `## Unreleased`, if there is one, has no entries; empty `### Added`-style headings are fine. Anything listed there is in this build, so it belongs in this release's section. *If it fails:* move the entries into `## <version> - <date>`.
+- **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>.<patch>`, and is newer than the previous stable release. For a beta, it's the version the beta leads to. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
+- **Build number.** `CURRENT_PROJECT_VERSION` is a whole number above 0, the same in both configurations, and higher than the previous release's in either channel (read from the project at its tag). *If it fails:* set it to one more than that release's (Xcode: Build).
+- **Version label** (a beta only). `Vela/Info.plist` has `VelaVersionLabel` = `$(VELA_VERSION_LABEL)`, the label the app shows after its version ("Beta 2"). *If it fails:* the build doesn't have the app's channel support yet; a beta needs it.
+- **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. For a beta it's the reverse: its version has no dated section yet, since that's for its stable release. *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.
+- **Changelog Unreleased.** `## Unreleased`, if there is one, has no entries; empty `### Added`-style headings are fine. Anything listed there is in this build, so it belongs in this release's section. For a beta, `## Unreleased` must have entries: they're its release notes. *If it fails:* move the entries into `## <version> - <date>`.
 
 #### Updates
 
 - **Update key.** `Vela/Info.plist`'s `SUPublicEDKey` is a public key (the base64 of 32 bytes), not the placeholder. Skipped for `--adhoc`. *If it fails:* create the key and paste its public half; see [The update signing key](#the-update-signing-key).
-- **Update feed.** `website/public/appcast.xml` passes `node website/scripts/appcast.mjs check`, and has no item for this build number yet. *If it fails:* fix what it lists (don't edit items by hand; see [The update feed](#the-update-feed)), or bump `CURRENT_PROJECT_VERSION` if this build is already in it.
+- **Update feed.** `website/public/appcast.xml` passes `node website/scripts/appcast.mjs check`, and takes this release (`appcast.mjs can-add`): no item for this build number yet, a build higher than every item's, betas included, and in order by the [feed's rules](#the-update-feed). A beta checks `origin/main`'s feed, where its item goes, and `next`'s copy must be the same. *If it fails:* fix what it lists (don't edit items by hand; see [The update feed](#the-update-feed)), or bump `CURRENT_PROJECT_VERSION` if this build is already in it.
 
 #### GIF key
 
@@ -177,7 +185,7 @@ Skipped for `--adhoc` and `--skip-ci-check`. These checks ask GitHub with `gh`, 
 
 #### Adult-domain list
 
-- **Adult-domain list.** The list was refreshed since the previous release: its header has a later `# Date:` or a different upstream `# Commit:` than the list at the previous release's tag, or today's date. If there's no previous release, it must be at most 30 days old. *If it fails:* run `scripts/update-adult-domains.sh`, check its summary and commit the list; see [The adult-domain list](#the-adult-domain-list).
+- **Adult-domain list.** The list was refreshed since the previous stable release (for a beta too): its header has a later `# Date:` or a different upstream `# Commit:` than the list at that release's tag, or today's date. If there's no previous release, it must be at most 30 days old. *If it fails:* run `scripts/update-adult-domains.sh`, check its summary and commit the list; see [The adult-domain list](#the-adult-domain-list).
 
 #### Generated files
 
@@ -215,6 +223,7 @@ Once the DMG is made, notarized and stapled, `scripts/verify-release.sh` mounts 
 | Disk image | The DMG mounts read-only. | Build it again. |
 | Bundle id | It's exactly `io.github.r3volution11.Vela`, never the `.dev` one. | The app came from the Debug configuration; build with `scripts/release.sh`. |
 | Version | `CFBundleShortVersionString` is the version and `CFBundleVersion` the build number. | The project changed while building, or the build isn't from it; build again. |
+| Version label | `VelaVersionLabel` is empty (or missing) for a stable release, and `Beta <N>` for a beta, so the app reads "1.7.0 Beta 2". | For a stable release, check that `Vela/Info.plist`'s `VelaVersionLabel` is `$(VELA_VERSION_LABEL)`, not a fixed label. For a beta, check that it's there and build with `--channel beta`, which sets `VELA_VERSION_LABEL`. |
 | Architectures | The app has both `arm64` and `x86_64`. | Check that the archive is for `generic/platform=macOS` with `ONLY_ACTIVE_ARCH=NO`, as the script does. |
 | App Sandbox | The `com.apple.security.app-sandbox` entitlement is on. | Check that `scripts/release.sh` passes `VELA_ENTITLEMENTS=Vela/Vela.entitlements`. |
 | Updater entitlements | The app can reach the network and has the mach-lookup exception for Sparkle's installer (`io.github.r3volution11.Vela-spks` and `-spki`), and none of the local builds' exceptions (`disable-library-validation`, `get-task-allow`). | Build with `scripts/release.sh`, which signs with `Vela/Vela.entitlements`; keep the exception there. `--adhoc` allows the local entitlements. |
@@ -243,7 +252,19 @@ scripts/verify-release.sh build/release/Vela.dmg
 scripts/verify-release.sh ~/Downloads/Vela.dmg --version 1.1.0 --build 2 --team <TEAMID>
 ```
 
-It expects the project's version and build number unless you give `--version` and `--build`, and any Developer ID team unless you give `--team` (or set `VELA_TEAM_ID`).
+It expects the project's version and build number unless you give `--version` and `--build`, and any Developer ID team unless you give `--team` (or set `VELA_TEAM_ID`). It expects a stable release unless you give `--channel beta --beta-number <N>`.
+
+Once a release is out, `--published` also checks it as people get it:
+
+```sh
+scripts/verify-release.sh ~/Downloads/Vela.dmg --version 1.6.1 --build 6 --published
+scripts/verify-release.sh ~/Downloads/Vela.dmg --version 1.7.0 --build 7 --channel beta --beta-number 2 --published
+```
+
+- **GitHub release.** The release of its tag is published. A stable release is Latest: `releases/latest/download/Vela.dmg` gives its `Vela.dmg`. A beta is a pre-release, and that link still gives a stable release's.
+- **Update feed item.** `https://velairc.app/appcast.xml` (or the file or URL given with `--feed`) has this build's item, with this release's version ("1.7.0 Beta 2"), its channel (`<sparkle:channel>beta</sparkle:channel>` for a beta, none for a stable release), the enclosure of its tag with this DMG's length, and an EdDSA signature that's valid for this DMG and the app's `SUPublicEDKey`.
+
+These need `gh`, signed in, and Node.js.
 
 The App Intents checks are a function in `scripts/lib/release-checks.zsh`, so they also run on an app outside a disk image, such as the exported one:
 
@@ -255,6 +276,8 @@ zsh -c 'source scripts/lib/release-checks.zsh; check_app_intents build/release/e
 
 | Option | What it does |
 | --- | --- |
+| `--channel <channel>` | `stable` (the default) or `beta`. A beta is built from `next`, tagged `v<version>-beta.<N>` and published as a pre-release; see [Beta Releases](#beta-releases). |
+| `--beta-number <N>` | With `--channel beta`: which beta this is. Without it, the next number after the betas of this version tagged in your clone or on `origin`. |
 | `--preflight` | Runs only the preflight checks and builds no release. It doesn't look for your certificate. The first thing to run when you prepare a release. |
 | `--publish` | Publishes the release on GitHub once it's built and every check has passed: the tag, the release and a check of the download. See [Publishing](#publishing). It doesn't go with `--preflight`, `--adhoc`, `--skip-notarize`, `--skip-preflight` or `--allow-dirty`. |
 | `--notes <file>` | With `--publish`: use this file as the release notes, instead of making them from the changelog. A relative path is from the folder you run the script in. |
@@ -269,7 +292,7 @@ zsh -c 'source scripts/lib/release-checks.zsh; check_app_intents build/release/e
 | `--scroll-benchmark` | Runs the scroll benchmark even with `--adhoc`. |
 | `--skip-preflight` | Skips every preflight check. **Only for emergencies, and for dry runs you won't ship**: it prints a warning at the start and the end, and the post-build checks still run. After an emergency release, run `scripts/release.sh --preflight` as soon as you can. |
 
-`scripts/release-preflight.sh` takes `--adhoc`, `--allow-dirty`, `--skip-tests`, `--skip-ci-check`, `--skip-media-check`, `--media-check`, `--skip-scroll-benchmark` and `--scroll-benchmark` too, and `--help` lists them.
+`scripts/release-preflight.sh` takes `--channel`, `--beta-number`, `--adhoc`, `--allow-dirty`, `--skip-tests`, `--skip-ci-check`, `--skip-media-check`, `--media-check`, `--skip-scroll-benchmark` and `--scroll-benchmark` too, and `--help` lists them.
 
 ## Trying the build
 
@@ -325,6 +348,8 @@ Finder caches window layouts by volume name, so give each try a new name.
 
 Each step adds a PASS or FAIL line to the summary, under **Publish**. Only a notarized build that passed every check is published, so `--publish` doesn't go with `--preflight`, `--adhoc`, `--skip-notarize`, `--skip-preflight` or `--allow-dirty`. It also stops before building if the checkout changes while the preflight checks run, so the tag is always on the commit that was built.
 
+A beta (`--channel beta`) is published as a pre-release, with its feed item committed on `main` and merged into `next`; see [Publishing a Beta](#publishing-a-beta).
+
 ### When a publishing step fails
 
 The script stops and deletes nothing: not the tag, and not the release. After the summary, under **Finish by hand**, it says what was done and prints the commands left, from the step that failed on. For example, if the push worked but creating the release didn't:
@@ -370,7 +395,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
 ```
 
 - **Release notes:** write `release-notes.md` from the changelog section and `scripts/release-notes-footer.md`, or as you like (see [Release notes](#release-notes)). Don't commit it.
-- **Don't** mark it as a pre-release: pre-releases aren't "latest", so the Download button would skip them.
+- **Don't** mark it as a pre-release: pre-releases aren't "latest", so the Download button would skip them. A beta is the opposite: tag it `v<version>-beta.<N>`, create it with `--prerelease --latest=false` instead of `--latest`, and add its feed item on `main` as [Publishing a Beta](#publishing-a-beta) describes (`appcast.mjs add … --channel beta --number <N>`).
 - **The update feed**, once the release and its download work. Sparkle's tools are in `build/DerivedData-release/SourcePackages/artifacts/sparkle/Sparkle/bin` after the archive:
 
   ```sh
@@ -394,6 +419,83 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
 2. **Check the website:** the **Deploy Website** workflow runs on every push to `main`. Check that the changelog page shows the new version first, that velairc.app's Download button gets the new DMG, and that `https://velairc.app/appcast.xml` lists the new build (`--publish` checks this one).
 3. **Check an update:** in the previous version, choose **Vela → Check for Updates…**. It should offer the new version with its release notes, and install it.
 4. **Start the next cycle:** make sure `CHANGELOG.md` has an empty `## Unreleased` section.
+
+## Beta Releases
+
+Vela is one app with two update channels. People choose in **Settings → Updates → Get Updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
+
+### Channels, Branches and Tags
+
+| | Stable | Beta |
+| --- | --- | --- |
+| Built from | `main` | `next` |
+| Command | `scripts/release.sh --publish` | `scripts/release.sh --publish --channel beta` |
+| Tag | `v1.7.0` | `v1.7.0-beta.2` |
+| The version people see | 1.7.0 | 1.7.0 Beta 2 |
+| `VelaVersionLabel` in Info.plist | empty | `Beta 2` |
+| GitHub release | Marked Latest: the website's Download button gives it | A pre-release, never Latest: the Download button keeps the stable release |
+| Release notes | `CHANGELOG.md`'s `## 1.7.0 - <date>` section and `scripts/release-notes-footer.md` | `## Unreleased` and `scripts/release-notes-footer-beta.md` |
+| Update feed item | No `<sparkle:channel>`: offered to everyone | `<sparkle:channel>beta</sparkle:channel>`: offered only to copies set to Beta |
+
+- **The version.** A beta's `MARKETING_VERSION` is the version it leads to: 1.7.0's betas are 1.7.0 Beta 1, Beta 2…, and then 1.7.0 itself. Its number `<N>` is the next one after the betas of that version tagged in your clone or on `origin`, unless you give `--beta-number <N>`.
+- **Build numbers rise across both channels.** Sparkle compares only `CURRENT_PROJECT_VERSION`, whatever the channel, so every build, beta or stable, needs a higher one than every build before it. 1.7.0 must have a higher build than its last beta, or Sparkle won't offer it to the people on that beta.
+- **The label.** `scripts/release.sh` writes `VELA_VERSION_LABEL = Beta <N>` into the same private, temporary xcconfig as the [GIF key](#the-gif-key) (`umask 077`, deleted when the archive is done; the KLIPY key is in its own file there, which it includes). `Vela/Info.plist`'s `VelaVersionLabel` is `$(VELA_VERSION_LABEL)`, and the About window and **Settings → Updates** show it after the version. A stable release writes it empty. The preflight checks that `Vela/Info.plist` has the key, and the post-build checks check the label in the DMG.
+- **Alpha** is not a channel yet. When there's a need, it would be another channel in `scripts/lib/release-channels.zsh` and `CHANNELS` in `website/scripts/appcast.mjs`, ranked before beta, with its own `--channel alpha`.
+
+### Releasing a Beta
+
+1. **On `next`, set the version.** For the first beta of a cycle, set `MARKETING_VERSION` to the version it leads to, such as 1.7.0. Bump `CURRENT_PROJECT_VERSION` for every beta.
+2. **Write `## Unreleased`.** It's the beta's release notes, in GitHub and in the update window, so write it for people, as for a stable release. Each beta's notes are everything since the last stable release; don't date the section yet.
+3. **Make sure `next` contains `main`.** After a stable release, `main` has its feed commit, which `next` doesn't: `git merge origin/main` on `next`.
+4. **Commit, push `next` and wait for CI.**
+5. **Check:** `scripts/release.sh --preflight --channel beta`. Its checks are the stable ones, with the differences in [Preflight checks](#preflight-checks): on `next`, **Includes main**, the beta's tag, the version against the previous stable release, the build number against the previous release in either channel, the version label, `## Unreleased`, and `origin/main`'s feed.
+6. **Release:** `scripts/release.sh --publish --channel beta`.
+
+The [data rule](#betas-and-saved-data) below applies to every beta.
+
+### Publishing a Beta
+
+`--publish --channel beta` builds, checks and signs the update as for a stable release, then:
+
+1. **Adds the beta to the feed, on `main`.** The feed is `website/public/appcast.xml` on `main`, which velairc.app deploys, but the beta is built from `next`, and your checkout stays there. So the script (`beta_feed_commit` in `scripts/lib/release-channels.zsh`):
+   1. fetches `origin/main`, and checks that `next` contains it and that `next`'s feed is the same as `main`'s;
+   2. checks out `origin/main` in a temporary worktree (`git worktree add --detach`, in a temporary folder);
+   3. adds the beta's item there with `appcast.mjs add --channel beta --number <N>` and commits it ("Appcast: Vela 1.7.0 Beta 2"), on top of `origin/main`;
+   4. merges that commit into `next` in your checkout ("Merge the appcast for Vela 1.7.0 Beta 2 from main"), and removes the worktree.
+
+   Nothing is pushed yet. The merge is what keeps `git fetch . next:main` a fast-forward at the next stable release: `main` gets a commit `next` didn't have, and merging it makes `main` an ancestor of `next` again.
+
+   ```text
+   main   M ─────────── A   Appcast: Vela 1.7.0 Beta 2
+           \             \
+   next     … ─ B ─────── X  Merge the appcast for Vela 1.7.0 Beta 2 from main
+                └ tagged v1.7.0-beta.2 (the commit that was built)
+   ```
+
+2. **Tags** the commit that was built as `v1.7.0-beta.2` ("Vela 1.7.0 Beta 2"), signed like a stable tag, and pushes the tag.
+3. **Creates the GitHub release** as a pre-release, never Latest: `gh release create --prerelease --latest=false`, titled "Vela 1.7.0 Beta 2", with `Vela.dmg` and `SHA256SUMS`.
+4. **Checks it's a pre-release** and that `releases/latest/download/Vela.dmg`, the Download button, still gives a stable release's `Vela.dmg` (the **Pre-release** line).
+5. **Checks the download** at the beta's own URL, `releases/download/v1.7.0-beta.2/Vela.dmg`, against `SHA256SUMS`.
+6. **Pushes the feed's commit to `main`** (`git push origin <commit>:refs/heads/main`), which deploys velairc.app, **then `next`**, with the merge.
+7. **Checks the feed online:** velairc.app serves the item, in the beta channel, with this DMG's length and signature.
+
+If a step fails, it deletes nothing and prints the commands left, as for a stable release; for the feed, they make the temporary worktree by hand. If the merge into `next` fails, the worktree is kept, since it holds the feed's commit, and the commands say where it is.
+
+Afterwards, check it as people get it: `scripts/verify-release.sh ~/Downloads/Vela.dmg --version 1.7.0 --build 7 --channel beta --beta-number 2 --published`, and update a copy set to Beta (**Vela → Check for Updates…**).
+
+### From the Last Beta to the Stable Release
+
+- **The stable release** is the usual one: on `next`, rename `## Unreleased` to `## 1.7.0 - <date>` and bump the build once more; fast-forward `main` (`git fetch . next:main`); then `scripts/release.sh --publish` on `main`. People on a beta are offered it, since its build is higher, and the stable item is for everyone.
+- **Then bring `main` back into `next`** (`git merge origin/main`, a fast-forward when nothing else landed), so the stable release's feed commit is there before the next beta.
+- **A fix to the stable version while a beta is out** (say 1.6.2 during 1.7.0's betas) is fine for the feed: a stable release may follow any beta. But its build is higher than the beta's and it's in no channel, so people on the beta are offered it too, and go back to the older version until the next beta. Ship a new beta right after it. Today `main` only fast-forwards from `next`, so such a fix would need a release branch (such as `release/1.6`), which the scripts don't handle yet.
+
+### Betas and Saved Data
+
+People on a beta use their real networks, settings and history, and can go back to stable: they choose **Stable** and wait for a stable release that passes the beta, or install the stable version by hand. So a beta must never leave data that the previous stable release can't work with:
+
+- **A migration that removes or rewrites data waits until the previous stable version can at least read the new form.** In a beta, add columns, tables and settings keys beside the old ones and keep writing what the stable version reads. Remove or rewrite the old form only in a version that comes after a stable release that already reads the new one.
+- **Settings:** unknown keys in settings.json are kept and shown as "Unknown setting", so a beta-only setting is harmless in stable. Renaming or reinterpreting an existing key is a rewrite.
+- **The history database:** if a stable version opens a database that a newer beta migrated, it doesn't write to it, and explains (GRDB's `hasBeenSuperseded`). That's the safety net, not a plan: a beta that triggers it for everyone going back to stable has broken this rule.
 
 ## If something goes wrong
 
@@ -478,27 +580,48 @@ scripts/sparkle-key.sh --check    # does Vela/Info.plist have that public key?
 
 - **Each release is one `<item>`,** newest first, and earlier items stay: title, date, `sparkle:version` (the build number, which Sparkle compares), `sparkle:shortVersionString`, `sparkle:minimumSystemVersion` (from the app's `LSMinimumSystemVersion`), a link to the full changelog (Sparkle's **Version History** button, which opens the browser), and the enclosure: `https://github.com/r3volution11/Vela-IRC/releases/download/v<version>/Vela.dmg` with its length and EdDSA signature.
 - **Release notes** are the changelog section as HTML in the item's `<description>`, so Sparkle's window shows them without loading anything; relative links point at the files as of the tag.
-- **A beta channel later:** an item with `<sparkle:channel>beta</sparkle:channel>` (`appcast.mjs add --channel beta`) is seen only by apps that ask for that channel (`allowedChannels(for:)` in `SPUUpdaterDelegate`). Items without a channel are for everyone. Build numbers must be unique across channels.
+- **Betas:** an item with `<sparkle:channel>beta</sparkle:channel>` (`appcast.mjs add --channel beta --number 2`) is seen only by apps that allow that channel (`allowedChannels(for:)` in `SPUUpdaterDelegate`, from **Get Updates: Beta**). Items without a channel are for everyone. A beta's title and version read "Vela 1.7.0 Beta 2", and its enclosure is `releases/download/v1.7.0-beta.2/Vela.dmg`. See [Beta Releases](#beta-releases).
+- **The rules** `appcast.mjs check` enforces, since Sparkle offers the item with the highest build number among those the app's channels allow, whatever its version:
+  1. Every build number is a whole number, in the feed once, and the items are newest first: build numbers strictly fall from the first item to the last, across both channels.
+  2. A stable item has no `<sparkle:channel>` and a version like `1.7.0`; a beta has `<sparkle:channel>beta</sparkle:channel>` and a version like `1.7.0 Beta 2`. There's no other channel. The title is "Vela " and the version, the enclosure is the `Vela.dmg` of the release's tag, and no version is in the feed twice.
+  3. Nothing released after a stable release (no item with a higher build) is that version or older: a later stable release is a newer version, and a later beta is a beta of a newer version. So a stable item never sits below a beta of the same version: 1.7.0 has a higher build than every 1.7.0 Beta. Otherwise Sparkle would offer the older release to people on the newer one.
+  4. A beta released after another beta is a later beta of the same version or a beta of a newer version. A stable release may follow any beta: that version's final release, a newer one, or a fix to an older version.
 - **Checks:** the preflight, `npm run docs:check` (on the built site) and `npm test` (`website/scripts/appcast.test.ts`) check the feed; `appcast.mjs check` lists any problem.
 
 ```sh
 node website/scripts/appcast.mjs check website/public/appcast.xml
 node website/scripts/appcast.mjs has website/public/appcast.xml --build 2   # exits 0 if build 2 is in it
+node website/scripts/appcast.mjs can-add website/public/appcast.xml --version 1.7.0 --build 7 --channel beta --number 2
+node website/scripts/appcast.mjs expect website/public/appcast.xml --build 7 --version 1.7.0 --channel beta --number 2
+node website/scripts/appcast.mjs offer website/public/appcast.xml --build 6 --channel beta   # what Sparkle would offer build 6 on Beta
 ```
+
+`can-add` says whether `add` would take a release (the preflight uses it), `expect` whether an item is the release given (`--publish` and `verify-release.sh --published`), and `offer` which item Sparkle would offer an installed build on a channel (`scripts/test-update.sh`).
 
 ### Testing an update
 
-`scripts/test-update.sh` tests the whole update on your Mac, with nothing public: a throwaway key, two Release builds as "Vela Update Test" (bundle id `io.github.r3volution11.Vela.updatetest`, its own container, so your Vela and Vela Dev are untouched), 1.0.0 (1) and 99.0.0 (99), and a feed served from `localhost`.
+`scripts/test-update.sh` tests the whole update on your Mac, with nothing public: a throwaway key, Release builds as "Vela Update Test" (bundle id `io.github.r3volution11.Vela.updatetest`, its own container, so your Vela and Vela Dev are untouched), and feeds served from `localhost`. Every test app's feed is `http://localhost:<port>/appcast.xml`, and the script checks that before serving anything, so it never reaches velairc.app.
 
 ```sh
-scripts/test-update.sh --prepare   # builds, signs, checks and serves; opens nothing (a few minutes)
-scripts/test-update.sh             # the same, then opens the old app and waits for it to update itself
-scripts/test-update.sh --clean     # deletes the test apps, their container and the throwaway key
+scripts/test-update.sh --prepare                    # builds, signs, checks and serves; opens nothing (several minutes)
+scripts/test-update.sh                              # stable to stable: opens the old app and waits for it to update itself
+scripts/test-update.sh --scenario stable-to-beta    # or beta, or beta-to-stable
+scripts/test-update.sh --clean                      # deletes the test apps, their container and the throwaway key
 ```
 
-- **`--prepare`** checks everything short of installing: both builds and their signatures, the DMG (made by `scripts/make-dmg.sh`, as releases are), `sign_update` and `sign_update --verify`, the signature against the old app's public key, that a DMG with one changed byte is refused, the feed, and that the feed and the DMG download intact.
-- **Without it,** the old app opens and takes the focus. It checks at launch (it never has before) and shows Sparkle's window: choose **Install Update** (or **Vela Update Test → Check for Updates…** if nothing shows). It quits, installs 99.0.0 and opens again; the script waits until the app in `build/update-test` is 99.0.0, running and correctly signed.
-- **Run it** after changing anything about updates, and after updating Sparkle. `--port` picks another port than 8723.
+It builds five versions: 1.0.0 (1), 99.0.0 (99), 100.0.0 Beta 1 (100) and Beta 2 (101), with `VELA_VERSION_LABEL` "Beta 1" and "Beta 2", and 100.0.0 (102). Each scenario installs one, serves a feed, and expects one update:
+
+| Scenario | Installed | Feed, newest first | What you do | It must update to |
+| --- | --- | --- | --- | --- |
+| `stable` | 1.0.0 (1) | 100.0.0 Beta 1 (100), 99.0.0 (99) | Nothing: it stays on Stable | 99.0.0, never the beta |
+| `stable-to-beta` | 1.0.0 (1) | 100.0.0 Beta 1 (100) | Set **Get Updates** to **Beta** and check | 100.0.0 Beta 1 (on Stable, it's offered nothing) |
+| `beta` | 100.0.0 Beta 1 (100) | 100.0.0 Beta 2 (101), Beta 1, 99.0.0 | Make sure **Get Updates** is **Beta** and check | 100.0.0 Beta 2 |
+| `beta-to-stable` | 100.0.0 Beta 2 (101) | 101.0.0 Beta 1 (103), 100.0.0 (102), the betas, 99.0.0 | Set **Get Updates** to **Stable** and check | 100.0.0, not the newer beta |
+
+- **`--prepare`** checks everything short of installing: every build, its label and signature, the DMGs (made by `scripts/make-dmg.sh`, as releases are), `sign_update` and `sign_update --verify`, the signatures against the old app's public key, that a DMG with one changed byte is refused, each scenario's feed, and which item Sparkle would offer each installed app on Stable and on Beta (`appcast.mjs offer`), including that a beta set back to Stable is offered nothing until a stable release passes it. Then it serves the scenario's feed (`--scenario`, `stable` by default) and checks that the feed and the DMG download intact.
+- **Without it,** the scenario's app is installed in `build/update-test` with a fresh container, so it starts on its default channel, and opens, taking the focus. The script says what to do; choose **Install Update** when Sparkle offers the expected version (or **Vela Update Test → Check for Updates…** if nothing shows). It quits, installs and opens again; the script waits until the app is that version, running and correctly signed, and checks that it downloaded only that DMG. 101.0.0 Beta 1 (103) has no DMG, so a channel that lets it through fails the test.
+- **The beta scenarios need the app's channel support:** `updates.channel`, **Settings → Updates → Get Updates**, and `VelaVersionLabel` in `Vela/Info.plist`.
+- **Run it** after changing anything about updates or channels, and after updating Sparkle. `--port` picks another port than 8723.
 
 ### Updating Sparkle
 

@@ -11,6 +11,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Install', link: '/guide/install' },
       { text: 'Updates', link: '/guide/updates' },
+      { text: 'Beta Versions', link: '/guide/beta' },
       { text: 'First Launch', link: '/guide/first-launch' },
       { text: 'Adding a Network', link: '/guide/adding-a-network' },
       { text: 'Connecting Through a Bouncer', link: '/guide/bouncers' },
