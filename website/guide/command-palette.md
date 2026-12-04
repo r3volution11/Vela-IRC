@@ -49,6 +49,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **Channel** | Join…, Leave _#channel_ or Join _#channel_, Hide _#channel_ (a channel detached on a bouncer), Remove _#channel_, and Show _#channel_ (_network_) for each [hidden channel](/guide/joining-channels#hidden-channels) |
 | **Network** | Add Network…, Recap _network_… and Recap All Networks… (see [Recap](/guide/recap)), Sort Channels A–Z (for the network you're in), Move Network Left / Right (Up / Down with the sidebar; not in Focus), and Connect, Disconnect, Reconnect, Edit… and Remove… for each network |
 | **AI** | Set Default Model…, Manage Providers… (see [AI providers](/guide/ai-models)) |
+| **Updates** | Switch to Beta, or Switch to Stable while you get betas (see [Stable and Beta Versions](/guide/updates#channels)) |
 | **Help** | What's New in Vela, About Vela, Check for Updates… |
 
 **Activity**, **Mark All Activity as Read** and **Clear Activity** are there too: type "activity" to find them. See [Activity](/guide/activity).

@@ -1,6 +1,6 @@
 ---
 title: Updates
-description: Vela updates itself. How it checks for new versions, when it offers them, the settings for checking and installing automatically, and what an update check sends.
+description: Vela updates itself. How it checks for new versions, when it offers them, the settings for checking and installing automatically, getting stable versions or betas, and what an update check sends.
 ---
 
 # Updates
@@ -48,10 +48,32 @@ Open **Settings → Updates**.
 | --- | --- |
 | **Check for updates automatically** | On by default. Checks once a day. Off, Vela only checks when you choose **Check for Updates…**. |
 | **Install updates automatically** | Off by default. Downloads new versions in the background and installs them the next time you quit Vela, without asking. It needs **Check for updates automatically**. |
+| **Get updates** | Under **Update Channel**. **Stable** by default: finished versions only. **Beta** also offers betas of the next version. See [Stable and Beta Versions](#channels). |
 
-**Check for updates automatically** is also in the **About** window. In settings.json, they're [`updates.checkAutomatically`](/reference/settings#updates.checkAutomatically) and [`updates.installAutomatically`](/reference/settings#updates.installAutomatically). The update window's **Automatically download and install updates in the future** box is the same setting as **Install updates automatically**.
+**Check for updates automatically** is also in the **About** window. In settings.json, they're [`updates.checkAutomatically`](/reference/settings#updates.checkAutomatically), [`updates.installAutomatically`](/reference/settings#updates.installAutomatically) and [`updates.channel`](/reference/settings#updates.channel). The update window's **Automatically download and install updates in the future** box is the same setting as **Install updates automatically**.
 
 With **Install updates automatically** on, Vela doesn't interrupt you to install. Settings and the About window say "Version 1.2.0 will be installed when you quit Vela." If Vela stays open for more than a week, it offers to install the update then, the same way it offers a new version.
+
+## Stable and Beta Versions {#channels}
+
+Vela has two kinds of version:
+
+- **Stable** versions are finished, for everyday use. Unless you choose otherwise, Vela offers only these.
+- **Betas** are the next version early, before it's finished, so you can try what's coming and help find problems. A beta has a label after its version, such as **1.6.1 Beta 2**, and it can have bugs.
+
+To get betas too, open **Settings → Updates** and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in the [command palette](/guide/command-palette), which asks first. It counts from the next check, without restarting Vela: choose **Check for Updates…**, or, with **Check for updates automatically** on, Vela checks again shortly after you switch. A beta updates itself like any version, to the next beta and then to the final release, and you keep your networks, settings and history.
+
+The **About** window shows the channel while you get betas or use one, as in "Version 1.6.1 Beta 2 (7) · Beta channel". For more about betas, and the newest one, see [Beta Versions](https://velairc.app/guide/beta).
+
+::: warning A beta can change your data
+A beta can change your data, such as your message history, in ways an older stable version can't read. If you go back to an older stable version, it doesn't touch that history: it says so, offers **Switch to Beta** or **Quit**, and works without saved messages until you're on a version that can read them. See [Troubleshooting](#troubleshooting).
+:::
+
+### Going Back to Stable
+
+Set **Get updates** back to **Stable**, or choose **Updates: Switch to Stable** in the command palette. Vela never installs an older version, so it keeps the beta you have until a stable version newer than it comes out, usually the final release of that same version, and then updates to it as usual. While you're on a beta, **Settings → Updates** says so.
+
+To leave the beta right away, choose **Download Stable Version** in **Settings → Updates**, or download the latest **[Vela.dmg](https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg)**, then drag Vela into **Applications** and choose **Replace**. If the beta changed your message history, the stable version leaves it alone, as the warning above says.
 
 ## What an Update Check Sends {#privacy}
 
@@ -63,10 +85,14 @@ velairc.app is hosted by GitHub Pages, so GitHub handles both. See [Privacy](/he
 
 ## Development Builds
 
-Vela Dev, the development build you get from building Vela yourself with `scripts/run.sh --dev` or in Xcode, never checks for updates or installs them. Its About window and **Settings → Updates** say "Updates are turned off in development builds.", with the controls turned off.
+Vela Dev, the development build you get from building Vela yourself with `scripts/run.sh --dev` or in Xcode, never checks for updates or installs them, stable or beta. Its About window and **Settings → Updates** say "Updates are turned off in development builds.", with the controls turned off.
 
 ## Troubleshooting
 
 **The update fails to install.** Make sure Vela is in your **Applications** folder, not running from the disk image or from **Downloads**: macOS doesn't let an app replace itself there. Drag it to Applications, open it from there and check again.
 
 **The check fails.** The status line in **Settings → Updates** shows what went wrong, such as no internet connection. Vela tries again the next day, or choose **Check for Updates** to try now. You can always download the latest **Vela.dmg** from the [Install](/guide/install) page instead.
+
+**Vela says "A beta changed your message history".** A beta used your history, and the version you opened is older than it, such as a stable version from **Vela.dmg**. To keep the history safe, this version doesn't open it: saved messages don't show and new ones aren't saved, and nothing is deleted. Choose **Switch to Beta** to get the newest beta, which can read it, or **Quit**. Once a stable version newer than the beta comes out, it reads your history again. **Settings → Advanced** shows the same explanation under **Startup problem**.
+
+**A beta installed after I switched to Stable.** With **Install updates automatically** on, a beta that had already downloaded before you switched can still install when you quit Vela. Vela then keeps it until a stable version passes it, as [Going Back to Stable](#going-back-to-stable) explains.

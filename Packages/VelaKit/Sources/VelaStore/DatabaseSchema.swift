@@ -7,6 +7,13 @@ internal import GRDB
 
 extension VelaDatabase {
     /// Schema migrations. Never edit a shipped migration; append a new one.
+    ///
+    /// Betas share the database with stable versions. A version that finds
+    /// migrations it doesn't know (a newer beta's) leaves the database alone
+    /// and runs without saved history (``VelaDatabase/OpenError``) until a
+    /// version that knows them is installed. So each migration a beta adds
+    /// locks the stable version before it out of the history: add them to
+    /// betas sparingly, early in a cycle, and say so in the beta's notes.
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 

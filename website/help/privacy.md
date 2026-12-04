@@ -75,6 +75,7 @@ Vela checks for new versions with [Sparkle](https://sparkle-project.org), the op
 - **Signed updates:** every update is signed, and Vela checks the signature before installing it, so a changed or substituted download is refused.
 - **When:** once a day while **Check for updates automatically** is on (the default), and whenever you choose **Check for Updates…**. Development builds (Vela Dev) never check.
 - **Turning it off:** turn off **Check for updates automatically** in **Settings → Updates** or the **About** window ([`updates.checkAutomatically`](/reference/settings#updates.checkAutomatically)). Vela then connects to velairc.app only when you choose **Check for Updates…**.
+- **Betas:** choosing **Beta** in **Settings → Updates** ([`updates.channel`](/reference/settings#updates.channel)) sends nothing more. Every version reads the same feed, and Vela picks the betas out of it on your Mac.
 
 ## What Other IRC Users Can See
 

@@ -209,11 +209,15 @@ Yes. Vela is free and open source under the [Mozilla Public License 2.0](/help/l
 
 ### Does Vela Update Itself?
 
-Yes, from version 1.1. It checks once a day and offers a new version when you open Vela; **Vela → Check for Updates…** checks right away, and **Settings → Updates** turns the checks off or installs updates automatically. Vela 1.0 has no updater, so it never offers 1.1: download the new version from the [Install](/guide/install#from-1-0) page and replace the old one, once. After that, updates come to you. See [Updates](/guide/updates).
+Yes, from version 1.1. It checks once a day and offers a new version when you open Vela; **Vela → Check for Updates…** checks right away, and **Settings → Updates** turns the checks off, installs updates automatically or gets betas too. Vela 1.0 has no updater, so it never offers 1.1: download the new version from the [Install](/guide/install#from-1-0) page and replace the old one, once. After that, updates come to you. See [Updates](/guide/updates).
 
 ### An Update Won't Install
 
 Make sure Vela is in your **Applications** folder and you opened it from there. An app running from the disk image or from **Downloads** can't replace itself. See [Updates](/guide/updates#troubleshooting).
+
+### Vela Says a Beta Changed My Message History {#beta-history}
+
+A beta used your message history, and the version you opened is older than it. To keep the history safe, Vela doesn't open it: saved messages don't show and new ones aren't saved, and nothing is deleted. Choose **Switch to Beta** to get the newest beta, which can read it, or wait for a stable version newer than the beta. See [Stable and Beta Versions](/guide/updates#channels).
 
 ### Can I Search My Messages?
 
