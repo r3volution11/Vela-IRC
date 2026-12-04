@@ -523,7 +523,7 @@ private struct ActivityKeyCatcher: NSViewRepresentable {
     }
 }
 
-final class ActivityKeyView: NSView {
+final class ActivityKeyView: NSView, KeyboardNavigationView {
     var onKey: (ActivityKey) -> Bool = { _ in false }
 
     override var acceptsFirstResponder: Bool { true }

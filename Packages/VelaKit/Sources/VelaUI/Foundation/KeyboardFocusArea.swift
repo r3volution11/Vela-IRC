@@ -140,7 +140,7 @@ struct KeyboardFocusArea: NSViewRepresentable {
 
 /// Invisible, and never hit by the pointer: clicks go to the rows in front
 /// of it, and it only becomes the first responder when asked.
-final class KeyboardFocusView: NSView {
+final class KeyboardFocusView: NSView, KeyboardNavigationView {
     var onFocusChange: (Bool) -> Void = { _ in }
     var onKey: (NavigationKey, TimeInterval) -> Bool = { _, _ in false }
     private(set) var hasFocus = false

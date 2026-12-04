@@ -85,6 +85,8 @@ struct MainWindowView: View {
         .background(WindowBackdrop())
         .background(WindowConfigurator(theme: theme, vibrancy: vibrancy, trafficLights: trafficLightLayout))
         .background(WindowUndoManagerBridge(app: app))
+        // Coming to the front puts the focus in the message box.
+        .background(ActivationFocusBridge(uiState: uiState))
         .background { ChannelConfirmationDialog() }
         // ⌘1–⌘9, with tabs or the sidebar.
         .background { TabShortcutButtons() }

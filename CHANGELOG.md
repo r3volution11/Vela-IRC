@@ -4,6 +4,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ## Unreleased
 
+- **Coming back to Vela puts you in the message box.** Bringing Vela to the front with a shortcut, ⌘Tab or the Dock now puts the keyboard in the message box, so you can type right away. Before, the keyboard stayed wherever you'd last clicked (a message, a link, a button), and typing went nowhere. It stays put when you were typing in another field, like the command palette or search, or moving through the sidebar, the messages, the member list or Activity with the keyboard. A click that brings Vela forward goes where you clicked.
+
 ## 1.6.0 - 2026-11-30
 
 Vela 1.6 adds GIFs to the emoji picker and gathers your mentions in one place. The highlights:

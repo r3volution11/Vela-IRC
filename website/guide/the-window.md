@@ -106,6 +106,8 @@ Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Fo
 
 <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. Switching channels from the sidebar or the tabs leaves the keyboard there until you do.
 
+When you come back to Vela with a shortcut, <kbd>⌘Tab</kbd> or the Dock, the keyboard goes to the message box, so you can type right away. It stays where it was when you were typing in another field, like the command palette or search, or moving through a list with the keyboard. A click that brings Vela forward goes where you clicked.
+
 ## The Dock Icon
 
 Vela's Dock icon shows a badge with the number of mentions and private messages you haven't read yet, and a small amber mark when a network has gone offline. You can count every channel message instead, show a dot rather than a number, or have the icon bounce for mentions and private messages: see [The Dock icon](/guide/notifications#dock) in Notifications.

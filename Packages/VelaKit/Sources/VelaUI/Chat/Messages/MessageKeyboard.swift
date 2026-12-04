@@ -350,7 +350,7 @@ private struct MessageKeyViewHost: NSViewRepresentable {
 
 /// The view that has the keyboard focus while the messages do. Draws
 /// nothing and lets every click through.
-final class MessageKeyView: NSView, NSMenuItemValidation {
+final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView {
     var handler: MessageKeyHandler?
     /// Leaving the window with the focus (the channel switched): the
     /// messages keep it, as far as F6 goes, and the next channel's list
