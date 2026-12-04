@@ -274,11 +274,12 @@ struct LinkSelectionTests {
     }
 
     /// Sends events through the app, as the event loop would (so event
-    /// monitors see them too). Waits between them with the main actor free,
-    /// so other tests' work isn't held up.
+    /// monitors see them too), with the keyboard holding just their
+    /// modifiers, whatever keys someone holds on the real one. Waits between
+    /// them with the main actor free, so other tests' work isn't held up.
     private func send(_ events: [NSEvent]) async throws {
         for event in events {
-            NSApp.sendEvent(event)
+            withKeyboardModifiers(event.modifierFlags) { NSApp.sendEvent(event) }
             try await Task.sleep(for: .milliseconds(20))
         }
     }
@@ -414,7 +415,8 @@ struct LinkSelectionTests {
             try await send([event(.leftMouseDown, at: point, in: hosted)])
             #expect(hosted.opened.urls.isEmpty)
             // At once: no waiting to see whether a second click follows.
-            NSApp.sendEvent(event(.leftMouseUp, at: point, in: hosted))
+            let release = event(.leftMouseUp, at: point, in: hosted)
+            withKeyboardModifiers(release.modifierFlags) { NSApp.sendEvent(release) }
             #expect(hosted.opened.urls == [Self.url])
             try await waitAWhile()
             #expect(hosted.opened.urls == [Self.url])

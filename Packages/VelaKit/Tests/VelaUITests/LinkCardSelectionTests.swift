@@ -194,10 +194,11 @@ extension LinkSelectionTests {
         }
 
         /// Sends events through the app, as the event loop would (so event
-        /// monitors see them too).
+        /// monitors see them too), with the keyboard holding just their
+        /// modifiers, whatever keys someone holds on the real one.
         private func send(_ events: [NSEvent]) async throws {
             for event in events {
-                NSApp.sendEvent(event)
+                withKeyboardModifiers(event.modifierFlags) { NSApp.sendEvent(event) }
                 try await Task.sleep(for: .milliseconds(20))
             }
         }
