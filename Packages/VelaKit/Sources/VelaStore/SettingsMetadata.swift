@@ -236,6 +236,7 @@ public enum SettingsMetadata {
         "logging.excludedBuffers": "Channels Not Logged",
         "updates.checkAutomatically": "Check Automatically",
         "updates.installAutomatically": "Install Automatically",
+        "updates.channel": "Channel",
         "gifs.enabled": "GIF Search",
         "gifs.provider": "Service",
         "gifs.rating": "Content Rating",

@@ -9,9 +9,9 @@ import VelaStore
 import VelaTheme
 
 /// Settings → Updates: whether Vela is up to date, Check for Updates, the
-/// last check, and the automatic settings (`updates.checkAutomatically`,
-/// `updates.installAutomatically`). In Vela Dev everything is disabled,
-/// with the reason.
+/// last check, the automatic settings (`updates.checkAutomatically`,
+/// `updates.installAutomatically`) and the channel (`updates.channel`). In
+/// Vela Dev everything is disabled, with the reason.
 struct UpdatesPane: View {
     @Environment(AppModel.self) private var app
     @Environment(AppUpdates.self) private var updates
@@ -23,6 +23,7 @@ struct UpdatesPane: View {
         @Bindable var settings = app.settings
         let available = updates.isAvailable
         let checks = settings[.updatesCheckAutomatically]
+        let channel = settings[.updatesChannel]
 
         SettingsPage("Updates", subtitle: "New versions of Vela when you want them, without interruptions.", pane: .updates) {
             if updates.updater.unavailableReason == .developmentBuild {
@@ -32,7 +33,7 @@ struct UpdatesPane: View {
                 )
             }
 
-            SettingsSection("Vela \(AppModel.appVersion)") {
+            SettingsSection("Vela \(updates.version.display)") {
                 HStack(alignment: .center, spacing: 16) {
                     UpdateStatusLabel(showsLastCheck: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,11 +65,49 @@ struct UpdatesPane: View {
                 .themedDisabled(!available || !checks)
             }
 
+            SettingsSection("Update Channel", footer: UpdateChannelText.warning) {
+                SettingsSegmentedRow(
+                    title: "Get updates",
+                    detail: UpdateChannelText.choices,
+                    selection: Binding(
+                        get: { channel },
+                        set: { updates.setChannel($0, in: app.settings) }
+                    ),
+                    options: [(.stable, UpdateChannel.stable.title), (.beta, UpdateChannel.beta.title)]
+                )
+                .themedDisabled(!available)
+            }
+
+            if available, updates.staysOnBeta(channel) {
+                SettingsCallout(.info, UpdateChannelText.staysOnBetaTitle, message: UpdateChannelText.staysOnBeta) {
+                    Button("Download Stable Version") { openURL(UpdateChannelLinks.stableDownloadURL) }
+                        .buttonStyle(ThemedButtonStyle())
+                        .help(UpdateChannelLinks.stableDownloadURL.absoluteString)
+                        .accessibilityHint("Downloads Vela.dmg, the newest stable version, in your browser.")
+                }
+            }
+
             HStack(spacing: 16) {
                 SettingsLinkButton("What an Update Check Sends", systemImage: "hand.raised") { openURL(Self.privacyURL) }
                     .help(Self.privacyURL.absoluteString)
+                SettingsLinkButton("About Beta Versions", systemImage: "testtube.2") { openURL(UpdateChannelLinks.betaGuideURL) }
+                    .help(UpdateChannelLinks.betaGuideURL.absoluteString)
             }
             .padding(.horizontal, 4)
         }
     }
+}
+
+/// What Settings → Updates and the palette say about the channel.
+enum UpdateChannelText {
+    /// The two choices, a line each.
+    static let choices = "Stable: finished versions, for everyday use.\nBeta: the next version early, before it's finished. Betas can have bugs."
+
+    /// The risk of a beta, under the choice.
+    static let warning = "A beta can change your data, such as your message history, in ways an older stable version can't read. If you go back to an older stable version, it leaves that history untouched and works without it until a stable version catches up."
+
+    static let staysOnBetaTitle = "Vela stays on this beta for now"
+
+    /// Back on Stable from a beta.
+    static let staysOnBeta = "Vela never installs an older version, so it keeps this beta until a stable version newer than it comes out, usually the final release of this version. To go back now, download the stable version and replace Vela with it."
 }

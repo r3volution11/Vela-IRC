@@ -22,7 +22,7 @@ struct WhatsNewView: View {
     @Environment(\.openURL) private var openURL
 
     /// Parsed once per window, not on every redraw.
-    @State private var content = WhatsNewContent.load(version: AppModel.appVersion)
+    @State private var content = WhatsNewContent.load()
 
     var body: some View {
         let notices = WhatsNewNotice.current(in: WhatsNewContext(
@@ -81,7 +81,7 @@ struct WhatsNewView: View {
                 .frame(width: 52, height: 52)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("What's New in Vela \(content.version)")
+                Text("What's New in Vela \(content.displayVersion)")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
@@ -132,7 +132,10 @@ struct WhatsNewView: View {
 
 /// What the window shows, read from the bundled changelog.
 struct WhatsNewContent {
+    /// The bare version, "1.6.1", whose changelog section this is.
     var version: String
+    /// The version in the title: "1.6.1 Beta 2" for a beta.
+    var displayVersion: String
     /// "November 18, 2026", or which release the notes are from when this
     /// version has none of its own.
     var subtitle: String?
@@ -142,13 +145,18 @@ struct WhatsNewContent {
 
     init(version: String, subtitle: String?, blocks: [Changelog.Block]) {
         self.version = version
+        displayVersion = version
         self.subtitle = subtitle
         self.blocks = blocks
         displayBlocks = blocks.enumerated().map { ChangelogDisplayBlock(id: $0, block: $1) }
     }
 
-    static func load(version: String) -> WhatsNewContent {
-        make(version: version, changelog: Changelog.bundledText())
+    /// `version`'s notes: its own section, found by the bare number (a
+    /// beta's are in Unreleased), with the label in the title.
+    static func load(version: AppVersion = .current) -> WhatsNewContent {
+        var content = make(version: version.number, changelog: Changelog.bundledText())
+        content.displayVersion = version.display
+        return content
     }
 
     static func make(version: String, changelog: String?) -> WhatsNewContent {

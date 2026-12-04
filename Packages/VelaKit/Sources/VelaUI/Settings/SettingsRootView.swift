@@ -188,7 +188,7 @@ private struct SettingsSidebar: View {
                 .onChange(of: selection) { _, pane in proxy.scrollTo(pane) }
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            Text("Vela \(AppModel.appVersion)")
+            Text("Vela \(AppModel.displayVersion)")
                 .font(.system(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .padding(.horizontal, 20)

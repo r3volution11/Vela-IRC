@@ -68,6 +68,13 @@ public final class UIState {
     /// A question about saved message history, asked in the main window
     /// (from the command palette). Settings asks in its own window.
     var historyDialog: HistoryDialog?
+    /// A switch of update channel asked about in the main window (from the
+    /// command palette): Beta's warning, or, on a beta, that going back to
+    /// Stable keeps it for now. See UpdateChannelDialogs.swift.
+    var updateChannelSwitch: UpdateChannel?
+    /// The question about message history a beta changed has been answered
+    /// in this run (asked once, at launch).
+    var newerHistoryAnswered = false
     /// A GIF picked for the message box, per buffer: sent with the text.
     var composerGIFs: [BufferID: ComposerGIF] = [:]
     /// Opens or closes the message box's emoji and GIF picker (⇧⌘E);

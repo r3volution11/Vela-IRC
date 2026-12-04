@@ -4,6 +4,7 @@
 
 import Foundation
 import Observation
+import VelaCore
 import VelaStore
 
 /// Updates for the About window, Settings → Updates, the Vela menu and the
@@ -44,14 +45,75 @@ public final class AppUpdates {
         self.sync = sync
         sync.start()
     }
+
+    // MARK: Channel
+
+    /// The version running: "1.6.1 Beta 2", and whether it's a beta.
+    /// Tests swap it.
+    var version = AppVersion.current
+
+    /// Gets updates from `channel` (`updates.channel`), from the next check
+    /// on. Applied to the updater at once, not on the settings
+    /// observation's next pass, so a check right after sees it.
+    func setChannel(_ channel: UpdateChannel, in settings: SettingsStore) {
+        settings[.updatesChannel] = channel
+        sync?.apply()
+    }
+
+    /// "Switch to Beta" where the message history needs the beta
+    /// (``NewerHistoryAlert``): gets beta updates and checks for one now,
+    /// as soon as the updater can (it may still be starting at launch).
+    func switchToBetaAndCheck(in settings: SettingsStore) async {
+        setChannel(.beta, in: settings)
+        guard isAvailable else { return }
+        for _ in 0..<50 where !canCheck {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        checkForUpdates()
+    }
+
+    /// Whether Settings and the palette explain that going back to Stable
+    /// keeps this beta for now: this is a beta, and the channel is Stable.
+    func staysOnBeta(_ channel: UpdateChannel) -> Bool {
+        channel == .stable && version.isPrerelease
+    }
+}
+
+extension UpdateChannel {
+    /// The Sparkle channels an updater on this channel accepts besides the
+    /// default one, which every updater gets (``AppUpdater/allowedChannels``).
+    var allowedChannels: Set<String> {
+        switch self {
+        case .stable: []
+        case .beta: ["beta"]
+        }
+    }
+
+    /// "Stable", "Beta".
+    var title: String {
+        switch self {
+        case .stable: "Stable"
+        case .beta: "Beta"
+        }
+    }
+}
+
+/// Links for the channel's explanations.
+enum UpdateChannelLinks {
+    /// The newest stable release's disk image, as on velairc.app (GitHub's
+    /// Latest is never a beta).
+    static let stableDownloadURL = URL(string: "https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg")!
+    /// What betas are, their risks, and how to switch.
+    static let betaGuideURL = URL(string: "https://velairc.app/guide/beta")!
 }
 
 // MARK: - Settings
 
 /// Keeps the updater in step with settings.json, the source of truth:
-/// `updates.checkAutomatically` and `updates.installAutomatically` are
-/// applied at launch, before the first check can run, and whenever they
-/// change (in Settings, the settings editor or the file itself).
+/// `updates.checkAutomatically`, `updates.installAutomatically` and
+/// `updates.channel` are applied at launch, before the first check can
+/// run, and whenever they change (in Settings, the settings editor, the
+/// palette or the file itself).
 ///
 /// The one change that goes the other way is the updater window's
 /// "Automatically download and install updates in the future" box, which
@@ -84,11 +146,16 @@ final class UpdateSettingsSync {
     }
 
     /// Gives the updater the settings that changed since the last pass
-    /// (both, the first time), changing only what differs (each change is
-    /// saved in its preferences). Checking first: the updater ignores
+    /// (all of them, the first time), changing only what differs (each
+    /// change is saved in its preferences). The channel first, so a check
+    /// the other changes start sees it. Then checking: the updater ignores
     /// automatic installs while checks are off, so turning checks on
     /// applies installs again too.
     func apply() {
+        let channels = settings[.updatesChannel].allowedChannels
+        if updater.allowedChannels != channels {
+            updater.allowedChannels = channels
+        }
         let checks = settings[.updatesCheckAutomatically]
         let installs = settings[.updatesInstallAutomatically]
         let checksChanged = checks != appliedChecks
@@ -121,6 +188,7 @@ final class UpdateSettingsSync {
         withObservationTracking {
             _ = settings[.updatesCheckAutomatically]
             _ = settings[.updatesInstallAutomatically]
+            _ = settings[.updatesChannel]
         } onChange: { [weak self] in
             // Runs before the change lands; act on it right after.
             Task { @MainActor in

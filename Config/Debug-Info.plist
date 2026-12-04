@@ -10,6 +10,9 @@
 	<!-- The GIF picker's KLIPY key (Config/Vela.xcconfig). -->
 	<key>VelaKLIPYAPIKey</key>
 	<string>$(VELA_KLIPY_API_KEY)</string>
+	<!-- A beta's label (VELA_VERSION_LABEL), as in Vela/Info.plist: empty here. -->
+	<key>VelaVersionLabel</key>
+	<string>$(VELA_VERSION_LABEL)</string>
 	<!--
 	  AI servers such as Ollama or LM Studio over plain http: localhost,
 	  .local names and IP addresses only (as in Vela/Info.plist).

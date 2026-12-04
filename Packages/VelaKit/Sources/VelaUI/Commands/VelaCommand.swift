@@ -61,6 +61,8 @@ struct VelaCommand: Identifiable {
         case text = "Text"
         case theme = "Theme"
         case typing = "Typing"
+        /// The update channel (Settings → Updates).
+        case updates = "Updates"
         case view = "View"
         #if DEBUG
         /// Vela Dev's Developer menu.

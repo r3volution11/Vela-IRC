@@ -164,6 +164,7 @@ struct MainWindowView: View {
             Text("Its settings, saved passwords and message history on this Mac will be deleted.")
         }
         .historyDialogs($uiState.historyDialog)
+        .updateChannelDialogs()
     }
 }
 

@@ -105,6 +105,12 @@ public final class AppModel: SessionHost {
     /// Whether Vela had run on this Mac before this launch (its database
     /// was already there). What's New isn't shown to a new install.
     public internal(set) var isExistingInstall = false
+    /// The message history on this Mac was changed by a newer version of
+    /// Vela, such as a beta (``VelaDatabase/OpenError/newerVersion``). It
+    /// isn't opened, so nothing reads or writes it: ``database`` is nil
+    /// and Vela runs without saved history. The main window explains and
+    /// offers the beta.
+    public internal(set) var historyIsFromNewerVersion = false
 
     /// Whether the main window is key; drives unread counting.
     public var isWindowActive = true {
@@ -170,14 +176,9 @@ public final class AppModel: SessionHost {
         // Before anything creates them: has Vela run on this Mac before?
         let isExistingInstall = [AppPaths.databaseURL, AppPaths.networksURL, AppPaths.settingsURL]
             .contains { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
-        let database: VelaDatabase?
-        var startupError: String?
-        do {
-            database = try VelaDatabase(url: AppPaths.databaseURL)
-        } catch {
-            database = nil
-            startupError = "Couldn't open the message database: \(error.localizedDescription)"
-        }
+        let opened = openDatabase(at: AppPaths.databaseURL)
+        let database = opened.database
+        var startupError = opened.error
         let networkStore = NetworkConfigStore(fileURL: AppPaths.networksURL)
         do { try networkStore.load() } catch { startupError = "Couldn't read networks.json: \(error.localizedDescription)" }
         let settings = SettingsStore(fileURL: AppPaths.settingsURL)
@@ -199,9 +200,27 @@ public final class AppModel: SessionHost {
             launchRecord: launchRecord
         )
         model.isExistingInstall = isExistingInstall
+        model.historyIsFromNewerVersion = opened.isFromNewerVersion
         model.lastError = startupError
         return model
     }
+
+    /// The message database at `url`, or why there's none: an error for
+    /// Settings' startup problem, and whether a newer Vela (a beta)
+    /// changed it. That one is left alone, never opened for writing, and
+    /// Vela runs without saved history (the main window explains).
+    static func openDatabase(at url: URL) -> (database: VelaDatabase?, error: String?, isFromNewerVersion: Bool) {
+        do {
+            return (try VelaDatabase(url: url), nil, false)
+        } catch VelaDatabase.OpenError.newerVersion {
+            return (nil, newerHistoryExplanation, true)
+        } catch {
+            return (nil, "Couldn't open the message database: \(error.localizedDescription)", false)
+        }
+    }
+
+    /// What Settings' startup problem says when ``historyIsFromNewerVersion``.
+    public static let newerHistoryExplanation = "A beta version of Vela changed your message history in a way this version can't read. Vela leaves it as it is: saved messages don't show, and new ones aren't saved, until you use a version that can read it, such as the newest beta (Settings → Updates)."
 
     /// Offline sample content for screenshots, SwiftUI previews and UI work.
     ///
@@ -353,7 +372,7 @@ public final class AppModel: SessionHost {
             config.clientIdentity = ClientIdentity(identity: identity)
         }
         config.bouncerNetworkID = session.config.bouncerNetworkID
-        config.versionReply = "Vela \(Self.appVersion) on macOS — https://github.com/r3volution11/Vela-IRC"
+        config.versionReply = "Vela \(Self.displayVersion) on macOS — https://github.com/r3volution11/Vela-IRC"
         return config
     }
 
@@ -956,9 +975,14 @@ public final class AppModel: SessionHost {
         Task { try? await database.pruneMessages(olderThan: cutoff) }
     }
 
+    /// The bare version number, "1.6.1", even for a beta: what What's New
+    /// and one-time migrations go by. See ``AppVersion``.
     public static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1"
     }
+
+    /// The version as people see it: "1.6.1", or "1.6.1 Beta 2" for a beta.
+    public static var displayVersion: String { AppVersion.current.display }
 
     // MARK: Demo support
 

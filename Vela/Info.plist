@@ -23,6 +23,14 @@
 	-->
 	<key>VelaKLIPYAPIKey</key>
 	<string>$(VELA_KLIPY_API_KEY)</string>
+	<!--
+	  A beta's label, such as "Beta 2", shown after the version: "1.6.1
+	  Beta 2" (AppVersion in VelaCore). VELA_VERSION_LABEL is empty in the
+	  project; scripts/release.sh passes it for a beta. Empty, Vela shows
+	  the version alone.
+	-->
+	<key>VelaVersionLabel</key>
+	<string>$(VELA_VERSION_LABEL)</string>
 	<!-- The appcast, served by velairc.app (website/public/appcast.xml). -->
 	<key>SUFeedURL</key>
 	<string>https://velairc.app/appcast.xml</string>

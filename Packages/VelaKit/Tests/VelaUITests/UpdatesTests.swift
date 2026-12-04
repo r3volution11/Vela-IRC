@@ -46,6 +46,10 @@ final class FakeUpdater: AppUpdater {
         }
     }
 
+    var allowedChannels: Set<String> = [] {
+        didSet { events.append("channels=\(allowedChannels.sorted().joined(separator: ","))") }
+    }
+
     func start() { events.append("start") }
     func checkForUpdates() { events.append("check") }
 
@@ -254,7 +258,7 @@ struct UpdatesTests {
     @Test func aboutFacts() {
         #expect(AboutInfo.credits.contains("Vela was made with the help of AI."))
         #expect(AboutInfo.credits.contains { $0.contains("Sparkle") })
-        #expect(AboutInfo.versionLine.hasPrefix("Version "))
+        #expect(AboutInfo.versionLine(channel: .stable).hasPrefix("Version "))
         #expect(AboutInfo.licenseURL.absoluteString == "https://velairc.app/help/license")
         #expect(AboutInfo.acknowledgementsURL.absoluteString == "https://velairc.app/help/license#built-with")
     }

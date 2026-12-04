@@ -207,6 +207,16 @@ public enum BanMaskStyle: String, Codable, Sendable, CaseIterable, SettingValueC
     case nick = "nick!*@*"
 }
 
+/// Which versions Vela updates to (`updates.channel`). A release's appcast
+/// item names its channel (`<sparkle:channel>`); one without a channel is
+/// stable and reaches everyone.
+public enum UpdateChannel: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// Finished versions, for everyday use.
+    case stable
+    /// Stable versions, and betas of the next version before it's finished.
+    case beta
+}
+
 /// A switch that follows a macOS setting until it's changed in Vela, such
 /// as autocorrect following System Settings → Keyboard → Text Input.
 ///
@@ -839,6 +849,13 @@ extension SettingKey where Value == Bool {
     }
 }
 
+extension SettingKey where Value == UpdateChannel {
+    public static var updatesChannel: SettingKey<UpdateChannel> {
+        .init("updates.channel", default: .stable,
+              summary: "Which versions Vela updates to: stable (finished versions, for everyday use) or beta (also betas of the next version before it's finished, which can have bugs). A beta can change your message history in ways an older stable version can't read. Back on stable, Vela keeps the beta it has until a stable version newer than it comes out. Development builds never update.")
+    }
+}
+
 // MARK: Catalog
 
 extension SettingKey where Value == JSONValue {
@@ -969,6 +986,7 @@ public enum SettingsCatalog {
 
             SettingKey.updatesCheckAutomatically.descriptor,
             SettingKey.updatesInstallAutomatically.descriptor,
+            SettingKey.updatesChannel.descriptor,
         ] + NavigationSettingsCatalog.descriptors).filter { descriptor in
             privateCloudComputeBuiltIn || descriptor.key != privateCloudComputeKey
         }

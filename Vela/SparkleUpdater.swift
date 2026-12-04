@@ -35,9 +35,16 @@ enum VelaUpdater {
 ///
 /// Sparkle's settings are in Vela/Info.plist (feed, public key, daily
 /// checks, no system profile, the sandbox's installer service). Vela's
-/// settings.json decides whether it checks and installs automatically:
-/// `UpdateSettingsSync` (VelaUI) sets ``automaticallyChecks`` and
-/// ``automaticallyDownloads`` before ``start()`` and whenever they change.
+/// settings.json decides whether it checks and installs automatically, and
+/// which channel it gets updates from: `UpdateSettingsSync` (VelaUI) sets
+/// ``automaticallyChecks``, ``automaticallyDownloads`` and
+/// ``allowedChannels`` before ``start()`` and whenever they change.
+///
+/// **Channels.** Every release is in the one appcast; a beta's item names
+/// its channel (`<sparkle:channel>beta</sparkle:channel>`). Sparkle asks
+/// `allowedChannels(for:)` at each check, so a new channel counts from the
+/// next check. Sparkle never installs an older build, so going back to
+/// Stable keeps a beta until a stable release passes it.
 ///
 /// **Gentle reminders.** A check Sparkle runs on its own offers a new
 /// version only when Vela was just opened or the Mac has been idle (what
@@ -71,6 +78,19 @@ final class SparkleUpdater: NSObject, AppUpdater {
         set {
             updater.automaticallyDownloadsUpdates = newValue
             downloadsAutomatically = updater.automaticallyDownloadsUpdates
+        }
+    }
+
+    /// Empty (stable releases only) or `["beta"]`. Given to Sparkle by
+    /// `allowedChannels(for:)` at each check. A change after launch resets
+    /// Sparkle's schedule, which checks again soon when automatic checks
+    /// are on (and only then), and forgets a version the old channel found.
+    @ObservationIgnored var allowedChannels: Set<String> = [] {
+        didSet {
+            guard allowedChannels != oldValue, started else { return }
+            if case .available = status { status = .idle }
+            waitingVersion = nil
+            updater.resetUpdateCycleAfterShortDelay()
         }
     }
 
@@ -163,6 +183,12 @@ final class SparkleUpdater: NSObject, AppUpdater {
 // MARK: - SPUUpdaterDelegate
 
 extension SparkleUpdater: SPUUpdaterDelegate {
+    /// `updates.channel`: none besides the default channel for Stable,
+    /// `beta` for Beta. Asked at every check.
+    func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+        allowedChannels
+    }
+
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         status = .checking
     }

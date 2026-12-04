@@ -13,6 +13,8 @@ import VelaTheme
 /// and credits. Drawn in the theme like Settings and What's New. Esc or ⌘W
 /// closes it.
 struct AboutView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(AppUpdates.self) private var updates
     @Environment(\.theme) private var theme
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
@@ -65,7 +67,7 @@ struct AboutView: View {
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)
-            Text(AboutInfo.versionLine)
+            Text(AboutInfo.versionLine(updates.version, channel: updates.isAvailable ? app.settings[.updatesChannel] : nil))
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .textSelection(.enabled)
@@ -207,10 +209,15 @@ enum AboutInfo {
     static let licenseURL = URL(string: "https://velairc.app/help/license")!
     static let acknowledgementsURL = URL(string: "https://velairc.app/help/license#built-with")!
 
-    /// "Version 1.1.0 (2)".
-    static var versionLine: String {
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-        return "Version \(AppModel.appVersion)" + (build.map { " (\($0))" } ?? "")
+    /// "Version 1.1.0 (2)"; a beta, or Vela getting beta updates, adds the
+    /// channel: "Version 1.6.1 Beta 2 (7) · Beta channel". `channel` is nil
+    /// in a build that doesn't update (Vela Dev).
+    static func versionLine(_ version: AppVersion = .current, channel: UpdateChannel?) -> String {
+        var line = "Version \(version.display)" + (version.build.map { " (\($0))" } ?? "")
+        if let channel, channel == .beta || version.isPrerelease {
+            line += " · \(channel.title) channel"
+        }
+        return line
     }
 
     /// What the standard About panel's credits said, plus Sparkle and the

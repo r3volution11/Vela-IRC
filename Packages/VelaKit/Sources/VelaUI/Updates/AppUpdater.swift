@@ -14,10 +14,11 @@ import Observation
 /// them.
 ///
 /// settings.json is the source of truth for the two automatic settings
-/// (`updates.checkAutomatically`, `updates.installAutomatically`):
-/// ``UpdateSettingsSync`` applies them to ``automaticallyChecks`` and
-/// ``automaticallyDownloads``, and writes back a choice made in the
-/// updater's own window.
+/// (`updates.checkAutomatically`, `updates.installAutomatically`) and the
+/// channel (`updates.channel`): ``UpdateSettingsSync`` applies them to
+/// ``automaticallyChecks``, ``automaticallyDownloads`` and
+/// ``allowedChannels``, and writes back a choice made in the updater's own
+/// window.
 @MainActor
 public protocol AppUpdater: AnyObject, Observable {
     /// Why this build can't update itself, or nil when it can.
@@ -34,6 +35,11 @@ public protocol AppUpdater: AnyObject, Observable {
     /// Download and install new versions without asking. Only takes effect
     /// while ``automaticallyChecks`` is on, and reads false while it's off.
     var automaticallyDownloads: Bool { get set }
+    /// The release channels offered besides stable releases, which reach
+    /// everyone: empty for Stable, `["beta"]` for Beta
+    /// (`UpdateChannel.allowedChannels`). A change counts from the next
+    /// check, without a relaunch.
+    var allowedChannels: Set<String> { get set }
     /// Starts the update cycle. Called once, at launch, after the settings
     /// were applied.
     func start()
@@ -78,6 +84,7 @@ public final class DisabledUpdater: AppUpdater {
     public var canCheckForUpdates: Bool { false }
     public var automaticallyChecks = false
     public var automaticallyDownloads = false
+    public var allowedChannels: Set<String> = []
 
     public init(reason: UpdatesUnavailableReason) {
         unavailableReason = reason
@@ -98,6 +105,7 @@ final class DemoUpdater: AppUpdater {
     var canCheckForUpdates: Bool { true }
     var automaticallyChecks = true
     var automaticallyDownloads = false
+    var allowedChannels: Set<String> = []
 
     func start() {}
     func checkForUpdates() {

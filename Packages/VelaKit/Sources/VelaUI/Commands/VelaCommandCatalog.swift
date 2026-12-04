@@ -21,8 +21,8 @@ struct VelaCommandContext {
     /// Apple Intelligence (Catch Me Up), where the builder has it: the
     /// palette does, the menu bar doesn't.
     var intelligence: IntelligenceServices? = nil
-    /// The updater, for Check for Updates…, where the builder has it (the
-    /// palette).
+    /// The updater, for Check for Updates… and the update channel, where
+    /// the builder has it (the palette).
     var updates: AppUpdates? = nil
 }
 
@@ -1085,6 +1085,7 @@ struct VelaCommandCatalog {
         }
         commands.append(whatsNew)
         commands += aboutCommands
+        commands += updateChannelCommands
         commands.append(commandPalette)
         #if DEBUG
         commands += developerCommands

@@ -28,9 +28,11 @@ extension LinkSelectionTests {
             }
         }
 
-        private func host(_ view: some View, app: AppModel, updater: any AppUpdater, size: CGSize) async throws -> Hosted {
+        private func host(_ view: some View, app: AppModel, updater: any AppUpdater, size: CGSize, version: AppVersion? = nil) async throws -> Hosted {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            let services = SceneServices(intelligence: .demo(), updates: AppUpdates(updater: updater))
+            let updates = AppUpdates(updater: updater)
+            if let version { updates.version = version }
+            let services = SceneServices(intelligence: .demo(), updates: updates)
             let content = view
                 .velaEnvironment(
                     app: app,
@@ -181,6 +183,40 @@ extension LinkSelectionTests {
             #expect(!app.settings[.updatesCheckAutomatically])
             let installAfter = try #require(element(labeled: "Install updates automatically", in: hosted.window))
             #expect(!isEnabled(installAfter))
+        }
+
+        /// The channel picker, its warning, and on a beta, what going back
+        /// to Stable means, with the stable download.
+        @Test func updatesPaneChannel() async throws {
+            let app = AppModel.demo()
+            let updater = FakeUpdater()
+            let beta = AppVersion(number: "1.6.1", label: "Beta 2", build: "7")
+            let hosted = try await host(SettingsRootView(initialPane: .updates), app: app, updater: updater, size: CGSize(width: 820, height: 1000), version: beta)
+            defer { hosted.close() }
+
+            let all = texts(in: hosted.window)
+            #expect(all.contains("Vela 1.6.1 Beta 2"), "\(all)")
+            #expect(all.contains { $0.contains("older stable version can't read") })
+            let picker = try #require(element(labeled: "Get updates", in: hosted.window))
+            #expect(isEnabled(picker))
+            #expect(element(labeled: "About Beta Versions", in: hosted.window) != nil)
+            // A beta on Stable stays until a stable version passes it.
+            #expect(all.contains(UpdateChannelText.staysOnBetaTitle))
+            #expect(element(labeled: "Download Stable Version", in: hosted.window) != nil)
+
+            app.settings[.updatesChannel] = .beta
+            try await settle(hosted.window)
+            #expect(element(labeled: "Download Stable Version", in: hosted.window) == nil)
+            #expect(!texts(in: hosted.window).contains(UpdateChannelText.staysOnBetaTitle))
+        }
+
+        @Test func aboutShowsTheBetaAndItsChannel() async throws {
+            let app = AppModel.demo()
+            app.settings[.updatesChannel] = .beta
+            let beta = AppVersion(number: "1.6.1", label: "Beta 2", build: "7")
+            let hosted = try await host(AboutView(), app: app, updater: FakeUpdater(), size: CGSize(width: 440, height: 620), version: beta)
+            defer { hosted.close() }
+            #expect(texts(in: hosted.window).contains("Version 1.6.1 Beta 2 (7) · Beta channel"))
         }
 
         @Test func updatesPaneInADevelopmentBuild() async throws {
