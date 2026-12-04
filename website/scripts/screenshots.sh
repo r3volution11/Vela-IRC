@@ -248,7 +248,7 @@ pane settings-history      820x560 messages --settings-scroll 2381
 pane settings-chat-logs    820x575 messages --settings-scroll 9999 --set logging.enabled=true
 pane settings-channels     820x736 networks
 # Updates, in the demo's "up to date" state.
-pane settings-updates      820x560 updates
+pane settings-updates      820x620 updates
 # Appearance from the top down to Accent color and the first theme cards.
 pane settings-accent       820x952 appearance --accent Cyan
 # The last two rows of theme cards, drawn from each theme's colors, down to
