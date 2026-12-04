@@ -5,7 +5,7 @@
 import Foundation
 import SQLite3
 import Testing
-import VelaStore
+@testable import VelaStore
 
 /// A message database a newer Vela (a beta) migrated, opened by this one:
 /// it's refused and left exactly as it was, never migrated or written.
@@ -102,6 +102,28 @@ struct NewerDatabaseTests {
         #expect(try fixture.snapshot().data == before.data)
         #expect(try Fixture.strings(at: fixture.url, "SELECT name FROM pragma_table_info('activity') WHERE name = 'read_at'").isEmpty)
         #expect(try Fixture.strings(at: fixture.url, "SELECT identifier FROM grdb_migrations WHERE identifier = 'v5-activity-read-at'").isEmpty)
+    }
+
+    /// Should the read-only check ever fail, the writer's own check still
+    /// refuses the database before migrating or handing it to anyone.
+    /// (Opening it for writing can touch the file's bytes, though not its
+    /// rows: that's why the read-only check comes first.)
+    @Test func theWriterChecksToo() throws {
+        let fixture = try Fixture(extraSQL: [
+            "ALTER TABLE activity DROP COLUMN read_at",
+            "DELETE FROM grdb_migrations WHERE identifier = 'v5-activity-read-at'",
+        ])
+        defer { fixture.cleanup() }
+
+        #expect(throws: VelaDatabase.OpenError.newerVersion) {
+            _ = try VelaDatabase(url: fixture.url, checksReadOnlyFirst: false)
+        }
+
+        #expect(try Fixture.strings(at: fixture.url, "SELECT name FROM pragma_table_info('activity') WHERE name = 'read_at'").isEmpty)
+        #expect(try Fixture.strings(at: fixture.url, "SELECT identifier FROM grdb_migrations WHERE identifier LIKE 'v%' ORDER BY identifier") == [
+            "v1", "v2-remove-replayed-copies", "v3-detached-hidden-left-channels", "v4-activity", "v99-from-a-beta",
+        ])
+        #expect(try Fixture.strings(at: fixture.url, "SELECT url FROM link_previews") == ["https://velairc.app"])
     }
 
     @Test func currentDatabasesOpenAsBefore() async throws {

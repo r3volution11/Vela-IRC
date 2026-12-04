@@ -39,14 +39,21 @@ public final class VelaDatabase: Sendable {
     ///
     /// - Throws: ``OpenError/newerVersion`` when a newer Vela migrated the
     ///   database. It's checked on a read-only connection first, so such a
-    ///   database is never opened for writing; the migration checks again
-    ///   before it changes anything.
-    public init(url: URL) throws {
+    ///   database is never opened for writing. Should that check itself
+    ///   fail, the database opens as before and the writer checks again
+    ///   before migrating, so either way nothing is migrated or written:
+    ///   the error is thrown before anything gets the database.
+    public convenience init(url: URL) throws {
+        try self.init(url: url, checksReadOnlyFirst: true)
+    }
+
+    /// Tests skip the read-only check to reach the writer's.
+    init(url: URL, checksReadOnlyFirst: Bool) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        if try Self.isFromNewerVersion(at: url) { throw OpenError.newerVersion }
+        if checksReadOnlyFirst, (try? Self.isFromNewerVersion(at: url)) == true { throw OpenError.newerVersion }
         var configuration = Configuration()
         configuration.label = "VelaDatabase"
         configuration.busyMode = .timeout(5)
