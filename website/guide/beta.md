@@ -7,7 +7,7 @@ description: Try the next version of Vela early. What a beta is, the risk to you
 
 Before a new version of Vela is released, it comes out as betas: early builds of that version, so you can try what's new and help find problems before everyone gets it. Betas are for people who don't mind the odd bug. Everyone else is best on the stable version, which is what Vela gets unless you choose otherwise.
 
-A beta reads like "1.7.0 Beta 2" in **Vela → About Vela**, which also says "Beta channel" while you get betas or use one. It's signed, notarized and checked like any release, and it updates itself the same way, as [Updates](/guide/updates) explains.
+A beta reads like "1.7.0 Beta 2" in **Vela → About Vela**, which also says "Beta channel" while you get betas or use one. It's signed, notarized and checked like any release, and it updates itself the same way, as [Updates](/guide/updates) explains. **What's New in Vela** opens the first time each beta does, with everything that changed since the last stable version, and again when the finished version replaces the beta.
 
 ::: warning A beta can change your saved data
 A beta uses your real networks, settings and saved history. It can change how they're stored in a way the current stable version can't read yet. If you go back to an older version, that version leaves your saved history alone rather than risk damaging it: it says so, offers **Switch to Beta** or **Quit**, and works without saved messages until you're on a version that can read them. Before you switch, back up anything you can't lose: Vela keeps it all in `~/Library/Containers/io.github.r3volution11.Vela`.

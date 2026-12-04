@@ -38,7 +38,7 @@ enum WhatsNewLaunch {
     static func openIfNeeded(app: AppModel, openWindow: OpenWindowAction) async {
         guard !isSuppressed(isDemo: app.isDemo || SnapshotSupport.isActive || ScrollBenchmark.isActive) else { return }
         guard WhatsNewTrigger.shouldShowAtLaunch(
-            version: AppModel.appVersion,
+            version: AppModel.displayVersion,
             isExistingInstall: app.isExistingInstall,
             record: app.launchRecord
         ) else { return }

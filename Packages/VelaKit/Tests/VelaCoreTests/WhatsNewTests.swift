@@ -42,6 +42,33 @@ struct WhatsNewTests {
         #expect(!WhatsNewTrigger.isNewer("1.0", than: "1.0.0"))
     }
 
+    @Test func eachBetaAndTheReleaseAfterThemOpenIt() {
+        // Recorded by 1.6.0, before betas: a bare number.
+        let record = LaunchRecord.inMemory(["Vela.whatsNew.lastVersion": "1.6.0"])
+        #expect(WhatsNewTrigger.shouldShowAtLaunch(version: "1.6.1 Beta 1", isExistingInstall: true, record: record))
+        #expect(record.lastWhatsNewVersion == "1.6.1 Beta 1")
+        #expect(!WhatsNewTrigger.shouldShowAtLaunch(version: "1.6.1 Beta 1", isExistingInstall: true, record: record))
+        #expect(WhatsNewTrigger.shouldShowAtLaunch(version: "1.6.1 Beta 2", isExistingInstall: true, record: record))
+        #expect(WhatsNewTrigger.shouldShowAtLaunch(version: "1.6.1", isExistingInstall: true, record: record))
+        #expect(record.lastWhatsNewVersion == "1.6.1")
+        #expect(!WhatsNewTrigger.shouldShowAtLaunch(version: "1.6.1", isExistingInstall: true, record: record))
+        // The next version's first beta.
+        #expect(WhatsNewTrigger.shouldShowAtLaunch(version: "1.7.0 Beta 1", isExistingInstall: true, record: record))
+    }
+
+    @Test func betasComeBeforeTheirRelease() {
+        #expect(WhatsNewTrigger.isNewer("1.6.1 Beta 1", than: "1.6.0"))
+        #expect(WhatsNewTrigger.isNewer("1.6.1 Beta 10", than: "1.6.1 Beta 9"))
+        #expect(WhatsNewTrigger.isNewer("1.6.1", than: "1.6.1 Beta 10"))
+        #expect(!WhatsNewTrigger.isNewer("1.6.1 Beta 2", than: "1.6.1"))
+        #expect(!WhatsNewTrigger.isNewer("1.6.1 Beta 2", than: "1.6.1 Beta 2"))
+        #expect(!WhatsNewTrigger.isNewer("1.6.0", than: "1.6.1 Beta 1"))
+        let beta = AppVersion(display: "1.6.1 Beta 2")
+        #expect(beta == AppVersion(number: "1.6.1", label: "Beta 2"))
+        #expect(AppVersion(display: beta.display) == beta)
+        #expect(AppVersion(display: "1.6.1") == AppVersion(number: "1.6.1"))
+    }
+
     // MARK: Notices
 
     private func context(version: String, save: Bool?, keptIn keptVersion: String?) throws -> (WhatsNewContext, URL) {

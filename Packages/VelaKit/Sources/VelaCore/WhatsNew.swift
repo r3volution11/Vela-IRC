@@ -11,10 +11,15 @@ import VelaStore
 /// launch of a newer version on a Mac where Vela ran before. Never for a
 /// new install, a version seen before, or an older version (a downgrade).
 ///
+/// Versions are whole, as people see them: each beta is new (1.6.1 Beta 2
+/// after Beta 1), and so is the release after its betas (1.6.1 after
+/// 1.6.1 Beta 2). Versions recorded before betas existed are bare numbers.
+///
 /// The scene layer asks only for real launches: demo, screenshot,
 /// benchmark and test runs never get here, and never record a version.
 public enum WhatsNewTrigger {
-    /// Whether to open What's New for `version` now. Remembers `version` as
+    /// Whether to open What's New for `version` ("1.6.1 Beta 2", or
+    /// "1.6.1": ``AppVersion/display``) now. Remembers `version` as
     /// seen when it's newer than the last one, or when Vela starts for the
     /// first time with this record (a new install starts there).
     public static func shouldShowAtLaunch(version: String, isExistingInstall: Bool, record: LaunchRecord) -> Bool {
@@ -29,9 +34,9 @@ public enum WhatsNewTrigger {
         return true
     }
 
-    /// `1.10.0` is newer than `1.9.2`.
+    /// `1.10.0` is newer than `1.9.2`; `1.6.1` than `1.6.1 Beta 2`.
     public static func isNewer(_ version: String, than other: String) -> Bool {
-        version.compare(other, options: .numeric) == .orderedDescending
+        AppVersion(display: version).isNewer(than: AppVersion(display: other))
     }
 }
 
