@@ -9,27 +9,36 @@
 #
 #   scripts/release-preflight.sh                  # every check
 #   scripts/release-preflight.sh --skip-tests     # every check but swift test
+#   scripts/release-preflight.sh --channel beta   # the checks for a beta (built from next)
 #
 # Checks (docs/RELEASING.md, "Release checks", says what to do when one fails):
-#   Git            On main; the working tree is clean (untracked files count,
-#                  ignored ones don't); HEAD is on origin/main; the tag
-#                  v<version> doesn't exist here or on origin.
+#   Git            On main (a beta: next); the working tree is clean
+#                  (untracked files count, ignored ones don't); HEAD is on
+#                  origin/main (a beta: origin/next, which must also contain
+#                  origin/main); the tag v<version> (a beta: v<version>-beta.<N>)
+#                  doesn't exist here or on origin.
 #   Version        MARKETING_VERSION is the same in the Vela target's Debug and
-#                  Release configurations and newer than the previous release's;
-#                  CURRENT_PROJECT_VERSION is a positive integer, the same in
-#                  both, and higher than the previous release's; CHANGELOG.md's
-#                  newest version section is "## <version> - <yyyy-mm-dd>" and
-#                  has entries; "## Unreleased", if there is one, has none.
+#                  Release configurations and newer than the previous stable
+#                  release's; CURRENT_PROJECT_VERSION is a positive integer, the
+#                  same in both, and higher than the previous release's in
+#                  either channel. CHANGELOG.md's newest version section is
+#                  "## <version> - <yyyy-mm-dd>" and has entries, and
+#                  "## Unreleased", if there is one, has none. A beta's notes
+#                  are "## Unreleased" instead, which must have entries, and
+#                  its version has no dated section yet; Vela/Info.plist has
+#                  VelaVersionLabel = $(VELA_VERSION_LABEL) for its label.
 #   Updates        Vela/Info.plist has the update signing key's public half
 #                  (SUPublicEDKey), not the placeholder; website/public/appcast.xml
-#                  is a valid feed without an item for this build yet.
+#                  is a valid feed that takes this release (appcast.mjs
+#                  can-add: a new, higher build, in order). A beta's feed is
+#                  origin/main's, and next's copy must be the same.
 #   CI             The CI workflow passed for HEAD's commit, and so did the
 #                  Media sites workflow if it ran for it (needs gh, signed in).
 #   GIF key        scripts/klipy-key.sh --check: GIF search's KLIPY key can be
 #                  read from 1Password (which may ask you to approve) and is
 #                  64 letters and digits. The key is never printed.
-#   Adult domains  adult-domains.txt was refreshed since the previous release
-#                  (no release yet: in the last 30 days).
+#   Adult domains  adult-domains.txt was refreshed since the previous stable
+#                  release (no release yet: in the last 30 days).
 #   Generated      The settings reference generator changes no committed file;
 #                  the theme schema, the token table in docs/THEMES.md and the
 #                  supported media sites page match what the code generates.
@@ -48,6 +57,11 @@
 # Every check runs, even after one fails, so you see everything to fix at once.
 #
 # Options:
+#   --channel <channel>  stable (the default) or beta: which channel the
+#                        release is for (docs/RELEASING.md, "Beta releases").
+#   --beta-number <N>    With --channel beta: which beta it is. Without it,
+#                        the next one: one more than the highest
+#                        v<version>-beta.<N> tag here or on origin.
 #   --adhoc              For an ad hoc build (scripts/release.sh --adhoc): skip the
 #                        git, version and CI checks, the media check unless
 #                        --media-check is given, and the scroll benchmark unless
@@ -74,11 +88,13 @@ set -euo pipefail
 script="${0:A}"
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
+source scripts/lib/release-channels.zsh
 source scripts/lib/sparkle.zsh
 source scripts/lib/klipy.zsh
 
 remote=origin
-branch=main
+channel=stable
+beta_number=""
 adhoc=0
 allow_dirty=0
 run_tests=1
@@ -91,6 +107,12 @@ usage() { sed -n '2,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 
 while (( $# )); do
   case "$1" in
+    --channel)
+      [[ $# -ge 2 ]] && release_channel_is_valid "$2" || { print -u2 -r -- "--channel needs stable or beta"; exit 2; }
+      channel=$2; shift 2 ;;
+    --beta-number)
+      [[ $# -ge 2 && "$2" =~ '^[1-9][0-9]*$' ]] || { print -u2 -r -- "--beta-number needs a whole number above 0"; exit 2; }
+      beta_number=$2; shift 2 ;;
     --adhoc) adhoc=1; shift ;;
     --allow-dirty) allow_dirty=1; shift ;;
     --skip-tests) run_tests=0; shift ;;
@@ -100,12 +122,18 @@ while (( $# )); do
     --skip-scroll-benchmark) scroll_benchmark_option=0; shift ;;
     --scroll-benchmark) scroll_benchmark_option=1; shift ;;
     --results)
-      [[ $# -ge 2 && -n "$2" ]] || { print -u2 "--results needs a file"; exit 2; }
+      [[ $# -ge 2 && -n "$2" ]] || { print -u2 -r -- "--results needs a file"; exit 2; }
       results="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) print -u2 -r -- "Unknown option: $1 (see --help)"; exit 2 ;;
   esac
 done
+if [[ -n $beta_number && $channel != beta ]]; then
+  print -u2 -r -- "--beta-number goes with --channel beta"
+  exit 2
+fi
+# Stable releases are built from main, betas from next.
+branch=$(release_branch "$channel")
 # An ad hoc build is for trying things on this Mac, not for shipping.
 media_check=${media_check_option:-$(( adhoc ? 0 : 1 ))}
 scroll_benchmark=${scroll_benchmark_option:-$(( adhoc ? 0 : 1 ))}
@@ -132,10 +160,31 @@ head_sha=$(git rev-parse HEAD)
 short_sha=${head_sha[1,7]}
 today=$(date +%Y-%m-%d)
 
-# The release before this one: the newest v<version> tag in HEAD's history,
-# other than this version's own.
+# A beta's number: given, or the next one after the betas of this version
+# that are tagged here or on origin.
+if [[ $channel == beta && -z $beta_number && -n $version ]]; then
+  if ! beta_number=$(next_beta_number "$version" "$remote"); then
+    print -u2 -r -- "Couldn't ask $remote which betas of $version are tagged, to number this one. Check your connection, or give the number with --beta-number <N>."
+    exit 1
+  fi
+fi
+# This release's tag (v1.7.0, v1.7.0-beta.2) and how its version reads
+# ("1.7.0 Beta 2").
+this_tag=$(release_tag "${version:-?}" "$channel" "$beta_number")
+display_version=$(release_display_version "${version:-?}" "$channel" "$beta_number")
+
+# The stable release before this one: the newest v<major>.<minor>.<patch>
+# tag in HEAD's history, other than this release's own. Betas' tags
+# (v1.7.0-beta.2) don't count: a version is newer than the last stable one.
 previous_tag() {
-  git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "v$version" HEAD 2>/dev/null || true
+  git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' --exclude "$this_tag" HEAD 2>/dev/null || true
+}
+
+# The release before this one in either channel: the newest v* tag in HEAD's
+# history, stable or beta, other than this release's own. Build numbers
+# rise across both channels, since Sparkle compares only those.
+previous_release_tag() {
+  git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "$this_tag" HEAD 2>/dev/null || true
 }
 
 # Text from a log, colors removed, that says why swift (build or test) failed.
@@ -163,7 +212,10 @@ indent() { sed 's/^/          /'; }
 # plural <n> <word>: "1 line", "2 lines".
 plural() { if [[ $1 == 1 ]]; then print -r -- "1 $2"; else print -r -- "$1 ${2}s"; fi; }
 
-print -P "%F{magenta}==>%f %BRelease preflight for Vela ${version:-?} (${build_number:-?}) at $short_sha%b"
+print -P "%F{magenta}==>%f %BRelease preflight for Vela $display_version (${build_number:-?}) at $short_sha%b"
+if [[ $channel == beta ]]; then
+  print -r -- "    A beta: built from $branch, tagged $this_tag, in the beta channel."
+fi
 
 # ---------------------------------------------------------------- git
 check_git() {
@@ -177,9 +229,12 @@ check_git() {
   current=$(git symbolic-ref --short -q HEAD || true)
   if [[ "$current" == "$branch" ]]; then
     check_pass "On $branch"
+  elif [[ $channel == beta ]]; then
+    check_fail "On $branch" "on ${current:-a detached HEAD}" \
+      "Betas are built from $branch: git switch $branch. (A stable release is built from main: leave out --channel beta.)"
   else
     check_fail "On $branch" "on ${current:-a detached HEAD}" \
-      "Releases are built from $branch: git switch $branch (and merge your work into it first)."
+      "Releases are built from $branch: git switch $branch (and merge your work into it first). (A beta is built from next: --channel beta.)"
   fi
 
   changes=$(git status --porcelain=v1 --untracked-files=all)
@@ -197,7 +252,13 @@ check_git() {
     fi
   fi
 
-  if fetch_output=$(git fetch --quiet --tags "$remote" "$branch" 2>&1); then
+  # A beta's feed goes on main (scripts/release.sh merges it back into next),
+  # so a beta fetches main too.
+  local -a fetch_branches=("$branch")
+  [[ $channel == beta ]] && fetch_branches+=(main)
+  local fetched=0
+  if fetch_output=$(git fetch --quiet --tags "$remote" "${fetch_branches[@]}" 2>&1); then
+    fetched=1
     if git merge-base --is-ancestor HEAD "refs/remotes/$remote/$branch" 2>/dev/null; then
       check_pass "Pushed" "$remote/$branch contains $short_sha"
     else
@@ -211,30 +272,60 @@ check_git() {
       "Check your connection and that git fetch $remote works."
   fi
 
+  # A beta: next must contain everything on main (such as the last stable
+  # release's feed commit), so the beta's feed commit on main merges back
+  # into next and `git fetch . next:main` stays a fast-forward.
+  if [[ $channel == beta ]]; then
+    local behind
+    if (( ! fetched )); then
+      check_fail "Includes main" "couldn't fetch $remote/main" "Check your connection and that git fetch $remote main works."
+    elif git merge-base --is-ancestor "refs/remotes/$remote/main" HEAD 2>/dev/null; then
+      check_pass "Includes main" "$branch contains $remote/main"
+    else
+      behind=$(git rev-list --count "HEAD..refs/remotes/$remote/main" 2>/dev/null || print "?")
+      check_fail "Includes main" "$remote/main has $(plural $behind commit) $branch doesn't" \
+        "Bring them into $branch (git merge $remote/main), push $branch and wait for CI. A beta's feed commit goes on main and is merged back into $branch, which needs $branch to contain main."
+    fi
+  fi
+
   if [[ -z "$version" ]]; then
     check_fail "Tag is new" "no version to check" "See the Version checks."
     return
   fi
-  local tag="v$version" local_tag=0 where="" undo=""
-  git rev-parse -q --verify "refs/tags/$tag" >/dev/null && local_tag=1
+  local local_tag=0 where="" undo=""
+  git rev-parse -q --verify "refs/tags/$this_tag" >/dev/null && local_tag=1
   remote_status=0
-  git ls-remote --exit-code --tags "$remote" "refs/tags/$tag" >/dev/null 2>&1 || remote_status=$?
+  git ls-remote --exit-code --tags "$remote" "refs/tags/$this_tag" >/dev/null 2>&1 || remote_status=$?
   if (( remote_status != 0 && remote_status != 2 )); then
-    check_fail "Tag $tag is new" "couldn't ask $remote about $tag" "Check your connection and that git ls-remote $remote works."
+    check_fail "Tag $this_tag is new" "couldn't ask $remote about $this_tag" "Check your connection and that git ls-remote $remote works."
     return
   fi
   if (( local_tag )); then
     where="here"
-    undo="git tag -d $tag"
+    undo="git tag -d $this_tag"
   fi
   if (( remote_status == 0 )); then
     where+="${where:+ and }on $remote"
-    undo+="${undo:+, }git push $remote :refs/tags/$tag"
+    undo+="${undo:+, }git push $remote :refs/tags/$this_tag"
   fi
-  if [[ -z "$where" ]]; then
-    check_pass "Tag $tag is new" "not here, not on $remote"
+  # A beta of a version that's already out as stable would come too late.
+  local stable_tag="v$version" released=""
+  if [[ $channel == beta ]]; then
+    if git rev-parse -q --verify "refs/tags/$stable_tag" >/dev/null \
+        || git ls-remote --exit-code --tags "$remote" "refs/tags/$stable_tag" >/dev/null 2>&1; then
+      released=$stable_tag
+    fi
+  fi
+  if [[ -n "$released" ]]; then
+    check_fail "Tag $this_tag is new" "$version is already released ($released), so a beta of it would come after it" \
+      "Set MARKETING_VERSION to the version this beta leads to, such as the next minor version."
+  elif [[ -z "$where" ]]; then
+    check_pass "Tag $this_tag is new" "not here, not on $remote"
+  elif [[ $channel == beta ]]; then
+    check_fail "Tag $this_tag is new" "$this_tag already exists $where" \
+      "If that beta was released, leave out --beta-number to take the next number. If the tag was made by mistake and nothing was published, delete it: $undo."
   else
-    check_fail "Tag $tag is new" "$tag already exists $where" \
+    check_fail "Tag $this_tag is new" "$this_tag already exists $where" \
       "If $version was released, bump MARKETING_VERSION and the changelog. If the tag was made by mistake and nothing was published, delete it: $undo."
   fi
 }
@@ -247,14 +338,17 @@ check_version() {
     return
   fi
 
-  local debug_version debug_build tag previous_version="" previous_build="" tag_project
+  # The version must be newer than the previous stable release's; the build
+  # number higher than the previous release's in either channel.
+  local debug_version debug_build tag previous_version="" build_tag previous_build="" tag_project
   debug_version=$(vela_setting "$project" Debug MARKETING_VERSION || true)
   debug_build=$(vela_setting "$project" Debug CURRENT_PROJECT_VERSION || true)
   tag=$(previous_tag)
-  if [[ -n "$tag" ]]; then
-    previous_version=${tag#v}
+  [[ -n "$tag" ]] && previous_version=${tag#v}
+  build_tag=$(previous_release_tag)
+  if [[ -n "$build_tag" ]]; then
     tag_project="$tmp/previous.pbxproj"
-    if git show "$tag:$project" > "$tag_project" 2>/dev/null; then
+    if git show "$build_tag:$project" > "$tag_project" 2>/dev/null; then
       previous_build=$(vela_setting "$tag_project" Release CURRENT_PROJECT_VERSION || true)
     fi
   fi
@@ -266,11 +360,16 @@ check_version() {
     check_fail "Version" "Debug has $debug_version, Release has $version" "$edit_fix"
   elif [[ ! "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]]; then
     check_fail "Version" "$version isn't <major>.<minor>.<patch>" "$edit_fix"
-  elif [[ -n "$previous_version" && "$(print -l -- "$previous_version" "$version" | sort -V | tail -n 1)" != "$version" ]]; then
-    check_fail "Version" "$version isn't newer than the previous release, $tag" \
-      "Pick the next version (docs/RELEASING.md, \"Before each release\"). $edit_fix"
+  elif [[ -n "$previous_version" && ( "$previous_version" == "$version" || "$(print -l -- "$previous_version" "$version" | sort -V | tail -n 1)" != "$version" ) ]]; then
+    if [[ $channel == beta ]]; then
+      check_fail "Version" "$version isn't newer than the previous stable release, $tag" \
+        "A beta's version is the one it leads to: set MARKETING_VERSION to the next version (docs/RELEASING.md, \"Beta releases\"). $edit_fix"
+    else
+      check_fail "Version" "$version isn't newer than the previous release, $tag" \
+        "Pick the next version (docs/RELEASING.md, \"Before each release\"). $edit_fix"
+    fi
   else
-    check_pass "Version" "$version in Debug and Release${tag:+ (previous release $tag)}"
+    check_pass "Version" "$version in Debug and Release${tag:+ (previous stable release $tag)}"
   fi
 
   if [[ -z "$build_number" || -z "$debug_build" ]]; then
@@ -279,17 +378,34 @@ check_version() {
     check_fail "Build number" "Debug has $debug_build, Release has $build_number" "$edit_fix"
   elif [[ ! "$build_number" =~ '^[1-9][0-9]*$' ]]; then
     check_fail "Build number" "$build_number isn't a positive whole number" "$edit_fix"
-  elif [[ -n "$tag" && -z "$previous_build" ]]; then
-    check_fail "Build number" "couldn't read the build number of $tag" \
-      "Check that $tag is a release tag and that git show $tag:$project works."
+  elif [[ -n "$build_tag" && -z "$previous_build" ]]; then
+    check_fail "Build number" "couldn't read the build number of $build_tag" \
+      "Check that $build_tag is a release tag and that git show $build_tag:$project works."
   elif [[ -n "$previous_build" ]] && (( build_number <= previous_build )); then
-    check_fail "Build number" "$build_number isn't higher than $tag's $previous_build" \
-      "Set it to $(( previous_build + 1 )). $edit_fix"
+    check_fail "Build number" "$build_number isn't higher than $build_tag's $previous_build" \
+      "Set it to $(( previous_build + 1 )): build numbers rise across stable releases and betas. $edit_fix"
   else
-    check_pass "Build number" "$build_number${previous_build:+ (previous release $previous_build)}"
+    check_pass "Build number" "$build_number${previous_build:+ (previous release $build_tag, $previous_build)}"
   fi
 
+  if [[ $channel == beta ]]; then
+    check_version_label
+  fi
   check_changelog
+}
+
+# A beta's label ("Beta 2") reaches the app through VELA_VERSION_LABEL, which
+# scripts/release.sh sets, and Vela/Info.plist's VelaVersionLabel, which the
+# About window and Settings → Updates show.
+check_version_label() {
+  local found
+  found=$(plutil -extract VelaVersionLabel raw -o - "$sparkle_info_plist" 2>/dev/null || true)
+  if [[ "$found" == '$(VELA_VERSION_LABEL)' ]]; then
+    check_pass "Version label" "$sparkle_info_plist's VelaVersionLabel is \$(VELA_VERSION_LABEL), which this beta sets to \"$(release_label beta "$beta_number")\""
+  else
+    check_fail "Version label" "$sparkle_info_plist's VelaVersionLabel is ${found:-missing}, not \$(VELA_VERSION_LABEL)" \
+      "Vela/Info.plist needs <key>VelaVersionLabel</key><string>\$(VELA_VERSION_LABEL)</string>, so the app shows \"$display_version\": a beta needs a Vela that has it."
+  fi
 }
 
 # Reads CHANGELOG.md: its "## Unreleased" section and its newest version
@@ -320,6 +436,26 @@ check_changelog() {
       newest) newest_entries+=1 ;;
     esac
   done
+
+  # A beta: its release notes are "## Unreleased", and its version's dated
+  # section waits for the stable release.
+  if [[ $channel == beta ]]; then
+    local missing="has no entries"
+    (( has_unreleased )) || missing="is missing"
+    if (( unreleased_entries > 0 )); then
+      check_pass "Changelog Unreleased" "$(plural $unreleased_entries line), the beta's release notes"
+    else
+      check_fail "Changelog Unreleased" "\"## Unreleased\" $missing, and a beta's release notes are made from it" \
+        "List what's new since the last stable release under \"## Unreleased\" at the top of $changelog, as users will read it."
+    fi
+    if [[ -n "$newest" && "${newest%% *}" == "$version" ]]; then
+      check_fail "Changelog section" "\"## $newest\" is already dated, but $version is only in beta" \
+        "Keep $version's entries under \"## Unreleased\" until its stable release (rename the section back), or release $version as stable, from main."
+    else
+      check_pass "Changelog section" "no \"## $version\" section yet${newest:+ (the newest is \"## $newest\")}"
+    fi
+    return
+  fi
 
   heading_fix="Rename \"## Unreleased\" to \"## ${version:-<version>} - $today\" (the release date) and start a new, empty \"## Unreleased\" above it."
   local date=""
@@ -368,16 +504,44 @@ check_updates() {
       "Create the key once with scripts/sparkle-key.sh --create, paste the public key it prints into $sparkle_info_plist and commit it (docs/RELEASING.md, \"The update signing key\")."
   fi
 
+  # The feed this release goes into: the checkout's, which is main's, for a
+  # stable release; origin/main's for a beta, built from next (its item is
+  # committed on main), whose own copy must be the same.
+  local feed="$appcast" feed_name="$appcast" fetch_output
+  local -a identity=(--version "$version" --build "$build_number")
+  [[ $channel == beta ]] && identity+=(--channel beta --number "$beta_number")
   if ! command -v node >/dev/null; then
     check_fail "Update feed" "node isn't installed" "Install Node.js 20 or later (the website needs it too)."
-  elif ! output=$(node website/scripts/appcast.mjs check "$appcast" 2>&1); then
-    check_fail "Update feed" "$appcast has problems: ${output//$'\n'/; }" \
+    return
+  fi
+  if [[ $channel == beta ]]; then
+    feed="$tmp/appcast-main.xml"
+    feed_name="$remote/main's $appcast"
+    if ! fetch_output=$(git fetch --quiet "$remote" main 2>&1); then
+      check_fail "Update feed" "couldn't fetch $remote/main, where the feed is: ${fetch_output//$'\n'/ }" \
+        "Check your connection and that git fetch $remote main works."
+      return
+    fi
+    if ! git show "refs/remotes/$remote/main:$appcast" > "$feed" 2>/dev/null; then
+      check_fail "Update feed" "$remote/main has no $appcast" "Restore it on main from git."
+      return
+    fi
+    if ! cmp -s "$feed" "$appcast"; then
+      check_fail "Update feed" "$branch's $appcast isn't the same as $feed_name" \
+        "Only scripts/release.sh changes the feed, and a beta's feed commit goes on main: bring main into $branch (git merge $remote/main), or restore the file (git checkout $remote/main -- $appcast) and commit it."
+      return
+    fi
+  fi
+  if ! output=$(node website/scripts/appcast.mjs check "$feed" 2>&1); then
+    check_fail "Update feed" "$feed_name has problems: ${${output//$feed/$feed_name}//$'\n'/; }" \
       "Fix them (docs/RELEASING.md, \"Updates\"). website/scripts/appcast.mjs writes the items; don't edit them by hand."
-  elif [[ -n "$build_number" ]] && node website/scripts/appcast.mjs has "$appcast" --build "$build_number"; then
-    check_fail "Update feed" "$appcast already has an item for build $build_number" \
-      "Bump CURRENT_PROJECT_VERSION: every release needs a new build number, or Sparkle won't offer it."
+  elif [[ -z "$version" || -z "$build_number" ]]; then
+    check_fail "Update feed" "no version or build number to check it with" "See the Version checks."
+  elif ! output=$(node website/scripts/appcast.mjs can-add "$feed" "${identity[@]}" 2>&1); then
+    check_fail "Update feed" "$feed_name doesn't take $display_version ($build_number): ${${output//$feed: /}//$'\n'/; }" \
+      "Bump CURRENT_PROJECT_VERSION if this build is already in it: every release needs a new build number, higher than every one in the feed (betas included), or Sparkle won't offer it."
   else
-    check_pass "Update feed" "$appcast is valid, with no item for build ${build_number:-?} yet"
+    check_pass "Update feed" "$feed_name is valid, and takes $display_version ($build_number)"
   fi
 }
 
@@ -498,6 +662,8 @@ check_ci() {
 }
 
 # ---------------------------------------------------------------- adult domains
+# Compared with the previous stable release's list (previous_tag), for a
+# beta too: each stable release ships a fresher list than the last one.
 check_adult_domains() {
   check_section "Adult-domain list"
   local name="Adult-domain list" fix="Run scripts/update-adult-domains.sh, check its summary and commit the list (docs/RELEASING.md, \"The adult-domain list\")."
@@ -785,5 +951,5 @@ fi
 if (( adhoc )); then
   print -P "%F{green}✓ The checks for an ad hoc build passed (git, version and CI aren't checked for one).%f"
 else
-  print -P "%F{green}✓ Ready to release Vela ${version:-?} (${build_number:-?}).%f"
+  print -P "%F{green}✓ Ready to release Vela $display_version (${build_number:-?}).%f"
 fi

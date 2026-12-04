@@ -4,9 +4,27 @@
 #
 #   scripts/release.sh --preflight          # only the release checks; builds no release
 #   scripts/release.sh --publish            # the whole release: build, check, tag, publish
+#   scripts/release.sh --publish --channel beta   # a beta, from next (see below)
 #   scripts/release.sh                      # Developer ID sign + notarize + staple
 #   scripts/release.sh --skip-notarize      # sign only (for testing the pipeline)
 #   scripts/release.sh --adhoc              # no Developer ID at all (local testing)
+#
+# Channels (docs/RELEASING.md, "Beta releases"; scripts/lib/release-channels.zsh):
+#   stable (the default)  Built from main, tagged v<version>, a GitHub release
+#                         marked Latest, and an update-feed item for everyone.
+#   beta                  Built from next, tagged v<version>-beta.<N>, a GitHub
+#                         pre-release (never Latest), and an update-feed item
+#                         in the beta channel ("1.7.0 Beta 2"). <N> is the next
+#                         number after the betas of <version> tagged here or
+#                         on origin, unless --beta-number gives it. The app
+#                         gets VELA_VERSION_LABEL = "Beta <N>" (Info.plist's
+#                         VelaVersionLabel); a stable release gets it empty.
+#                         The release notes are CHANGELOG.md's "## Unreleased"
+#                         section and scripts/release-notes-footer-beta.md.
+#                         The feed lives on main: --publish commits the item on
+#                         top of origin/main in a temporary worktree (your
+#                         checkout stays on next), merges that commit into
+#                         next, and pushes main, then next.
 #
 # Before archiving (after the quick certificate checks), it runs the preflight
 # checks (scripts/release-preflight.sh): git, version and changelog, CI, the
@@ -38,6 +56,9 @@
 # docs/RELEASING.md, "Publishing" and "Updates".
 #
 # Options:
+#   --channel <channel>  stable (the default) or beta (see Channels above).
+#   --beta-number <N>    With --channel beta: which beta of the version this
+#                        is, instead of the next one.
 #   --preflight          Run only the preflight checks, and build no release.
 #   --publish            Publish the release on GitHub once it's built and
 #                        checked (see above). Doesn't go with --preflight,
@@ -95,14 +116,17 @@
 # Output: build/release/Vela.dmg (+ SHA256SUMS),
 # and with --publish (without --notes) build/release/release-notes.md, plus
 # build/release/appcast-notes.md (the feed's release notes) and a commit of
-# website/public/appcast.xml
+# website/public/appcast.xml (a beta: on main, merged into next)
 set -euo pipefail
 invoked_from=$PWD
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
+source scripts/lib/release-channels.zsh
 source scripts/lib/sparkle.zsh
 source scripts/lib/klipy.zsh
 
+channel=stable
+beta_number=""
 notarize=1
 adhoc=0
 preflight_only=0
@@ -123,6 +147,12 @@ while (( $# )); do
     --notes)
       [[ $# -ge 2 && -n "$2" ]] || { print -u2 -r -- "--notes needs a file."; exit 2; }
       notes_file="$2"; shift ;;
+    --channel)
+      [[ $# -ge 2 ]] && release_channel_is_valid "$2" || { print -u2 -r -- "--channel needs stable or beta."; exit 2; }
+      channel="$2"; shift ;;
+    --beta-number)
+      [[ $# -ge 2 && "$2" =~ '^[1-9][0-9]*$' ]] || { print -u2 -r -- "--beta-number needs a whole number above 0."; exit 2; }
+      beta_number="$2"; shift ;;
     --skip-tests|--skip-ci-check|--skip-media-check|--media-check|--skip-scroll-benchmark|--scroll-benchmark) preflight_options+=("$1") ;;
     *) print -u2 -r -- "Unknown option: $1"; exit 2 ;;
   esac
@@ -139,6 +169,10 @@ if (( publish && ${#unpublishable} )); then
 fi
 if [[ -n "$notes_file" ]] && (( ! publish )); then
   print -u2 -r -- "--notes goes with --publish."
+  exit 2
+fi
+if [[ -n "$beta_number" && $channel != beta ]]; then
+  print -u2 -r -- "--beta-number goes with --channel beta."
   exit 2
 fi
 # An ad hoc build is for trying things on this Mac, not for shipping: the
@@ -160,9 +194,23 @@ fail() { print -P "%F{red}error:%f $1" >&2; exit 1; }
 # releases/latest/download/Vela.dmg on this repository.
 github_repo=r3volution11/Vela-IRC
 remote=origin
-tag="v$version"
-release_title="Vela $version"
+# The channel (lib/release-channels.zsh): a beta's number is the next one
+# after the betas of this version tagged here or on origin, unless given.
+beta_number_note=""
+if [[ $channel == beta && -z "$beta_number" ]]; then
+  beta_number=$(next_beta_number "$version" "$remote") \
+    || fail "Couldn't ask $remote which betas of $version are tagged, to number this one. Check your connection, or give the number with --beta-number <N>."
+  beta_number_note=" (the next one; --beta-number gives another)"
+fi
+branch=$(release_branch "$channel")
+tag=$(release_tag "$version" "$channel" "$beta_number")
+# "Beta 2" for a beta, built into the app as VELA_VERSION_LABEL; empty for a
+# stable release.
+version_label=$(release_label "$channel" "$beta_number")
+display_version=$(release_display_version "$version" "$channel" "$beta_number")
+release_title="Vela $display_version"
 notes_footer=scripts/release-notes-footer.md
+[[ $channel == beta ]] && notes_footer=scripts/release-notes-footer-beta.md
 changelog_notes=""
 built_commit=""
 # The in-app updater's feed, and where Xcode puts Sparkle's tools.
@@ -199,7 +247,15 @@ show_summary() {
 }
 trap show_summary EXIT
 
-step "Vela $version ($build_number)"
+step "Vela $display_version ($build_number)"
+if [[ $channel == beta ]]; then
+  print "    channel:  beta, from $branch: tag $tag$beta_number_note, a GitHub pre-release"
+  preflight_options+=(--channel beta --beta-number "$beta_number")
+fi
+# The commands to run again, for this channel.
+channel_option=""
+[[ $channel == beta ]] && channel_option=" --channel beta"
+publish_command="scripts/release.sh --publish$channel_option"
 
 if (( preflight_only )); then
   if scripts/release-preflight.sh "${preflight_options[@]}" --results "$results"; then
@@ -208,13 +264,13 @@ if (( preflight_only )); then
     if (( adhoc )); then
       print -P "%F{green}✓ The checks for an ad hoc build passed (git, version and CI aren't checked for one).%f"
     else
-      print -P "%F{green}✓ Ready to release Vela $version ($build_number): run scripts/release.sh --publish.%f"
+      print -P "%F{green}✓ Ready to release Vela $display_version ($build_number): run $publish_command.%f"
     fi
     exit 0
   fi
   show_summary
   print
-  print -P "%F{red}✗ Not ready to release Vela $version ($build_number). Fix the failed checks, then run scripts/release.sh --preflight again.%f"
+  print -P "%F{red}✗ Not ready to release Vela $display_version ($build_number). Fix the failed checks, then run scripts/release.sh --preflight$channel_option again.%f"
   exit 1
 fi
 
@@ -275,20 +331,28 @@ if (( publish )); then
     || fail "--publish needs the GitHub CLI (gh): brew install gh, then gh auth login."
   gh auth status --hostname github.com >/dev/null 2>&1 \
     || fail "--publish needs gh signed in to GitHub: run gh auth login."
+  # A stable release's notes are its version's changelog section; a beta's
+  # are "## Unreleased", everything since the last stable release.
+  notes_section=$version
+  [[ $channel == beta ]] && notes_section=Unreleased
   if [[ -n "$notes_file" ]]; then
     [[ "$notes_file" == /* ]] || notes_file="$invoked_from/$notes_file"
     notes_file=${notes_file:a}
     [[ -f "$notes_file" && -s "$notes_file" ]] || fail "The release notes file $notes_file is missing or empty."
     notes_from="given with --notes"
   else
-    changelog_notes=$(changelog_section "$version")
+    changelog_notes=$(changelog_section "$notes_section")
     # Headings, blank lines and HTML comments aren't entries.
-    [[ -n "$(print -r -- "$changelog_notes" | grep -vE '^[[:space:]]*(#|<!--|$)' || true)" ]] \
-      || fail "CHANGELOG.md has no \"## $version\" section with entries to make the release notes from. Write it (docs/RELEASING.md, \"Before each release\"), or give the notes with --notes <file>."
+    if [[ -z "$(print -r -- "$changelog_notes" | grep -vE '^[[:space:]]*(#|<!--|$)' || true)" ]]; then
+      if [[ $channel == beta ]]; then
+        fail "CHANGELOG.md's \"## Unreleased\" section has no entries to make the beta's release notes from. List what's new since the last stable release there (docs/RELEASING.md, \"Beta releases\"), or give the notes with --notes <file>."
+      fi
+      fail "CHANGELOG.md has no \"## $version\" section with entries to make the release notes from. Write it (docs/RELEASING.md, \"Before each release\"), or give the notes with --notes <file>."
+    fi
     [[ -s "$notes_footer" ]] \
       || fail "$notes_footer, the end of the release notes, is missing. Restore it from git, or give the notes with --notes <file>."
     notes_file="$out/release-notes.md"
-    notes_from="CHANGELOG.md's \"## $version\" section and $notes_footer, written when the build starts"
+    notes_from="CHANGELOG.md's \"## $notes_section\" section and $notes_footer, written when the build starts"
   fi
   # The update: the key in 1Password must be the one Vela/Info.plist trusts
   # (1Password asks now, not after the long build), and the feed must take
@@ -299,18 +363,35 @@ if (( publish )); then
     || fail "--publish needs Node.js to add the release to the update feed (the website needs it too)."
   scripts/sparkle-key.sh --check >/dev/null \
     || fail "The update signing key in 1Password isn't ready (see above). docs/RELEASING.md, \"The update signing key\"."
-  node website/scripts/appcast.mjs check "$appcast" \
-    || fail "$appcast has problems (above). Fix them first (docs/RELEASING.md, \"Updates\")."
-  if node website/scripts/appcast.mjs has "$appcast" --build "$build_number"; then
-    fail "$appcast already has build $build_number. Bump CURRENT_PROJECT_VERSION."
+  # The feed is main's: the checkout's for a stable release, built on main;
+  # origin/main's for a beta, built on next (the preflight checks that next's
+  # copy is the same, and the feed is fetched again when the item is added).
+  appcast_to_check=$appcast
+  feed_where=""
+  if [[ $channel == beta ]]; then
+    feed_where=" on $remote/main"
+    appcast_to_check=$(mktemp -t vela-appcast-main)
+    { git fetch --quiet "$remote" main && git show "refs/remotes/$remote/main:$appcast" > "$appcast_to_check"; } \
+      || fail "Couldn't read $appcast from $remote/main, where a beta's feed item goes. Check your connection and that git fetch $remote main works."
   fi
+  node website/scripts/appcast.mjs check "$appcast_to_check" \
+    || fail "$appcast$feed_where has problems (above). Fix them first (docs/RELEASING.md, \"Updates\")."
+  appcast_identity=(--version "$version" --build "$build_number")
+  [[ $channel == beta ]] && appcast_identity+=(--channel beta --number "$beta_number")
+  node website/scripts/appcast.mjs can-add "$appcast_to_check" "${appcast_identity[@]}" \
+    || fail "$appcast$feed_where doesn't take $display_version ($build_number) (above). If the build is already in it, bump CURRENT_PROJECT_VERSION."
+  [[ $channel == beta ]] && rm -f "$appcast_to_check"
   # The feed shows the changelog section (or, without one, the --notes file).
-  appcast_notes=$(changelog_section "$version")
+  appcast_notes=$(changelog_section "$notes_section")
   if [[ -z "$(print -r -- "$appcast_notes" | grep -vE '^[[:space:]]*(#|<!--|$)' || true)" ]]; then
-    [[ -f "$notes_file" ]] || fail "CHANGELOG.md has no \"## $version\" section for the update feed's release notes."
+    [[ -f "$notes_file" ]] || fail "CHANGELOG.md has no \"## $notes_section\" section for the update feed's release notes."
     appcast_notes=$(<"$notes_file")
   fi
-  print "    update:   signed with \"$sparkle_item\" ($sparkle_vault, $sparkle_op_account); feed $appcast"
+  if [[ $channel == beta ]]; then
+    print "    update:   signed with \"$sparkle_item\" ($sparkle_vault, $sparkle_op_account); feed $appcast on $remote/main, in the beta channel"
+  else
+    print "    update:   signed with \"$sparkle_item\" ($sparkle_vault, $sparkle_op_account); feed $appcast"
+  fi
   # A signed tag when git has a signing key (as with 1Password's SSH signing),
   # an annotated one otherwise.
   if [[ -n "$(git config --get user.signingkey || true)" || "$(git config --bool --get tag.gpgSign || true)" == true ]]; then
@@ -322,7 +403,11 @@ if (( publish )); then
     tag_kind="annotated, not signed"
     print "    tag:      $tag, annotated, not signed (git has no signing key)"
   fi
-  print "    publish:  github.com/$github_repo, marked Latest"
+  if [[ $channel == beta ]]; then
+    print "    publish:  github.com/$github_repo, a pre-release, never Latest (the Download button keeps the stable release)"
+  else
+    print "    publish:  github.com/$github_repo, marked Latest"
+  fi
   print "    notes:    $notes_file ($notes_from)"
 fi
 
@@ -362,7 +447,7 @@ fi
 if (( publish )) && [[ "$(git rev-parse HEAD)" != "$built_commit" || -n "$(git status --porcelain --untracked-files=all)" ]]; then
   show_summary
   print
-  fail "The checkout changed while the preflight checks ran (they checked ${built_commit[1,7]}), so nothing was built or published. Run scripts/release.sh --publish again."
+  fail "The checkout changed while the preflight checks ran (they checked ${built_commit[1,7]}), so nothing was built or published. Run $publish_command again."
 fi
 
 rm -rf "$out"
@@ -394,27 +479,38 @@ if (( ! adhoc )); then
   # target too, which have no such file.
   sign_settings+=(CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" OTHER_CODE_SIGN_FLAGS="--timestamp" VELA_ENTITLEMENTS=Vela/Vela.entitlements)
 fi
-# The KLIPY key goes to xcodebuild in an xcconfig only you can read, in a
-# private temporary folder, not on the command line, so it stays out of the
-# process list. -quiet keeps it out of the output and archive.log: without
-# it, xcodebuild prints every setting an -xcconfig file sets. The folder is
-# deleted as soon as the archive is done, and by the traps if the build fails
-# or is interrupted first.
-klipy_args=()
-klipy_dir=""
-remove_klipy_xcconfig() {
-  [[ -n "$klipy_dir" ]] && rm -rf "$klipy_dir"
-  klipy_dir=""
+# The build's private settings go to xcodebuild in an xcconfig only you can
+# read, in a private temporary folder, not on the command line:
+#   • VELA_VERSION_LABEL, the label Info.plist's VelaVersionLabel shows after
+#     the version: "Beta 2" for a beta, empty for a stable release;
+#   • the KLIPY key, in its own file that release.xcconfig includes, so it
+#     stays out of the process list. -quiet keeps it out of the output and
+#     archive.log: without it, xcodebuild prints every setting an -xcconfig
+#     file sets.
+# The folder is deleted as soon as the archive is done, and by the traps if
+# the build fails or is interrupted first.
+xcconfig_dir=""
+remove_release_xcconfig() {
+  [[ -n "$xcconfig_dir" ]] && rm -rf "$xcconfig_dir"
+  xcconfig_dir=""
 }
+trap 'remove_release_xcconfig; show_summary' EXIT
+trap 'remove_release_xcconfig; exit 130' INT
+trap 'remove_release_xcconfig; exit 143' TERM HUP
+xcconfig_dir=$(umask 077; mktemp -d -t vela-release)
+(
+  umask 077
+  {
+    print -r -- "// scripts/release.sh: Vela $display_version, deleted once the archive is done."
+    print -r -- "VELA_VERSION_LABEL = $version_label"
+  } > "$xcconfig_dir/release.xcconfig"
+)
 if (( klipy_ready )); then
-  trap 'remove_klipy_xcconfig; show_summary' EXIT
-  trap 'remove_klipy_xcconfig; exit 130' INT
-  trap 'remove_klipy_xcconfig; exit 143' TERM HUP
-  klipy_dir=$(umask 077; mktemp -d -t vela-klipy)
-  klipy_write_xcconfig "$klipy_dir/klipy.xcconfig" \
+  klipy_write_xcconfig "$xcconfig_dir/klipy.xcconfig" \
     || fail "Couldn't read the KLIPY key from 1Password. Unlock 1Password, check that scripts/klipy-key.sh --check passes, and run this again."
-  klipy_args=(-xcconfig "$klipy_dir/klipy.xcconfig")
+  print -r -- '#include "klipy.xcconfig"' >> "$xcconfig_dir/release.xcconfig"
 fi
+print "    version label: ${version_label:-none (a stable release)}"
 xcodebuild archive \
   -project Vela.xcodeproj \
   -scheme Vela \
@@ -422,11 +518,11 @@ xcodebuild archive \
   -destination 'generic/platform=macOS' \
   -archivePath "$out/Vela.xcarchive" \
   -derivedDataPath "$derived_data" \
-  "${klipy_args[@]}" \
+  -xcconfig "$xcconfig_dir/release.xcconfig" \
   ONLY_ACTIVE_ARCH=NO \
   "${sign_settings[@]}" \
   -quiet 2>&1 | tee "$out/archive.log" | grep -vE "CoreSimulator|appintentsmetadataprocessor" || true
-remove_klipy_xcconfig
+remove_release_xcconfig
 trap show_summary EXIT
 trap - INT TERM HUP
 # The App Intents metadata processor's lines are kept out of the way above but
@@ -514,9 +610,13 @@ if (( notarize )); then
 fi
 
 # ---------------------------------------------------------------- post-build checks
-# The app inside the DMG, as users get it: identity, version, architectures,
-# sandbox, signature, notarization (docs/RELEASING.md, "Release checks").
-verify_options=(--version "$version" --build "$build_number" --results "$results")
+# The app inside the DMG, as users get it: identity, version and its label,
+# architectures, sandbox, signature, notarization (docs/RELEASING.md,
+# "Release checks").
+verify_options=(--version "$version" --build "$build_number" --channel "$channel" --results "$results")
+if [[ $channel == beta ]]; then
+  verify_options+=(--beta-number "$beta_number")
+fi
 if (( adhoc )); then
   verify_options+=(--adhoc)
 elif (( ! notarize )); then
@@ -538,15 +638,16 @@ sed 's/^/    /' "$out/SHA256SUMS"
 
 # ---------------------------------------------------------------- publish
 # With --publish: tag the commit that was built, push the tag, create the
-# GitHub release, marked Latest, and check that the website's download link
-# gives this DMG (docs/RELEASING.md, "Publishing"). If a step fails, nothing
-# is deleted: the summary is followed by the commands left to finish by hand.
+# GitHub release (stable: marked Latest; beta: a pre-release, never Latest),
+# check its download, then push the update feed (docs/RELEASING.md,
+# "Publishing" and "Beta releases"). If a step fails, nothing is deleted:
+# the summary is followed by the commands left to finish by hand.
 (( publish )) || exit 0
 
 if grep -q '^FAIL' "$results"; then
   show_summary
   print
-  fail "A check failed, so Vela $version wasn't published."
+  fail "A check failed, so Vela $display_version wasn't published."
 fi
 
 release_url="https://github.com/$github_repo/releases/tag/$tag"
@@ -554,7 +655,22 @@ latest_url="https://github.com/$github_repo/releases/latest/download/Vela.dmg"
 expected_location="https://github.com/$github_repo/releases/download/$tag/Vela.dmg"
 expected_sha=$(awk '$2 == "Vela.dmg" || $2 == "*Vela.dmg" { print $1 }' "$out/SHA256SUMS")
 assets=("$out/Vela.dmg" "$out/SHA256SUMS")
-publish_steps=(sign appcast tag push release link checksum feed served)
+# A stable release is Latest, so the Download button (releases/latest) gives
+# it, and its download is checked there. A beta is a pre-release, never
+# Latest: the Download button keeps the stable release, and the beta's
+# download is checked at its own URL. A beta's feed commit is on main and
+# merged into next, so pushing next is one more step.
+if [[ $channel == beta ]]; then
+  release_flags=(--prerelease --latest=false)
+  release_kind="a pre-release, never Latest"
+  download_url=$expected_location
+  publish_steps=(sign appcast tag push release link checksum feed next served)
+else
+  release_flags=(--latest)
+  release_kind="marked Latest"
+  download_url=$latest_url
+  publish_steps=(sign appcast tag push release link checksum feed served)
+fi
 typeset -A publish_check=(
   sign "Update signature"
   appcast "Update feed item"
@@ -564,8 +680,14 @@ typeset -A publish_check=(
   link "Download link"
   checksum "Download checksum"
   feed "Push the update feed"
+  next "Push $branch"
   served "Update feed online"
 )
+[[ $channel == beta ]] && publish_check[link]="Pre-release"
+appcast_message="Appcast: Vela $display_version"
+merge_message="Merge the appcast for Vela $display_version from main"
+# The stable release the Download button keeps giving while a beta is out.
+latest_stable=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' --exclude "$tag" "$built_commit" 2>/dev/null || true)
 # For the update: Sparkle's tools (as Package.resolved pins them, from the
 # archive's packages), the app's minimum macOS, and the feed's release notes
 # (appcast.mjs points their relative links at the files as of the tag).
@@ -576,6 +698,7 @@ print -r -- "$appcast_notes" > "$appcast_notes_file"
 signature=""
 dmg_length=$(stat -f %z "$out/Vela.dmg")
 appcast_commit=""
+next_commit=""
 feed_url="$sparkle_feed_url"
 
 
@@ -590,45 +713,86 @@ skip_after() {
 
 # finish_by_hand <step> <what happened>: prints the summary, what happened,
 # and the commands left to finish by hand from <step> on, then stops.
-# <step> is a publishing step, or finish-release for a release gh made but
-# didn't finish.
+# <step> is a publishing step; finish-release for a release gh made but
+# didn't finish; or merge for a beta whose feed commit is made on top of
+# main but isn't merged into next yet.
 finish_by_hand() {
   local first=$1 what=$2
   local -a commands=("cd ${(q-)PWD}")
   local signature_argument=${signature:-'"$signature"'}
+  local add_options="${(j: :)${(@q-)appcast_identity}} --minimum-system ${minimum_system:-26.0} --length $dmg_length --signature $signature_argument --notes-file $appcast_notes_file"
+  if [[ $first == merge ]]; then
+    commands+=(
+      "git merge --no-edit -m ${(q-)merge_message} $appcast_commit"
+      "git worktree remove --force ${(q-)feed_worktree}"
+    )
+    first=tag
+  fi
   case $first in
     sign)
       commands+=("signature=\$(op --account ${(q-)sparkle_op_account} read --no-newline ${(q-)$(sparkle_secret_reference)} | ${(q-)${sparkle_tools:-<Sparkle tools>}}/sign_update --ed-key-file - -p $out/Vela.dmg)") ;&
     appcast)
-      commands+=(
-        "git checkout -- $appcast"
-        "node website/scripts/appcast.mjs add $appcast --version $version --build $build_number --minimum-system ${minimum_system:-26.0} --length $dmg_length --signature $signature_argument --notes-file $appcast_notes_file"
-        "git commit -m ${(q-)"Appcast: Vela $version"} -- $appcast"
-      ) ;&
+      if [[ $channel == beta ]]; then
+        # The item goes on main, in a temporary worktree, and into next.
+        commands+=(
+          "git fetch $remote main"
+          "worktree=\$(mktemp -d -t vela-release-main)/main"
+          "git worktree add --detach \"\$worktree\" $remote/main"
+          "node website/scripts/appcast.mjs add \"\$worktree/$appcast\" $add_options"
+          "git -C \"\$worktree\" commit -m ${(q-)appcast_message} -- $appcast"
+          "appcast_commit=\$(git -C \"\$worktree\" rev-parse HEAD)"
+          "git merge --no-edit -m ${(q-)merge_message} \"\$appcast_commit\""
+          "git worktree remove \"\$worktree\""
+        )
+      else
+        commands+=(
+          "git checkout -- $appcast"
+          "node website/scripts/appcast.mjs add $appcast $add_options"
+          "git commit -m ${(q-)appcast_message} -- $appcast"
+        )
+      fi ;&
     tag)
       commands+=("git tag $tag_flag -m ${(q-)release_title} $tag $built_commit") ;&
     push)
       commands+=("git push $remote refs/tags/$tag") ;&
     release)
-      commands+=("gh release create $tag ${(j: :)${(@q-)assets}} --repo $github_repo --verify-tag --title ${(q-)release_title} --notes-file ${(q-)notes_file} --latest") ;;
+      commands+=("gh release create $tag ${(j: :)${(@q-)assets}} --repo $github_repo --verify-tag --title ${(q-)release_title} --notes-file ${(q-)notes_file} ${release_flags[*]}") ;;
     finish-release)
       commands+=(
         "gh release upload $tag ${(j: :)${(@q-)assets}} --repo $github_repo --clobber"
-        "gh release edit $tag --repo $github_repo --draft=false --latest"
+        "gh release edit $tag --repo $github_repo --draft=false ${release_flags[*]}"
       ) ;;
     link)
-      commands+=("gh release edit $tag --repo $github_repo --latest") ;;
+      commands+=("gh release edit $tag --repo $github_repo ${release_flags[*]}")
+      if [[ $channel == beta && -n "$latest_stable" ]]; then
+        commands+=("gh release edit $latest_stable --repo $github_repo --latest")
+      fi ;;
   esac
   local download_checks=0
-  if [[ $first != (feed|served) ]]; then
+  if [[ $first != (feed|next|served) ]]; then
     download_checks=1
-    commands+=(
-      "curl -sS -o /dev/null -w '%{redirect_url}\n' $latest_url"
-      "curl -sSL $latest_url | shasum -a 256"
-    )
+    commands+=("curl -sS -o /dev/null -w '%{redirect_url}\n' $latest_url")
+    if [[ $channel == beta ]]; then
+      commands+=("gh release view $tag --repo $github_repo --json isPrerelease --jq .isPrerelease")
+    fi
+    commands+=("curl -sSL $download_url | shasum -a 256")
   fi
-  # The feed goes last, once the download works.
-  [[ $first == served ]] || commands+=("git push $remote HEAD:refs/heads/main")
+  # The feed goes last, once the download works. A beta's goes to main, and
+  # then next gets the merge.
+  case $first in
+    served) ;;
+    next)
+      commands+=("git push $remote ${next_commit:-$branch}:refs/heads/$branch") ;;
+    *)
+      if [[ $channel == beta ]]; then
+        commands+=(
+          "git push $remote ${appcast_commit:-\"\$appcast_commit\"}:refs/heads/main"
+          "git push $remote ${next_commit:-$branch}:refs/heads/$branch"
+        )
+      else
+        commands+=("git push $remote HEAD:refs/heads/main")
+      fi ;;
+  esac
   commands+=("curl -fsSL '$feed_url?release=$build_number' | grep -c '<sparkle:version>$build_number</sparkle:version>'")
   show_summary
   print
@@ -638,8 +802,15 @@ finish_by_hand() {
   print -rl -- "      "${^commands}
   print
   if (( download_checks )); then
-    print -r -- "    The first curl should print $expected_location,"
-    print -r -- "    and the second $expected_sha  - (Vela.dmg's line in $out/SHA256SUMS)."
+    if [[ $channel == beta ]]; then
+      local stable_download="the newest stable release's Vela.dmg"
+      [[ -n "$latest_stable" ]] && stable_download="releases/download/$latest_stable/Vela.dmg"
+      print -r -- "    The first curl should print $stable_download, never this beta's;"
+      print -r -- "    gh should print true, and the second curl $expected_sha  - (Vela.dmg's line in $out/SHA256SUMS)."
+    else
+      print -r -- "    The first curl should print $expected_location,"
+      print -r -- "    and the second $expected_sha  - (Vela.dmg's line in $out/SHA256SUMS)."
+    fi
   fi
   if [[ $first == checksum ]]; then
     print -r -- "    If the second still differs, upload this DMG again:"
@@ -681,28 +852,61 @@ else
   check_pass "$publish_check[sign]" "EdDSA, valid for the app's SUPublicEDKey (${app_key[1,8]}…); $dmg_length bytes"
 fi
 
-# The feed's item (newest first, earlier ones kept), committed on top of the
-# commit that was built. It's pushed last, once the download works.
-appcast_ok=0
-if [[ -z "$minimum_system" ]]; then
-  output="couldn't read LSMinimumSystemVersion from the app"
-elif output=$(node website/scripts/appcast.mjs add "$appcast" --version "$version" --build "$build_number" \
-    --minimum-system "$minimum_system" --length "$dmg_length" --signature "$signature" --notes-file "$appcast_notes_file" 2>&1); then
-  if command -v xmllint >/dev/null && ! xmllint --noout "$appcast" 2>/dev/null; then
-    output="xmllint finds $appcast malformed"
-  elif output=$(git commit --quiet -m "Appcast: Vela $version" -- "$appcast" 2>&1); then
-    appcast_ok=1
+# The feed's item (newest first, earlier ones kept). It's pushed last, once
+# the download works.
+if [[ $channel == beta ]]; then
+  # A beta's item goes on main, where the feed is: it's committed on top of
+  # origin/main in a temporary worktree, so your checkout stays on next,
+  # and that commit is merged into next, so `git fetch . next:main` stays
+  # a fast-forward (lib/release-channels.zsh, beta_feed_commit).
+  if [[ -z "$minimum_system" ]]; then
+    check_fail "$publish_check[appcast]" "couldn't read LSMinimumSystemVersion from the app" \
+      "Fix what it says, then finish by hand (below)."
+    skip_after appcast "the feed has no item for $display_version"
+    finish_by_hand appcast "The feed has no item for Vela $display_version, so nothing was tagged or published."
   fi
-fi
-if (( appcast_ok )); then
-  appcast_commit=$(git rev-parse HEAD)
-  check_pass "$publish_check[appcast]" "Vela $version ($build_number), minimum macOS $minimum_system, committed as ${appcast_commit[1,7]}"
+  print "    Committing the feed on $remote/main and merging it into $branch (1Password asks to sign both)…"
+  if beta_feed_commit "$remote" "$branch" "$built_commit" "$appcast" "$appcast_message" "$merge_message" \
+      "${appcast_identity[@]}" --minimum-system "$minimum_system" --length "$dmg_length" \
+      --signature "$signature" --notes-file "$appcast_notes_file"; then
+    appcast_commit=$feed_commit
+    next_commit=$feed_merge
+    check_pass "$publish_check[appcast]" "Vela $display_version ($build_number) in the beta channel, minimum macOS $minimum_system: ${appcast_commit[1,7]} on $remote/main, merged into $branch (${next_commit[1,7]})"
+  elif [[ -n "$feed_commit" ]]; then
+    appcast_commit=$feed_commit
+    check_fail "$publish_check[appcast]" "$feed_problem" \
+      "Merge it into $branch by hand, then finish (below)."
+    skip_after appcast "the feed's commit isn't in $branch"
+    finish_by_hand merge "The feed's commit ${appcast_commit[1,7]} is made on top of $remote/main, but $branch doesn't have it, so nothing was tagged or published."
+  else
+    check_fail "$publish_check[appcast]" "$feed_problem" \
+      "Fix what it says, then finish by hand (below)."
+    skip_after appcast "the feed has no item for $display_version"
+    finish_by_hand appcast "The feed has no item for Vela $display_version, so nothing was tagged or published."
+  fi
 else
-  git checkout -q -- "$appcast" 2>/dev/null || true
-  check_fail "$publish_check[appcast]" "${output//$'\n'/ }" \
-    "Fix what it says, then finish by hand (below)."
-  skip_after appcast "the feed has no item for $version"
-  finish_by_hand appcast "The feed has no item for Vela $version, so nothing was tagged or published."
+  # A stable release's item is committed on top of the commit that was built.
+  appcast_ok=0
+  if [[ -z "$minimum_system" ]]; then
+    output="couldn't read LSMinimumSystemVersion from the app"
+  elif output=$(node website/scripts/appcast.mjs add "$appcast" --version "$version" --build "$build_number" \
+      --minimum-system "$minimum_system" --length "$dmg_length" --signature "$signature" --notes-file "$appcast_notes_file" 2>&1); then
+    if command -v xmllint >/dev/null && ! xmllint --noout "$appcast" 2>/dev/null; then
+      output="xmllint finds $appcast malformed"
+    elif output=$(git commit --quiet -m "$appcast_message" -- "$appcast" 2>&1); then
+      appcast_ok=1
+    fi
+  fi
+  if (( appcast_ok )); then
+    appcast_commit=$(git rev-parse HEAD)
+    check_pass "$publish_check[appcast]" "Vela $version ($build_number), minimum macOS $minimum_system, committed as ${appcast_commit[1,7]}"
+  else
+    git checkout -q -- "$appcast" 2>/dev/null || true
+    check_fail "$publish_check[appcast]" "${output//$'\n'/ }" \
+      "Fix what it says, then finish by hand (below)."
+    skip_after appcast "the feed has no item for $version"
+    finish_by_hand appcast "The feed has no item for Vela $version, so nothing was tagged or published."
+  fi
 fi
 
 # The tag, on the commit that was built.
@@ -729,8 +933,8 @@ fi
 
 print "    Creating the release, with Vela.dmg and SHA256SUMS…"
 if output=$(gh release create "$tag" "${assets[@]}" --repo "$github_repo" --verify-tag \
-    --title "$release_title" --notes-file "$notes_file" --latest 2>&1); then
-  check_pass "$publish_check[release]" "$release_url, marked Latest, notes from $notes_file"
+    --title "$release_title" --notes-file "$notes_file" "${release_flags[@]}" 2>&1); then
+  check_pass "$publish_check[release]" "$release_url, $release_kind, notes from $notes_file"
 else
   check_fail "$publish_check[release]" "gh release create failed: ${output//$'\n'/ }" \
     "Fix what gh says, then finish by hand (below)."
@@ -742,38 +946,62 @@ else
   fi
 fi
 
-# The website's Download button: GitHub can take a moment to point
-# releases/latest at the new release, so try for about a minute.
-print "    Checking the download link…"
-location=""
-for attempt in {1..6}; do
-  location=$(curl -sS -o /dev/null -w '%{redirect_url}' "$latest_url" 2>&1 || true)
-  if [[ "$location" == "$expected_location" ]]; then
-    break
-  fi
-  if (( attempt < 6 )); then
-    sleep 10
-  fi
-done
-if [[ "$location" == "$expected_location" ]]; then
-  check_pass "$publish_check[link]" "releases/latest/download/Vela.dmg goes to releases/download/$tag/Vela.dmg"
-else
-  if [[ "$location" == http* ]]; then
-    location="releases/latest/download/Vela.dmg goes to $location, not to releases/download/$tag/Vela.dmg"
-  elif [[ -n "$location" ]]; then
-    location="couldn't check releases/latest/download/Vela.dmg: ${location//$'\n'/ }"
+if [[ $channel == beta ]]; then
+  # A pre-release, never Latest: the website's Download button
+  # (releases/latest) must still give the stable release.
+  print "    Checking that it's a pre-release and the Download button still gives the stable release…"
+  state_ok=0
+  for attempt in {1..3}; do
+    if release_github_state "$github_repo" "$tag" beta; then
+      state_ok=1
+      break
+    fi
+    if (( attempt < 3 )); then
+      sleep 10
+    fi
+  done
+  if (( state_ok )); then
+    check_pass "$publish_check[link]" "$release_state"
   else
-    location="releases/latest/download/Vela.dmg doesn't redirect anywhere"
+    check_fail "$publish_check[link]" "$release_state" \
+      "Make it a pre-release that isn't Latest (gh release edit $tag --repo $github_repo --prerelease --latest=false)${latest_stable:+ and $latest_stable Latest again}, then finish by hand (below)."
+    skip_after link "it isn't a pre-release that leaves the Download button alone"
+    finish_by_hand link "The beta is published, but not as a pre-release that leaves the Download button on the stable release."
   fi
-  check_fail "$publish_check[link]" "$location" \
-    "Check that $tag is marked Latest and has Vela.dmg (gh release view $tag), then finish by hand (below)."
-  skip_after link "the download link isn't this release's"
-  finish_by_hand link "The release is published, but the website's download link doesn't give this DMG yet."
+else
+  # The website's Download button: GitHub can take a moment to point
+  # releases/latest at the new release, so try for about a minute.
+  print "    Checking the download link…"
+  location=""
+  for attempt in {1..6}; do
+    location=$(curl -sS -o /dev/null -w '%{redirect_url}' "$latest_url" 2>&1 || true)
+    if [[ "$location" == "$expected_location" ]]; then
+      break
+    fi
+    if (( attempt < 6 )); then
+      sleep 10
+    fi
+  done
+  if [[ "$location" == "$expected_location" ]]; then
+    check_pass "$publish_check[link]" "releases/latest/download/Vela.dmg goes to releases/download/$tag/Vela.dmg"
+  else
+    if [[ "$location" == http* ]]; then
+      location="releases/latest/download/Vela.dmg goes to $location, not to releases/download/$tag/Vela.dmg"
+    elif [[ -n "$location" ]]; then
+      location="couldn't check releases/latest/download/Vela.dmg: ${location//$'\n'/ }"
+    else
+      location="releases/latest/download/Vela.dmg doesn't redirect anywhere"
+    fi
+    check_fail "$publish_check[link]" "$location" \
+      "Check that $tag is marked Latest and has Vela.dmg (gh release view $tag), then finish by hand (below)."
+    skip_after link "the download link isn't this release's"
+    finish_by_hand link "The release is published, but the website's download link doesn't give this DMG yet."
+  fi
 fi
 
 curl_errors=$(mktemp -t vela-release-download)
 download_problem=""
-if downloaded=$(curl -fsSL --retry 3 "$latest_url" 2>"$curl_errors" | shasum -a 256); then
+if downloaded=$(curl -fsSL --retry 3 "$download_url" 2>"$curl_errors" | shasum -a 256); then
   downloaded=${downloaded%% *}
   if [[ "$downloaded" == "$expected_sha" ]]; then
     check_pass "$publish_check[checksum]" "the downloaded Vela.dmg matches SHA256SUMS"
@@ -793,22 +1021,47 @@ if [[ -n "$download_problem" ]]; then
 fi
 
 # The feed, now that the download works: pushing to main deploys velairc.app
-# (the Deploy Website workflow), and updaters find the release there.
-if output=$(git push "$remote" "HEAD:refs/heads/main" 2>&1); then
+# (the Deploy Website workflow), and updaters find the release there. A
+# stable release pushes the checkout (main, with the feed's commit); a beta
+# pushes the feed's commit on top of origin/main.
+feed_ref=HEAD
+[[ $channel == beta ]] && feed_ref=$appcast_commit
+if output=$(git push "$remote" "$feed_ref:refs/heads/main" 2>&1); then
   check_pass "$publish_check[feed]" "${appcast_commit[1,7]} is on $remote/main"
 else
-  check_fail "$publish_check[feed]" "git push failed: ${output//$'\n'/ }" \
-    "If $remote/main moved on, git pull --rebase $remote main first; then finish by hand (below)."
+  if [[ $channel == beta ]]; then
+    check_fail "$publish_check[feed]" "git push failed: ${output//$'\n'/ }" \
+      "If $remote/main moved on since the feed's commit was made, merge ${appcast_commit[1,7]} into it (in a worktree of $remote/main) and push that; then finish by hand (below)."
+  else
+    check_fail "$publish_check[feed]" "git push failed: ${output//$'\n'/ }" \
+      "If $remote/main moved on, git pull --rebase $remote main first; then finish by hand (below)."
+  fi
   skip_after feed "the feed's commit isn't on $remote"
   finish_by_hand feed "The release is published and downloadable, but the update feed isn't pushed, so the updater doesn't offer it yet."
 fi
 
+# A beta: next gets the merge of the feed's commit, so it contains main
+# again and `git fetch . next:main` stays a fast-forward.
+if [[ $channel == beta ]]; then
+  if output=$(git push "$remote" "$next_commit:refs/heads/$branch" 2>&1); then
+    check_pass "$publish_check[next]" "${next_commit[1,7]} is on $remote/$branch, which contains $remote/main"
+  else
+    check_fail "$publish_check[next]" "git push failed: ${output//$'\n'/ }" \
+      "If $remote/$branch moved on, git pull --no-rebase $remote $branch (don't rebase the merge); then finish by hand (below)."
+    skip_after next "$branch isn't pushed"
+    finish_by_hand next "The beta is published and the feed is on main, but $remote/$branch doesn't have the feed's commit yet."
+  fi
+fi
+
 # velairc.app serves the new feed once the Deploy Website workflow is done
-# (a few minutes). Try for about 8 minutes.
-print "    Waiting for velairc.app to serve the feed with $version (the Deploy Website workflow takes a few minutes)…"
+# (a few minutes). Try for about 8 minutes, then check the item as it's
+# served: this release, in its channel, with this DMG's length and signature.
+print "    Waiting for velairc.app to serve the feed with $display_version (the Deploy Website workflow takes a few minutes)…"
 served=0
+served_feed=$(mktemp -t vela-release-feed)
 for attempt in {1..24}; do
-  if curl -fsSL "$feed_url?release=$build_number&try=$attempt" 2>/dev/null | grep -q "<sparkle:version>$build_number</sparkle:version>"; then
+  if curl -fsSL -o "$served_feed" "$feed_url?release=$build_number&try=$attempt" 2>/dev/null \
+      && grep -q "<sparkle:version>$build_number</sparkle:version>" "$served_feed"; then
     served=1
     break
   fi
@@ -816,9 +1069,19 @@ for attempt in {1..24}; do
     sleep 20
   fi
 done
-if (( served )); then
-  check_pass "$publish_check[served]" "$feed_url offers $version ($build_number)"
+if (( served )) && output=$(node website/scripts/appcast.mjs expect "$served_feed" "${appcast_identity[@]}" \
+    --length "$dmg_length" --signature "$signature" 2>&1); then
+  rm -f "$served_feed"
+  served_detail="$feed_url offers $display_version ($build_number)"
+  [[ $channel == beta ]] && served_detail+=" in the beta channel"
+  check_pass "$publish_check[served]" "$served_detail"
+elif (( served )); then
+  rm -f "$served_feed"
+  check_fail "$publish_check[served]" "$feed_url has build $build_number, but not as expected: ${${output//$served_feed: /}//$'\n'/; }" \
+    "Compare its item with $appcast on $remote/main, which appcast.mjs wrote; fix the feed with a new release, never by hand."
+  finish_by_hand served "The release is published and the feed is pushed, but velairc.app serves a different item for it."
 else
+  rm -f "$served_feed"
   check_fail "$publish_check[served]" "$feed_url doesn't have build $build_number yet" \
     "Check the Deploy Website workflow (gh run list --workflow deploy-site.yml --repo $github_repo), then check the feed again (below)."
   finish_by_hand served "The release is published and the feed is pushed, but velairc.app doesn't serve it yet."
@@ -826,4 +1089,7 @@ fi
 
 show_summary
 print
-print -P "%F{green}✓ Vela $version is published: $release_url%f"
+print -P "%F{green}✓ Vela $display_version is published: $release_url%f"
+if [[ $channel == beta ]]; then
+  print -r -- "  Copies set to Get Updates: Beta are offered it; the Download button still gives ${latest_stable:-the stable release}."
+fi
