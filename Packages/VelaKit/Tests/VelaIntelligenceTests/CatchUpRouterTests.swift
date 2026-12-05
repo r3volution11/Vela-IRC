@@ -216,7 +216,7 @@ struct CatchUpRouterTests {
     // MARK: Private Cloud Compute's errors
 
     @Test func privateCloudComputeErrorsMeanFallingBack() throws {
-        guard #available(macOS 27.0, *) else { return }
+        guard #available(macOS 27.0, iOS 27.0, *) else { return }
         typealias PCC = PrivateCloudComputeCatchUpModel
         typealias CloudError = PrivateCloudComputeLanguageModel.Error
         let quota = CloudError.quotaLimitReached(.init(debugDescription: "limit"))
@@ -278,7 +278,7 @@ struct CatchUpRouterTests {
     }
 
     @Test func aRecentFailureKeepsPrivateCloudComputeOut() async {
-        guard #available(macOS 27.0, *) else { return }
+        guard #available(macOS 27.0, iOS 27.0, *) else { return }
         let timings = CatchUpCloudTimings()
         timings.record(failure: .unavailable)
         let readiness = await PrivateCloudComputeCloud(timings: timings).prepare()
@@ -299,7 +299,7 @@ struct CatchUpRouterTests {
         #expect(try summarizer.router(checkingAvailability: true).cloud == nil)
         allowed = true
         let cloud = try summarizer.router(checkingAvailability: true).cloud
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, iOS 27.0, *) {
             #expect(cloud is PrivateCloudComputeCloud)
         } else {
             #expect(cloud == nil)

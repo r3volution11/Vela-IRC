@@ -78,7 +78,7 @@ struct IntelligenceCatchUpSection: View {
     /// entitlement for it yet).
     static var offersPrivateCloudCompute: Bool {
         guard PrivateCloudComputeAvailability.isBuiltIn else { return false }
-        if #available(macOS 27.0, *) { return true } else { return false }
+        if #available(macOS 27.0, iOS 27.0, *) { return true } else { return false }
     }
 
     /// What turning on `intelligence.privateCloudCompute` means, plainly.

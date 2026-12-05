@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  VelaKit-Core: the modules that build for both macOS and iOS, and their
+  tests. VelaUI, its tests and the command-line tools are Mac-only for now,
+  so they're left out. CI runs this scheme's tests on the iOS Simulator:
+  xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=iPhone 17'
+-->
+<Scheme
+   LastUpgradeVersion = "2700"
+   version = "1.7">
+   <BuildAction
+      parallelizeBuildables = "YES"
+      buildImplicitDependencies = "YES">
+      <BuildActionEntries>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaFoundation"
+               BuildableName = "VelaFoundation"
+               BlueprintName = "VelaFoundation"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaIRC"
+               BuildableName = "VelaIRC"
+               BlueprintName = "VelaIRC"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaMedia"
+               BuildableName = "VelaMedia"
+               BlueprintName = "VelaMedia"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaStore"
+               BuildableName = "VelaStore"
+               BlueprintName = "VelaStore"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaTheme"
+               BuildableName = "VelaTheme"
+               BlueprintName = "VelaTheme"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaCore"
+               BuildableName = "VelaCore"
+               BlueprintName = "VelaCore"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaIntelligence"
+               BuildableName = "VelaIntelligence"
+               BlueprintName = "VelaIntelligence"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "VelaIntents"
+               BuildableName = "VelaIntents"
+               BlueprintName = "VelaIntents"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      shouldAutocreateTestPlan = "YES">
+      <Testables>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaFoundationTests"
+                  BuildableName = "VelaFoundationTests"
+                  BlueprintName = "VelaFoundationTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaIRCTests"
+                  BuildableName = "VelaIRCTests"
+                  BlueprintName = "VelaIRCTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaMediaTests"
+                  BuildableName = "VelaMediaTests"
+                  BlueprintName = "VelaMediaTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaStoreTests"
+                  BuildableName = "VelaStoreTests"
+                  BlueprintName = "VelaStoreTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaThemeTests"
+                  BuildableName = "VelaThemeTests"
+                  BlueprintName = "VelaThemeTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaCoreTests"
+                  BuildableName = "VelaCoreTests"
+                  BlueprintName = "VelaCoreTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaIntelligenceTests"
+                  BuildableName = "VelaIntelligenceTests"
+                  BlueprintName = "VelaIntelligenceTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+               <BuildableReference
+                  BuildableIdentifier = "primary"
+                  BlueprintIdentifier = "VelaIntentsTests"
+                  BuildableName = "VelaIntentsTests"
+                  BlueprintName = "VelaIntentsTests"
+                  ReferencedContainer = "container:">
+               </BuildableReference>
+         </TestableReference>
+      </Testables>
+   </TestAction>
+   <LaunchAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      launchStyle = "0"
+      useCustomWorkingDirectory = "NO"
+      ignoresPersistentStateOnLaunch = "NO"
+      debugDocumentVersioning = "YES"
+      debugServiceExtension = "internal"
+      allowLocationSimulation = "YES">
+   </LaunchAction>
+   <ProfileAction
+      buildConfiguration = "Release"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      savedToolIdentifier = ""
+      useCustomWorkingDirectory = "NO"
+      debugDocumentVersioning = "YES">
+   </ProfileAction>
+   <AnalyzeAction
+      buildConfiguration = "Debug">
+   </AnalyzeAction>
+   <ArchiveAction
+      buildConfiguration = "Release"
+      revealArchiveInOrganizer = "YES">
+   </ArchiveAction>
+</Scheme>

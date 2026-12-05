@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// AppleScript is macOS-only.
+#if os(macOS)
 import AppKit
 import Foundation
 import Testing
@@ -89,3 +91,5 @@ extension ScriptingTests {
         }
     }
 }
+
+#endif

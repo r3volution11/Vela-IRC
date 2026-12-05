@@ -555,7 +555,7 @@ struct CatchUpEngineTests {
 
         let older = LanguageModelSession.GenerationError.unsupportedLanguageOrLocale(.init(debugDescription: "xx"))
         #expect(FoundationModelsCatchUpModel.classify(older) as? CatchUpModelError == .unsupportedLanguage)
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, iOS 27.0, *) {
             let current = LanguageModelError.unsupportedLanguageOrLocale(.init(languageCode: "xx", debugDescription: "xx"))
             #expect(FoundationModelsCatchUpModel.classify(current) as? CatchUpModelError == .unsupportedLanguage)
         }
@@ -578,7 +578,7 @@ struct CatchUpEngineTests {
     @Test func foundationModelsRateLimitsAreRecognized() {
         let older = LanguageModelSession.GenerationError.rateLimited(.init(debugDescription: "busy"))
         #expect(FoundationModelsCatchUpModel.classify(older) as? CatchUpModelError == .rateLimited)
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, iOS 27.0, *) {
             let current = LanguageModelError.rateLimited(.init(resetDate: nil, debugDescription: "busy"))
             #expect(FoundationModelsCatchUpModel.classify(current) as? CatchUpModelError == .rateLimited)
         }

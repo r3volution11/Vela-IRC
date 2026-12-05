@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if canImport(AppKit)
 import AppKit
+#elseif canImport(UIKit)
+import UIKit
+#endif
 import Foundation
 import SwiftUI
 
@@ -108,9 +112,15 @@ public struct ThemeColor: Sendable, Hashable, Codable {
         SwiftUI.Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
     }
 
+    #if canImport(AppKit)
     public var nsColor: NSColor {
         NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
     }
+    #elseif canImport(UIKit)
+    public var uiColor: UIColor {
+        UIColor(red: red, green: green, blue: blue, alpha: alpha)
+    }
+    #endif
 
     public static let black = ThemeColor(red: 0, green: 0, blue: 0)
     public static let white = ThemeColor(red: 1, green: 1, blue: 1)

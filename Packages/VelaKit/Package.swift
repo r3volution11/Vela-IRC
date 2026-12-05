@@ -12,7 +12,7 @@ let mainActorByDefault: [SwiftSetting] = [
 let package = Package(
     name: "VelaKit",
     defaultLocalization: "en",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .library(name: "VelaUI", targets: ["VelaUI"]),
         .library(name: "VelaCore", targets: ["VelaCore"]),
@@ -98,7 +98,7 @@ let package = Package(
         .target(
             name: "VelaUI",
             dependencies: [
-                "VelaCore", "VelaTheme", "VelaMedia", "VelaIRC", "VelaStore", "VelaIntelligence", "VelaIntents",
+                "VelaCore", "VelaTheme", "VelaMedia", "VelaIRC", "VelaStore", "VelaIntelligence", "VelaIntents", "VelaFoundation",
                 .product(name: "Savage", package: "Savage"),
                 .product(name: "ZIPFoundation", package: "ZIPFoundation"),
             ],
@@ -123,7 +123,7 @@ let package = Package(
         // tests can save to the real login keychain (not over SSH).
         .target(name: "VelaTestKit", dependencies: ["VelaStore"], path: "Tests/VelaTestKit"),
 
-        .testTarget(name: "VelaFoundationTests", dependencies: ["VelaFoundation"]),
+        .testTarget(name: "VelaFoundationTests", dependencies: ["VelaFoundation", "VelaTestKit"]),
         .testTarget(name: "VelaIRCTests", dependencies: ["VelaIRC"]),
         .testTarget(name: "VelaStoreTests", dependencies: ["VelaStore", "VelaTestKit"]),
         .testTarget(

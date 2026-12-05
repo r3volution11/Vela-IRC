@@ -178,7 +178,7 @@ struct CatchUpLiveModelTests {
     /// or falls back to this Mac, and says which.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["VELA_LIVE_PCC"] == "1"))
     func routesALongStretch() async throws {
-        guard #available(macOS 27.0, *) else { return }
+        guard #available(macOS 27.0, iOS 27.0, *) else { return }
         let router = CatchUpRouter(onDevice: FoundationModelsCatchUpModel(), cloud: PrivateCloudComputeCloud(timings: CatchUpCloudTimings()))
         let request = F.request(lines(repeating: 25))
         let plan = await router.plan(request)

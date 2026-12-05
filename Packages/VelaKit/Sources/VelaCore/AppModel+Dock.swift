@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
 import Observation
 import VelaStore
@@ -57,9 +59,11 @@ extension AppModel {
     }
 
     func updateDockBadge() {
+        #if os(macOS)
         guard !isDemo, !dock.isStopped, let tile = NSApp?.dockTile else { return }
         let label = dockBadgeLabel
         if tile.badgeLabel != label { tile.badgeLabel = label }
+        #endif
     }
 
     func updateOfflineMark() {
@@ -105,6 +109,7 @@ extension AppModel {
     /// Bounces the Dock icon for `line`, if `dock.bounce` and
     /// `dock.bounceFor` ask for it and Vela is in the background.
     func requestDockAttention(for line: ChatLine, in buffer: BufferModel) {
+        #if os(macOS)
         guard !isDemo, !dock.isStopped, let app = NSApp else { return }
         let trigger = DockBounce.trigger(isHighlight: line.isHighlight, lineKind: line.kind, bufferKind: buffer.kind)
         guard let attention = DockBounce.attention(
@@ -118,13 +123,16 @@ extension AppModel {
         if dock.attentionRequest?.attention == .untilActive { return }
         let id = app.requestUserAttention(attention == .untilActive ? .criticalRequest : .informationalRequest)
         dock.attentionRequest = (id, attention)
+        #endif
     }
 
     /// Stops a bounce in progress (Vela became active).
     func cancelDockAttention() {
         guard let request = dock.attentionRequest else { return }
         dock.attentionRequest = nil
+        #if os(macOS)
         NSApp?.cancelUserAttentionRequest(request.id)
+        #endif
     }
 
     /// Vela is quitting: leave the Dock as it is.

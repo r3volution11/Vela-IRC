@@ -2,10 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import AppKit
 import Foundation
 import FoundationModels
 import Observation
+import VelaCore
 
 /// Whether Apple Intelligence's on-device model can run on this Mac, and if
 /// not, why (in words a person can act on).
@@ -85,7 +85,7 @@ public final class IntelligenceAvailability {
     @ObservationIgnored private let tracksChanges: Bool
     /// One observation of what the probe reads is outstanding at a time.
     @ObservationIgnored private var isTracking = false
-    @ObservationIgnored private var observer: NSObjectProtocol?
+    @ObservationIgnored private var observer: AppLifecycle.Observation?
 
     /// - Parameters:
     ///   - probe: Returns the current status; called on refresh.
@@ -107,12 +107,8 @@ public final class IntelligenceAvailability {
     /// The real status from `SystemLanguageModel.default`, kept current.
     public static func live() -> IntelligenceAvailability {
         let availability = IntelligenceAvailability(probe: systemStatus, tracksChanges: true)
-        availability.observer = NotificationCenter.default.addObserver(
-            forName: NSApplication.didBecomeActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak availability] _ in
-            MainActor.assumeIsolated { availability?.refresh() }
+        availability.observer = AppLifecycle.observe { [weak availability] event in
+            if event == .becameActive { availability?.refresh() }
         }
         return availability
     }

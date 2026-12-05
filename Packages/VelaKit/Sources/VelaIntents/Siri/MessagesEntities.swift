@@ -21,7 +21,7 @@ import VelaIRC
 
 /// A channel or private conversation, as the `.messages` domain sees it.
 /// Shares its identifier with ``ChannelEntity``.
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEntity(schema: .messages.conversation)
 struct ConversationEntity: IndexedEntity {
     static let defaultQuery = ConversationQuery()
@@ -87,7 +87,7 @@ struct ConversationEntity: IndexedEntity {
     }
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEnum(schema: .messages.conversationAttribute)
 enum ConversationAttribute: String, AppEnum {
     case muted
@@ -97,7 +97,7 @@ enum ConversationAttribute: String, AppEnum {
     ]
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 struct ConversationQuery: EntityStringQuery {
     @Dependency private var app: AppModel
 
@@ -128,7 +128,7 @@ struct ConversationQuery: EntityStringQuery {
 /// on IRC this is any message target: a nick, or a channel ("#vela"), which
 /// takes messages the same way. Identified like a buffer:
 /// "<network-uuid>/<folded-name>".
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEntity(schema: .messages.messagePerson)
 struct MessagePersonEntity: IndexedEntity {
     static let defaultQuery = MessagePersonQuery()
@@ -214,7 +214,7 @@ struct MessagePersonEntity: IndexedEntity {
     }
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 struct MessagePersonQuery: EntityStringQuery {
     @Dependency private var app: AppModel
 
@@ -261,7 +261,7 @@ struct MessagePersonQuery: EntityStringQuery {
 
 /// One line someone said. Identified by "<line-uuid>/<buffer-id>"; only
 /// lines still in memory can be looked up.
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEntity(schema: .messages.message)
 struct MessageEntity: AppEntity {
     static let defaultQuery = MessageQuery()
@@ -356,7 +356,7 @@ struct MessageEntity: AppEntity {
     }
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 struct MessageQuery: EntityStringQuery {
     @Dependency private var app: AppModel
 
@@ -376,7 +376,7 @@ struct MessageQuery: EntityStringQuery {
     }
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 extension MessageEntity {
     /// How many messages a search returns at most, and how far back it looks
     /// in each conversation.
@@ -404,7 +404,7 @@ extension MessageEntity {
     }
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEnum(schema: .messages.messageType)
 enum MessageType: String, AppEnum {
     case unspecified
@@ -414,7 +414,7 @@ enum MessageType: String, AppEnum {
     ]
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEnum(schema: .messages.messageAttribute)
 enum MessageAttribute: String, AppEnum {
     /// The message mentions you (a highlight).
@@ -425,7 +425,7 @@ enum MessageAttribute: String, AppEnum {
     ]
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEnum(schema: .messages.messageEffect)
 enum MessageEffect: String, AppEnum {
     /// An IRC action ("/me waves").
@@ -437,14 +437,14 @@ enum MessageEffect: String, AppEnum {
 }
 
 /// IRC reactions are emoji (`+draft/react`).
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @UnionValue
 enum MessageReaction {
     case attributedString(AttributedString)
 }
 
 /// IRC has no attachments other than links; Vela never returns these.
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppEntity(schema: .messages.customAttachment)
 struct CustomAttachment: AppEntity {
     static let defaultQuery = CustomAttachmentQuery()

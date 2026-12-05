@@ -28,14 +28,24 @@ nonisolated public struct SecurityScopedBookmarks: ChatLogBookmarks {
     public init() {}
 
     public func bookmarkData(for url: URL) throws -> Data {
-        try url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
+        try url.bookmarkData(options: Self.creationOptions, includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
     public func resolve(_ data: Data) throws -> (url: URL, isStale: Bool) {
         var isStale = false
-        let url = try URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &isStale)
+        let url = try URL(resolvingBookmarkData: data, options: Self.resolutionOptions, relativeTo: nil, bookmarkDataIsStale: &isStale)
         return (url, isStale)
     }
+
+    // macOS asks for the security scope explicitly. On iOS a bookmark to a
+    // folder picked in the document picker carries its scope already.
+    #if os(macOS)
+    private static let creationOptions: URL.BookmarkCreationOptions = [.withSecurityScope]
+    private static let resolutionOptions: URL.BookmarkResolutionOptions = [.withSecurityScope]
+    #else
+    private static let creationOptions: URL.BookmarkCreationOptions = []
+    private static let resolutionOptions: URL.BookmarkResolutionOptions = []
+    #endif
 
     public func startAccessing(_ url: URL) -> Bool { url.startAccessingSecurityScopedResource() }
     public func stopAccessing(_ url: URL) { url.stopAccessingSecurityScopedResource() }

@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import AppKit
 import Foundation
 import Network
 import Observation
@@ -125,8 +124,8 @@ public final class AppModel: SessionHost {
 
     @ObservationIgnored private let notifier: Notifier
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
-    /// Sleep and wake (NSWorkspace), and app activation.
-    @ObservationIgnored private var systemObservers: [NSObjectProtocol] = []
+    /// Sleep and wake, and app activation (``AppLifecycle``).
+    @ObservationIgnored private var lifecycleObservation: AppLifecycle.Observation?
     @ObservationIgnored private var sessionsConnectedBeforeSleep: Set<UUID> = []
     @ObservationIgnored private var started = false
     @ObservationIgnored private var readyWaiters: [CheckedContinuation<Void, Never>] = []
@@ -387,7 +386,7 @@ public final class AppModel: SessionHost {
 
     public func session(_ session: NetworkSession, didReceiveNotable line: ChatLine, in buffer: BufferModel) {
         requestDockAttention(for: line, in: buffer)
-        guard !isBufferVisible(buffer.id) || !NSApp.isActive else { return }
+        guard !isBufferVisible(buffer.id) || !AppLifecycle.isActive else { return }
         let isQuery = buffer.kind == .query
         if line.isHighlight && !settings[.notifyHighlights] { return }
         if isQuery && !line.isHighlight && !settings[.notifyPrivateMessages] { return }
@@ -891,13 +890,15 @@ public final class AppModel: SessionHost {
     public var totalHighlights: Int { sessions.reduce(0) { $0 + $1.totalHighlights } }
 
     private func observeSystem() {
-        let center = NSWorkspace.shared.notificationCenter
-        systemObservers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.systemWillSleep() }
-        })
-        systemObservers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.systemDidWake() }
-        })
+        lifecycleObservation = AppLifecycle.observe { [weak self] event in
+            switch event {
+            case .suspending: self?.systemWillSleep()
+            case .resuming: self?.systemDidWake()
+            // Switching to Vela stops a Dock bounce.
+            case .becameActive: self?.cancelDockAttention()
+            case .resignedActive: break
+            }
+        }
 
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
@@ -913,12 +914,6 @@ public final class AppModel: SessionHost {
             self?.notificationClicked(bufferID, line: line)
         }
 
-        // Switching to Vela stops a Dock bounce.
-        systemObservers.append(NotificationCenter.default.addObserver(
-            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.cancelDockAttention() }
-        })
     }
 
     /// A notification was clicked: shows its message. The scene layer

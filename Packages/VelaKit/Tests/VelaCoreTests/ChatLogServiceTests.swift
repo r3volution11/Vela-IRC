@@ -326,9 +326,11 @@ struct ChatLogServiceTests {
     }
 
     @Test func pathsShowFromYourHomeFolder() {
-        let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        #expect(ChatLogService.abbreviate(home + "/Logs/IRC") == "~/Logs/IRC")
         #expect(ChatLogService.abbreviate("/Volumes/Archive") == "/Volumes/Archive")
+        // iOS has no home folder entry, so paths show as they are there.
+        guard let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir else { return }
+        let home = String(cString: directory)
+        #expect(ChatLogService.abbreviate(home + "/Logs/IRC") == "~/Logs/IRC")
     }
 }
 

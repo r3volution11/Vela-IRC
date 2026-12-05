@@ -18,11 +18,16 @@ build/
 Config/Secrets.xcconfig
 Config/Signing.xcconfig
 
-# Swift Package Manager
+# Swift Package Manager. VelaKit's shared schemes are the exception: the
+# VelaKit-Core scheme builds and tests the modules that also run on iOS.
 .build/
 .swiftpm/
 Packages/VelaKit/.build/
-Packages/VelaKit/.swiftpm/
+!Packages/VelaKit/.swiftpm/
+Packages/VelaKit/.swiftpm/*
+!Packages/VelaKit/.swiftpm/xcode/
+Packages/VelaKit/.swiftpm/xcode/*
+!Packages/VelaKit/.swiftpm/xcode/xcshareddata/
 
 # Personal editor workspaces
 *.code-workspace

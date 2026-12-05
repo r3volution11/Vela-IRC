@@ -48,7 +48,7 @@ public final class SiriIntegration {
     func donateSend(buffer: BufferModel, session: NetworkSession, now: Date = Date()) {
         if let last = lastDonation[buffer.id], now.timeIntervalSince(last) < Self.donationInterval { return }
         lastDonation[buffer.id] = now
-        if #available(macOS 27, *) {
+        if #available(macOS 27, iOS 27, *) {
             let intent = SiriSendMessageIntent()
             intent.destination = .recipient(MessagePersonEntity(buffer: buffer, session: session))
             Task { _ = try? await IntentDonationManager.shared.donate(intent: intent) }
@@ -66,7 +66,7 @@ public enum OnscreenEntities {
     /// The entity Siri should take "this" to mean while `bufferID` is on
     /// screen: the `.messages` conversation on macOS 27, the channel before.
     public nonisolated static func identifier(for bufferID: BufferID) -> EntityIdentifier {
-        if #available(macOS 27, *) {
+        if #available(macOS 27, iOS 27, *) {
             return EntityIdentifier(for: ConversationEntity.self, identifier: bufferID.description)
         }
         return EntityIdentifier(for: ChannelEntity.self, identifier: bufferID.description)
@@ -78,7 +78,7 @@ public enum OnscreenEntities {
     /// Labels a message notification with its message and conversation
     /// (macOS 27), so "reply to this" works from the notification.
     public nonisolated static func annotate(_ content: UNMutableNotificationContent, bufferID: BufferID, lineID: UUID?) {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         var identifiers: [EntityIdentifier] = []
         if let lineID {
             identifiers.append(EntityIdentifier(for: MessageEntity.self, identifier: MessageEntity.id(line: lineID, buffer: bufferID)))

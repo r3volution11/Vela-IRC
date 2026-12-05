@@ -392,7 +392,7 @@ struct CatchUpUITests {
     @Test func privateCloudComputeIsOfferedOnMacOS27() {
         #expect(PrivateCloudComputeAvailability.isBuiltIn, "tests run as a development build")
         #expect(SettingsCatalog.all.contains { $0.key == "intelligence.privateCloudCompute" })
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, iOS 27.0, *) {
             #expect(IntelligenceCatchUpSection.offersPrivateCloudCompute)
         } else {
             #expect(!IntelligenceCatchUpSection.offersPrivateCloudCompute)

@@ -40,6 +40,15 @@ Thanks for helping build Vela! This guide covers the basics.
 
 `swift test --package-path Packages/VelaKit` runs every test target.
 
+**The modules that also run on iOS** (every one but VelaUI) build and test with the `VelaKit-Core` scheme, on an iPhone Simulator. CI runs this too:
+
+```sh
+cd Packages/VelaKit
+xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+Install a Simulator runtime first (Xcode → Settings → Components, or `xcodebuild -downloadPlatform iOS`). Code those modules can't share goes behind `#if os(macOS)`, and an availability check names both platforms: `#available(macOS 27, iOS 27, *)`. See [Platforms](docs/ARCHITECTURE.md#platforms).
+
 **Test runs make no sound.** The hosted UI tests open real windows (offscreen) and send them keys and commands, and one with nothing to do beeps: Tab with no completion, an arrow past the end of the message list, a command nothing handles. So:
 
 - **App code beeps through `Beep`:** `Beep.play()` (`VelaUI/Foundation/Beep.swift`), never `NSSound.beep()` or `NSBeep()` itself. `SilentTestRunTests` fails when a file in `Packages/VelaKit/Sources` or `Vela/` beeps directly.

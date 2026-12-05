@@ -21,7 +21,7 @@ struct SiriSchemaTests {
     }
 
     @Test func conversationsShowNamesNotMessages() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, libera) = try await demo()
         let vela = try #require(libera.buffer(named: "#vela"))
         let conversation = try #require(ConversationEntity(bufferID: vela.id, in: app))
@@ -43,7 +43,7 @@ struct SiriSchemaTests {
     }
 
     @Test func messageIdentifiersRoundTrip() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, libera) = try await demo()
         let vela = try #require(libera.buffer(named: "#vela"))
         let line = try #require(vela.lines.last { $0.kind == .message && !$0.isSelf })
@@ -60,7 +60,7 @@ struct SiriSchemaTests {
     }
 
     @Test func deletedMessagesHaveNoText() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, libera) = try await demo()
         let vela = try #require(libera.buffer(named: "#vela"))
         let index = try #require(vela.lines.lastIndex { $0.kind == .message && !$0.isSelf })
@@ -74,7 +74,7 @@ struct SiriSchemaTests {
     }
 
     @Test func recipientsResolveToTheirNames() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, libera) = try await demo()
         let person = MessagePersonEntity(nick: "Marisol", session: libera)
         #expect(person.id == "\(libera.id.uuidString)/marisol")
@@ -89,7 +89,7 @@ struct SiriSchemaTests {
     }
 
     @Test func messageSearchFindsRecentLines() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, _) = try await demo()
         let results = MessageEntity.recent(matching: "sidebar rail", in: app)
         #expect(results.first?.author.name == "wren")
@@ -98,14 +98,14 @@ struct SiriSchemaTests {
     }
 
     @Test func messageTextJoinsContentAndLinks() {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         #expect(messageText(content: AttributedString("look"), links: [URL(string: "https://ircv3.net")!]) == "look https://ircv3.net")
         #expect(messageText(content: nil, links: []) == "")
         #expect(messageText(content: AttributedString("  brb "), links: []) == "brb")
     }
 
     @Test func destinationsMapToBuffers() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, libera) = try await demo()
         let vela = try #require(libera.buffer(named: "#vela"))
         let conversation = try #require(ConversationEntity(bufferID: vela.id, in: app))
@@ -122,7 +122,7 @@ struct SiriSchemaTests {
     }
 
     @Test func aFailedSendLeavesNoEmptyConversation() async throws {
-        guard #available(macOS 27, *) else { return }
+        guard #available(macOS 27, iOS 27, *) else { return }
         let (app, libera) = try await demo()
         let oftc = try #require(app.sessions.first { $0.displayName == "OFTC" })
         let stranger = MessagePersonEntity(nick: "stranger", session: oftc)

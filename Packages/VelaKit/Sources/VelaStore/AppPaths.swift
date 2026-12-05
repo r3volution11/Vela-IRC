@@ -56,8 +56,7 @@ public enum AppPaths {
             in: .userDomainMask,
             appropriateFor: nil,
             create: true
-        )) ?? FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support", directoryHint: .isDirectory)
+        )) ?? URL.applicationSupportDirectory
         return base.appending(path: "Vela", directoryHint: .isDirectory)
     }
 

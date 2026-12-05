@@ -168,7 +168,7 @@ struct SpotlightIndexerTests {
     }
 
     private func siriTypes() -> [String] {
-        guard #available(macOS 27, *) else { return [] }
+        guard #available(macOS 27, iOS 27, *) else { return [] }
         return [FakeSpotlightIndex.name(ConversationEntity.self), FakeSpotlightIndex.name(MessagePersonEntity.self)]
     }
 

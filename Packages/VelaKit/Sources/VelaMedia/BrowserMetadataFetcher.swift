@@ -326,7 +326,9 @@ public final class BrowserMetadataFetcher: BrowserMetadataLoading {
         webView.uiDelegate = coordinator
         webView.allowsLinkPreview = false
         webView.allowsBackForwardNavigationGestures = false
+        #if os(macOS)
         webView.allowsMagnification = false
+        #endif
         webView.isInspectable = false
         self.webView = webView
         self.coordinator = coordinator

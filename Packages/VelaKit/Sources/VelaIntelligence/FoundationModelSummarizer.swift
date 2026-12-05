@@ -85,7 +85,7 @@ public final class FoundationModelSummarizer: ConversationSummarizer {
     /// a release never sets up the cloud path.
     nonisolated static func privateCloudCompute(timings: CatchUpCloudTimings) -> (any CatchUpCloud)? {
         guard PrivateCloudComputeAvailability.isBuiltIn else { return nil }
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, iOS 27.0, *) {
             return PrivateCloudComputeCloud(timings: timings)
         }
         return nil
@@ -128,7 +128,7 @@ nonisolated struct FoundationModelsCatchUpModel: CatchUpLanguageModel {
     }
 
     func tokenCount(_ text: String) async -> Int? {
-        guard countsTokens, #available(macOS 26.4, *) else { return nil }
+        guard countsTokens, #available(macOS 26.4, iOS 26.4, *) else { return nil }
         return try? await SystemLanguageModel.default.tokenCount(for: text)
     }
 
@@ -210,7 +210,7 @@ nonisolated struct FoundationModelsCatchUpModel: CatchUpLanguageModel {
     /// `LanguageModelError`s; macOS 26 the older `GenerationError`s.
     @Sendable static func classify(_ error: Error) -> Error {
         if error is CancellationError || error is CatchUpModelError { return error }
-        if #available(macOS 27.0, *) {
+        if #available(macOS 27.0, iOS 27.0, *) {
             if let error = error as? LanguageModelError {
                 switch error {
                 case .contextSizeExceeded: return CatchUpModelError.contextExceeded

@@ -175,7 +175,7 @@ nonisolated final class CatchUpCloudTimings: Sendable {
 /// be available, under its daily limit and able to read the Mac's
 /// language, and not have failed in the last few minutes. Its context size
 /// comes from the system.
-@available(macOS 27.0, *)
+@available(macOS 27.0, iOS 27.0, *)
 nonisolated struct PrivateCloudComputeCloud: CatchUpCloud {
     let timings: CatchUpCloudTimings
 
@@ -212,7 +212,7 @@ nonisolated struct PrivateCloudComputeCloud: CatchUpCloud {
 /// on `PrivateCloudComputeLanguageModel`, which has no guardrail options of
 /// its own. The system counts tokens only for the on-device model, so the
 /// engine estimates them here, erring long.
-@available(macOS 27.0, *)
+@available(macOS 27.0, iOS 27.0, *)
 nonisolated struct PrivateCloudComputeCatchUpModel: CatchUpLanguageModel {
     let model: PrivateCloudComputeLanguageModel
     /// `PrivateCloudComputeLanguageModel.contextSize`.

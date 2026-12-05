@@ -56,7 +56,7 @@ public final class IntelligenceServices {
             availability: availability,
             offersPrivateCloudCompute: {
                 guard usesPrivateCloudCompute() else { return false }
-                if #available(macOS 27.0, *) { return true } else { return false }
+                if #available(macOS 27.0, iOS 27.0, *) { return true } else { return false }
             }
         )
         let apple = FoundationModelSummarizer(availability: availability, usesPrivateCloudCompute: usesPrivateCloudCompute)

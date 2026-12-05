@@ -206,7 +206,7 @@ final class SpotlightChannelIndexer {
         // Siri's lookup by name, whatever the setting. On a first pass
         // (or after a failure) everything an earlier run left is replaced;
         // later passes remove closed channels.
-        if #available(macOS 27, *), previous?.channels != snapshot.channels {
+        if #available(macOS 27, iOS 27, *), previous?.channels != snapshot.channels {
             let conversations = ConversationEntity.all(in: app)
             let people = MessagePersonEntity.all(in: app)
             let stale: [String]? = previous == nil ? nil : Array(siriIDs.subtracting(ids))

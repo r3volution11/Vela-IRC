@@ -188,14 +188,14 @@ Each module has a test target named after it, such as `VelaCoreTests`, in [`Pack
 
 ## Platforms
 
-Vela runs on macOS 26 and later only. An iPhone and iPad version is planned as Vela 2.0. The plan is for the core modules to build for iOS. VelaUI would split into shared SwiftUI views plus a Mac shell and an iOS shell.
+Vela ships for macOS 26 and later. An iPhone and iPad version is planned as Vela 2.0, so VelaKit also builds for iOS 26:
 
-Mac-only code today, which will move behind those shells:
-
-- **VelaUI** uses AppKit in many places, such as the composer's `NSTextView`, window setup and the Dock icon.
-- **VelaFoundation:** `FileWatcher` uses FSEvents.
-- **VelaIntents:** AppleScript support in [`Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/`](../Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/) uses Cocoa scripting.
-- **Smaller uses elsewhere:** `AppModel` uses `NSApp` and `NSWorkspace` for sleep, wake and the Dock. VelaTheme and `IntelligenceAvailability` touch AppKit too, and `Keychain` uses the macOS file-based keychain.
+- **Every module but VelaUI builds for both.** The `VelaKit-Core` scheme builds and tests those modules, and CI runs its tests on an iPhone Simulator. VelaUI will split into shared SwiftUI views plus a Mac shell and an iOS shell.
+- **Mac-only code sits behind `#if os(macOS)`.** That's AppleScript support in [`Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/`](../Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/), the Dock badge and bouncing, and AppKit throughout VelaUI.
+- **Sleep, wake and activation come from `AppLifecycle`** ([`Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift`](../Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift)), never from `NSApp` or `NSWorkspace` directly. On the Mac it reads AppKit. On iOS the app reports its scene phase.
+- **The system light or dark setting comes from `SystemAppearance`.** The iOS app reports it as its traits change.
+- **`FileWatcher` uses FSEvents on the Mac** and a directory source on iOS, where only the Files app and iCloud change Vela's files from outside.
+- **Availability checks name both platforms:** `#available(macOS 27, iOS 27, *)`. With only `macOS 27`, the check passes on every iOS version.
 
 ## Where Do I Find…
 

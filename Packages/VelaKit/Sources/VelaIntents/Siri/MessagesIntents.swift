@@ -14,7 +14,7 @@ import VelaCore
 // simpler Send Message action, whose parameters match IRC.
 
 /// Where a message goes: one or more targets (nicks or channels).
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @UnionValue
 enum MessageDestination {
     case recipient(MessagePersonEntity)
@@ -28,7 +28,7 @@ enum MessageDestination {
     }
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 extension AppModel {
     /// The buffer a message to `target` goes to: an open channel or
     /// conversation, or a new private conversation with a nick (like `/msg`).
@@ -92,7 +92,7 @@ extension AppModel {
 }
 
 /// Text from a `.messages` intent's content and links, as one IRC message.
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 nonisolated func messageText(content: AttributedString?, links: [URL]) -> String {
     let text = content.map { String($0.characters) } ?? ""
     return ([text] + links.map(\.absoluteString))
@@ -101,7 +101,7 @@ nonisolated func messageText(content: AttributedString?, links: [URL]) -> String
         .joined(separator: " ")
 }
 
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppIntent(schema: .messages.sendMessage)
 struct SiriSendMessageIntent: AppIntent {
     static let isAssistantOnly = true
@@ -143,7 +143,7 @@ struct SiriSendMessageIntent: AppIntent {
 }
 
 /// Puts the text in the channel's message box and opens it; you send it.
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppIntent(schema: .messages.draftMessage)
 struct SiriDraftMessageIntent: AppIntent {
     static let isAssistantOnly = true
@@ -183,7 +183,7 @@ struct SiriDraftMessageIntent: AppIntent {
 
 /// Marks a message, and everything before it in its conversation, read.
 /// Anything newer stays unread.
-@available(macOS 27, *)
+@available(macOS 27, iOS 27, *)
 @AppIntent(schema: .messages.setMessageReadStatus)
 struct SiriSetMessageReadStatusIntent: AppIntent {
     static let isAssistantOnly = true

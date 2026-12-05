@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if canImport(AppKit)
 import AppKit
+#endif
 import Foundation
 import SwiftUI
 import VelaFoundation
@@ -89,9 +91,11 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     /// `.dark` or `.light`, for `.preferredColorScheme(_:)`.
     public var colorScheme: ColorScheme { kind == .dark ? .dark : .light }
 
+    #if canImport(AppKit)
     /// The matching system appearance, for `NSApp.appearance` so menus,
     /// context menus and alerts follow the theme's light/dark kind.
     public var appearanceName: NSAppearance.Name { kind == .dark ? .darkAqua : .aqua }
+    #endif
 
     static func nickColorIndex(for nick: String, paletteSize: Int) -> Int {
         NickColorAssigner.preferredIndex(for: nick, paletteSize: paletteSize)
