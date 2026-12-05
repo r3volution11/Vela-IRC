@@ -1,0 +1,215 @@
+# Vela Architecture
+
+This is a map of Vela's code for new contributors. It shows how the code is split up and how a message travels from the socket to the screen. It also covers where state lives and the rules the code follows.
+
+For setup, code style, tests and developer tools, read [`CONTRIBUTING.md`](../CONTRIBUTING.md). For what Vela does, read the [user guide](https://velairc.app), built from [`website/`](../website/). Theme authors want [`docs/THEMES.md`](THEMES.md).
+
+## Repository Layout
+
+- [`Vela/`](../Vela/) is the macOS app target, and it stays small. [`Vela/VelaApp.swift`](../Vela/VelaApp.swift) creates one `VelaScenes` and nothing else. The target also holds the Sparkle updater, the App Shortcuts phrases and the AppleScript dictionary.
+- [`Packages/VelaKit/`](../Packages/VelaKit/) is a Swift package with almost all of the code. [`Packages/VelaKit/Package.swift`](../Packages/VelaKit/Package.swift) is the source of truth for modules and dependencies.
+- [`website/`](../website/) is velairc.app. [`website/scripts/generate.mjs`](../website/scripts/generate.mjs) builds parts of its reference from the Swift sources.
+- [`scripts/`](../scripts/) holds the run, test, benchmark and release tools.
+
+Only the app target links Sparkle. VelaUI reaches it through the `AppUpdater` protocol in [`Packages/VelaKit/Sources/VelaUI/Updates/AppUpdater.swift`](../Packages/VelaKit/Sources/VelaUI/Updates/AppUpdater.swift).
+
+## Module Map
+
+The modules live in [`Packages/VelaKit/Sources/`](../Packages/VelaKit/Sources/), listed here lowest first. Modules marked ★ make `@MainActor` their default isolation.
+
+| Module | Owns | Depends on |
+| --- | --- | --- |
+| VelaFoundation | JSONC parsing and in-place edits, `JSONValue`, `FileWatcher`, nick color assignment | nothing |
+| VelaIRC | The socket (`NetworkTransport`), parsing (`IRCMessage`), registration, CAP, SASL, flood control, batches, mIRC formatting | nothing |
+| VelaMedia | Link detection, URL classification, link previews, image and video loading, site rules, GIF search | nothing |
+| VelaStore | SQLite (`VelaDatabase`), `settings.json`, `networks.json`, the Keychain, `AppPaths`, presets | VelaFoundation, GRDB |
+| VelaTheme | The token registry, loading and resolving themes, VS Code import, live reload | VelaFoundation, ZIPFoundation |
+| VelaCore ★ | The app model: `AppModel`, `NetworkSession`, `BufferModel`, slash commands, unread counts, Activity, chat logs | VelaIRC, VelaStore, VelaMedia, VelaFoundation |
+| VelaIntelligence ★ | Catch Me Up, Recap and translation, on Apple Intelligence or AI providers you add | VelaCore, VelaIRC, VelaStore, VelaMedia, VelaFoundation |
+| VelaIntents ★ | App Intents for Siri, Shortcuts and Spotlight, `vela://` links, AppleScript | VelaCore, VelaIntelligence, VelaStore |
+| VelaUI ★ | Every scene and view, menus, the command palette, Settings, the theme editor | VelaCore, VelaIntents, VelaIntelligence, VelaTheme, VelaMedia, VelaIRC, VelaStore, Savage, ZIPFoundation |
+
+The main edges, top to bottom:
+
+```
+Vela (app target)
+└── VelaUI
+    ├── VelaIntents
+    │   └── VelaIntelligence
+    │       └── VelaCore
+    │           ├── VelaIRC
+    │           ├── VelaMedia
+    │           └── VelaStore ── VelaFoundation
+    └── VelaTheme ── VelaFoundation
+```
+
+Two command-line tools build on these. `vela-theme-tool` writes the theme schema and token table, and `vela-media-tool` writes the website's media sites page.
+
+## How a Message Flows
+
+### From the Socket to a Buffer
+
+1. **Bytes become lines.** `NetworkTransport` in [`Packages/VelaKit/Sources/VelaIRC/IRCTransport.swift`](../Packages/VelaKit/Sources/VelaIRC/IRCTransport.swift) wraps an `NWConnection` on its own dispatch queue. `LineFramer` splits lines and decodes UTF-8, falling back to Latin-1.
+2. **Lines become messages.** `IRCClient` in [`Packages/VelaKit/Sources/VelaIRC/IRCClient.swift`](../Packages/VelaKit/Sources/VelaIRC/IRCClient.swift) is an actor, one per connection. It parses each line, tags included, with `IRCMessage(line:)`.
+3. **The client handles the protocol.** It answers PING and consumes CAP, AUTHENTICATE and BATCH itself. Everything else leaves as an `IRCClientEvent` on its `events` stream, which has one consumer.
+4. **Events reach the main actor.** `NetworkSession` in [`Packages/VelaKit/Sources/VelaCore/NetworkSession.swift`](../Packages/VelaKit/Sources/VelaCore/NetworkSession.swift) owns the client and loops over `events` in a main-actor task. `handle(_:batch:)` routes each message by command to `handleChat`, `handleJoin`, `handleNumeric` and the rest.
+5. **A message becomes a line.** `handleChat` skips ignored senders and picks the buffer with `ensureBuffer(name:kind:)`. It decides whether the line is a highlight and builds a `ChatLine`. Lines from history batches or bouncer playback get `isHistory`.
+6. **The line joins its buffer.** `NetworkSession.add(_:to:)` calls `BufferModel.append` ([`Packages/VelaKit/Sources/VelaCore/Models.swift`](../Packages/VelaKit/Sources/VelaCore/Models.swift)). That drops copies and trims old lines to `chat.scrollbackInMemory`. `add` then counts unread lines and mentions.
+7. **The host reacts.** `AppModel` in [`Packages/VelaKit/Sources/VelaCore/AppModel.swift`](../Packages/VelaKit/Sources/VelaCore/AppModel.swift) is the session's `SessionHost`. It posts notifications, updates the Dock, records Activity and passes lines to chat logs. Most of these jobs have their own `AppModel+….swift` extension.
+
+### From a Buffer to Disk
+
+1. `add(_:to:)` also turns the line into a `MessageRecord` and queues it. The queue is written 400 ms after its first record.
+2. `writeBuffer` chains each database write behind the one before, so they land in order.
+3. `VelaDatabase.append` in [`Packages/VelaKit/Sources/VelaStore/VelaDatabase.swift`](../Packages/VelaKit/Sources/VelaStore/VelaDatabase.swift) inserts the batch in one transaction and skips duplicates. A trigger keeps the `messages_fts` search index current.
+4. With `history.save` off, no messages are written (`HistoryStorage`). Buffer state, such as read position, mute and order, is saved either way.
+
+A new or restored buffer loads its newest 200 saved lines. Scrolling near the top calls `loadOlderHistory`, which reads the database first and then sends `CHATHISTORY BEFORE`.
+
+### From a Buffer to the Screen
+
+`AppModel`, `NetworkSession` and `BufferModel` are `@Observable` classes. Views read them directly; there is no view-model layer.
+
+1. `MainWindowView` lays out the sidebar, the chat column and the member list. The chat column is `ChatColumnView`, in [`Packages/VelaKit/Sources/VelaUI/Chat/ChatPaneView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/ChatPaneView.swift).
+2. `MessageListView` in [`Packages/VelaKit/Sources/VelaUI/Chat/MessageListView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/MessageListView.swift) reads `buffer.lines`. `MessageDisplayCache` turns them into `DisplayItem`s: day dividers, the unread marker, collapsed join and part runs, and lines.
+3. Rows sit in a `LazyVStack`. Each is a `DisplayItemRow`, in [`Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageRowView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageRowView.swift). What people say becomes a `MessageRow` in the classic, grouped or columns layout. Other lines become an `EventRow`.
+4. Row text comes from `MessageTextCache` in [`Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageTextRenderer.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageTextRenderer.swift). `MessageTextRenderer.render` builds an `AttributedString` with mIRC formatting, links, mentions and nick colors.
+5. Links get inline media from `MessageEmbedsView` in [`Packages/VelaKit/Sources/VelaUI/Embeds/`](../Packages/VelaKit/Sources/VelaUI/Embeds/). `PreviewDecider` says what to show. `LinkPreviewService` fetches metadata, and `ImageLoader` fetches images.
+6. `MessageListController` and `ScrollPinning` keep the list at the bottom until the reader scrolls up. Read the note on scroll anchors in [`CONTRIBUTING.md`](../CONTRIBUTING.md#code-guidelines) before changing them.
+
+### Sending from the Composer
+
+1. `InputBar` in [`Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift`](../Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift) gets Return from `ComposerTextView`, an `NSTextView` wrapper. Its `submit()` calls `NetworkSession.submit(_:in:replyTo:)`.
+2. `InputCommand.parse` in [`Packages/VelaKit/Sources/VelaCore/InputCommand.swift`](../Packages/VelaKit/Sources/VelaCore/InputCommand.swift) turns the text into an `InputCommand`. Plain text is `.say`, and `/me` is `.action`.
+3. `NetworkSession.perform(_:in:replyTo:)` runs it. For chat, `sendChat` adds a `+draft/reply` tag when replying and splits long text with `IRCMessage.chatLines`.
+4. `NetworkSession.send` passes each `IRCMessage` to `IRCClient.send`. The client queues it behind flood control (`IRCFloodPolicy`: a burst of 5, then one per 500 ms).
+5. After the write, the client emits `.sent`. With `echo-message`, the line appears when the server echoes it back. Without it, `handleSent` adds the line itself.
+
+## Where State Lives
+
+`AppPaths` in [`Packages/VelaKit/Sources/VelaStore/AppPaths.swift`](../Packages/VelaKit/Sources/VelaStore/AppPaths.swift) names the files. The root is `Application Support/Vela` inside the app's sandbox container. Vela Dev has its own bundle ID, so it has its own container and Keychain service.
+
+| What | Where | Owner |
+| --- | --- | --- |
+| Settings | `settings.json` (JSON with comments) | `SettingsStore` |
+| Networks | `networks.json` | `NetworkConfigStore` |
+| Messages, buffer state, reactions, Activity, link preview cache | `vela.sqlite` | `VelaDatabase` |
+| User themes | `Themes/` | `ThemeStore` |
+| Plain-text chat logs | `Logs/`, or a folder you choose | `ChatLogService` |
+| Passwords, channel keys, client certificates, AI provider keys | The Keychain | `Keychain` |
+| What's New version, migrations already run | User defaults | `LaunchRecord` |
+| Drafts, reply targets, open sheets | Memory only | `UIState` |
+
+Secrets never go in the JSON files. A `NetworkConfig` only records that a password exists, and `AppModel.clientConfig(for:)` reads it from the Keychain.
+
+`networks.json` is read once at launch and written by the app. Unlike `settings.json`, it isn't watched for outside edits.
+
+### Settings and Their Metadata
+
+Each setting is a `SettingKey<Value>` with a dotted name, a default and a summary.
+
+- The keys are static members of `SettingKey`, in [`Packages/VelaKit/Sources/VelaStore/SettingKeys.swift`](../Packages/VelaKit/Sources/VelaStore/SettingKeys.swift). Navigation and tab keys are in `NavigationSettings.swift`. There is no type called `SettingKeys`.
+- `SettingsCatalog.all`, in the same file, lists every key. The settings editor, the default settings document and the website's settings reference all come from it.
+- [`Packages/VelaKit/Sources/VelaStore/SettingsMetadata.swift`](../Packages/VelaKit/Sources/VelaStore/SettingsMetadata.swift) adds categories, the Settings pane, titles, number ranges and value suggestions.
+- `SettingsValidator` and `SettingsCompletion` power the JSON view in Settings → Advanced. `SettingsMigration` upgrades files from older versions.
+
+Code reads and writes with a subscript: `settings[.chatFontSize]`, or `$settings[.chatFontSize]` for a binding.
+
+### How Settings Changes Propagate
+
+- **App writes.** A new value lands in `SettingsStore.values` at once. The file is written 300 ms later, as small edits that keep comments and formatting.
+- **Outside edits.** A `FileWatcher` reloads `settings.json` when it changes on disk. If the file doesn't parse, the last good values stay and app writes wait.
+- **Views.** A view that reads `app.settings[.key]` updates through Observation. Observation tracks the whole `values` dictionary, so any change wakes every reader. Keep that work cheap.
+- **Models.** `AppModel` watches the settings it needs with `withObservationTracking`, re-arming after each change. See `observeDockSettings` for an example.
+- **Sessions.** A `NetworkSession` reads `AppModel.behavior` when it needs a setting, so it never holds a stale copy.
+- **Theme and chat style.** `VelaEnvironmentModifier` in [`Packages/VelaKit/Sources/VelaUI/VelaScenes.swift`](../Packages/VelaKit/Sources/VelaUI/VelaScenes.swift) rebuilds `ChatStyle` and hands the `appearance.*` keys to `ThemeStore`.
+
+## Theming
+
+1. A theme is a JSON file of token colors. Every file in [`Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`](../Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/) loads; there's no list to update. User themes come from the `Themes` folder.
+2. `ThemeRegistry` in [`Packages/VelaKit/Sources/VelaTheme/ThemeRegistry.swift`](../Packages/VelaKit/Sources/VelaTheme/ThemeRegistry.swift) lists every token with dark and light defaults. A default can refer to other tokens, so a few base colors give a full theme.
+3. `ThemeResolver` turns a `ThemeDefinition` into a `ResolvedTheme`. Lowest first: token defaults, included themes, the theme's own colors, then `appearance.colorCustomizations`.
+4. `ThemeStore` in [`Packages/VelaKit/Sources/VelaTheme/ThemeStore.swift`](../Packages/VelaKit/Sources/VelaTheme/ThemeStore.swift) keeps the result in `current`. It resolves again when settings, the system appearance, a theme file or the editor's draft change.
+5. `VelaEnvironmentModifier` puts `themeStore.current` in the environment as `\.theme`. Views read `theme[ThemeKey.chatBackground]` and never hard-code colors.
+
+Hot paths resolve colors once. `MessageTextPalette.cached(theme:style:)` keeps the last palette, and cached message text carries its colors. For fallbacks, see [`docs/THEMES.md`](THEMES.md#how-defaults-and-fallbacks-work).
+
+## Concurrency and Performance
+
+### Isolation Rules
+
+- VelaCore, VelaIntelligence, VelaIntents and VelaUI set `defaultIsolation(MainActor.self)`. The app model lives on the main actor, so SwiftUI reads it without hops.
+- VelaFoundation, VelaIRC, VelaStore, VelaTheme and VelaMedia are nonisolated by default. Their observable stores, `SettingsStore`, `NetworkConfigStore` and `ThemeStore`, are marked `@MainActor` by hand.
+- Value types in main-actor modules that cross actors are marked `nonisolated`, such as `ChatLine`, `BufferID` and `InputCommand`.
+- `VelaDatabase` is a `Sendable` class, not an actor. GRDB's `DatabasePool` serializes writes and runs reads in parallel.
+
+### What Leaves the Main Thread
+
+| Work | Where |
+| --- | --- |
+| Socket I/O and line framing | `NetworkTransport`, on its own dispatch queue |
+| Registration, CAP, SASL, keepalive, flood control | The `IRCClient` actor |
+| Database reads and writes | `VelaDatabase`'s async methods |
+| Link previews, images, GIF videos, GIF search | The `LinkPreviewService`, `ImageLoader`, `LoopingVideoLoader` and `GIFSearchClient` actors |
+| Image decoding and animation frames | `@concurrent` functions in VelaMedia and [`Packages/VelaKit/Sources/VelaUI/Embeds/`](../Packages/VelaKit/Sources/VelaUI/Embeds/) |
+| Chat log files | The `ChatLogWriter` actor |
+| File watching | `FileWatcher`, on a utility queue; handlers hop back with `Task { @MainActor in … }` |
+| Spotlight indexing, message search, settings JSON parsing | Detached tasks |
+
+Two methods read the database synchronously on purpose. `savedHistoryNow()` runs while `AppModel` is created. `buffersNow(networkID:)` serves AppleScript while Vela is launching.
+
+### Patterns That Keep Scrolling Cheap
+
+Vela must scroll smoothly on 2019–2020 Intel Macs and an 8 GB M1. These patterns carry that load:
+
+- **Incremental rows.** `MessageDisplayCache` extends its last result when lines are appended, so a new message costs work for new lines only.
+- **Text rendered once.** `MessageTextCache` keeps each line's rendered text. It holds 4,000 lines, or 2,000 on 8 GB Macs (`MemoryBudget`), and trims under memory pressure.
+- **Narrow invalidation.** When someone joins, leaves or changes nick, `BufferModel.nickChangeCount` moves. Only lines that mention them render again.
+- **Equatable rows.** `DisplayItemRow` is `Equatable`, so SwiftUI skips rows whose inputs didn't change.
+- **Reads without subscriptions.** In row bodies, `BufferModel.member(foldedNick:)` and `nickColorIndex(for:palette:)` read raw storage (`_memberMap`, `_lines`). Otherwise every row would re-run on each new line.
+- **No observation per frame.** `MessageListController` keeps its scroll bookkeeping `@ObservationIgnored`, so scrolling never re-evaluates rows.
+- **Batched side effects.** Messages are written every 400 ms. Replayed history updates unread totals at most every 150 ms.
+- **Bounded memory.** A buffer keeps `chat.scrollbackInMemory` lines, at least 200. Media caches are LRU caches sized by `MemoryBudget`.
+
+If you touch the list, its rows or inline media, run [`scripts/benchmark-scroll.sh`](../scripts/benchmark-scroll.sh) before and after. Vela Dev's Performance HUD (⌥⌘P) counts rows built per second. See [`docs/RELEASING.md`](RELEASING.md#scroll-benchmark) for the baseline.
+
+## Tests
+
+Each module has a test target named after it, such as `VelaCoreTests`, in [`Packages/VelaKit/Tests/`](../Packages/VelaKit/Tests/). `VelaTestSupport` silences beeps, and `VelaTestKit` has shared helpers such as `RunningDeadline`.
+
+- `swift test --package-path Packages/VelaKit` runs everything. Add `--filter VelaCoreTests`, or a suite name, to run less.
+- Tests use Swift Testing. The rules for silence, waits and sent clicks are in [`CONTRIBUTING.md`](../CONTRIBUTING.md#tests).
+- Protocol tests drive sessions with `MockTransport` from `IRCTransport.swift`. `NetworkSession` takes a `transportFactory` for this.
+- `VelaDatabase.inMemory()`, `Keychain.inMemory()` and `AppModel.demo()` give tests models without disk or network. `AppPaths.overrideRoot(_:)` moves every file.
+- `VelaUITests` hosts real windows offscreen and sends them keys.
+- Some tests need an environment variable, such as `VELA_LIVE_TESTS` for live servers. See [`README.md`](../README.md) and [`CONTRIBUTING.md`](../CONTRIBUTING.md#media-sites).
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the package tests and builds the app for pushes to `main` and `next` and for pull requests. Longer checks live in [`scripts/`](../scripts/): the scroll benchmark, the message list fuzzer, the media site checks and the updater test.
+
+## Platforms
+
+Vela runs on macOS 26 and later only. An iPhone and iPad version is planned as Vela 2.0. The plan is for the core modules to build for iOS. VelaUI would split into shared SwiftUI views plus a Mac shell and an iOS shell.
+
+Mac-only code today, which will move behind those shells:
+
+- **VelaUI** uses AppKit in many places, such as the composer's `NSTextView`, window setup and the Dock icon.
+- **VelaFoundation:** `FileWatcher` uses FSEvents.
+- **VelaIntents:** AppleScript support in [`Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/`](../Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/) uses Cocoa scripting.
+- **Smaller uses elsewhere:** `AppModel` uses `NSApp` and `NSWorkspace` for sleep, wake and the Dock. VelaTheme and `IntelligenceAvailability` touch AppKit too, and `Keychain` uses the macOS file-based keychain.
+
+## Where Do I Find…
+
+| Task | Start here |
+| --- | --- |
+| Add a slash command | [`Packages/VelaKit/Sources/VelaCore/InputCommand.swift`](../Packages/VelaKit/Sources/VelaCore/InputCommand.swift) (a case, `parse`, `knownCommands`), then `NetworkSession.perform(_:in:replyTo:)`. Document it in [`website/reference/slash-commands.md`](../website/reference/slash-commands.md). |
+| Handle a server command or numeric | `handle(_:batch:)` and `handleNumeric` in [`Packages/VelaKit/Sources/VelaCore/NetworkSession.swift`](../Packages/VelaKit/Sources/VelaCore/NetworkSession.swift) |
+| Request an IRCv3 capability | `IRCClient.defaultCapabilities` in [`Packages/VelaKit/Sources/VelaIRC/IRCClient.swift`](../Packages/VelaKit/Sources/VelaIRC/IRCClient.swift) |
+| Add a setting | A key and a `SettingsCatalog.all` entry in [`Packages/VelaKit/Sources/VelaStore/SettingKeys.swift`](../Packages/VelaKit/Sources/VelaStore/SettingKeys.swift), metadata in `SettingsMetadata.swift`, and a pane in [`Packages/VelaKit/Sources/VelaUI/Settings/`](../Packages/VelaKit/Sources/VelaUI/Settings/). `SettingsCatalogTests` counts the keys. |
+| Add a media site | [`Packages/VelaKit/Sources/VelaMedia/MediaSites.swift`](../Packages/VelaKit/Sources/VelaMedia/MediaSites.swift). Follow [the steps in CONTRIBUTING](../CONTRIBUTING.md#adding-or-changing-a-site). |
+| Add a theme | A JSON file in [`Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`](../Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/). See [CONTRIBUTING](../CONTRIBUTING.md#contributing-a-theme). |
+| Add a theme token | `ThemeRegistry.swift` and `ThemeKey.swift` in [`Packages/VelaKit/Sources/VelaTheme/`](../Packages/VelaKit/Sources/VelaTheme/), then regenerate the schema with `vela-theme-tool` |
+| Change the message row | [`Packages/VelaKit/Sources/VelaUI/Chat/Messages/`](../Packages/VelaKit/Sources/VelaUI/Chat/Messages/): `MessageRowView.swift` for layouts, `EventRows.swift` for events, `MessageTextRenderer.swift` for text |
+| Add an App Intent | [`Packages/VelaKit/Sources/VelaIntents/Intents/`](../Packages/VelaKit/Sources/VelaIntents/Intents/), with `@Dependency` for `AppModel`. Phrases go in [`Vela/VelaShortcuts.swift`](../Vela/VelaShortcuts.swift). |
+| Add an AppleScript term | [`Vela/Vela.sdef`](../Vela/Vela.sdef) first. Read [the rules for the extensions](../CONTRIBUTING.md#working-across-vela-and-the-extensions). |
+| Add a menu item or palette command | [`Packages/VelaKit/Sources/VelaUI/Commands/VelaCommandCatalog.swift`](../Packages/VelaKit/Sources/VelaUI/Commands/VelaCommandCatalog.swift) |
+| Change the database schema | Append a migration in [`Packages/VelaKit/Sources/VelaStore/DatabaseSchema.swift`](../Packages/VelaKit/Sources/VelaStore/DatabaseSchema.swift); never edit a shipped one |

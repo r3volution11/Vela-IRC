@@ -287,6 +287,7 @@ To build a signed and notarized release, see [docs/RELEASING.md](docs/RELEASING.
 ```
 Vela/                    Thin macOS app target (entry point, app icon, entitlements, the Sparkle updater, the AppleScript dictionary, the bundled Alfred workflow)
 Packages/VelaKit/
+  Sources/VelaFoundation JSON with comments, file watching, nick colors
   Sources/VelaIRC        IRC protocol, IRCv3 negotiation, SASL, TLS connection
   Sources/VelaStore      SQLite scrollback, settings.json, networks, Keychain, presets
   Sources/VelaTheme      Token registry, theme loading, VS Code import, live reload
@@ -298,7 +299,7 @@ Packages/VelaKit/
 schemas/                 JSON Schema for theme files
 integrations/            Where the Alfred workflow and the Raycast extension live, and the record of the bundled workflow
 website/                 velairc.app (VitePress)
-docs/                    Theme authoring guide, credits, release process
+docs/                    Architecture guide, theme authoring guide, credits, release process
 design/app-icon/         App icon generators and geometry (see its README)
 scripts/                 run, release, update signing and testing, screenshot, icon export and media site check tools, git hooks
 ```
@@ -309,7 +310,7 @@ Ask in **#vela** on **Libera.Chat**, Vela's own channel: server `irc.libera.chat
 
 ## Contributing
 
-Contributions are welcome, especially themes. See [CONTRIBUTING.md](CONTRIBUTING.md). The [roadmap](ROADMAP.md) lists what's planned next, including image uploads and iCloud sync.
+Contributions are welcome, especially themes. See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a map of the code. The [roadmap](ROADMAP.md) lists what's planned next, including image uploads and iCloud sync.
 
 ### Working across Vela and the extensions
 
@@ -321,6 +322,7 @@ Vela is licensed under the [Mozilla Public License 2.0](LICENSE):
 
 - You can use, modify and distribute it, including in paid or App Store builds.
 - Changes to Vela's own source files must stay open.
+- The license doesn't cover the Vela name or icon (MPL 2.0, section 2.3). If you publish your own build or fork, give it a different name and icon.
 
 Third-party components and ported themes keep their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/THEME-CREDITS.md](docs/THEME-CREDITS.md). The Material-inspired themes are original designs inspired by the classic Material Theme palettes; Vela is not affiliated with Material Theme or Vira Software.
 
