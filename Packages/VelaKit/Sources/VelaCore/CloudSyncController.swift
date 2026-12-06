@@ -75,9 +75,6 @@ public final class CloudSyncController {
     @ObservationIgnored public var localDelay: Duration = .seconds(2)
     /// How long after iCloud's change notice a sync starts.
     @ObservationIgnored public var remoteDelay: Duration = .milliseconds(500)
-    /// Called with whether passwords should sync (`sync.enabled` and
-    /// `sync.passwords`) when that changes, and at start.
-    @ObservationIgnored public var onPasswordSyncChange: ((Bool) -> Void)?
 
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private let settings: SettingsStore
@@ -93,6 +90,8 @@ public final class CloudSyncController {
     @ObservationIgnored private var identityObserver: NSObjectProtocol?
     @ObservationIgnored private var lifecycle: AppLifecycle.Observation?
     @ObservationIgnored private var passwordsSynced: Bool?
+    /// Turns password sync on and off in order, off the main thread.
+    @ObservationIgnored private let keychainQueue = DispatchQueue(label: "vela.cloudsync.keychain", qos: .utility)
 
     /// - Parameters:
     ///   - locate: Finds the shared folder (`CloudLocation.iCloud()` in the
@@ -184,12 +183,19 @@ public final class CloudSyncController {
         schedule(after: localDelay)
     }
 
+    /// Passwords, SASL secrets, channel keys and AI keys sync through
+    /// iCloud Keychain with `sync.enabled` and `sync.passwords`. Also run
+    /// once at launch with sync off: it's what moves a Mac's secrets out of
+    /// the login keychain.
     private func updatePasswordSync() {
         let on = isEnabled && settings[.syncPasswords]
-        guard on != passwordsSynced else { return }
+        guard on != passwordsSynced, let keychain = app?.keychain else { return }
         passwordsSynced = on
-        onPasswordSyncChange?(on)
+        keychainQueue.async { keychain.setSyncsSecrets(on) }
     }
+
+    /// Whether passwords can sync in this build (it has the keychain group).
+    public var canSyncPasswords: Bool { app?.keychain.canSyncSecrets ?? false }
 
     /// Syncs after `delay`, unless another change comes first (then after
     /// that one's delay). A sync already running runs again when it's done.
