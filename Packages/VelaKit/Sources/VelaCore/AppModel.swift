@@ -626,6 +626,51 @@ public final class AppModel: SessionHost {
         updateDock()
     }
 
+    /// Brings the networks in line with networks.json after something else
+    /// changed it (iCloud sync): networks removed elsewhere go, as if
+    /// removed here; new ones are added and connect if they auto-connect;
+    /// changed ones take their new settings (reconnecting only for a new
+    /// server, port, TLS, nick or SASL account).
+    public func reloadNetworks() {
+        do {
+            try networkStore.reloadIfChanged()
+        } catch {
+            lastError = networkStore.lastError ?? "Couldn't read networks.json: \(error.localizedDescription)"
+            return
+        }
+        let configs = networkStore.networks
+        let ids = Set(configs.map(\.id))
+        for session in sessions where !ids.contains(session.id) {
+            removeNetwork(id: session.id)
+        }
+        var added: [NetworkSession] = []
+        for var config in configs {
+            if let session = session(for: config.id) {
+                // Parts and detaches waiting for the bouncer are the
+                // session's own.
+                config.pendingParts = session.config.pendingParts
+                config.pendingDetaches = session.config.pendingDetaches
+                if session.config != config { session.updateConfig(config) }
+            } else {
+                let session = makeSession(for: config)
+                sessions.append(session)
+                added.append(session)
+            }
+        }
+        sortSessions()
+        updateOfflineMark()
+        // Before start(), it makes and connects them itself. Restoring and
+        // connecting twice does nothing the second time.
+        guard started, !added.isEmpty else { return }
+        Task {
+            await ready()
+            for session in added { await session.restoreBuffers() }
+            for session in added where session.config.autoConnect && !isOrphanedChild(session) {
+                session.connect()
+            }
+        }
+    }
+
     public func secrets(for networkID: UUID) -> NetworkSecrets {
         NetworkSecrets(
             serverPassword: keychain.secret(account: Keychain.account(networkID: networkID, purpose: .serverPassword)),

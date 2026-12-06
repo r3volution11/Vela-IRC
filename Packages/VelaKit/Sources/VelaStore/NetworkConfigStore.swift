@@ -14,6 +14,11 @@ import VelaFoundation
 /// ```
 /// A bare top-level array of networks is also accepted. Unknown top-level
 /// keys and unknown per-network keys are preserved when saving.
+///
+/// Something else can write the file too (iCloud sync): before each change
+/// the store reads it again if it changed, so the change goes on top of
+/// what's there instead of over it. ``reloadIfChanged()`` picks such a
+/// write up at once.
 @MainActor
 @Observable
 public final class NetworkConfigStore {
@@ -30,6 +35,8 @@ public final class NetworkConfigStore {
     /// Set when the file on disk could not be parsed; the next save first
     /// moves it aside so hand edits are never silently destroyed.
     @ObservationIgnored private var fileNeedsBackup = false
+    /// The file's contents as last read or written here.
+    @ObservationIgnored private var lastSeenData: Data?
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
@@ -39,11 +46,26 @@ public final class NetworkConfigStore {
     /// individual entries are skipped; an unparsable file throws and leaves
     /// the current list untouched.
     public func load() throws {
-        guard let data = try FileSupport.readIfPresent(fileURL) else {
+        try load(try FileSupport.readIfPresent(fileURL))
+    }
+
+    /// Reads the file again if it changed since it was last read or
+    /// written here. Returns whether it did.
+    @discardableResult
+    public func reloadIfChanged() throws -> Bool {
+        let data = try FileSupport.readIfPresent(fileURL)
+        guard data != lastSeenData else { return false }
+        try load(data)
+        return true
+    }
+
+    private func load(_ data: Data?) throws {
+        guard let data else {
             networks = []
             extraTopLevel = [:]
             fileNeedsBackup = false
             lastError = nil
+            lastSeenData = nil
             return
         }
         let root: JSONValue
@@ -84,10 +106,18 @@ public final class NetworkConfigStore {
             loaded.append(config)
         }
 
-        networks = Self.sorted(loaded)
+        let sorted = Self.sorted(loaded)
+        if sorted != networks { networks = sorted }
         extraTopLevel = extras
         fileNeedsBackup = false
         lastError = nil
+        lastSeenData = data
+    }
+
+    /// Before a change: takes in what something else wrote meanwhile. An
+    /// invalid file is left for `save()` to move aside, as before.
+    private func refreshBeforeChange() {
+        try? reloadIfChanged()
     }
 
     /// Returns the network with `id`, if any.
@@ -100,6 +130,7 @@ public final class NetworkConfigStore {
     /// ones (their `sortOrder` is reassigned); use ``move(fromOffsets:toOffset:)``
     /// to reorder. Updated networks keep the `sortOrder` they carry.
     public func upsert(_ config: NetworkConfig) {
+        refreshBeforeChange()
         var config = config
         config.modifiedAt = Date()
         if let index = networks.firstIndex(where: { $0.id == config.id }) {
@@ -115,6 +146,7 @@ public final class NetworkConfigStore {
     /// Removes the network with `id`. Its bouncer children are not removed
     /// automatically; the app layer decides what to do with them.
     public func remove(id: UUID) {
+        refreshBeforeChange()
         guard let index = networks.firstIndex(where: { $0.id == id }) else { return }
         networks.remove(at: index)
         save()
@@ -123,6 +155,7 @@ public final class NetworkConfigStore {
     /// SwiftUI `onMove` semantics. Renumbers `sortOrder` to 0..<n and bumps
     /// `modifiedAt` on every network whose position changed.
     public func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        refreshBeforeChange()
         var reordered = networks
         reordered.velaMove(fromOffsets: source, toOffset: destination)
         apply(reordered)
@@ -132,6 +165,7 @@ public final class NetworkConfigStore {
     /// 0..<n and bumping `modifiedAt` on every network whose position
     /// changed. Networks missing from `ids` follow, in their current order.
     public func reorder(_ ids: [UUID]) {
+        refreshBeforeChange()
         let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let reordered = networks.enumerated()
             .sorted { (position[$0.element.id] ?? ids.count + $0.offset) < (position[$1.element.id] ?? ids.count + $1.offset) }
@@ -162,7 +196,9 @@ public final class NetworkConfigStore {
                 try? FileManager.default.moveItem(at: fileURL, to: backup)
             }
             fileNeedsBackup = false
-            try FileSupport.writeAtomically(encodedFile(), to: fileURL)
+            let data = try encodedFile()
+            try FileSupport.writeAtomically(data, to: fileURL)
+            lastSeenData = data
             lastError = nil
         } catch {
             lastError = "Could not save networks.json: \(error.localizedDescription)"
