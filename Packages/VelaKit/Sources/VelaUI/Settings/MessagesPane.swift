@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -220,6 +224,7 @@ struct MessagesPane: View {
                 system: system.textReplacements,
                 reset: { settings.reset(.inputTextReplacements) }
             ) {
+                #if os(macOS)
                 SettingsLinkButton("Edit Text Replacements…") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
                         NSWorkspace.shared.open(url)
@@ -227,6 +232,7 @@ struct MessagesPane: View {
                 }
                 .help("Open System Settings → Keyboard")
                 .accessibilityHint("Opens Keyboard settings, where text replacements are edited.")
+                #endif
             }
             SystemFollowingToggleRow(
                 "Smart quotes and dashes",
@@ -488,6 +494,7 @@ private struct FontSizeRow: View {
 
 /// Installed font families, computed once.
 enum FontCatalog {
+    #if os(macOS)
     static let families: [String] = NSFontManager.shared.availableFontFamilies
         .filter { !$0.hasPrefix(".") }
         .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -500,4 +507,17 @@ enum FontCatalog {
         else { return false }
         return font.isFixedPitch
     }
+    #else
+    static let families: [String] = UIFont.familyNames
+        .filter { !$0.hasPrefix(".") }
+        .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+
+    /// Families whose regular face is fixed-pitch.
+    static let monospacedFamilies: [String] = families.filter { family in
+        guard let name = UIFont.fontNames(forFamilyName: family).first,
+              let font = UIFont(name: name, size: 12)
+        else { return false }
+        return font.fontDescriptor.symbolicTraits.contains(.traitMonoSpace)
+    }
+    #endif
 }

@@ -79,3 +79,13 @@ jobs:
             -destination "id=$SIMULATOR" \
             -derivedDataPath ../../build/DerivedData-iOS \
             CODE_SIGNING_ALLOWED=NO
+
+      # The interface builds for iOS too; its tests are the Mac's for now.
+      - name: Build VelaUI for iOS
+        working-directory: Packages/VelaKit
+        run: |
+          xcodebuild build \
+            -scheme VelaUI \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath ../../build/DerivedData-iOS \
+            CODE_SIGNING_ALLOWED=NO

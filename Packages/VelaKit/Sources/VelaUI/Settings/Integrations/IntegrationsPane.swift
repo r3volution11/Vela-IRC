@@ -2,7 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: Settings → Integrations (Alfred, Raycast, AppleScript).
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntents
@@ -329,3 +336,5 @@ private struct LinkExamplesRow: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+#endif

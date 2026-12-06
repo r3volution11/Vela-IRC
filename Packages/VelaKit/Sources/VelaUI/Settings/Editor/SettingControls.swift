@@ -128,7 +128,11 @@ struct NumberSettingControl: View {
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .focused($isFocused)
                     .onSubmit(commit)
+                    #if os(macOS)
                     .onExitCommand(perform: revert)
+                    #else
+                    .onKeyPress(.escape) { revert(); return .handled }
+                    #endif
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .frame(width: 72)
@@ -253,7 +257,11 @@ struct CommitTextField: View {
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .focused($isFocused)
                 .onSubmit(commit)
+                #if os(macOS)
                 .onExitCommand(perform: revert)
+                #else
+                .onKeyPress(.escape) { revert(); return .handled }
+                #endif
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
                 .background(

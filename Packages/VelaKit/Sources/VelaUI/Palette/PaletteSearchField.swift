@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 /// Keys the palette (and the emoji and GIF pickers) handle while their
@@ -36,17 +40,18 @@ struct PaletteSearchField: View {
     @Binding var text: String
     var placeholder: String
     var accessibilityLabel: String
-    var font: NSFont
-    var textColor: NSColor
-    var placeholderColor: NSColor
-    var caretColor: NSColor
-    var selectionColor: NSColor
+    var font: PlatformFont
+    var textColor: PlatformColor
+    var placeholderColor: PlatformColor
+    var caretColor: PlatformColor
+    var selectionColor: PlatformColor
     /// Called synchronously for every edit, so results are current before
     /// the next key (e.g. a quick Return) is handled.
     let onTextChange: (String) -> Void
     let onKey: (PaletteKey) -> Bool
 
     var body: some View {
+        #if os(macOS)
         PaletteTextFieldView(
             text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, font: font,
             textColor: textColor, caretColor: caretColor, selectionColor: selectionColor,
@@ -56,7 +61,7 @@ struct PaletteSearchField: View {
             if text.isEmpty {
                 Text(placeholder)
                     .font(Font(font))
-                    .foregroundStyle(Color(nsColor: placeholderColor))
+                    .foregroundStyle(Color(platformColor: placeholderColor))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     // Measured: a borderless field's text starts at its
@@ -65,9 +70,27 @@ struct PaletteSearchField: View {
                     .accessibilityHidden(true)
             }
         }
+        #else
+        // A SwiftUI field on iOS; a hardware keyboard's keys come through
+        // onKeyPress (the software keyboard has none of these but Return).
+        TextField(placeholder, text: $text)
+            .font(Font(font))
+            .foregroundStyle(Color(platformColor: textColor))
+            .tint(Color(platformColor: caretColor))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.go)
+            .onChange(of: text) { _, new in onTextChange(new) }
+            .onSubmit { _ = onKey(.submit) }
+            .onKeyPress(.upArrow) { onKey(.up) ? .handled : .ignored }
+            .onKeyPress(.downArrow) { onKey(.down) ? .handled : .ignored }
+            .onKeyPress(.escape) { onKey(.cancel) ? .handled : .ignored }
+            .accessibilityLabel(accessibilityLabel)
+        #endif
     }
 }
 
+#if os(macOS)
 /// The text field itself, without a placeholder of its own
 /// (`PaletteSearchField` draws it).
 private struct PaletteTextFieldView: NSViewRepresentable {
@@ -220,3 +243,4 @@ final class PaletteTextField: NSTextField {
         editor.selectedTextAttributes = [.backgroundColor: selectionColor, .foregroundColor: textColor ?? .textColor]
     }
 }
+#endif

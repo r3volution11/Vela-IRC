@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaMedia
 import VelaTheme
@@ -128,7 +132,7 @@ struct GIFResultCell: View {
     @State private var hovering = false
     @State private var still: CGImage?
     @State private var player: AnimatedImagePlayer?
-    @State private var placeholder: NSImage?
+    @State private var placeholder: PlatformImage?
 
     private struct LoadKey: Equatable {
         var id: String
@@ -141,7 +145,7 @@ struct GIFResultCell: View {
             ZStack {
                 Rectangle().fill(theme[ThemeKey.chatHoverBackground])
                 if let placeholder, still == nil {
-                    Image(nsImage: placeholder).resizable().scaledToFill()
+                    Image(platformImage: placeholder).resizable().scaledToFill()
                 }
                 if let still {
                     Image(decorative: still, scale: displayScale).resizable().scaledToFill()
@@ -204,7 +208,7 @@ struct GIFResultCell: View {
             guard key.visible else { return }
         }
         if placeholder == nil, still == nil, let data = result.placeholder {
-            placeholder = NSImage(data: data)
+            placeholder = PlatformImage(data: data)
         }
         let pixels = drawnPixels
         if still == nil, let rendition = result.still(forPixelWidth: pixels.width) {

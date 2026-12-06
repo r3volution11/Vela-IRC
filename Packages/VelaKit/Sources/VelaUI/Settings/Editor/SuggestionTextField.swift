@@ -2,7 +2,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import SwiftUI
 import VelaTheme
@@ -525,3 +531,45 @@ private struct SuggestionListView: View {
         .accessibilityAddTraits(isHighlighted ? [.isButton, .isSelected] : .isButton)
     }
 }
+
+#else
+
+import SwiftUI
+
+/// iOS has no dropdown for suggestions yet: the field takes text only.
+@MainActor
+final class SuggestionAnchor {}
+
+extension View {
+    func suggestionAnchor(_ anchor: SuggestionAnchor) -> some View { self }
+}
+
+/// A plain field until the iOS Settings screen brings its suggestions.
+struct SuggestionTextField: View {
+    @Binding var text: String
+    var placeholder: String
+    var accessibilityLabel: String
+    var suggestions: [TokenSuggestion] = []
+    var autoHighlight: Int?
+    var showsOnFocus = false
+    var anchor: SuggestionAnchor?
+    var monospaced = false
+    var fontSize: CGFloat = 13
+    var focusRequest = 0
+    var onPick: (TokenSuggestion) -> Void = { _ in }
+    var onSubmit: () -> Void = {}
+    var onDeleteBackwardWhenEmpty: () -> Void = {}
+    var onCancel: () -> Bool = { false }
+    var onFocusChange: (Bool) -> Void = { _ in }
+
+    var body: some View {
+        TextField(placeholder, text: $text)
+            .font(.system(size: fontSize, design: monospaced ? .monospaced : .default))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .onSubmit(onSubmit)
+            .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+#endif

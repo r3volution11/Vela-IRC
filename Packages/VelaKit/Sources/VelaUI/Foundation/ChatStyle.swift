@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaStore
 
@@ -65,7 +69,7 @@ public struct ChatStyle: Equatable {
 
     public init() {}
 
-    static func opticalShift(for font: NSFont) -> CGFloat {
+    static func opticalShift(for font: PlatformFont) -> CGFloat {
         let above = font.ascender - font.xHeight
         let below = -font.descender
         return max(0, (above - below) / 2)
@@ -119,7 +123,7 @@ public struct ChatStyle: Equatable {
         serverTabRow = settings[.tabsServerRow]
         tabsShowUnreadBadges = settings[.tabsShowUnreadBadges]
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
-        rowOpticalShift = Self.opticalShift(for: bodyNSFont)
+        rowOpticalShift = Self.opticalShift(for: bodyPlatformFont)
     }
 
     // MARK: Fonts
@@ -150,6 +154,7 @@ public struct ChatStyle: Equatable {
     public var metaFont: Font { font(size: max(9, fontSize - 2)) }
     public var timestampFont: Font { .system(size: max(9, fontSize - 2)).monospacedDigit() }
 
+    #if os(macOS)
     /// AppKit font matching `bodyFont`, for text views and measurements.
     public var bodyNSFont: NSFont {
         if monospace {
@@ -161,6 +166,19 @@ public struct ChatStyle: Equatable {
         if !fontFamily.isEmpty, let font = NSFont(name: fontFamily, size: fontSize) { return font }
         return .systemFont(ofSize: fontSize)
     }
+    #else
+    /// UIKit font matching `bodyFont`, for text views and measurements.
+    public var bodyUIFont: UIFont {
+        if monospace {
+            if monospaceFontFamily.isEmpty || monospaceFontFamily == "SF Mono" {
+                return .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+            }
+            if let font = UIFont(name: monospaceFontFamily, size: fontSize) { return font }
+        }
+        if !fontFamily.isEmpty, let font = UIFont(name: fontFamily, size: fontSize) { return font }
+        return .systemFont(ofSize: fontSize)
+    }
+    #endif
 
     // MARK: Timestamps
 

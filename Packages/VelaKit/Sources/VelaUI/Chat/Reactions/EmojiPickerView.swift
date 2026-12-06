@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaTheme
 
@@ -36,7 +40,9 @@ struct EmojiPickerView: View {
             EmojiGridView(content: content, selection: $selection, hovered: $hovered, cellSize: Self.cell) { pick($0) }
             Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
             EmojiFooter(emoji: (hovered ?? selection)?.emoji, prompt: "Pick a reaction") {
+                #if os(macOS)
                 NSApp.orderFrontCharacterPalette(nil)
+                #endif
             }
         }
         .frame(width: Self.width)

@@ -149,7 +149,11 @@ struct MessageMenuItems: View {
         if let link = links.first, !line.isRedacted {
             Button {
                 // The link that was right-clicked, else the first.
+                #if os(macOS)
                 let copied = LinkClickMonitor.shared.contextLink(among: links) ?? link
+                #else
+                let copied = link
+                #endif
                 controller.copyToPasteboard(copied.absoluteString)
             } label: {
                 Label("Copy Link", systemImage: "link")

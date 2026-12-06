@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntents
@@ -194,10 +198,10 @@ struct MessageSearchPanel: View {
                 placeholder: scopeName.map { "Search messages in \($0)" } ?? "Search messages",
                 accessibilityLabel: "Search Messages",
                 font: .systemFont(ofSize: 14),
-                textColor: theme.color(ThemeKey.inputForeground).nsColor,
-                placeholderColor: theme.color(ThemeKey.inputPlaceholder).nsColor,
-                caretColor: theme.color(ThemeKey.accent).nsColor,
-                selectionColor: theme.color(ThemeKey.chatSelectionBackground).nsColor,
+                textColor: theme.color(ThemeKey.inputForeground).platformColor,
+                placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
+                caretColor: theme.color(ThemeKey.accent).platformColor,
+                selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
                 onTextChange: { _ in selection = 0 },
                 onKey: handle
             )
@@ -295,7 +299,7 @@ struct MessageSearchPanel: View {
     private func move(by delta: Int) {
         guard !results.isEmpty else { return }
         selection = min(results.count - 1, max(0, selection + delta))
-        if NSWorkspace.shared.isVoiceOverEnabled {
+        if Platform.isVoiceOverRunning {
             AccessibilityNotification.Announcement(Self.accessibilityLabel(for: results[selection])).post()
         }
     }

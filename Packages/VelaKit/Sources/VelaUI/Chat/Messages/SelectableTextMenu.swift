@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 extension View {
@@ -40,6 +44,7 @@ private struct ContextClickRegionModifier: ViewModifier {
     @Environment(\.textOpensContextMenu) private var opensMenu
 
     func body(content: Content) -> some View {
+        #if os(macOS)
         if opensMenu {
             content.overlay {
                 ContextClickRegion()
@@ -48,9 +53,14 @@ private struct ContextClickRegionModifier: ViewModifier {
         } else {
             content
         }
+        #else
+        // A long press opens the menu around the text on iOS.
+        content
+        #endif
     }
 }
 
+#if os(macOS)
 /// The transparent AppKit view over selectable text without links: it only
 /// ever takes right-clicks and Control-clicks.
 private struct ContextClickRegion: NSViewRepresentable {
@@ -138,3 +148,4 @@ enum SelectionMenuItems {
         "changeLayoutOrientation:",
     ]
 }
+#endif

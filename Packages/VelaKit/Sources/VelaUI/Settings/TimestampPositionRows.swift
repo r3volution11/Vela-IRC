@@ -40,7 +40,7 @@ struct TimestampPositionRows: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .pointerStyle(.link)
+            .linkPointer()
             .accessibilityLabel(showsOtherLayouts ? "Hide other layouts' timestamp positions" : "Show other layouts' timestamp positions")
         }
         if showsOtherLayouts {

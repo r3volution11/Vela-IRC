@@ -23,7 +23,9 @@ struct VelaCommands: Commands {
         self.app = app
         self.themeStore = themeStore
         self.uiState = uiState
+        #if os(macOS)
         AlternateShortcuts.installIfNeeded()
+        #endif
         PaletteHistory.shared.startTracking(app)
     }
 
@@ -35,8 +37,10 @@ struct VelaCommands: Commands {
                 Divider()
                 CommandMenuButton(commands.reopenClosed)
                 RecentlyClosedMenu(commands: commands)
+                #if os(macOS)
                 Divider()
                 CommandMenuButton(commands.showChatLogs)
+                #endif
             }
         }
 
@@ -93,7 +97,7 @@ struct VelaCommands: Commands {
             }
         }
 
-        #if DEBUG
+        #if DEBUG && os(macOS)
         // Vela Dev only: the developer tools and the state simulator, the
         // last of the app's menus (before Window and Help).
         CommandMenu("Developer") {
@@ -115,7 +119,9 @@ struct VelaCommands: Commands {
 /// Builds the catalog from the environment and hands it to menu content.
 private struct CommandItems<Content: View>: View {
     @Environment(\.openWindow) private var openWindow
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #endif
     let app: AppModel
     let themeStore: ThemeStore
     let uiState: UIState
@@ -127,9 +133,15 @@ private struct CommandItems<Content: View>: View {
             themeStore: themeStore,
             uiState: uiState,
             openWindow: openWindow,
-            openSettings: openSettings
+            openSettings: settingsOpener
         )))
     }
+
+    #if os(macOS)
+    private var settingsOpener: OpenSettingsAction { openSettings }
+    #else
+    private var settingsOpener: () -> Void { { [uiState] in uiState.showsSettings = true } }
+    #endif
 }
 
 // MARK: - File

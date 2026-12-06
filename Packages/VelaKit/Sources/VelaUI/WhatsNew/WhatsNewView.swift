@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -18,7 +22,11 @@ struct WhatsNewView: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.dismissWindow) private var dismissWindow
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
+    #endif
     @Environment(\.openURL) private var openURL
 
     /// Parsed once per window, not on every redraw.
@@ -60,7 +68,9 @@ struct WhatsNewView: View {
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
+        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, title: "What's New in Vela", resizable: true))
+        #endif
         .frame(minWidth: 480, idealWidth: 560, maxWidth: 760, minHeight: 420, idealHeight: 620)
         // Esc closes, like a sheet. (⌘W is the window's own Close.)
         .background {
@@ -76,7 +86,7 @@ struct WhatsNewView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
+            Platform.appIcon
                 .resizable()
                 .frame(width: 52, height: 52)
                 .accessibilityHidden(true)

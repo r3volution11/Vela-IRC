@@ -40,14 +40,26 @@ Thanks for helping build Vela! This guide covers the basics.
 
 `swift test --package-path Packages/VelaKit` runs every test target.
 
-**The modules that also run on iOS** (every one but VelaUI) build and test with the `VelaKit-Core` scheme, on an iPhone Simulator. CI runs this too:
+**Every module also builds for iOS.** All but VelaUI are tested on an iPhone Simulator with the `VelaKit-Core` scheme, and CI runs this too:
 
 ```sh
 cd Packages/VelaKit
 xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Install a Simulator runtime first (Xcode → Settings → Components, or `xcodebuild -downloadPlatform iOS`). Code those modules can't share goes behind `#if os(macOS)`, and an availability check names both platforms: `#available(macOS 27, iOS 27, *)`. See [Platforms](docs/ARCHITECTURE.md#platforms).
+Install a Simulator runtime first (Xcode → Settings → Components, or `xcodebuild -downloadPlatform iOS`). VelaUI builds for iOS too, though its tests are Mac-only for now; CI checks the build:
+
+```sh
+xcodebuild build -scheme VelaUI -destination 'generic/platform=iOS Simulator'
+```
+
+When you write shared code:
+
+- Reach for the platform layer before AppKit: `PlatformColor` and friends, `Platform.open(_:)`, `Platform.copy(_:)`, `.linkPointer()`, `.platformColor`.
+- Put what only the Mac has behind `#if os(macOS)`, and leave out of iOS any button that would do nothing there.
+- Name both platforms in an availability check: `#available(macOS 27, iOS 27, *)`.
+
+See [Platforms](docs/ARCHITECTURE.md#platforms).
 
 **Test runs make no sound.** The hosted UI tests open real windows (offscreen) and send them keys and commands, and one with nothing to do beeps: Tab with no completion, an arrow past the end of the message list, a command nothing handles. So:
 

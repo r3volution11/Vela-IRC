@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaTheme
 
@@ -260,6 +264,8 @@ struct EmojiFooter: View {
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
             }
             Spacer(minLength: 8)
+            // The Mac's Character Viewer; on iOS the keyboard has its own.
+            #if os(macOS)
             Button(action: onCharacterViewer) {
                 Image(systemName: "keyboard")
                     .font(.system(size: 13, weight: .medium))
@@ -270,6 +276,7 @@ struct EmojiFooter: View {
             .buttonStyle(.plain)
             .help("Open the Character Viewer")
             .accessibilityLabel("Open the Character Viewer")
+            #endif
         }
         .padding(.horizontal, 12)
         .frame(height: 38)
@@ -298,10 +305,10 @@ struct PickerSearchBox: View {
                 placeholder: placeholder,
                 accessibilityLabel: accessibilityLabel ?? placeholder,
                 font: .systemFont(ofSize: 13),
-                textColor: theme.color(ThemeKey.inputForeground).nsColor,
-                placeholderColor: theme.color(ThemeKey.inputPlaceholder).nsColor,
-                caretColor: theme.color(ThemeKey.inputForeground).nsColor,
-                selectionColor: theme.color(ThemeKey.chatSelectionBackground).nsColor,
+                textColor: theme.color(ThemeKey.inputForeground).platformColor,
+                placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
+                caretColor: theme.color(ThemeKey.inputForeground).platformColor,
+                selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
                 onTextChange: onTextChange,
                 onKey: onKey
             )

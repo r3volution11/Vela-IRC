@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 import VelaCore
@@ -492,7 +496,7 @@ struct MediaPlaceholder: View {
             )
             .overlay {
                 if !reduceMotion {
-                    PlaceholderPulse(color: theme.color(ThemeKey.chatBackground).nsColor.cgColor, cornerRadius: cornerRadius)
+                    PlaceholderPulse(color: theme.color(ThemeKey.chatBackground).platformColor.cgColor, cornerRadius: cornerRadius)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -504,6 +508,7 @@ struct MediaPlaceholder: View {
 /// The placeholder's pulse: a layer of the chat background fading in and
 /// out over it (like dimming it to 60% and back). Core Animation runs it,
 /// so SwiftUI does no work per frame.
+#if os(macOS)
 private struct PlaceholderPulse: NSViewRepresentable {
     let color: CGColor
     let cornerRadius: CGFloat
@@ -553,6 +558,51 @@ final class PlaceholderPulseView: NSView {
         layer.add(pulse, forKey: "pulse")
     }
 }
+#else
+private struct PlaceholderPulse: UIViewRepresentable {
+    let color: CGColor
+    let cornerRadius: CGFloat
+
+    func makeUIView(context: Context) -> PlaceholderPulseView {
+        let view = PlaceholderPulseView()
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: PlaceholderPulseView, context: Context) {
+        view.layer.backgroundColor = color
+        view.layer.cornerRadius = cornerRadius
+    }
+}
+
+/// The same pulse on iOS: Core Animation on the view's own layer.
+final class PlaceholderPulseView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        layer.cornerCurve = .continuous
+        layer.opacity = 0
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    // Leaving the window removes layer animations; add it back on return.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, layer.animation(forKey: "pulse") == nil else { return }
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 0
+        pulse.toValue = 0.4
+        pulse.duration = 0.9
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        layer.add(pulse, forKey: "pulse")
+    }
+}
+#endif
 
 /// A small capsule button under a message: "Load preview", "Couldn't load image", …
 struct EmbedChip: View {
@@ -608,7 +658,7 @@ struct EmbedChip: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .pointerStyle(.link)
+        .linkPointer()
         .help(help ?? title)
         .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
         .accessibilityHint(actionTitle != nil ? help ?? "" : "")
@@ -756,14 +806,20 @@ enum EmbedColors {
 
 enum EmbedActions {
     static func copy(_ url: URL) {
+        #if os(macOS)
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
         pasteboard.setString(url.absoluteString, forType: .string)
+        #else
+        UIPasteboard.general.url = url
+        #endif
     }
 
-    /// Copies image bytes in their own format plus TIFF for apps that only read that.
+    /// Copies image bytes in their own format, plus TIFF on the Mac for
+    /// apps that only read that.
     static func copyImage(data: Data, utType: String?) {
+        #if os(macOS)
         let item = NSPasteboardItem()
         if let utType {
             item.setData(data, forType: NSPasteboard.PasteboardType(utType))
@@ -774,10 +830,17 @@ enum EmbedActions {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.writeObjects([item])
+        #else
+        if let utType {
+            UIPasteboard.general.setData(data, forPasteboardType: utType)
+        } else if let image = UIImage(data: data) {
+            UIPasteboard.general.image = image
+        }
+        #endif
     }
 
     static func open(_ url: URL) {
-        NSWorkspace.shared.open(url)
+        Platform.open(url)
     }
 
     /// "example.com" for display, without a leading "www.".

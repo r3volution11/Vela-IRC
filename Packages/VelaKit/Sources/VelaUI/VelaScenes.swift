@@ -3,7 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppIntents
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -11,6 +15,7 @@ import VelaIntents
 import VelaStore
 import VelaTheme
 
+#if os(macOS)
 /// All of Vela's scenes. The app target only instantiates this.
 public struct VelaScenes: Scene {
     @State private var app: AppModel
@@ -129,6 +134,7 @@ public struct VelaScenes: Scene {
         .restorationBehavior(.disabled)
     }
 }
+#endif
 
 public enum WindowID {
     public static let main = "main"
@@ -159,9 +165,11 @@ private final class AppInstances {
     let siri: SiriSceneSupport
     /// Opens Recap windows asked for by Siri, Shortcuts and AppKit menus.
     let recaps: RecapWindowRouter
+    #if os(macOS)
     /// Shows the chosen Dock icon (`appearance.appIcon`) and the offline
     /// mark. Snapshot runs leave the Dock alone.
     let dockIcon: DockIconController?
+    #endif
     /// vela:// links, AppleScript and Spotlight search (kept alive here).
     let automation: VelaAutomation
     let automationPresenter: AutomationPresenterBridge
@@ -181,15 +189,19 @@ private final class AppInstances {
         // arguments such as the "Lighter" in `--theme Lighter` as files to
         // open, and a launch that opens files skips the main window.
         UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
+        #if os(macOS)
         // One main window, never in window tabs. This also keeps AppKit's
         // View → Show Tab Bar items out of the menus, so they can't clash
         // with Reopen Closed Channel (⇧⌘T).
         NSWindow.allowsAutomaticWindowTabbing = false
+        #endif
         let arguments = ProcessInfo.processInfo.arguments
         let demo = UserDefaults.standard.bool(forKey: "VelaDemoMode") || arguments.contains("--demo")
         // The scroll benchmark's media comes from local stand-ins, set up
         // before anything can fetch.
+        #if os(macOS)
         if ScrollBenchmark.isActive { ScrollBenchmark.prepareMedia() }
+        #endif
         // --no-networks: the welcome screen of a first launch; --no-selection:
         // the demo's networks with nothing open ("Pick a conversation").
         let app = demo
@@ -199,7 +211,9 @@ private final class AppInstances {
             DemoArguments.apply(arguments, to: app.settings)
             DemoArguments.selectBuffer(from: arguments, in: app)
         }
+        #if os(macOS)
         if ScrollBenchmark.isActive { ScrollBenchmark.prepare(app) }
+        #endif
         // Demo runs (screenshots, UI work) get their own temporary Themes
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
@@ -214,11 +228,13 @@ private final class AppInstances {
         // registered here once, from the app's init (`VelaScenes.prepare`).
         AppDependencyManager.shared.add(dependency: app)
         AppDependencyManager.shared.add(dependency: services.intelligence)
+        #if os(macOS)
         if SnapshotSupport.isActive {
             SnapshotSupport.scheduleOffscreenCapture(app: app, themeStore: themeStore, uiState: uiState, services: services)
         } else if ScrollBenchmark.isActive {
             ScrollBenchmark.schedule(app: app, themeStore: themeStore, uiState: uiState, services: services)
         }
+        #endif
         self.app = app
         self.themeStore = themeStore
         self.uiState = uiState
@@ -235,14 +251,16 @@ private final class AppInstances {
         let presenter = AutomationPresenterBridge(uiState: uiState)
         automation.presenter = presenter
         self.automationPresenter = presenter
+        #if os(macOS)
         ScriptingSupport.register(automation)
+        #endif
         AppDependencyManager.shared.add(dependency: automation)
         let links = LinkEventHandler(router: VelaLinkRouter(automation: automation))
         links.install()
         LinkEventHandler.shared = links
         self.links = links
         self.automation = automation
-        #if DEBUG
+        #if DEBUG && os(macOS)
         // Vela Dev, demo mode: --automation-self-test (DevTools).
         AutomationSelfTest.scheduleIfAsked(app: app)
         #endif
@@ -251,6 +269,7 @@ private final class AppInstances {
         if !automated {
             updates.start(settings: app.settings)
         }
+        #if os(macOS)
         if SnapshotSupport.isActive {
             dockIcon = nil
         } else {
@@ -258,6 +277,7 @@ private final class AppInstances {
             dockIcon.start()
             self.dockIcon = dockIcon
         }
+        #endif
     }
 }
 
@@ -292,7 +312,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
         let theme = themeStore.current
         let _ = localeRevision  // Re-run body (and rebuild ChatStyle) when it changes.
         content
-            #if DEBUG
+            #if DEBUG && os(macOS)
             // Vela Dev's developer tools (Developer menu); not in release builds.
             .devToolsHost(isPrimary: isPrimary)
             #endif
@@ -322,7 +342,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
                 ShowRequestRouter.shared?.installIfNeeded(openWindow)
                 await WhatsNewLaunch.openIfNeeded(app: app, openWindow: openWindow)
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: Platform.willTerminateNotification)) { _ in
                 guard isPrimary else { return }
                 app.prepareForTermination()
             }

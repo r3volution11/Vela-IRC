@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Foundation
 import VelaCore
 import VelaIntelligence
@@ -95,9 +99,7 @@ enum CatchUpActions {
     }
 
     static func copy(_ summary: CatchUpSummary, bufferName: String, messageCount: Int) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(plainText(summary, bufferName: bufferName, messageCount: messageCount), forType: .string)
+        Platform.copy(plainText(summary, bufferName: bufferName, messageCount: messageCount))
     }
 
     /// The summary as plain text, for Copy.

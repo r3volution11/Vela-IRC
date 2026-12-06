@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaTheme
 
@@ -85,6 +89,7 @@ struct WindowBackdrop: View {
     }
 }
 
+#if os(macOS)
 /// An `NSVisualEffectView` that follows the window's active state, like the
 /// system's own sidebars, and lets clicks and drags through to SwiftUI.
 struct VisualEffectBackground: NSViewRepresentable {
@@ -110,6 +115,24 @@ struct VisualEffectBackground: NSViewRepresentable {
         if view.blendingMode != blending { view.blendingMode = blending }
     }
 }
+#else
+/// iOS has no materials that show what's behind the window: the nearest
+/// SwiftUI material stands in.
+struct VisualEffectBackground: View {
+    enum Material { case sidebar, underWindowBackground }
+    enum BlendingMode { case behindWindow, withinWindow }
+
+    let material: Material
+    var blending: BlendingMode = .behindWindow
+
+    var body: some View {
+        Rectangle()
+            .fill(material == .sidebar ? .regularMaterial : .thinMaterial)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+#endif
 
 extension View {
     /// Draws `window.border` as a 1-point outline just inside the window's

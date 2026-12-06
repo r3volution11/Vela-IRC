@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaTheme
 
@@ -10,6 +14,7 @@ import VelaTheme
 /// (`scrollbar.thumbHover` under the pointer or while dragged) on a clear
 /// track. Everything else is AppKit's: overlay or always-visible scroll bars
 /// per System Settings, fading, expanding on hover, paging clicks.
+#if os(macOS)
 final class ThemedScroller: NSScroller {
     var thumbColor: NSColor = .tertiaryLabelColor {
         didSet { if thumbColor != oldValue { needsDisplay = true } }
@@ -88,14 +93,22 @@ final class ThemedScroller: NSScroller {
         isHovering = false
     }
 }
+#endif
 
 extension View {
     /// Gives the enclosing scroll view a `ThemedScroller`. Apply to the
     /// content inside a `ScrollView`.
     func themedScrollers() -> some View {
+        #if os(macOS)
         background(ThemedScrollerInstaller())
+        #else
+        // iOS shows the system's own thin scroll indicators.
+        self
+        #endif
     }
 }
+
+#if os(macOS)
 
 /// Finds the `NSScrollView` behind a SwiftUI `ScrollView` (from inside its
 /// content) and swaps in a `ThemedScroller`, keeping its colors current.
@@ -140,3 +153,4 @@ private struct ThemedScrollerInstaller: NSViewRepresentable {
         view.install()
     }
 }
+#endif

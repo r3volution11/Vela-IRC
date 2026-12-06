@@ -2,7 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: the scroll benchmark drives an AppKit window; an iOS one comes with the iPhone app.
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Darwin
 import OSLog
 import QuartzCore
@@ -1044,3 +1051,12 @@ enum ScrollBenchmarkReport {
         return lines.joined(separator: "\n")
     }
 }
+
+#else
+
+/// iOS has no scroll benchmark yet: never running.
+enum ScrollBenchmark {
+    static var isActive: Bool { false }
+}
+
+#endif

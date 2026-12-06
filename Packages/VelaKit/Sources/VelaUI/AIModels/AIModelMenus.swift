@@ -11,11 +11,31 @@ import VelaTheme
 /// Opening Settings → AI Providers at its list of providers.
 @MainActor
 enum AIModelActions {
+    #if os(macOS)
     static func openSettings(uiState: UIState, openSettings: OpenSettingsAction) {
         uiState.settingsSectionReveal = .aiModels
         uiState.settingsEditor.requestedPane = .aiProviders
         openSettings()
     }
+    #else
+    /// iOS has no Settings window: Settings shows in the app's own window
+    /// (`UIState.showsSettings`). Views hold one of these where the Mac
+    /// reads SwiftUI's `openSettings`.
+    struct SettingsOpener {}
+
+    static func openSettings(uiState: UIState, openSettings: SettingsOpener) {
+        uiState.settingsSectionReveal = .aiModels
+        uiState.settingsEditor.requestedPane = .aiProviders
+        uiState.showsSettings = true
+    }
+
+    /// The command catalog's way in: its context opens Settings itself.
+    static func openSettings(uiState: UIState, openSettings: () -> Void) {
+        uiState.settingsSectionReveal = .aiModels
+        uiState.settingsEditor.requestedPane = .aiProviders
+        openSettings()
+    }
+    #endif
 
     /// A menu item's title: "Claude Opus 5.5 (recommended)".
     static func itemTitle(_ item: AIModelMenuItem) -> String {
@@ -30,7 +50,11 @@ enum AIModelActions {
 struct AIModelChangeMenu: View {
     @Environment(IntelligenceServices.self) private var intelligence
     @Environment(UIState.self) private var uiState: UIState?
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    private let openSettings = AIModelActions.SettingsOpener()
+    #endif
     /// The model asked for (or the setting's), for the checkmark.
     let current: AIModelChoice
     var title = "Change"

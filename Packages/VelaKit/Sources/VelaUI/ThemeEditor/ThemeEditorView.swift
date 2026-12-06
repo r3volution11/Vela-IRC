@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 import VelaCore
@@ -83,7 +87,9 @@ struct ThemeEditorView: View {
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
+        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, title: "Theme Editor", tallTitleBar: true))
+        #endif
         .frame(minWidth: 720, minHeight: 560)
         .onAppear(perform: begin)
         .onDisappear { themeStore.draft = nil }
@@ -92,7 +98,7 @@ struct ThemeEditorView: View {
             ThemeEditorHandoff.shared.requestedBase = nil
             requestSwitch(to: base)
         }
-        #if DEBUG
+        #if DEBUG && os(macOS)
         // Vela Dev's Inspect Element: "Open in Theme Editor" finds the token.
         .onChange(of: DevTools.shared.requestedThemeToken, initial: true) { _, key in
             guard let key else { return }
@@ -137,9 +143,11 @@ struct ThemeEditorView: View {
                 .buttonStyle(ThemedButtonStyle())
                 .themedDisabled(!isDirty)
                 .help("Undo every change since the theme was loaded or saved")
+            #if os(macOS)
             Button("Export…", action: export)
                 .buttonStyle(ThemedButtonStyle())
                 .help("Save a copy of this theme as a .json file")
+            #endif
             Button("Save") { _ = save() }
                 .buttonStyle(ThemedButtonStyle(prominent: true))
                 .keyboardShortcut("s", modifiers: .command)
@@ -587,6 +595,7 @@ struct ThemeEditorView: View {
         }
     }
 
+    #if os(macOS)
     private func export() {
         guard let definition = themeStore.draft else { return }
         let panel = NSSavePanel()
@@ -603,6 +612,7 @@ struct ThemeEditorView: View {
             status = .failure("Couldn't export: \(error.localizedDescription)")
         }
     }
+    #endif
 
     private func requestClose() {
         if isDirty {

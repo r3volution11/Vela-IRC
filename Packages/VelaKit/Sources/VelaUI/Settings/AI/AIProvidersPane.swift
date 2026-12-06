@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -42,7 +46,7 @@ struct AIProvidersPane: View {
         }
         .onAppear { finder.look(with: models) }
         .onDisappear { finder.cancel() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: Platform.didBecomeActiveNotification)) { _ in
             finder.look(with: models)
         }
         .sheet(item: $setup) { request in
@@ -59,7 +63,7 @@ struct AIProvidersPane: View {
         } else {
             SettingsCallout(.info, status.title, message: "\(status.detail) \(Self.appleUnavailable)") {
                 if let url = status.settingsURL {
-                    Button("Open System Settings") { NSWorkspace.shared.open(url) }
+                    Button("Open System Settings") { Platform.open(url) }
                         .buttonStyle(ThemedButtonStyle())
                 }
             }

@@ -2,16 +2,20 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 /// Colors, font and text settings for the composer's text view.
 struct ComposerAppearance: Equatable {
-    var font: NSFont
-    var textColor: NSColor
-    var placeholderColor: NSColor
-    var caretColor: NSColor
-    var selectionColor: NSColor
+    var font: PlatformFont
+    var textColor: PlatformColor
+    var placeholderColor: PlatformColor
+    var caretColor: PlatformColor
+    var selectionColor: PlatformColor
     var placeholder: String
     /// Spelling, autocorrect, substitutions and Writing Tools.
     var textChecking: TextCheckingOptions
@@ -87,6 +91,7 @@ struct ComposerInsertion: Equatable {
 /// there itself. Writing Tools gets the panel experience (the view stays
 /// on TextKit 1); while it works, Return doesn't send and typing
 /// indicators and emoji replacement pause.
+#if os(macOS)
 struct ComposerTextView: NSViewRepresentable {
     @Binding var text: String
     @Binding var height: CGFloat
@@ -916,3 +921,30 @@ final class ComposerNSTextView: NSTextView {
         placeholder.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 }
+#else
+/// A stand-in until the iOS composer: a plain multi-line field with the
+/// Mac editor's inputs. The real one is a text view that keeps autocorrect
+/// out of nicks, channels and commands, as the Mac's does.
+struct ComposerTextView: View {
+    @Binding var text: String
+    @Binding var height: CGFloat
+    @Binding var isFocused: Bool
+    var appearance: ComposerAppearance
+    var focusRequest: Int
+    var yieldsFocus: () -> Bool = { false }
+    var insertion: ComposerInsertion?
+    var maxLines = 8
+    var actions: ComposerActions
+
+    static let verticalInset: CGFloat = 7
+
+    var body: some View {
+        TextField(appearance.placeholder, text: $text, axis: .vertical)
+            .lineLimit(1...maxLines)
+            .font(Font(appearance.font))
+            .foregroundStyle(Color(platformColor: appearance.textColor))
+            .padding(.vertical, Self.verticalInset)
+            .accessibilityLabel(appearance.accessibilityLabel)
+    }
+}
+#endif

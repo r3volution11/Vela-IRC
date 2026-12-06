@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -69,9 +73,7 @@ struct UserMenuActions {
     }
 
     private func copy(_ string: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(string, forType: .string)
+        Platform.copy(string)
     }
 
     // MARK: Nicks in message text
@@ -97,10 +99,12 @@ struct UserMenuActions {
         return UserMenu.Resolved(menu: menu(for: [target]), targets: [target])
     }
 
+    #if os(macOS)
     /// An AppKit menu for `resolved`, running its items here.
     func nsMenu(_ resolved: UserMenu.Resolved) -> NSMenu {
         UserMenuAppKit.menu(resolved.menu) { action in perform(action, on: resolved.targets) }
     }
+    #endif
 }
 
 extension UserMenu {
@@ -200,6 +204,7 @@ private struct NickContextMenuModifier: ViewModifier {
 
 // MARK: AppKit
 
+#if os(macOS)
 /// Builds `NSMenu`s from user menus, for right-clicks AppKit handles.
 @MainActor
 enum UserMenuAppKit {
@@ -231,7 +236,9 @@ enum UserMenuAppKit {
         }
     }
 }
+#endif
 
+#if os(macOS)
 /// Runs a menu item's closure. The item keeps it (as its represented
 /// object), since an item's target is weak.
 final class MenuItemHandler: NSObject {
@@ -254,6 +261,7 @@ final class MenuItemHandler: NSObject {
         return item
     }
 }
+#endif
 
 // MARK: Kick with a reason
 

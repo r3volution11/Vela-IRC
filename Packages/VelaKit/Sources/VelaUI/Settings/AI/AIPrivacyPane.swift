@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -144,7 +148,7 @@ struct AIPrivacyPane: View {
     }
 
     private func policyLink(_ title: String, _ url: URL, _ entry: AIProviderEntry) -> some View {
-        SettingsLinkButton(title, systemImage: "arrow.up.right.square") { NSWorkspace.shared.open(url) }
+        SettingsLinkButton(title, systemImage: "arrow.up.right.square") { Platform.open(url) }
             .fixedSize()
             .help(url.absoluteString)
             .accessibilityLabel("\(entry.kind.displayName)'s \(title.lowercased())")

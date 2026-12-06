@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Security
 import SwiftUI
 import UniformTypeIdentifiers
@@ -281,8 +285,11 @@ struct NetworkEditorView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .frame(maxWidth: 230)
+                    // iOS imports certificates through the Files app (not yet).
+                    #if os(macOS)
                     Button("Import .p12…", action: chooseCertificate)
                         .buttonStyle(ThemedButtonStyle())
+                    #endif
                 }
                 if let pendingCertificate {
                     HStack(spacing: 8) {
@@ -587,6 +594,7 @@ struct NetworkEditorView: View {
         identities = app.keychain.identities().map { CertificateIdentity(label: $0.label, ref: $0.persistentRef) }
     }
 
+    #if os(macOS)
     private func chooseCertificate() {
         let panel = NSOpenPanel()
         panel.title = "Import Client Certificate"
@@ -600,6 +608,7 @@ struct NetworkEditorView: View {
         certificatePassword = ""
         certificateError = nil
     }
+    #endif
 
     private func importCertificate() {
         guard let url = pendingCertificate else { return }

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaFoundation
 import VelaStore
@@ -509,7 +513,7 @@ struct ThemedTextEditor: View {
                     text: $text,
                     isFocused: $plainEditorFocused,
                     font: .monospacedSystemFont(ofSize: 12.5, weight: .regular),
-                    textColor: theme.color(ThemeKey.settingsForeground).nsColor,
+                    textColor: theme.color(ThemeKey.settingsForeground).platformColor,
                     accessibilityName: accessibilityName
                 )
                 .padding(.horizontal, 4)
@@ -531,6 +535,7 @@ struct ThemedTextEditor: View {
     }
 }
 
+#if os(macOS)
 /// A plain `NSTextView` with every kind of macOS text checking off, for
 /// ``ThemedTextEditor``'s `checksText: false`.
 private struct UncheckedTextView: NSViewRepresentable {
@@ -647,6 +652,28 @@ private struct UncheckedTextView: NSViewRepresentable {
         }
     }
 }
+
+#else
+/// A plain editor with autocorrect and capitalization off, for
+/// ``ThemedTextEditor``'s `checksText: false`.
+private struct UncheckedTextView: View {
+    @Binding var text: String
+    @Binding var isFocused: Bool
+    let font: PlatformFont
+    let textColor: PlatformColor
+    let accessibilityName: String
+
+    var body: some View {
+        TextEditor(text: $text)
+            .font(Font(font))
+            .foregroundStyle(Color(platformColor: textColor))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .scrollContentBackground(.hidden)
+            .accessibilityLabel(accessibilityName)
+    }
+}
+#endif
 
 // MARK: - List editor
 
@@ -1011,7 +1038,7 @@ struct SettingsLinkButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .pointerStyle(.link)
+        .linkPointer()
     }
 }
 
@@ -1031,6 +1058,7 @@ enum SettingsFormat {
     }
 }
 
+#if os(macOS)
 /// Applies theme-driven chrome to the hosting window: transparent title
 /// bar over full-size content, the background color and light/dark
 /// appearance for system-drawn controls.
@@ -1071,8 +1099,11 @@ struct ThemedWindowConfigurator: NSViewRepresentable {
     }
 }
 
+#endif
+
 extension ThemeColor {
     /// Converts a SwiftUI color (e.g. from a `ColorPicker`) to sRGB.
+    #if os(macOS)
     init(swiftUIColor color: Color) {
         let ns = NSColor(color)
         let srgb = ns.usingColorSpace(.sRGB) ?? ns.usingColorSpace(.deviceRGB)
@@ -1083,4 +1114,13 @@ extension ThemeColor {
             alpha: Double(srgb?.alphaComponent ?? 1)
         )
     }
+    #else
+    init(swiftUIColor color: Color) {
+        // UIKit gives extended sRGB, which can run past 0…1.
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 1
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let clamp = { (value: CGFloat) in Double(min(max(value, 0), 1)) }
+        self.init(red: clamp(red), green: clamp(green), blue: clamp(blue), alpha: clamp(alpha))
+    }
+    #endif
 }

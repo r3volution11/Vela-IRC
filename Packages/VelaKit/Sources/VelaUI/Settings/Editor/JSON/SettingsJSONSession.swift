@@ -2,7 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: the settings.json editor is built on NSTextView; iPhone and iPad get it after 2.0.
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import VelaFoundation
 import VelaStore
@@ -945,3 +952,5 @@ final class JSONPaneView: NSView {
         scrollView.frame = bounds
     }
 }
+
+#endif

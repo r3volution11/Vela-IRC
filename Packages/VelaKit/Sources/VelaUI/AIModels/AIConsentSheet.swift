@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaIntelligence
 import VelaStore
@@ -143,7 +147,7 @@ struct AIConsentDetails: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let policy = entry.kind.dataPolicyURL {
                 SettingsLinkButton("\(entry.kind.displayName)'s Data Policy", systemImage: "arrow.up.right.square") {
-                    NSWorkspace.shared.open(policy)
+                    Platform.open(policy)
                 }
                 .accessibilityHint("Opens it in your browser")
             }

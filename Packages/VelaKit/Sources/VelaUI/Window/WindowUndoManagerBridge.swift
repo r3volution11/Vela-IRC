@@ -2,7 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: AppKit key-event monitors and window lookup.
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 
@@ -39,3 +46,5 @@ struct WindowUndoManagerBridge: NSViewRepresentable {
         }
     }
 }
+
+#endif

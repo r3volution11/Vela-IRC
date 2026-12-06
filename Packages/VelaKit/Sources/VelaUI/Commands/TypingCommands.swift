@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -75,6 +79,7 @@ struct TypingMenuItems: View {
 
     var body: some View {
         Menu("Spelling and Grammar") {
+            #if os(macOS)
             Button("Show Spelling and Grammar") {
                 NSApp.sendAction(#selector(NSText.showGuessPanel(_:)), to: nil, from: nil)
             }
@@ -84,15 +89,18 @@ struct TypingMenuItems: View {
             }
             .keyboardShortcut(";", modifiers: .command)
             Divider()
+            #endif
             CommandMenuToggle(commands.typingCommand(.spelling))
             CommandMenuToggle(commands.typingCommand(.grammar))
             CommandMenuToggle(commands.typingCommand(.autocorrect))
         }
         Menu("Substitutions") {
+            #if os(macOS)
             Button("Show Substitutions") {
                 NSApp.sendAction(#selector(NSTextView.orderFrontSubstitutionsPanel(_:)), to: nil, from: nil)
             }
             Divider()
+            #endif
             CommandMenuToggle(commands.typingCommand(.smartQuotes))
             CommandMenuToggle(commands.typingCommand(.smartDashes))
             CommandMenuToggle(commands.typingCommand(.textReplacements))

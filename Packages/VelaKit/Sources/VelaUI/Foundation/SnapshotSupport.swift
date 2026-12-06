@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -52,6 +56,7 @@ enum SnapshotSupport {
     /// `--settings-pane <id>`: render this Settings pane instead of the main window.
     private static var settingsPaneID: String? { value(after: "--settings-pane") }
 
+    #if os(macOS)
     private static var window: NSWindow?
 
     static func scheduleOffscreenCapture(app: AppModel, themeStore: ThemeStore, uiState: UIState, services: SceneServices) {
@@ -240,6 +245,7 @@ enum SnapshotSupport {
     private final class OffscreenWindow: NSWindow {
         override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
+    #endif
 
     private static func value(after flag: String) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }

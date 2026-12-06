@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 // The keyboard focus of the sidebar, the tabs and the member list: one
@@ -32,6 +36,7 @@ enum NavigationKey: Equatable {
     /// or ⌥ (Shift is fine): type-select, or the member list's filter.
     case text(String)
 
+    #if os(macOS)
     /// The key `event` is, or nil for one the areas leave alone (anything
     /// with ⌘, ⌃ or ⌥ goes on to the menus and the rest of the window).
     init?(_ event: NSEvent) {
@@ -60,6 +65,7 @@ enum NavigationKey: Equatable {
         // ⇧⌘[…); ⇧F10 has been checked above.
         if self != .menu, !modifiers.isEmpty { return nil }
     }
+    #endif
 
     /// Text without control characters or the function keys' private-use
     /// characters (arrows, F-keys, Home…), and not a space.
@@ -73,6 +79,7 @@ enum NavigationKey: Equatable {
     }
 }
 
+#if os(macOS)
 /// Lets an area take the keyboard focus, and tells whether it has it, from
 /// outside SwiftUI's updates (key handlers, `onChange`).
 @MainActor
@@ -214,17 +221,45 @@ final class KeyboardFocusView: NSView, KeyboardNavigationView {
     }
 }
 
+#else
+/// iOS has no first responder for these areas yet (iPad keyboard
+/// navigation comes with the iOS app): the handle never has the focus.
+@MainActor
+final class KeyboardFocusHandle {
+    var hasFocus: Bool { false }
+    func focus() {}
+    func resign() {}
+    func yieldToClick(_ uiState: UIState) {}
+}
+
+/// Takes no space and no touches on iOS.
+struct KeyboardFocusArea: View {
+    let handle: KeyboardFocusHandle
+    let onFocusChange: (Bool) -> Void
+    let onKey: (NavigationKey, TimeInterval) -> Bool
+
+    var body: some View {
+        Color.clear.allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+#endif
+
 /// What the keyboard moved to, said by VoiceOver: the areas' rows aren't
 /// the first responder themselves, so VoiceOver wouldn't say it otherwise.
 @MainActor
 enum KeyboardAnnouncement {
     static func post(_ text: String) {
+        #if os(macOS)
         guard !text.isEmpty, NSWorkspace.shared.isVoiceOverEnabled else { return }
         NSAccessibility.post(
             element: NSApp as Any,
             notification: .announcementRequested,
             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]
         )
+        #else
+        guard !text.isEmpty, UIAccessibility.isVoiceOverRunning else { return }
+        UIAccessibility.post(notification: .announcement, argument: text)
+        #endif
     }
 }
 

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 extension View {
@@ -10,9 +14,14 @@ extension View {
     /// window and a double-click zooms or minimizes it, following the user's
     /// "Double-click a window's title bar to…" setting in System Settings.
     func windowTitleBarArea() -> some View {
+        #if os(macOS)
         gesture(WindowDragGesture())
             .simultaneousGesture(TapGesture(count: 2).onEnded { performTitleBarDoubleClick() })
             .allowsWindowActivationEvents(true)
+        #else
+        // iOS windows have no title bar to stand in for.
+        self
+        #endif
     }
 }
 
@@ -28,9 +37,15 @@ extension View {
     /// to the view. Elsewhere the title bar still moves the window. Clicks
     /// and hover reach the view as usual.
     func excludedFromWindowDragRegion() -> some View {
+        #if os(macOS)
         background(WindowDragExclusion())
+        #else
+        self
+        #endif
     }
 }
+
+#if os(macOS)
 
 /// An empty AppKit view that tracks the pointer over its area and lets
 /// every event through to the SwiftUI content.
@@ -107,3 +122,4 @@ private func performTitleBarDoubleClick() {
     default: window.performZoom(nil)
     }
 }
+#endif

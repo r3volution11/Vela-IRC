@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import SwiftUI
 import VelaCore
@@ -27,8 +31,10 @@ final class MemberListKeyboard {
     var proxy: ScrollViewProxy?
     /// How tall the list's visible part is, for Page Up and Page Down.
     var visibleHeight: CGFloat = 0
+    #if os(macOS)
     /// The highlighted row, which a menu opened from the keyboard hangs from.
     weak var menuAnchor: NSView?
+    #endif
     /// The list's top, to scroll to above the first member.
     static let topID = "members.top"
 
@@ -58,7 +64,9 @@ final class MemberListKeyboard {
     func reset() {
         highlighted = nil
         flags = [:]
+        #if os(macOS)
         menuAnchor = nil
+        #endif
         highlightedFrame = nil
     }
 
@@ -103,6 +111,7 @@ final class MemberListKeyboard {
         return target.minY >= Self.headerAllowance && target.maxY <= visibleHeight
     }
 
+    #if os(macOS)
     /// Shows a member's menu from the keyboard. Tests swap it to read the
     /// menu without opening it: a menu's tracking loop would hold them up.
     static var presentMenu: (NSMenu, NSView) -> Void = { popUp($0, under: $1) }
@@ -113,6 +122,7 @@ final class MemberListKeyboard {
         let point = NSPoint(x: 12, y: view.isFlipped ? view.bounds.maxY : view.bounds.minY)
         menu.popUp(positioning: nil, at: point, in: view)
     }
+    #endif
 }
 
 /// Whether one member's row is highlighted: the only thing that row watches
@@ -167,6 +177,7 @@ final class MemberListOrder {
     }
 }
 
+#if os(macOS)
 /// Marks where the highlighted row is, for its menu: only that row has one.
 struct MemberMenuAnchor: NSViewRepresentable {
     let keyboard: MemberListKeyboard
@@ -206,3 +217,11 @@ struct MemberMenuAnchor: NSViewRepresentable {
         override func isAccessibilityElement() -> Bool { false }
     }
 }
+#else
+/// No keyboard highlight to hang a menu from on iOS yet.
+struct MemberMenuAnchor: View {
+    let keyboard: MemberListKeyboard
+
+    var body: some View { EmptyView() }
+}
+#endif

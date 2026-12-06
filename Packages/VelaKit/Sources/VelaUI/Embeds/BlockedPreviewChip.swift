@@ -160,7 +160,7 @@ private struct ChipTextButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .pointerStyle(.link)
+        .linkPointer()
         .help(help)
     }
 }

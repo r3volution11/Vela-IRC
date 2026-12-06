@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -308,7 +312,7 @@ struct AIProviderSetupSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if let steps = kind.keySteps { caption(steps) }
                     if let url = kind.keyURL {
-                        Button("Get a Key") { NSWorkspace.shared.open(url) }
+                        Button("Get a Key") { Platform.open(url) }
                             .buttonStyle(ThemedButtonStyle())
                             .help(url.absoluteString)
                             .accessibilityHint("Opens \(kind.displayName)'s API keys page in your browser")

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaMedia
@@ -131,7 +135,7 @@ struct GIFSettingsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             SettingsLinkButton(service == .klipy ? "partner.klipy.com" : "GIPHY Developers", systemImage: "arrow.up.right.square") {
-                NSWorkspace.shared.open(service == .klipy ? Self.klipyKeyURL : Self.giphyKeyURL)
+                Platform.open(service == .klipy ? Self.klipyKeyURL : Self.giphyKeyURL)
             }
             .fixedSize()
         }

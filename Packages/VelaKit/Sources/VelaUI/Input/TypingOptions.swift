@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import VelaStore
 
@@ -16,12 +20,18 @@ nonisolated struct SystemTextDefaults: Equatable, Sendable {
 
     /// What macOS says right now.
     static var current: SystemTextDefaults {
+        #if os(macOS)
         SystemTextDefaults(
             autocorrect: NSSpellChecker.isAutomaticSpellingCorrectionEnabled,
             textReplacements: NSSpellChecker.isAutomaticTextReplacementEnabled,
             smartQuotes: NSSpellChecker.isAutomaticQuoteSubstitutionEnabled,
             smartDashes: NSSpellChecker.isAutomaticDashSubstitutionEnabled
         )
+        #else
+        // iOS doesn't tell apps its keyboard settings: text views follow
+        // them on their own (the traits' `.default`), so all count as on.
+        SystemTextDefaults(autocorrect: true, textReplacements: true, smartQuotes: true, smartDashes: true)
+        #endif
     }
 
     /// Smart quotes and dashes are one setting in Vela; it reads as on when
@@ -50,6 +60,7 @@ final class SystemTextSettings {
     }()
 
     private func startObserving() {
+        #if os(macOS)
         let names: [Notification.Name] = [
             NSSpellChecker.didChangeAutomaticSpellingCorrectionNotification,
             NSSpellChecker.didChangeAutomaticTextReplacementNotification,
@@ -63,6 +74,7 @@ final class SystemTextSettings {
                 MainActor.assumeIsolated { self?.refresh() }
             }
         }
+        #endif
     }
 
     func refresh() {

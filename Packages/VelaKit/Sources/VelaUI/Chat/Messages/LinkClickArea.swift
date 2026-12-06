@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 extension View {
@@ -44,20 +48,33 @@ private struct LinkClickAreaExclusions: PreferenceKey {
 }
 
 private struct LinkClickAreaModifier: ViewModifier {
+    #if !os(macOS)
+    @Environment(\.openURL) private var openURL
+    #endif
     let url: URL
     let action: (() -> Void)?
 
     func body(content: Content) -> some View {
+        #if os(macOS)
         content.overlayPreferenceValue(LinkClickAreaExclusions.self) { excluded in
             GeometryReader { proxy in
                 LinkClickAreaRegion(url: url, excluded: excluded.map { proxy[$0] }, action: action)
-                    .pointerStyle(.link)
+                    .linkPointer()
                     .accessibilityHidden(true)
             }
         }
+        #else
+        // A tap opens it; buttons inside keep their own taps.
+        content
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if let action { action() } else { openURL(url) }
+            }
+        #endif
     }
 }
 
+#if os(macOS)
 /// The transparent AppKit view over a `linkClickArea`: one link covering it.
 private struct LinkClickAreaRegion: NSViewRepresentable {
     let url: URL
@@ -83,3 +100,4 @@ private struct LinkClickAreaRegion: NSViewRepresentable {
         }
     }
 }
+#endif

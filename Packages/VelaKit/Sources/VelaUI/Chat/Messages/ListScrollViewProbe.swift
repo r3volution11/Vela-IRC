@@ -2,7 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: finds the NSScrollView behind the list; iOS pinning comes with its list.
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 /// Hands the `NSScrollView` behind the message list's `ScrollView` to
@@ -30,3 +37,5 @@ struct ListScrollViewProbe: NSViewRepresentable {
 
     func updateNSView(_ view: ProbeView, context: Context) {}
 }
+
+#endif

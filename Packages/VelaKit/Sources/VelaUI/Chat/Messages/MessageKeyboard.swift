@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -50,6 +54,7 @@ nonisolated enum MessageKeyCommand: Equatable, Sendable {
     /// The context-menu (application) key of PC keyboards.
     private static let contextMenuKeyCode: UInt16 = 110
 
+    #if os(macOS)
     /// The command for a key press, or nil for a key the messages leave
     /// alone (Tab, ←, →, ⌃ and ⌘ shortcuts…).
     static func command(
@@ -112,6 +117,7 @@ nonisolated enum MessageKeyCommand: Equatable, Sendable {
             scalar.properties.generalCategory == .control || (0xF700...0xF8FF).contains(scalar.value)
         }
     }
+    #endif
 }
 
 // MARK: Selection
@@ -294,6 +300,8 @@ extension EnvironmentValues {
 }
 
 // MARK: The focus
+
+#if os(macOS)
 
 /// The messages' share of the keyboard, behind the list. Takes the focus
 /// when it's asked for (`UIState.focus(.messages)`), and passes keys to
@@ -764,8 +772,22 @@ struct MessageKeyHandler {
     }
 }
 
+#else
+
+/// The messages take no keyboard focus on iOS yet: iPad keyboard
+/// navigation comes with the iOS app.
+struct MessageKeyboard: View {
+    let controller: MessageListController
+    let scrolling: MessageListScrolling
+
+    var body: some View { EmptyView() }
+}
+
+#endif
+
 // MARK: The selected row
 
+#if os(macOS)
 /// Behind the selected row only: tells the controller where the row is,
 /// for menus opened from the keyboard and for keeping the row in view.
 struct SelectedRowAnchor: NSViewRepresentable {
@@ -791,6 +813,14 @@ struct SelectedRowAnchor: NSViewRepresentable {
         controller.setSelectedRowView(view, for: id)
     }
 }
+#else
+/// No keyboard selection on iOS yet, so nothing to anchor.
+struct SelectedRowAnchor: View {
+    let id: DisplayItemID
+
+    var body: some View { EmptyView() }
+}
+#endif
 
 /// The selected row's highlight: the theme's selection color, and its
 /// focus ring around the row.

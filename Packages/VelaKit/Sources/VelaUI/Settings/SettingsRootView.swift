@@ -97,7 +97,9 @@ struct SettingsRootView: View {
         }
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
+        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, title: "\(selection.title) — Vela Settings"))
+        #endif
         .frame(minWidth: 720, idealWidth: 820, maxWidth: .infinity, minHeight: 480, idealHeight: 600, maxHeight: .infinity)
         .onChange(of: selection) { _, pane in
             UserDefaults.standard.set(pane.rawValue, forKey: Self.paneDefaultsKey)
@@ -125,7 +127,11 @@ struct SettingsRootView: View {
         case .intelligence: IntelligencePane(navigate: navigate)
         case .aiProviders: AIProvidersPane(navigate: navigate)
         case .aiPrivacy: AIPrivacyPane(navigate: navigate)
-        case .integrations: IntegrationsPane()
+        case .integrations:
+            // Mac-only; the iOS Settings screen leaves this pane out.
+            #if os(macOS)
+            IntegrationsPane()
+            #endif
         case .updates: UpdatesPane()
         case .advanced: AdvancedPane()
         }

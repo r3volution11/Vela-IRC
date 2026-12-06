@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIRC
@@ -25,7 +29,7 @@ struct DisplayItemRow: View, Equatable {
     var selection: RowSelection?
 
     var body: some View {
-        #if DEBUG
+        #if DEBUG && os(macOS)
         // Vela Dev's Performance HUD counts the rows built.
         let _ = DevCounters.messageRowBodies += 1
         #endif
@@ -626,7 +630,9 @@ struct MessageBodyText: View {
                     .italic(line.kind == .action)
                     .foregroundStyle(theme[baseColorKey])
             }
+            #if os(macOS)
             .environment(\.wordContextMenu, nickMenu)
+            #endif
             .lineSpacing(style.lineSpacing)
             .tint(theme[ThemeKey.chatLink])
             .textSelection(.enabled)
@@ -640,6 +646,7 @@ struct MessageBodyText: View {
         }
     }
 
+    #if os(macOS)
     /// Right-clicking a nick in the text: the author's `<nick>` in the
     /// prefix, or anyone in the channel, opens their user menu.
     private var nickMenu: WordContextMenu {
@@ -650,6 +657,7 @@ struct MessageBodyText: View {
             actions.menu(forWord: word, range: range, in: line, prefixLength: prefixLength).map(actions.nsMenu)
         }
     }
+    #endif
 
     private var deletedText: AttributedString {
         var deleted = AttributedString(String(localized: "Message deleted"))

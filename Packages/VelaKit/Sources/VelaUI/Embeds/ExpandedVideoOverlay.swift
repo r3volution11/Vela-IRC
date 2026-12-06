@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaMedia
 import VelaTheme
@@ -21,7 +25,9 @@ struct ExpandedVideoOverlay: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    #if os(macOS)
     @State private var escapeMonitor = ExpandedVideoEscapeMonitor()
+    #endif
 
     var body: some View {
         let store = EmbedPlayerStore.shared
@@ -35,6 +41,7 @@ struct ExpandedVideoOverlay: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: expanded)
+        #if os(macOS)
         .onChange(of: expanded != nil, initial: true) { _, isExpanded in
             if isExpanded {
                 escapeMonitor.install { event in handleEscape(event) }
@@ -43,8 +50,10 @@ struct ExpandedVideoOverlay: View {
             }
         }
         .onDisappear { escapeMonitor.remove() }
+        #endif
     }
 
+    #if os(macOS)
     /// Esc returns the video unless something else should get it: the
     /// player's own full screen, the command palette, a sheet or a menu.
     private func handleEscape(_ event: NSEvent) -> Bool {
@@ -61,6 +70,7 @@ struct ExpandedVideoOverlay: View {
         Self.returnToChat(uiState: uiState)
         return true
     }
+    #endif
 
     /// Returns the expanded video to its line, gives the input its focus
     /// back, and scrolls to the line if its spot isn't in view.
@@ -205,6 +215,7 @@ private struct ExpandedToolbarButton: View {
     }
 }
 
+#if os(macOS)
 /// A local key monitor for Esc, installed only while a video is expanded.
 @MainActor
 final class ExpandedVideoEscapeMonitor {
@@ -231,3 +242,4 @@ final class ExpandedVideoEscapeMonitor {
         remove()
     }
 }
+#endif

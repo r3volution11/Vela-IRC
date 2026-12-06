@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaMedia
 import VelaTheme
@@ -54,6 +58,7 @@ struct ImageViewerItem {
     }
 }
 
+#if os(macOS)
 /// Full-size image viewer: a borderless panel laid over the window it was
 /// opened from, dimming it, with the image fitted in the middle.
 /// Escape or a click outside the buttons closes it.
@@ -330,3 +335,14 @@ private struct ImageViewerView: View {
         return CGSize(width: (natural.width * scale).rounded(), height: (natural.height * scale).rounded())
     }
 }
+#else
+/// iOS shows the link in the browser until it has a full-screen viewer.
+@MainActor
+enum ImageViewer {
+    static func present(_ item: ImageViewerItem, theme: ResolvedTheme, reduceMotion: Bool) {
+        Platform.open(item.linkURL)
+    }
+
+    static func dismiss(animated: Bool = true) {}
+}
+#endif

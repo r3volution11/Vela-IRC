@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -28,7 +32,11 @@ struct CommandPaletteView: View {
     @Environment(AppUpdates.self) private var updates: AppUpdates?
     @Environment(\.theme) private var theme
     @Environment(\.openWindow) private var openWindow
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
+    #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let mode: CommandPaletteMode
@@ -113,10 +121,10 @@ struct CommandPaletteView: View {
                 placeholder: placeholder,
                 accessibilityLabel: title,
                 font: .systemFont(ofSize: 14),
-                textColor: theme.color(ThemeKey.inputForeground).nsColor,
-                placeholderColor: theme.color(ThemeKey.inputPlaceholder).nsColor,
-                caretColor: theme.color(ThemeKey.accent).nsColor,
-                selectionColor: theme.color(ThemeKey.chatSelectionBackground).nsColor,
+                textColor: theme.color(ThemeKey.inputForeground).platformColor,
+                placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
+                caretColor: theme.color(ThemeKey.accent).platformColor,
+                selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
                 onTextChange: queryChanged,
                 onKey: handle
             )
@@ -359,7 +367,7 @@ struct CommandPaletteView: View {
         if case .theme(let info) = row.item.payload {
             scheduleThemePreview(info)
         }
-        if NSWorkspace.shared.isVoiceOverEnabled {
+        if Platform.isVoiceOverRunning {
             AccessibilityNotification.Announcement(accessibilityLabel(for: row)).post()
         }
     }

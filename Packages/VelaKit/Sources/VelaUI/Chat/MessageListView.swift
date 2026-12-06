@@ -133,7 +133,9 @@ struct MessageListView: View {
             .scrollTargetLayout()
             .coordinateSpace(.named(Self.contentSpace))
             .themedScrollers()
+            #if os(macOS)
             .background(ListScrollViewProbe { [controller] in controller.scrollView = $0 })
+            #endif
         }
         .devTag("Message list", tokens: [ThemeKey.chatBackground, ThemeKey.chatForeground])
         // Behind the list, out of the rows: nothing per row, nothing while
@@ -847,7 +849,7 @@ struct MessageListView: View {
     private func scrollSelection(by distance: CGFloat) {
         // From where the clip view shows the list, as the distance was
         // measured (`ClipViewSync`).
-        guard let offset = controller.scrollView?.contentView.bounds.minY ?? controller.metrics?.visibleMinY else { return }
+        guard let offset = controller.clipMinY ?? controller.metrics?.visibleMinY else { return }
         if distance < 0 { controller.unpin() }
         controller.beginProgrammaticScroll(for: 0.2, followsNearBottom: false) { follow in
             if follow { scrollToBottom() }

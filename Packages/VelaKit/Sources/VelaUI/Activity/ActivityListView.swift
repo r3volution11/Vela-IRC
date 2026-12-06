@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -60,7 +64,9 @@ struct ActivityListView: View {
         .background(theme[ThemeKey.popoverBackground])
         .background {
             if takesFocus {
+                #if os(macOS)
                 ActivityKeyCatcher { handle($0) }
+                #endif
             }
         }
         .devTag(
@@ -169,9 +175,7 @@ struct ActivityListView: View {
             Label(entry.isRead ? "Mark as Unread" : "Mark as Read", systemImage: entry.isRead ? "envelope.badge" : "envelope.open")
         }
         Button {
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            pasteboard.setString(ActivityFormat.copiedText(of: entry), forType: .string)
+            Platform.copy(ActivityFormat.copiedText(of: entry))
         } label: {
             Label("Copy Message", systemImage: "doc.on.doc")
         }
@@ -488,6 +492,7 @@ enum ActivityKey: Equatable {
     /// ⌘Z and ⇧⌘Z: Edit → Undo and Redo, on the main window's stack.
     case undo, redo
 
+    #if os(macOS)
     init?(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         switch event.keyCode {
@@ -505,8 +510,10 @@ enum ActivityKey: Equatable {
         default: return nil
         }
     }
+    #endif
 }
 
+#if os(macOS)
 /// Takes the keyboard focus when the list opens and turns the keys it gets
 /// into ``ActivityKey``s. Invisible and never hit: clicks go to the rows.
 private struct ActivityKeyCatcher: NSViewRepresentable {
@@ -555,3 +562,4 @@ final class ActivityKeyView: NSView, KeyboardNavigationView {
     // The rows are what VoiceOver reads.
     override func isAccessibilityElement() -> Bool { false }
 }
+#endif

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 
 /// How the window's close/minimize/zoom buttons are arranged.
 enum TrafficLightLayout: Equatable {
@@ -22,6 +26,7 @@ enum TrafficLightLayout: Equatable {
 /// button's tiling menu keep working. AppKit re-lays out the title bar on
 /// resize, key changes and full-screen transitions, so the layout is
 /// re-applied whenever that happens.
+#if os(macOS)
 @MainActor
 final class TrafficLightPositioner {
     private weak var window: NSWindow?
@@ -142,3 +147,4 @@ final class TrafficLightPositioner {
         }
     }
 }
+#endif

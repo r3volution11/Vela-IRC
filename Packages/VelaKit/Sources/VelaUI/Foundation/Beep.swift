@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 
 /// Vela's beep: the alert sound for a key with nothing to do, a message that
 /// can't be sent, a completion with no match.
@@ -15,7 +19,12 @@ import AppKit
 final class Beep: NSObject {
     /// What a beep does: the user's alert sound. Set before the first beep
     /// (or by a test on the main actor), and only read on the main actor.
-    nonisolated(unsafe) static var sound: @MainActor () -> Void = { NSSound.beep() }
+    nonisolated(unsafe) static var sound: @MainActor () -> Void = {
+        // iOS has no alert sound to play.
+        #if os(macOS)
+        NSSound.beep()
+        #endif
+    }
 
     /// Plays the alert sound (or whatever `sound` does now).
     static func play() {

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import SwiftUI
 
@@ -141,7 +145,7 @@ final class ReorderController<ID: Hashable> {
     }
 
     private func animation(_ animation: Animation, reduceMotion: Bool = false) -> Animation? {
-        reduceMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : animation
+        reduceMotion || Platform.reducesMotion ? nil : animation
     }
 
     var isDragging: Bool { dragged != nil }
@@ -311,6 +315,7 @@ final class ReorderController<ID: Hashable> {
     }
 
     private func installEscapeMonitor() {
+        #if os(macOS)
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53 else { return event }   // Escape
@@ -321,11 +326,14 @@ final class ReorderController<ID: Hashable> {
             }
             return handled ? nil : event
         }
+        #endif
     }
 
     private func removeEscapeMonitor() {
+        #if os(macOS)
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+        #endif
     }
 }
 

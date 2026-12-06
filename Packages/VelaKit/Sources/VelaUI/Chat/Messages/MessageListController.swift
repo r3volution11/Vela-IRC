@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import SwiftUI
 import VelaCore
@@ -55,6 +59,7 @@ final class MessageListController {
     /// The checks that a scroll to the bottom got there
     /// (`MessageListView.scrollToBottom`).
     @ObservationIgnored var bottomCheck: Task<Void, Never>?
+    #if os(macOS)
     /// The `NSScrollView` behind the list (`ListScrollViewProbe`), whose
     /// clip view is where the list really is (`ClipViewSync`).
     @ObservationIgnored weak var scrollView: NSScrollView? {
@@ -66,6 +71,7 @@ final class MessageListController {
     @ObservationIgnored private var clipFrameObserver: NSObjectProtocol?
     @ObservationIgnored private var clipHeight: CGFloat?
     @ObservationIgnored private var clipBottomCheckQueued = false
+    #endif
     @ObservationIgnored private var clipSync = ClipViewSync()
     @ObservationIgnored private var clipCheckQueued = false
     @ObservationIgnored private var endCheckQueued = false
@@ -88,8 +94,18 @@ final class MessageListController {
     /// reader sees, for scrolls they ask for relative to it.
     var shownMetrics: ScrollMetrics? {
         guard let metrics else { return nil }
-        guard let clipMinY = scrollView?.contentView.bounds.minY else { return metrics }
+        guard let clipMinY else { return metrics }
         return ClipViewSync.shown(metrics, clipMinY: clipMinY, end: end)
+    }
+
+    /// Where the clip view shows the list. The Mac reads its scroll view;
+    /// iOS has none to read yet (pinning on iOS comes with its list).
+    var clipMinY: CGFloat? {
+        #if os(macOS)
+        scrollView?.contentView.bounds.minY
+        #else
+        nil
+        #endif
     }
 
     var scrollDriver: ScrollPinning.Driver {
@@ -177,14 +193,14 @@ final class MessageListController {
     /// when it doesn't (`ClipViewSync`). Once per turn however many
     /// geometry changes ask; a comparison of two numbers.
     func queueClipCheck(_ scrollToBottom: @escaping @MainActor () -> Void) {
-        guard !clipCheckQueued, scrollView != nil else { return }
+        guard !clipCheckQueued, clipMinY != nil else { return }
         clipCheckQueued = true
         Task { [weak self] in
             guard let self else { return }
             self.clipCheckQueued = false
             guard self.isPinnedToBottom, self.scrollDriver == .idle,
                   let metrics = self.metrics, ScrollPinning.isAtBottom(metrics),
-                  let clipMinY = self.scrollView?.contentView.bounds.minY else { return }
+                  let clipMinY = self.clipMinY else { return }
             if self.clipSync.needsScroll(reportedMinY: metrics.visibleMinY, clipMinY: clipMinY) { scrollToBottom() }
         }
     }
@@ -212,16 +228,19 @@ final class MessageListController {
     /// clip view shows the list where SwiftUI reports it
     /// (`ClipViewSync.observe(reportedMinY:clipMinY:)`).
     func noteClipView() {
-        guard let metrics, let clipMinY = scrollView?.contentView.bounds.minY else { return }
+        guard let metrics, let clipMinY else { return }
         clipSync.observe(reportedMinY: metrics.visibleMinY, clipMinY: clipMinY)
     }
 
     isolated deinit {
+        #if os(macOS)
         if let clipFrameObserver { NotificationCenter.default.removeObserver(clipFrameObserver) }
+        #endif
     }
 
     // MARK: The clip view getting shorter
 
+    #if os(macOS)
     /// Watches the clip view's height, for `clipGotShorter()`.
     private func watchClipHeight() {
         if let clipFrameObserver { NotificationCenter.default.removeObserver(clipFrameObserver) }
@@ -273,6 +292,7 @@ final class MessageListController {
             scrollView.reflectScrolledClipView(clip)
         }
     }
+    #endif
 
     /// The list should follow the newest line while the reader scrolls: it
     /// does when the gesture ends, if the reader stayed at the bottom.
@@ -408,13 +428,21 @@ final class MessageListController {
     }
 
     func copyToPasteboard(_ string: String) {
+        #if os(macOS)
         pasteboard.clearContents()
         pasteboard.setString(string, forType: .string)
+        #else
+        pasteboard.string = string
+        #endif
     }
 
     /// Where Copy Text, Copy Link and Copy Nick copy to (tests stand in a
     /// pasteboard of their own).
+    #if os(macOS)
     @ObservationIgnored var pasteboard = NSPasteboard.general
+    #else
+    @ObservationIgnored var pasteboard = UIPasteboard.general
+    #endif
 
     func message(_ nick: String) {
         session.submit("/query \(nick)", in: buffer)
@@ -455,8 +483,10 @@ final class MessageListController {
     /// SwiftUI's latest report shows no rows in view (`visibleIDs` keeps the
     /// last rows seen instead).
     @ObservationIgnored var showsNoRows = false
+    #if os(macOS)
     /// The view that has the focus while the messages do.
     @ObservationIgnored weak var keyView: MessageKeyView?
+    #endif
     /// The messages were asked for the focus before their view was in a
     /// window.
     @ObservationIgnored private var keyFocusPending = false
@@ -464,6 +494,7 @@ final class MessageListController {
     @ObservationIgnored private var selectionIndex: Int?
     /// The selected row's anchor (`SelectedRowAnchor`), and which row it
     /// was made for.
+    #if os(macOS)
     @ObservationIgnored private weak var anchorView: NSView?
     @ObservationIgnored private var anchorID: DisplayItemID?
 
@@ -473,6 +504,7 @@ final class MessageListController {
     @ObservationIgnored var menuPresenter: (NSMenu, NSPoint, NSView) -> Void = { menu, point, view in
         _ = menu.popUp(positioning: nil, at: point, in: view)
     }
+    #endif
     /// Opens a link chosen from the keyboard; nil opens it as a click does.
     /// (Tests stand in their own.)
     @ObservationIgnored var linkOpener: ((URL) -> Void)?
@@ -501,6 +533,7 @@ final class MessageListController {
         selection?.pickerRequest &+= 1
     }
 
+    #if os(macOS)
     /// A selected row's anchor checking in. The row the selection just left
     /// can still be updated once more before its anchor goes, so only the
     /// selected row's counts.
@@ -533,14 +566,20 @@ final class MessageListController {
         if rowRect.minY < visible.minY - 0.5 { return visible.minY - rowRect.minY }
         return 0
     }
+    #else
+    /// No keyboard selection to show on iOS yet.
+    func selectedRowScrollDistance() -> CGFloat? { nil }
+    #endif
 
     /// Gives the messages the focus, now or once their view is in a window.
     func requestKeyFocus() {
+        #if os(macOS)
         if let keyView, keyView.window != nil {
             keyView.takeFocus()
         } else {
             keyFocusPending = true
         }
+        #endif
     }
 
     /// Whether the messages were asked for the focus before they could
@@ -556,7 +595,7 @@ final class MessageListController {
         if let linkOpener {
             linkOpener(url)
         } else if !openInVela(url, app: app) {
-            NSWorkspace.shared.open(url)
+            Platform.open(url)
         }
     }
 
@@ -780,7 +819,7 @@ enum TimestampMetrics {
             last = (key, cached)
             return cached
         }
-        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+        let font = PlatformFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         // Wide samples: two-digit hours in the morning and afternoon.

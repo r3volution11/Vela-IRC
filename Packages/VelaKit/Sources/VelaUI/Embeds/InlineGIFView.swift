@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import AVFoundation
 import SwiftUI
 import VelaMedia
@@ -486,6 +490,7 @@ nonisolated enum GIFPlayback {
 /// A muted video file playing in a loop: GIF sites' MP4s. No controls and
 /// no sound; it never takes clicks or scrolls, which go to the SwiftUI view
 /// around it. Hardware-decoded, so many can play at once cheaply.
+#if os(macOS)
 struct LoopingVideoView: NSViewRepresentable {
     let fileURL: URL
     let isPlaying: Bool
@@ -504,38 +509,75 @@ struct LoopingVideoView: NSViewRepresentable {
         view.tearDown()
     }
 }
+#else
+struct LoopingVideoView: UIViewRepresentable {
+    let fileURL: URL
+    let isPlaying: Bool
+
+    func makeUIView(context: Context) -> LoopingVideoNSView {
+        let view = LoopingVideoNSView()
+        view.update(fileURL: fileURL, isPlaying: isPlaying)
+        return view
+    }
+
+    func updateUIView(_ view: LoopingVideoNSView, context: Context) {
+        view.update(fileURL: fileURL, isPlaying: isPlaying)
+    }
+
+    static func dismantleUIView(_ view: LoopingVideoNSView, coordinator: ()) {
+        view.tearDown()
+    }
+}
+#endif
 
 /// `LoopingVideoView`'s view: an `AVPlayerLayer` fed by an `AVPlayerLooper`
 /// from `LoopingPlayerPool`.
-final class LoopingVideoNSView: NSView {
+final class LoopingVideoNSView: PlatformView {
     private let playerLayer = AVPlayerLayer()
     private var looping: LoopingPlayer?
     private var player: AVQueuePlayer? { looping?.player }
 
-    override init(frame frameRect: NSRect) {
+    override init(frame frameRect: CGRect) {
         super.init(frame: frameRect)
-        wantsLayer = true
         playerLayer.videoGravity = .resizeAspect
-        playerLayer.backgroundColor = NSColor.clear.cgColor
+        playerLayer.backgroundColor = CGColor(gray: 0, alpha: 0)
+        #if os(macOS)
+        wantsLayer = true
         layer?.addSublayer(playerLayer)
         setAccessibilityElement(false)
+        #else
+        layer.addSublayer(playerLayer)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        #endif
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    #if os(macOS)
     override func layout() {
         super.layout()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        playerLayer.frame = bounds
-        CATransaction.commit()
+        layOutPlayer()
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func scrollWheel(with event: NSEvent) {
         nextResponder?.scrollWheel(with: event)
+    }
+    #else
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layOutPlayer()
+    }
+    #endif
+
+    private func layOutPlayer() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        playerLayer.frame = bounds
+        CATransaction.commit()
     }
 
     func update(fileURL: URL, isPlaying: Bool) {

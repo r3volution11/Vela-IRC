@@ -2,6 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: the scroll benchmark drives an AppKit window; an iOS one comes with the iPhone app.
+#if os(macOS)
+
 import AVFoundation
 import CoreGraphics
 import Foundation
@@ -364,3 +367,5 @@ nonisolated final class ScrollBenchmarkURLProtocol: URLProtocol, @unchecked Send
 
     override func stopLoading() {}
 }
+
+#endif

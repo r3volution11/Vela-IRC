@@ -14,7 +14,7 @@ import SwiftUI
 // `devTag` returns the view itself and never evaluates its arguments: no
 // modifier, no stored properties, no environment reads.
 
-#if DEBUG
+#if DEBUG && os(macOS)
 
 /// What a tagged view tells the developer tools about itself.
 struct DevTag: Equatable {

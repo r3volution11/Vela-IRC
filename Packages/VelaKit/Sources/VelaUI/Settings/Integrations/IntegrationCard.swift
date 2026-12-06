@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaTheme
 
@@ -133,9 +137,15 @@ struct IntegrationIconView: View {
         Group {
             switch icon {
             case .app(let url):
+                #if os(macOS)
                 Image(nsImage: AppIconCache.icon(for: url))
                     .resizable()
                     .interpolation(.high)
+                #else
+                // Never on iOS: no installed apps are found there.
+                Image(systemName: "app").resizable().scaledToFit()
+                    .accessibilityLabel(url.lastPathComponent)
+                #endif
             case .symbol(let name):
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(theme[ThemeKey.accent].opacity(0.14))
@@ -152,6 +162,7 @@ struct IntegrationIconView: View {
     }
 }
 
+#if os(macOS)
 /// Apps' icons, fetched from the workspace once per app.
 @MainActor
 enum AppIconCache {
@@ -164,6 +175,7 @@ enum AppIconCache {
         return icon
     }
 }
+#endif
 
 // MARK: - Status
 

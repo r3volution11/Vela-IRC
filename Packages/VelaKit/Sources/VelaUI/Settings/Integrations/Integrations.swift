@@ -3,7 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppIntents
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import VelaIntents
 import ZIPFoundation
@@ -31,11 +35,20 @@ struct InstalledApp: Equatable {
     /// Mac with two versions uses the one you use), else the one Launch
     /// Services prefers. Nil if it isn't installed.
     static func find(_ bundleID: String) -> InstalledApp? {
+        #if os(macOS)
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.bundleURL
         guard let url = running ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
         return InstalledApp(url: url, version: Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String)
+        #else
+        // iOS apps can't see which other apps are installed.
+        return nil
+        #endif
     }
 }
+
+// The rest is Settings → Integrations, which is Mac-only: Alfred, Raycast,
+// AppleScript and the Mac's Shortcuts and Spotlight apps.
+#if os(macOS)
 
 /// The apps Settings → Integrations shows, looked up when the pane appears
 /// and when Vela becomes active again (you may have just installed one),
@@ -281,6 +294,8 @@ enum AppleScriptIntegration {
         return examples.compactMap { title, link in link.url(scheme: scheme).map { (title, $0.absoluteString) } }
     }
 }
+
+#endif
 
 // MARK: - Status
 

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import AVFoundation
 import AVKit
 import Observation
@@ -63,7 +67,7 @@ enum EmbedPlaybackEvent: Hashable {
 @MainActor
 protocol EmbedPlaybackSurface: AnyObject {
     /// The view hosts adopt. It moves between hosts and is never hidden.
-    var view: NSView { get }
+    var view: PlatformView { get }
     /// In the player's own full screen, where the view belongs to the
     /// system's full-screen window: it isn't moved, and nothing pauses it.
     var isInFullscreen: Bool { get }
@@ -122,7 +126,7 @@ final class EmbedPlayerStore {
     }
 
     private struct HostRecord {
-        weak var container: NSView?
+        weak var container: PlatformView?
         var placement: EmbedPlayerPlacement
     }
 
@@ -135,7 +139,7 @@ final class EmbedPlayerStore {
     @ObservationIgnored private var clock: UInt64 = 0
     @ObservationIgnored private let makeSurface: SurfaceFactory
     @ObservationIgnored private let deferral: Deferral
-    @ObservationIgnored private weak var hostWindow: NSWindow?
+    @ObservationIgnored private weak var hostWindow: PlatformWindow?
     @ObservationIgnored private var windowCloseObserver: (any NSObjectProtocol)?
 
     init(
@@ -166,7 +170,7 @@ final class EmbedPlayerStore {
     }
 
     /// The window the expanded player is shown in.
-    var expandedHostWindow: NSWindow? {
+    var expandedHostWindow: PlatformWindow? {
         guard let key = expandedKey else { return nil }
         return target(for: key, placement: .expanded)?.window
     }
@@ -259,7 +263,7 @@ final class EmbedPlayerStore {
 
     /// A host for `key` at `placement` appeared (or updated). The player's
     /// view moves into the newest host for its current placement.
-    func attach(_ container: NSView, for key: EmbedPlayerKey, placement: EmbedPlayerPlacement) {
+    func attach(_ container: PlatformView, for key: EmbedPlayerKey, placement: EmbedPlayerPlacement) {
         var records = hosts[key, default: []].filter { $0.container != nil }
         if let index = records.firstIndex(where: { $0.container === container }) {
             if records[index].placement != placement {
@@ -277,7 +281,7 @@ final class EmbedPlayerStore {
     /// A host for `key` went away. It gives up the player's view only if it
     /// still holds it; the view moves to another host if there is one, and
     /// the player pauses if none adopts it within `adoptionGrace`.
-    func detach(_ container: NSView, for key: EmbedPlayerKey) {
+    func detach(_ container: PlatformView, for key: EmbedPlayerKey) {
         hosts[key]?.removeAll { $0.container == nil || $0.container === container }
         if hosts[key]?.isEmpty == true { hosts[key] = nil }
         guard let entry = entries[key] else { return }
@@ -292,15 +296,17 @@ final class EmbedPlayerStore {
     }
 
     /// A host's container moved into a window: closing that window stops every player.
-    func noteHostWindow(_ window: NSWindow) {
+    func noteHostWindow(_ window: PlatformWindow) {
         guard window !== hostWindow else { return }
         hostWindow = window
+        #if os(macOS)
         if let windowCloseObserver { NotificationCenter.default.removeObserver(windowCloseObserver) }
         windowCloseObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.stopAll() }
         }
+        #endif
     }
 
     // MARK: Pause rules
@@ -366,7 +372,7 @@ final class EmbedPlayerStore {
     }
 
     /// The newest live host for `key` at `placement`.
-    private func target(for key: EmbedPlayerKey, placement: EmbedPlayerPlacement) -> NSView? {
+    private func target(for key: EmbedPlayerKey, placement: EmbedPlayerPlacement) -> PlatformView? {
         hosts[key]?.last { $0.placement == placement && $0.container != nil }?.container
     }
 
@@ -382,7 +388,11 @@ final class EmbedPlayerStore {
             // addSubview takes it out of its old host in the same turn.
             target.addSubview(view)
         }
+        #if os(macOS)
         view.autoresizingMask = [.width, .height]
+        #else
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        #endif
         if view.frame != target.bounds { view.frame = target.bounds }
         if moved, placement == .expanded {
             // Keys go to the player, not the chat input hidden behind it
@@ -393,8 +403,10 @@ final class EmbedPlayerStore {
     }
 
     private func focusExpandedPlayer(_ key: EmbedPlayerKey) {
+        #if os(macOS)
         guard expandedKey == key, let view = entries[key]?.surface.view, let window = view.window else { return }
         window.makeFirstResponder(view)
+        #endif
     }
 
     private func enforceLimit(keeping key: EmbedPlayerKey) {
@@ -449,7 +461,7 @@ extension EmbedPlayerStore {
 /// controls pauses the other players. It sends nothing anywhere else.
 final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelegate, WKUIDelegate {
     let webView: EmbedWebView
-    var view: NSView { webView }
+    var view: PlatformView { webView }
     var onEvent: ((EmbedPlaybackEvent) -> Void)?
     var isInFullscreen: Bool { webView.fullscreenState != .notInFullscreen }
 
@@ -487,10 +499,16 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.underPageBackgroundColor = .black
-        webView.allowsMagnification = false
         webView.allowsBackForwardNavigationGestures = false
+        let label = "\(embed.provider.displayName) player\(embed.title.map { ": \($0)" } ?? "")"
+        #if os(macOS)
+        webView.allowsMagnification = false
         webView.autoresizingMask = [.width, .height]
-        webView.setAccessibilityLabel("\(embed.provider.displayName) player\(embed.title.map { ": \($0)" } ?? "")")
+        webView.setAccessibilityLabel(label)
+        #else
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.accessibilityLabel = label
+        #endif
         fullscreenObservation = webView.observe(\.fullscreenState, options: [.new]) { @Sendable [weak self] _, _ in
             Task { @MainActor [weak self] in self?.fullscreenStateChanged() }
         }
@@ -538,7 +556,7 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         }
         // Something tried to replace the player page itself: hand it to the browser.
         if navigationAction.navigationType == .linkActivated, let url, url.scheme == "https" || url.scheme == "http" {
-            NSWorkspace.shared.open(url)
+            Platform.open(url)
         }
         decisionHandler(.cancel)
     }
@@ -551,7 +569,7 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
     ) -> WKWebView? {
         // target=_blank links ("Watch on YouTube") open in the browser.
         if let url = navigationAction.request.url, url.scheme == "https" || url.scheme == "http" {
-            NSWorkspace.shared.open(url)
+            Platform.open(url)
         }
         return nil
     }
@@ -568,6 +586,7 @@ private final class PlaybackMessageProxy: NSObject, WKScriptMessageHandler {
     }
 }
 
+#if os(macOS)
 /// A video file in AVKit, playing as soon as it's created. Never created
 /// before the user clicks play, so nothing streams until then. With `loops`
 /// (a Reddit "GIF") it's muted, has no controls and starts over at the end.
@@ -642,12 +661,73 @@ final class EmbedAVPlayerView: AVPlayerView {
         nextResponder?.scrollWheel(with: event)
     }
 }
+#else
+/// A video file playing in a player layer, as soon as it's created. iOS has
+/// no controls or full screen here yet; with `loops` it's muted and starts
+/// over at the end, as on the Mac.
+final class FilePlayerSurface: NSObject, EmbedPlaybackSurface {
+    let player: AVPlayer
+    private let playerView = PlayerLayerView()
+    var view: PlatformView { playerView }
+    var onEvent: ((EmbedPlaybackEvent) -> Void)?
+    var isInFullscreen: Bool { false }
+
+    private var statusObservation: NSKeyValueObservation?
+    private var loopObserver: (any NSObjectProtocol)?
+
+    init(url: URL, loops: Bool = false) {
+        player = AVPlayer(url: url)
+        super.init()
+        playerView.playerLayer.player = player
+        playerView.playerLayer.videoGravity = .resizeAspect
+        if loops {
+            player.isMuted = true
+            player.actionAtItemEnd = .none
+            loopObserver = NotificationCenter.default.addObserver(
+                forName: AVPlayerItem.didPlayToEndTimeNotification, object: player.currentItem, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.player.seek(to: .zero)
+                    self?.player.play()
+                }
+            }
+        }
+        statusObservation = player.observe(\.timeControlStatus, options: [.old, .new]) { @Sendable [weak self] _, change in
+            guard change.newValue == .playing, change.oldValue != .playing else { return }
+            Task { @MainActor [weak self] in self?.onEvent?(.startedPlaying) }
+        }
+        player.play()
+    }
+
+    func pause() {
+        player.pause()
+    }
+
+    func stop() {
+        statusObservation = nil
+        if let loopObserver { NotificationCenter.default.removeObserver(loopObserver) }
+        loopObserver = nil
+        onEvent = nil
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        playerView.playerLayer.player = nil
+        playerView.removeFromSuperview()
+    }
+
+    /// A view whose layer is the player's.
+    final class PlayerLayerView: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+}
+#endif
 
 // MARK: - Host
 
 /// An empty container that shows a live player's view when the player's
 /// placement matches its own. The store decides where the view goes; this
 /// only registers and unregisters. It never pauses or stops anything.
+#if os(macOS)
 struct EmbedPlayerHost: NSViewRepresentable {
     let key: EmbedPlayerKey
     let placement: EmbedPlayerPlacement
@@ -676,24 +756,65 @@ struct EmbedPlayerHost: NSViewRepresentable {
         container.store?.detach(container, for: registration.key)
     }
 }
+#else
+struct EmbedPlayerHost: UIViewRepresentable {
+    let key: EmbedPlayerKey
+    let placement: EmbedPlayerPlacement
+    var store: EmbedPlayerStore = .shared
+
+    func makeUIView(context: Context) -> EmbedPlayerContainerView {
+        let container = EmbedPlayerContainerView()
+        container.store = store
+        container.registration = (key, placement)
+        store.attach(container, for: key, placement: placement)
+        return container
+    }
+
+    func updateUIView(_ container: EmbedPlayerContainerView, context: Context) {
+        if let old = container.registration, old.key != key {
+            store.detach(container, for: old.key)
+        }
+        container.store = store
+        container.registration = (key, placement)
+        store.attach(container, for: key, placement: placement)
+    }
+
+    static func dismantleUIView(_ container: EmbedPlayerContainerView, coordinator: ()) {
+        guard let registration = container.registration else { return }
+        container.registration = nil
+        container.store?.detach(container, for: registration.key)
+    }
+}
+#endif
 
 /// `EmbedPlayerHost`'s view. Subviews are sized with autoresizing masks:
 /// Auto Layout constraints break the player's own full screen.
-final class EmbedPlayerContainerView: NSView {
+final class EmbedPlayerContainerView: PlatformView {
     weak var store: EmbedPlayerStore?
     var registration: (key: EmbedPlayerKey, placement: EmbedPlayerPlacement)?
 
-    override init(frame: NSRect) {
+    override init(frame: CGRect) {
         super.init(frame: frame)
         autoresizesSubviews = true
+        #if os(macOS)
         setAccessibilityElement(false)
+        #else
+        isAccessibilityElement = false
+        #endif
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    #if os(macOS)
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if let window { store?.noteHostWindow(window) }
     }
+    #else
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if let window { store?.noteHostWindow(window) }
+    }
+    #endif
 }

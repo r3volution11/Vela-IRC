@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import CoreSpotlight
 import SwiftUI
 import VelaCore
@@ -22,7 +26,9 @@ enum AppActivation {
 
     static func activate() {
         guard !isSuppressed else { return }
+        #if os(macOS)
         NSApp.activate()
+        #endif
     }
 }
 
@@ -87,15 +93,20 @@ final class LinkEventHandler: NSObject {
         self.router = router
     }
 
+    /// Takes vela:// links as Apple Events on the Mac. iOS hands them to
+    /// the scene instead (`onOpenURL`), which passes them to `router`.
     func install() {
+        #if os(macOS)
         register()
         observer = NotificationCenter.default.addObserver(
             forName: NSApplication.didFinishLaunchingNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.register() }
         }
+        #endif
     }
 
+    #if os(macOS)
     private func register() {
         NSAppleEventManager.shared().setEventHandler(
             self,
@@ -104,13 +115,16 @@ final class LinkEventHandler: NSObject {
             andEventID: AEEventID(kAEGetURL)
         )
     }
+    #endif
 
+    #if os(macOS)
     @objc private func handleGetURL(_ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor) {
         guard let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
               let url = URL(string: string)
         else { return }
         router.open(url)
     }
+    #endif
 }
 
 // MARK: - Spotlight results

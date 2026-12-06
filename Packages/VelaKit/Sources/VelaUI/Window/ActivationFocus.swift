@@ -2,7 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: window activation and the AppKit first responder.
+#if os(macOS)
+
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 /// A view the keyboard focus is moved to on purpose, to go through a list
@@ -83,3 +90,5 @@ struct ActivationFocusBridge: NSViewRepresentable {
         }
     }
 }
+
+#endif

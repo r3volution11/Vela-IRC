@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -44,7 +48,9 @@ struct AboutView: View {
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
+        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, title: "About Vela", resizable: false))
+        #endif
         // Esc closes, like a panel. (⌘W is the window's own Close.)
         .background {
             Button("Close") { dismissWindow(id: WindowID.about) }
@@ -59,7 +65,7 @@ struct AboutView: View {
 
     private var header: some View {
         VStack(spacing: 6) {
-            Image(nsImage: NSApplication.shared.applicationIconImage)
+            Platform.appIcon
                 .resizable()
                 .frame(width: 96, height: 96)
                 .accessibilityHidden(true)

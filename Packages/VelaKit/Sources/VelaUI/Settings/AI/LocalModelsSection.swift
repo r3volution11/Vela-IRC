@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import SwiftUI
 import VelaIntelligence
@@ -53,7 +57,11 @@ final class LocalModelsFinder {
     /// Opens the app, then looks again once its server has had time to start.
     func open(_ server: LocalModelServer, models: AIModels) {
         guard let app = installed[server] else { return }
+        #if os(macOS)
         NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration())
+        #else
+        _ = app  // iOS finds no installed apps (InstalledApp.find)
+        #endif
         Task { [weak self] in
             try? await Task.sleep(for: Self.lookAfterOpening)
             self?.look(with: models)

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntents
@@ -17,7 +21,12 @@ struct VelaCommandContext {
     let themeStore: ThemeStore
     let uiState: UIState
     let openWindow: OpenWindowAction
+    #if os(macOS)
     let openSettings: OpenSettingsAction
+    #else
+    /// Shows Settings in the app's window (`UIState.showsSettings`).
+    let openSettings: () -> Void
+    #endif
     /// Apple Intelligence (Catch Me Up), where the builder has it: the
     /// palette does, the menu bar doesn't.
     var intelligence: IntelligenceServices? = nil
@@ -106,7 +115,7 @@ struct VelaCommandCatalog {
         static let textActualSize = KeyboardShortcut("0", modifiers: .command)
         /// Owned by the system's Settings… item; shown in the palette.
         static let settings = KeyboardShortcut(",", modifiers: .command)
-        #if DEBUG
+        #if DEBUG && os(macOS)
         /// Vela Dev's Developer menu (Debug builds only). ⌥⌘I is Safari's
         /// Show Web Inspector.
         static let inspectElement = KeyboardShortcut("i", modifiers: [.option, .command])
@@ -218,7 +227,9 @@ struct VelaCommandCatalog {
             id: "view.toggleFullScreen", category: .view, title: "Toggle Full Screen",
             keywords: ["maximize", "zoom"]
         ) {
+            #if os(macOS)
             (NSApp.mainWindow ?? NSApp.keyWindow)?.toggleFullScreen(nil)
+            #endif
         }
     }
 
@@ -465,6 +476,7 @@ struct VelaCommandCatalog {
         ) { [context] in context.openWindow(id: WindowID.themeEditor) }
     }
 
+    #if os(macOS)
     var importTheme: VelaCommand {
         VelaCommand(
             id: "theme.import", category: .theme, title: "Import Theme…",
@@ -480,6 +492,7 @@ struct VelaCommandCatalog {
             keywords: ["finder", "files", "show"]
         ) { [context] in ThemeFileActions.revealThemesFolder(of: context.themeStore) }
     }
+    #endif
 
     // MARK: Settings
 
@@ -503,12 +516,14 @@ struct VelaCommandCatalog {
         }
     }
 
+    #if os(macOS)
     var openSettingsJSON: VelaCommand {
         VelaCommand(
             id: "settings.openJSON", category: .settings, title: "Open settings.json",
             menuTitle: "Open settings.json", keywords: ["preferences", "file", "edit"]
         ) { [context] in ThemeFileActions.openSettingsFile(context.app.settings) }
     }
+    #endif
 
     // MARK: Help
 
@@ -896,7 +911,7 @@ struct VelaCommandCatalog {
         guard inMainWindow else {
             return VelaCommand(
                 id: "file.close", category: .view, title: "Close", shortcut: Shortcuts.closeTab, showsInPalette: false
-            ) { NSApp.keyWindow?.performClose(nil) }
+            ) { Self.closeKeyWindow() }
         }
         let app = app
         let uiState = uiState
@@ -926,7 +941,15 @@ struct VelaCommandCatalog {
         VelaCommand(
             id: "file.closeWindow", category: .view, title: "Close Window", shortcut: Shortcuts.closeWindow,
             showsInPalette: false
-        ) { NSApp.keyWindow?.performClose(nil) }
+        ) { Self.closeKeyWindow() }
+    }
+
+    /// Closes the window in front (a Mac window; iOS scenes are closed by
+    /// the system).
+    private static func closeKeyWindow() {
+        #if os(macOS)
+        NSApp.keyWindow?.performClose(nil)
+        #endif
     }
 
     /// The selected channel or conversation one place back or on among its
@@ -952,7 +975,7 @@ struct VelaCommandCatalog {
         ) {
             guard let buffer = app.selectedBuffer, buffer.kind != .server,
                   let session = app.session(for: buffer.id.networkID) else { return }
-            withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.25)) {
+            withAnimation(Platform.reducesMotion ? nil : .snappy(duration: 0.25)) {
                 session.moveBuffer(buffer, by: forward ? 1 : -1)
             }
         }
@@ -979,7 +1002,7 @@ struct VelaCommandCatalog {
             keywords: ["reorder", "arrange", "order", "server"], isEnabled: isEnabled
         ) {
             guard let session = app.selectedSession else { return }
-            withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.25)) {
+            withAnimation(Platform.reducesMotion ? nil : .snappy(duration: 0.25)) {
                 app.moveNetwork(session.id, by: forward ? 1 : -1)
             }
         }
@@ -994,7 +1017,7 @@ struct VelaCommandCatalog {
             isEnabled: session.map { !$0.isBufferOrderAlphabetical } ?? false
         ) {
             guard let session else { return }
-            withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.25)) {
+            withAnimation(Platform.reducesMotion ? nil : .snappy(duration: 0.25)) {
                 session.sortBuffersAlphabetically()
             }
         }
@@ -1054,10 +1077,18 @@ struct VelaCommandCatalog {
         commands += unreadCommands
         commands += mediaCommands
         commands += [textBigger, textSmaller, textActualSize]
-        commands += [selectTheme, toggleFollowSystem, themeEditor, importTheme, revealThemesFolder]
-        commands += [openSettings, searchSettings, openSettingsJSON]
+        commands += [selectTheme, toggleFollowSystem, themeEditor]
+        #if os(macOS)
+        commands += [importTheme, revealThemesFolder]
+        #endif
+        commands += [openSettings, searchSettings]
+        #if os(macOS)
+        commands.append(openSettingsJSON)
+        #endif
         commands += aiSettingsCommands
+        #if os(macOS)
         commands += integrationCommands
+        #endif
         commands += [previousBuffer, nextBuffer, previousTab, nextTab, previousNetwork, nextNetwork, previousUnread, nextUnread]
         commands += [focusNavigation, focusMessages, focusInput, focusMembers, nextArea, previousArea]
         commands.append(emojiAndGIFs)
@@ -1075,7 +1106,9 @@ struct VelaCommandCatalog {
         commands += historyCommands
         commands += chatLogCommands
         commands += accentCommands
+        #if os(macOS)
         commands += appIconCommands
+        #endif
         commands += dockCommands
         commands += [addNetwork, joinChannel, sortChannels]
         commands += [moveSelectedBuffer(forward: false), moveSelectedBuffer(forward: true)]
@@ -1087,7 +1120,7 @@ struct VelaCommandCatalog {
         commands += aboutCommands
         commands += updateChannelCommands
         commands.append(commandPalette)
-        #if DEBUG
+        #if DEBUG && os(macOS)
         commands += developerCommands
         #endif
         return commands

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIRC
@@ -29,7 +33,11 @@ struct InputBar: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.messageListLink) private var messageListLink
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
+    #endif
     @Environment(\.gifSearchServices) private var injectedGIFServices
     let buffer: BufferModel
     let session: NetworkSession
@@ -103,22 +111,27 @@ struct InputBar: View {
 
     /// One line of the editor, insets included: the trailing buttons sit
     /// centered on it however tall the text grows.
-    static func singleLineHeight(for font: NSFont) -> CGFloat {
+    static func singleLineHeight(for font: PlatformFont) -> CGFloat {
         if let cached = lineHeights[font] { return cached }
-        let height = (NSLayoutManager().defaultLineHeight(for: font) + ComposerTextView.verticalInset * 2).rounded(.up)
+        #if os(macOS)
+        let lineHeight = NSLayoutManager().defaultLineHeight(for: font)
+        #else
+        let lineHeight = font.lineHeight
+        #endif
+        let height = (lineHeight + ComposerTextView.verticalInset * 2).rounded(.up)
         lineHeights[font] = height
         return height
     }
 
-    private static var lineHeights: [NSFont: CGFloat] = [:]
+    private static var lineHeights: [PlatformFont: CGFloat] = [:]
 
     private var appearance: ComposerAppearance {
         ComposerAppearance(
-            font: style.bodyNSFont,
-            textColor: theme.color(ThemeKey.inputForeground).nsColor,
-            placeholderColor: theme.color(ThemeKey.inputPlaceholder).nsColor,
-            caretColor: theme.color(ThemeKey.inputForeground).nsColor,
-            selectionColor: theme.color(ThemeKey.chatSelectionBackground).nsColor,
+            font: style.bodyPlatformFont,
+            textColor: theme.color(ThemeKey.inputForeground).platformColor,
+            placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
+            caretColor: theme.color(ThemeKey.inputForeground).platformColor,
+            selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
             placeholder: placeholder,
             textChecking: TextCheckingOptions(settings: app.settings, system: SystemTextSettings.shared.values),
             accessibilityLabel: buffer.kind == .server ? "Command for \(session.displayName)" : "Message \(buffer.name)"
@@ -249,7 +262,7 @@ struct InputBar: View {
                 .frame(maxWidth: .infinity)
                 // Centered on the first line, however tall the text grows.
                 trailingAccessory
-                    .frame(height: Self.singleLineHeight(for: style.bodyNSFont))
+                    .frame(height: Self.singleLineHeight(for: style.bodyPlatformFont))
                     .frame(minHeight: editorHeight, alignment: .top)
             }
             .padding(.leading, 12)

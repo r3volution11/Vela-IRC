@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaMedia
 import VelaTheme
@@ -76,8 +80,8 @@ struct ComposerGIFChip: View {
                 Rectangle().fill(theme[ThemeKey.chatHoverBackground])
                 if let thumbnail {
                     Image(decorative: thumbnail, scale: displayScale).resizable().scaledToFill()
-                } else if let placeholder = gif.placeholder.flatMap(NSImage.init(data:)) {
-                    Image(nsImage: placeholder).resizable().scaledToFill()
+                } else if let placeholder = gif.placeholder.flatMap(PlatformImage.init(data:)) {
+                    Image(platformImage: placeholder).resizable().scaledToFill()
                 }
             }
             .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)

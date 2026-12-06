@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import Synchronization
 import VelaCore
@@ -22,7 +26,7 @@ import VelaCore
 ///   whose `LinkRegionRecorder` notes where each link landed;
 /// - a transparent AppKit view over the text (`LinkPointerRegionView`) that
 ///   answers hit tests at those spots for pointer movement only, under
-///   `.pointerStyle(.link)`. Clicks, drags and scrolls go to the text,
+///   `.linkPointer()`. Clicks, drags and scrolls go to the text,
 ///   which selects as it does anywhere else. Inside a
 ///   `selectableTextContextMenu` (a message), it also takes right-clicks
 ///   and Control-clicks anywhere on the text, so they open that menu
@@ -43,8 +47,10 @@ import VelaCore
 /// every character landed, so a right-click on a word (a nick) can open a
 /// menu of its own; text without links gets the twin too.
 struct LinkPointerText: View {
+    #if os(macOS)
     @Environment(\.wordContextMenu) private var wordMenu
     @Environment(\.textOpensContextMenu) private var opensContextMenu
+    #endif
     let text: AttributedString
     /// `Text` modifiers (font, italic, color), applied to the visible text
     /// and its twin alike so both lay out the same.
@@ -56,6 +62,7 @@ struct LinkPointerText: View {
     }
 
     var body: some View {
+        #if os(macOS)
         let links = LinkRuns.links(in: text)
         let wordMenu = opensContextMenu ? wordMenu : nil
         if links.isEmpty, wordMenu == nil {
@@ -64,9 +71,14 @@ struct LinkPointerText: View {
         } else {
             LinkRegionsText(text: LinkRuns.removingLinks(from: text), links: links, wordMenu: wordMenu, style: style)
         }
+        #else
+        // A tap on a link opens it (`openURL`); there's no pointer to show.
+        style(Text(text))
+        #endif
     }
 }
 
+#if os(macOS)
 private struct LinkRegionsText: View {
     @Environment(\.textOpensContextMenu) private var opensContextMenu
     /// The text without its links.
@@ -95,14 +107,18 @@ private struct LinkRegionsText: View {
                         takesContextClicks: opensContextMenu,
                         words: wordMenu.map { WordLookup(glyphs: glyphs, text: String(text.characters), menu: $0) }
                     )
-                    .pointerStyle(.link)
+                    .linkPointer()
                     .accessibilityHidden(true)
                 }
         }
     }
 }
 
+#endif
+
 // MARK: Words
+
+#if os(macOS)
 
 /// Opens a menu of its own for a word right-clicked in selectable text
 /// (set by a message on its text: a nick opens that person's menu).
@@ -132,6 +148,8 @@ struct WordLookup {
     }
 }
 
+#endif
+
 /// Where each character of a text landed, in the text's own (top-left
 /// origin) coordinates, each box as tall as its line. Written while the
 /// twin draws, read on a right-click.
@@ -158,6 +176,7 @@ nonisolated final class TextGlyphs: Sendable {
         storage.withLock { boxes in boxes.first { $0.offset == offset }?.rect }
     }
 }
+
 
 // MARK: Link runs
 
@@ -319,6 +338,8 @@ nonisolated struct LinkRegionRecorder: TextRenderer {
 }
 
 // MARK: Pointer regions
+
+#if os(macOS)
 
 /// The transparent AppKit view over a text's links.
 private struct LinkPointerRegions: NSViewRepresentable {
@@ -708,6 +729,8 @@ nonisolated struct LinkClickTracker<Target> {
         hypot(a.x - b.x, a.y - b.y)
     }
 }
+
+#endif
 
 // MARK: Accessibility
 

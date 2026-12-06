@@ -82,6 +82,11 @@ public final class UIState {
     var composerPickerToken = 0
     /// A Settings section to scroll to when its pane shows (Media's GIFs).
     var settingsSectionReveal: SettingsReveal?
+    #if !os(macOS)
+    /// Settings is showing. On iOS it opens in the app's own window, not a
+    /// window of its own.
+    var showsSettings = false
+    #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.
     var aiConsent: AIConsentRequest?

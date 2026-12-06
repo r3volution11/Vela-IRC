@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaMedia
@@ -99,7 +103,9 @@ struct ComposerPickerView: View {
                 }
                 Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
                 EmojiFooter(emoji: (hovered ?? emojiSelection)?.emoji, prompt: "Pick an emoji") {
+                    #if os(macOS)
                     NSApp.orderFrontCharacterPalette(nil)
+                    #endif
                 }
             } else {
                 Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
@@ -334,7 +340,7 @@ struct GIFAttributionBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .pointerStyle(.link)
+            .linkPointer()
             .onHover { hovering = $0 }
             .help("Open this search on \(provider.displayName) in your browser")
             .accessibilityAddTraits(.isLink)
@@ -406,6 +412,7 @@ enum SolidSmiley {
 
     /// Whether `symbol` is filled in at a cheek: inside the face, clear of
     /// the eyes and the smile, where an outline face is empty.
+    #if os(macOS)
     static func isSolid(_ symbol: String) -> Bool {
         guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 32, weight: .regular)),
@@ -424,4 +431,29 @@ enum SolidSmiley {
         NSGraphicsContext.restoreGraphicsState()
         return (rep.colorAt(x: 11, y: 24)?.alphaComponent ?? 0) > 0.5
     }
+    #else
+    static func isSolid(_ symbol: String) -> Bool {
+        guard let image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 32, weight: .regular))
+        else { return false }
+        var pixels = [UInt8](repeating: 0, count: 48 * 48 * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 48, height: 48, bitsPerComponent: 8, bytesPerRow: 48 * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            let size = image.size
+            let scale = min(48 / size.width, 48 / size.height)
+            let drawn = CGSize(width: size.width * scale, height: size.height * scale)
+            // UIKit draws top-down; the first row in memory is the top.
+            context.translateBy(x: 0, y: 48)
+            context.scaleBy(x: 1, y: -1)
+            UIGraphicsPushContext(context)
+            image.draw(in: CGRect(x: (48 - drawn.width) / 2, y: (48 - drawn.height) / 2, width: drawn.width, height: drawn.height))
+            UIGraphicsPopContext()
+            return true
+        }
+        // The same spot as the Mac's: x 11, y 24 from the top.
+        return drawn && pixels[(24 * 48 + 11) * 4 + 3] > 127
+    }
+    #endif
 }

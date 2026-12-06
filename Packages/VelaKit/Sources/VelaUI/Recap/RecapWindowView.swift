@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -128,7 +132,9 @@ struct RecapWindowContent: View {
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.chatBackground])
+        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, backgroundKey: ThemeKey.chatBackground, title: title, tallTitleBar: true))
+        #endif
         .frame(minWidth: 600, idealWidth: 780, minHeight: 440, idealHeight: 820)
         .environment(\.askForAIConsent, askForConsent)
         .sheet(item: $consent) { request in
@@ -194,11 +200,13 @@ private struct RecapTopBar: View {
                 .disabled(session.phase == .gathering)
             IconButton(systemImage: "doc.on.doc", help: "Copy as Markdown") { RecapActions.copy(markdown()) }
                 .disabled(!hasContent)
+            #if os(macOS)
             IconButton(systemImage: "square.and.arrow.down", help: "Save as Markdown…") {
                 RecapActions.save(markdown(), suggestedName: title, in: NSApp.keyWindow)
             }
             .keyboardShortcut("s", modifiers: .command)
             .disabled(!hasContent)
+            #endif
         }
         .padding(.leading, 86)
         .padding(.trailing, 12)

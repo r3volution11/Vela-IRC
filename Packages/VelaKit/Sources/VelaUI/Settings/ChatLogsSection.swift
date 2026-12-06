@@ -65,7 +65,9 @@ struct ChatLogsSection: View {
                     "Vela can't use your chat logs folder",
                     message: "\(path.isEmpty ? "The folder you chose" : path) is missing, on a disk that isn't connected, or Vela no longer has permission to use it. Logs are saved in Vela's folder until you choose it again."
                 ) {
+                    #if os(macOS)
                     Button("Choose…", action: choose).buttonStyle(ThemedButtonStyle())
+                    #endif
                     Button("Use Vela's Folder") { logs.useDefaultFolder() }.buttonStyle(ThemedButtonStyle())
                 }
             }
@@ -104,6 +106,8 @@ struct ChatLogsSection: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Choosing a folder on iOS goes through the Files app (not yet).
+            #if os(macOS)
             HStack(spacing: 8) {
                 Button("Choose…", action: choose)
                     .buttonStyle(ThemedButtonStyle())
@@ -112,15 +116,18 @@ struct ChatLogsSection: View {
                     .buttonStyle(ThemedButtonStyle())
                     .accessibilityLabel("Reveal the chat logs folder in Finder")
             }
+            #endif
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(minHeight: 40)
     }
 
+    #if os(macOS)
     private func choose() {
         ChatLogActions.chooseFolder(app) { chooseError = $0 }
     }
+    #endif
 
     // MARK: Text
 

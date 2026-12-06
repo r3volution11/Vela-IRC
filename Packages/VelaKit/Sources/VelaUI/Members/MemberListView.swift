@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIRC
@@ -229,6 +233,7 @@ struct MemberListView: View {
     /// (for everyone selected and shown, when they're among several), under
     /// the row.
     private func showMenu(for member: Member, in order: MemberListOrder) {
+        #if os(macOS)
         let mapping = session.isupport.caseMapping
         var members = [member]
         if selection.count > 1, selection.contains(mapping.fold(member.nick)) {
@@ -241,6 +246,7 @@ struct MemberListView: View {
         let row = keyboard.menuAnchor.flatMap { $0.window == nil ? nil : $0 }
         guard let anchor = row ?? keyboard.handle.anchorView else { return }
         MemberListKeyboard.presentMenu(menu, anchor)
+        #endif
     }
 
     /// Letters typed in the list go to the filter, which takes the focus
@@ -250,6 +256,7 @@ struct MemberListView: View {
         guard buffer.memberCount > 0 else { return }
         filter += text
         filterFocused = true
+        #if os(macOS)
         let window = keyboard.handle.window
         Task { @MainActor in
             // A field taking the focus selects its text, which the next
@@ -262,6 +269,7 @@ struct MemberListView: View {
                 try? await Task.sleep(for: .milliseconds(10))
             }
         }
+        #endif
     }
 
     /// "marisol, operator", for VoiceOver.
@@ -515,10 +523,15 @@ private struct MemberRow: View {
     /// ⇧⌘-click, ⇧-click, ⌘-click or a plain click, as the selection sees
     /// them. Each tap gesture needs its keys held in the click itself.
     private var selectionGesture: some Gesture {
+        #if os(macOS)
         TapGesture().modifiers([.shift, .command]).onEnded { onClick(.extendAdding) }
             .exclusively(before: TapGesture().modifiers(.shift).onEnded { onClick(.extend) })
             .exclusively(before: TapGesture().modifiers(.command).onEnded { onClick(.toggle) })
             .exclusively(before: TapGesture().onEnded { onClick(.select) })
+        #else
+        // Touch has no ⇧ or ⌘ to hold: a tap selects.
+        TapGesture().onEnded { onClick(.select) }
+        #endif
     }
 
     private var rowBackground: Color {

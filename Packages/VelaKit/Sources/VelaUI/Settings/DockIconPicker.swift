@@ -2,6 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: the Dock icon picker.
+#if os(macOS)
+
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -76,3 +79,5 @@ private struct DockIconButton: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
+
+#endif

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -84,7 +88,7 @@ struct NotificationsPane: View {
                 SettingsRow("System notification settings", detail: "Choose banner style, lock screen previews and more.") {
                     Button("Open Notification Settings…") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-                            NSWorkspace.shared.open(url)
+                            Platform.open(url)
                         }
                     }
                     .buttonStyle(ThemedButtonStyle())
@@ -139,7 +143,9 @@ private struct DockSettingsSection: View {
                 labelsControl: true
             ) {
                 HStack(spacing: 12) {
+                    #if os(macOS)
                     OfflineMarkPreview(icon: settings[.appearanceAppIcon])
+                    #endif
                     Toggle("Show when a network is offline", isOn: $settings[.dockShowOffline])
                         .toggleStyle(.switch)
                         .labelsHidden()
@@ -179,7 +185,9 @@ private struct DockChoiceList<Value: Hashable>: View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(options, id: \.value) { option in
                 Toggle(option.label, isOn: binding(for: option.value))
-                    .toggleStyle(.checkbox)
+                    #if os(macOS)
+                .toggleStyle(.checkbox)
+                #endif
                     .controlSize(.small)
                     .accessibilityLabel("\(title): \(option.label)")
             }
@@ -199,6 +207,7 @@ private struct DockChoiceList<Value: Hashable>: View {
     }
 }
 
+#if os(macOS)
 /// The current Dock icon with the offline mark, small, beside its switch.
 private struct OfflineMarkPreview: View {
     let icon: AppIcon
@@ -214,3 +223,4 @@ private struct OfflineMarkPreview: View {
         }
     }
 }
+#endif

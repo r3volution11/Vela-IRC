@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -36,12 +40,16 @@ struct SettingsEditorView: View {
         VStack(spacing: 0) {
             header(editor)
             SettingsHairline()
+            #if os(macOS)
             if editor.mode == .json {
                 SettingsJSONEditorView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 list(editor)
             }
+            #else
+            list(editor)
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme[ThemeKey.settingsBackground])
@@ -119,11 +127,13 @@ struct SettingsEditorView: View {
 
     private var moreMenu: some View {
         Menu {
+            #if os(macOS)
             Button("Open settings.json in External Editor") { SettingsFiles.openSettingsJSON(app.settings) }
             Button("Reveal Data Folder") {
                 NSWorkspace.shared.activateFileViewerSelecting([app.settings.fileURL.deletingLastPathComponent()])
             }
             Divider()
+            #endif
             Button("Reset All Settings…") {
                 withAnimation(.snappy(duration: 0.2)) { confirmsReset = true }
             }
@@ -352,10 +362,12 @@ struct SettingsEditorView: View {
     private var problemCallouts: some View {
         if let error = app.settings.lastError {
             SettingsCallout(.error, "settings.json has a problem", message: error) {
+                #if os(macOS)
                 Button("Open JSON View") { uiState.settingsEditor.requestMode(.json) }
                     .buttonStyle(ThemedButtonStyle(prominent: true))
                 Button("Open in External Editor") { SettingsFiles.openSettingsJSON(app.settings) }
                     .buttonStyle(ThemedButtonStyle())
+                #endif
             }
         }
         if let error = app.networkStore.lastError {

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Observation
 import SwiftUI
 import VelaCore
@@ -99,12 +103,15 @@ final class TabInteraction {
     func installMiddleClickMonitor(_ handler: @escaping (TabKey) -> Bool) {
         removeMiddleClickMonitor()
         middleClickHandler = handler
+        #if os(macOS)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { [weak self] event in
             guard let self else { return event }
             return handleOtherMouseUp(event)
         }
+        #endif
     }
 
+    #if os(macOS)
     /// The monitor's decision: nil (swallowed) for a middle-click the
     /// handler took, else the event, to go on as usual.
     func handleOtherMouseUp(_ event: NSEvent) -> NSEvent? {
@@ -112,9 +119,12 @@ final class TabInteraction {
               let key = hovered, let middleClickHandler else { return event }
         return middleClickHandler(key) ? nil : event
     }
+    #endif
 
     func removeMiddleClickMonitor() {
+        #if os(macOS)
         if let monitor { NSEvent.removeMonitor(monitor) }
+        #endif
         monitor = nil
         middleClickHandler = nil
     }

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -19,7 +23,11 @@ struct RecapSummaryView: View {
     @Environment(UIState.self) private var uiState: UIState?
     @Environment(\.theme) private var theme
     @Environment(\.recapTypography) private var type
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    private let openSettings = AIModelActions.SettingsOpener()
+    #endif
     @Environment(\.askForAIConsent) private var askForAIConsent
     let session: RecapSession
     let format: RecapFormat
@@ -119,7 +127,7 @@ struct RecapSummaryView: View {
                     Button("Show Log") { showLog() }
                         .buttonStyle(ThemedButtonStyle(prominent: true))
                     if let url = status.settingsURL {
-                        Button("Open System Settings") { NSWorkspace.shared.open(url) }
+                        Button("Open System Settings") { Platform.open(url) }
                             .buttonStyle(ThemedButtonStyle())
                     }
                     if let uiState {

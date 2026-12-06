@@ -64,7 +64,7 @@ struct VelaCommand: Identifiable {
         /// The update channel (Settings → Updates).
         case updates = "Updates"
         case view = "View"
-        #if DEBUG
+        #if DEBUG && os(macOS)
         /// Vela Dev's Developer menu.
         case developer = "Developer"
         #endif

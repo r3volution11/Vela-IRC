@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -99,7 +103,7 @@ struct IntelligencePane: View {
         if !status.isAvailable, usesApple {
             SettingsCallout(.info, status.title, message: "\(status.detail) \(Self.unavailableHint)") {
                 if let url = status.settingsURL {
-                    Button("Open System Settings") { NSWorkspace.shared.open(url) }
+                    Button("Open System Settings") { Platform.open(url) }
                         .buttonStyle(ThemedButtonStyle())
                 }
                 Button("AI Providers") { navigate(.aiProviders) }

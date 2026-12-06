@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -234,6 +238,7 @@ nonisolated enum AnimatedFrames {
     }
 }
 
+#if os(macOS)
 /// Draws an `AnimatedImagePlayer`'s frames: a layer it sets directly,
 /// rounded like the image under it.
 struct AnimatedFrameView: NSViewRepresentable {
@@ -289,3 +294,55 @@ final class AnimatedFrameNSView: NSView {
         nextResponder?.scrollWheel(with: event)
     }
 }
+
+#else
+/// Draws an `AnimatedImagePlayer`'s frames: a layer it sets directly,
+/// rounded like the image under it.
+struct AnimatedFrameView: UIViewRepresentable {
+    let player: AnimatedImagePlayer
+    var cornerRadius: CGFloat = 0
+    /// How frames fit the view: stretched (they're drawn at the image's
+    /// own shape) or, for the GIF picker's cells, filling and cropped.
+    var gravity: CALayerContentsGravity = .resize
+
+    func makeUIView(context: Context) -> AnimatedFrameUIView {
+        let view = AnimatedFrameUIView()
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: AnimatedFrameUIView, context: Context) {
+        view.frameLayer.cornerRadius = cornerRadius
+        if view.frameLayer.contentsGravity != gravity { view.frameLayer.contentsGravity = gravity }
+        player.attach(view.frameLayer)
+    }
+}
+
+final class AnimatedFrameUIView: UIView {
+    let frameLayer = CALayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        // Stretched to the frame, like a resizable `Image`.
+        frameLayer.contentsGravity = .resize
+        frameLayer.minificationFilter = .trilinear
+        frameLayer.cornerCurve = .continuous
+        frameLayer.masksToBounds = true
+        frameLayer.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        layer.addSublayer(frameLayer)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        frameLayer.frame = bounds
+        CATransaction.commit()
+    }
+}
+#endif

@@ -188,11 +188,22 @@ Each module has a test target named after it, such as `VelaCoreTests`, in [`Pack
 
 ## Platforms
 
-Vela ships for macOS 26 and later. An iPhone and iPad version is planned as Vela 2.0, so VelaKit also builds for iOS 26:
+Vela ships for macOS 26 and later. An iPhone and iPad version is planned as Vela 2.0, so all of VelaKit also builds for iOS 26:
 
-- **Every module but VelaUI builds for both.** The `VelaKit-Core` scheme builds and tests those modules, and CI runs its tests on an iPhone Simulator. VelaUI will split into shared SwiftUI views plus a Mac shell and an iOS shell.
-- **Mac-only code sits behind `#if os(macOS)`.** That's AppleScript support in [`Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/`](../Packages/VelaKit/Sources/VelaIntents/Automation/Scripting/), the Dock badge and bouncing, and AppKit throughout VelaUI.
-- **Sleep, wake and activation come from `AppLifecycle`** ([`Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift`](../Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift)), never from `NSApp` or `NSWorkspace` directly. On the Mac it reads AppKit. On iOS the app reports its scene phase.
+- **Everything builds for both, VelaUI included.** The `VelaKit-Core` scheme tests every module but VelaUI on an iPhone Simulator, and CI builds VelaUI for iOS as well. VelaUI's tests are still Mac-only.
+- **Shared views use the platform layer** in [`Packages/VelaKit/Sources/VelaUI/Foundation/Platform.swift`](../Packages/VelaKit/Sources/VelaUI/Foundation/Platform.swift):
+  - `PlatformColor`, `PlatformFont`, `PlatformImage`, `PlatformView` and `PlatformWindow`, which are the AppKit types on the Mac.
+  - `Platform.open(_:)`, `Platform.copy(_:)`, `Platform.reducesMotion`, `Platform.isVoiceOverRunning` and `Platform.appIcon`.
+  - `.linkPointer()`, and `.platformColor` on theme colors.
+- **Mac-only code sits behind `#if os(macOS)`.** That covers:
+  - the window shell (`MainWindowView`, window chrome, title bars);
+  - menus built from `NSMenu`, the keyboard focus areas and key monitors, and the scroll view probes behind message pinning;
+  - the settings.json editor, the theme editor's export, the Dock icon, Sparkle's update UI, Settings → Integrations, AppleScript and the developer tools.
+- **Some iOS parts are stand-ins until the iOS app is built:**
+  - the message box (a plain field; the real one keeps autocorrect out of IRC syntax);
+  - keyboard navigation, message pinning, the full-screen image viewer, video controls and the KLIPY logos.
+  - Settings opens through `UIState.showsSettings`.
+- **Sleep, wake and activation come from `AppLifecycle`** ([`Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift`](../Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift)), never from `NSApp` or `NSWorkspace` directly. On the Mac it reads AppKit; on iOS the app reports its scene phase.
 - **The system light or dark setting comes from `SystemAppearance`.** The iOS app reports it as its traits change.
 - **`FileWatcher` uses FSEvents on the Mac** and a directory source on iOS, where only the Files app and iCloud change Vela's files from outside.
 - **Availability checks name both platforms:** `#available(macOS 27, iOS 27, *)`. With only `macOS 27`, the check passes on every iOS version.

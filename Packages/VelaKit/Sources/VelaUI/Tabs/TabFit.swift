@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 // Fit first, then scroll: a row of tabs that's too long for its strip
@@ -502,7 +506,7 @@ final class TabTextWidths {
         let fontWeight = Self.fontWeight(weight)
         let key = Key(text: text, size: size, weight: fontWeight.rawValue)
         if let width = widths[key] { return width }
-        let font = NSFont.systemFont(ofSize: size, weight: fontWeight)
+        let font = PlatformFont.systemFont(ofSize: size, weight: fontWeight)
         let width = (text as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
         if widths.count >= limit { widths.removeAll(keepingCapacity: true) }
         widths[key] = width
@@ -511,7 +515,7 @@ final class TabTextWidths {
 
     var count: Int { widths.count }
 
-    private static func fontWeight(_ weight: Font.Weight) -> NSFont.Weight {
+    private static func fontWeight(_ weight: Font.Weight) -> PlatformFont.Weight {
         switch weight {
         case .ultraLight: .ultraLight
         case .thin: .thin

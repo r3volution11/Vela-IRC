@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -49,7 +53,11 @@ struct CatchUpCardView: View {
     @Environment(MessageListController.self) private var controller
     @Environment(UIState.self) private var uiState
     @Environment(\.openWindow) private var openWindow
+    #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    private let openSettings = AIModelActions.SettingsOpener()
+    #endif
     let card: CatchUpCard
 
     static let maxWidth: CGFloat = 560
@@ -323,7 +331,7 @@ struct CatchUpCardView: View {
                         .buttonStyle(CatchUpCapsuleButtonStyle())
                 }
                 if case .unavailable(let status) = error, let url = status.settingsURL {
-                    Button("Open System Settings") { NSWorkspace.shared.open(url) }
+                    Button("Open System Settings") { Platform.open(url) }
                         .buttonStyle(CatchUpCapsuleButtonStyle())
                 }
             }

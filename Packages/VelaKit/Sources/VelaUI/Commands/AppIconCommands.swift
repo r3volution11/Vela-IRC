@@ -2,6 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Mac-only: Dock icon commands; iPhone and iPad get alternate app icons.
+#if os(macOS)
+
 import SwiftUI
 import VelaCore
 import VelaStore
@@ -27,3 +30,5 @@ extension VelaCommandCatalog {
         }
     }
 }
+
+#endif

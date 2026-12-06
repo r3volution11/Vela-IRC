@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 
 /// KLIPY's logos, which KLIPY's attribution guidelines ask apps to show:
 /// "Powered by KLIPY" in the GIF picker (`GIFAttributionBar`), and the
@@ -33,6 +37,7 @@ enum KLIPYLogo: String, CaseIterable {
         bundle.url(forResource: rawValue, withExtension: "svg", subdirectory: "KLIPY")
     }
 
+    #if os(macOS)
     /// The SVG, as macOS reads it.
     var image: NSImage? {
         if let cached = Self.images[self] { return cached }
@@ -77,4 +82,10 @@ enum KLIPYLogo: String, CaseIterable {
 
     private static var images: [KLIPYLogo: NSImage?] = [:]
     private static var renders: [RenderKey: CGImage] = [:]
+    #else
+    // iOS can't read SVG files. The GIF picker on iPhone and iPad will draw
+    // these from an asset catalog copy; until then there's nothing to draw.
+    var aspectRatio: CGFloat { 1 }
+    func rendered(height: CGFloat, scale: CGFloat) -> CGImage? { nil }
+    #endif
 }

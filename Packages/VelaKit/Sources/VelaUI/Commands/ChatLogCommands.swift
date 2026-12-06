@@ -2,12 +2,17 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaStore
 
 extension VelaCommandCatalog {
+    #if os(macOS)
     /// Opens the chat logs folder in Finder (File menu and palette).
     var showChatLogs: VelaCommand {
         let app = context.app
@@ -16,14 +21,18 @@ extension VelaCommandCatalog {
             keywords: ["logging", "logs", "transcripts", "folder", "finder", "files", "history", "text"]
         ) { ChatLogActions.showFolder(app) }
     }
+    #endif
 
     /// Chat log commands for the palette: show the folder, turn logging on
     /// or off, and leave the selected channel out.
     var chatLogCommands: [VelaCommand] {
         let app = context.app
         let settings = context.app.settings
-        var commands = [
-            showChatLogs,
+        var commands: [VelaCommand] = []
+        #if os(macOS)
+        commands.append(showChatLogs)
+        #endif
+        commands += [
             VelaCommand(
                 id: "logs.toggle", category: .chat, title: "Save Chat Logs",
                 keywords: ["logging", "logs", "transcripts", "record", "plain text", "toggle"],
@@ -88,6 +97,7 @@ struct ChatLogNetworkMenuItems: View {
     }
 }
 
+#if os(macOS)
 /// Finder and folder-picking actions for chat logs.
 @MainActor
 enum ChatLogActions {
@@ -129,3 +139,4 @@ enum ChatLogActions {
         }
     }
 }
+#endif

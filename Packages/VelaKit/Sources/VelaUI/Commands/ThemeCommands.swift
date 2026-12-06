@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 import VelaCore
@@ -22,12 +26,16 @@ struct ThemeMenuItems: View {
         Divider()
 
         CommandMenuButton(commands.themeEditor)
+        #if os(macOS)
         CommandMenuButton(commands.importTheme)
         CommandMenuButton(commands.revealThemesFolder)
+        #endif
 
+        #if os(macOS)
         Divider()
 
         CommandMenuButton(commands.openSettingsJSON)
+        #endif
     }
 }
 
@@ -49,6 +57,7 @@ enum ThemeFileActions {
         }
     }
 
+    #if os(macOS)
     /// Asks for `.json`/`.vsix` files, imports them and switches to the first
     /// imported theme. Failures are reported in one alert.
     static func importThemes(into themeStore: ThemeStore, settings: SettingsStore) {
@@ -103,4 +112,5 @@ enum ThemeFileActions {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
+    #endif
 }

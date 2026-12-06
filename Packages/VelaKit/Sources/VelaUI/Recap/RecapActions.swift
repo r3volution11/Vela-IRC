@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 import VelaCore
@@ -146,11 +150,10 @@ enum RecapActions {
     // MARK: Copy and Save
 
     static func copy(_ markdown: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(markdown, forType: .string)
+        Platform.copy(markdown)
     }
 
+    #if os(macOS)
     /// Saves `markdown` with a save panel attached to `window`.
     static func save(_ markdown: String, suggestedName: String, in window: NSWindow?) {
         let panel = NSSavePanel()
@@ -173,6 +176,7 @@ enum RecapActions {
             panel.begin(completionHandler: write)
         }
     }
+    #endif
 
     /// "Recap of #vela" → "Recap of vela.md", safe for a file name.
     static func fileName(_ title: String) -> String {

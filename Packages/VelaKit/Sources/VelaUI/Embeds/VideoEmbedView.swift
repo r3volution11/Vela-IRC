@@ -383,7 +383,7 @@ struct ExpandedPlayerPlaceholder: View {
                     }
                     .buttonStyle(.plain)
                     .onHover { hovering = $0 }
-                    .pointerStyle(.link)
+                    .linkPointer()
                     .help("Return the video to the chat")
                 }
                 .font(style.font(size: max(10, style.fontSize - 1), weight: .medium))

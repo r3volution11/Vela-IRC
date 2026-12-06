@@ -1,0 +1,154 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+import SwiftUI
+import VelaTheme
+
+// The few platform types and actions shared views need, named once so the
+// same code builds for the Mac (AppKit) and for iPhone and iPad (UIKit).
+// On the Mac each is exactly the AppKit type or call it replaces.
+
+#if os(macOS)
+typealias PlatformColor = NSColor
+typealias PlatformFont = NSFont
+typealias PlatformImage = NSImage
+typealias PlatformView = NSView
+typealias PlatformWindow = NSWindow
+#else
+typealias PlatformColor = UIColor
+typealias PlatformFont = UIFont
+typealias PlatformImage = UIImage
+typealias PlatformView = UIView
+typealias PlatformWindow = UIWindow
+#endif
+
+extension View {
+    /// The pointing hand over something that opens a link. iPad pointers
+    /// get the system's hover effect instead.
+    func linkPointer() -> some View {
+        #if os(macOS)
+        pointerStyle(.link)
+        #else
+        hoverEffect(.highlight)
+        #endif
+    }
+}
+
+extension ChatStyle {
+    /// The body font as the platform's text views draw it.
+    var bodyPlatformFont: PlatformFont {
+        #if os(macOS)
+        bodyNSFont
+        #else
+        bodyUIFont
+        #endif
+    }
+}
+
+extension ThemeColor {
+    /// This color as the platform's views take it.
+    var platformColor: PlatformColor {
+        #if os(macOS)
+        nsColor
+        #else
+        uiColor
+        #endif
+    }
+}
+
+extension Color {
+    init(platformColor: PlatformColor) {
+        #if os(macOS)
+        self.init(nsColor: platformColor)
+        #else
+        self.init(uiColor: platformColor)
+        #endif
+    }
+}
+
+extension Image {
+    init(platformImage: PlatformImage) {
+        #if os(macOS)
+        self.init(nsImage: platformImage)
+        #else
+        self.init(uiImage: platformImage)
+        #endif
+    }
+}
+
+/// Actions that leave Vela: opening a link or a file, and the clipboard.
+@MainActor
+enum Platform {
+    /// Opens `url` in the app that handles it: the browser for a link,
+    /// Finder or Files for a folder.
+    static func open(_ url: URL) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #else
+        UIApplication.shared.open(url)
+        #endif
+    }
+
+    /// The app's icon, as the Dock or Home Screen shows it.
+    static var appIcon: Image {
+        #if os(macOS)
+        Image(nsImage: NSApp.applicationIconImage)
+        #else
+        let url = Bundle.module.url(forResource: "vela", withExtension: "png", subdirectory: "AppIcons")
+        let image = url.flatMap { UIImage(contentsOfFile: $0.path) } ?? UIImage()
+        return Image(uiImage: image)
+        #endif
+    }
+
+    /// Posted when the app comes back to the front.
+    static var didBecomeActiveNotification: Notification.Name {
+        #if os(macOS)
+        NSApplication.didBecomeActiveNotification
+        #else
+        UIApplication.didBecomeActiveNotification
+        #endif
+    }
+
+    /// Posted when the app is about to quit.
+    static var willTerminateNotification: Notification.Name {
+        #if os(macOS)
+        NSApplication.willTerminateNotification
+        #else
+        UIApplication.willTerminateNotification
+        #endif
+    }
+
+    /// Whether VoiceOver is running.
+    static var isVoiceOverRunning: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.isVoiceOverEnabled
+        #else
+        UIAccessibility.isVoiceOverRunning
+        #endif
+    }
+
+    /// Whether Reduce Motion is on.
+    static var reducesMotion: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #else
+        UIAccessibility.isReduceMotionEnabled
+        #endif
+    }
+
+    /// Puts plain text on the clipboard, replacing what was there.
+    static func copy(_ string: String) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(string, forType: .string)
+        #else
+        UIPasteboard.general.string = string
+        #endif
+    }
+}

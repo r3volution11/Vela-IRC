@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 import VelaCore
@@ -92,6 +96,8 @@ struct AppearancePane: View {
                 }
             }
 
+            // The theme editor and theme files are Mac-only for 2.0.
+            #if os(macOS)
             SettingsSection(
                 "Make Your Own",
                 footer: "Themes are JSON files of color tokens, like VS Code themes. Vela reloads them the moment you save, and keeps the last working version if a file has a mistake."
@@ -109,6 +115,7 @@ struct AppearancePane: View {
                         .buttonStyle(ThemedButtonStyle())
                 }
             }
+            #endif
 
             if let importResult { importCallout(importResult) }
             if let deletionError {
@@ -116,7 +123,10 @@ struct AppearancePane: View {
             }
             problems
 
+            // The Dock icon is the Mac's; iPhone and iPad get alternate app icons.
+            #if os(macOS)
             DockIconSection()
+            #endif
 
             SettingsSection("Details") {
                 let overrides = AccentCustomizations.handWrittenCount(in: settings[.appearanceColorCustomizations])
@@ -126,8 +136,10 @@ struct AppearancePane: View {
                         ? "Adjust any theme without editing it: add \"appearance.colorCustomizations\" to settings.json, e.g. {\"accent\": \"#FF8A65\"}."
                         : "\(overrides) \(overrides == 1 ? "override" : "overrides") from appearance.colorCustomizations \(overrides == 1 ? "is" : "are") applied on top of your themes."
                 ) {
+                    #if os(macOS)
                     Button("Open settings.json") { SettingsFiles.openSettingsJSON(app.settings) }
                         .buttonStyle(ThemedButtonStyle())
+                    #endif
                 }
                 SettingsRow("Translucency", detail: translucencyDetail) {
                     SettingsPill(text: "\(theme.name): \(theme.vibrancy.rawValue)\(reduceTransparency && theme.vibrancy != .none ? " (off)" : "")")
@@ -281,8 +293,10 @@ struct AppearancePane: View {
         Divider()
         Button("Customize in Theme Editor…") { openEditor(base: info) }
         if info.source == .user {
+            #if os(macOS)
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([info.url]) }
             Divider()
+            #endif
             Button("Delete Theme…", role: .destructive) { themePendingDeletion = info }
         }
     }
@@ -331,6 +345,7 @@ struct AppearancePane: View {
 
     // MARK: Import
 
+    #if os(macOS)
     private func importThemes() {
         let panel = NSOpenPanel()
         panel.title = "Import Theme"
@@ -352,6 +367,7 @@ struct AppearancePane: View {
         }
         importResult = ImportResult(imported: imported, failures: failures)
     }
+    #endif
 
     @ViewBuilder
     private func importCallout(_ result: ImportResult) -> some View {
@@ -384,8 +400,10 @@ struct AppearancePane: View {
         let errors = themeStore.loadErrors.sorted { $0.key.lastPathComponent < $1.key.lastPathComponent }
         ForEach(errors, id: \.key) { url, message in
             SettingsCallout(.error, "Couldn't load \(url.lastPathComponent)", message: message) {
+                #if os(macOS)
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     .buttonStyle(ThemedButtonStyle())
+                #endif
             }
         }
         // Files that loaded but had parts skipped: typos and unusable values.
@@ -399,8 +417,10 @@ struct AppearancePane: View {
                 message: problems.map { problems.count > 1 ? "• \($0.message)" : $0.message }.joined(separator: "\n")
                     + "\nThe rest of the theme works."
             ) {
+                #if os(macOS)
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     .buttonStyle(ThemedButtonStyle())
+                #endif
             }
         }
         if !themeStore.customizationProblems.isEmpty {
@@ -409,8 +429,10 @@ struct AppearancePane: View {
                 "Problems in appearance.colorCustomizations",
                 message: themeStore.customizationProblems.joined(separator: "\n")
             ) {
+                #if os(macOS)
                 Button("Open settings.json") { SettingsFiles.openSettingsJSON(app.settings) }
                     .buttonStyle(ThemedButtonStyle())
+                #endif
             }
         }
     }
@@ -822,6 +844,7 @@ struct PresetPictureTile: View {
     }
 }
 
+#if os(macOS)
 /// Opening settings.json and folders in Finder.
 enum SettingsFiles {
     /// Writes pending changes, creates an empty file if needed, and opens
@@ -841,3 +864,4 @@ enum SettingsFiles {
         NSWorkspace.shared.open(url)
     }
 }
+#endif
