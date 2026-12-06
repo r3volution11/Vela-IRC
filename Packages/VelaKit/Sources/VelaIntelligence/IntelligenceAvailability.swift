@@ -6,6 +6,7 @@ import Foundation
 import FoundationModels
 import Observation
 import VelaCore
+import VelaFoundation
 
 /// Whether Apple Intelligence's on-device model can run on this Mac, and if
 /// not, why (in words a person can act on).
@@ -24,12 +25,21 @@ nonisolated public enum IntelligenceStatus: Equatable, Sendable {
 
     public var isAvailable: Bool { self == .available }
 
+    /// The devices Apple Intelligence runs on, for "needs …".
+    static var eligibleDevices: String {
+        switch DeviceWords.device {
+        case "iPhone": "an iPhone 15 Pro or later"
+        case "iPad": "an iPad with an M1 or A17 Pro chip or later"
+        default: "a Mac with Apple silicon"
+        }
+    }
+
     /// A short title, e.g. for a settings row.
     public var title: String {
         switch self {
         case .available: "Apple Intelligence is on"
         case .turnedOff: "Apple Intelligence is off"
-        case .deviceNotEligible: "Not available on this Mac"
+        case .deviceNotEligible: "Not available on this \(DeviceWords.device)"
         case .modelNotReady: "Apple Intelligence is getting ready"
         case .unsupportedLanguage: "Language not supported yet"
         case .unavailable: "Apple Intelligence isn't available"
@@ -45,30 +55,35 @@ nonisolated public enum IntelligenceStatus: Equatable, Sendable {
     public func detail(privateCloudCompute: Bool) -> String {
         switch self {
         case .available where privateCloudCompute:
-            "Catch Me Up summaries are made on this Mac, except long ones, which go to Apple's Private Cloud Compute. Nothing else is sent anywhere."
+            "Catch Me Up summaries are made on this \(DeviceWords.device), except long ones, which go to Apple's Private Cloud Compute. Nothing else is sent anywhere."
         case .available:
-            "Catch Me Up summaries are made on this Mac. The conversation isn't sent anywhere."
+            "Catch Me Up summaries are made on this \(DeviceWords.device). The conversation isn't sent anywhere."
         case .turnedOff:
-            "Turn on Apple Intelligence in System Settings → Apple Intelligence & Siri to use Catch Me Up and Writing Tools."
+            "Turn on Apple Intelligence in \(DeviceWords.settingsApp) → Apple Intelligence & Siri to use Catch Me Up and Writing Tools."
         case .deviceNotEligible:
-            "Apple Intelligence needs a Mac with Apple silicon. Translation still works."
+            "Apple Intelligence needs \(Self.eligibleDevices). Translation still works."
         case .modelNotReady:
-            "macOS is still downloading the Apple Intelligence model. Try again in a little while."
+            "\(DeviceWords.system) is still downloading the Apple Intelligence model. Try again in a little while."
         case .unsupportedLanguage:
-            "Apple Intelligence doesn't support your Mac's language yet."
+            "Apple Intelligence doesn't support your \(DeviceWords.device)'s language yet."
         case .unavailable(let reason):
             reason
         }
     }
 
-    /// Where to fix it, if System Settings can.
+    /// Where to fix it, if System Settings can. iPhone and iPad have no
+    /// link to Apple Intelligence's settings: the text says where they are.
     public var settingsURL: URL? {
+        #if os(macOS)
         switch self {
         case .turnedOff, .unsupportedLanguage:
             URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension")
         default:
             nil
         }
+        #else
+        nil
+        #endif
     }
 }
 

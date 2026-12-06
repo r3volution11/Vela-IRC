@@ -5,6 +5,7 @@
 import Foundation
 import Observation
 import VelaStore
+import VelaFoundation
 
 /// Where one summary goes, decided from the settings (and any model asked
 /// for on the card or in the palette).
@@ -252,7 +253,7 @@ public final class AIModels {
     static func title(for choice: AIModelChoice) -> String {
         switch choice {
         case .apple(.automatic): "Automatic (Apple)"
-        case .apple(.onDevice): "Apple Intelligence on this Mac"
+        case .apple(.onDevice): "Apple Intelligence on this \(DeviceWords.device)"
         case .apple(.privateCloudCompute): "Private Cloud Compute"
         case .provider(let provider, let model): "\(model) (\(provider))"
         }

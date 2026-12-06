@@ -47,7 +47,7 @@ struct FollowsSystemToggle: View {
         .labelsHidden()
         .controlSize(.small)
         .accessibilityLabel(title)
-        .accessibilityHint(current == .system ? "Same as macOS." : "Changed from the macOS setting.")
+        .accessibilityHint(current == .system ? "Same as \(DeviceWords.system)." : "Changed from the \(DeviceWords.system) setting.")
     }
 }
 
@@ -61,14 +61,14 @@ struct FollowsSystemStatus: View {
     var body: some View {
         let system = SystemFollowingSettings.systemValue(forKey: entry.key, in: SystemTextSettings.shared.values)
         if SystemFollowingSettings.current(entry) == .system {
-            Text("Same as macOS")
+            Text("Same as \(DeviceWords.system)")
                 .font(.ui(size: 11.5, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .accessibilityHidden(true)
         } else {
-            SettingsLinkButton("Use macOS Setting") { write(nil) }
-                .help("Follow System Settings → Keyboard → Text Input (\(system ? "on" : "off") there)")
-                .accessibilityHint("macOS has it \(system ? "on" : "off").")
+            SettingsLinkButton("Use \(DeviceWords.system) Setting") { write(nil) }
+                .help("Follow \(DeviceWords.keyboardSettings) (\(system ? "on" : "off") there)")
+                .accessibilityHint("\(DeviceWords.system) has it \(system ? "on" : "off").")
         }
     }
 }

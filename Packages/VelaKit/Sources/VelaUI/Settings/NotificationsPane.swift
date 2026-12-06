@@ -11,6 +11,7 @@ import SwiftUI
 import VelaCore
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// What notifies you, the Dock icon's badge, offline mark and bouncing,
 /// app-wide highlight words (and whether replies count), and the Activity
@@ -19,7 +20,7 @@ struct NotificationsPane: View {
     #if os(macOS)
     private static let systemName = "macOS"
     #else
-    private static let systemName = "iOS"
+    private static let systemName = DeviceWords.system
     #endif
 
     @Environment(AppModel.self) private var app
@@ -95,7 +96,13 @@ struct NotificationsPane: View {
             SettingsSection(footer: "Banners, alerts, badges and Focus filters are managed by \(Self.systemName).") {
                 SettingsRow("System notification settings", detail: "Choose banner style, lock screen previews and more.") {
                     Button("Open Notification Settings…") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+                        // Vela's own page in Settings on iPhone and iPad.
+                        #if os(macOS)
+                        let link = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+                        #else
+                        let link = UIApplication.openNotificationSettingsURLString
+                        #endif
+                        if let url = URL(string: link) {
                             Platform.open(url)
                         }
                     }

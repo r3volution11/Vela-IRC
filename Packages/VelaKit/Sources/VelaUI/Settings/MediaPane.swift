@@ -7,6 +7,7 @@ import VelaCore
 import VelaMedia
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Inline images, link previews, video players and the sites they may
 /// come from.
@@ -128,12 +129,12 @@ struct MediaPane: View {
             ) {
                 SettingsToggle(
                     "Hide previews of adult sites",
-                    detail: "Blocks previews from sites on a list bundled with Vela (checked on your Mac, never online) and from pages that label themselves adult. Links stay clickable.",
+                    detail: "Blocks previews from sites on a list bundled with Vela (checked on your \(DeviceWords.device), never online) and from pages that label themselves adult. Links stay clickable.",
                     isOn: $settings[.mediaFilterAdultSites]
                 )
                 SettingsToggle(
                     "Blur images until clicked",
-                    detail: "Images, GIFs and video thumbnails stay blurred until you click them. To blur only some channels, use a channel's right-click menu.",
+                    detail: "Images, GIFs and video thumbnails stay blurred until you \(DeviceWords.click) them. To blur only some channels, use a channel's \(DeviceWords.contextMenu).",
                     isOn: $settings[.mediaBlurImages]
                 )
                 let blurred = settings[.mediaBlurredBuffers]
@@ -142,7 +143,7 @@ struct MediaPane: View {
                         Self.blurredTitle(blurred),
                         detail: settings[.mediaBlurImages]
                             ? "Images are blurred everywhere while the switch above is on."
-                            : "Set from a channel's or network's right-click menu."
+                            : "Set from a channel's or network's \(DeviceWords.contextMenu)."
                     ) {
                         Button("Clear") { settings[.mediaBlurredBuffers] = [] }
                             .buttonStyle(ThemedButtonStyle())

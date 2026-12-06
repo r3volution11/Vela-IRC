@@ -47,7 +47,7 @@ public enum RecapSpanOption: String, AppEnum, Sendable {
 public struct RecapIntent: AppIntent {
     public static let title: LocalizedStringResource = "Open Recap"
     public static let description = IntentDescription(
-        "Opens a Recap in Vela: a report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a time span. Apple Intelligence writes it on this Mac, or the model you chose in Vela's settings; otherwise Vela shows the messages as a log.",
+        "Opens a Recap in Vela: a report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a time span. Apple Intelligence writes it on your device, or the model you chose in Vela's settings; otherwise Vela shows the messages as a log.",
         categoryName: "Messages",
         searchKeywords: ["recap", "summary", "summarize", "report", "log", "history", "apple intelligence"]
     )

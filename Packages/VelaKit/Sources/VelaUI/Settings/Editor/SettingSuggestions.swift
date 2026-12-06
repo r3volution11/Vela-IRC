@@ -14,6 +14,7 @@ import VelaIntelligence
 import VelaMedia
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Suggestions for the settings editor's token fields, by
 /// ``SettingSuggestionSource``: fonts, themes, channels, sites, languages,
@@ -112,7 +113,7 @@ final class SettingSuggestionProvider {
         switch source {
         case .fontFamilies: "System font"
         case .monospacedFontFamilies: "System monospace font"
-        case .languages: "Same as Mac"
+        case .languages: "Same as \(DeviceWords.device)"
         case .timestampPatterns: "From Clock and Seconds"
         case .themes: "Choose a theme"
         default: "Empty"

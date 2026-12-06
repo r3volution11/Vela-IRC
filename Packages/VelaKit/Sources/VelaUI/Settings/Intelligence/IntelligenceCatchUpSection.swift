@@ -6,6 +6,7 @@ import SwiftUI
 import VelaCore
 import VelaIntelligence
 import VelaStore
+import VelaFoundation
 
 /// Settings → Intelligence → Catch Me Up: the button on the New marker, how
 /// many new messages it waits for, its model (where there's a choice) and,
@@ -82,7 +83,7 @@ struct IntelligenceCatchUpSection: View {
     }
 
     /// What turning on `intelligence.privateCloudCompute` means, plainly.
-    static let privateCloudComputeDetail = "Long catch-ups are sent to Apple's Private Cloud Compute, encrypted. They aren't stored, and Apple can't read them. Short catch-ups, translation and everything else stay on this Mac."
+    static let privateCloudComputeDetail = "Long catch-ups are sent to Apple's Private Cloud Compute, encrypted. They aren't stored, and Apple can't read them. Short catch-ups, translation and everything else stay on this \(DeviceWords.device)."
 
     /// The button lives on the New line; with the line turned off
     /// (`chat.showUnreadMarker`), say where Catch Me Up is instead. Where
@@ -91,10 +92,10 @@ struct IntelligenceCatchUpSection: View {
         let privacy = provider
             ? "Summaries are made by the model you chose, which gets the messages and nicks (never the channel's or network's name), and can contain mistakes."
             : privateCloudCompute
-            ? "Summaries are made on this Mac, long ones with Private Cloud Compute, and can contain mistakes."
-            : "Summaries are made on this Mac and can contain mistakes."
+            ? "Summaries are made on this \(DeviceWords.device), long ones with Private Cloud Compute, and can contain mistakes."
+            : "Summaries are made on this \(DeviceWords.device) and can contain mistakes."
         guard showsNewLine else {
-            return "The New line is off in Settings → Messages, so the button doesn't show. Right-click a channel or use the command palette to catch up. \(privacy)"
+            return "The New line is off in Settings → Messages, so the button doesn't show. \(DeviceWords.openMenuCapitalized) a channel or use the command palette to catch up. \(privacy)"
         }
         return "A button on the New line summarizes what you missed. \(privacy)"
     }

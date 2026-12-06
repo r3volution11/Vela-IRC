@@ -6,6 +6,7 @@ import Foundation
 import VelaCore
 import VelaIRC
 import VelaStore
+import VelaFoundation
 
 // Shared "Catch Me Up" types. The in-channel card (VelaUI) and the Siri /
 // Shortcuts intent (VelaIntents) both go through `ConversationSummarizer`.
@@ -267,7 +268,7 @@ nonisolated public struct CatchUpSummary: Sendable, Hashable {
     public var hasText: Bool { !overview.isEmpty }
 
     /// Where it was written, for the card's footer and Siri's snippet:
-    /// "Summarized on this Mac by Apple Intelligence.", with Private Cloud
+    /// "Summarized on this \(DeviceWords.device) by Apple Intelligence.", with Private Cloud
     /// Compute, or on this Mac because Private Cloud Compute wasn't there.
     public var provenance: String {
         switch (venue, cloudFallback) {
@@ -276,16 +277,16 @@ nonisolated public struct CatchUpSummary: Sendable, Hashable {
         case (.privateCloudCompute, _):
             "Summarized by Apple Intelligence with Private Cloud Compute."
         case (.onDevice, .limitReached?):
-            "Summarized on this Mac by Apple Intelligence: today's Private Cloud Compute limit was reached."
+            "Summarized on this \(DeviceWords.device) by Apple Intelligence: today's Private Cloud Compute limit was reached."
         case (.onDevice, .unavailable?):
-            "Summarized on this Mac by Apple Intelligence: Private Cloud Compute wasn't available."
+            "Summarized on this \(DeviceWords.device) by Apple Intelligence: Private Cloud Compute wasn't available."
         case (.onDevice, nil):
             Self.onDeviceProvenance
         }
     }
 
     /// ``provenance`` before there's a summary to go by.
-    public static let onDeviceProvenance = "Summarized on this Mac by Apple Intelligence."
+    public static let onDeviceProvenance = "Summarized on this \(DeviceWords.device) by Apple Intelligence."
 }
 
 /// How a stretch will be summarized: where, and in how many passes.

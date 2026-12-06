@@ -12,6 +12,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// The message list's row for the open Catch Me Up card, under the New
 /// marker, lined up with the message text.
@@ -324,14 +325,14 @@ struct CatchUpCardView: View {
                 if offersApple(after: error) {
                     Button("Try with Apple Intelligence") { intelligence.catchUp.rerun(card.bufferID, with: .automatic) }
                         .buttonStyle(CatchUpCapsuleButtonStyle())
-                        .accessibilityHint("Summarizes these messages on this Mac instead")
+                        .accessibilityHint("Summarizes these messages on this \(DeviceWords.device) instead")
                 }
                 if error.providerFailure?.isFixedInSettings == true {
                     Button("Open Settings") { AIModelActions.openSettings(uiState: uiState, openSettings: openSettings) }
                         .buttonStyle(CatchUpCapsuleButtonStyle())
                 }
                 if case .unavailable(let status) = error, let url = status.settingsURL {
-                    Button("Open System Settings") { Platform.open(url) }
+                    Button("Open \(DeviceWords.settingsApp)") { Platform.open(url) }
                         .buttonStyle(CatchUpCapsuleButtonStyle())
                 }
             }

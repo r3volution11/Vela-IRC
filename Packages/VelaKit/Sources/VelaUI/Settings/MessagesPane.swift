@@ -12,6 +12,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Message layout, typography, timestamps, conversation noise and typing.
 struct MessagesPane: View {
@@ -90,7 +91,7 @@ struct MessagesPane: View {
                 TimestampPositionRows()
                 SettingsSegmentedRow(
                     title: "Clock",
-                    detail: "System follows your Mac's 24-hour time setting.",
+                    detail: "System follows your \(DeviceWords.device)'s 24-hour time setting.",
                     selection: $settings[.chatClock],
                     options: [(.system, "System"), (.twelveHour, "12-hour"), (.twentyFourHour, "24-hour")]
                 )
@@ -228,7 +229,7 @@ struct MessagesPane: View {
             )
             SystemFollowingToggleRow(
                 "Use text replacements",
-                detail: "Expand the text replacements you set up in macOS.",
+                detail: "Expand the text replacements you set up in \(DeviceWords.system).",
                 value: $settings[.inputTextReplacements],
                 system: system.textReplacements,
                 reset: { settings.reset(.inputTextReplacements) }
@@ -433,15 +434,15 @@ private struct SystemFollowingToggleRow<Links: View>: View {
                     .accessibilityHidden(true)
                 HStack(spacing: 12) {
                     if follows {
-                        Text("Same as macOS")
+                        Text("Same as \(DeviceWords.system)")
                             .font(.ui(size: 11.5, weight: .medium))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .accessibilityHidden(true)
                     } else {
-                        SettingsLinkButton("Use macOS Setting", action: reset)
-                            .help("Follow System Settings → Keyboard → Text Input (\(system ? "on" : "off") there)")
-                            .accessibilityLabel("Use macOS Setting for \(title)")
-                            .accessibilityHint("macOS has it \(system ? "on" : "off").")
+                        SettingsLinkButton("Use \(DeviceWords.system) Setting", action: reset)
+                            .help("Follow \(DeviceWords.keyboardSettings) (\(system ? "on" : "off") there)")
+                            .accessibilityLabel("Use \(DeviceWords.system) Setting for \(title)")
+                            .accessibilityHint("\(DeviceWords.system) has it \(system ? "on" : "off").")
                     }
                     links
                 }
@@ -455,7 +456,7 @@ private struct SystemFollowingToggleRow<Links: View>: View {
             .toggleStyle(.switch)
             .labelsHidden()
             .controlSize(.small)
-            .accessibilityHint(follows ? "\(detail) Same as macOS." : "\(detail) Changed from the macOS setting.")
+            .accessibilityHint(follows ? "\(detail) Same as \(DeviceWords.system)." : "\(detail) Changed from the \(DeviceWords.system) setting.")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)

@@ -6,6 +6,7 @@ import SwiftUI
 import VelaCore
 import VelaIntelligence
 import VelaStore
+import VelaFoundation
 
 /// Settings → Intelligence → Recap: whether it's offered
 /// (`intelligence.recap`), and its model where there's a choice. Not
@@ -31,7 +32,7 @@ struct IntelligenceRecapSection: View {
         }
     }
 
-    static let detail = "Go → Recap… (⇧⌘R), the right-click menus, the command palette, the Catch Me Up card and Siri."
+    static let detail = "Go → Recap… (⇧⌘R), the \(DeviceWords.contextMenu)s, the command palette, the Catch Me Up card and Siri."
 
-    static let footer = "A report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a span you pick. Summaries are made on this Mac, or by the model you chose; a log needs no model. Nothing is saved: a Recap lasts as long as its window."
+    static let footer = "A report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a span you pick. Summaries are made on this \(DeviceWords.device), or by the model you chose; a log needs no model. Nothing is saved: a Recap lasts as long as its window."
 }

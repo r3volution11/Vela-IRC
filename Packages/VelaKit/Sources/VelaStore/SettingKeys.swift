@@ -319,7 +319,7 @@ extension SettingKey where Value == MessageBoxBorder {
 extension SettingKey where Value == AppIcon {
     public static var appearanceAppIcon: SettingKey<AppIcon> {
         .init("appearance.appIcon", default: .vela,
-              summary: "Icon in the Dock and app switcher while Vela is open: vela (the standard icon), midnight, graphite, sunrise, paper or vivid. Finder and Spotlight always show the standard icon, which follows your Icon & widget style.")
+              summary: "The app icon: vela (the standard icon), midnight, graphite, sunrise, paper or vivid. On the Mac it's the icon in the Dock and app switcher while Vela is open; Finder and Spotlight always show the standard icon, which follows your Icon & widget style. On iPhone and iPad it's the Home Screen icon.")
     }
 }
 
@@ -349,7 +349,7 @@ extension SettingKey where Value == ChatOpenPosition {
 extension SettingKey where Value == TimestampClock {
     public static var chatClock: SettingKey<TimestampClock> {
         .init("chat.clock", default: .system,
-              summary: "Timestamp clock: system (follow the Mac's 24-hour time setting), 12h or 24h. Ignored when chat.timestampFormat is set.")
+              summary: "Timestamp clock: system (follow the device's 24-hour time setting), 12h or 24h. Ignored when chat.timestampFormat is set.")
     }
 }
 
@@ -715,7 +715,7 @@ extension SettingKey where Value == ActivityLifetime {
 extension SettingKey where Value == Bool {
     public static var historySave: SettingKey<Bool> {
         .init("history.save", default: false,
-              summary: "Save messages, reactions and link previews on this Mac, so they're still there after Vela restarts. Off, they're kept in memory only while Vela is open; your channels, read positions and channel settings are still saved. Macs with history from before this setting existed keep saving it.")
+              summary: "Save messages, reactions and link previews on this device, so they're still there after Vela restarts. Off, they're kept in memory only while Vela is open; your channels, read positions and channel settings are still saved. Macs with history from before this setting existed keep saving it.")
     }
 }
 
@@ -766,15 +766,15 @@ extension SettingKey where Value == [String] {
 extension SettingKey where Value == SystemFollowingBool {
     public static var inputAutocorrect: SettingKey<SystemFollowingBool> {
         .init("input.autocorrect", default: .system,
-              summary: "Correct spelling automatically. true or false, or \"system\" to follow System Settings → Keyboard. Commands, nicks, channel names, links and code are never changed.")
+              summary: "Correct spelling automatically. true or false, or \"system\" to follow the system's keyboard settings. Commands, nicks, channel names, links and code are never changed.")
     }
     public static var inputTextReplacements: SettingKey<SystemFollowingBool> {
         .init("input.textReplacements", default: .system,
-              summary: "Use your macOS text replacements. true or false, or \"system\" to follow System Settings → Keyboard.")
+              summary: "Use your system text replacements. true or false, or \"system\" to follow the system's keyboard settings.")
     }
     public static var inputSmartPunctuation: SettingKey<SystemFollowingBool> {
         .init("input.smartPunctuation", default: .system,
-              summary: "Use smart quotes and dashes. true or false, or \"system\" to follow System Settings → Keyboard. Commands and code are never changed.")
+              summary: "Use smart quotes and dashes. true or false, or \"system\" to follow the system's keyboard settings. Commands and code are never changed.")
     }
 }
 
@@ -783,15 +783,15 @@ extension SettingKey where Value == SystemFollowingBool {
 extension SettingKey where Value == Bool {
     public static var intelligenceCatchUp: SettingKey<Bool> {
         .init("intelligence.catchUp", default: true,
-              summary: "Offer \"Catch Me Up\": a summary of what you missed in a busy channel, by Apple Intelligence on your Mac or the model you choose (intelligence.catchUpModel). Off hides it everywhere: the button on the New line, the right-click menu, the command palette and Siri; links and scripts say it's off.")
+              summary: "Offer \"Catch Me Up\": a summary of what you missed in a busy channel, by Apple Intelligence on your device or the model you choose (intelligence.catchUpModel). Off hides it everywhere: the button on the New line, the right-click menu, the command palette and Siri; links and scripts say it's off.")
     }
     public static var intelligenceRecap: SettingKey<Bool> {
         .init("intelligence.recap", default: true,
-              summary: "Offer Recap: a report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a span you pick, written by Apple Intelligence on your Mac or the model you choose (intelligence.recapModel), or shown as a log. Reports are kept only while their window is open. Off hides it everywhere: the menus, the command palette, the Catch Me Up card and Siri; links and scripts say it's off.")
+              summary: "Offer Recap: a report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a span you pick, written by Apple Intelligence on your device or the model you choose (intelligence.recapModel), or shown as a log. Reports are kept only while their window is open. Off hides it everywhere: the menus, the command palette, the Catch Me Up card and Siri; links and scripts say it's off.")
     }
     public static var intelligencePrivateCloudCompute: SettingKey<Bool> {
         .init("intelligence.privateCloudCompute", default: false,
-              summary: "On macOS 27 or later, send long catch-ups (too long for one pass of the model on your Mac) to Apple's Private Cloud Compute: encrypted, never stored, and not readable by Apple. Short catch-ups, translation and everything else stay on your Mac. If Private Cloud Compute isn't available or its daily limit is reached, the summary is made on your Mac. Development builds only for now.")
+              summary: "On macOS 27 or later, send long catch-ups (too long for one pass of the model on your device) to Apple's Private Cloud Compute: encrypted, never stored, and not readable by Apple. Short catch-ups, translation and everything else stay on your Mac. If Private Cloud Compute isn't available or its daily limit is reached, the summary is made on your Mac. Development builds only for now.")
     }
     public static var intelligenceSpotlightChannels: SettingKey<Bool> {
         .init("intelligence.spotlightChannels", default: true,
@@ -813,7 +813,7 @@ extension SettingKey where Value == Int {
 extension SettingKey where Value == String {
     public static var intelligenceModel: SettingKey<String> {
         .init("intelligence.model", default: "apple",
-              summary: "The model Catch Me Up and Recap use unless their own setting picks another. \"apple\" is Automatic (Apple): Apple Intelligence on your Mac, with Private Cloud Compute for long ones where it's on. \"apple/on-device\" always uses your Mac. Or one of your providers' models, as \"<provider id>/<model id>\", such as \"anthropic/claude-opus-5-5\" (see intelligence.providers).")
+              summary: "The model Catch Me Up and Recap use unless their own setting picks another. \"apple\" is Automatic (Apple): Apple Intelligence on your device, with Private Cloud Compute for long ones where it's on. \"apple/on-device\" always uses your Mac. Or one of your providers' models, as \"<provider id>/<model id>\", such as \"anthropic/claude-opus-5-5\" (see intelligence.providers).")
     }
     public static var intelligenceCatchUpModel: SettingKey<String> {
         .init("intelligence.catchUpModel", default: "",
@@ -835,7 +835,7 @@ extension SettingKey where Value == [AIProviderEntry] {
 extension SettingKey where Value == String {
     public static var translationLanguage: SettingKey<String> {
         .init("translation.language", default: "",
-              summary: "Language to translate messages into, as a language code such as \"en\" or \"pt-BR\". Empty uses your Mac's language.")
+              summary: "Language to translate messages into, as a language code such as \"en\" or \"pt-BR\". Empty uses your device's language.")
     }
 }
 

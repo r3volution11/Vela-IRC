@@ -12,6 +12,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// A summary Recap's sections: where the summary has got (or why there's
 /// none), then Overview, Topics, For You, Decisions and Follow-Ups, and
@@ -127,7 +128,7 @@ struct RecapSummaryView: View {
                     Button("Show Log") { showLog() }
                         .buttonStyle(ThemedButtonStyle(prominent: true))
                     if let url = status.settingsURL {
-                        Button("Open System Settings") { Platform.open(url) }
+                        Button("Open \(DeviceWords.settingsApp)") { Platform.open(url) }
                             .buttonStyle(ThemedButtonStyle())
                     }
                     if let uiState {
@@ -188,7 +189,7 @@ struct RecapSummaryView: View {
                     if error.providerFailure != nil, intelligence.models.isAppleAvailable {
                         Button("Try with Apple Intelligence") { session.rerun(with: .automatic) }
                             .buttonStyle(ThemedButtonStyle())
-                            .accessibilityHint("Writes the Recap on this Mac instead")
+                            .accessibilityHint("Writes the Recap on this \(DeviceWords.device) instead")
                     }
                     if error.providerFailure?.isFixedInSettings == true, let uiState {
                         Button("Open Settings") { AIModelActions.openSettings(uiState: uiState, openSettings: openSettings) }
@@ -223,7 +224,7 @@ struct RecapSummaryView: View {
 
     private func estimate(_ plan: RecapPlan) -> String {
         let place = switch plan.venue {
-        case .onDevice: "on this Mac"
+        case .onDevice: "on this \(DeviceWords.device)"
         case .privateCloudCompute: "with Private Cloud Compute"
         case .provider(let label): "with \(label.providerName)"
         }

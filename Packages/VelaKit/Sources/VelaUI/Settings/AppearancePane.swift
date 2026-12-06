@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
 import VelaCore
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Theme gallery, light/dark following, theme import and the editor.
 struct AppearancePane: View {
@@ -64,7 +65,7 @@ struct AppearancePane: View {
             SettingsSection(
                 "Theme",
                 footer: followSystem
-                    ? "Choosing a theme here turns off Match System Appearance. Right-click a theme to use it for Dark or Light Mode instead."
+                    ? "Choosing a theme here turns off Match System Appearance. \(DeviceWords.openMenuCapitalized) a theme to use it for Dark or Light Mode instead."
                     : nil
             ) {
                 // The accent rows come first so they're visible without
@@ -88,7 +89,7 @@ struct AppearancePane: View {
             SettingsSection("System Appearance") {
                 SettingsToggle(
                     "Match system appearance",
-                    detail: "Switch between a dark and a light theme when macOS changes between Dark and Light Mode.",
+                    detail: "Switch between a dark and a light theme when your \(DeviceWords.device) changes between Dark and Light Mode.",
                     isOn: $settings[.appearanceFollowSystem]
                 )
                 if followSystem {
@@ -179,9 +180,9 @@ struct AppearancePane: View {
     }
 
     private var translucencyDetail: String {
-        var text = "A theme can set \"vibrancy\" to \"sidebar\" to put the sidebar, rail and tab bars on macOS's translucent sidebar material, or to \"window\" to make the whole main window translucent. Its colors tint the material: opaque ones at 70%, ones with their own transparency exactly as written. Themes without it are opaque."
+        var text = "A theme can set \"vibrancy\" to \"sidebar\" to put the sidebar, rail and tab bars on \(DeviceWords.system)'s translucent sidebar material, or to \"window\" to make the whole main window translucent. Its colors tint the material: opaque ones at 70%, ones with their own transparency exactly as written. Themes without it are opaque."
         if reduceTransparency {
-            text += " Reduce Transparency is on (System Settings → Accessibility → Display), so every theme is drawn opaque."
+            text += " Reduce Transparency is on (\(Platform.isMac ? "System Settings → Accessibility → Display" : "Settings → Accessibility → Display & Text Size")), so every theme is drawn opaque."
         }
         return text
     }

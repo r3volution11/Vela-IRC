@@ -7,6 +7,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Settings → Apple Intelligence → Translation.
 struct IntelligenceTranslationSection: View {
@@ -19,11 +20,11 @@ struct IntelligenceTranslationSection: View {
         @Bindable var settings = app.settings
         SettingsSection(
             "Translation",
-            footer: "Translation runs on this Mac. macOS downloads each language once from Apple, the first time you translate from it."
+            footer: "Translation runs on this \(DeviceWords.device). \(DeviceWords.system) downloads each language once from Apple, the first time you translate from it."
         ) {
             SettingsMenuRow(
                 title: "Translate into",
-                detail: "Right-click a message in another language and choose Translate.",
+                detail: "\(DeviceWords.openMenuCapitalized) a message in another language and choose Translate.",
                 selection: $settings[.translationLanguage],
                 options: Self.options(for: languages, current: settings[.translationLanguage], isDemo: app.isDemo)
             )
@@ -31,7 +32,7 @@ struct IntelligenceTranslationSection: View {
             if !automatic.isEmpty {
                 SettingsRow(
                     Self.automaticTitle(automatic),
-                    detail: "Set from a channel's or network's right-click menu."
+                    detail: "Set from a channel's or network's \(DeviceWords.contextMenu)."
                 ) {
                     Button("Clear") { settings[.translationAutoTranslate] = [] }
                         .buttonStyle(ThemedButtonStyle())
@@ -60,7 +61,7 @@ struct IntelligenceTranslationSection: View {
             named.append((current, Locale.Language(identifier: trimmed).translationMenuName()))
         }
         named.sort { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
-        return [("", "Same as Mac (\(mac))")] + named
+        return [("", "Same as \(DeviceWords.device) (\(mac))")] + named
     }
 
     /// "Translated automatically in 2 channels", counting whole networks

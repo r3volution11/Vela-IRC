@@ -374,7 +374,7 @@ public final class AppModel: SessionHost {
             config.clientIdentity = ClientIdentity(identity: identity)
         }
         config.bouncerNetworkID = session.config.bouncerNetworkID
-        config.versionReply = "Vela \(Self.displayVersion) on macOS — https://github.com/r3volution11/Vela-IRC"
+        config.versionReply = "Vela \(Self.displayVersion) on \(DeviceWords.system) — https://github.com/r3volution11/Vela-IRC"
         return config
     }
 

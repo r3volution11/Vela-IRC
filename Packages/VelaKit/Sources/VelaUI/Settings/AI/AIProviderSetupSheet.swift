@@ -296,11 +296,13 @@ struct AIProviderSetupSheet: View {
                 }
                 .disabled(added)
             }
+            #if os(macOS)
             Text("To use a model on this Mac with no key or account, close this and connect Ollama or LM Studio under On This Mac.")
                 .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
+            #endif
         }
     }
 

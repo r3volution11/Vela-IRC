@@ -29,13 +29,13 @@ public struct CatchMeUpIntent: AppIntent {
     // scripts/verify-release.sh checks a release's.
     #if DEBUG
     public static let description = IntentDescription(
-        "Summarizes what you missed in a channel or conversation with Apple Intelligence on this Mac, or the model you chose in Vela's settings. Long stretches use Private Cloud Compute if you turn it on in Vela's settings, or open in Vela.",
+        "Summarizes what you missed in a channel or conversation with Apple Intelligence on your device, or the model you chose in Vela's settings. Long stretches use Private Cloud Compute if you turn it on in Vela's settings, or open in Vela.",
         categoryName: "Messages",
         searchKeywords: ["summary", "summarize", "unread", "apple intelligence"]
     )
     #else
     public static let description = IntentDescription(
-        "Summarizes what you missed in a channel or conversation with Apple Intelligence on this Mac, or the model you chose in Vela's settings. Long stretches open in Vela.",
+        "Summarizes what you missed in a channel or conversation with Apple Intelligence on your device, or the model you chose in Vela's settings. Long stretches open in Vela.",
         categoryName: "Messages",
         searchKeywords: ["summary", "summarize", "unread", "apple intelligence"]
     )

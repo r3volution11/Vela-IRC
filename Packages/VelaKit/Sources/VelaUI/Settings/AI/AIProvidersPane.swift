@@ -12,6 +12,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Settings → AI Providers: where Catch Me Up and Recap's models come
 /// from. Apple Intelligence's status, the default model, your providers
@@ -26,7 +27,9 @@ struct AIProvidersPane: View {
     @State private var setup: AIProviderSetupRequest?
     @State private var finder = LocalModelsFinder()
 
-    static let subtitle = "Where Catch Me Up and Recap's models come from: Apple Intelligence, a model running on this Mac, or OpenAI, Anthropic or Google Gemini with your own key."
+    static let subtitle = Platform.isMac
+        ? "Where Catch Me Up and Recap's models come from: Apple Intelligence, a model running on this Mac, or OpenAI, Anthropic or Google Gemini with your own key."
+        : "Where Catch Me Up and Recap's models come from: Apple Intelligence, or OpenAI, Anthropic or Google Gemini with your own key."
 
     var body: some View {
         let models = intelligence.models
@@ -40,15 +43,21 @@ struct AIProvidersPane: View {
                 )
             }
             AIProvidersSection(navigate: navigate) { setup = AIProviderSetupRequest(start: $0) }
+            // Ollama and LM Studio on this Mac, found at its loopback
+            // address: nothing an iPhone or iPad runs.
+            #if os(macOS)
             LocalModelsSection(finder: finder) { entry in
                 setup = AIProviderSetupRequest(start: .connected(providerID: entry.id))
             }
+            #endif
         }
+        #if os(macOS)
         .onAppear { finder.look(with: models) }
         .onDisappear { finder.cancel() }
         .onReceive(NotificationCenter.default.publisher(for: Platform.didBecomeActiveNotification)) { _ in
             finder.look(with: models)
         }
+        #endif
         .sheet(item: $setup) { request in
             AIProviderSetupSheet(request: request, defaultIsApple: models.modelSettings.defaultModel.isApple)
         }
@@ -63,14 +72,16 @@ struct AIProvidersPane: View {
         } else {
             SettingsCallout(.info, status.title, message: "\(status.detail) \(Self.appleUnavailable)") {
                 if let url = status.settingsURL {
-                    Button("Open System Settings") { Platform.open(url) }
+                    Button("Open \(DeviceWords.settingsApp)") { Platform.open(url) }
                         .buttonStyle(ThemedButtonStyle())
                 }
             }
         }
     }
 
-    static let appleReady = "Built into macOS, with nothing to set up or pay for. It's the default for Catch Me Up and Recap until you choose another model."
+    static let appleReady = "Built into \(DeviceWords.system), with nothing to set up or pay for. It's the default for Catch Me Up and Recap until you choose another model."
 
-    static let appleUnavailable = "You can use a model of your own instead: one on this Mac, or from OpenAI, Anthropic or Google Gemini."
+    static let appleUnavailable = Platform.isMac
+        ? "You can use a model of your own instead: one on this Mac, or from OpenAI, Anthropic or Google Gemini."
+        : "You can use a model of your own instead, from OpenAI, Anthropic or Google Gemini."
 }

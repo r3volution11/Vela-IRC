@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 import VelaCore
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Settings → Messages → Chat logs: plain-text logs of what was written,
 /// where they go, how big they get and what they include.
@@ -56,7 +57,7 @@ struct ChatLogsSection: View {
                 )
                 let excluded = settings[.loggingExcludedBuffers]
                 if !excluded.isEmpty {
-                    SettingsRow(Self.excludedTitle(excluded), detail: "Set from a channel's or network's right-click menu.") {
+                    SettingsRow(Self.excludedTitle(excluded), detail: "Set from a channel's or network's \(DeviceWords.contextMenu).") {
                         Button("Clear") { settings[.loggingExcludedBuffers] = [] }
                             .buttonStyle(ThemedButtonStyle())
                             .accessibilityLabel("Log these channels again")
@@ -155,7 +156,7 @@ struct ChatLogsSection: View {
 
     // MARK: Text
 
-    static let footer = "Logs are plain text: a folder for each network, with a file for each channel or conversation. They hold what people wrote, links included, but not link previews, images, videos, translations or Catch Me Up summaries. To leave a channel out, right-click it and choose Don't Log This Channel."
+    static let footer = "Logs are plain text: a folder for each network, with a file for each channel or conversation. They hold what people wrote, links included, but not link previews, images, videos, translations or Catch Me Up summaries. To leave a channel out, \(DeviceWords.openMenu) it and choose Don't Log This Channel."
 
     /// 1–100 MB, with 10 MB recommended, plus a value set by hand.
     static func sizeOptions(current: Int) -> [(value: Int, label: String)] {

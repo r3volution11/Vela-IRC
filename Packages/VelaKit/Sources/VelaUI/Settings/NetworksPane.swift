@@ -7,6 +7,7 @@ import VelaCore
 import VelaIRC
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Configured networks with live status; add, edit, remove and reorder them.
 struct NetworksPane: View {
@@ -43,7 +44,7 @@ struct NetworksPane: View {
             SettingsSection("Connection") {
                 SettingsToggle(
                     "Reconnect automatically",
-                    detail: "Retry after a dropped connection, and after your Mac wakes.",
+                    detail: Platform.isMac ? "Retry after a dropped connection, and after your Mac wakes." : "Retry after a dropped connection, and when you come back to Vela.",
                     isOn: $settings[.connectionAutoReconnect]
                 )
             }
@@ -104,7 +105,7 @@ struct NetworksPane: View {
                 pendingRemoval = nil
             }
         } message: {
-            Text("Its settings, saved passwords and message history on this Mac will be deleted, along with any networks it provides.")
+            Text("Its settings, saved passwords and message history on this \(DeviceWords.device) will be deleted, along with any networks it provides.")
         }
     }
 

@@ -7,6 +7,7 @@ import Observation
 import VelaCore
 import VelaIRC
 import VelaIntelligence
+import VelaFoundation
 
 /// A line's translation, as the message list shows it.
 enum LineTranslationState: Equatable {
@@ -381,8 +382,8 @@ final class TranslationStore {
         let source = pair.source.translationDisplayName()
         let target = pair.target.translationDisplayName()
         switch failure {
-        case .unsupportedPair: return "Translating \(source) into \(target) isn't available on this Mac."
-        case .notDownloaded: return "\(source) isn't downloaded on this Mac."
+        case .unsupportedPair: return "Translating \(source) into \(target) isn't available on this \(DeviceWords.device)."
+        case .notDownloaded: return "\(source) isn't downloaded on this \(DeviceWords.device)."
         case .cancelled: return "Translation was cancelled."
         case .failed(let message): return message
         }

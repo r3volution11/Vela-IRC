@@ -12,9 +12,10 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Settings → AI Privacy: what Vela sends to AI models and where, plainly.
-/// Apple Intelligence on this Mac; what any provider gets and never gets;
+/// Apple Intelligence on this \(DeviceWords.device); what any provider gets and never gets;
 /// each provider you've added, where its messages go, whether it may be
 /// sent them (Allow… shows the consent sheet; Withdraw makes Catch Me Up
 /// and Recap ask again before using it) and its policies; and Spotlight,
@@ -47,7 +48,7 @@ struct AIPrivacyPane: View {
         let privateCloudCompute = IntelligenceCatchUpSection.offersPrivateCloudCompute && app.settings[.intelligencePrivateCloudCompute]
         return SettingsSection("Apple Intelligence") {
             info("Catch Me Up and Recap", Self.appleSummaries(privateCloudCompute: privateCloudCompute), systemImage: "apple.intelligence")
-            info("Translation", "On this Mac, with Apple's Translation framework. macOS downloads each language from Apple once.", systemImage: "translate")
+            info("Translation", "On this \(DeviceWords.device), with Apple's Translation framework. \(DeviceWords.system) downloads each language from Apple once.", systemImage: "translate")
             info("Writing Tools", "Apple's own, in the message box: Apple Intelligence handles what you type as it does in any app.", systemImage: "pencil.and.outline")
         }
     }
@@ -55,8 +56,8 @@ struct AIPrivacyPane: View {
     /// Where Apple's summaries are made.
     static func appleSummaries(privateCloudCompute: Bool) -> String {
         privateCloudCompute
-            ? "Summarized on this Mac; long catch-ups go to Apple's Private Cloud Compute, encrypted, not stored, and not readable by Apple. Apple Intelligence gets the messages and your nick, never a channel's or network's name."
-            : "Summarized on this Mac, unless you choose a model of your own. Apple Intelligence gets the messages and your nick, never a channel's or network's name."
+            ? "Summarized on this \(DeviceWords.device); long catch-ups go to Apple's Private Cloud Compute, encrypted, not stored, and not readable by Apple. Apple Intelligence gets the messages and your nick, never a channel's or network's name."
+            : "Summarized on this \(DeviceWords.device), unless you choose a model of your own. Apple Intelligence gets the messages and your nick, never a channel's or network's name."
     }
 
     // MARK: What's sent
@@ -77,7 +78,7 @@ struct AIPrivacyPane: View {
         let providers = intelligence.models.providers
         return SettingsSection("Your Providers", footer: providers.isEmpty ? nil : Self.providersFooter) {
             if providers.isEmpty {
-                SettingsRow("No providers", detail: "Catch Me Up and Recap use Apple Intelligence on this Mac.") {
+                SettingsRow("No providers", detail: "Catch Me Up and Recap use Apple Intelligence on this \(DeviceWords.device).") {
                     SettingsLinkButton("AI Providers", systemImage: SettingsPane.aiProviders.systemImage) { navigate(.aiProviders) }
                         .fixedSize()
                         .accessibilityHint("Opens Settings → AI Providers, where you add one")
@@ -162,8 +163,8 @@ struct AIPrivacyPane: View {
             SettingsRow(
                 "Messages in Spotlight",
                 detail: app.settings[.intelligenceSpotlightMessages]
-                    ? "On: your saved messages are in this Mac's Spotlight index, which stays on this Mac."
-                    : "Off unless you turn it on. Spotlight's index stays on this Mac."
+                    ? "On: your saved messages are in this \(DeviceWords.device)'s Spotlight index, which stays on this \(DeviceWords.device)."
+                    : "Off unless you turn it on. Spotlight's index stays on this \(DeviceWords.device)."
             ) {
                 SettingsLinkButton("Integrations", systemImage: SettingsPane.integrations.systemImage) { navigate(.integrations) }
                     .fixedSize()

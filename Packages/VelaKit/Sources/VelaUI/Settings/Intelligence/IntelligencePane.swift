@@ -12,6 +12,7 @@ import VelaCore
 import VelaIntelligence
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
 /// Settings → Intelligence: what the features do. Catch Me Up, Recap (each
 /// with its own model, once there's a choice), translation and Writing
@@ -48,7 +49,7 @@ struct IntelligencePane: View {
                 }
             }
             SettingsSection("Models and Privacy") {
-                SettingsRow("AI Providers", detail: "Apple Intelligence, models on this Mac, and OpenAI, Anthropic or Google Gemini with your own key.") {
+                SettingsRow("AI Providers", detail: Platform.isMac ? "Apple Intelligence, models on this Mac, and OpenAI, Anthropic or Google Gemini with your own key." : "Apple Intelligence, and OpenAI, Anthropic or Google Gemini with your own key.") {
                     SettingsLinkButton("AI Providers", systemImage: SettingsPane.aiProviders.systemImage) { navigate(.aiProviders) }
                         .accessibilityHint("Opens Settings → AI Providers.")
                 }
@@ -87,11 +88,11 @@ struct IntelligencePane: View {
     /// Under the pane's title: what's here, and where summaries are made.
     static func subtitle(privateCloudCompute: Bool, providerModels: [String] = []) -> String {
         if !providerModels.isEmpty {
-            return "Summaries, translation and Writing Tools. Summaries use \(providerModels.joined(separator: " and ")) where you chose it; translation runs on this Mac."
+            return "Summaries, translation and Writing Tools. Summaries use \(providerModels.joined(separator: " and ")) where you chose it; translation runs on this \(DeviceWords.device)."
         }
         return privateCloudCompute
-            ? "Summaries, translation and Writing Tools. Translation and short summaries run on this Mac; long summaries use Private Cloud Compute."
-            : "Summaries, translation and Writing Tools. Summaries and translation run on this Mac."
+            ? "Summaries, translation and Writing Tools. Translation and short summaries run on this \(DeviceWords.device); long summaries use Private Cloud Compute."
+            : "Summaries, translation and Writing Tools. Summaries and translation run on this \(DeviceWords.device)."
     }
 
     /// While Apple Intelligence can't run and Catch Me Up or Recap uses it:
@@ -103,7 +104,7 @@ struct IntelligencePane: View {
         if !status.isAvailable, usesApple {
             SettingsCallout(.info, status.title, message: "\(status.detail) \(Self.unavailableHint)") {
                 if let url = status.settingsURL {
-                    Button("Open System Settings") { Platform.open(url) }
+                    Button("Open \(DeviceWords.settingsApp)") { Platform.open(url) }
                         .buttonStyle(ThemedButtonStyle())
                 }
                 Button("AI Providers") { navigate(.aiProviders) }

@@ -6,8 +6,9 @@ import SwiftUI
 import VelaCore
 import VelaStore
 import VelaTheme
+import VelaFoundation
 
-/// Settings → Messages → History: whether messages are saved on this Mac
+/// Settings → Messages → History: whether messages are saved on this \(DeviceWords.device)
 /// (`history.save`), how long saved messages are kept, and deleting them.
 struct HistorySection: View {
     @Environment(AppModel.self) private var app
@@ -21,7 +22,7 @@ struct HistorySection: View {
         SettingsSection("History", footer: Self.footer(saves: saves)) {
             SettingsToggle(
                 "Save message history",
-                detail: "Keep messages, reactions and link previews on this Mac, so they're there after Vela restarts. Off, they're kept only while Vela is open. Your channels and where you stopped reading are saved either way.",
+                detail: "Keep messages, reactions and link previews on this \(DeviceWords.device), so they're there after Vela restarts. Off, they're kept only while Vela is open. Your channels and where you stopped reading are saved either way.",
                 isOn: Binding(
                     get: { saves },
                     set: { HistorySaving.setSaving($0, app: app) { dialog = .stopSaving } }
@@ -40,12 +41,12 @@ struct HistorySection: View {
             .themedDisabled(!saves && !saved.hasMessages)
             SettingsRow(
                 "Saved history",
-                detail: HistorySaving.canDelete(app) ? "Messages, reactions and link previews saved on this Mac." : "Nothing is saved on this Mac."
+                detail: HistorySaving.canDelete(app) ? "Messages, reactions and link previews saved on this \(DeviceWords.device)." : "Nothing is saved on this \(DeviceWords.device)."
             ) {
                 Button("Delete Saved History…") { dialog = .delete }
                     .buttonStyle(ThemedButtonStyle())
                     .themedDisabled(!HistorySaving.canDelete(app))
-                    .accessibilityHint("Asks before deleting the messages, reactions and link previews saved on this Mac.")
+                    .accessibilityHint("Asks before deleting the messages, reactions and link previews saved on this \(DeviceWords.device).")
             }
         }
         .historyDialogs($dialog)
@@ -55,7 +56,7 @@ struct HistorySection: View {
 
     static func footer(saves: Bool) -> String {
         if saves {
-            return "Older messages are removed from this Mac when Vela starts. Chat logs, below, are a separate plain-text copy."
+            return "Older messages are removed from this \(DeviceWords.device) when Vela starts. Chat logs, below, are a separate plain-text copy."
         }
         return "Messages are kept in memory while Vela is open, then fetched again from a bouncer or server that keeps history. Chat logs, below, are separate: plain-text files, saved only if you turn them on."
     }
@@ -101,7 +102,7 @@ private struct HistoryDialogs: ViewModifier {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("New messages won't be saved either way. Delete the messages, reactions and link previews already saved on this Mac, or keep them: kept history still shows in your channels.")
+                Text("New messages won't be saved either way. Delete the messages, reactions and link previews already saved on this \(DeviceWords.device), or keep them: kept history still shows in your channels.")
             }
             .confirmationDialog("Delete saved message history?", isPresented: presenting(.delete), titleVisibility: .visible) {
                 Button("Delete Saved History", role: .destructive) {
@@ -109,7 +110,7 @@ private struct HistoryDialogs: ViewModifier {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The messages, reactions and link previews saved on this Mac are deleted. Your channels, read positions, settings and chat logs stay, and messages on screen stay until you quit Vela. This can't be undone.")
+                Text("The messages, reactions and link previews saved on this \(DeviceWords.device) are deleted. Your channels, read positions, settings and chat logs stay, and messages on screen stay until you quit Vela. This can't be undone.")
             }
             .alert(
                 "Saved history couldn't be deleted",
