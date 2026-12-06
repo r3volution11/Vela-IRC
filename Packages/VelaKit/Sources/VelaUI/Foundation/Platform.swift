@@ -104,6 +104,17 @@ enum Platform {
         #endif
     }
 
+    /// Whether a pointer can hover rows: the Mac, and iPad with a trackpad
+    /// or mouse. Never on iPhone, so what only hovering shows (a follow-up
+    /// message's time) needs no room there.
+    @MainActor static var canHover: Bool {
+        #if os(macOS)
+        true
+        #else
+        UIDevice.current.userInterfaceIdiom != .phone
+        #endif
+    }
+
     /// What to call the device in text such as "message history on this
     /// Mac": "Mac", "iPhone" or "iPad".
     static var deviceName: String {

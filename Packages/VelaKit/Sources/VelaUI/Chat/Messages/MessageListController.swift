@@ -887,12 +887,17 @@ extension ChatStyle {
 /// With avatars the gutter holds them. Without, it's a slim column just
 /// wide enough for a continuation line's hover time and event icons, so
 /// the text sits at a modest inset instead of beside an empty avatar space.
+/// On iPhone, which can't hover, it holds only the icons, unless first
+/// messages put their time there (Left).
 struct GroupedMetrics: Equatable {
     /// From the row's leading edge to the gutter.
     let leading: CGFloat
     let gutter: CGFloat
     /// Between the gutter and the text column.
     let spacing: CGFloat
+    /// Whether the gutter has room for a time: hover times, or first
+    /// messages' times with Left.
+    let fitsTimes: Bool
 
     /// From the row's leading edge to the text column.
     var textX: CGFloat { leading + gutter + spacing }
@@ -903,8 +908,10 @@ struct GroupedMetrics: Equatable {
             leading = style.rowHorizontalPadding
             gutter = style.avatarSize
             spacing = 10
+            fitsTimes = true
         } else {
-            let time = style.showTimestamps
+            fitsTimes = style.showTimestamps && (Platform.canHover || style.groupedTimestampPosition == .left)
+            let time = fitsTimes
                 ? TimestampMetrics.columnWidth(style: style, bracketed: false, size: style.gutterTimestampSize)
                 : 0
             let icon = CGFloat(style.fontSize).rounded()

@@ -376,7 +376,7 @@ struct GroupedMessageContent: View {
                 }
             }
             HStack(alignment: rowAlignment(placement), spacing: metrics.spacing) {
-                gutterView(for: line, width: metrics.gutter, placement: placement)
+                gutterView(for: line, width: metrics.gutter, fitsTimes: metrics.fitsTimes, placement: placement)
                 VStack(alignment: .leading, spacing: 2) {
                     VStack(alignment: .leading, spacing: 1) {
                         if !item.isContinuation {
@@ -405,13 +405,14 @@ struct GroupedMessageContent: View {
     }
 
     @ViewBuilder
-    private func gutterView(for line: ChatLine, width: CGFloat, placement: TimestampPlacement) -> some View {
+    private func gutterView(for line: ChatLine, width: CGFloat, fitsTimes: Bool, placement: TimestampPlacement) -> some View {
         if item.isContinuation {
             // The time on hover, right-aligned against the text column.
             // Always laid out (invisible otherwise): it gives the gutter the
             // text's baseline. Hidden, a space does that without formatting
-            // a time nobody sees.
-            let shown = placement.slot == .gutter && placement.isVisible
+            // a time nobody sees. (Never on iPhone, where the gutter has no
+            // room for it: nothing hovers there.)
+            let shown = fitsTimes && placement.slot == .gutter && placement.isVisible
             Text(shown ? style.timestamp(line.time) : " ")
                 .font(style.gutterTimestampFont)
                 .foregroundStyle(theme[ThemeKey.chatTimestamp])
