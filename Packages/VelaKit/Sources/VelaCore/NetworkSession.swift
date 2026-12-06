@@ -119,6 +119,12 @@ public final class NetworkSession: Identifiable {
     /// reconnects; see ``serverNames``.
     @ObservationIgnored public private(set) var serverName: String?
     @ObservationIgnored var bufferIndex: [String: BufferModel] = [:]
+    /// The server's read marker for each channel and conversation, by
+    /// folded name (`draft/read-marker`): how far it knows they're read.
+    @ObservationIgnored var serverReadMarkers: [String: Date] = [:]
+    /// Buffers on screen whose read marker goes to the server shortly, as
+    /// lines arrive in them (`keepReadMarkerCurrent(for:)`).
+    @ObservationIgnored var pendingReadMarkers: Set<String> = []
     @ObservationIgnored private var pendingNames: [String: [String: Member]] = [:]
     @ObservationIgnored private var historyBatches: [String: HistoryBatch] = [:]
     /// The message being handled came in a batch of older history, asked
@@ -561,6 +567,7 @@ public final class NetworkSession: Identifiable {
         if supportsChatHistory {
             for query in queries { fetchLatestHistory(for: query) }
         }
+        requestReadMarkers()
     }
 
     // MARK: Inbound messages
@@ -600,6 +607,8 @@ public final class NetworkSession: Identifiable {
             updateMember(nick) { $0.realname = message.param(0) }
         case "REDACT":
             handleRedact(message, isHistory: isHistory)
+        case "MARKREAD":
+            handleReadMarker(message)
         case "ERROR":
             error(message.param(0) ?? "Server error", in: serverBuffer)
         case "FAIL", "WARN", "NOTE":
@@ -1769,6 +1778,7 @@ public final class NetworkSession: Identifiable {
         // Activity hears either way: a mention can be unread there while the
         // channel's own counts are clear.
         noteRead(buffer, upTo: readTo)
+        sendReadMarker(for: buffer, upTo: readTo)
         guard buffer.unreadCount > 0 || buffer.highlightCount > 0 || buffer.lastReadAt != readTo else { return }
         buffer.unreadCount = 0
         buffer.highlightCount = 0
@@ -1785,6 +1795,7 @@ public final class NetworkSession: Identifiable {
     public func markRead(_ buffer: BufferModel, upTo time: Date) {
         let readTo = max(buffer.lastReadAt ?? .distantPast, time)
         noteRead(buffer, upTo: readTo)
+        sendReadMarker(for: buffer, upTo: readTo)
         // Replayed lines after the read position counted once there was one.
         let countsHistory = buffer.lastReadAt != nil
         var unread = 0
@@ -1987,6 +1998,10 @@ public final class NetworkSession: Identifiable {
             countUnread(line, in: buffer)
             recordActivity(line, in: buffer, repliesToSelf: repliesToSelf)
             host?.sessionDidChangeUnreadCounts(self)
+        } else if visible && line.kind.isConversation {
+            // Read as it arrives: the other clients hear so before you
+            // switch away (`draft/read-marker`).
+            keepReadMarkerCurrent(for: buffer)
         }
         if line.isHighlight || (buffer.kind == .query && line.kind.isConversation) {
             if !buffer.isMuted || line.isHighlight {

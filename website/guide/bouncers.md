@@ -70,6 +70,12 @@ soju supports `chathistory`, so Vela fetches the messages you missed when it con
 
 With **Save message history** off (the default for new installs), Vela keeps messages only in memory, so after a restart soju fills your channels in again with what it has kept. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
 
+### What You've Read {#read-markers}
+
+soju keeps a read marker for each channel and conversation (the IRCv3 `draft/read-marker` extension), so every client you connect agrees on what's read. When you read a channel in Vela, soju hears how far, and your other clients stop counting it as unread. That includes Vela on another device and any other client that supports read markers. When you read it elsewhere, Vela clears its unread count and mentions up to that point, here and in [Activity](/guide/activity).
+
+Vela tells soju when you switch to another channel, when you leave the window, and every few seconds while new messages arrive in the channel on screen. Ergo keeps read markers too, so the same works when you connect to Ergo directly. Servers without them just keep the unread counts on each device.
+
 ### Leaving a Channel Detaches It
 
 **Leave Channel**, a tab's **×** and a middle-click send `/msg BouncerServ channel update #channel -detached true`: soju stays in the channel and keeps its history, and Vela shows it dimmed. **Join Channel** reattaches it, and Vela fetches what you missed. When soju detaches a channel itself (with `-detach-after`), Vela shows it detached too. By default soju passes on mentions from detached channels; they appear in the network's console.
