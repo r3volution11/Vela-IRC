@@ -12,7 +12,12 @@
 #                         more stars
 #   Packages/VelaKit/Sources/VelaUI/Resources/AppIcons/<colourway>.png
 #                         the Dock icons for Settings → Appearance → Dock icon:
-#                         flat 256 px renders on the macOS icon grid
+#                         flat 256 px renders on the macOS icon grid (and the
+#                         thumbnails of iPhone and iPad's App Icon picker)
+#   Vela-iOS/AlternateIcons/AppIcon<Colourway>.icon
+#                         iPhone and iPad's alternate icons, every colourway
+#                         but Vela (the target lists them in
+#                         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES)
 #   website/public/screenshots/app-icons.webp, app-icons-light.webp
 #                         the six icons in a row, for the website
 #
@@ -64,6 +69,13 @@ for cw in vela midnight graphite sunrise paper vivid; do
   "$work/compose" pad "$work/$cw-full.png" "$dock/$cw.png" 256
   "$work/compose" pad "$work/$cw-full.png" "$work/$cw-512.png" 512
   strip+=("${(C)cw}=$work/$cw-512.png")
+done
+
+# iPhone and iPad's alternate icons, with all of the app icon's appearances.
+alternates="$root/Vela-iOS/AlternateIcons"
+mkdir -p "$alternates"
+for cw in midnight graphite sunrise paper vivid; do
+  python3 -I "$src/concepts.py" --icon E $cw "$alternates/AppIcon${(C)cw}.icon"
 done
 
 # The website's picture of the six (website/customize/app-icon.md), on a dark

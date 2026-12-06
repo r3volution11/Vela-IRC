@@ -136,9 +136,11 @@ struct AppearancePane: View {
             }
             problems
 
-            // The Dock icon is the Mac's; iPhone and iPad get alternate app icons.
+            // The Dock icon on the Mac; the Home Screen icon on iPhone and iPad.
             #if os(macOS)
             DockIconSection()
+            #else
+            HomeScreenIconSection()
             #endif
 
             SettingsSection("Details") {

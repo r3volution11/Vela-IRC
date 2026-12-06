@@ -44,28 +44,17 @@ struct DockTileContent: Equatable {
 /// with its system styling. The picker uses it as a thumbnail.
 enum DockIcon {
     /// The picker's and palette's name: "Vela", "Midnight", …
-    static func title(_ icon: AppIcon) -> String {
-        SettingsMetadata.enumLabel(icon.rawValue)
-    }
+    static func title(_ icon: AppIcon) -> String { AppIconInfo.title(icon) }
 
     /// A short description for the picker and VoiceOver, without a period.
-    static func summary(_ icon: AppIcon) -> String {
-        switch icon {
-        case .vela: "The standard icon: navy, with a cyan V"
-        case .midnight: "Near-black, with a pale ice V"
-        case .graphite: "Charcoal, with a silver V"
-        case .sunrise: "Deep plum, with a peach-to-coral V and a warm star"
-        case .paper: "White, with a deep blue V and star"
-        case .vivid: "Bright blue, with a white V"
-        }
-    }
+    static func summary(_ icon: AppIcon) -> String { AppIconInfo.summary(icon) }
 
     /// Where the Dock-icon limit is explained, in Settings and the docs.
     static let note = "Changes the icon in the Dock and app switcher while Vela is open. Finder and Spotlight show the standard icon, which follows your Icon & widget style."
 
     /// The bundled render of `icon`. Every choice has one, `.vela` included.
     static func resourceURL(for icon: AppIcon, in bundle: Bundle = .module) -> URL? {
-        bundle.url(forResource: icon.rawValue, withExtension: "png", subdirectory: "AppIcons")
+        AppIconInfo.resourceURL(for: icon, in: bundle)
     }
 
     /// The picker's thumbnail of `icon`. In Vela Dev, the standard choice

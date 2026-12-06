@@ -17,6 +17,8 @@ import VelaTheme
 ///   screen and the sidebar and the member list slide over it, from a
 ///   button or a swipe (`CompactMobileLayout`).
 struct MobileRootView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -64,6 +66,15 @@ struct MobileRootView: View {
         }
         .mainWindowSupport()
         .reportsSystemEvents()
+        // The Home Screen icon follows appearance.appIcon, chosen here or
+        // (with sync) on another device: as it changes, and as Vela becomes
+        // active (iOS cancels a change asked for while it launches).
+        .onChange(of: app.settings[.appearanceAppIcon]) { _, icon in
+            HomeScreenIcon.apply(icon)
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { HomeScreenIcon.apply(app.settings[.appearanceAppIcon]) }
+        }
         .sheet(isPresented: $uiState.showsSettings) {
             MobileSettingsView()
         }
