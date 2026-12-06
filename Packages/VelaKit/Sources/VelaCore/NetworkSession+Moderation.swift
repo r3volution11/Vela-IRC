@@ -182,6 +182,27 @@ extension NetworkSession {
     }
 }
 
+// MARK: Topic
+
+extension NetworkSession {
+    /// Whether you may set `buffer`'s topic: you're in the channel, and
+    /// you're a halfop or higher there, or it doesn't have `+t`. Unknown
+    /// modes count as `+t` (most networks set it on new channels), so the
+    /// topic offers no editing the server would refuse.
+    public func canSetTopic(in buffer: BufferModel) -> Bool {
+        guard buffer.kind == .channel, buffer.isJoined, isConnected else { return false }
+        return privileges(in: buffer).isHalfOperator || buffer.isTopicProtected == false
+    }
+
+    /// Sets `buffer`'s topic to `text` (empty clears it). The topic changes
+    /// when the server says it did.
+    public func setTopic(_ text: String, in buffer: BufferModel) {
+        guard buffer.kind == .channel else { return }
+        let line = text.replacing(/[\r\n]+/, with: " ")
+        send(IRCMessage(command: "TOPIC", params: [buffer.name, line]))
+    }
+}
+
 // MARK: User menus
 
 extension NetworkSession {

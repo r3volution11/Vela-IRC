@@ -764,6 +764,10 @@ public final class NetworkSession: Identifiable {
             // from before it stays read, and what a bouncer replays after
             // it next time counts as unread, even if you never open it.
             if buffer.lastReadAt == nil { buffer.lastReadAt = message.serverTime ?? Date() }
+            // Its modes, quietly (not a `/mode` you asked for): whether
+            // anyone may set the topic (`canSetTopic(in:)`).
+            buffer.isTopicProtected = nil
+            send(IRCMessage(command: "MODE", params: [channel]))
             // The bouncer attached a detached channel (you joined it again,
             // or the bouncer or another client did).
             let reattached = buffer.isDetached && detachRequests[folded] == nil
@@ -926,6 +930,8 @@ public final class NetworkSession: Identifiable {
                     }
                 } else if modes.list.contains(char) || modes.always.contains(char) || (adding && modes.whenSet.contains(char)) {
                     _ = args.next()
+                } else if char == "t" {
+                    buffer.isTopicProtected = adding
                 }
             }
         }
@@ -1005,6 +1011,8 @@ public final class NetworkSession: Identifiable {
             let modes = params.dropFirst().joined(separator: " ")
             let own = self.buffer(named: channel)
             own?.modes = modes
+            // The flags come first ("+ntl 50"); `t` takes no argument.
+            own?.isTopicProtected = params.dropFirst().first?.contains("t") ?? false
             if modeQueries.contains(fold(channel)) {
                 info(own == nil ? "Modes of \(channel): \(modes)" : "Modes: \(modes)", in: own ?? active, kind: .mode)
             }

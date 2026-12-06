@@ -294,13 +294,8 @@ struct InputBar: View {
     /// Left to right: the split hint ("2 messages"), the emoji and GIF
     /// picker's smiley (always: emoji go in offline too), then the send
     /// button, or Reconnect, Join or a spinner while chatting isn't possible.
-    /// Above the message box on both: the Mac names the button's edge the
-    /// popover comes from, iOS the popover's edge its arrow is on.
-    #if os(macOS)
-    private static let pickerArrowEdge: Edge = .top
-    #else
-    private static let pickerArrowEdge: Edge = .bottom
-    #endif
+    /// Above the message box (`PopoverEdge`).
+    private static var pickerArrowEdge: Edge { PopoverEdge.above }
 
     private var trailingAccessory: some View {
         HStack(spacing: 4) {

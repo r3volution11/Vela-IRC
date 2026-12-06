@@ -141,6 +141,12 @@ struct ChatHeaderView: View {
         compactShell != nil && style.navigationStyle == .focus
     }
 
+    /// A tap on the topic shows it, or with none yet, a field for one when
+    /// you may set it.
+    private var opensTopic: Bool {
+        buffer.kind == .channel && (buffer.topic != nil || session.canSetTopic(in: buffer))
+    }
+
     /// Mentions waiting in other conversations, shown on the title when it
     /// opens Go to Conversation.
     private var mentionsElsewhere: Int {
@@ -193,7 +199,15 @@ struct ChatHeaderView: View {
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    if titleOpensSwitcher { uiState.commandPalette = .buffers }
+                    if titleOpensSwitcher {
+                        uiState.commandPalette = .buffers
+                    } else {
+                        #if os(iOS)
+                        // On a touch screen the name is the bigger target
+                        // for the topic, which shows under it.
+                        if opensTopic { showTopic.toggle() }
+                        #endif
+                    }
                 }
                 .accessibilityAddTraits(titleOpensSwitcher ? .isButton : [])
                 .accessibilityHint(titleOpensSwitcher ? "Goes to another conversation" : "")
@@ -204,9 +218,9 @@ struct ChatHeaderView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .help(subtitle)
-                        .onTapGesture { if buffer.topic != nil { showTopic.toggle() } }
-                        .popover(isPresented: $showTopic, arrowEdge: .bottom) {
-                            TopicPopover(topic: buffer.topic ?? "", setBy: buffer.topicSetBy)
+                        .onTapGesture { if opensTopic { showTopic.toggle() } }
+                        .popover(isPresented: $showTopic, arrowEdge: TopicPopover.arrowEdge) {
+                            TopicPopover(buffer: buffer, session: session)
                         }
                 }
             }
@@ -279,8 +293,8 @@ struct HeaderAccessoryButtons: View {
         HStack(spacing: 2) {
             if showsTopicButton, buffer.kind == .channel {
                 IconButton(systemImage: "info.circle", help: "Topic and channel info") { showTopic.toggle() }
-                    .popover(isPresented: $showTopic, arrowEdge: .bottom) {
-                        TopicPopover(topic: buffer.topic ?? "No topic", setBy: buffer.topicSetBy)
+                    .popover(isPresented: $showTopic, arrowEdge: TopicPopover.arrowEdge) {
+                        TopicPopover(buffer: buffer, session: session)
                     }
             }
             if let compactShell, foldsExtras {
@@ -414,26 +428,133 @@ struct ConnectionPill: View {
     }
 }
 
+/// The channel's topic, from the title bar.
+///
+/// When you may set it (`NetworkSession.canSetTopic(in:)`: a halfop or
+/// higher, or anyone in a channel without `+t`), it's a field: change it
+/// and press Return or Set Topic. Empty clears it. Formatting codes aren't
+/// shown, so a topic you change loses its colors and bold.
+///
+/// On iPhone and iPad, a popover under the title bar too, in the theme's
+/// popover colors, not a sheet: iOS would otherwise turn it into one on a
+/// phone, the topic a band across the middle of the screen.
 struct TopicPopover: View {
     @Environment(\.theme) private var theme
-    let topic: String
-    let setBy: String?
+    @Environment(\.dismiss) private var dismiss
+    let buffer: BufferModel
+    let session: NetworkSession
+
+    @State private var draft = ""
+    @FocusState private var isEditing: Bool
+
+    /// Under the title bar.
+    static var arrowEdge: Edge { PopoverEdge.below }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(IRCFormatting.strip(topic))
-                .font(.ui(size: 13))
-                .foregroundStyle(theme[ThemeKey.popoverForeground])
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-            if let setBy {
-                Text("Set by \(setBy)")
-                    .font(.ui(size: 11))
-                    .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+        let canEdit = session.canSetTopic(in: buffer)
+        VStack(alignment: .leading, spacing: 10) {
+            if canEdit {
+                editor
+            } else {
+                Text(topic.isEmpty ? String(localized: "No topic") : topic)
+                    .font(.ui(size: 13))
+                    .foregroundStyle(theme[topic.isEmpty ? ThemeKey.chatSecondaryForeground : ThemeKey.popoverForeground])
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if canEdit || buffer.topicSetBy != nil {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let setBy = buffer.topicSetBy {
+                        Text("Set by \(setBy)")
+                            .font(.ui(size: 11))
+                            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    if canEdit {
+                        if let remaining {
+                            Text("\(remaining)")
+                                .font(.ui(size: 11).monospacedDigit())
+                                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                                .accessibilityLabel("\(remaining) characters left")
+                        }
+                        Button("Set Topic", action: save)
+                            .buttonStyle(ThemedButtonStyle(prominent: true))
+                            .disabled(!hasChanges)
+                    }
+                }
             }
         }
         .padding(14)
-        .frame(width: 360, alignment: .leading)
+        .frame(width: Self.width, alignment: .leading)
         .background(theme[ThemeKey.popoverBackground])
+        .onAppear { draft = topic }
+        #if os(iOS)
+        .presentationCompactAdaptation(.popover)
+        .presentationBackground(theme[ThemeKey.popoverBackground])
+        #endif
+    }
+
+    /// The topic as shown, without formatting codes.
+    private var topic: String {
+        buffer.topic.map { IRCFormatting.strip($0) } ?? ""
+    }
+
+    private var hasChanges: Bool {
+        draft.trimmingCharacters(in: .whitespaces) != topic
+    }
+
+    private var editor: some View {
+        TextField("Topic", text: $draft, prompt: Text("No topic").foregroundStyle(theme[ThemeKey.inputPlaceholder]), axis: .vertical)
+            .lineLimit(1...8)
+            .textFieldStyle(.plain)
+            .font(.ui(size: 13))
+            .foregroundStyle(theme[ThemeKey.inputForeground])
+            .focused($isEditing)
+            .onSubmit(save)
+            // Topics are one line: Return sets it, on iPhone too, where a
+            // field of several lines would take it as a new line.
+            .onChange(of: draft) { _, text in
+                guard text.contains(where: \.isNewline) else { return }
+                draft = text.filter { !$0.isNewline }
+                save()
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(theme[ThemeKey.inputBackground])
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(
+                        isEditing ? theme[ThemeKey.inputFocusBorder] : theme[ThemeKey.inputBorder],
+                        lineWidth: isEditing ? 1.5 : 1
+                    )
+            )
+            .accessibilityLabel("Topic")
+    }
+
+    /// Characters left under the server's limit (`TOPICLEN`), once there
+    /// are fewer than 50.
+    private var remaining: Int? {
+        guard let limit = session.isupport.topicLength else { return nil }
+        let left = limit - draft.utf8.count
+        return left < 50 ? left : nil
+    }
+
+    private func save() {
+        guard session.canSetTopic(in: buffer), hasChanges else { return }
+        session.setTopic(draft.trimmingCharacters(in: .whitespaces), in: buffer)
+        dismiss()
+    }
+
+    /// Narrower on iPhone, so the popover clears the screen's edges.
+    private static var width: CGFloat {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone ? 320 : 360
+        #else
+        360
+        #endif
     }
 }

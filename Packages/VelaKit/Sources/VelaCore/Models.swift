@@ -212,6 +212,10 @@ public final class BufferModel: Identifiable, Hashable {
     public internal(set) var topic: String?
     public internal(set) var topicSetBy: String?
     public internal(set) var modes: String?
+    /// The channel has `+t`: only halfops and up may set its topic. Nil
+    /// until the server says; Vela asks for a channel's modes when it joins,
+    /// and follows `+t` and `-t` from then on.
+    public internal(set) var isTopicProtected: Bool?
     public internal(set) var isJoined = false
     /// A channel detached on a bouncer: the bouncer stays in it and keeps
     /// its history, but Vela isn't in it (`isJoined` is false) until it's

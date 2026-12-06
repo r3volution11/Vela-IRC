@@ -20,6 +20,9 @@ import VelaTheme
 struct ActivityButton: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    #if os(iOS)
+    @Environment(\.theme) private var theme
+    #endif
 
     /// The list's views outlive the popover only through its closing
     /// animation: SwiftUI keeps a closed popover's content otherwise, and
@@ -57,9 +60,15 @@ struct ActivityButton: View {
                         .accessibilityHidden(true)
                 }
             }
-            .popover(isPresented: popoverBinding, arrowEdge: .bottom) {
+            .popover(isPresented: popoverBinding, arrowEdge: PopoverEdge.below) {
                 if isShown || keepsContent {
                     ActivityListView { _ in uiState.isActivityShown = false }
+                        #if os(iOS)
+                        // A popover on iPhone too, under the bell, not a
+                        // sheet with the list adrift in it.
+                        .presentationCompactAdaptation(.popover)
+                        .presentationBackground(theme[ThemeKey.popoverBackground])
+                        #endif
                 }
             }
             .onChange(of: isShown) { _, shown in

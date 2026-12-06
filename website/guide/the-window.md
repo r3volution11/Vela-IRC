@@ -59,7 +59,7 @@ With VoiceOver or Full Keyboard Access, use the **Move Up** and **Move Down** ac
 
 ## The Conversation
 
-The header shows the channel name, how many people are in it and the topic. On the right:
+The header shows the channel name, how many people are in it and the topic. Click the topic to read all of it. When you may change it (you're a channel operator or half-operator, or the channel isn't set to `+t`, which lets only them), it opens as a field: edit it and press <kbd>Return</kbd> or **Set Topic**. Leave it empty to clear the topic. Colors and bold in a topic aren't shown there, so a topic you change loses them. On the right:
 
 - **Media** (picture icon) turns inline images and previews on or off for this channel. See [Inline media & privacy](/guide/inline-media).
 - **Members** (people icon) shows or hides the member list (<kbd>⇧⌘M</kbd>).

@@ -219,3 +219,26 @@ extension Platform {
     }
 }
 #endif
+
+/// Where a popover opens, as an `arrowEdge`: the Mac names the edge of
+/// what it comes from, iOS the edge of the popover its arrow is on, so the
+/// same word puts them on opposite sides.
+enum PopoverEdge {
+    /// The popover opens below what it comes from (a title bar button).
+    static var below: Edge {
+        #if os(macOS)
+        .bottom
+        #else
+        .top
+        #endif
+    }
+
+    /// The popover opens above what it comes from (the message box).
+    static var above: Edge {
+        #if os(macOS)
+        .top
+        #else
+        .bottom
+        #endif
+    }
+}

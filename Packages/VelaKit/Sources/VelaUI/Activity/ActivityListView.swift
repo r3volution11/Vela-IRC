@@ -39,7 +39,14 @@ struct ActivityListView: View {
     @State private var confirmsClear = false
     @State private var contentHeight: CGFloat?
 
-    static let width: CGFloat = 380
+    /// Narrower on iPhone, where it's a popover across the screen.
+    static let width: CGFloat = {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone ? 340 : 380
+        #else
+        380
+        #endif
+    }()
     /// The rows' part of the list's height, at most: about 460 in all.
     nonisolated static let maxListHeight: CGFloat = 380
     static let messageFontSize: CGFloat = 12.5

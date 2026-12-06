@@ -139,9 +139,18 @@ struct AddReactionChip: View {
         .onHover { hovering = $0 }
         .help("Add Reaction")
         .accessibilityLabel("Add Reaction")
+        #if os(macOS)
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             EmojiPickerView(onPick: onPick)
         }
+        #else
+        // Above the reactions where there's room, as a popover on iPhone
+        // too, as the message's own picker is (`TouchMessageMenu`).
+        .popover(isPresented: $isPresented, arrowEdge: PopoverEdge.above) {
+            EmojiPickerView(onPick: onPick)
+                .presentationCompactAdaptation(.popover)
+        }
+        #endif
     }
 }
 
