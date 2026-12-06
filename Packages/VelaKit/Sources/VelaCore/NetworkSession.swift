@@ -412,6 +412,23 @@ public final class NetworkSession: Identifiable {
         connect()
     }
 
+    /// How long a connection has to show it survived a network change.
+    static let networkChangeCheck: Duration = .seconds(8)
+
+    /// The network changed (Wi-Fi to cellular, another Wi-Fi, a VPN): a
+    /// connection made on the old one may be dead without knowing it. A
+    /// connected session checks at once, and reconnects (catching up on
+    /// what it missed) unless the server answers within
+    /// `networkChangeCheck`. A disconnected one connects, as when the
+    /// network comes back.
+    public func networkPathChanged() {
+        if connectionState == .connected, let client {
+            Task { await client.checkConnection(within: Self.networkChangeCheck) }
+        } else {
+            networkPathBecameAvailable()
+        }
+    }
+
     public func updateConfig(_ newConfig: NetworkConfig) {
         let needsReconnect = newConfig.host != config.host || newConfig.port != config.port
             || newConfig.useTLS != config.useTLS || newConfig.nick != config.nick

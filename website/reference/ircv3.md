@@ -59,7 +59,7 @@ See [Connecting through a bouncer](/guide/bouncers).
 - **`ISUPPORT`**: the network name, channel types, member prefixes, case mapping (so `Nick[a]` and `nick{a}` are the same person), history limits and `CLIENTTAGDENY`.
 - **CTCP**: `ACTION` (`/me`), and automatic replies to `VERSION`, `PING`, `TIME` and `CLIENTINFO`.
 - **[mIRC](https://www.mirc.com) formatting**: bold, italic, underline, strikethrough, monospace, colors 0–98, hex colors and reverse.
-- **Reconnection** with backoff, after a dropped connection, a network change, or your Mac waking up.
+- **Reconnection** with backoff, after a dropped connection, a network change, or your Mac waking up. When the network changes under a connection (Wi-Fi to cellular, another Wi-Fi network, a VPN), Vela checks it at once with a `PING`, and reconnects within about 8 seconds if nothing answers, rather than when the keepalive gives up minutes later.
 
 ## Requested, Not Used Yet
 

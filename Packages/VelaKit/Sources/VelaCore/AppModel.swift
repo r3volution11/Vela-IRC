@@ -5,6 +5,7 @@
 import Foundation
 import Network
 import Observation
+import Synchronization
 import VelaFoundation
 import VelaIRC
 import VelaMedia
@@ -904,10 +905,18 @@ public final class AppModel: SessionHost {
         }
 
         let monitor = NWPathMonitor()
+        // The interfaces the last satisfied path had: a different set is a
+        // network change, which a connection may not survive.
+        let lastInterfaces = Mutex<[String]?>(nil)
         monitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
+            let interfaces = path.availableInterfaces.map(\.name)
+            let changed = lastInterfaces.withLock { last in
+                defer { last = interfaces }
+                return last.map { $0 != interfaces } ?? false
+            }
             Task { @MainActor in
-                self?.sessions.forEach { $0.networkPathBecameAvailable() }
+                self?.sessions.forEach { changed ? $0.networkPathChanged() : $0.networkPathBecameAvailable() }
             }
         }
         monitor.start(queue: DispatchQueue(label: "vela.path-monitor"))

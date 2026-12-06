@@ -794,12 +794,38 @@ public actor IRCClient {
         return lastReceived + config.pingInterval
     }
 
+    /// Checks now that the connection still works, rather than at the next
+    /// keepalive: sends a PING, and unless something (anything) arrives
+    /// within `timeout`, tears the connection down as a ping timeout does.
+    /// For when the network changes under it (Wi-Fi to cellular, a VPN): a
+    /// connection on an interface that's gone otherwise goes quiet until
+    /// the keepalive gives up, minutes later. A PING already waiting is
+    /// given `timeout` from now if that's sooner.
+    public func checkConnection(within timeout: Duration) async {
+        guard registered, timeout > .zero, config.pingTimeout > .zero else { return }
+        let gen = generation
+        let now = ContinuousClock.now
+        // The deadline is `pingSentAt + pingTimeout`: back-dated, a PING
+        // sent now times out after `timeout`.
+        let sent = now - max(.zero, config.pingTimeout - timeout)
+        if let pending = pingSentAt {
+            if pending <= sent { return }
+            pingSentAt = sent
+        } else {
+            pingSentAt = sent
+            pingCounter += 1
+            await write(IRCMessage(command: "PING", params: ["\(Self.pingTokenPrefix)\(pingCounter)"]), gen)
+        }
+        guard gen == generation else { return }
+        startPingTimer(gen)
+    }
+
     private func pingTick(_ gen: Int) async {
         guard gen == generation else { return }
         let now = ContinuousClock.now
         if let sent = pingSentAt {
             if now - sent >= config.pingTimeout {
-                let seconds = Int((config.pingTimeout + config.pingInterval).components.seconds)
+                let seconds = Int((now - lastReceived).components.seconds)
                 await teardown(gen, reason: "Ping timeout (\(seconds) seconds)")
             }
         } else if now - lastReceived >= config.pingInterval {

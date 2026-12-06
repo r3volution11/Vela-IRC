@@ -394,6 +394,37 @@ private func config(
         #expect(!harness.events.messages.contains { $0.0.command == "PONG" })
     }
 
+    /// After a network change: one PING now, and a quick timeout if the
+    /// connection died with the old network, rather than minutes of silence.
+    @Test func aConnectionCheckGivesUpQuicklyWithoutAnAnswer() async {
+        let harness = Harness(config(pingInterval: .seconds(90), pingTimeout: .seconds(60)))
+        await harness.connectAndRegister()
+
+        let started = ContinuousClock.now
+        await harness.client.checkConnection(within: .milliseconds(150))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        #expect(ping?.hasPrefix("PING vela-ping-") == true)
+        let reason = await harness.events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason?.hasPrefix("Ping timeout") == true)
+        #expect(ContinuousClock.now - started < .seconds(5), "within the check's time, not the keepalive's")
+    }
+
+    @Test func aConnectionThatAnswersTheCheckStays() async {
+        let harness = Harness(config(pingInterval: .seconds(90), pingTimeout: .seconds(60)))
+        await harness.connectAndRegister()
+
+        await harness.client.checkConnection(within: .milliseconds(150))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        let token = ping.map { String($0.dropFirst(5)) } ?? ""
+        harness.mock.receive(":irc.test PONG irc.test :\(token)")
+        try? await Task.sleep(for: .milliseconds(400))
+
+        #expect(!harness.events.all.contains { if case .disconnected = $0 { true } else { false } })
+        // A second check while none is waiting sends another PING.
+        await harness.client.checkConnection(within: .milliseconds(150))
+        #expect(await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") }) != nil)
+    }
+
     @Test func batchTracking() async {
         let harness = Harness(config())
         let (mock, events) = (harness.mock, harness.events)

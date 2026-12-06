@@ -18,11 +18,14 @@ final class FakeHost: SessionHost {
     var configChanges = 0
     var behavior = SessionBehavior()
     var factory: MockTransportFactory?
+    /// The keepalive, off unless a test needs it.
+    var pingInterval: Duration = .zero
+    var pingTimeout: Duration = .zero
 
     func clientConfig(for session: NetworkSession) -> IRCClientConfig {
         var config = IRCClientConfig(host: "irc.test", port: 6667, useTLS: false, nick: session.config.nick)
-        config.pingInterval = .zero
-        config.pingTimeout = .zero
+        config.pingInterval = pingInterval
+        config.pingTimeout = pingTimeout
         config.floodPolicy = .disabled
         return config
     }
