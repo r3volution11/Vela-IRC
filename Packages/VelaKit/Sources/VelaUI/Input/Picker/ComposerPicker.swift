@@ -64,7 +64,15 @@ struct ComposerPickerView: View {
     @State private var frequent = EmojiRecents.frequent()
     @State private var gifs: GIFPickerModel?
 
-    static let emojiColumns = 9
+    /// Nine on the Mac and iPad; eight on iPhone, where nine make a
+    /// popover wider than the narrowest screens.
+    static let emojiColumns: Int = {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone ? 8 : 9
+        #else
+        9
+        #endif
+    }()
     static let emojiCell: CGFloat = 36
     static let width: CGFloat = CGFloat(emojiColumns) * emojiCell + CGFloat(emojiColumns - 1) * 2 + 24
     /// The grid area under the search field, the same on both tabs.

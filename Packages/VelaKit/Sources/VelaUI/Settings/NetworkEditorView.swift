@@ -92,6 +92,13 @@ struct NetworkEditorView: View {
         .frame(minHeight: 480, idealHeight: 640, maxHeight: 1000)
         .background(theme[ThemeKey.settingsBackground])
         .onAppear(perform: load)
+        // The port keeps digits only, whatever's typed or pasted. (After the
+        // change, not in the binding: a text field keeps showing what was
+        // typed when its binding alters it on the way in.)
+        .onChange(of: draft.port) { _, port in
+            let digits = NetworkDraft.portText(port)
+            if digits != port { draft.port = digits }
+        }
         .task(id: draft.authentication) {
             if draft.authentication == .saslExternal, identities.isEmpty { reloadIdentities() }
         }
@@ -178,7 +185,7 @@ struct NetworkEditorView: View {
                     ThemedTextField("irc.example.net", text: $draft.host, monospaced: true, accessibilityName: "Server address")
                 }
                 field("Port", error: problems[.port]) {
-                    ThemedTextField("6697", text: $draft.port, monospaced: true, accessibilityName: "Port")
+                    ThemedTextField("6697", text: $draft.port, monospaced: true, keyboard: .number, accessibilityName: "Port")
                         .frame(maxWidth: 120, alignment: .leading)
                 }
             } else {
@@ -189,7 +196,7 @@ struct NetworkEditorView: View {
                             .font(.ui(size: 12.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .accessibilityHidden(true)
-                        ThemedTextField("6697", text: $draft.port, monospaced: true, accessibilityName: "Port")
+                        ThemedTextField("6697", text: $draft.port, monospaced: true, keyboard: .number, accessibilityName: "Port")
                             .frame(width: 70)
                     }
                 }

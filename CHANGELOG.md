@@ -10,12 +10,13 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **On iPad with room,** it's the Mac's window: the sidebar or tabs, the conversation and the member list side by side.
   - **On iPhone, and in a narrow iPad window,** the conversation fills the screen. The sidebar slides in when you swipe right or tap its button, and the members when you swipe left or tap theirs. **Settings → Layout → iPhone and Narrow Windows** can keep a rail of your networks at the edge instead ([`sidebar.compactStyle`](https://velairc.app/reference/settings#sidebar.compactStyle)), and hide the two buttons if you'd rather swipe ([`navigation.panelButtons`](https://velairc.app/reference/settings#navigation.panelButtons)).
   - **Text follows your text size** (Dynamic Type), and everything you tap is big enough for a finger.
-  - **Settings** is a list of the same panes as on the Mac, from the gear at the bottom of the sidebar. On a phone, labels sit above their fields and controls, so every field gets the whole width; the network editor gives the address and the port a line each.
+  - **Settings** is a list of the same panes as on the Mac, from the gear at the bottom of the sidebar. On a phone, labels sit above their fields and controls, so every field gets the whole width; the network editor gives the address and the port a line each, and the port takes the number pad and keeps only digits.
   - **The welcome scene** runs edge to edge on iPhone, bigger than on the Mac.
   - **Tabs work on iPhone too,** at the top or above the message box, and the grid button at the end of the row shows every conversation as a card, with the last thing said in each.
   - **In Focus,** tap the conversation's name for Go to Conversation; it shows how many mentions are waiting elsewhere.
   - **When the title bar runs short of room,** with big text or a narrow window, its buttons fold into one More menu.
   - **iPad has the Mac's menus** in its menu bar, and the same keyboard shortcuts.
+  - **The emoji and GIF picker is a popover,** above the message box as on the Mac, with the conversation still in view.
   - **The message box knows IRC.** Return sends. Autocorrect, smart quotes and spelling leave commands, nicks, channels, links and `:emoji:` codes alone, as on the Mac, and still fix your prose. With a keyboard, ⇧Return adds a line, Tab completes nicks and commands, and ↑ and ↓ bring back what you sent.
   - **A moment in another app doesn't drop you.** Vela stays connected for about 25 seconds in the background, then leaves its networks politely ("Vela went to the background") and reconnects when you're back.
 

@@ -505,7 +505,7 @@ private struct SuggestionListView: View {
         } label: {
             HStack(spacing: 8) {
                 Text(item.label)
-                    .font(item.previewFontFamily.map { .custom($0, size: 13) } ?? .system(size: 13))
+                    .font(item.previewFontFamily.map { .custom($0, size: 13) } ?? .ui(size: 13))
                     .foregroundStyle(foreground)
                     .lineLimit(1)
                     .truncationMode(.middle)

@@ -195,7 +195,7 @@ private struct TokenChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(label)
-                .font(monospaced ? .system(size: 11.5, design: .monospaced) : .system(size: 12))
+                .font(monospaced ? .ui(size: 11.5, design: .monospaced) : .ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .lineLimit(1)
                 .truncationMode(.middle)

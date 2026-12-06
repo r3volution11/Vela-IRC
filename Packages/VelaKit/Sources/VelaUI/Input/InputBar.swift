@@ -293,6 +293,14 @@ struct InputBar: View {
     /// Left to right: the split hint ("2 messages"), the emoji and GIF
     /// picker's smiley (always: emoji go in offline too), then the send
     /// button, or Reconnect, Join or a spinner while chatting isn't possible.
+    /// Above the message box on both: the Mac names the button's edge the
+    /// popover comes from, iOS the popover's edge its arrow is on.
+    #if os(macOS)
+    private static let pickerArrowEdge: Edge = .top
+    #else
+    private static let pickerArrowEdge: Edge = .bottom
+    #endif
+
     private var trailingAccessory: some View {
         HStack(spacing: 4) {
             if availability == .ready {
@@ -300,9 +308,12 @@ struct InputBar: View {
                     .padding(.trailing, 2)
             }
             ComposerPickerButton(isPresented: $isPickerShown, isActive: isFocused || isPickerShown)
-                .popover(isPresented: $isPickerShown, arrowEdge: .top) {
+                .popover(isPresented: $isPickerShown, arrowEdge: Self.pickerArrowEdge) {
                     if isPickerShown || keepsPickerContent {
                         picker
+                            // A popover on iPhone too, over the message box,
+                            // not a sheet over the conversation.
+                            .presentationCompactAdaptation(.popover)
                     }
                 }
             switch availability {

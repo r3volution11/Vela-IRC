@@ -132,6 +132,18 @@ struct NumberSettingControl: View {
                     .onExitCommand(perform: revert)
                     #else
                     .onKeyPress(.escape) { revert(); return .handled }
+                    // Digits, a decimal point, or a sign as well where the
+                    // setting can be negative. It saves when it loses the
+                    // focus, so Done above the pad is enough.
+                    .keyboardType(keyboardType)
+                    .toolbar {
+                        if isFocused {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("Done") { isFocused = false }
+                            }
+                        }
+                    }
                     #endif
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
@@ -189,6 +201,13 @@ struct NumberSettingControl: View {
     private func format(_ number: Double) -> String {
         NumberSettingInput.format(number, integer: integer)
     }
+
+    #if os(iOS)
+    private var keyboardType: UIKeyboardType {
+        if let range, range.lowerBound < 0 { return .numbersAndPunctuation }
+        return integer ? .numberPad : .decimalPad
+    }
+    #endif
 
     private func commit() {
         switch NumberSettingInput.parse(text, range: range, integer: integer) {
@@ -253,7 +272,7 @@ struct CommitTextField: View {
         VStack(alignment: .leading, spacing: 4) {
             TextField(accessibilityName, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.75)))
                 .textFieldStyle(.plain)
-                .font(monospaced ? .system(size: 12, design: .monospaced) : .system(size: 12.5))
+                .font(monospaced ? .ui(size: 12, design: .monospaced) : .ui(size: 12.5))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .focused($isFocused)
                 .onSubmit(commit)

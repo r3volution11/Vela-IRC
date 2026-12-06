@@ -9,6 +9,12 @@ import VelaStore
 /// The network editor's working copy, in UI-friendly shapes (text for the
 /// port and lists, one authentication method), plus validation.
 struct NetworkDraft: Equatable {
+    /// What the port field keeps of what's typed or pasted: its digits,
+    /// at most five (65535 is the highest port).
+    static func portText(_ typed: String) -> String {
+        String(typed.filter { $0.isASCII && $0.isNumber }.prefix(5))
+    }
+
     enum Authentication: String, CaseIterable, Identifiable {
         case none
         case saslPlain

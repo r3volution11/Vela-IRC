@@ -418,11 +418,19 @@ struct SettingsMenuRow<Value: Hashable>: View {
 
 /// A plain text field drawn with theme tokens, with an accent focus ring.
 struct ThemedTextField: View {
+    /// What the field holds, for the on-screen keyboard on iPhone and iPad.
+    enum Keyboard {
+        case text
+        /// Digits only: the number pad, with Done above it to put it away.
+        case number
+    }
+
     @Environment(\.theme) private var theme
     let placeholder: String
     @Binding var text: String
     var isSecure = false
     var monospaced = false
+    var keyboard = Keyboard.text
     var accessibilityName: String?
     var onSubmit: () -> Void = {}
 
@@ -433,6 +441,7 @@ struct ThemedTextField: View {
         text: Binding<String>,
         isSecure: Bool = false,
         monospaced: Bool = false,
+        keyboard: Keyboard = .text,
         accessibilityName: String? = nil,
         onSubmit: @escaping () -> Void = {}
     ) {
@@ -440,6 +449,7 @@ struct ThemedTextField: View {
         _text = text
         self.isSecure = isSecure
         self.monospaced = monospaced
+        self.keyboard = keyboard
         self.accessibilityName = accessibilityName
         self.onSubmit = onSubmit
     }
@@ -453,10 +463,22 @@ struct ThemedTextField: View {
             }
         }
         .textFieldStyle(.plain)
-        .font(monospaced ? .system(size: 12.5, design: .monospaced) : .system(size: 13))
+        .font(monospaced ? .ui(size: 12.5, design: .monospaced) : .ui(size: 13))
         .foregroundStyle(theme[ThemeKey.settingsForeground])
         .focused($isFocused)
         .onSubmit(onSubmit)
+        #if os(iOS)
+        .keyboardType(keyboard == .number ? .numberPad : .default)
+        .toolbar {
+            // The number pad has no Return key.
+            if keyboard == .number, isFocused {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { isFocused = false }
+                }
+            }
+        }
+        #endif
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(
@@ -782,7 +804,7 @@ struct StringListEditor: View {
         let isSelected = selectedIndex == index
         return HStack(spacing: 8) {
             Text(item)
-                .font(monospaced ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                .font(monospaced ? .ui(size: 12, design: .monospaced) : .ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .lineLimit(1)
                 .truncationMode(.middle)

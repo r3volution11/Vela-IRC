@@ -123,7 +123,7 @@ struct ColorCustomizationsEditor: View {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 6) {
                             Text(scope.map { _ in "[\(title)]" } ?? title)
-                                .font(scope == nil ? .system(size: 12.5, weight: .semibold) : .system(size: 12, weight: .semibold, design: .monospaced))
+                                .font(scope == nil ? .ui(size: 12.5, weight: .semibold) : .ui(size: 12, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                             if scope?.patterns.contains(where: { ColorCustomizationsModel.pattern($0, matches: theme.name) }) == true {
                                 SettingsPill(text: "In use", tinted: true)

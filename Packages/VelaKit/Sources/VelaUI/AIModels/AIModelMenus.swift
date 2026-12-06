@@ -58,7 +58,7 @@ struct AIModelChangeMenu: View {
     /// The model asked for (or the setting's), for the checkmark.
     let current: AIModelChoice
     var title = "Change"
-    var font: Font = .system(size: 11, weight: .semibold)
+    var font: Font = .ui(size: 11, weight: .semibold)
     let choose: (AIModelChoice) -> Void
 
     var body: some View {
