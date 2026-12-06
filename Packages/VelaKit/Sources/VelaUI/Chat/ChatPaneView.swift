@@ -135,10 +135,15 @@ struct ChatHeaderView: View {
         return titleRoom < Self.minimumTitleWidth * scale
     }
 
-    /// In Focus on iPhone, with no sidebar or tabs, the title is the way to
-    /// other conversations: tapping it opens Go to Conversation.
+    /// In Focus on iPhone and iPad, with no sidebar or tabs, the title is
+    /// the way to other conversations without a keyboard: tapping it opens
+    /// Go to Conversation. (The Mac has ⌘P and the menu bar.)
     private var titleOpensSwitcher: Bool {
-        compactShell != nil && style.navigationStyle == .focus
+        #if os(macOS)
+        false
+        #else
+        style.navigationStyle == .focus
+        #endif
     }
 
     /// A tap on the topic shows it, or with none yet, a field for one when

@@ -12,8 +12,16 @@ import VelaFoundation
 struct LayoutPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    /// The navigation cards go one above another on an iPhone's width.
-    @CompactWidth private var stacksCards
+    /// The navigation cards' width. Narrower than `stackingWidth` (an
+    /// iPhone upright, a narrow iPad window), they go one above another; an
+    /// iPad's Settings sheet is narrow by size class but has room for three.
+    @State private var cardsWidth: CGFloat?
+    private static let stackingWidth: CGFloat = 480
+
+    private var stacksCards: Bool {
+        guard let cardsWidth else { return false }
+        return cardsWidth < Self.stackingWidth
+    }
 
     var body: some View {
         @Bindable var settings = app.settings
@@ -30,8 +38,10 @@ struct LayoutPane: View {
                 layout {
                     navigationCard(.sidebar, title: "Sidebar", subtitle: "A compact tree of networks and channels that can collapse to an icon rail.")
                     navigationCard(.tabs, title: "Tabs", subtitle: "Vivaldi-style tab stacks: one row for networks, one for the selected network's channels.")
-                    navigationCard(.focus, title: "Focus", subtitle: "Neither: just the conversation. Switch with Go to Conversation (⌘P) or ⌘1\u{2060}–\u{2060}⌘9.")
+                    navigationCard(.focus, title: "Focus", subtitle: Self.focusSubtitle)
                 }
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardsWidth = $0 }
             }
 
             #if !os(macOS)
@@ -154,6 +164,16 @@ struct LayoutPane: View {
         }
     }
 
+    /// How you switch conversations in Focus: with the keyboard on the
+    /// Mac, from the conversation's name on iPhone and iPad.
+    private static var focusSubtitle: String {
+        #if os(macOS)
+        "Neither: just the conversation. Switch with Go to Conversation (⌘P) or ⌘1\u{2060}–\u{2060}⌘9."
+        #else
+        "Neither: just the conversation. Tap its name at the top to switch, or with a keyboard, press ⌘P."
+        #endif
+    }
+
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
             .font(.ui(size: 13, weight: .semibold))
@@ -166,19 +186,29 @@ struct LayoutPane: View {
         var config = LayoutSchematicConfig(settings: app.settings)
         config.navigation = style
         config.showMedia = false
+        // The device Vela runs on: a Mac window, an iPad on its side, or an
+        // iPhone upright, beside the text when the cards are stacked.
+        let device = LayoutSchematic.Device.current
+        let sideways: CGFloat? = device == .phone && stacksCards ? 66 : nil
         return SettingsChoiceCard(
             title,
             subtitle: subtitle,
             isSelected: app.settings[.navigationStyle] == style,
+            sideways: sideways,
             // Not animated: switching lays the whole main window out once,
             // not on every frame of an animation (see MainWindowView).
             action: { app.settings[.navigationStyle] = style },
             preview: {
+                #if os(macOS)
                 LayoutSchematic(config: config, theme: theme)
                     .overlay(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(theme[ThemeKey.settingsBorder])
                     )
+                #else
+                LayoutSchematic(config: config, theme: theme, device: device, border: theme[ThemeKey.settingsBorder])
+                    .frame(maxHeight: device == .phone && sideways == nil ? 180 : nil)
+                #endif
             }
         )
     }

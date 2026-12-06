@@ -16,13 +16,14 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **Text follows your text size** (Dynamic Type), and everything you tap is big enough for a finger.
   - **Settings** is a list of the same panes as on the Mac, from the gear at the bottom of the sidebar. On a phone, labels sit above their fields and controls, so every field gets the whole width; the network editor gives the address and the port a line each, and the port takes the number pad and keeps only digits.
   - **Settings talks about your iPhone or iPad,** not a Mac: what's saved "on this iPhone", "Same as iPhone" for the translation language, "touch and hold" where the Mac says right-click, and Settings rather than System Settings. Mac-only parts, like finding Ollama and LM Studio on this Mac, stay on the Mac, and Vela answers a CTCP VERSION with iOS or iPadOS.
+  - **Settings → Layout pictures your iPhone or iPad,** not a Mac window: an iPhone upright, with the sidebar slid in or its rail, tabs, or Focus, and an iPad on its side with your sidebar and pane choices, in your theme. The theme gallery draws an iPad screen, without the Mac's window buttons.
   - **About Vela is at the end of Settings,** and **What's New** opens as a sheet: after an update, from About and from the command palette.
   - **Choose Vela's icon on your Home Screen.** **Settings → Appearance → App Icon** has the same six as the Mac's Dock icon: Vela, Midnight, Graphite, Sunrise, Paper and Vivid. Each follows your Home Screen's Dark, Clear and Tinted styles, and it's the icon in Spotlight and the App Library too.
   - **Settings takes files from the Files app:** a theme to import (**Settings → Appearance → Add Themes**), a client certificate (**Import .p12…** in the network editor) and a folder for chat logs.
   - **Chat logs are in the Files app,** in On My iPhone › Vela › Logs, unless you choose another folder (in iCloud Drive, say) in **Settings → Messages → Chat Logs**. **Show in Files** opens it.
   - **The welcome scene** runs edge to edge on iPhone, bigger than on the Mac.
   - **Tabs work on iPhone too,** at the top or above the message box, and the grid button at the end of the row shows every conversation as a card, with the last thing said in each.
-  - **In Focus,** tap the conversation's name for Go to Conversation; it shows how many mentions are waiting elsewhere.
+  - **In Focus,** on iPhone and iPad alike, tap the conversation's name for Go to Conversation; it shows how many mentions are waiting elsewhere.
   - **When the title bar runs short of room,** with big text or a narrow window, its buttons fold into one More menu.
   - **iPad has the Mac's menus** in its menu bar, and the same keyboard shortcuts.
   - **The emoji and GIF picker is a popover,** above the message box as on the Mac, with the conversation still in view.

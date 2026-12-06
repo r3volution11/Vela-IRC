@@ -28,6 +28,14 @@ struct LayoutSchematicConfig: Equatable {
     /// Off: no media at all, for illustrations about something else.
     var showMedia = true
     var messageBoxBorder: MessageBoxBorder = .subtle
+    /// iPad: the Mac's tree, or a rail of networks with one's channels.
+    var sidebarWideStyle: WideSidebarStyle = .tree
+    /// iPhone: the sidebar slides in, or a rail of networks stays.
+    var sidebarCompactStyle: CompactSidebarStyle = .drawer
+    /// iPad: the sidebar and members edge to edge, or floating panels.
+    var panes: WidePaneStyle = .edgeToEdge
+    /// iPhone: the sidebar and member buttons in the header.
+    var panelButtons = true
 
     init() {}
 
@@ -52,6 +60,10 @@ struct LayoutSchematicConfig: Equatable {
         imageSize = read(.mediaImageSize)
         showLinkCards = read(.mediaShowLinkCards)
         messageBoxBorder = read(.appearanceMessageBoxBorder)
+        sidebarWideStyle = read(.sidebarWideStyle)
+        sidebarCompactStyle = read(.sidebarCompactStyle)
+        panes = read(.navigationPanes)
+        panelButtons = read(.navigationPanelButtons)
     }
 
     /// The current settings as they'd be with `choice` picked.
@@ -80,18 +92,54 @@ struct LayoutSchematic: View {
         case video
     }
 
+    /// Whose screen the whole-window scope draws.
+    enum Device: Equatable {
+        /// A Mac window, with its window buttons.
+        case mac
+        /// An iPad on its side: no window buttons, the status bar and home
+        /// indicator, and the iPad's sidebar and pane styles.
+        case pad
+        /// An iPhone upright: the conversation fills the screen, with the
+        /// sidebar slid in over it (or its rail), or tabs above it.
+        case phone
+
+        /// The device Vela is running on.
+        @MainActor static var current: Device {
+            #if os(macOS)
+            .mac
+            #else
+            UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+            #endif
+        }
+
+        /// A landscape window on this platform, for pictures that stay
+        /// landscape everywhere (the theme cards): a Mac's, or an iPad's.
+        static var landscape: Device {
+            #if os(macOS)
+            .mac
+            #else
+            .pad
+            #endif
+        }
+    }
+
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let config: LayoutSchematicConfig
     let theme: ResolvedTheme
     var scope: Scope = .window
+    var device: Device = .landscape
+    /// A one-point line around the picture, following its corners.
+    var border: Color?
 
     var body: some View {
-        let design = SchematicPainter.designSize(for: scope)
+        let design = SchematicPainter.designSize(for: scope, device: device)
         let painter = SchematicPainter(
             config: config,
             theme: theme,
-            vibrancy: theme.vibrancy.effective(reduceTransparency: reduceTransparency)
+            vibrancy: theme.vibrancy.effective(reduceTransparency: reduceTransparency),
+            device: device
         )
+        let border = border
         Canvas { context, size in
             let scale = min(size.width / design.width, size.height / design.height)
             context.translateBy(
@@ -100,6 +148,15 @@ struct LayoutSchematic: View {
             )
             context.scaleBy(x: scale, y: scale)
             painter.draw(scope, in: &context)
+            if let border {
+                // Inside the clip, so half the line shows: one point.
+                let outline = Path(
+                    roundedRect: CGRect(origin: .zero, size: design),
+                    cornerRadius: painter.cornerRadius(for: scope),
+                    style: .continuous
+                )
+                context.stroke(outline, with: .color(border), lineWidth: 2 / scale)
+            }
         }
         .aspectRatio(design.width / design.height, contentMode: .fit)
         .accessibilityHidden(true)
@@ -112,24 +169,40 @@ struct SchematicPainter {
     let theme: ResolvedTheme
     /// The vibrancy drawn (`none` with Reduce Transparency on).
     var vibrancy: ThemeVibrancy = .none
+    var device: LayoutSchematic.Device = .mac
 
-    static func designSize(for scope: LayoutSchematic.Scope) -> CGSize {
+    /// An iPhone stands upright; a Mac window and an iPad lie the same way.
+    static func designSize(for scope: LayoutSchematic.Scope, device: LayoutSchematic.Device = .mac) -> CGSize {
         switch scope {
-        case .window: CGSize(width: 320, height: 200)
+        case .window: device == .phone ? CGSize(width: 110, height: 232) : CGSize(width: 320, height: 200)
         case .messages: CGSize(width: 220, height: 110)
         case .media, .video: CGSize(width: 190, height: 100)
+        }
+    }
+
+    /// The picture's corners: a window's, or a device's rounder screen.
+    func cornerRadius(for scope: LayoutSchematic.Scope) -> Double {
+        guard scope == .window else { return 8 }
+        switch device {
+        case .mac: return 10
+        case .pad: return 14
+        case .phone: return 17
         }
     }
 
     private static let widths: [Double] = [0.84, 0.56, 0.72, 0.4, 0.92, 0.63, 0.48, 0.77, 0.59, 0.69]
 
     func draw(_ scope: LayoutSchematic.Scope, in context: inout GraphicsContext) {
-        let size = Self.designSize(for: scope)
+        let size = Self.designSize(for: scope, device: device)
         let bounds = CGRect(origin: .zero, size: size)
         switch scope {
         case .window:
-            context.clip(to: Path(roundedRect: bounds, cornerRadius: 10, style: .continuous))
-            drawWindow(in: &context, bounds: bounds)
+            context.clip(to: Path(roundedRect: bounds, cornerRadius: cornerRadius(for: scope), style: .continuous))
+            if device == .phone {
+                drawPhone(in: &context, bounds: bounds)
+            } else {
+                drawWindow(in: &context, bounds: bounds)
+            }
         case .messages:
             context.clip(to: Path(roundedRect: bounds, cornerRadius: 8, style: .continuous))
             surface(&context, bounds, ThemeKey.chatBackground, on: .content, desktop: bounds)
@@ -243,18 +316,29 @@ struct SchematicPainter {
 
     private func drawWindow(in context: inout GraphicsContext, bounds: CGRect) {
         let width = bounds.width, height = bounds.height
+        let isPad = device == .pad
+        let floats = isPad && config.panes == .floating
         if vibrancy.material(for: .content) == .window {
             // The window material behind everything; surfaces tint it.
             drawDesktop(&context, bounds, desktop: bounds)
             fill(&context, bounds, materialWash(.window))
+        } else if floats {
+            // Around floating panels: the title bar's color above, the
+            // message box's below, as on the iPad.
+            fill(&context, CGRect(x: 0, y: 0, width: width, height: height / 2), ThemeKey.titleBarBackground)
+            fill(&context, CGRect(x: 0, y: height / 2, width: width, height: height / 2), ThemeKey.inputContainerBackground)
         } else {
             fill(&context, bounds, ThemeKey.windowBackground)
         }
 
         let usesRail = config.navigation == .sidebar && config.sidebarCollapsed
+            && !(isPad && config.sidebarWideStyle == .railAndChannels)
         var left = 0.0
-        var right = width
-        if config.navigation == .sidebar {
+        var right: Double = width
+        if isPad, config.navigation == .sidebar || config.memberList {
+            // The iPad's panes, edge to edge or floating.
+            (left, right) = drawPadPanes(in: &context, bounds: bounds, floats: floats)
+        } else if config.navigation == .sidebar {
             if usesRail {
                 let railWidth = 22.0
                 drawRail(in: &context, rect: CGRect(x: 0, y: 0, width: railWidth, height: height), desktop: bounds)
@@ -267,7 +351,7 @@ struct SchematicPainter {
                 left = sidebarWidth + 1
             }
         }
-        if config.memberList {
+        if config.memberList, !isPad {
             let memberWidth = 60.0
             drawMembers(in: &context, rect: CGRect(x: width - memberWidth, y: 0, width: memberWidth, height: height), desktop: bounds)
             fill(&context, CGRect(x: width - memberWidth - 1, y: 0, width: 1, height: height), ThemeKey.memberListBorder)
@@ -278,23 +362,25 @@ struct SchematicPainter {
         let usesTabs = config.navigation == .tabs
 
         // Title strip (or title-bar tabs). Without the sidebar, the traffic
-        // lights sit at its start.
-        let titleHeight = 26.0
+        // lights sit at its start; an iPad has none, and its status bar
+        // above.
+        let statusHeight = isPad ? 9.0 : 0
+        let titleHeight = 26.0 + statusHeight
         let titleRect = CGRect(x: chat.minX, y: 0, width: chat.width, height: titleHeight)
-        let titleX = chat.minX + (config.navigation == .sidebar ? 10 : 40)
+        let titleX = chat.minX + (config.navigation == .sidebar || isPad ? 10 : 40)
         if usesTabs && config.tabPlacement == .titleBar {
             surface(&context, titleRect, ThemeKey.titleBarBackground, on: .tabs, desktop: bounds)
             fill(&context, CGRect(x: chat.minX, y: titleHeight - 1, width: chat.width, height: 1), ThemeKey.titleBarBorder)
-            drawTitleBarTabs(in: &context, x: titleX, y: 6.5, height: 13, maxX: chat.maxX - 24)
+            drawTitleBarTabs(in: &context, x: titleX, y: statusHeight + 6.5, height: 13, maxX: chat.maxX - 24)
         } else {
             surface(&context, titleRect, ThemeKey.titleBarBackground, on: .content, desktop: bounds)
             fill(&context, CGRect(x: chat.minX, y: titleHeight - 1, width: chat.width, height: 1), ThemeKey.titleBarBorder)
-            bar(&context, titleX, 7.5, 34, 4.5, color(ThemeKey.titleBarForeground))
-            bar(&context, titleX, 15, 66, 3, color(ThemeKey.titleBarSecondaryForeground).opacity(0.8))
+            bar(&context, titleX, statusHeight + 7.5, 34, 4.5, color(ThemeKey.titleBarForeground))
+            bar(&context, titleX, statusHeight + 15, 66, 3, color(ThemeKey.titleBarSecondaryForeground).opacity(0.8))
         }
         for index in 0..<2 {
             let x = chat.maxX - 12 - Double(index) * 9
-            fill(&context, CGRect(x: x - 3, y: 10, width: 6, height: 6), ThemeKey.titleBarSecondaryForeground, radius: 1.5, opacity: 0.7)
+            fill(&context, CGRect(x: x - 3, y: statusHeight + 10, width: 6, height: 6), ThemeKey.titleBarSecondaryForeground, radius: 1.5, opacity: 0.7)
         }
 
         let stripHeight = 25.0
@@ -338,7 +424,282 @@ struct SchematicPainter {
             drawPaletteHint(in: &context, over: conversation)
         }
 
-        drawTrafficLights(in: &context, vertical: usesRail)
+        if isPad {
+            drawStatusBar(
+                in: &context, bounds: bounds, height: statusHeight,
+                foreground: config.navigation == .sidebar ? ThemeKey.sidebarForeground : ThemeKey.titleBarForeground
+            )
+            drawHomeIndicator(in: &context, centerX: bounds.midX, bottom: bounds.maxY, width: 50)
+        } else {
+            drawTrafficLights(in: &context, vertical: usesRail)
+        }
+    }
+
+    // MARK: iPad and iPhone
+
+    /// The iPad's sidebar (the tree, its rail, or a rail of networks with
+    /// one network's channels) and member list, against the screen's edges
+    /// or floating a little in from them. Returns the conversation's left
+    /// and right edges.
+    private func drawPadPanes(in context: inout GraphicsContext, bounds: CGRect, floats: Bool) -> (left: Double, right: Double) {
+        // Wider than the iPad's 10 points to the scale, to read as floating
+        // at a card's size.
+        let inset = floats ? 6.0 : 0
+        var left = 0.0
+        var right = bounds.width
+        let panelHeight = bounds.height - inset * 2
+
+        func panel(_ rect: CGRect, border: String, borderX: Double, draw: (inout GraphicsContext) -> Void) {
+            if floats {
+                var shadow = context
+                shadow.addFilter(.shadow(color: .black.opacity(theme.kind == .dark ? 0.55 : 0.22), radius: 5, y: 1.5))
+                shadow.fill(Path(roundedRect: rect, cornerRadius: 8, style: .continuous), with: .color(.black))
+                var layer = context
+                layer.clip(to: Path(roundedRect: rect, cornerRadius: 8, style: .continuous))
+                draw(&layer)
+            } else {
+                draw(&context)
+                fill(&context, CGRect(x: borderX, y: 0, width: 1, height: bounds.height), border)
+            }
+        }
+
+        if config.navigation == .sidebar {
+            let wide = config.sidebarWideStyle == .railAndChannels
+            let width = wide ? 92.0 : (config.sidebarCollapsed ? 22.0 : 78.0)
+            let rect = CGRect(x: inset, y: inset, width: width, height: panelHeight)
+            panel(rect, border: wide ? ThemeKey.sidebarBorder : (config.sidebarCollapsed ? ThemeKey.railBorder : ThemeKey.sidebarBorder), borderX: rect.maxX) { layer in
+                if wide {
+                    drawRailAndChannels(in: &layer, rect: rect, desktop: bounds)
+                } else if config.sidebarCollapsed {
+                    drawRail(in: &layer, rect: rect, desktop: bounds)
+                } else {
+                    drawSidebar(in: &layer, rect: rect, desktop: bounds)
+                }
+            }
+            left = rect.maxX + (floats ? 0 : 1)
+        }
+        if config.memberList {
+            let width = 60.0
+            let rect = CGRect(x: bounds.width - inset - width, y: inset, width: width, height: panelHeight)
+            panel(rect, border: ThemeKey.memberListBorder, borderX: rect.minX - 1) { layer in
+                drawMembers(in: &layer, rect: rect, desktop: bounds)
+            }
+            right = rect.minX - (floats ? 0 : 1)
+        }
+        return (left, right)
+    }
+
+    /// The iPad's Rail and Channels: round network tiles, the selected one
+    /// marked, and that network's channels beside them.
+    private func drawRailAndChannels(in context: inout GraphicsContext, rect: CGRect, desktop: CGRect) {
+        let railWidth = 24.0
+        let rail = CGRect(x: rect.minX, y: rect.minY, width: railWidth, height: rect.height)
+        surface(&context, rail, ThemeKey.railBackground, on: .sidebar, desktop: desktop)
+        let wash = color(ThemeKey.railForeground).opacity(0.1)
+        for index in 0..<3 {
+            let tile = CGRect(x: rail.midX - 7, y: rect.minY + 26 + Double(index) * 19, width: 14, height: 14)
+            context.fill(Path(ellipseIn: tile), with: .color(index == 0 ? color(ThemeKey.railActiveBackground) : wash))
+            bar(&context, tile.midX - 2, tile.midY - 2, 4, 4, color(index == 0 ? ThemeKey.sidebarActiveForeground : ThemeKey.railForeground))
+            if index == 0 {
+                fill(&context, CGRect(x: rail.minX, y: tile.midY - 4, width: 2, height: 8), ThemeKey.railActiveIndicator, radius: 1)
+            }
+        }
+        fill(&context, CGRect(x: rail.maxX, y: rect.minY, width: 0.75, height: rect.height), ThemeKey.railBorder)
+
+        let channels = CGRect(x: rail.maxX + 0.75, y: rect.minY, width: rect.width - railWidth - 0.75, height: rect.height)
+        surface(&context, channels, ThemeKey.sidebarBackground, on: .sidebar, desktop: desktop)
+        var y = rect.minY + 27
+        bar(&context, channels.minX + 8, y, 32, 3.5, color(ThemeKey.sidebarHeaderForeground))
+        y += 10
+        let rows: [(width: Double, key: String, selected: Bool, badge: String?)] = [
+            (24, ThemeKey.sidebarActiveForeground, true, nil),
+            (20, ThemeKey.sidebarUnreadForeground, false, ThemeKey.sidebarBadgeBackground),
+            (28, ThemeKey.sidebarHighlightForeground, false, ThemeKey.sidebarHighlightBadgeBackground),
+            (18, ThemeKey.sidebarForeground, false, nil),
+            (25, ThemeKey.sidebarForeground, false, nil),
+        ]
+        for row in rows {
+            if row.selected {
+                fill(&context, CGRect(x: channels.minX + 4, y: y - 3.5, width: channels.width - 8, height: 11), ThemeKey.sidebarActiveBackground, radius: 3)
+            }
+            bar(&context, channels.minX + 10, y, row.width, 4, color(row.key).opacity(row.badge == nil && !row.selected ? 0.8 : 1))
+            if let badge = row.badge {
+                fill(&context, CGRect(x: channels.maxX - 16, y: y - 1.5, width: 10, height: 7), badge, radius: 3.5)
+            }
+            y += 13
+        }
+    }
+
+    /// An iPhone upright: status bar, header, the conversation and the
+    /// message box, with the sidebar slid in over the conversation (or its
+    /// rail beside it), or tabs above or below it.
+    private func drawPhone(in context: inout GraphicsContext, bounds: CGRect) {
+        let width = bounds.width, height = bounds.height
+        fill(&context, bounds, ThemeKey.windowBackground)
+        let statusHeight = 14.0
+        let usesTabs = config.navigation == .tabs
+        let drawer = config.navigation == .sidebar && config.sidebarCompactStyle == .drawer
+        let rail = config.navigation == .sidebar && config.sidebarCompactStyle == .rail
+
+        var left = 0.0
+        if rail {
+            let railRect = CGRect(x: 0, y: 0, width: 22, height: height)
+            drawPhoneRail(in: &context, rect: railRect, desktop: bounds)
+            left = railRect.maxX + 0.75
+        }
+        let column = CGRect(x: left, y: 0, width: width - left, height: height)
+
+        // Header: the sidebar button, the title and topic, and the search,
+        // Activity and member buttons (or title-bar tabs).
+        let headerHeight = 24.0
+        let header = CGRect(x: column.minX, y: 0, width: column.width, height: statusHeight + headerHeight)
+        let titleBarTabs = usesTabs && config.tabPlacement == .titleBar
+        surface(&context, header, ThemeKey.titleBarBackground, on: titleBarTabs ? .tabs : .content, desktop: bounds)
+        fill(&context, CGRect(x: column.minX, y: header.maxY - 0.75, width: column.width, height: 0.75), ThemeKey.titleBarBorder)
+        let buttons = config.panelButtons
+        let glyph = color(ThemeKey.titleBarSecondaryForeground).opacity(0.75)
+        var titleX = column.minX + 8
+        if buttons, drawer {
+            let icon = CGRect(x: column.minX + 7, y: statusHeight + 9, width: 8, height: 6.5)
+            context.stroke(Path(roundedRect: icon, cornerRadius: 1.5, style: .continuous), with: .color(glyph), lineWidth: 0.9)
+            fill(&context, CGRect(x: icon.minX + 2.2, y: icon.minY, width: 0.8, height: icon.height), glyph)
+            titleX = icon.maxX + 6
+        }
+        let iconCount = buttons ? 3 : 2
+        let iconsStart = column.maxX - 8 - Double(iconCount) * 9
+        if titleBarTabs {
+            drawTitleBarTabs(in: &context, x: titleX, y: statusHeight + 6, height: 12, maxX: iconsStart)
+        } else {
+            bar(&context, titleX, statusHeight + 7, 22, 4.5, color(ThemeKey.titleBarForeground))
+            if config.navigation == .focus {
+                // Focus: the title opens the switcher.
+                context.stroke(
+                    Path { path in
+                        path.move(to: CGPoint(x: titleX + 25, y: statusHeight + 8.2))
+                        path.addLine(to: CGPoint(x: titleX + 27, y: statusHeight + 10.2))
+                        path.addLine(to: CGPoint(x: titleX + 29, y: statusHeight + 8.2))
+                    },
+                    with: .color(color(ThemeKey.titleBarSecondaryForeground)),
+                    lineWidth: 0.9
+                )
+            }
+            bar(&context, titleX, statusHeight + 14.5, max(10, min(40, iconsStart - titleX - 4)), 2.5, color(ThemeKey.titleBarSecondaryForeground).opacity(0.8))
+        }
+        for index in 0..<iconCount {
+            let x = column.maxX - 10 - Double(index) * 9
+            dot(&context, center: CGPoint(x: x, y: statusHeight + 11), diameter: 5, glyph)
+        }
+
+        // The message box, above the home indicator.
+        let inputArea = 30.0
+        var bottom = height - inputArea
+        surface(&context, CGRect(x: column.minX, y: bottom, width: column.width, height: inputArea), ThemeKey.inputContainerBackground, on: .content, desktop: bounds)
+        fill(&context, CGRect(x: column.minX, y: bottom, width: column.width, height: 0.75), ThemeKey.paneDivider)
+        let field = CGRect(x: column.minX + 6, y: bottom + 5, width: column.width - 12, height: 14)
+        fill(&context, field, ThemeKey.inputBackground, radius: 7)
+        if config.messageBoxBorder != MessageBoxBorder.none {
+            stroke(&context, field, ThemeKey.inputBorder, radius: 7)
+        }
+        bar(&context, field.minX + 6, field.midY - 1.25, min(36, field.width * 0.4), 2.5, color(ThemeKey.inputPlaceholder))
+        dot(&context, center: CGPoint(x: field.maxX - 6.5, y: field.midY), diameter: 8, color(ThemeKey.accent))
+        dot(&context, center: CGPoint(x: field.maxX - 16, y: field.midY), diameter: 7, color(ThemeKey.inputIconForeground).opacity(0.7))
+
+        var top = header.maxY
+        let stripHeight = 25.0
+        if usesTabs && config.tabPlacement == .top {
+            drawStripTabs(in: &context, rect: CGRect(x: column.minX, y: top, width: column.width, height: stripHeight), conversationEdge: .bottom, desktop: bounds)
+            top += stripHeight
+        } else if usesTabs && config.tabPlacement == .bottom {
+            drawStripTabs(in: &context, rect: CGRect(x: column.minX, y: bottom - stripHeight, width: column.width, height: stripHeight), conversationEdge: .top, desktop: bounds)
+            bottom -= stripHeight
+        }
+
+        let conversation = CGRect(x: column.minX, y: top, width: column.width, height: bottom - top)
+        surface(&context, conversation, ThemeKey.chatBackground, on: .content, desktop: bounds)
+        if usesTabs && !titleBarTabs {
+            let isTop = config.tabPlacement == .top
+            let stripRect = isTop
+                ? CGRect(x: column.minX, y: header.maxY, width: column.width, height: stripHeight)
+                : CGRect(x: column.minX, y: bottom, width: column.width, height: stripHeight)
+            drawSelectedAttachedTab(in: &context, rect: stripRect, conversationEdge: isTop ? .bottom : .top)
+        }
+        drawMessages(in: &context, rect: CGRect(x: conversation.minX + 7, y: top + 6, width: conversation.width - 14, height: conversation.height - 9), bleed: 7)
+        if config.navigation == .focus {
+            drawPaletteHint(in: &context, over: conversation)
+        }
+
+        drawStatusBar(in: &context, bounds: bounds, height: statusHeight)
+        drawHomeIndicator(in: &context, centerX: bounds.midX, bottom: bounds.maxY, width: 36)
+
+        // The sidebar, slid in over the dimmed conversation.
+        if drawer {
+            let panel = CGRect(x: 0, y: 0, width: (width * 0.78).rounded(), height: height)
+            fill(&context, CGRect(x: panel.maxX, y: 0, width: width - panel.maxX, height: height), Color.black.opacity(0.3))
+            drawPhoneDrawer(in: &context, rect: panel, desktop: bounds)
+            drawStatusBar(in: &context, bounds: panel, height: statusHeight, foreground: ThemeKey.sidebarForeground, battery: false)
+        }
+    }
+
+    /// The iPhone's sidebar as it slides in: the networks and channels,
+    /// with the add and Settings buttons at the bottom.
+    private func drawPhoneDrawer(in context: inout GraphicsContext, rect: CGRect, desktop: CGRect) {
+        drawSidebar(in: &context, rect: rect, desktop: desktop)
+        fill(&context, CGRect(x: rect.maxX - 0.75, y: 0, width: 0.75, height: rect.height), ThemeKey.sidebarBorder)
+        let glyph = color(ThemeKey.sidebarForeground).opacity(0.6)
+        // Its header: the sidebar button, Activity and the members.
+        if config.panelButtons {
+            for index in 0..<2 {
+                dot(&context, center: CGPoint(x: rect.maxX - 9 - Double(index) * 9, y: 20), diameter: 5, glyph)
+            }
+            let icon = CGRect(x: rect.maxX - 34, y: 16.75, width: 8, height: 6.5)
+            context.stroke(Path(roundedRect: icon, cornerRadius: 1.5, style: .continuous), with: .color(glyph), lineWidth: 0.9)
+            fill(&context, CGRect(x: icon.minX + 2.2, y: icon.minY, width: 0.8, height: icon.height), glyph)
+        }
+        let y = rect.maxY - 20
+        bar(&context, rect.minX + 8, y - 0.5, 6, 1.2, glyph)
+        bar(&context, rect.minX + 10.4, y - 2.9, 1.2, 6, glyph)
+        context.stroke(Path(ellipseIn: CGRect(x: rect.maxX - 15, y: y - 3, width: 6, height: 6)), with: .color(glyph), lineWidth: 1)
+    }
+
+    /// The iPhone's rail: round network tiles down the edge, the selected
+    /// one marked, and the add and Settings buttons at the bottom.
+    private func drawPhoneRail(in context: inout GraphicsContext, rect: CGRect, desktop: CGRect) {
+        surface(&context, rect, ThemeKey.railBackground, on: .sidebar, desktop: desktop)
+        fill(&context, CGRect(x: rect.maxX, y: 0, width: 0.75, height: rect.height), ThemeKey.railBorder)
+        let wash = color(ThemeKey.railForeground).opacity(0.1)
+        for index in 0..<3 {
+            let tile = CGRect(x: rect.midX - 7, y: 20 + Double(index) * 19, width: 14, height: 14)
+            context.fill(Path(ellipseIn: tile), with: .color(index == 0 ? color(ThemeKey.railActiveBackground) : wash))
+            bar(&context, tile.midX - 2, tile.midY - 2, 4, 4, color(index == 0 ? ThemeKey.sidebarActiveForeground : ThemeKey.railForeground))
+            if index == 1 {
+                let center = CGPoint(x: tile.maxX - 1, y: tile.minY + 1)
+                dot(&context, center: center, diameter: 6, theme.surfaceColor(ThemeKey.railBackground, on: .sidebar, vibrancy: vibrancy).color)
+                dot(&context, center: center, diameter: 4.5, color(ThemeKey.railBadgeBackground))
+            }
+        }
+        let glyph = color(ThemeKey.railForeground).opacity(0.6)
+        let y = rect.maxY - 36
+        bar(&context, rect.midX - 3, y - 0.6, 6, 1.2, glyph)
+        bar(&context, rect.midX - 0.6, y - 3, 1.2, 6, glyph)
+        context.stroke(Path(ellipseIn: CGRect(x: rect.midX - 3, y: y + 10, width: 6, height: 6)), with: .color(glyph), lineWidth: 1)
+    }
+
+    /// The time on the left, the battery on the right.
+    private func drawStatusBar(in context: inout GraphicsContext, bounds: CGRect, height: Double, foreground: String = ThemeKey.titleBarForeground, battery showsBattery: Bool = true) {
+        let ink = color(foreground)
+        let isPhone = device == .phone
+        let mid = isPhone ? height / 2 + 1 : height / 2 + 0.5
+        bar(&context, bounds.minX + (isPhone ? 11 : 8), mid - 1.5, isPhone ? 11 : 9, 3, ink.opacity(0.9))
+        guard showsBattery else { return }
+        let battery = CGRect(x: bounds.maxX - (isPhone ? 19 : 14), y: mid - 1.75, width: isPhone ? 8 : 7, height: 3.5)
+        fill(&context, battery, ink.opacity(0.85), radius: 1)
+        for index in 0..<2 {
+            dot(&context, center: CGPoint(x: battery.minX - 3.5 - Double(index) * 3, y: mid), diameter: 1.8, ink.opacity(0.7))
+        }
+    }
+
+    private func drawHomeIndicator(in context: inout GraphicsContext, centerX: Double, bottom: Double, width: Double) {
+        bar(&context, centerX - width / 2, bottom - 4.5, width, 2, color(ThemeKey.chatForeground).opacity(0.55))
     }
 
     /// The command palette over the conversation, as Focus switches

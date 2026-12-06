@@ -905,6 +905,9 @@ struct SettingsChoiceCard<Preview: View>: View {
     let isSelected: Bool
     let action: () -> Void
     let preview: Preview
+    /// The picture's width beside the text, for a tall, narrow picture (an
+    /// iPhone's); nil puts it above the text.
+    var sideways: CGFloat?
 
     @State private var isHovered = false
 
@@ -912,36 +915,55 @@ struct SettingsChoiceCard<Preview: View>: View {
         _ title: String,
         subtitle: String? = nil,
         isSelected: Bool,
+        sideways: CGFloat? = nil,
         action: @escaping () -> Void,
         @ViewBuilder preview: () -> Preview
     ) {
         self.title = title
         self.subtitle = subtitle
         self.isSelected = isSelected
+        self.sideways = sideways
         self.action = action
         self.preview = preview()
     }
 
+    /// The title, the selection mark and the subtitle.
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(.ui(size: 13, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.settingsForeground])
+                Spacer(minLength: 4)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.ui(size: 14))
+                    .foregroundStyle(isSelected ? theme[ThemeKey.accent] : theme[ThemeKey.settingsBorder])
+            }
+            if let subtitle {
+                Text(subtitle)
+                    .font(.ui(size: 11.5))
+                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                preview
-                    .frame(maxWidth: .infinity)
-                HStack(spacing: 6) {
-                    Text(title)
-                        .font(.ui(size: 13, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.settingsForeground])
-                    Spacer(minLength: 4)
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.ui(size: 14))
-                        .foregroundStyle(isSelected ? theme[ThemeKey.accent] : theme[ThemeKey.settingsBorder])
-                }
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.ui(size: 11.5))
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if let sideways {
+                    HStack(alignment: .top, spacing: 12) {
+                        preview
+                            .frame(width: sideways)
+                        text
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        preview
+                            .frame(maxWidth: .infinity)
+                        text
+                    }
                 }
             }
             .padding(10)
