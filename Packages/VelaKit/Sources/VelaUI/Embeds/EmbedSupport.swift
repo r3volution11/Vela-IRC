@@ -108,8 +108,8 @@ final class EmbedMemory {
     static let shared = EmbedMemory()
 
     private var previews = MemoCache<URL, LinkPreview>(countLimit: 500)
-    /// Decoded, downsampled images ready to draw (96 MB, or 48 MB on a Mac
-    /// with 8 GB).
+    /// Decoded, downsampled images ready to draw (96 MB on a 16 GB Mac, 48 MB
+    /// on an 8 GB one, 24 MB on a 4 GB iPhone; `MemoryBudget`).
     private(set) var stills = MemoCache<StillImageKey, CGImage>(
         countLimit: 400, costLimit: MemoryBudget.scaled(96 * 1024 * 1024)
     )

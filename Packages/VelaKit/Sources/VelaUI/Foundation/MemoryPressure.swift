@@ -3,9 +3,12 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Dispatch
+#if os(iOS)
+import UIKit
+#endif
 import VelaMedia
 
-/// How hard macOS is asking apps to give memory back.
+/// How hard the system is asking apps to give memory back.
 nonisolated enum MemoryPressureLevel: Sendable {
     /// Trim caches to about half.
     case warning
@@ -76,5 +79,18 @@ final class MemoryPressureMonitor {
         }
         source.activate()
         self.source = source
+        #if os(iOS)
+        // iOS's own warning comes just before it ends apps to free memory:
+        // drop everything that isn't on screen.
+        memoryWarning = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handle(.critical) }
+        }
+        #endif
     }
+
+    #if os(iOS)
+    private var memoryWarning: (any NSObjectProtocol)?
+    #endif
 }

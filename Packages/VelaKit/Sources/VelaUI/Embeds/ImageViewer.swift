@@ -335,14 +335,5 @@ private struct ImageViewerView: View {
         return CGSize(width: (natural.width * scale).rounded(), height: (natural.height * scale).rounded())
     }
 }
-#else
-/// iOS shows the link in the browser until it has a full-screen viewer.
-@MainActor
-enum ImageViewer {
-    static func present(_ item: ImageViewerItem, theme: ResolvedTheme, reduceMotion: Bool) {
-        Platform.open(item.linkURL)
-    }
-
-    static func dismiss(animated: Bool = true) {}
-}
 #endif
+// iPhone and iPad: TouchImageViewer.swift.

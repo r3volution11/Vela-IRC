@@ -38,6 +38,15 @@ enum EmbedPlayerSource: Hashable {
     case file(URL)
     /// A video without sound that loops like a GIF: muted, no controls.
     case silentLoop(URL)
+
+    /// A player with sound, not a GIF.
+    var hasSound: Bool {
+        switch self {
+        case .embed(let embed): embed.isGIF != true
+        case .file: true
+        case .silentLoop: false
+        }
+    }
 }
 
 /// What the expanded view shows around a player.
@@ -184,6 +193,9 @@ final class EmbedPlayerStore {
             touch(key)
             return
         }
+        #if os(iOS)
+        if source.hasSound { EmbedAudio.playbackStarted() }
+        #endif
         let surface = makeSurface(source)
         surface.onEvent = { [weak self] event in self?.handle(event, for: key) }
         entries[key] = Entry(source: source, info: info, surface: surface, lastUsed: tick())
@@ -201,6 +213,11 @@ final class EmbedPlayerStore {
         inlineSpotVisible[key] = nil
         entry.surface.onEvent = nil
         entry.surface.stop()
+        #if os(iOS)
+        if entry.source.hasSound, !entries.values.contains(where: { $0.source.hasSound }) {
+            EmbedAudio.playbackEnded()
+        }
+        #endif
     }
 
     /// Stops every player (the window closed).
@@ -485,6 +502,11 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         configuration.websiteDataStore = .nonPersistent()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.allowsAirPlayForMediaPlayback = true
+        #if os(iOS)
+        // In the conversation, as on the Mac and iPad, rather than jumping
+        // to full screen on iPhone; the player's own button goes there.
+        configuration.allowsInlineMediaPlayback = true
+        #endif
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         let messages = PlaybackMessageProxy()
@@ -662,24 +684,33 @@ final class EmbedAVPlayerView: AVPlayerView {
     }
 }
 #else
-/// A video file playing in a player layer, as soon as it's created. iOS has
-/// no controls or full screen here yet; with `loops` it's muted and starts
-/// over at the end, as on the Mac.
-final class FilePlayerSurface: NSObject, EmbedPlaybackSurface {
+/// A video file in AVKit's player, with its controls and full screen,
+/// playing as soon as it's created. Never created before the user taps
+/// play, so nothing streams until then. With `loops` (a Reddit "GIF") it's
+/// muted, has no controls and starts over at the end, as on the Mac.
+final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency AVPlayerViewControllerDelegate {
     let player: AVPlayer
-    private let playerView = PlayerLayerView()
-    var view: PlatformView { playerView }
+    private let controller = AVPlayerViewController()
+    private let hostView: PlayerControllerHostView
+    var view: PlatformView { hostView }
     var onEvent: ((EmbedPlaybackEvent) -> Void)?
-    var isInFullscreen: Bool { false }
+    private(set) var isInFullscreen = false
 
     private var statusObservation: NSKeyValueObservation?
     private var loopObserver: (any NSObjectProtocol)?
 
     init(url: URL, loops: Bool = false) {
         player = AVPlayer(url: url)
+        hostView = PlayerControllerHostView(controller: controller)
         super.init()
-        playerView.playerLayer.player = player
-        playerView.playerLayer.videoGravity = .resizeAspect
+        controller.player = player
+        controller.showsPlaybackControls = !loops
+        controller.videoGravity = .resizeAspect
+        // Picture in Picture would need Vela to play audio in the
+        // background, which it doesn't.
+        controller.allowsPictureInPicturePlayback = false
+        controller.delegate = self
+        hostView.isInFullscreen = { [weak self] in self?.isInFullscreen ?? false }
         if loops {
             player.isMuted = true
             player.actionAtItemEnd = .none
@@ -710,14 +741,97 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface {
         onEvent = nil
         player.pause()
         player.replaceCurrentItem(with: nil)
-        playerView.playerLayer.player = nil
-        playerView.removeFromSuperview()
+        controller.player = nil
+        controller.delegate = nil
+        hostView.release()
+        hostView.removeFromSuperview()
     }
 
-    /// A view whose layer is the player's.
-    final class PlayerLayerView: UIView {
-        override class var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    // MARK: AVPlayerViewControllerDelegate
+
+    func playerViewController(
+        _ playerViewController: AVPlayerViewController,
+        willBeginFullScreenPresentationWithAnimationCoordinator coordinator: any UIViewControllerTransitionCoordinator
+    ) {
+        isInFullscreen = true
+    }
+
+    func playerViewController(
+        _ playerViewController: AVPlayerViewController,
+        willEndFullScreenPresentationWithAnimationCoordinator coordinator: any UIViewControllerTransitionCoordinator
+    ) {
+        coordinator.animate(alongsideTransition: nil) { [weak self] context in
+            guard let self, !context.isCancelled else { return }
+            isInFullscreen = false
+            onEvent?(.exitedFullscreen)
+        }
+    }
+}
+
+/// Holds an `AVPlayerViewController`'s view, and makes the controller a
+/// child of the view controller it's shown in, as AVKit's full screen
+/// needs. The player store moves this view between the message's line and
+/// the expanded player; the controller follows it.
+final class PlayerControllerHostView: UIView {
+    private let controller: AVPlayerViewController
+    /// While the player is full screen, AVKit holds its view elsewhere.
+    var isInFullscreen: () -> Bool = { false }
+
+    init(controller: AVPlayerViewController) {
+        self.controller = controller
+        super.init(frame: .zero)
+        backgroundColor = .black
+        controller.view.frame = bounds
+        controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(controller.view)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard !isInFullscreen() else { return }
+        if window != nil, let parent = owningViewController() {
+            guard controller.parent !== parent else { return }
+            release()
+            parent.addChild(controller)
+            controller.didMove(toParent: parent)
+        } else if window == nil {
+            release()
+        }
+    }
+
+    /// Takes the controller out of the view controller it was a child of.
+    func release() {
+        guard controller.parent != nil else { return }
+        controller.willMove(toParent: nil)
+        controller.removeFromParent()
+    }
+
+    private func owningViewController() -> UIViewController? {
+        var responder: UIResponder? = superview
+        while let current = responder {
+            if let viewController = current as? UIViewController { return viewController }
+            responder = current.next
+        }
+        return nil
+    }
+}
+
+/// iPhone and iPad: a video you play has sound even with the Ring/Silent
+/// switch on silent, as in other video apps, and audio from other apps
+/// (music) pauses for it, resuming when the last such player stops. A
+/// muted loop (a "GIF") changes nothing.
+enum EmbedAudio {
+    static func playbackStarted() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .moviePlayback)
+        try? session.setActive(true)
+    }
+
+    static func playbackEnded() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
 #endif

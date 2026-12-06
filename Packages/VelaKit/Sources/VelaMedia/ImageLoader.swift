@@ -108,7 +108,8 @@ public actor ImageLoader {
     /// - Parameters:
     ///   - memoryLimit: Budget in bytes for cached encoded images; decoded
     ///     thumbnails get the same budget separately. 128 MB each by
-    ///     default, halved on Macs with 8 GB (`MemoryBudget`).
+    ///     default on a 16 GB Mac, less with less memory and on iPhone
+    ///     and iPad (`MemoryBudget`).
     public init(
         session: URLSession = ImageLoader.makeDefaultSession(),
         memoryLimit: Int = MemoryBudget.scaled(128 * 1024 * 1024),
