@@ -325,6 +325,18 @@ struct ChatLogServiceTests {
         #expect(preferences.folderBookmark == nil)
     }
 
+    /// iPhone and iPad name folders as the Files app does.
+    @Test func foldersShowAsTheFilesAppNamesThem() {
+        let documents = "/private/var/mobile/Containers/Data/Application/1234/Documents"
+        #expect(ChatLogService.filesAppPath(documents + "/Logs", documents: documents, device: "iPhone", app: "Vela") == "On My iPhone › Vela › Logs")
+        #expect(ChatLogService.filesAppPath(documents + "/Logs/", documents: documents + "/", device: "iPad", app: "Vela") == "On My iPad › Vela › Logs")
+        #expect(ChatLogService.filesAppPath(
+            "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs/IRC/Logs", documents: documents, device: "iPhone", app: "Vela"
+        ) == "iCloud Drive › IRC › Logs")
+        #expect(ChatLogService.filesAppPath("/private/var/mobile/Containers/Shared/AppGroup/5678/File Provider Storage/IRC Logs", documents: documents, device: "iPhone", app: "Vela")
+            == "File Provider Storage › IRC Logs")
+    }
+
     @Test func pathsShowFromYourHomeFolder() {
         #expect(ChatLogService.abbreviate("/Volumes/Archive") == "/Volumes/Archive")
         // iOS has no home folder entry, so paths show as they are there.

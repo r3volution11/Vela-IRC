@@ -24,6 +24,9 @@ struct AppearancePane: View {
 
     @State private var filter: KindFilter = .all
     @State private var importResult: ImportResult?
+    #if os(iOS)
+    @State private var isImportingThemes = false
+    #endif
     @State private var themePendingDeletion: ThemeInfo?
     @State private var deletionError: String?
 
@@ -113,6 +116,16 @@ struct AppearancePane: View {
                 SettingsRow("Themes folder", detail: "Drop theme files here, or edit them in your favorite editor.") {
                     Button("Reveal Themes Folder") { SettingsFiles.openFolder(themeStore.userThemesDirectory) }
                         .buttonStyle(ThemedButtonStyle())
+                }
+            }
+            #else
+            SettingsSection("Add Themes") {
+                SettingsRow("Import a theme", detail: "Vela or VS Code themes (.json), or a VS Code extension (.vsix), from the Files app.") {
+                    Button("Import Theme…") { isImportingThemes = true }
+                        .buttonStyle(ThemedButtonStyle())
+                        .fileImporter(isPresented: $isImportingThemes, allowedContentTypes: Self.themeFileTypes, allowsMultipleSelection: true) { result in
+                            themesPicked(result)
+                        }
                 }
             }
             #endif
@@ -364,6 +377,30 @@ struct AppearancePane: View {
             } catch {
                 failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
             }
+        }
+        importResult = ImportResult(imported: imported, failures: failures)
+    }
+    #endif
+
+    #if os(iOS)
+    static let themeFileTypes: [UTType] = [.json] + ["jsonc", "vsix"].compactMap { UTType(filenameExtension: $0) }
+
+    /// Themes picked in the Files app, imported as the Mac's Import Theme…
+    /// does.
+    private func themesPicked(_ result: Result<[URL], any Error>) {
+        var imported: [ThemeInfo] = []
+        var failures: [String] = []
+        switch result {
+        case .success(let urls):
+            for url in urls {
+                do {
+                    imported += try PickedFiles.withAccess(to: url) { try themeStore.importTheme(from: $0) }
+                } catch {
+                    failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+        case .failure(let error):
+            failures.append(error.localizedDescription)
         }
         importResult = ImportResult(imported: imported, failures: failures)
     }

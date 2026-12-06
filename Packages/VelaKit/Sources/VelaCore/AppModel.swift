@@ -140,6 +140,7 @@ public final class AppModel: SessionHost {
         previewService: LinkPreviewService? = nil,
         notifier: Notifier? = nil,
         launchRecord: LaunchRecord? = nil,
+        chatLogsFolder: URL? = nil,
         isDemo: Bool = false
     ) {
         self.settings = settings
@@ -155,11 +156,12 @@ public final class AppModel: SessionHost {
             cache: database.map { DatabasePreviewCache(database: $0, diskCache: previewDiskCache) }
         )
         self.notifier = notifier ?? (isDemo ? SilentNotifier() : UserNotificationNotifier())
-        // Logs go next to settings.json by default: Vela's data folder, or
-        // demo mode's temporary one (where nothing is logged anyway).
+        // Logs go to `chatLogsFolder` by default (`AppPaths.chatLogsURL`),
+        // else next to settings.json: a test's folder, or demo mode's
+        // temporary one (where nothing is logged anyway).
         self.chatLogs = ChatLogService(
             settings: settings,
-            defaultFolder: settings.fileURL.deletingLastPathComponent().appending(path: "Logs", directoryHint: .isDirectory),
+            defaultFolder: chatLogsFolder ?? settings.fileURL.deletingLastPathComponent().appending(path: "Logs", directoryHint: .isDirectory),
             preferences: isDemo ? InMemoryChatLogPreferences() : UserDefaultsChatLogPreferences(),
             isDemo: isDemo
         )
@@ -196,7 +198,8 @@ public final class AppModel: SessionHost {
             settings: settings,
             networkStore: networkStore,
             database: database,
-            launchRecord: launchRecord
+            launchRecord: launchRecord,
+            chatLogsFolder: AppPaths.chatLogsURL
         )
         model.isExistingInstall = isExistingInstall
         model.historyIsFromNewerVersion = opened.isFromNewerVersion

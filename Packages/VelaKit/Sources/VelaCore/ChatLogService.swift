@@ -3,6 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 import Observation
 import VelaIRC
 import VelaStore
@@ -238,7 +241,17 @@ public final class ChatLogService {
 
     /// The folder's path for display, from your home folder (`~/…`).
     public var displayPath: String {
-        Self.abbreviate(folderStatus == .standard ? displayDefaultFolder.path : folderURL.path)
+        let path = folderStatus == .standard ? displayDefaultFolder.path : folderURL.path
+        #if os(iOS)
+        return Self.filesAppPath(
+            path,
+            documents: URL.documentsDirectory.path,
+            device: UIDevice.current.model,
+            app: Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Vela"
+        )
+        #else
+        return Self.abbreviate(path)
+        #endif
     }
 
     /// Logs go to `url` from now on, remembered with a security-scoped
@@ -319,8 +332,31 @@ public final class ChatLogService {
 
     /// Where Vela's folder is in the real app, for showing in demo mode.
     private static var liveDefaultFolder: URL? {
+        #if os(iOS)
+        URL.documentsDirectory.appending(path: "Logs", directoryHint: .isDirectory)
+        #else
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appending(path: "Vela/Logs", directoryHint: .isDirectory)
+        #endif
+    }
+
+    /// A folder as the Files app names it on iPhone and iPad, rather than
+    /// its path in the sandbox: "On My iPhone › Vela › Logs" in Vela's own
+    /// Documents, "iCloud Drive › IRC" in iCloud Drive, and otherwise its
+    /// last two folders.
+    nonisolated static func filesAppPath(_ path: String, documents: String, device: String, app: String) -> String {
+        func names(_ rest: Substring) -> [String] {
+            rest.split(separator: "/").map(String.init)
+        }
+        let path = path.hasSuffix("/") ? String(path.dropLast()) : path
+        let documents = documents.hasSuffix("/") ? String(documents.dropLast()) : documents
+        if path == documents || path.hasPrefix(documents + "/") {
+            return (["On My \(device)", app] + names(path.dropFirst(documents.count))).joined(separator: " › ")
+        }
+        if let range = path.range(of: "/Mobile Documents/com~apple~CloudDocs") {
+            return (["iCloud Drive"] + names(path[range.upperBound...])).joined(separator: " › ")
+        }
+        return names(Substring(path)).suffix(2).joined(separator: " › ")
     }
 
     /// `/Users/doug/Logs` → `~/Logs`, using your real home folder (not the

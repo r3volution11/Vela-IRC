@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import UniformTypeIdentifiers
 import VelaCore
 import VelaStore
 import VelaTheme
@@ -14,6 +15,10 @@ struct ChatLogsSection: View {
     @Environment(\.theme) private var theme
     /// Why the last folder choice failed, if it did.
     @State private var chooseError: String?
+    @CompactWidth private var isCompactWidth
+    #if os(iOS)
+    @State private var isChoosingFolder = false
+    #endif
 
     var body: some View {
         @Bindable var settings = app.settings
@@ -23,7 +28,7 @@ struct ChatLogsSection: View {
             SettingsSection("Chat Logs", footer: Self.footer) {
                 SettingsToggle(
                     "Save chat logs",
-                    detail: "Keep a plain-text copy of your channels and conversations on this Mac.",
+                    detail: "Keep a plain-text copy of your channels and conversations on this \(Platform.deviceName).",
                     isOn: $settings[.loggingEnabled]
                 )
                 folderRow(logs)
@@ -67,6 +72,8 @@ struct ChatLogsSection: View {
                 ) {
                     #if os(macOS)
                     Button("Choose…", action: choose).buttonStyle(ThemedButtonStyle())
+                    #else
+                    Button("Choose…") { isChoosingFolder = true }.buttonStyle(ThemedButtonStyle())
                     #endif
                     Button("Use Vela's Folder") { logs.useDefaultFolder() }.buttonStyle(ThemedButtonStyle())
                 }
@@ -87,7 +94,11 @@ struct ChatLogsSection: View {
     // MARK: Folder
 
     private func folderRow(_ logs: ChatLogService) -> some View {
-        HStack(alignment: .center, spacing: 16) {
+        // The buttons under the path on a phone, so it keeps the width.
+        let layout = isCompactWidth
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        return layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Folder")
                     .font(.ui(size: 13))
@@ -106,7 +117,6 @@ struct ChatLogsSection: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // Choosing a folder on iOS goes through the Files app (not yet).
             #if os(macOS)
             HStack(spacing: 8) {
                 Button("Choose…", action: choose)
@@ -115,6 +125,20 @@ struct ChatLogsSection: View {
                 Button("Reveal in Finder") { ChatLogActions.revealFolder(app) }
                     .buttonStyle(ThemedButtonStyle())
                     .accessibilityLabel("Reveal the chat logs folder in Finder")
+            }
+            #else
+            // A folder from the Files app (iCloud Drive, On My iPhone, a
+            // drive), and the folder shown there.
+            HStack(spacing: 8) {
+                Button("Choose…") { isChoosingFolder = true }
+                    .buttonStyle(ThemedButtonStyle())
+                    .accessibilityLabel("Choose a folder for chat logs")
+                    .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+                        ChatLogActions.folderPicked(result, app: app) { chooseError = $0 }
+                    }
+                Button("Show in Files") { ChatLogActions.showFolder(app) }
+                    .buttonStyle(ThemedButtonStyle())
+                    .accessibilityLabel("Show the chat logs folder in the Files app")
             }
             #endif
         }

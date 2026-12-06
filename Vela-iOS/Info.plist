@@ -26,6 +26,10 @@
 	<string>Vela connects to an AI server on your network only when you add one in Settings → AI Providers.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Vela saves an image to your photo library only when you choose Save Image.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<!--
 	  vela:// links (VelaLink in VelaIntents). Vela Dev answers vela-dev://
 	  instead (VELA_URL_SCHEME), so a vela:// link always opens the Vela you

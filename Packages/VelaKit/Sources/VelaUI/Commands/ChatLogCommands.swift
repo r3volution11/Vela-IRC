@@ -139,4 +139,28 @@ enum ChatLogActions {
         }
     }
 }
+#else
+/// The Files app's side of chat logs on iPhone and iPad.
+@MainActor
+enum ChatLogActions {
+    /// Opens the logs folder in the Files app, creating it first if
+    /// nothing has been logged yet.
+    static func showFolder(_ app: AppModel) {
+        let folder = app.chatLogs.folderForShowing()
+        // The Files app opens a folder given its path this way.
+        guard let url = URL(string: "shareddocuments://" + folder.path(percentEncoded: true)) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    /// A folder picked in the Files app becomes the logs folder.
+    /// `completion` gets an error message when it can't be remembered, or nil.
+    static func folderPicked(_ result: Result<URL, any Error>, app: AppModel, completion: (String?) -> Void) {
+        do {
+            try app.chatLogs.chooseFolder(result.get())
+            completion(nil)
+        } catch {
+            completion("Vela couldn't remember that folder: \(error.localizedDescription)")
+        }
+    }
+}
 #endif

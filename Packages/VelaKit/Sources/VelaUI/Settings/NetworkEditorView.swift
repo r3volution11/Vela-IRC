@@ -37,6 +37,9 @@ struct NetworkEditorView: View {
 
     @State private var identities: [CertificateIdentity] = []
     @State private var pendingCertificate: URL?
+    #if os(iOS)
+    @State private var isPickingCertificate = false
+    #endif
     @State private var certificatePassword = ""
     @State private var certificateError: String?
 
@@ -306,10 +309,16 @@ struct NetworkEditorView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .frame(maxWidth: 230)
-                    // iOS imports certificates through the Files app (not yet).
                     #if os(macOS)
                     Button("Import .p12…", action: chooseCertificate)
                         .buttonStyle(ThemedButtonStyle())
+                    #else
+                    // From the Files app.
+                    Button("Import .p12…") { isPickingCertificate = true }
+                        .buttonStyle(ThemedButtonStyle())
+                        .fileImporter(isPresented: $isPickingCertificate, allowedContentTypes: [.pkcs12]) { result in
+                            certificatePicked(result)
+                        }
                     #endif
                 }
                 if let pendingCertificate {
@@ -639,6 +648,20 @@ struct NetworkEditorView: View {
         pendingCertificate = url
         certificatePassword = ""
         certificateError = nil
+    }
+    #endif
+
+    #if os(iOS)
+    /// A `.p12` picked in the Files app, copied in to read once its
+    /// password is typed.
+    private func certificatePicked(_ result: Result<URL, any Error>) {
+        do {
+            pendingCertificate = try PickedFiles.copy(result.get())
+            certificatePassword = ""
+            certificateError = nil
+        } catch {
+            certificateError = "Couldn't read that file: \(error.localizedDescription)"
+        }
     }
     #endif
 

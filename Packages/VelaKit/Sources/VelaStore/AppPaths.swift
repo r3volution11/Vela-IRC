@@ -49,6 +49,19 @@ public enum AppPaths {
         root.appending(path: "networks.json", directoryHint: .notDirectory)
     }
 
+    /// Where chat logs go unless you choose a folder: `root/Logs` on the
+    /// Mac; on iPhone and iPad, `Logs` in Vela's Documents, which the Files
+    /// app shows (On My iPhone → Vela), unless paths are redirected for a
+    /// test or a scratch profile. Not created by reading this.
+    public static var chatLogsURL: URL {
+        #if os(iOS)
+        if rootOverride.withLock({ $0 }) == nil {
+            return URL.documentsDirectory.appending(path: "Logs", directoryHint: .isDirectory)
+        }
+        #endif
+        return root.appending(path: "Logs", directoryHint: .isDirectory)
+    }
+
     /// The non-overridden root (not created by reading this).
     static var defaultRoot: URL {
         let base = (try? FileManager.default.url(
