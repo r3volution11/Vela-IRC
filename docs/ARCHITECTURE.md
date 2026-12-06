@@ -103,6 +103,8 @@ A new or restored buffer loads its newest 200 saved lines. Scrolling near the to
 
 Secrets never go in the JSON files. A `NetworkConfig` only records that a password exists, and `AppModel.clientConfig(for:)` reads it from the Keychain.
 
+`Keychain` keeps secrets in the data protection keychain, in the access group the `VelaKeychainAccessGroup` Info.plist key names, which Vela shares on every Mac, iPhone and iPad. A build without the entitlement for it (a contributor's ad hoc build, or `swift test`) falls back to the login keychain on a Mac and the app's default group on iOS; one lookup on first use decides. With `sync.enabled` and `sync.passwords` on, secrets are synchronizable items that iCloud Keychain shares. The app calls `Keychain.setSyncsSecrets(_:)` off the main thread at launch and whenever those settings change: it moves secrets between this device's copies and synced ones (an existing synced copy wins, and turning sync off never deletes a synced copy), and on a Mac it moves secrets from before 2.0 out of the login keychain, once. Client certificates stay in the login keychain and never sync. `Keychain.inMemory()` keeps each copy apart in memory, so tests can check all of this without the real keychain.
+
 `networks.json` is read once at launch and written by the app. Unlike `settings.json`, it isn't watched for outside edits.
 
 ### Settings and Their Metadata

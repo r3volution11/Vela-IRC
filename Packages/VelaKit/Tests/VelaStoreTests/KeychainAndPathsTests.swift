@@ -66,6 +66,53 @@ import VelaTestKit
         #expect(throws: KeychainError.self) { _ = try keychain.importPKCS12(Data(), password: "") }
     }
 
+    /// A group from the app's Info.plist counts only with a team prefix: an
+    /// ad hoc build leaves `$(AppIdentifierPrefix)` empty.
+    @Test func accessGroupsNeedATeamPrefix() {
+        #expect(Keychain.validAccessGroup("FPFFBK7K5A.io.github.r3volution11.Vela.shared")
+            == "FPFFBK7K5A.io.github.r3volution11.Vela.shared")
+        #expect(Keychain.validAccessGroup("FPFFBK7K5A.io.github.r3volution11.Vela.dev.shared") != nil)
+        for group in [nil, "", ".io.github.r3volution11.Vela.shared", "io.github.r3volution11.Vela.shared",
+                      "$(AppIdentifierPrefix)io.github.r3volution11.Vela.shared", "fpffbk7k5a.io.github.r3volution11.Vela",
+                      "FPFFBK7K5A.", "FPFFBK7K5", "FPFFBK7K5A io.github.r3volution11.Vela"] {
+            #expect(Keychain.validAccessGroup(group) == nil, "\(group ?? "nil")")
+        }
+        // `swift test` has no Info.plist with one, so tests use the login keychain.
+        #expect(Keychain.bundleAccessGroup == nil)
+    }
+
+    /// Asking for an access group this process isn't entitled to (as an ad
+    /// hoc build would) falls back to the login keychain, which can't sync.
+    /// One lookup decides it; nothing is saved.
+    @Test func withoutTheEntitlementItFallsBackToTheLoginKeychain() {
+        let keychain = Keychain(
+            service: "io.github.r3volution11.Vela.tests.\(UUID().uuidString)",
+            accessGroup: "FPFFBK7K5A.io.github.r3volution11.Vela.tests"
+        )
+        #expect(!keychain.canSyncSecrets)
+        keychain.setSyncsSecrets(true)
+        #expect(!keychain.syncsSecrets)
+        #expect(keychain.secret(account: "nobody") == nil)
+        #expect(keychain.accounts().isEmpty)
+    }
+
+    /// The same, saving to the login keychain: skipped on CI, and where the
+    /// keychain is locked (over SSH).
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CI"] == nil), .savesToLoginKeychain)
+    func fallbackSavesToTheLoginKeychain() throws {
+        let service = "io.github.r3volution11.Vela.tests.\(UUID().uuidString)"
+        let keychain = Keychain(service: service, accessGroup: "FPFFBK7K5A.io.github.r3volution11.Vela.tests")
+        let account = Keychain.account(networkID: UUID(), purpose: .nickServPassword)
+        defer { keychain.deleteSecret(account: account) }
+
+        try keychain.setSecret("hunter2", account: account)
+        // Where a keychain without the group finds it: the login keychain.
+        #expect(Keychain(service: service, accessGroup: nil).secret(account: account) == "hunter2")
+        keychain.setSyncsSecrets(true)
+        #expect(keychain.secret(account: account) == "hunter2")
+        #expect(keychain.accounts() == [account])
+    }
+
     @Test func missingItemsReturnNil() {
         let keychain = Keychain(service: "io.github.r3volution11.Vela.tests.\(UUID().uuidString)")
         #expect(keychain.secret(account: "nobody") == nil)
