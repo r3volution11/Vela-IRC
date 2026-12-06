@@ -61,6 +61,8 @@ final class ScrollBenchmarkRunner: NSObject {
     }
 
     func start() {
+        // Nobody touches the device for the run: it mustn't lock meanwhile.
+        UIApplication.shared.isIdleTimerDisabled = true
         // A run that hangs (no list, say) still ends, with what it has.
         DispatchQueue.main.asyncAfter(deadline: .now() + 300) { [weak self] in
             self?.finish(error: "timed out after 300 s")
