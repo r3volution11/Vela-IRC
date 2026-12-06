@@ -45,7 +45,7 @@ struct NickTextColorTests {
                 colorsNicks: colorsNicks, caseMapping: caseMapping
             ),
             highlightMentions: highlightMentions,
-            nicks: { _, folded in colors[folded] }
+            nicks: { _, folded in colors[folded].map { NickColorChoice(index: $0, clashRank: 0) } }
         )
     }
 

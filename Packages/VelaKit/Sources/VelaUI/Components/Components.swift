@@ -11,11 +11,13 @@ struct AvatarView: View {
     @Environment(\.theme) private var theme
     let nick: String
     var size: CGFloat = 32
+    /// The conversation the avatar is shown in, whose nick colors it uses.
+    var buffer: BufferModel? = nil
     /// Your own avatar, in your nick's color (`chat.selfNick`) as everywhere.
     var isSelf = false
 
     var body: some View {
-        let color = isSelf ? theme.color(ThemeKey.chatSelfNick) : theme.nickColor(for: nick)
+        let color = isSelf ? theme.color(ThemeKey.chatSelfNick) : theme.nickColor(for: nick, in: buffer)
         ZStack {
             Circle().fill(color.color.opacity(theme.kind == .dark ? 0.28 : 0.2))
             Circle().strokeBorder(color.color.opacity(0.45), lineWidth: 1)

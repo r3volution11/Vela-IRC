@@ -27,6 +27,14 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     /// How different each pair of `nickPalette` colors looks, and which
     /// look like your own nick's color (`NickColors`).
     public let nickPaletteGeometry: NickPaletteGeometry
+    /// Lighter and darker shades of each `nickPalette` color, for people in
+    /// one channel whose names land on the same color (`NickShades`). Used
+    /// only with `usesNickShades`.
+    public let nickShades: [[ThemeColor]]
+    /// Whether people sharing a nick color in a channel are told apart with
+    /// `nickShades` (`chat.nickColorSource`). Off, a nick always has the
+    /// theme's own color. The app sets it from the setting.
+    public var usesNickShades = false
     /// mIRC colors 0–98 (always 99 entries).
     public let ircColors: [ThemeColor]
 
@@ -51,6 +59,7 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
             distances: palette.map { a in palette.map { a.distance(to: $0) } },
             reserved: Self.selfLikeNickColors(palette, selfNick: colors[ThemeKey.chatSelfNick])
         )
+        self.nickShades = NickShades.make(for: palette, colors: colors)
         var irc = Array(ircColors.prefix(IRCPalette.count))
         if irc.count < IRCPalette.count {
             irc += IRCPalette.standard[irc.count...]
@@ -74,6 +83,20 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     /// `chat.selfNick`, your own nick's color.
     public func nickColor(for nick: String) -> ThemeColor {
         nickPalette[NickColors.index(for: nick, palette: nickPaletteGeometry)]
+    }
+
+    /// The color of a nick whose name lands on palette color `index`, the
+    /// `clashRank`th in its channel to land there (see
+    /// `BufferModel.nickClashRank(for:palette:)`): the theme's color for
+    /// the first, then its shades, when `usesNickShades`. Past the last
+    /// shade, the colors come round again.
+    public func nickColor(at index: Int, clashRank: Int) -> ThemeColor {
+        let base = nickColor(at: index)
+        guard usesNickShades, clashRank > 0, !nickPalette.isEmpty else { return base }
+        let shades = nickShades[((index % nickPalette.count) + nickPalette.count) % nickPalette.count]
+        guard !shades.isEmpty else { return base }
+        let choice = clashRank % (shades.count + 1)
+        return choice == 0 ? base : shades[choice - 1]
     }
 
     /// The `nickPalette` color at `index` (wrapping, so any index is safe).

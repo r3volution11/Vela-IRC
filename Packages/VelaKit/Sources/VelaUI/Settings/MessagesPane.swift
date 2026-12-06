@@ -118,7 +118,16 @@ struct MessagesPane: View {
                     selection: $settings[.chatShowJoinPart],
                     options: [(.show, "Show"), (.collapse, "Collapse"), (.hide, "Hide")]
                 )
-                SettingsToggle("Colored nicknames", detail: "Give everyone a color from the theme's nick palette. People talking in the same channel get different colors.", isOn: $settings[.chatColorNicks])
+                SettingsToggle("Colored nicknames", detail: "Give everyone the color from the theme's nick palette that their name points to: the same in every channel and on every device with this theme.", isOn: $settings[.chatColorNicks])
+                SettingsSegmentedRow(
+                    title: "Nick colors",
+                    detail: settings[.chatColorNicks]
+                        ? "With shades, when two people in a channel land on the same theme color, one of them gets a lighter or darker shade of it, so they're told apart."
+                        : "Needs Colored nicknames.",
+                    selection: $settings[.chatNickColorSource],
+                    options: [(.theme, "Theme's colors"), (.themeAndShades, "Plus shades")]
+                )
+                .themedDisabled(!settings[.chatColorNicks])
                 SettingsToggle(
                     "Color nicks in messages",
                     detail: settings[.chatColorNicks]

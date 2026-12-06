@@ -57,6 +57,7 @@ struct ChatColumnView: View {
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
+                    .environment(\.nickColorBuffer, buffer)
                     .translationHost(buffer: buffer)
                     .onscreenEntity(buffer: buffer, session: session)
                 if usesTabs && style.tabPlacement == .bottom {
@@ -64,6 +65,7 @@ struct ChatColumnView: View {
                 }
                 InputBar(buffer: buffer, session: session)
                     .id(buffer.id)
+                    .environment(\.nickColorBuffer, buffer)
             } else {
                 EmptyStateView()
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }

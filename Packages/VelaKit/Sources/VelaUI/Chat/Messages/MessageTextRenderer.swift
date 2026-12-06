@@ -26,9 +26,13 @@ nonisolated struct MessageTextPalette: Equatable, Sendable {
     /// The theme's nick colors (`ResolvedTheme.nickPalette`), for nicks in
     /// the text. Part of the palette so a theme switch re-renders them.
     var nickColors: [Color]
-    /// Their shape, for a conversation's assignment
-    /// (`NickColors.index(for:palette:)`).
+    /// Their shapes (`NickColors.index(for:palette:)`).
     var nickGeometry: NickPaletteGeometry
+    /// Shades of each nick color for people sharing one in a channel
+    /// (`ResolvedTheme.nickShades`); empty when they aren't used
+    /// (`chat.nickColorSource`).
+    var nickShades: [[Color]] = []
+    var usesNickShades: Bool { !nickShades.isEmpty }
 
     @MainActor
     init(theme: ResolvedTheme, style: ChatStyle) {
@@ -42,6 +46,7 @@ nonisolated struct MessageTextPalette: Equatable, Sendable {
         monospaceFont = style.monospaceFont
         nickColors = theme.nickPalette.map(\.color)
         nickGeometry = theme.nickPaletteGeometry
+        nickShades = theme.usesNickShades ? theme.nickShades.map { $0.map(\.color) } : []
     }
 
     init(
@@ -65,6 +70,16 @@ nonisolated struct MessageTextPalette: Equatable, Sendable {
     func nickColor(at index: Int) -> Color? {
         guard !nickColors.isEmpty else { return nil }
         return nickColors[((index % nickColors.count) + nickColors.count) % nickColors.count]
+    }
+
+    /// The color for `choice`, like `ResolvedTheme.nickColor(at:clashRank:)`.
+    func nickColor(for choice: NickColorChoice) -> Color? {
+        guard let base = nickColor(at: choice.index) else { return nil }
+        guard choice.clashRank > 0, usesNickShades else { return base }
+        let shades = nickShades[((choice.index % nickColors.count) + nickColors.count) % nickColors.count]
+        guard !shades.isEmpty else { return base }
+        let pick = choice.clashRank % (shades.count + 1)
+        return pick == 0 ? base : shades[pick - 1]
     }
 
     func color(_ color: IRCColor) -> Color? {
@@ -117,12 +132,20 @@ nonisolated struct MessageTextOptions: Equatable, Sendable {
     var caseMapping: CaseMapping = .rfc1459
 }
 
+/// A nick's color in message text: the palette color its name lands on,
+/// and its rank among the people in the channel who land there too (a
+/// shade past 0, when shades are used).
+nonisolated struct NickColorChoice: Hashable, Sendable {
+    var index: Int
+    var clashRank: Int
+}
+
 /// Who a message's words might be, for coloring nicks in its text: given a
-/// word and its case-folded form, the index of their color in
-/// `MessageTextPalette.nickColors` when it's the nick of someone here, nil
-/// for any other word. Called once per nick-like word, so it must be a
-/// hash lookup (`MessageListController.nickColorIndex(word:folded:geometry:)`).
-typealias NickLookup = (_ word: Substring, _ folded: String) -> Int?
+/// word and its case-folded form, their color when it's the nick of
+/// someone here, nil for any other word. Called once per nick-like word,
+/// so it must be a hash lookup
+/// (`MessageListController.nickColorChoice(word:folded:geometry:usesShades:)`).
+typealias NickLookup = (_ word: Substring, _ folded: String) -> NickColorChoice?
 
 /// A message body ready to draw.
 nonisolated struct RenderedText: Sendable {
@@ -299,7 +322,7 @@ nonisolated enum MessageTextRenderer {
             let folded = caseMapping.fold(String(word))
             guard folded != foldedSelf else { return }
             keys.append(nickKey(folded))
-            guard let index = nicks(word, folded), let color = palette.nickColor(at: index),
+            guard let choice = nicks(word, folded), let color = palette.nickColor(for: choice),
                   let target = attributedRange(range, in: plain, attributed: attributed) else { return }
             attributed[target].foregroundColor = color
         }

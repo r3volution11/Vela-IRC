@@ -196,6 +196,7 @@ public enum SettingsMetadata {
 
     /// Names for keys that don't humanize well.
     static let nameOverrides: [String: String] = [
+        "chat.nickColorSource": "Nick Colors",
         "sidebar.compactStyle": "Sidebar on iPhone",
         "navigation.panelButtons": "Sidebar and Member Buttons",
         "media.maxImageSizeMB": "Max Image Size (MB)",

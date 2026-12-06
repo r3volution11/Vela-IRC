@@ -530,6 +530,7 @@ struct InputBar: View {
 private struct ReplyBar: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.nickColorBuffer) private var buffer
     let line: ChatLine
     let supportsReplies: Bool
     let onCancel: () -> Void
@@ -592,7 +593,7 @@ private struct ReplyBar: View {
     /// As in the message (your own nick in `chat.selfNick`).
     private func nickColor(_ nick: String) -> Color {
         if line.isSelf { return theme[ThemeKey.chatSelfNick] }
-        return style.colorNicks ? theme.nickColor(for: nick).color : theme[ThemeKey.replyForeground]
+        return style.colorNicks ? theme.nickColor(for: nick, in: buffer).color : theme[ThemeKey.replyForeground]
     }
 }
 

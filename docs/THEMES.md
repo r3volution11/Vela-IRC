@@ -249,7 +249,9 @@ the entry its name hashes to (case-insensitively, using IRC's RFC 1459 case
 mapping, so `Nick[a]` and `nick{a}` match), so it has the same color in every
 channel, in the member list and Activity, across launches and on every device
 with the same theme. The more clearly different entries a palette has, the
-less often two people share one. Aim for 8–12 clearly different hues with at least 3:1
+less often two people share one; with **Settings → Messages → Nick colors**
+set to **Plus shades** (`chat.nickColorSource`), Vela tells such people apart
+with lighter or darker shades of their entry. Aim for 8–12 clearly different hues with at least 3:1
 contrast — ideally 4.5:1 — against `chat.background`. Entries that would read
 as plain text (a grey close to `chat.foreground`) or fall under 3:1 aren't
 used.
@@ -684,7 +686,7 @@ The Settings window.
 
 ### Nick Colors
 
-`nickColors` is an array of colors. Each nickname gets the entry its name hashes to (case-insensitively, RFC 1459 case mapping), so a nick has the same color in every channel, across launches and on every device with the same theme. Entries that would read as plain text (close to `chat.foreground`) or fall under 3:1 against `chat.background` aren't used. When the theme loads, entries that look alike (an OKLab distance under 0.11) are moved a little apart, by an OKLab distance of at most 0.06 and at most 25° of hue, losing at most a third of their chroma, staying at 3:1 and clear of the text; entries that look like no other are used as written. Entries that look like `chat.selfNick` are kept for your own nick, unless a small change makes one clearly different from it and from the rest.
+`nickColors` is an array of colors. Each nickname gets the entry its name hashes to (case-insensitively, RFC 1459 case mapping), so a nick has the same color in every channel, across launches and on every device with the same theme. With `chat.nickColorSource` set to `themeAndShades`, two people in a channel whose names land on the same entry are told apart: the one later in alphabetical order gets a lighter or darker shade of it, at most 24° of hue away, readable and clearly unlike every entry, your own nick's color and the other shades. Entries that would read as plain text (close to `chat.foreground`) or fall under 3:1 against `chat.background` aren't used. When the theme loads, entries that look alike (an OKLab distance under 0.11) are moved a little apart, by an OKLab distance of at most 0.06 and at most 25° of hue, losing at most a third of their chroma, staying at 3:1 and clear of the text; entries that look like no other are used as written. Entries that look like `chat.selfNick` are kept for your own nick, unless a small change makes one clearly different from it and from the rest.
 
 - Dark default: `#F07178` `#F78C6C` `#FFCB6B` `#C3E88D` `#7FDBCA` `#89DDFF` `#82AAFF` `#B4A5FF` `#C792EA` `#FF9CAC` `#E6B07E` `#A8D8A0`
 - Light default: `#C62828` `#BF4A12` `#8C6200` `#4E7A12` `#1B7D4F` `#00727C` `#1565C0` `#3949AB` `#6A3FB5` `#9C27B0` `#AD1457` `#7D5A3C`

@@ -616,17 +616,19 @@ final class MessageListController {
     @discardableResult
     func prepareText(palette: MessageTextPalette, options: MessageTextOptions, nickChangeCount: Int = 0) -> Int {
         let geometry = palette.nickGeometry
+        let usesShades = palette.usesNickShades
         textCache.prepare(palette: palette, options: options, nicks: options.colorsNicks ? { [unowned self] word, folded in
-            self.nickColorIndex(word: word, folded: folded, geometry: geometry)
+            self.nickColorChoice(word: word, folded: folded, geometry: geometry, usesShades: usesShades)
         } : nil)
         if let textInputs, textInputs.options == options, textInputs.palette == palette {
-            catchUpWithNickChanges(nickChangeCount, colorsNicks: options.colorsNicks)
+            catchUpWithNickChanges(nickChangeCount, colorsNicks: options.colorsNicks, palette: palette)
             return textGeneration
         }
         if textInputs != nil { textGeneration &+= 1 }
         textInputs = (palette, options)
         // Everything renders anew, so earlier nick changes are covered.
         nickChangesSeen = nickChangeCount
+        clashRanksSeen = usesShades ? buffer.nickClashRanks(palette: geometry) : [:]
         textStamps.removeAll()
         return textGeneration
     }
@@ -654,12 +656,19 @@ final class MessageListController {
     //   a join of someone nobody mentioned costs a scan of the cache's keys.
     // - A burst too big to sort out (a netsplit, a fresh NAMES, a
     //   reconnect) drops everything once, like a theme switch.
+    // - With shades for people sharing a color (`chat.nickColorSource`),
+    //   a join or part can move someone already here onto or off a shade
+    //   (`BufferModel.nickClashRank(for:palette:)`): the renderings
+    //   mentioning them are dropped too, and every row runs again once (a
+    //   new text generation) for their own lines' nicks and avatars.
 
     /// `buffer.nickChangeCount` when the cache last caught up.
     @ObservationIgnored private var nickChangesSeen = 0
     /// Lines whose rendering was dropped for a nick change, by when.
     @ObservationIgnored private var textStamps: [UUID: Int] = [:]
     @ObservationIgnored private var textStampCount = 0
+    /// Members' clash ranks when the rows last caught up, with shades on.
+    @ObservationIgnored private var clashRanksSeen: [String: Int] = [:]
     /// More changed nicks than this at once start over instead.
     private static let nickChangesSortedOut = 64
 
@@ -670,17 +679,28 @@ final class MessageListController {
         return textStamps[lineItem.line.id] ?? 0
     }
 
-    private func catchUpWithNickChanges(_ count: Int, colorsNicks: Bool) {
+    private func catchUpWithNickChanges(_ count: Int, colorsNicks: Bool, palette: MessageTextPalette) {
         guard count != nickChangesSeen else { return }
         let seen = nickChangesSeen
         nickChangesSeen = count
         guard colorsNicks else { return }
         let caseMapping = session.isupport.caseMapping
-        guard let nicks = buffer.nickChanges(since: seen), nicks.count <= Self.nickChangesSortedOut else {
+        guard var nicks = buffer.nickChanges(since: seen), nicks.count <= Self.nickChangesSortedOut else {
+            if palette.usesNickShades { clashRanksSeen = buffer.nickClashRanks(palette: palette.nickGeometry) }
             textCache.removeAll()
             textStamps.removeAll()
             textGeneration &+= 1
             return
+        }
+        if palette.usesNickShades {
+            // Someone who was here and moved onto or off a shade.
+            let ranks = buffer.nickClashRanks(palette: palette.nickGeometry)
+            let moved = ranks.compactMap { key, rank in clashRanksSeen[key].flatMap { $0 != rank ? key : nil } }
+            clashRanksSeen = ranks
+            if !moved.isEmpty {
+                nicks += moved
+                textGeneration &+= 1
+            }
         }
         let dropped = textCache.invalidate(nickKeys: Set(nicks.map { MessageTextRenderer.nickKey(caseMapping.fold($0)) }))
         guard !dropped.isEmpty else { return }
@@ -693,20 +713,22 @@ final class MessageListController {
         }
     }
 
-    /// The color (an index into the palette's nick colors) of `word` in
-    /// this buffer's text when it's someone here: a channel member, or the
-    /// person a conversation is with; nil for any other word. The same
-    /// color their messages and the member list show
-    /// (`ResolvedTheme.nickColor(for:)`). Runs inside row bodies, so it
+    /// The color of `word` in this buffer's text when it's someone here: a
+    /// channel member, or the person a conversation is with; nil for any
+    /// other word. The same color their messages and the member list show
+    /// (`ResolvedTheme.nickColor(for:in:)`). Runs inside row bodies, so it
     /// reads nothing observed.
-    func nickColorIndex(word: Substring, folded: String, geometry: NickPaletteGeometry) -> Int? {
+    func nickColorChoice(word: Substring, folded: String, geometry: NickPaletteGeometry, usesShades: Bool) -> NickColorChoice? {
         switch buffer.kind {
         case .channel:
             guard let member = buffer.member(foldedNick: folded) else { return nil }
-            return NickColors.index(for: member.nick, palette: geometry)
+            return NickColorChoice(
+                index: NickColors.index(for: member.nick, palette: geometry),
+                clashRank: usesShades ? buffer.nickClashRank(for: member.nick, palette: geometry) : 0
+            )
         case .query:
             guard folded == buffer.id.foldedName else { return nil }
-            return NickColors.index(for: String(word), palette: geometry)
+            return NickColorChoice(index: NickColors.index(for: String(word), palette: geometry), clashRank: 0)
         case .server:
             return nil
         }
@@ -876,22 +898,39 @@ struct GroupedMetrics: Equatable {
 }
 
 extension ResolvedTheme {
+    /// `nick`'s color in `buffer`: the theme color its name lands on. With
+    /// shades for people sharing a color (`usesNickShades`), a shade of it
+    /// when someone earlier in the channel landed there too
+    /// (`BufferModel.nickClashRank(for:palette:)`). Either way the same on
+    /// every device: it depends on the name and who's in the channel.
+    func nickColor(for nick: String, in buffer: BufferModel?) -> ThemeColor {
+        let index = NickColors.index(for: nick, palette: nickPaletteGeometry)
+        guard usesNickShades, let buffer else { return nickColor(at: index) }
+        return nickColor(at: index, clashRank: buffer.nickClashRank(for: nick, palette: nickPaletteGeometry))
+    }
+
     /// The color for `nick` in message headers, honoring `chat.colorNicks`
     /// and `chat.selfNick`. Your own nick is always `chat.selfNick`, and
     /// nobody else is given a color like it (`NickPaletteGeometry.reserved`).
-    func nickDisplayColor(_ nick: String?, isSelf: Bool, colorNicks: Bool) -> Color {
+    func nickDisplayColor(_ nick: String?, isSelf: Bool, colorNicks: Bool, in buffer: BufferModel?) -> Color {
         if isSelf { return self[ThemeKey.chatSelfNick] }
         guard let nick, colorNicks else { return self[ThemeKey.chatForeground] }
-        return nickColor(for: nick).color
+        return nickColor(for: nick, in: buffer).color
     }
 
     /// A member's nick in the member list: dimmed while away, otherwise the
     /// color their messages show, `chat.selfNick` for yours; the list's own
     /// text color for others when nicks aren't colored.
-    func memberListNickColor(_ member: Member, isSelf: Bool, colorNicks: Bool) -> Color {
+    func memberListNickColor(_ member: Member, isSelf: Bool, colorNicks: Bool, in buffer: BufferModel?) -> Color {
         if member.isAway { return self[ThemeKey.memberListAwayForeground] }
         if isSelf { return self[ThemeKey.chatSelfNick] }
-        if colorNicks { return nickColor(for: member.nick).color }
+        if colorNicks { return nickColor(for: member.nick, in: buffer).color }
         return self[ThemeKey.memberListForeground]
     }
+}
+
+extension EnvironmentValues {
+    /// The conversation nick colors come from (see
+    /// `ResolvedTheme.nickColor(for:in:)`); set by the chat pane.
+    @Entry var nickColorBuffer: BufferModel?
 }

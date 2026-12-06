@@ -694,6 +694,6 @@ extension ResolvedTheme {
     /// in `chat.selfNick`, anyone else's in their color there.
     func recapNickColor(_ nick: String, colorNicks: Bool, in conversation: (session: NetworkSession, buffer: BufferModel)?) -> Color {
         let isSelf = conversation?.session.isSelf(nick) ?? false
-        return nickDisplayColor(nick, isSelf: isSelf, colorNicks: colorNicks)
+        return nickDisplayColor(nick, isSelf: isSelf, colorNicks: colorNicks, in: conversation?.buffer)
     }
 }

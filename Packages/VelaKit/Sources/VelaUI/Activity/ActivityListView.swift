@@ -206,7 +206,7 @@ struct ActivityListView: View {
             networkName: { app.session(for: $0.bufferID.networkID)?.displayName ?? $0.networkName },
             nickColor: { entry in
                 guard colorNicks else { return theme[ThemeKey.popoverForeground] }
-                return theme.nickColor(for: entry.nick).color
+                return theme.nickColor(for: entry.nick, in: app.lookup(entry.bufferID)?.buffer).color
             }
         )
     }

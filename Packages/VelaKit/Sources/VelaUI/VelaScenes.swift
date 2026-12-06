@@ -330,8 +330,16 @@ private struct VelaEnvironmentModifier: ViewModifier {
         #endif
     }
 
+    /// The current theme, with shades for people sharing a nick color in a
+    /// channel when they're chosen (`chat.nickColorSource`).
+    private var theme: ResolvedTheme {
+        var theme = themeStore.current
+        theme.usesNickShades = app.settings[.chatNickColorSource] == .themeAndShades
+        return theme
+    }
+
     func body(content: Content) -> some View {
-        let theme = themeStore.current
+        let theme = self.theme
         let _ = localeRevision  // Re-run body (and rebuild ChatStyle) when it changes.
         content
             #if DEBUG && os(macOS)

@@ -207,6 +207,16 @@ public enum BanMaskStyle: String, Codable, Sendable, CaseIterable, SettingValueC
     case nick = "nick!*@*"
 }
 
+/// Where nick colors come from (`chat.nickColorSource`).
+public enum NickColorSource: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// Only the theme's own nick colors, even when two people in a channel
+    /// land on the same one.
+    case theme
+    /// The theme's colors, and shades of them for people in a channel who
+    /// land on the same one.
+    case themeAndShades
+}
+
 /// Which versions Vela updates to (`updates.channel`). A release's appcast
 /// item names its channel (`<sparkle:channel>`); one without a channel is
 /// stable and reaches everyone.
@@ -410,7 +420,7 @@ extension SettingKey where Value == Bool {
               summary: "Include seconds in timestamps. Ignored when chat.timestampFormat is set.")
     }
     public static var chatColorNicks: SettingKey<Bool> {
-        .init("chat.colorNicks", default: true, summary: "Color nicks from the theme's nick palette; people talking in the same channel get different colors.")
+        .init("chat.colorNicks", default: true, summary: "Color nicks from the theme's nick palette, each nick getting the color its name points to (see chat.nickColorSource).")
     }
     public static var chatColorNicksInText: SettingKey<Bool> {
         .init("chat.colorNicksInText", default: true, summary: "Color the nicks of people in the channel (or the conversation) where messages mention them, as they're colored everywhere else. Needs chat.colorNicks.")
@@ -849,6 +859,13 @@ extension SettingKey where Value == Bool {
     }
 }
 
+extension SettingKey where Value == NickColorSource {
+    public static var chatNickColorSource: SettingKey<NickColorSource> {
+        .init("chat.nickColorSource", default: .theme,
+              summary: "Where nick colors come from. theme: only your theme's nick colors, each nick getting the one its name points to, so two people in a channel can share one. themeAndShades: the same, but when two people in a channel land on the same color, the one later in alphabetical order gets a lighter or darker shade of it, made from the theme's colors. Either way a nick's color depends only on its name and who's in the channel, so it's the same on every device with the same theme.")
+    }
+}
+
 extension SettingKey where Value == UpdateChannel {
     public static var updatesChannel: SettingKey<UpdateChannel> {
         .init("updates.channel", default: .stable,
@@ -897,6 +914,7 @@ public enum SettingsCatalog {
             SettingKey.chatShowJoinPart.descriptor,
             SettingKey.chatColorNicks.descriptor,
             SettingKey.chatColorNicksInText.descriptor,
+            SettingKey.chatNickColorSource.descriptor,
             SettingKey.chatShowAvatars.descriptor,
             SettingKey.chatGroupingInterval.descriptor,
             SettingKey.chatColumnsNickWidth.descriptor,

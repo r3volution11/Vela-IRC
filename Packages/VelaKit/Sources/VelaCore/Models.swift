@@ -426,6 +426,7 @@ public final class BufferModel: Identifiable, Hashable {
     private static let nickChangeLogLimit = 256
 
     func noteNickChange(_ nick: String) {
+        memberSetRevision &+= 1
         nickChangeLog.append(nick)
         // Trimmed in batches, so it isn't shifted on every change.
         if nickChangeLog.count > Self.nickChangeLogLimit * 2 {
@@ -435,6 +436,7 @@ public final class BufferModel: Identifiable, Hashable {
     }
 
     private func resetNickChanges() {
+        memberSetRevision &+= 1
         nickChangeLog.removeAll()
         nickChangeCount += 1
         nickChangesResetAt = nickChangeCount
@@ -449,6 +451,65 @@ public final class BufferModel: Identifiable, Hashable {
         guard missed > 0 else { return [] }
         guard count >= nickChangesResetAt, missed <= nickChangeLog.count else { return nil }
         return Array(nickChangeLog.suffix(missed))
+    }
+
+    // MARK: Nick color clashes
+
+    /// Counts changes to who's here (joins, parts, renames), unobserved,
+    /// for keeping `clashTable` current.
+    @ObservationIgnored private var memberSetRevision = 0
+    /// Members by the palette color their names land on, each list sorted;
+    /// and each member's place in theirs. For one palette, at one
+    /// `memberSetRevision`.
+    @ObservationIgnored private var clashTable: (signature: Int, count: Int, revision: Int, groups: [Int: [String]], ranks: [String: Int])?
+
+    /// For telling apart people in a channel whose names land on the same
+    /// palette color (`chat.nickColorSource`): how many members whose
+    /// names land on `nick`'s color come before it, in RFC 1459 case-folded
+    /// order. 0 for the first, who has the theme's color; the rest have
+    /// shades of it. It depends only on who's in the channel, which is the
+    /// same on every device, never on who spoke or in what order. Your own
+    /// nick doesn't count (it has its own color). Someone not in the
+    /// channel (they left) counts as if they were. 0 outside a channel.
+    /// Reads nothing observed, so rows can ask in their bodies.
+    public func nickClashRank(for nick: String, palette: NickPaletteGeometry) -> Int {
+        guard kind == .channel, palette.count > 0 else { return 0 }
+        let table = currentClashTable(palette)
+        let key = NickColors.fold(nick)
+        if let rank = table.ranks[key] { return rank }
+        let index = NickColors.index(for: nick, palette: palette)
+        return table.groups[index]?.count { $0 < key } ?? 0
+    }
+
+    /// Every member's clash rank (see `nickClashRank(for:palette:)`), by
+    /// RFC 1459 case-folded nick: to tell which changed.
+    public func nickClashRanks(palette: NickPaletteGeometry) -> [String: Int] {
+        guard kind == .channel, palette.count > 0 else { return [:] }
+        return currentClashTable(palette).ranks
+    }
+
+    private func currentClashTable(_ palette: NickPaletteGeometry) -> (signature: Int, count: Int, revision: Int, groups: [Int: [String]], ranks: [String: Int]) {
+        if let table = clashTable, table.signature == palette.signature, table.count == palette.count, table.revision == memberSetRevision {
+            return table
+        }
+        // Your own nick has its own color (`chat.selfNick`), not a palette
+        // color, so it takes nobody's.
+        let me = NickColors.fold(selfNick())
+        var groups: [Int: [String]] = [:]
+        for member in _memberMap.values {
+            let key = NickColors.fold(member.nick)
+            guard key != me else { continue }
+            groups[NickColors.index(for: member.nick, palette: palette), default: []].append(key)
+        }
+        var ranks: [String: Int] = [:]
+        for (index, keys) in groups {
+            let sorted = keys.sorted()
+            groups[index] = sorted
+            for (rank, key) in sorted.enumerated() { ranks[key] = rank }
+        }
+        let table = (signature: palette.signature, count: palette.count, revision: memberSetRevision, groups: groups, ranks: ranks)
+        clashTable = table
+        return table
     }
 
     // MARK: Copies

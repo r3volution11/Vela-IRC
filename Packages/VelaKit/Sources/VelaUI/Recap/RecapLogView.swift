@@ -180,7 +180,7 @@ private struct RecapLogLine: View {
     private var text: AttributedString {
         let buffer = app.lookup(conversation)?.buffer
         var nick = AttributedString(line.nick)
-        nick.foregroundColor = theme.nickDisplayColor(line.nick, isSelf: line.isSelf, colorNicks: style.colorNicks)
+        nick.foregroundColor = theme.nickDisplayColor(line.nick, isSelf: line.isSelf, colorNicks: style.colorNicks, in: buffer)
         nick.font = type.body.weight(.semibold)
         var body = AttributedString(line.text)
         body.foregroundColor = theme[line.kind == .notice ? ThemeKey.chatNotice : ThemeKey.chatForeground]
