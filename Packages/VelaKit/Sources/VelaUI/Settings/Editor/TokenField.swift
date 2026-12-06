@@ -110,7 +110,7 @@ struct TokenField: View {
 
             if let problem {
                 Text(problem)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.statusError])
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
@@ -201,13 +201,13 @@ private struct TokenChip: View {
                 .truncationMode(.middle)
             if let detail {
                 Text(detail)
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .lineLimit(1)
             }
             Button(action: remove) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.ui(size: 8, weight: .bold))
                     .foregroundStyle(isHoveringRemove ? theme[ThemeKey.settingsForeground] : theme[ThemeKey.accentText].opacity(0.75))
                     .frame(width: 14, height: 14)
                     .background(Circle().fill(isHoveringRemove ? theme[ThemeKey.accent].opacity(0.25) : .clear))

@@ -189,7 +189,7 @@ struct MessageSearchPanel: View {
     private var searchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "text.magnifyingglass")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.inputPlaceholder])
                 .frame(width: 16)
                 .accessibilityHidden(true)
@@ -208,7 +208,7 @@ struct MessageSearchPanel: View {
             .frame(height: 20)
             if let scopeName {
                 Text(scopeName)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.ui(size: 11, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
                     .lineLimit(1)
             }
@@ -223,7 +223,7 @@ struct MessageSearchPanel: View {
     private var resultList: some View {
         if results.isEmpty {
             Text(isSearching ? "Searching…" : "No messages found")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
@@ -334,19 +334,19 @@ private struct MessageSearchRow: View {
             HStack(spacing: 6) {
                 if let nick = result.nick {
                     Text(nick)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.ui(size: 13, weight: .semibold))
                         .foregroundStyle(primary)
                         .lineLimit(1)
                         .fixedSize()
                 }
                 Text(result.text.replacingOccurrences(of: "\n", with: " "))
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(primary.opacity(0.9))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             Text("\(result.bufferName) · \(result.networkName) · \(result.time.formatted(date: .abbreviated, time: .shortened))")
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(primary.opacity(0.55))
                 .lineLimit(1)
         }

@@ -35,11 +35,9 @@ enum SidebarMetrics {
     /// The sidebar's small buttons ("+", collapse): a pointer's size on the
     /// Mac, a finger's on iPhone and iPad.
     #if os(macOS)
-    static let iconButtonSymbolSize: CGFloat = 13
     static let iconButtonSize = CGSize(width: 28, height: 24)
     static let footerHeight: CGFloat = 36
     #else
-    static let iconButtonSymbolSize: CGFloat = 18
     static let iconButtonSize = CGSize(width: 44, height: 44)
     static let footerHeight: CGFloat = 52
     #endif
@@ -324,7 +322,7 @@ struct SidebarIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: SidebarMetrics.iconButtonSymbolSize, weight: .medium))
+                .font(.ui(size: 13, weight: .medium))
                 .frame(width: SidebarMetrics.iconButtonSize.width, height: SidebarMetrics.iconButtonSize.height)
                 .foregroundStyle(theme[hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground])
                 .background(
@@ -358,7 +356,7 @@ struct SidebarAddMenu: View {
             .disabled(joinTarget == nil)
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: SidebarMetrics.iconButtonSymbolSize, weight: .medium))
+                .font(.ui(size: 13, weight: .medium))
                 .frame(width: SidebarMetrics.iconButtonSize.width, height: SidebarMetrics.iconButtonSize.height)
                 .foregroundStyle(theme[hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground])
                 .background(

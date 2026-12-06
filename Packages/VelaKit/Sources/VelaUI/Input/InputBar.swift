@@ -532,7 +532,7 @@ private struct ReplyBar: View {
                 .frame(width: 3)
                 .padding(.vertical, 2)
             Image(systemName: "arrowshape.turn.up.left.fill")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.ui(size: 10, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.replyForeground])
             Text("Replying to \(Text(nick).fontWeight(.semibold).foregroundStyle(nickColor(nick))) — \(snippet)")
                 .font(style.font(size: max(10, style.fontSize - 1)))
@@ -550,7 +550,7 @@ private struct ReplyBar: View {
             Spacer(minLength: 4)
             Button(action: onCancel) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.inputIconForeground])
                     .contentShape(Circle())
             }
@@ -603,7 +603,7 @@ private struct PasteConfirmationBar: View {
         let messages = IRCMessage.chatLines(target: target, text: text).count
         HStack(spacing: 10) {
             Image(systemName: "doc.on.clipboard")
-                .font(.system(size: 14, weight: .medium))
+                .font(.ui(size: 14, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accent])
             VStack(alignment: .leading, spacing: 2) {
                 Text("Send \(lines) lines to \(target)?")
@@ -660,7 +660,7 @@ private struct StatusActionButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentForeground])
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
@@ -685,7 +685,7 @@ private struct MessageSplitHint: View {
             let count = IRCMessage.chatLines(target: target, text: text).count
             if count > 1 {
                 Text("\(count) messages")
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .font(.ui(size: 10, weight: .medium).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.inputPlaceholder])
                     .help("Long or multi-line text is sent as \(count) separate IRC messages")
                     .accessibilityLabel("Will send as \(count) messages")

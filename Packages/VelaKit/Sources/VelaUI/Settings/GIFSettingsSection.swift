@@ -130,7 +130,7 @@ struct GIFSettingsSection: View {
             Text(service == .klipy
                 ? "Get a free KLIPY key: sign in at partner.klipy.com, choose Add Platform, and copy the key it shows."
                 : "Get a GIPHY key: create an app (choose API) on GIPHY's developer dashboard, and copy its key.")
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
@@ -144,11 +144,11 @@ struct GIFSettingsSection: View {
     private var trackingNote: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "eye")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.statusWarning])
                 .accessibilityHidden(true)
             Text("GIPHY's links include a tracking token, and everyone who sees the GIF in the channel loads it from GIPHY with that token.")
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
         }

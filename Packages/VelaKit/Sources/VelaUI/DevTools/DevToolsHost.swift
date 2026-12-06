@@ -160,15 +160,15 @@ struct DevInspectorPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(inspection.name)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.ui(size: 12, weight: .semibold))
                 Spacer(minLength: 8)
                 Text(isPinned ? "pinned" : "click to pin")
-                    .font(.system(size: 9.5))
+                    .font(.ui(size: 9.5))
                     .foregroundStyle(DevStyle.secondaryText)
             }
             if inspection.path.count > 1 {
                 Text(inspection.path.joined(separator: " › "))
-                    .font(.system(size: 9.5))
+                    .font(.ui(size: 9.5))
                     .foregroundStyle(DevStyle.secondaryText)
                     .lineLimit(2)
             }
@@ -199,7 +199,7 @@ struct DevInspectorPanel: View {
                 .padding(.top, 2)
             }
             Text(isPinned ? "Click it again to unpin · Esc leaves inspect mode" : "Esc leaves inspect mode")
-                .font(.system(size: 9.5))
+                .font(.ui(size: 9.5))
                 .foregroundStyle(DevStyle.secondaryText)
         }
         .foregroundStyle(DevStyle.text)
@@ -219,29 +219,29 @@ struct DevInspectorPanel: View {
                 .frame(width: 12, height: 12)
                 .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(DevStyle.panelBorder))
             Text(token.key)
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(.ui(size: 10.5, design: .monospaced))
                 .foregroundStyle(token.isKnown ? DevStyle.text : DevStyle.warning)
             Text(token.hex)
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(.ui(size: 10.5, design: .monospaced))
                 .foregroundStyle(DevStyle.secondaryText)
             if isPinned, token.isKnown {
                 Spacer(minLength: 6)
                 Button("Open in Theme Editor") { openInThemeEditor(token.key) }
                     .buttonStyle(.link)
-                    .font(.system(size: 10))
+                    .font(.ui(size: 10))
             }
         }
     }
 
     private func label(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 10))
+            .font(.ui(size: 10))
             .foregroundStyle(DevStyle.secondaryText)
     }
 
     private func value(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 10.5, design: .monospaced))
+            .font(.ui(size: 10.5, design: .monospaced))
     }
 
     static func points(_ value: CGFloat) -> String {
@@ -278,7 +278,7 @@ struct DevOutlines: View {
                 let size = entry.frame.size
                 let text = context.resolve(
                     Text("\(name) \(DevInspectorPanel.points(size.width))×\(DevInspectorPanel.points(size.height))")
-                        .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                        .font(.ui(size: 8.5, weight: .medium, design: .monospaced))
                         .foregroundStyle(Color.white)
                 )
                 let measured = text.measure(in: CGSize(width: rect.width - 4, height: 12))
@@ -298,7 +298,7 @@ struct DevOutlines: View {
                 context.stroke(line, with: .color(DevStyle.gap), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
                 let text = context.resolve(
                     Text(DevInspectorPanel.points(gap.length))
-                        .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
+                        .font(.ui(size: 8.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Color.white)
                 )
                 let measured = text.measure(in: CGSize(width: 60, height: 12))

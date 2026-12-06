@@ -367,13 +367,13 @@ private struct BlurredMediaStandIn: View {
             .background(Capsule().fill(chip))
 
             Image(systemName: "eye.slash.fill")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .padding(6)
                 .background(Circle().fill(chip))
 
             // A Minimal card's tiny thumbnail.
             Image(systemName: "eye.slash.fill")
-                .font(.system(size: 7, weight: .bold))
+                .font(.ui(size: 7, weight: .bold))
                 .padding(.horizontal, 3)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(chip))

@@ -338,7 +338,7 @@ struct SidebarNetworkHeader: View {
     private func chevron(showsHover: Bool) -> some View {
         Button(action: toggle) {
             Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .bold))
+                .font(.ui(size: 9, weight: .bold))
                 .rotationEffect(.degrees(isCollapsed ? 0 : 90))
                 .foregroundStyle(theme[isSelected ? ThemeKey.sidebarActiveForeground : ThemeKey.sidebarHeaderForeground])
                 .frame(width: 18, height: 18)

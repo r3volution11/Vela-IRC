@@ -29,7 +29,7 @@ struct MessagesPane: View {
         SettingsPage("Messages", subtitle: "How conversations look and how you type: layout, timestamps, noise and spelling.", pane: .messages) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Layout")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, 4)
@@ -43,12 +43,12 @@ struct MessagesPane: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("Preview")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.ui(size: 13, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Text("Updates as you change settings")
-                        .font(.system(size: 11))
+                        .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
                 .padding(.horizontal, 4)
@@ -414,18 +414,18 @@ private struct SystemFollowingToggleRow<Links: View>: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityHidden(true)
                 Text(detail)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
                 HStack(spacing: 12) {
                     if follows {
                         Text("Same as macOS")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.ui(size: 11.5, weight: .medium))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .accessibilityHidden(true)
                     } else {
@@ -463,7 +463,7 @@ private struct FontSizeRow: View {
         SettingsRow("Size", labelsControl: true) {
             HStack(spacing: 8) {
                 Text("A")
-                    .font(.system(size: 10))
+                    .font(.ui(size: 10))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .accessibilityHidden(true)
                 Slider(value: Binding(
@@ -475,12 +475,12 @@ private struct FontSizeRow: View {
                     .frame(width: 130)
                     .accessibilityValue("\(Int(size)) points")
                 Text("A")
-                    .font(.system(size: 16))
+                    .font(.ui(size: 16))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .accessibilityHidden(true)
                 Stepper(value: $size, in: 9...28, step: 1) {
                     Text("\(Int(size)) pt")
-                        .font(.system(size: 12).monospacedDigit())
+                        .font(.ui(size: 12).monospacedDigit())
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .frame(minWidth: 38, alignment: .trailing)
                 }

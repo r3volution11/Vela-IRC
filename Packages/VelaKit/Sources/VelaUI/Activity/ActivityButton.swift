@@ -94,7 +94,7 @@ struct ActivityBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 9, weight: .bold).monospacedDigit())
+            .font(.ui(size: 9, weight: .bold).monospacedDigit())
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 3.5)

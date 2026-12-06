@@ -119,7 +119,7 @@ struct AddReactionChip: View {
                 .font(.system(size: style.fontSize - 1, weight: .medium))
                 .overlay(alignment: .topTrailing) {
                     Image(systemName: "plus")
-                        .font(.system(size: 7, weight: .heavy))
+                        .font(.ui(size: 7, weight: .heavy))
                         .offset(x: 4, y: -3)
                 }
                 .foregroundStyle(theme[hovering ? ThemeKey.chatForeground : ThemeKey.chatSecondaryForeground])

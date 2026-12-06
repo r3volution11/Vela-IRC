@@ -22,7 +22,7 @@ struct MessageHoverToolbar: View {
                     ToolbarButton(help: "React with \(emoji)") {
                         controller.addReaction(emoji, to: line)
                     } label: {
-                        Text(emoji).font(.system(size: 14))
+                        Text(emoji).font(.ui(size: 14))
                     }
                 }
                 ToolbarButton(help: "Add Reaction") {
@@ -45,7 +45,7 @@ struct MessageHoverToolbar: View {
                 MessageMenuItems(line: line, links: links, includesReactions: false)
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.ui(size: 13, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
                     .frame(width: 28, height: 26)
                     .contentShape(Rectangle())
@@ -94,7 +94,7 @@ private struct ToolbarButton<Label: View>: View {
     var body: some View {
         Button(action: action) {
             label()
-                .font(.system(size: 13, weight: .medium))
+                .font(.ui(size: 13, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
                 .frame(width: 28, height: 26)
                 .background(

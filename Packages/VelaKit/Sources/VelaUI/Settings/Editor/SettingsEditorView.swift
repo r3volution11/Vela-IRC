@@ -78,13 +78,13 @@ struct SettingsEditorView: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Advanced")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.ui(size: 22, weight: .bold))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                         .accessibilityAddTraits(.isHeader)
                     Text(editor.mode == .ui
                         ? "Every setting in settings.json, with the right control for each."
                         : "Edit settings.json directly. Changes apply when you save.")
-                        .font(.system(size: 12.5))
+                        .font(.ui(size: 12.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -208,7 +208,7 @@ struct SettingsEditorView: View {
         ) {
             HStack(spacing: 6) {
                 Text(count == 1 ? "1 setting" : "\(count) settings")
-                    .font(.system(size: 11.5).monospacedDigit())
+                    .font(.ui(size: 11.5).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .accessibilityHidden(true)
                 if !query.isEmpty {
@@ -217,7 +217,7 @@ struct SettingsEditorView: View {
                         searchFocus &+= 1
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
+                            .font(.ui(size: 12))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     }
                     .buttonStyle(.plain)
@@ -319,16 +319,16 @@ struct SettingsEditorView: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if group.isUnknown {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.statusWarning])
                     .accessibilityHidden(true)
             }
             Text(group.title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)
             Text("\(group.entries.count)")
-                .font(.system(size: 11).monospacedDigit())
+                .font(.ui(size: 11).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .accessibilityHidden(true)
             Spacer(minLength: 8)
@@ -395,14 +395,14 @@ struct SettingsEditorView: View {
         }()
         return VStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 26, weight: .light))
+                .font(.ui(size: 26, weight: .light))
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.ui(size: 14, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             Text(message)
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .multilineTextAlignment(.center)
             Button("Clear Search") { editor.query = "" }
@@ -489,9 +489,9 @@ private struct EditorModeSwitch: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.ui(size: 11, weight: .medium))
                 Text(title)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                    .font(.ui(size: 12, weight: isSelected ? .semibold : .medium))
                 if showsDot {
                     Circle()
                         .fill(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.accent])
@@ -521,7 +521,7 @@ private struct MoreMenuLabel: View {
 
     var body: some View {
         Image(systemName: "ellipsis")
-            .font(.system(size: 13, weight: .semibold))
+            .font(.ui(size: 13, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.settingsForeground])
             .frame(width: 30, height: 28)
             .background(
@@ -550,12 +550,12 @@ private struct ModifiedFilterButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: isOn ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.ui(size: 12, weight: .medium))
                 Text("Modified")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.ui(size: 12, weight: .medium))
                 if count > 0 {
                     Text("\(count)")
-                        .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                        .font(.ui(size: 10.5, weight: .semibold).monospacedDigit())
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
                         .background(Capsule().fill(isOn ? theme[ThemeKey.accentForeground].opacity(0.25) : theme[ThemeKey.accent].opacity(0.16)))
@@ -599,11 +599,11 @@ private struct CategoryChip: View {
             HStack(spacing: 4) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 10))
+                        .font(.ui(size: 10))
                         .foregroundStyle(isOn ? theme[ThemeKey.accentForeground] : theme[ThemeKey.statusWarning])
                 }
                 Text(title)
-                    .font(.system(size: 11.5, weight: isOn ? .semibold : .regular))
+                    .font(.ui(size: 11.5, weight: isOn ? .semibold : .regular))
             }
             .foregroundStyle(isOn ? theme[ThemeKey.accentForeground] : theme[ThemeKey.settingsForeground])
             .padding(.horizontal, 9)
@@ -651,7 +651,7 @@ struct ThemedSuggestionField<Trailing: View>: View {
         HStack(spacing: 6) {
             if let leadingSystemImage {
                 Image(systemName: leadingSystemImage)
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .accessibilityHidden(true)
             }

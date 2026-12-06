@@ -182,18 +182,18 @@ struct AIProviderSetupSheet: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: entry.kind == .openAICompatible ? "server.rack" : "sparkles")
-                .font(.system(size: 18, weight: .medium))
+                .font(.ui(size: 18, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accentForeground])
                 .frame(width: 36, height: 36)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme[ThemeKey.accent]))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.ui(size: 16, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -297,7 +297,7 @@ struct AIProviderSetupSheet: View {
                 .disabled(added)
             }
             Text("To use a model on this Mac with no key or account, close this and connect Ollama or LM Studio under On This Mac.")
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
@@ -379,7 +379,7 @@ struct AIProviderSetupSheet: View {
                         .fixedSize()
                 }
             }
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .accessibilityElement(children: .combine)
         }
     }
@@ -503,14 +503,14 @@ struct AIProviderSetupSheet: View {
     private func numbered<Content: View>(_ number: Int, _ title: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Text("\(number)")
-                .font(.system(size: 12, weight: .bold))
+                .font(.ui(size: 12, weight: .bold))
                 .foregroundStyle(theme[ThemeKey.accentForeground])
                 .frame(width: 22, height: 22)
                 .background(Circle().fill(theme[ThemeKey.accent]))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityLabel("Step \(number): \(title)")
                     .accessibilityAddTraits(.isHeader)
@@ -522,7 +522,7 @@ struct AIProviderSetupSheet: View {
 
     private func caption(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -544,16 +544,16 @@ private struct ProviderOptionButton: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(kind.addTitle)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.ui(size: 13, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                     if let blurb = kind.modelsBlurb {
                         Text(blurb)
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     }
                     if let cost = kind.costNote {
                         Text(cost)
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -563,7 +563,7 @@ private struct ProviderOptionButton: View {
                     SettingsPill(text: "Added")
                 } else {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.ui(size: 12, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .accessibilityHidden(true)
                 }

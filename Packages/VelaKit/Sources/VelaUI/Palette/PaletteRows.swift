@@ -9,13 +9,21 @@ import VelaTheme
 
 enum PaletteMetrics {
     static let width: CGFloat = 600
-    static let rowHeight: CGFloat = 30
-    static let maxVisibleRows = 12
     static let cornerRadius: CGFloat = 10
     static let rowCornerRadius: CGFloat = 5
     static let listPadding: CGFloat = 5
+    #if os(macOS)
+    static let rowHeight: CGFloat = 30
+    static let maxVisibleRows = 12
     /// Distance from the top of the window (below the title strip).
     static let topInset: CGFloat = 46
+    #else
+    /// Big enough to tap.
+    static let rowHeight: CGFloat = 44
+    static let maxVisibleRows = 10
+    /// Below the conversation's header, under the status bar.
+    static let topInset: CGFloat = 56
+    #endif
 }
 
 /// One palette row: content for its item kind, selection and hover
@@ -40,7 +48,7 @@ struct PaletteRowView: View {
             }
             if let label = row.sectionLabel {
                 Text(label)
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.55))
                     .fixedSize()
             }
@@ -91,7 +99,7 @@ private struct PaletteBufferRowContent: View {
         let inactive = !session.isConnected || (buffer.kind == .channel && !buffer.isJoined)
         let primary = theme[ThemeKey.popoverForeground]
         Image(systemName: icon)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.ui(size: 12, weight: .semibold))
             .frame(width: 16)
             .foregroundStyle(primary.opacity(inactive ? 0.4 : 0.65))
         PaletteHighlightedText(
@@ -112,7 +120,7 @@ private struct PaletteBufferRowContent: View {
         Spacer(minLength: 8)
         if row.item.isCurrent {
             Text("current")
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(primary.opacity(0.55))
         }
         if buffer.highlightCount > 0 {
@@ -148,12 +156,12 @@ private struct PaletteCommandRowContent: View {
         Spacer(minLength: 8)
         if let detail = command.detail {
             Text(detail)
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(primary.opacity(0.55))
         }
         if command.isChecked == true {
             Image(systemName: "checkmark")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
         }
@@ -182,12 +190,12 @@ private struct PaletteThemeRowContent: View {
         Spacer(minLength: 8)
         if info.source == .user {
             Text("custom")
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(primary.opacity(0.55))
         }
         if row.item.isCurrent {
             Image(systemName: "checkmark")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
         }
@@ -202,7 +210,7 @@ private struct PaletteModelRowContent: View {
     var body: some View {
         let primary = theme[ThemeKey.popoverForeground]
         Image(systemName: model.isApple ? "apple.intelligence" : "sparkles")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.ui(size: 12, weight: .semibold))
             .frame(width: 16)
             .foregroundStyle(primary.opacity(0.65))
         PaletteHighlightedText(
@@ -218,12 +226,12 @@ private struct PaletteModelRowContent: View {
         Spacer(minLength: 8)
         if model.isRecommended {
             Text("recommended")
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(primary.opacity(0.55))
         }
         if row.item.isCurrent {
             Image(systemName: "checkmark")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
         }
@@ -296,7 +304,7 @@ struct PaletteKeycaps: View {
         HStack(spacing: 3) {
             ForEach(Array(glyphs.enumerated()), id: \.offset) { _, glyph in
                 Text(glyph)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.ui(size: 11, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.8))
                     .padding(.horizontal, 4)
                     .frame(minWidth: 18, minHeight: 18)

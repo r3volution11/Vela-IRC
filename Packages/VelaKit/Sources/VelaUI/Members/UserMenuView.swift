@@ -285,7 +285,7 @@ struct KickReasonSheet: View {
         let buffer = app.session(for: request.bufferID.networkID)?.buffer(id: request.bufferID)
         VStack(alignment: .leading, spacing: 14) {
             Text(Self.title(for: request, channel: buffer?.name))
-                .font(.system(size: 15, weight: .semibold))
+                .font(.ui(size: 15, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
             TextField("Reason", text: $reason, prompt: Text("No reason"))
                 .textFieldStyle(.roundedBorder)

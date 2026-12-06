@@ -198,7 +198,7 @@ private struct ExpandedToolbarButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.chatForeground])
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)

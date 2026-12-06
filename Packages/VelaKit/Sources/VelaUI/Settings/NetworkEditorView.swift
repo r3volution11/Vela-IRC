@@ -99,18 +99,18 @@ struct NetworkEditorView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: draft.bouncer == .none ? "network" : "server.rack")
-                .font(.system(size: 18, weight: .medium))
+                .font(.ui(size: 18, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accentForeground])
                 .frame(width: 36, height: 36)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme[ThemeKey.accent]))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.ui(size: 16, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                 Text("Settings are saved to networks.json; passwords, channel keys and certificates go to your Keychain.")
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -146,7 +146,7 @@ struct NetworkEditorView: View {
         HStack(spacing: 10) {
             if showsProblems && !problems.isEmpty {
                 Label("Fix the highlighted fields to save.", systemImage: "exclamationmark.circle.fill")
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.statusError])
             }
             Spacer()
@@ -173,7 +173,7 @@ struct NetworkEditorView: View {
                 HStack(spacing: 8) {
                     ThemedTextField("irc.example.net", text: $draft.host, monospaced: true, accessibilityName: "Server address")
                     Text("Port")
-                        .font(.system(size: 12.5))
+                        .font(.ui(size: 12.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .accessibilityHidden(true)
                     ThemedTextField("6697", text: $draft.port, monospaced: true, accessibilityName: "Port")
@@ -359,7 +359,7 @@ struct NetworkEditorView: View {
                         draft.channels.removeAll { $0.id == channel.id }
                     } label: {
                         Image(systemName: "minus.circle.fill")
-                            .font(.system(size: 14))
+                            .font(.ui(size: 14))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     }
                     .buttonStyle(.plain)
@@ -378,7 +378,7 @@ struct NetworkEditorView: View {
                 .buttonStyle(ThemedButtonStyle())
                 if draft.channels.isEmpty {
                     Text("No channels yet.")
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
                 Spacer()
@@ -400,7 +400,7 @@ struct NetworkEditorView: View {
                 ForEach(session.hiddenChannels) { hidden in
                     HStack(spacing: 8) {
                         Text(hidden.name)
-                            .font(.system(size: 13, design: .monospaced))
+                            .font(.ui(size: 13, design: .monospaced))
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -473,7 +473,7 @@ struct NetworkEditorView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(label)
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .frame(width: 112, alignment: .leading)
                 .accessibilityHidden(true)
@@ -481,12 +481,12 @@ struct NetworkEditorView: View {
                 content()
                 if let error {
                     Text(error)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.statusError])
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let hint {
                     Text(hint)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -499,7 +499,7 @@ struct NetworkEditorView: View {
 
     private func errorRow(_ message: String) -> some View {
         Label(message, systemImage: "exclamationmark.circle.fill")
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .foregroundStyle(theme[ThemeKey.statusError])
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -511,7 +511,7 @@ struct NetworkEditorView: View {
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
         }

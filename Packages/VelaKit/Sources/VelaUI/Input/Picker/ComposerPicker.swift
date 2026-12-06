@@ -145,7 +145,7 @@ struct ComposerPickerView: View {
                     select(item)
                 } label: {
                     Text(item.title)
-                        .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                        .font(.ui(size: 12, weight: selected ? .semibold : .medium))
                         .foregroundStyle(theme[selected ? ThemeKey.popoverForeground : ThemeKey.chatSecondaryForeground])
                         .frame(maxWidth: .infinity, minHeight: 24)
                         .background(
@@ -332,9 +332,9 @@ struct GIFAttributionBar: View {
                 HStack(spacing: 3) {
                     Text(provider.viewOnSiteTitle)
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.ui(size: 9, weight: .bold))
                 }
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.ui(size: 11.5, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .underline(hovering)
                 .contentShape(Rectangle())
@@ -356,7 +356,7 @@ struct GIFAttributionBar: View {
             Image(image, scale: displayScale, label: Text(provider.attribution))
         } else {
             Text(provider.attribution)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .accessibilityAddTraits(.isStaticText)
         }
@@ -379,7 +379,7 @@ struct ComposerPickerButton: View {
         } label: {
             Image(systemName: SolidSmiley.name)
                 .symbolRenderingMode(.monochrome)
-                .font(.system(size: 17, weight: .regular))
+                .font(.ui(size: 17, weight: .regular))
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.inputIconForeground])
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())

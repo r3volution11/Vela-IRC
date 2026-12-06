@@ -108,7 +108,7 @@ struct SettingsEditorRow: View {
                     }
                     if let summary = entry.descriptor?.summary, !summary.isEmpty {
                         Text(summary)
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -118,7 +118,7 @@ struct SettingsEditorRow: View {
                     }
                     if entry.isUnknown {
                         Label("Unknown setting. Vela keeps it but doesn't use it.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.statusWarning])
                             .labelStyle(WarningLabelStyle())
                     }
@@ -163,13 +163,13 @@ struct SettingsEditorRow: View {
     private var title: some View {
         if let descriptor = entry.descriptor {
             Text("\(descriptor.groupTitle): \(Text(descriptor.name).fontWeight(.semibold))")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .help(entry.key)
                 .accessibilityHidden(true)
         } else {
             Text(entry.key)
-                .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                .font(.ui(size: 12.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .textSelection(.enabled)
                 .accessibilityHidden(true)
@@ -389,7 +389,7 @@ private struct GearLabel: View {
 
     var body: some View {
         Image(systemName: "gearshape")
-            .font(.system(size: 12, weight: .medium))
+            .font(.ui(size: 12, weight: .medium))
             .foregroundStyle(theme[isHovered ? ThemeKey.settingsForeground : ThemeKey.settingsSecondaryForeground])
             .frame(width: 20, height: 18)
             .background(
@@ -406,7 +406,7 @@ private struct GearLabel: View {
 private struct WarningLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            configuration.icon.font(.system(size: 10))
+            configuration.icon.font(.ui(size: 10))
             configuration.title.fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -28,7 +28,7 @@ struct TokenListView: View {
                 SettingsHairline()
                 if tokens.isEmpty {
                     Text(emptyMessage)
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .padding(18)
                 }
@@ -104,15 +104,15 @@ struct TokenListView: View {
         let setCount = tokens.filter { draft.colors[$0.key] != nil }.count
         return VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 17, weight: .bold))
+                .font(.ui(size: 17, weight: .bold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
             Text("\(tokens.count) \(tokens.count == 1 ? "token" : "tokens") · \(setCount) set in this theme")
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
         }
     }
@@ -147,7 +147,7 @@ private struct ThemeTokenRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(token.key)
-                        .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                        .font(.ui(size: 12.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                         .textSelection(.enabled)
                     if explicitHex != nil {
@@ -157,18 +157,18 @@ private struct ThemeTokenRow: View {
                     }
                 }
                 Text(token.description)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 if explicitHex == nil {
                     Text("Default: \(token.defaultValue(for: kind).expression)")
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.ui(size: 11, design: .monospaced))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .textSelection(.enabled)
                 }
                 ForEach(issues, id: \.self) { finding in
                     Label(issueText(finding), systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11))
+                        .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.statusWarning])
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -178,7 +178,7 @@ private struct ThemeTokenRow: View {
             HexField(hex: explicitHex ?? resolved.hex, tokenKey: token.key, onCommit: setColor)
             Button(action: reset) {
                 Image(systemName: "arrow.uturn.backward")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.ui(size: 11, weight: .semibold))
                     .frame(width: 22, height: 22)
                     .foregroundStyle(explicitHex == nil ? theme[ThemeKey.settingsSecondaryForeground].opacity(0.4) : theme[ThemeKey.accent])
                     .contentShape(Rectangle())
@@ -222,7 +222,7 @@ private struct HexField: View {
     var body: some View {
         TextField("Hex value for \(tokenKey)", text: $text)
             .textFieldStyle(.plain)
-            .font(.system(size: 12, design: .monospaced))
+            .font(.ui(size: 12, design: .monospaced))
             .foregroundStyle(theme[ThemeKey.settingsForeground])
             .focused($isFocused)
             .onSubmit(commit)
@@ -268,10 +268,10 @@ struct NickPaletteEditor: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Nick colors")
-                    .font(.system(size: 12.5))
+                    .font(.ui(size: 12.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 Text(draft.nickColors == nil ? "Default palette" : "\(palette.count) colors")
-                    .font(.system(size: 10.5))
+                    .font(.ui(size: 10.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.8))
             }
             .frame(width: 84, alignment: .leading)
@@ -381,14 +381,14 @@ struct IRCColorEditor: View {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 3) {
                                 Text("\(index)")
-                                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                                    .font(.ui(size: 11, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                                 if isSet {
                                     Circle().fill(theme[ThemeKey.accent]).frame(width: 4, height: 4)
                                 }
                             }
                             Text(IRCPalette.name(of: index))
-                                .font(.system(size: 9.5))
+                                .font(.ui(size: 9.5))
                                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -402,7 +402,7 @@ struct IRCColorEditor: View {
             }
             HStack {
                 Text("Colors 16–98 keep the standard extended palette unless the theme file sets them. Right-click a color to reset it.")
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)

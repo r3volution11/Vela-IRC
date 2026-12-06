@@ -162,3 +162,32 @@ enum Platform {
         #endif
     }
 }
+
+extension Font {
+    /// The system font at a size in the Mac's points: the interface's text
+    /// outside the messages (labels, badges, rows, buttons).
+    ///
+    /// The same font on the Mac. iPhone and iPad draw it bigger, as they do
+    /// the messages (`ChatStyle.touchTextScale(for:)`): by 16/13 at the
+    /// default text size, and following Dynamic Type from there.
+    /// `MobileRootView` lays the window out again when the text size
+    /// changes, so every size is read afresh.
+    static func ui(size: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
+        #if os(macOS)
+        .system(size: size, weight: weight, design: design)
+        #else
+        .system(size: (size * Platform.textScale).rounded(), weight: weight, design: design)
+        #endif
+    }
+}
+
+#if !os(macOS)
+extension Platform {
+    /// How much bigger than the Mac's points iPhone and iPad draw the
+    /// interface's text, at the current text size (see `Font.ui`).
+    @MainActor
+    static var textScale: CGFloat {
+        16.0 / 13.0 * UIFontMetrics(forTextStyle: .body).scaledValue(for: 17) / 17
+    }
+}
+#endif

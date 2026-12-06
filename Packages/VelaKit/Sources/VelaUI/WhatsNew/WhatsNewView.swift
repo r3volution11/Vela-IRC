@@ -51,7 +51,7 @@ struct WhatsNewView: View {
                     }
                     if content.blocks.isEmpty {
                         Text("The release notes aren't available. See the full changelog on the website.")
-                            .font(.system(size: 13))
+                            .font(.ui(size: 13))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     } else {
                         ChangelogBlocksView(blocks: content.displayBlocks)
@@ -92,12 +92,12 @@ struct WhatsNewView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("What's New in Vela \(content.displayVersion)")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.ui(size: 20, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle = content.subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
             }
@@ -236,17 +236,17 @@ private struct ChangelogBlocksView: View {
                 .accessibilityAddTraits(.isHeader)
         case .paragraph:
             Text(display.text)
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .fixedSize(horizontal: false, vertical: true)
         case .item(let level, let marker, _):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(marker ?? (level == 0 ? "•" : "◦"))
-                    .font(.system(size: 13).monospacedDigit())
+                    .font(.ui(size: 13).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .accessibilityHidden(marker == nil)
                 Text(display.text)
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .fixedSize(horizontal: false, vertical: true)
             }

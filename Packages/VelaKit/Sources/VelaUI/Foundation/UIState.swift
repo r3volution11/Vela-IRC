@@ -29,6 +29,9 @@ public final class UIState {
     /// at the top of the window while the bell is hidden
     /// (`activity.showButton`). The bell and Go → Activity (⇧⌘A) toggle it.
     var isActivityShown = false
+    /// The header folded the bell into its More menu, short of room (a
+    /// compact layout): Activity opens as a panel, as with the bell off.
+    var isActivityBellFolded = false
     /// Activity's Unread / All filter, kept for the session.
     var activityFilter: ActivityFilter = .all
     /// A short notice at the top of the main window (a link Vela couldn't follow).
@@ -92,6 +95,8 @@ public final class UIState {
     /// The network whose channels show beside the rail, with the rail
     /// (`sidebar.compactStyle`).
     var compactRailNetwork: UUID?
+    /// Every conversation as cards, from the tab row (`CompactTabOverview`).
+    var showsTabOverview = false
     #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.

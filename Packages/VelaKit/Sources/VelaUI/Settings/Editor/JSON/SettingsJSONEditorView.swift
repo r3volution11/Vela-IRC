@@ -145,10 +145,10 @@ struct SettingsJSONEditorView: View {
     private func paneCaption(_ title: String, detail: String) -> some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             Text(detail)
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -196,12 +196,12 @@ private struct JSONBanner<Actions: View>: View {
         let tint = theme[kind.colorKey]
         HStack(spacing: 8) {
             Image(systemName: kind.systemImage)
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
             let detail = Text(message.map { "  " + $0 } ?? "").foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             Text("\(Text(title).fontWeight(.semibold).foregroundStyle(theme[ThemeKey.settingsForeground]))\(detail)")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -233,7 +233,7 @@ private struct JSONBannerButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .padding(.horizontal, 10)
                 .frame(height: 22)
                 .foregroundStyle(theme[prominent ? ThemeKey.buttonForeground : ThemeKey.buttonSecondaryForeground])
@@ -283,11 +283,11 @@ private struct JSONEditorToolbar: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "curlybraces.square")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .accessibilityHidden(true)
             Text(Self.displayPath(store.fileURL))
-                .font(.system(size: 11.5).monospaced())
+                .font(.ui(size: 11.5).monospaced())
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .lineLimit(1)
                 .truncationMode(.head)
@@ -297,7 +297,7 @@ private struct JSONEditorToolbar: View {
                 HStack(spacing: 4) {
                     Circle().fill(theme[ThemeKey.accent]).frame(width: 6, height: 6)
                     Text("Edited")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.ui(size: 11, weight: .medium))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
                 .fixedSize()
@@ -352,9 +352,9 @@ private struct JSONToolbarButton: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.ui(size: 11.5, weight: .medium))
                 if let title {
-                    Text(title).font(.system(size: 11.5, weight: .medium))
+                    Text(title).font(.ui(size: 11.5, weight: .medium))
                 }
             }
             .foregroundStyle(foreground)
@@ -422,7 +422,7 @@ private struct JSONProblemsBar: View {
                             Text("No Problems")
                         } else {
                             Image(systemName: session.problemsExpanded ? "chevron.down" : "chevron.right")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.ui(size: 9, weight: .semibold))
                                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             Text(Self.summary(counts))
                             countLabel(counts.errors, "xmark.octagon.fill", ThemeKey.statusError)
@@ -430,7 +430,7 @@ private struct JSONProblemsBar: View {
                             countLabel(counts.infos, "info.circle.fill", ThemeKey.settingsSecondaryForeground)
                         }
                     }
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .contentShape(Rectangle())
                 }
@@ -439,10 +439,10 @@ private struct JSONProblemsBar: View {
                 .help(diagnostics.isEmpty ? "settings.json has no problems" : "Show or hide the problems")
                 Spacer(minLength: 8)
                 Text("Ln \(session.caretLine), Col \(session.caretColumn)")
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.ui(size: 11).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 Text("JSON with Comments")
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .help("Comments (// and /* */) and trailing commas are allowed")
             }
@@ -487,19 +487,19 @@ private struct JSONProblemRow: View {
             HStack(spacing: 8) {
                 JSONSeverityIcon(severity: diagnostic.severity)
                 Text(diagnostic.message)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .lineLimit(1)
                     .truncationMode(.tail)
                 if let key = diagnostic.key {
                     Text(key)
-                        .font(.system(size: 11).monospaced())
+                        .font(.ui(size: 11).monospaced())
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Text(location)
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.ui(size: 11).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             }
             .padding(.horizontal, 12)
@@ -533,7 +533,7 @@ struct JSONSeverityIcon: View {
         case .info: ("info.circle.fill", ThemeKey.settingsSecondaryForeground)
         }
         Image(systemName: symbol)
-            .font(.system(size: 11))
+            .font(.ui(size: 11))
             .foregroundStyle(theme[key])
             .accessibilityHidden(true)
     }

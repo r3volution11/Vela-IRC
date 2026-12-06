@@ -11,6 +11,18 @@ import VelaTheme
 struct LayoutPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    /// The navigation cards go one above another on an iPhone's width.
+    private var stacksCards: Bool {
+        #if os(iOS)
+        sizeClass == .compact
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
         @Bindable var settings = app.settings
@@ -21,7 +33,10 @@ struct LayoutPane: View {
         SettingsPage("Layout", subtitle: "Choose how you move between networks and channels, and how much room each pane gets.", pane: .layout) {
             VStack(alignment: .leading, spacing: 8) {
                 sectionTitle("Navigation")
-                HStack(alignment: .top, spacing: 14) {
+                let layout = stacksCards
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+                layout {
                     navigationCard(.sidebar, title: "Sidebar", subtitle: "A compact tree of networks and channels that can collapse to an icon rail.")
                     navigationCard(.tabs, title: "Tabs", subtitle: "Vivaldi-style tab stacks: one row for networks, one for the selected network's channels.")
                     navigationCard(.focus, title: "Focus", subtitle: "Neither: just the conversation. Switch with Go to Conversation (⌘P) or ⌘1\u{2060}–\u{2060}⌘9.")
@@ -131,7 +146,7 @@ struct LayoutPane: View {
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.ui(size: 13, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.settingsForeground])
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, 4)
@@ -179,7 +194,7 @@ private struct TabRoundnessPreview: View {
                     Group {
                         if style.tabsShowCloseButtons, index == 2 {
                             Image(systemName: "xmark")
-                                .font(.system(size: 8, weight: .bold))
+                                .font(.ui(size: 8, weight: .bold))
                                 .foregroundStyle(foreground)
                                 .frame(width: 16, height: 16)
                                 .background(
@@ -188,7 +203,7 @@ private struct TabRoundnessPreview: View {
                                 )
                         } else if tab.isChannel {
                             Text("#")
-                                .font(.system(size: 12, weight: isActive ? .semibold : .regular))
+                                .font(.ui(size: 12, weight: isActive ? .semibold : .regular))
                                 .foregroundStyle(foreground)
                         } else {
                             AvatarView(nick: tab.name, size: 15)
@@ -196,7 +211,7 @@ private struct TabRoundnessPreview: View {
                     }
                     .frame(width: 16, height: 16)
                     Text(tab.name)
-                        .font(.system(size: 12, weight: isActive ? .semibold : .regular))
+                        .font(.ui(size: 12, weight: isActive ? .semibold : .regular))
                         .foregroundStyle(foreground)
                     if style.tabsShowUnreadBadges, tab.unread > 0 {
                         UnreadBadge(count: tab.unread, isHighlight: tab.unread == 1)

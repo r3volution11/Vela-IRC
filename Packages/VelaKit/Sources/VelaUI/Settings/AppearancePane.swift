@@ -216,7 +216,7 @@ struct AppearancePane: View {
         let themes = visibleThemes
         if themes.isEmpty {
             Text(themeStore.themes.isEmpty ? "Loading themes…" : "No \(filter.rawValue.lowercased()) themes.")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .padding(14)
         } else {
@@ -489,20 +489,20 @@ private struct ThemeCard: View {
 
                 HStack(spacing: 4) {
                     Text(info.name)
-                        .font(.system(size: 12, weight: isCurrent ? .semibold : .medium))
+                        .font(.ui(size: 12, weight: isCurrent ? .semibold : .medium))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: 2)
                     if problemCount > 0 {
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 10))
+                            .font(.ui(size: 10))
                             .foregroundStyle(theme[ThemeKey.statusWarning])
                             .accessibilityHidden(true)
                     }
                     if isCurrent {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 12))
+                            .font(.ui(size: 12))
                             .foregroundStyle(theme[ThemeKey.accent])
                     }
                 }
@@ -516,7 +516,7 @@ private struct ThemeCard: View {
                             .foregroundStyle(theme[ThemeKey.accentText])
                     }
                 }
-                .font(.system(size: 10.5))
+                .font(.ui(size: 10.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .lineLimit(1)
             }
@@ -636,7 +636,7 @@ private struct MessageBoxBorderColorRow: View {
         }
         return HStack(spacing: 6) {
             Text("Custom…")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize()
                 .accessibilityHidden(true)
@@ -760,7 +760,7 @@ private struct QuickPresetRow: View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(axis.title)
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 if current == nil {
                     SettingsPill(text: "Customized", prominent: contrast == .increased, tinted: contrast != .increased)
@@ -815,7 +815,7 @@ struct PresetPictureTile: View {
                     }
                 }
             Text(choice.name)
-                .font(.system(size: 11, weight: state.isSelected ? .semibold : .regular))
+                .font(.ui(size: 11, weight: state.isSelected ? .semibold : .regular))
                 .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

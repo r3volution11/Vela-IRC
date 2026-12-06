@@ -209,14 +209,14 @@ struct NetworksPane: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: "network")
-                .font(.system(size: 30, weight: .light))
+                .font(.ui(size: 30, weight: .light))
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
             Text("No Networks Yet")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.ui(size: 14, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             Text("Add an IRC network such as Libera.Chat, or a soju or ZNC bouncer.")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .multilineTextAlignment(.center)
         }
@@ -323,7 +323,7 @@ private struct NetworkRow: View {
         HStack(spacing: 10) {
             if config.isBouncerChild {
                 Image(systemName: "arrow.turn.down.right")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.ui(size: 11, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .padding(.leading, 6)
                     .accessibilityHidden(true)
@@ -335,7 +335,7 @@ private struct NetworkRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(config.name.isEmpty ? config.host : config.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.ui(size: 13, weight: .medium))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                     if !config.isBouncerChild, config.bouncerKind != .none {
                         SettingsPill(text: config.bouncerKind == .soju ? "soju" : "ZNC")
@@ -345,14 +345,14 @@ private struct NetworkRow: View {
                     }
                 }
                 Text(subtitle)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Spacer(minLength: 8)
             Text(status.text)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.ui(size: 11.5, weight: .medium))
                 .foregroundStyle(status.colorKey == ThemeKey.settingsSecondaryForeground ? theme[ThemeKey.settingsSecondaryForeground] : theme[status.colorKey])
                 .help(session?.lastError ?? status.text)
         }

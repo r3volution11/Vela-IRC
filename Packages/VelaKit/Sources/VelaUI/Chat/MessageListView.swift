@@ -937,9 +937,9 @@ private struct JumpToPresentPill: View {
                         .monospacedDigit()
                 }
                 Image(systemName: "arrow.down")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.ui(size: 11, weight: .bold))
             }
-            .font(.system(size: 12, weight: .semibold))
+            .font(.ui(size: 12, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.accentForeground])
             .padding(.horizontal, 14)
             .padding(.vertical, 7)

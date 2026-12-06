@@ -32,10 +32,10 @@ struct TimestampPositionRows: View {
                 HStack(spacing: 4) {
                     Text(showsOtherLayouts ? "Hide" : "Show")
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.ui(size: 10, weight: .semibold))
                         .rotationEffect(.degrees(showsOtherLayouts ? 90 : 0))
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .contentShape(Rectangle())
             }

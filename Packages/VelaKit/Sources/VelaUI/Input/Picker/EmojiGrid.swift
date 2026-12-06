@@ -141,7 +141,7 @@ struct EmojiGridView: View {
                                 EmptyView()
                             } header: {
                                 Text("No emoji match “\(content.query)”")
-                                    .font(.system(size: 12))
+                                    .font(.ui(size: 12))
                                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.vertical, 18)
@@ -171,7 +171,7 @@ struct EmojiGridView: View {
                     proxy.scrollTo(section.id, anchor: .top)
                 } label: {
                     Image(systemName: section.systemImage)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.ui(size: 12, weight: .medium))
                         .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                         .frame(maxWidth: .infinity, minHeight: 24)
                         .contentShape(Rectangle())
@@ -198,7 +198,7 @@ struct EmojiGridView: View {
             }
         } header: {
             Text(section.title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)
@@ -252,15 +252,15 @@ struct EmojiFooter: View {
     var body: some View {
         HStack(spacing: 8) {
             if let emoji {
-                Text(emoji).font(.system(size: 20))
+                Text(emoji).font(.ui(size: 20))
                 Text(EmojiCatalog.entries[emoji]?.name ?? "")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.ui(size: 12, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
                     .lineLimit(1)
                     .truncationMode(.tail)
             } else {
                 Text(prompt)
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
             }
             Spacer(minLength: 8)
@@ -268,7 +268,7 @@ struct EmojiFooter: View {
             #if os(macOS)
             Button(action: onCharacterViewer) {
                 Image(systemName: "keyboard")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.ui(size: 13, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .frame(width: 26, height: 22)
                     .contentShape(Rectangle())
@@ -297,7 +297,7 @@ struct PickerSearchBox: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.inputPlaceholder])
                 .accessibilityHidden(true)
             PaletteSearchField(
@@ -319,7 +319,7 @@ struct PickerSearchBox: View {
                     onTextChange("")
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.inputPlaceholder])
                 }
                 .buttonStyle(.plain)

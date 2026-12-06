@@ -276,12 +276,12 @@ private struct ImageViewerView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(EmbedActions.displayName(item.linkURL))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.windowForeground])
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(detailText)
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.ui(size: 11).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .lineLimit(1)
             }

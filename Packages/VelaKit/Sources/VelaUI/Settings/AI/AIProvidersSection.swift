@@ -45,7 +45,7 @@ struct AIProvidersSection: View {
             } else {
                 // Demo mode never goes online.
                 Text("Not in demo mode")
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             }
         }
@@ -58,11 +58,11 @@ struct AIProvidersSection: View {
     private func emptyRow(canAdd: Bool) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: "sparkles")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
             Text("Use OpenAI, Anthropic or Google Gemini with your own key, or a server such as Ollama or LM Studio. Apple Intelligence stays the default until you choose another.")
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,7 +91,7 @@ struct AIProvidersSection: View {
             Button("Other OpenAI-Compatible Server") { add(.openAICompatible, name: "Custom server", baseURL: "") }
         } label: {
             Label("Add Provider", systemImage: "plus")
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -179,18 +179,18 @@ private struct AIProviderRow: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.ui(size: 10, weight: .bold))
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     Image(systemName: entry.kind == .openAICompatible ? "server.rack" : "sparkles")
-                        .font(.system(size: 13))
+                        .font(.ui(size: 13))
                         .foregroundStyle(theme[ThemeKey.accentText])
                     VStack(alignment: .leading, spacing: 1) {
                         Text(entry.name)
-                            .font(.system(size: 13))
+                            .font(.ui(size: 13))
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                         Text(subtitle)
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .lineLimit(1)
                     }
@@ -317,7 +317,7 @@ private struct AIProviderRow: View {
                 if hasKey {
                     HStack(spacing: 8) {
                         Text("Saved in your Keychain")
-                            .font(.system(size: 12))
+                            .font(.ui(size: 12))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         Button("Remove Key") { saveKey(nil) }
                             .buttonStyle(ThemedButtonStyle())
@@ -354,7 +354,7 @@ private struct AIProviderRow: View {
             labeled("Models") {
                 HStack(spacing: 8) {
                     Text(modelsSummary)
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .lineLimit(2)
                     Spacer(minLength: 4)
@@ -402,7 +402,7 @@ private struct AIProviderRow: View {
         labeled("Permission") {
             HStack(spacing: 8) {
                 Text(entry.consented ? "Allowed to receive the messages you ask about" : "Vela asks before sending it anything")
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 SettingsLinkButton("AI Privacy", systemImage: SettingsPane.aiPrivacy.systemImage) { navigate(.aiPrivacy) }
                     .fixedSize()
@@ -416,7 +416,7 @@ private struct AIProviderRow: View {
     private func labeled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .frame(width: 96, alignment: .leading)
                 .accessibilityHidden(true)
@@ -426,7 +426,7 @@ private struct AIProviderRow: View {
 
     private func caption(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             .fixedSize(horizontal: false, vertical: true)
     }

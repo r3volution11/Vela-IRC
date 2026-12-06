@@ -70,11 +70,11 @@ struct AboutView: View {
                 .frame(width: 96, height: 96)
                 .accessibilityHidden(true)
             Text(AboutInfo.name)
-                .font(.system(size: 22, weight: .bold))
+                .font(.ui(size: 22, weight: .bold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)
             Text(AboutInfo.versionLine(updates.version, channel: updates.isAvailable ? app.settings[.updatesChannel] : nil))
-                .font(.system(size: 12).monospacedDigit())
+                .font(.ui(size: 12).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .textSelection(.enabled)
         }
@@ -110,7 +110,7 @@ struct AboutView: View {
                     .padding(.top, 6)
             }
         }
-        .font(.system(size: 11))
+        .font(.ui(size: 11))
         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -136,7 +136,7 @@ private struct UpdateStatusPanel: View {
                 .accessibilityHint(updates.isAvailable ? "Looks for a new version of Vela now." : updates.statusLine)
             HStack(spacing: 8) {
                 Text("Check for updates automatically")
-                    .font(.system(size: 12.5))
+                    .font(.ui(size: 12.5))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityHidden(true)
                 Toggle("Check for updates automatically", isOn: $settings[.updatesCheckAutomatically])
@@ -184,10 +184,10 @@ struct UpdateStatusLabel: View {
                         .multilineTextAlignment(centered ? .center : .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 if showsLastCheck, updater.status != .idle, updates.isAvailable, let date = updater.lastCheckDate {
                     Text(UpdateStatusText.lastChecked(date, now: context.date))
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .padding(.leading, centered ? 0 : 22)
                 }

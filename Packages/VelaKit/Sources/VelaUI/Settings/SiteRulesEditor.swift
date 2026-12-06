@@ -39,7 +39,7 @@ struct SiteRulesEditor: View {
         VStack(alignment: .leading, spacing: 0) {
             if sorted.isEmpty {
                 Text(emptyMessage)
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14)
@@ -62,12 +62,12 @@ struct SiteRulesEditor: View {
     private func row(_ rule: Rule) -> some View {
         HStack(spacing: 8) {
             Image(systemName: Self.symbol(for: rule.access))
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[Self.colorKey(for: rule.access)])
                 .frame(width: 16)
                 .accessibilityHidden(true)
             Text(rule.domain)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.ui(size: 12, design: .monospaced))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -126,7 +126,7 @@ struct SiteRulesEditor: View {
             }
             if showsInvalidHint {
                 Text("Enter a site's domain, such as example.com.")
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.statusError])
                     .padding(.horizontal, 2)
             }
@@ -245,7 +245,7 @@ private struct RemoveRuleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "minus.circle.fill")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[isHovered ? ThemeKey.statusError : ThemeKey.settingsSecondaryForeground])
                 .contentShape(Rectangle())
         }

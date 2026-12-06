@@ -162,7 +162,7 @@ struct LocalModelsSection: View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small).accessibilityHidden(true)
             Text("Looking for Ollama and LM Studio…")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
         }
         .padding(.horizontal, 14)
@@ -175,7 +175,7 @@ struct LocalModelsSection: View {
             IntegrationIconView(icon: .symbol("desktopcomputer"))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Run models on this Mac, free and without an account, with Ollama or LM Studio. Once one is running, Vela finds it here.")
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
@@ -200,12 +200,12 @@ struct LocalModelsSection: View {
             IntegrationIconView(icon: .of(finder.installed[server], or: "server.rack"))
             VStack(alignment: .leading, spacing: 3) {
                 Text(Self.title(server, offer))
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail = Self.detail(server, offer) {
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                 }

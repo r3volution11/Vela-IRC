@@ -181,11 +181,11 @@ private struct RecapTopBar: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "doc.text")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.titleBarForeground])
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -399,10 +399,10 @@ struct RecapScopeLabel: View {
                 .foregroundStyle(theme[ThemeKey.titleBarForeground])
                 .lineLimit(1)
             Image(systemName: "chevron.down")
-                .font(.system(size: 8.5, weight: .bold))
+                .font(.ui(size: 8.5, weight: .bold))
                 .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
         }
-        .font(.system(size: 12, weight: .medium))
+        .font(.ui(size: 12, weight: .medium))
         .padding(.horizontal, 9)
         .padding(.vertical, 5)
         .background(
@@ -441,7 +441,7 @@ private struct RecapOutputPicker: View {
         return Button { choose(value) } label: {
             Label(title, systemImage: systemImage)
                 .labelStyle(.titleAndIcon)
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 3)
                 .foregroundStyle(theme[isOn ? ThemeKey.accentForeground : ThemeKey.titleBarForeground])
@@ -540,7 +540,7 @@ private struct RecapPersonPicker: View {
         let matches = filtered
         VStack(alignment: .leading, spacing: 8) {
             Text("Recap Conversations with")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.ui(size: 12, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             ThemedTextField("Type a nick", text: $query, accessibilityName: "Nick") {
                 let typed = query.trimmingCharacters(in: .whitespaces)
@@ -590,12 +590,12 @@ private struct RecapPickerRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 Spacer()
                 if isOn {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.ui(size: 11, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.accent])
                 }
             }
@@ -624,7 +624,7 @@ struct RecapSpanField: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("The last")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             TextField("Number", value: $count, format: .number)
                 .textFieldStyle(.roundedBorder)

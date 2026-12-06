@@ -12,6 +12,7 @@ struct ChannelTabRow: View {
     @Environment(UIState.self) private var uiState
     @Environment(TabInteraction.self) private var interaction
     @Environment(\.chatStyle) private var style
+    @Environment(\.compactShell) private var compactShell
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.tabStripProbe) private var probe
 
@@ -114,13 +115,32 @@ struct ChannelTabRow: View {
                 .coordinateSpace(.named(reorder.coordinateSpace))
             }
 
-            if isOverflowing {
-                TabOverflowMenu(height: metrics.height, palette: palette, accessibilityLabel: "All Tabs on \(session.displayName)") {
-                    overflowItems(buffers, selectedID: selectedID)
+            #if !os(macOS)
+            if compactShell != nil {
+                // On iPhone: every conversation as cards (`CompactTabOverview`).
+                Button {
+                    uiState.showsTabOverview = true
+                } label: {
+                    TabToolLabel(
+                        systemImage: "square.grid.2x2",
+                        size: (metrics.height * 0.82).rounded(),
+                        foreground: palette.text,
+                        hoverFill: palette.hoverFill,
+                        isHovering: false
+                    )
                 }
+                .buttonStyle(TabButtonStyle())
+                .accessibilityLabel("All Conversations")
                 .padding(.trailing, 6)
                 .frame(height: rowHeight, alignment: rowAlignment)
+            } else if isOverflowing {
+                overflowMenu(buffers, selectedID: selectedID, session: session, metrics: metrics, palette: palette)
             }
+            #else
+            if isOverflowing {
+                overflowMenu(buffers, selectedID: selectedID, session: session, metrics: metrics, palette: palette)
+            }
+            #endif
         }
         .frame(height: rowHeight)
         .onKeyPress(keys: Self.focusedTabKeys) { press in
@@ -197,6 +217,15 @@ struct ChannelTabRow: View {
         interaction.yieldToClick(uiState)
         app.select(buffer)
         uiState.focusInput()
+    }
+
+    /// » with every tab of the row, when they don't all fit.
+    private func overflowMenu(_ buffers: [BufferModel], selectedID: BufferID?, session: NetworkSession, metrics: TabMetrics, palette: TabPalette) -> some View {
+        TabOverflowMenu(height: metrics.height, palette: palette, accessibilityLabel: "All Tabs on \(session.displayName)") {
+            overflowItems(buffers, selectedID: selectedID)
+        }
+        .padding(.trailing, 6)
+        .frame(height: rowHeight, alignment: rowAlignment)
     }
 
     @ViewBuilder

@@ -35,13 +35,14 @@ private struct ActivityOverlays: ViewModifier {
 }
 
 /// Shows the panel while the list is open and there's no bell to hang it
-/// from: it's turned off, or there are no networks (the welcome screen).
+/// from: it's turned off, folded into the header's More menu, or there are
+/// no networks (the welcome screen).
 private struct ActivityPanelHost: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
 
     var body: some View {
-        if uiState.isActivityShown && (!app.settings[.activityShowButton] || app.sessions.isEmpty) {
+        if uiState.isActivityShown && (!app.settings[.activityShowButton] || uiState.isActivityBellFolded || app.sessions.isEmpty) {
             ActivityPanel()
         }
     }

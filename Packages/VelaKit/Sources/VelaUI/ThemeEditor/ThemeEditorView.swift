@@ -133,7 +133,7 @@ struct ThemeEditorView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             Text("Theme Editor")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             if isDirty {
                 SettingsPill(text: "Edited")
@@ -231,10 +231,10 @@ struct ThemeEditorView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.ui(size: 10, weight: .bold))
                             .rotationEffect(.degrees(showsIRCColors ? 90 : 0))
                         Text("mIRC colors 0–15")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.ui(size: 12.5, weight: .medium))
                         if let count = draft.ircColors?.count, count > 0 {
                             SettingsPill(text: "\(count) set")
                         }
@@ -259,7 +259,7 @@ struct ThemeEditorView: View {
 
     private func detailLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12.5))
+            .font(.ui(size: 12.5))
             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             .accessibilityHidden(true)
     }
@@ -315,7 +315,7 @@ struct ThemeEditorView: View {
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
             }
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .textSelection(.enabled)
             Spacer(minLength: 8)
             if !unknownTokens.isEmpty {
@@ -372,7 +372,7 @@ struct ThemeEditorView: View {
             SettingsHairline()
             VStack(alignment: .leading, spacing: 6) {
                 Text("Live Preview")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.ui(size: 11, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 LayoutSchematic(config: LayoutSchematicConfig(settings: app.settings), theme: theme)
                     .frame(width: 196, height: 122.5)
@@ -381,7 +381,7 @@ struct ThemeEditorView: View {
                             .strokeBorder(theme[ThemeKey.settingsBorder])
                     )
                 Text("Every Vela window shows your changes as you make them.")
-                    .font(.system(size: 10.5))
+                    .font(.ui(size: 10.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -407,12 +407,12 @@ struct ThemeEditorView: View {
             HStack(spacing: 7) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.ui(size: 11, weight: .medium))
                         .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : (warns ? theme[ThemeKey.statusWarning] : theme[ThemeKey.accent]))
                         .frame(width: 14)
                 }
                 Text(title)
-                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                    .font(.ui(size: 12.5, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.settingsForeground])
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -423,7 +423,7 @@ struct ThemeEditorView: View {
                         .help("\(modified) set in this theme")
                 }
                 Text("\(count)")
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.ui(size: 11).monospacedDigit())
                     .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground].opacity(0.85) : theme[ThemeKey.settingsSecondaryForeground])
             }
             .padding(.horizontal, 8)
@@ -460,7 +460,7 @@ struct ThemeEditorView: View {
             }
             Spacer()
         }
-        .font(.system(size: 11.5))
+        .font(.ui(size: 11.5))
         .lineLimit(1)
         .padding(.horizontal, 14)
         .frame(height: 28)

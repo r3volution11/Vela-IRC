@@ -88,7 +88,7 @@ struct ComposerGIFChip: View {
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             .overlay(alignment: .bottomLeading) {
                 Text("GIF")
-                    .font(.system(size: 8, weight: .heavy))
+                    .font(.ui(size: 8, weight: .heavy))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 3)
                     .padding(.vertical, 1)
@@ -109,7 +109,7 @@ struct ComposerGIFChip: View {
             Spacer(minLength: 4)
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.inputIconForeground])
                     .contentShape(Circle())
             }
@@ -148,7 +148,7 @@ struct ComposerSendButton: View {
         } label: {
             Image(systemName: "arrow.right.circle.fill")
                 .symbolRenderingMode(.monochrome)
-                .font(.system(size: 19, weight: .regular))
+                .font(.ui(size: 19, weight: .regular))
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.inputIconForeground])
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())

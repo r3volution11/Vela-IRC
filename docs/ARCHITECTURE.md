@@ -195,11 +195,13 @@ Vela ships for macOS 26 and later. The iPhone and iPad app, for iOS 26 and later
 - **The iOS window is `MobileRootView`** ([`Packages/VelaKit/Sources/VelaUI/Mobile/`](../Packages/VelaKit/Sources/VelaUI/Mobile/)), made of the Mac's own views:
   - With room (an iPad in regular width), it's the Mac's window: the sidebar or tabs, the conversation and the member list side by side.
   - Compact (iPhone, or a narrow iPad window), the conversation fills the screen, and the sidebar and members slide over it, from a button or a swipe. Shared views that behave differently there, such as the header's buttons, read the `compactShell` environment value, which is nil on the Mac.
-  - Settings and the other windows of the Mac are sheets.
+  - Settings and the other windows of the Mac are sheets. Settings on iOS is `MobileSettingsView`, a list of the same panes (`SettingsPaneView`).
+  - The Mac's menus (`VelaCommands`) are iPadOS's menu bar and give iPad the same keyboard shortcuts.
 - **Shared views use the platform layer** in [`Packages/VelaKit/Sources/VelaUI/Foundation/Platform.swift`](../Packages/VelaKit/Sources/VelaUI/Foundation/Platform.swift):
   - `PlatformColor`, `PlatformFont`, `PlatformImage`, `PlatformView` and `PlatformWindow`, which are the AppKit types on the Mac.
   - `Platform.open(_:)`, `Platform.copy(_:)`, `Platform.reducesMotion`, `Platform.isVoiceOverRunning` and `Platform.appIcon`.
   - `.linkPointer()`, and `.platformColor` on theme colors.
+  - `Font.ui(size:weight:design:)` for the interface's text: sizes in the Mac's points, drawn bigger on iPhone and iPad (by 16/13, and following Dynamic Type). The messages' sizes come from `ChatStyle`, which scales them the same way, and keeps rows and tabs big enough to tap there.
 - **Mac-only code sits behind `#if os(macOS)`.** That covers:
   - the window shell (`MainWindowView`, window chrome, title bars);
   - menus built from `NSMenu`, the keyboard focus areas and key monitors, and the scroll view probes behind message pinning;

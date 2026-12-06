@@ -512,7 +512,7 @@ private struct SuggestionListView: View {
                 Spacer(minLength: 8)
                 if let detail = item.detail {
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(foreground.opacity(0.7))
                         .lineLimit(1)
                 }

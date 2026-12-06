@@ -315,7 +315,7 @@ struct AnimationBadge: View {
         let label = HStack(spacing: 3) {
             if !compact, toggle != nil, hovering || !isPlaying {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.ui(size: 8, weight: .bold))
             }
             Text("GIF")
                 .font(.system(size: compact ? 8 : 9, weight: .heavy, design: .rounded))

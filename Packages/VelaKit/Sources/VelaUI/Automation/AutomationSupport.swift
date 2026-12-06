@@ -209,11 +209,11 @@ struct AutomationNoticeOverlay: View {
             if let notice = uiState.automationNotice {
                 HStack(spacing: 8) {
                     Image(systemName: "link")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.ui(size: 11, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.accentText])
                         .accessibilityHidden(true)
                     Text(notice.message)
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.popoverForeground])
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)

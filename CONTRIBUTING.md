@@ -78,6 +78,7 @@ To run on your own iPhone or iPad:
 When you write shared code:
 
 - Reach for the platform layer before AppKit: `PlatformColor` and friends, `Platform.open(_:)`, `Platform.copy(_:)`, `.linkPointer()`, `.platformColor`.
+- Size interface text with `.font(.ui(size: 12))` rather than `.font(.system(size: 12))`: the same on the Mac, bigger on iPhone and iPad, where it follows Dynamic Type. Make what a finger taps at least 44 points tall there.
 - Put what only the Mac has behind `#if os(macOS)`, and leave out of iOS any button that would do nothing there.
 - Name both platforms in an availability check: `#available(macOS 27, iOS 27, *)`.
 

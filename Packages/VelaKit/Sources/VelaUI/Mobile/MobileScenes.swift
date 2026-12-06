@@ -42,6 +42,24 @@ public struct VelaScenes: Scene {
             MobileRootView()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
         }
+        // The Mac's menus: iPadOS's menu bar, and the same keyboard
+        // shortcuts with a keyboard (hold ⌘ for the list).
+        .commands {
+            VelaCommands(app: app, themeStore: themeStore, uiState: uiState)
+            MobileSettingsCommands(uiState: uiState)
+        }
+    }
+}
+
+/// Vela → Settings… (⌘,), which the Mac's Settings scene adds by itself.
+private struct MobileSettingsCommands: Commands {
+    let uiState: UIState
+
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { uiState.showsSettings = true }
+                .keyboardShortcut(",", modifiers: .command)
+        }
     }
 }
 #endif

@@ -62,7 +62,7 @@ struct FollowsSystemStatus: View {
         let system = SystemFollowingSettings.systemValue(forKey: entry.key, in: SystemTextSettings.shared.values)
         if SystemFollowingSettings.current(entry) == .system {
             Text("Same as macOS")
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.ui(size: 11.5, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .accessibilityHidden(true)
         } else {
@@ -123,7 +123,7 @@ struct NumberSettingControl: View {
             HStack(spacing: 4) {
                 TextField(title, text: $text)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5).monospacedDigit())
+                    .font(.ui(size: 12.5).monospacedDigit())
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .focused($isFocused)
@@ -170,7 +170,7 @@ struct NumberSettingControl: View {
             }
             if let problem {
                 Text(problem)
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.statusError])
                     .fixedSize()
                     .accessibilityLabel("Problem: \(problem)")
@@ -277,7 +277,7 @@ struct CommitTextField: View {
                 )
             if let problem {
                 Text(problem)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.statusError])
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Problem: \(problem)")
@@ -325,7 +325,7 @@ struct JSONValueSummary: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(SettingsJSONText.compact(value))
-                .font(.system(size: 11.5, design: .monospaced))
+                .font(.ui(size: 11.5, design: .monospaced))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .lineLimit(2)
                 .truncationMode(.tail)

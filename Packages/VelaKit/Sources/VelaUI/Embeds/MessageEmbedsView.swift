@@ -101,7 +101,7 @@ private struct HidePreviewsButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "chevron.up")
-                .font(.system(size: 10, weight: .bold))
+                .font(.ui(size: 10, weight: .bold))
                 .foregroundStyle(theme[hovering ? ThemeKey.chatForeground : ThemeKey.chatSecondaryForeground])
                 .frame(width: 22, height: 22)
                 .background(

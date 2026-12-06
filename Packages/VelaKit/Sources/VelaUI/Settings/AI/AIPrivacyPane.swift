@@ -94,19 +94,19 @@ struct AIPrivacyPane: View {
     private func providerRow(_ entry: AIProviderEntry) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: entry.kind == .openAICompatible ? "server.rack" : "sparkles")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .frame(width: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(entry.name)
-                        .font(.system(size: 13))
+                        .font(.ui(size: 13))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                     SettingsPill(text: Self.status(entry), tinted: entry.consented && entry.enabled)
                 }
                 Text(AIConsentText.destination(entry))
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 if entry.kind.dataPolicyURL != nil || entry.kind.privacyPolicyURL != nil {
@@ -178,16 +178,16 @@ struct AIPrivacyPane: View {
     private func info(_ title: String, _ detail: String, systemImage: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .frame(width: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 Text(detail)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
             }

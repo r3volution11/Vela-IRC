@@ -339,7 +339,7 @@ private struct RailNetworkItem: View {
                 .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                 .overlay {
                     Text(RailLabel.networkInitial(for: session.displayName))
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.ui(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(theme[isOffline ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -391,7 +391,7 @@ private struct RailBufferItem: View {
                     .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                     .overlay {
                         Text(RailLabel.initials(for: buffer.name))
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.ui(size: 12, weight: .semibold, design: .rounded))
                             .italic(activity.isInactive)
                             .foregroundStyle(theme[dimmed && !isSelected ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                             .minimumScaleFactor(0.7)
@@ -414,7 +414,7 @@ private struct RailBadge: View {
     var body: some View {
         if activity.hasHighlights {
             Text(activity.highlights > 99 ? "99+" : "\(activity.highlights)")
-                .font(.system(size: 9, weight: .bold).monospacedDigit())
+                .font(.ui(size: 9, weight: .bold).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.railBadgeForeground])
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)

@@ -66,7 +66,7 @@ private struct JSONCopyDefaultButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "pencil")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(isHovered ? theme[ThemeKey.accentForeground] : theme[ThemeKey.accentText])
                 .frame(width: 20, height: 20)
                 .background(
@@ -166,7 +166,7 @@ struct JSONCompletionPopup: View {
                 if let title = text.title {
                     HStack(spacing: 6) {
                         Text(title)
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.ui(size: 11.5, weight: .semibold))
                             .foregroundStyle(theme[ThemeKey.popoverForeground])
                             .lineLimit(1)
                         if let badge = text.badge {
@@ -176,7 +176,7 @@ struct JSONCompletionPopup: View {
                 }
                 if let body = text.body {
                     Text(body)
-                        .font(.system(size: 11))
+                        .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.75))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -216,11 +216,11 @@ private struct JSONCompletionRow: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: symbol)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.ui(size: 10.5, weight: .medium))
                 .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.accentText])
                 .frame(width: 16)
             Text(primary)
-                .font(.system(size: 12).monospaced())
+                .font(.ui(size: 12).monospaced())
                 .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.popoverForeground])
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -228,13 +228,13 @@ private struct JSONCompletionRow: View {
             Spacer(minLength: 6)
             if item.isSet {
                 Image(systemName: "circle.fill")
-                    .font(.system(size: 5))
+                    .font(.ui(size: 5))
                     .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.accent])
                     .help("Already in settings.json")
             }
             if let secondary {
                 Text(secondary)
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground].opacity(0.85) : theme[ThemeKey.popoverForeground].opacity(0.6))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -323,7 +323,7 @@ struct JSONHoverCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     JSONSeverityIcon(severity: problem.severity)
                     Text(problem.message)
-                        .font(.system(size: 12))
+                        .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.popoverForeground])
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -357,7 +357,7 @@ struct JSONHoverCard: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(docs.title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.ui(size: 12.5, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
                 if docs.isModified {
                     SettingsPill(text: "Modified", tinted: true)
@@ -366,23 +366,23 @@ struct JSONHoverCard: View {
             }
             if docs.title != docs.key {
                 Text(docs.key)
-                    .font(.system(size: 11).monospaced())
+                    .font(.ui(size: 11).monospaced())
                     .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
             }
             if let summary = docs.summary {
                 Text(summary)
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(docs.facts, id: \.label) { fact in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(fact.label)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.ui(size: 11, weight: .medium))
                         .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
                         .frame(width: 50, alignment: .leading)
                     Text(fact.value)
-                        .font(.system(size: 11).monospaced())
+                        .font(.ui(size: 11).monospaced())
                         .foregroundStyle(theme[ThemeKey.popoverForeground])
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)

@@ -46,13 +46,13 @@ struct PresetsPane: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Preview")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, 4)
                 MessageSamplePreview()
                 Text("With your theme, font and other message settings. Density never changes the font size: use ⌘+ and ⌘−, or Settings → Messages.")
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
@@ -60,11 +60,11 @@ struct PresetsPane: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Make It Yours")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                 Text("Everything a row sets can be changed on its own, and settings no row mentions, like media and unread messages, are never touched.")
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
@@ -97,7 +97,7 @@ private struct PresetAxisSection<Picker: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(axis.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 if current == nil {
                     SettingsPill(text: "Customized", prominent: contrast == .increased, tinted: contrast != .increased)
@@ -116,7 +116,7 @@ private struct PresetAxisSection<Picker: View>: View {
                 let pane = PresetCustomization.pane(for: axis)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(PresetCustomization.note(for: axis, settings: settings))
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,12 +393,12 @@ private struct PresetChoiceCard<Picture: View>: View {
                     }
                 }
             Text(choice.name)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.ui(size: 12.5, weight: .semibold))
                 .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(choice.summary)
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -458,7 +458,7 @@ private struct SelectedBadge: View {
 
     var body: some View {
         Image(systemName: "checkmark")
-            .font(.system(size: 9, weight: .heavy))
+            .font(.ui(size: 9, weight: .heavy))
             .foregroundStyle(theme[ThemeKey.accentForeground])
             .frame(width: 18, height: 18)
             .background(Circle().fill(theme[ThemeKey.accent]))

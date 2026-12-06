@@ -205,7 +205,7 @@ private struct SettingsSidebar: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             Text("Vela \(AppModel.displayVersion)")
-                .font(.system(size: 11))
+                .font(.ui(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .padding(.horizontal, 20)
         }
@@ -252,11 +252,11 @@ private struct SettingsSidebarItem: View {
         Button(action: action) {
             HStack(spacing: 9) {
                 Image(systemName: pane.systemImage)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.ui(size: 13, weight: .medium))
                     .frame(width: 20)
                     .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.accent])
                 Text(pane.title)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(.ui(size: 13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground] : theme[ThemeKey.settingsForeground])
                 Spacer(minLength: 0)
             }

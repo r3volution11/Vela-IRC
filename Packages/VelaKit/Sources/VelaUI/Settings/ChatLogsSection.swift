@@ -90,10 +90,10 @@ struct ChatLogsSection: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Folder")
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 Text(logs.folderStatus == .custom ? logs.displayPath : "Vela's folder: \(logs.displayPath)")
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .lineLimit(2)
                     .truncationMode(.middle)

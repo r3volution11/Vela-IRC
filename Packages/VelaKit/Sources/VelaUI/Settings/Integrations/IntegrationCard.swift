@@ -53,7 +53,7 @@ struct IntegrationCard<Actions: View, Rows: View>: View {
             }
             if let footer {
                 Text(footer)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
@@ -66,11 +66,11 @@ struct IntegrationCard<Actions: View, Rows: View>: View {
             IntegrationIconView(icon: icon)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.ui(size: 14, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                 Text(summary)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 if let status {
@@ -151,7 +151,7 @@ struct IntegrationIconView: View {
                     .fill(theme[ThemeKey.accent].opacity(0.14))
                     .overlay(
                         Image(systemName: name)
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.ui(size: 17, weight: .medium))
                             .foregroundStyle(theme[ThemeKey.accentText])
                     )
                     .padding(2)
@@ -198,7 +198,7 @@ struct IntegrationStatusLabel: View {
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             }
         }
-        .font(.system(size: 11.5))
+        .font(.ui(size: 11.5))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([status.text, status.detail].compactMap { $0 }.joined(separator: ". "))
     }

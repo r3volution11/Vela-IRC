@@ -56,7 +56,7 @@ struct ColorCustomizationsEditor: View {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(themeStore.customizationProblems, id: \.self) { problem in
                         Label(problem, systemImage: "exclamationmark.triangle.fill")
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.statusWarning])
                     }
                 }
@@ -116,7 +116,7 @@ struct ColorCustomizationsEditor: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.ui(size: 10, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .rotationEffect(.degrees(isCollapsed ? 0 : 90))
                         .frame(width: 12)
@@ -130,12 +130,12 @@ struct ColorCustomizationsEditor: View {
                             }
                         }
                         Text(subtitle)
-                            .font(.system(size: 11))
+                            .font(.ui(size: 11))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     }
                     Spacer(minLength: 8)
                     Text(count == 1 ? "1 override" : "\(count) overrides")
-                        .font(.system(size: 11).monospacedDigit())
+                        .font(.ui(size: 11).monospacedDigit())
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
                 .contentShape(Rectangle())
@@ -285,7 +285,7 @@ private struct ColorOverrideRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(entry.token)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.ui(size: 12, design: .monospaced))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -297,7 +297,7 @@ private struct ColorOverrideRow: View {
                 }
                 if let problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11))
+                        .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.statusWarning])
                 }
             }
@@ -383,7 +383,7 @@ private struct ColorOverrideRow: View {
                 }
                 if colors.count > 16 {
                     Text("+\(colors.count - 16)")
-                        .font(.system(size: 10.5))
+                        .font(.ui(size: 10.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
             }
@@ -407,7 +407,7 @@ private struct RemoveIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "minus.circle.fill")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[isHovered ? ThemeKey.statusError : ThemeKey.settingsSecondaryForeground])
                 .contentShape(Rectangle())
         }

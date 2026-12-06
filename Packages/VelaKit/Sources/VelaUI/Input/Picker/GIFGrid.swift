@@ -102,7 +102,7 @@ struct GIFGridView: View {
         } else if let error = model.moreError {
             HStack(spacing: 8) {
                 Text(GIFMessage(error: error, setup: model.setup).title)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 Button("Try Again") { model.retry() }
                     .buttonStyle(ThemedButtonStyle())
@@ -329,16 +329,16 @@ struct GIFMessageView: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: message.systemImage)
-                .font(.system(size: 22, weight: .regular))
+                .font(.ui(size: 22, weight: .regular))
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .accessibilityHidden(true)
             Text(message.title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
                 .multilineTextAlignment(.center)
             if let detail = message.message {
                 Text(detail)
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

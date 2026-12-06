@@ -221,6 +221,8 @@ final class AppInstances {
         #if os(iOS)
         if demo {
             uiState.compactPanel = DemoArguments.compactPanel(from: arguments)
+            uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
+            uiState.showsTabOverview = arguments.contains("--tab-overview")
             if let pane = DemoArguments.settingsPane(from: arguments) {
                 uiState.settingsEditor.requestedPane = pane
                 uiState.showsSettings = true

@@ -81,7 +81,7 @@ struct SettingsPageHeader: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(title)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.ui(size: 22, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                 if let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty {
@@ -95,7 +95,7 @@ struct SettingsPageHeader: View {
             }
             if let subtitle {
                 Text(subtitle)
-                    .font(.system(size: 12.5))
+                    .font(.ui(size: 12.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -137,7 +137,7 @@ struct SettingsSection<Content: View, Accessory: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if let title {
                         Text(title)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.ui(size: 13, weight: .semibold))
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                             .accessibilityAddTraits(.isHeader)
                     }
@@ -149,7 +149,7 @@ struct SettingsSection<Content: View, Accessory: View>: View {
             SettingsCard { content }
             if let footer {
                 Text(footer)
-                    .font(.system(size: 11.5))
+                    .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
@@ -238,11 +238,11 @@ struct SettingsRow<Control: View>: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -312,7 +312,7 @@ struct SettingsSliderRow: View {
                     .accessibilityHint(detail ?? "")
                 if let maximumLabel { sideLabel(maximumLabel) }
                 Text(format(value))
-                    .font(.system(size: 12).monospacedDigit())
+                    .font(.ui(size: 12).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .frame(minWidth: 50, alignment: .trailing)
                     .accessibilityHidden(true)
@@ -333,7 +333,7 @@ struct SettingsSliderRow: View {
 
     private func sideLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11))
+            .font(.ui(size: 11))
             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             .fixedSize()
             .accessibilityHidden(true)
@@ -492,7 +492,7 @@ struct ThemedTextEditor: View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
                 Text(placeholder)
-                    .font(.system(size: 12.5, design: .monospaced))
+                    .font(.ui(size: 12.5, design: .monospaced))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.75))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 7)
@@ -501,7 +501,7 @@ struct ThemedTextEditor: View {
             }
             if checksText {
                 TextEditor(text: $text)
-                    .font(.system(size: 12.5, design: .monospaced))
+                    .font(.ui(size: 12.5, design: .monospaced))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .scrollContentBackground(.hidden)
                     .focused($isFocused)
@@ -714,7 +714,7 @@ struct StringListEditor: View {
         VStack(alignment: .leading, spacing: 0) {
             if items.isEmpty {
                 Text(emptyMessage)
-                    .font(.system(size: 12))
+                    .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -761,7 +761,7 @@ struct StringListEditor: View {
                 remove(at: index)
             } label: {
                 Image(systemName: "minus.circle.fill")
-                    .font(.system(size: 13))
+                    .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             }
             .buttonStyle(.plain)
@@ -853,16 +853,16 @@ struct SettingsChoiceCard<Preview: View>: View {
                     .frame(maxWidth: .infinity)
                 HStack(spacing: 6) {
                     Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.ui(size: 13, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
                     Spacer(minLength: 4)
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 14))
+                        .font(.ui(size: 14))
                         .foregroundStyle(isSelected ? theme[ThemeKey.accent] : theme[ThemeKey.settingsBorder])
                 }
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -936,17 +936,17 @@ struct SettingsCallout<Actions: View>: View {
         let tint = theme[kind.colorKey]
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: kind.systemImage)
-                .font(.system(size: 14))
+                .font(.ui(size: 14))
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.ui(size: 12.5, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .fixedSize(horizontal: false, vertical: true)
                 if let message {
                     Text(message)
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
@@ -985,7 +985,7 @@ struct SettingsPill: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 10.5, weight: .semibold))
+            .font(.ui(size: 10.5, weight: .semibold))
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .foregroundStyle(foreground)
@@ -1033,7 +1033,7 @@ struct SettingsLinkButton: View {
                 if let systemImage { Image(systemName: systemImage) }
                 Text(title)
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.ui(size: 12, weight: .medium))
             .foregroundStyle(theme[ThemeKey.accentText])
             .contentShape(Rectangle())
         }

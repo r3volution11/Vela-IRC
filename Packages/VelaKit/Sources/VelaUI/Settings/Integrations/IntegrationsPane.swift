@@ -214,7 +214,7 @@ private struct ProblemRow: View {
 
     var body: some View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .foregroundStyle(theme[ThemeKey.statusWarning])
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,7 +232,7 @@ private struct SiriPhrasesRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ask Siri")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(phrases, id: \.self) { phrase in
@@ -254,11 +254,11 @@ private struct SiriPhraseLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
             configuration.icon
-                .font(.system(size: 10, weight: .medium))
+                .font(.ui(size: 10, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
             configuration.title
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .textSelection(.enabled)
         }
@@ -273,10 +273,10 @@ private struct ShortcutsActionsRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Actions in Shortcuts")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
             Text(titles.joined(separator: ", "))
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -296,17 +296,17 @@ private struct LinkExamplesRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Links to Try")
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)
             ForEach(examples, id: \.link) { example in
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(example.title)
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         Text(example.link)
-                            .font(.system(size: 11.5, design: .monospaced))
+                            .font(.ui(size: 11.5, design: .monospaced))
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -319,7 +319,7 @@ private struct LinkExamplesRow: View {
                         NSPasteboard.general.setString(example.link, forType: .string)
                     } label: {
                         Image(systemName: "doc.on.doc")
-                            .font(.system(size: 11.5))
+                            .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.accentText])
                             .frame(width: 22, height: 22)
                             .contentShape(Rectangle())

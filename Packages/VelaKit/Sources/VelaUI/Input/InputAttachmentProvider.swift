@@ -45,7 +45,7 @@ struct AttachmentSlot: View {
                 // and insert the returned URL into the composer.
             } label: {
                 Image(systemName: "paperclip")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.ui(size: 14, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.inputIconForeground])
                     .frame(width: 26, height: 26)
             }

@@ -108,19 +108,43 @@ struct ChatHeaderView: View {
     let session: NetworkSession
 
     @State private var showTopic = false
+    /// Short of room for the title (a narrow window, big text), the
+    /// header's buttons fold into one More menu: compact layouts only.
+    @State private var foldsExtras = false
 
-    /// The title's and subtitle's sizes: bigger for touch.
-    #if os(macOS)
-    private static let titleSize: CGFloat = 14
-    private static let subtitleSize: CGFloat = 11
-    #else
-    private static let titleSize: CGFloat = 17
-    private static let subtitleSize: CGFloat = 12
-    #endif
+    /// The narrowest the title may get before the buttons fold.
+    private static let minimumTitleWidth: CGFloat = 110
 
     private var leadingPadding: CGFloat {
         if compactShell?.showsSidebarButton == true { return 4 }
         return trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed])
+    }
+
+    /// Whether, at `width`, the title would get less than its minimum next
+    /// to the buttons: search, the bell and members, 44 points each.
+    private func shouldFoldExtras(width: CGFloat) -> Bool {
+        guard let compactShell else { return false }
+        #if os(macOS)
+        let scale: CGFloat = 1
+        #else
+        let scale = Platform.textScale
+        #endif
+        let buttons: CGFloat = 44 * (compactShell.showsMembersButton ? 3 : 2)
+        let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
+        let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
+        return titleRoom < Self.minimumTitleWidth * scale
+    }
+
+    /// In Focus on iPhone, with no sidebar or tabs, the title is the way to
+    /// other conversations: tapping it opens Go to Conversation.
+    private var titleOpensSwitcher: Bool {
+        compactShell != nil && style.navigationStyle == .focus
+    }
+
+    /// Mentions waiting in other conversations, shown on the title when it
+    /// opens Go to Conversation.
+    private var mentionsElsewhere: Int {
+        app.orderedBuffers.reduce(0) { $0 + ($1.id == buffer.id ? 0 : $1.highlightCount) }
     }
 
     var body: some View {
@@ -134,7 +158,7 @@ struct ChatHeaderView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(BufferTitle.title(for: buffer, in: session))
-                        .font(.system(size: Self.titleSize, weight: .semibold))
+                        .font(.ui(size: 14, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.titleBarForeground])
                         .lineLimit(1)
                         // The title bar's right-click menu, for VoiceOver.
@@ -145,17 +169,37 @@ struct ChatHeaderView: View {
                                 }
                             }
                         }
-                    if buffer.kind == .channel {
+                    if titleOpensSwitcher {
+                        Image(systemName: "chevron.down")
+                            .font(.ui(size: 11, weight: .bold))
+                            .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                        let mentions = mentionsElsewhere
+                        if mentions > 0 {
+                            Text("\(mentions)")
+                                .font(.ui(size: 10, weight: .bold).monospacedDigit())
+                                .foregroundStyle(theme[ThemeKey.sidebarHighlightBadgeForeground])
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(Capsule().fill(theme[ThemeKey.sidebarHighlightBadgeBackground]))
+                                .accessibilityLabel("\(mentions) mentions elsewhere")
+                        }
+                    } else if buffer.kind == .channel {
                         Text("\(buffer.memberCount)")
-                            .font(.system(size: 11, weight: .medium).monospacedDigit())
+                            .font(.ui(size: 11, weight: .medium).monospacedDigit())
                             .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
                             .help("\(buffer.memberCount) members")
                     }
                     ConnectionPill(session: session)
                 }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if titleOpensSwitcher { uiState.commandPalette = .buffers }
+                }
+                .accessibilityAddTraits(titleOpensSwitcher ? .isButton : [])
+                .accessibilityHint(titleOpensSwitcher ? "Goes to another conversation" : "")
                 if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
                     Text(subtitle)
-                        .font(.system(size: Self.subtitleSize))
+                        .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -167,11 +211,18 @@ struct ChatHeaderView: View {
                 }
             }
             Spacer(minLength: 8)
-            HeaderAccessoryButtons(buffer: buffer, session: session, showsTopicButton: false)
+            HeaderAccessoryButtons(buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras)
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
         .frame(height: 52)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            foldsExtras = shouldFoldExtras(width: width)
+        }
+        .onChange(of: foldsExtras, initial: true) { _, folds in
+            uiState.isActivityBellFolded = folds
+        }
+        .onDisappear { uiState.isActivityBellFolded = false }
         .surfaceBackground(ThemeKey.titleBarBackground, on: .content)
         .devTag(
             "Chat header",
@@ -217,6 +268,9 @@ struct HeaderAccessoryButtons: View {
     let buffer: BufferModel
     let session: NetworkSession
     var showsTopicButton: Bool
+    /// In a compact layout short of room: one More menu in place of the
+    /// buttons (`ChatHeaderView`).
+    var foldsExtras = false
 
     @State private var showTopic = false
 
@@ -229,7 +283,9 @@ struct HeaderAccessoryButtons: View {
                         TopicPopover(topic: buffer.topic ?? "No topic", setBy: buffer.topicSetBy)
                     }
             }
-            if compactShell != nil {
+            if let compactShell, foldsExtras {
+                CompactMoreMenu(buffer: buffer, shell: compactShell)
+            } else if compactShell != nil {
                 IconButton(systemImage: "magnifyingglass", help: "Search Messages") {
                     uiState.messageSearch = MessageSearchRequest(query: "")
                 }
@@ -243,7 +299,9 @@ struct HeaderAccessoryButtons: View {
                     app.setMediaEnabled(!enabled, for: buffer.id)
                 }
             }
-            if let compactShell {
+            if foldsExtras {
+                // In the More menu.
+            } else if let compactShell {
                 ActivityButton()
                 if buffer.kind == .channel, compactShell.showsMembersButton {
                     IconButton(systemImage: "person.2", help: "Members") {
@@ -266,6 +324,64 @@ struct HeaderAccessoryButtons: View {
     }
 }
 
+/// The header's buttons as one menu, in a compact layout short of room:
+/// Activity, search, members and inline media.
+private struct CompactMoreMenu: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    let buffer: BufferModel
+    let shell: CompactShell
+
+    var body: some View {
+        let unread = app.activity.unreadCount
+        Menu {
+            Button {
+                uiState.isActivityShown.toggle()
+            } label: {
+                Label(unread > 0 ? "Activity (\(unread))" : "Activity", systemImage: "bell")
+            }
+            Button {
+                uiState.messageSearch = MessageSearchRequest(query: "")
+            } label: {
+                Label("Search Messages", systemImage: "magnifyingglass")
+            }
+            if buffer.kind == .channel, shell.showsMembersButton {
+                Button {
+                    shell.toggleMembers()
+                } label: {
+                    Label("Members", systemImage: "person.2")
+                }
+            }
+            if buffer.kind != .server {
+                let enabled = app.isMediaEnabled(for: buffer.id)
+                Button {
+                    app.setMediaEnabled(!enabled, for: buffer.id)
+                } label: {
+                    Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.ui(size: 13, weight: .medium))
+                .frame(width: 44, height: 44)
+                .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                .overlay(alignment: .topTrailing) {
+                    if unread > 0 {
+                        Circle()
+                            .fill(theme[ThemeKey.activityBadgeBackground])
+                            .frame(width: 9, height: 9)
+                            .offset(x: -9, y: 10)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel(unread > 0 ? "More, \(unread) new in Activity" : "More")
+    }
+}
+
 /// Connection status shown next to the buffer title when not connected.
 struct ConnectionPill: View {
     @Environment(\.theme) private var theme
@@ -284,7 +400,7 @@ struct ConnectionPill: View {
 
     private func label(_ text: String, systemImage: String, key: String) -> some View {
         Label(text, systemImage: systemImage)
-            .font(.system(size: 10, weight: .medium))
+            .font(.ui(size: 10, weight: .medium))
             .foregroundStyle(theme[key])
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
@@ -306,13 +422,13 @@ struct TopicPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(IRCFormatting.strip(topic))
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             if let setBy {
                 Text("Set by \(setBy)")
-                    .font(.system(size: 11))
+                    .font(.ui(size: 11))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
             }
         }

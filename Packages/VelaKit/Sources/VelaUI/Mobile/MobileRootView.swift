@@ -20,6 +20,7 @@ struct MobileRootView: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         @Bindable var uiState = uiState
@@ -30,6 +31,11 @@ struct MobileRootView: View {
                 RegularMobileLayout()
             }
         }
+        // A new text size lays the window out again: the interface's text
+        // reads its size when drawn (`Font.ui`), not from the environment.
+        .id(dynamicTypeSize)
+        // ⌘1–⌘9, with a keyboard.
+        .background { TabShortcutButtons() }
         // An expanded video fills the window, below the command palette.
         .overlay {
             ExpandedVideoOverlay()
@@ -60,6 +66,9 @@ struct MobileRootView: View {
         .reportsSystemEvents()
         .sheet(isPresented: $uiState.showsSettings) {
             MobileSettingsView()
+        }
+        .sheet(isPresented: $uiState.showsTabOverview) {
+            CompactTabOverview()
         }
     }
 }

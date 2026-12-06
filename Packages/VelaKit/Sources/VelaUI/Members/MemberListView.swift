@@ -284,11 +284,11 @@ struct MemberListView: View {
         let total = buffer.memberCount
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text("Members")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.memberListForeground])
             Spacer(minLength: 4)
             Text(filter.isEmpty ? "\(total)" : "\(shown) of \(total)")
-                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .font(.ui(size: 11, weight: .medium).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
                 .contentTransition(.numericText())
         }
@@ -313,12 +313,12 @@ struct MemberListView: View {
     private func filterField(_ order: MemberListOrder) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 11, weight: .medium))
+                .font(.ui(size: 11, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
                 .accessibilityHidden(true)
             TextField("Filter", text: $filter, prompt: Text("Filter").foregroundStyle(theme[ThemeKey.memberListHeaderForeground]))
                 .textFieldStyle(.plain)
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.memberListForeground])
                 .focused($filterFocused)
                 // Clears the filter, then goes back to the message box.
@@ -344,7 +344,7 @@ struct MemberListView: View {
                     filter = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
+                        .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
                 }
                 .buttonStyle(.plain)
@@ -376,9 +376,9 @@ struct MemberListView: View {
     private var emptyState: some View {
         VStack(spacing: 6) {
             Image(systemName: filter.isEmpty ? "person.2.slash" : "magnifyingglass")
-                .font(.system(size: 18, weight: .light))
+                .font(.ui(size: 18, weight: .light))
             Text(filter.isEmpty ? (buffer.isJoined ? "No members yet" : "Not in channel") : "No matches")
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
         }
         .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
         .frame(maxWidth: .infinity)
@@ -403,7 +403,7 @@ private struct MemberSectionHeader: View {
                 .opacity(0.75)
             Spacer(minLength: 0)
         }
-        .font(.system(size: 10, weight: .semibold))
+        .font(.ui(size: 10, weight: .semibold))
         .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
         .padding(.horizontal, 6)
         .padding(.top, 10)

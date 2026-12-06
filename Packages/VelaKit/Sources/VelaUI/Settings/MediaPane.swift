@@ -35,11 +35,11 @@ struct MediaPane: View {
                 )
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "hand.raised.fill")
-                        .font(.system(size: 13))
+                        .font(.ui(size: 13))
                         .foregroundStyle(theme[ThemeKey.statusWarning])
                         .accessibilityHidden(true)
                     Text("Loading previews contacts the linked site and reveals your IP address to it. Turn this off, or use Site rules below to limit previews to sites you trust, if that matters to you.")
-                        .font(.system(size: 11.5))
+                        .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -109,7 +109,7 @@ struct MediaPane: View {
                     HStack(spacing: 6) {
                         Stepper(value: $settings[.mediaMaxImageSizeMB], in: 1...100, step: 1) {
                             Text("\(Int(settings[.mediaMaxImageSizeMB])) MB")
-                                .font(.system(size: 12).monospacedDigit())
+                                .font(.ui(size: 12).monospacedDigit())
                                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                                 .frame(minWidth: 48, alignment: .trailing)
                         }
@@ -208,7 +208,7 @@ struct MediaPane: View {
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.ui(size: 13, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.settingsForeground])
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, 4)
@@ -217,7 +217,7 @@ struct MediaPane: View {
     /// Small print under a group, like a section footer.
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11.5))
+            .font(.ui(size: 11.5))
             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)

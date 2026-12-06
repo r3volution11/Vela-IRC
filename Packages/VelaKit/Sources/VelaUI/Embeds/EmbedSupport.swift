@@ -487,7 +487,7 @@ struct MediaPlaceholder: View {
             .fill(theme[ThemeKey.embedPlaceholderBackground])
             .overlay {
                 Image(systemName: systemImage)
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.ui(size: 18, weight: .regular))
                     .foregroundStyle(theme[ThemeKey.embedSiteName].opacity(0.55))
             }
             .overlay(
@@ -769,7 +769,7 @@ struct MediaOverlayButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .bold))
+                .font(.ui(size: 11, weight: .bold))
                 .foregroundStyle(theme[ThemeKey.chatForeground])
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(theme[ThemeKey.chatBackground].opacity(hovering ? 0.95 : 0.8)))

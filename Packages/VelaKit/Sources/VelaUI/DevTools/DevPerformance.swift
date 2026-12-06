@@ -268,7 +268,7 @@ struct DevPerformanceHUD: View {
             row("memory", snapshot.memory.map(Self.megabytes) ?? "—", warn: false)
             row("rows", "\(Self.number(snapshot.rowsPerSecond, digits: 0))/s · \(snapshot.rowsTotal) built", warn: false)
         }
-        .font(.system(size: 10.5, weight: .regular, design: .monospaced))
+        .font(.ui(size: 10.5, weight: .regular, design: .monospaced))
         .foregroundStyle(DevStyle.text)
         .padding(.horizontal, 9)
         .padding(.vertical, 7)

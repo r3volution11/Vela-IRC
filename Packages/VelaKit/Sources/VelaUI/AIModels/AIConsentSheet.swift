@@ -92,11 +92,11 @@ struct AIConsentSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Image(systemName: entry.kind == .openAICompatible ? "server.rack" : "sparkles")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.ui(size: 20, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.accentText])
                     .accessibilityHidden(true)
                 Text(AIConsentText.title(entry))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.ui(size: 15, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
                     .accessibilityAddTraits(.isHeader)
             }
@@ -134,7 +134,7 @@ struct AIConsentDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(AIConsentText.intro(entry))
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[foregroundKey])
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
@@ -142,7 +142,7 @@ struct AIConsentDetails: View {
                 bullet(AIConsentText.neverSent, systemImage: "eye.slash")
             }
             Text(AIConsentText.destination(entry))
-                .font(.system(size: 12.5))
+                .font(.ui(size: 12.5))
                 .foregroundStyle(theme[foregroundKey])
                 .fixedSize(horizontal: false, vertical: true)
             if let policy = entry.kind.dataPolicyURL {
@@ -152,7 +152,7 @@ struct AIConsentDetails: View {
                 .accessibilityHint("Opens it in your browser")
             }
             Text(AIConsentText.footer(entry))
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[foregroundKey].opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -161,12 +161,12 @@ struct AIConsentDetails: View {
     private func bullet(_ text: String, systemImage: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: systemImage)
-                .font(.system(size: 12))
+                .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .frame(width: 16)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: 12.5))
+                .font(.ui(size: 12.5))
                 .foregroundStyle(theme[foregroundKey])
                 .fixedSize(horizontal: false, vertical: true)
         }

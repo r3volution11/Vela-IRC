@@ -90,7 +90,7 @@ private struct ThemedButtonBody: View {
 
     var body: some View {
         configuration.label
-            .font(.system(size: 13, weight: .medium))
+            .font(.ui(size: 13, weight: .medium))
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .foregroundStyle(theme[prominent ? ThemeKey.buttonForeground : ThemeKey.buttonSecondaryForeground])
@@ -129,17 +129,15 @@ struct IconButton: View {
 
     /// A pointer's size on the Mac; a finger's, 44 points, on iPhone and iPad.
     #if os(macOS)
-    private static let symbolSize: CGFloat = 13
     private static let size = CGSize(width: 26, height: 24)
     #else
-    private static let symbolSize: CGFloat = 18
     private static let size = CGSize(width: 44, height: 44)
     #endif
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: Self.symbolSize, weight: .medium))
+                .font(.ui(size: 13, weight: .medium))
                 .frame(width: Self.size.width, height: Self.size.height)
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.titleBarSecondaryForeground])
                 .background(

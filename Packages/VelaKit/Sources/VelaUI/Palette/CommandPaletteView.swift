@@ -112,7 +112,7 @@ struct CommandPaletteView: View {
     private var searchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: glyph)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.inputPlaceholder])
                 .frame(width: 16)
                 .accessibilityHidden(true)
@@ -146,7 +146,7 @@ struct CommandPaletteView: View {
     private var resultList: some View {
         if rows.isEmpty {
             Text(emptyMessage)
-                .font(.system(size: 13))
+                .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)

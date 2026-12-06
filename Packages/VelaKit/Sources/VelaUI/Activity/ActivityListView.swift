@@ -93,7 +93,7 @@ struct ActivityListView: View {
     private func header(filter: Binding<ActivityFilter>) -> some View {
         HStack(spacing: 8) {
             Text("Activity")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
@@ -216,17 +216,17 @@ struct ActivityListView: View {
     private func emptyState(allCaughtUp: Bool) -> some View {
         VStack(spacing: 6) {
             Image(systemName: allCaughtUp ? "checkmark.circle" : "bell")
-                .font(.system(size: 22, weight: .regular))
+                .font(.ui(size: 22, weight: .regular))
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .padding(.bottom, 2)
                 .accessibilityHidden(true)
             Text(allCaughtUp ? "You're All Caught Up" : "No Activity Yet")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
             Text(allCaughtUp
                  ? "Nothing unread. Choose All to see earlier mentions."
                  : "When someone in a channel mentions your nick, says one of your highlight words or replies to you, it shows up here.")
-                .font(.system(size: 11.5))
+                .font(.ui(size: 11.5))
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -357,18 +357,18 @@ private struct ActivityRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(model.nick)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.ui(size: 12.5, weight: .semibold))
                         .foregroundStyle(model.nickColor)
                         .lineLimit(1)
                         .layoutPriority(1)
                     Text(model.place)
-                        .font(.system(size: 11))
+                        .font(.ui(size: 11))
                         .foregroundStyle(secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 6)
                     Text(model.time)
-                        .font(.system(size: 11).monospacedDigit())
+                        .font(.ui(size: 11).monospacedDigit())
                         .foregroundStyle(secondary)
                         .lineLimit(1)
                         .fixedSize()
@@ -418,7 +418,7 @@ private struct ActivityFilterControl: View {
                     selection = filter
                 } label: {
                     Text(filter.title)
-                        .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                        .font(.ui(size: 11.5, weight: selected ? .semibold : .medium))
                         .foregroundStyle(theme[selected ? ThemeKey.popoverForeground : ThemeKey.chatSecondaryForeground])
                         .padding(.horizontal, 10)
                         .frame(minHeight: 20)
@@ -456,7 +456,7 @@ private struct ActivityFooterButton: View {
         let foreground = isDestructive ? ThemeKey.statusError : ThemeKey.popoverForeground
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.ui(size: 12, weight: .medium))
                 .foregroundStyle(theme[foreground])
                 .padding(.horizontal, 8)
                 .frame(minHeight: 24)

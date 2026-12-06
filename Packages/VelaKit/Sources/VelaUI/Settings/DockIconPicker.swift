@@ -58,7 +58,7 @@ private struct DockIconButton: View {
                         .frame(width: Self.size, height: Self.size)
                 } else {
                     Image(systemName: "app.dashed")
-                        .font(.system(size: 26))
+                        .font(.ui(size: 26))
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 }
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
