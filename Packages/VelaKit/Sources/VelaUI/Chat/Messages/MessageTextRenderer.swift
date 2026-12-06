@@ -27,7 +27,7 @@ nonisolated struct MessageTextPalette: Equatable, Sendable {
     /// the text. Part of the palette so a theme switch re-renders them.
     var nickColors: [Color]
     /// Their shape, for a conversation's assignment
-    /// (`BufferModel.nickColorIndex(for:palette:)`).
+    /// (`NickColors.index(for:palette:)`).
     var nickGeometry: NickPaletteGeometry
 
     @MainActor

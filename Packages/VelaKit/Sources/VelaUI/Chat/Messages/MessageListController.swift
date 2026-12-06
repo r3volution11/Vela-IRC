@@ -627,7 +627,6 @@ final class MessageListController {
         textInputs = (palette, options)
         // Everything renders anew, so earlier nick changes are covered.
         nickChangesSeen = nickChangeCount
-        recolorsSeen = buffer.nickRecolorCount
         textStamps.removeAll()
         return textGeneration
     }
@@ -642,8 +641,8 @@ final class MessageListController {
     //   lookup by case-folded nick (`nickColorIndex(word:folded:geometry:)`),
     //   and notes the keys of the words it looked up in the rendering
     //   (`RenderedText.nickKeys`).
-    // - The buffer counts and logs the nicks that came, went or got
-    //   another color (`BufferModel.nickChanges(since:)`). The list reads
+    // - The buffer counts and logs the nicks that came or went
+    //   (`BufferModel.nickChanges(since:)`). The list reads
     //   the count. SwiftUI updates it at most once per runloop turn,
     //   however many changes came in that turn, so a burst is caught up
     //   with once (and NAMES on joining is a single change: the members
@@ -655,16 +654,9 @@ final class MessageListController {
     //   a join of someone nobody mentioned costs a scan of the cache's keys.
     // - A burst too big to sort out (a netsplit, a fresh NAMES, a
     //   reconnect) drops everything once, like a theme switch.
-    // - Someone who has spoken here moved off a look-alike color
-    //   (`BufferModel.nickRecolorCount`) changes their own lines' nicks,
-    //   avatars and the replies quoting them too: every row runs again
-    //   once (a new text generation), keeping the renderings that don't
-    //   mention them. At most once per person per conversation.
 
     /// `buffer.nickChangeCount` when the cache last caught up.
     @ObservationIgnored private var nickChangesSeen = 0
-    /// `buffer.nickRecolorCount` when the rows last caught up.
-    @ObservationIgnored private var recolorsSeen = 0
     /// Lines whose rendering was dropped for a nick change, by when.
     @ObservationIgnored private var textStamps: [UUID: Int] = [:]
     @ObservationIgnored private var textStampCount = 0
@@ -682,10 +674,6 @@ final class MessageListController {
         guard count != nickChangesSeen else { return }
         let seen = nickChangesSeen
         nickChangesSeen = count
-        if buffer.nickRecolorCount != recolorsSeen {
-            recolorsSeen = buffer.nickRecolorCount
-            textGeneration &+= 1
-        }
         guard colorsNicks else { return }
         let caseMapping = session.isupport.caseMapping
         guard let nicks = buffer.nickChanges(since: seen), nicks.count <= Self.nickChangesSortedOut else {
@@ -709,16 +697,16 @@ final class MessageListController {
     /// this buffer's text when it's someone here: a channel member, or the
     /// person a conversation is with; nil for any other word. The same
     /// color their messages and the member list show
-    /// (`ResolvedTheme.nickColor(for:in:)`). Runs inside row bodies, so it
+    /// (`ResolvedTheme.nickColor(for:)`). Runs inside row bodies, so it
     /// reads nothing observed.
     func nickColorIndex(word: Substring, folded: String, geometry: NickPaletteGeometry) -> Int? {
         switch buffer.kind {
         case .channel:
             guard let member = buffer.member(foldedNick: folded) else { return nil }
-            return buffer.nickColorIndex(for: member.nick, palette: geometry)
+            return NickColors.index(for: member.nick, palette: geometry)
         case .query:
             guard folded == buffer.id.foldedName else { return nil }
-            return buffer.nickColorIndex(for: String(word), palette: geometry)
+            return NickColors.index(for: String(word), palette: geometry)
         case .server:
             return nil
         }
@@ -888,35 +876,22 @@ struct GroupedMetrics: Equatable {
 }
 
 extension ResolvedTheme {
-    /// `nick`'s color in `buffer`'s conversation, where the people talking
-    /// get different colors; its usual color without a conversation.
-    func nickColor(for nick: String, in buffer: BufferModel?) -> ThemeColor {
-        guard let buffer else { return nickColor(for: nick) }
-        return nickColor(at: buffer.nickColorIndex(for: nick, palette: nickPaletteGeometry))
-    }
-
     /// The color for `nick` in message headers, honoring `chat.colorNicks`
     /// and `chat.selfNick`. Your own nick is always `chat.selfNick`, and
     /// nobody else is given a color like it (`NickPaletteGeometry.reserved`).
-    func nickDisplayColor(_ nick: String?, isSelf: Bool, colorNicks: Bool, in buffer: BufferModel?) -> Color {
+    func nickDisplayColor(_ nick: String?, isSelf: Bool, colorNicks: Bool) -> Color {
         if isSelf { return self[ThemeKey.chatSelfNick] }
         guard let nick, colorNicks else { return self[ThemeKey.chatForeground] }
-        return nickColor(for: nick, in: buffer).color
+        return nickColor(for: nick).color
     }
 
     /// A member's nick in the member list: dimmed while away, otherwise the
     /// color their messages show, `chat.selfNick` for yours; the list's own
     /// text color for others when nicks aren't colored.
-    func memberListNickColor(_ member: Member, isSelf: Bool, colorNicks: Bool, in buffer: BufferModel?) -> Color {
+    func memberListNickColor(_ member: Member, isSelf: Bool, colorNicks: Bool) -> Color {
         if member.isAway { return self[ThemeKey.memberListAwayForeground] }
         if isSelf { return self[ThemeKey.chatSelfNick] }
-        if colorNicks { return nickColor(for: member.nick, in: buffer).color }
+        if colorNicks { return nickColor(for: member.nick).color }
         return self[ThemeKey.memberListForeground]
     }
-}
-
-extension EnvironmentValues {
-    /// The conversation nick colors come from (see
-    /// `ResolvedTheme.nickColor(for:in:)`); set by the chat pane.
-    @Entry var nickColorBuffer: BufferModel?
 }

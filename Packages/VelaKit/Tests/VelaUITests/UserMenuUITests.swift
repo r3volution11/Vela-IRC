@@ -126,7 +126,6 @@ extension LinkSelectionTests {
             .environment(\.translationContext, Self.translationContext)
             .environment(\.theme, theme)
             .environment(\.chatStyle, style)
-            .environment(\.nickColorBuffer, buffer)
             return try await show(view, uiState: uiState, size: CGSize(width: 640, height: 360))
         }
 
@@ -304,7 +303,7 @@ extension LinkSelectionTests {
                 return rendered.attributed[range].runs.first?.foregroundColor ?? nil
             }
             for word in ["kenji", "priya"] {
-                #expect(color(of: word) == theme.nickColor(for: word, in: channel).color, "\(word)")
+                #expect(color(of: word) == theme.nickColor(for: word).color, "\(word)")
                 let menu = contextMenu(at: try hosted.point(of: word, in: regionView), in: hosted)
                 #expect(menu.menu?.title == word, "\(word): \(menu.items)")
             }

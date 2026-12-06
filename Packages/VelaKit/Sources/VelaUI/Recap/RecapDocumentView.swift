@@ -143,7 +143,7 @@ private struct RecapHeaderView: View {
 
     private func nickColor(_ nick: String) -> Color {
         let buffer = session.input?.conversations.first.flatMap { app.lookup($0.id)?.buffer }
-        return theme.nickDisplayColor(nick, isSelf: false, colorNicks: style.colorNicks, in: buffer)
+        return theme.nickDisplayColor(nick, isSelf: false, colorNicks: style.colorNicks)
     }
 }
 

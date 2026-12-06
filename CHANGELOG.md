@@ -20,6 +20,8 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **The message box knows IRC.** Return sends. Autocorrect, smart quotes and spelling leave commands, nicks, channels, links and `:emoji:` codes alone, as on the Mac, and still fix your prose. With a keyboard, ⇧Return adds a line, Tab completes nicks and commands, and ↑ and ↓ bring back what you sent.
   - **A moment in another app doesn't drop you.** Vela stays connected for about 25 seconds in the background, then leaves its networks politely ("Vela went to the background") and reconnects when you're back.
 
+- **A nick has one color.** Each nick's color comes from its name alone, so the same person has the same color in every channel, in the member list and Activity, and on your Mac, iPhone and iPad (with the same theme). Before, people talking in a channel were given different colors as they spoke, so one person's color could differ between channels and between devices. Nobody is ever given a color like your own nick's.
+
 ## Unreleased
 
 ## 1.6.1 - 2026-12-04

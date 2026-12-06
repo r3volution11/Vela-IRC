@@ -64,7 +64,7 @@ struct NickTextColorCacheTests {
         let generation = prepare(controller)
         for line in [welcome, lunch, build, knows] { _ = controller.textCache.rendered(line) }
         #expect(color(of: "carol", in: controller.textCache.rendered(welcome)) == nil)
-        #expect(color(of: "alice", in: controller.textCache.rendered(lunch)) == theme.nickColor(for: "alice", in: channel).color)
+        #expect(color(of: "alice", in: controller.textCache.rendered(lunch)) == theme.nickColor(for: "alice").color)
 
         // carol joins: her welcome renders again, nothing else does.
         feed(session, ":carol!c@host JOIN #vela")
@@ -72,7 +72,7 @@ struct NickTextColorCacheTests {
         #expect(controller.textCache.count == 3)
         #expect(controller.textStamp(for: item(welcome)) != 0)
         #expect([lunch, build, knows].allSatisfy { controller.textStamp(for: item($0)) == 0 })
-        #expect(color(of: "carol", in: controller.textCache.rendered(welcome)) == theme.nickColor(for: "carol", in: channel).color)
+        #expect(color(of: "carol", in: controller.textCache.rendered(welcome)) == theme.nickColor(for: "carol").color)
         // Only that row runs again.
         #expect(DisplayItemRow(item: item(welcome), textGeneration: generation, textStamp: 0)
             != DisplayItemRow(item: item(welcome), textGeneration: generation, textStamp: controller.textStamp(for: item(welcome))))
@@ -92,7 +92,7 @@ struct NickTextColorCacheTests {
         #expect(controller.textStamp(for: item(welcome)) == before)
         #expect(color(of: "bob", in: controller.textCache.rendered(knows)) == nil)
         let robert = ChatLine(kind: .message, nick: "carol", text: "hi robert")
-        #expect(color(of: "robert", in: controller.textCache.rendered(robert)) == theme.nickColor(for: "robert", in: channel).color)
+        #expect(color(of: "robert", in: controller.textCache.rendered(robert)) == theme.nickColor(for: "robert").color)
         #expect(prepare(controller) == generation)
     }
 
@@ -113,11 +113,11 @@ struct NickTextColorCacheTests {
         let controller = MessageListController(buffer: channel, session: session)
         let lunch = ChatLine(kind: .message, nick: "bob", text: "alice: lunch?")
         let dark = prepare(controller, theme: .fallbackDark)
-        #expect(color(of: "alice", in: controller.textCache.rendered(lunch)) == ResolvedTheme.fallbackDark.nickColor(for: "alice", in: channel).color)
+        #expect(color(of: "alice", in: controller.textCache.rendered(lunch)) == ResolvedTheme.fallbackDark.nickColor(for: "alice").color)
         let light = prepare(controller, theme: .fallbackLight)
         #expect(light != dark)
         #expect(controller.textCache.count == 0)
-        #expect(color(of: "alice", in: controller.textCache.rendered(lunch)) == ResolvedTheme.fallbackLight.nickColor(for: "alice", in: channel).color)
+        #expect(color(of: "alice", in: controller.textCache.rendered(lunch)) == ResolvedTheme.fallbackLight.nickColor(for: "alice").color)
     }
 
     /// A theme whose nick palette changes but nothing else the text uses
@@ -171,75 +171,11 @@ struct NickTextColorCacheTests {
         prepare(controller)
         let line = ChatLine(kind: .message, nick: "alice", text: "ALICE here, bob says hi")
         let rendered = controller.textCache.rendered(line)
-        #expect(color(of: "ALICE", in: rendered) == ResolvedTheme.fallbackDark.nickColor(for: "alice", in: query).color)
+        #expect(color(of: "ALICE", in: rendered) == ResolvedTheme.fallbackDark.nickColor(for: "alice").color)
         #expect(color(of: "bob", in: rendered) == nil)
         // The server buffer has nobody to color.
         let server = MessageListController(buffer: session.serverBuffer, session: session)
         #expect(server.nickColorIndex(word: "alice", folded: "alice", geometry: ResolvedTheme.fallbackDark.nickPaletteGeometry) == nil)
-    }
-
-    /// A speaker moved off their usual color (someone else had it) shows
-    /// the new one in lines that mentioned them before they spoke.
-    @Test func aNewColorReachesEarlierMentions() {
-        let (session, channel) = makeChannel(names: "@doug jeebz tomf")
-        let controller = MessageListController(buffer: channel, session: session)
-        let theme = ResolvedTheme.fallbackDark
-        let geometry = theme.nickPaletteGeometry
-        prepare(controller)
-        let early = ChatLine(kind: .message, nick: "doug", text: "tomf, you around?")
-        _ = controller.textCache.rendered(early)
-        // Someone with tomf's usual color speaks first.
-        let usual = NickColorAssigner.usualIndex(for: "tomf", palette: geometry)
-        let rival = (0...).lazy.map { "rival\($0)" }.first { NickColorAssigner.usualIndex(for: $0, palette: geometry) == usual }!
-        feed(session, ":\(rival)!r@host JOIN #vela", ":\(rival)!r@host PRIVMSG #vela :first", ":tomf!t@host PRIVMSG #vela :here")
-        #expect(channel.nickColorIndex(for: "tomf", palette: geometry) != usual)
-        prepare(controller)
-        #expect(controller.textStamp(for: item(early)) != 0)
-        #expect(color(of: "tomf", in: controller.textCache.rendered(early)) == theme.nickColor(for: "tomf", in: channel).color)
-    }
-
-    /// Someone who has spoken moves off a look-alike (two people given one
-    /// color apart, then talking side by side): every row runs again once,
-    /// since their own lines change too, and their nick looks the same in
-    /// their lines, the member list and where they're mentioned.
-    @Test func aMoveReachesTheirLinesTheMemberListAndMentions() {
-        let theme = ResolvedTheme.fallbackDark
-        let geometry = theme.nickPaletteGeometry
-        var used: Set<String> = []
-        func nick(usually index: Int) -> String {
-            let found = (0...).lazy.map { "user\($0)" }.first {
-                NickColorAssigner.usualIndex(for: $0, palette: geometry) == index && !used.contains($0)
-            }!
-            used.insert(found)
-            return found
-        }
-        let shared = geometry.available[0]
-        let a = nick(usually: shared), b = nick(usually: shared)
-        // Everyone else, one each of the other colors: enough that a isn't
-        // holding a color any more when b first speaks.
-        let others = geometry.available.dropFirst().map(nick(usually:))
-        let (session, channel) = makeChannel(names: (["@doug", a, b] + others).joined(separator: " "))
-        let controller = MessageListController(buffer: channel, session: session)
-        let generation = prepare(controller)
-        let mention = ChatLine(kind: .message, nick: "doug", text: "\(a), you there?")
-        _ = controller.textCache.rendered(mention)
-        for speaker in [a] + others + [b] { feed(session, ":\(speaker)!u@host PRIVMSG #vela :hi") }
-        #expect(channel.nickColorIndex(for: a, palette: geometry) == shared)
-        #expect(channel.nickColorIndex(for: b, palette: geometry) == shared)
-        #expect(prepare(controller) == generation)
-
-        // a comes back: side by side in one color, a moves.
-        feed(session, ":\(a)!u@host PRIVMSG #vela :back")
-        let moved = channel.nickColorIndex(for: a, palette: geometry)
-        #expect(moved != shared)
-        #expect(channel.nickColorIndex(for: b, palette: geometry) == shared)
-        // Every row runs again, once.
-        #expect(prepare(controller) == generation + 1)
-        #expect(prepare(controller) == generation + 1)
-        let movedColor = theme.nickColor(at: moved).color
-        #expect(theme.nickDisplayColor(a, isSelf: false, colorNicks: true, in: channel) == movedColor)
-        #expect(theme.memberListNickColor(Member(nick: a), isSelf: false, colorNicks: true, in: channel) == movedColor)
-        #expect(color(of: a, in: controller.textCache.rendered(mention)) == movedColor)
     }
 }
 
@@ -251,15 +187,15 @@ struct SelfNickColorTests {
         let theme = ResolvedTheme.fallbackDark
         let me = Member(nick: "r3volution11")
         for colorNicks in [true, false] {
-            let header = theme.nickDisplayColor("r3volution11", isSelf: true, colorNicks: colorNicks, in: nil)
+            let header = theme.nickDisplayColor("r3volution11", isSelf: true, colorNicks: colorNicks)
             #expect(header == theme[ThemeKey.chatSelfNick])
-            #expect(theme.memberListNickColor(me, isSelf: true, colorNicks: colorNicks, in: nil) == header)
+            #expect(theme.memberListNickColor(me, isSelf: true, colorNicks: colorNicks) == header)
         }
         // Someone else matches their messages too.
         let channel = BufferModel(id: BufferID(networkID: UUID(), foldedName: "#vela"), name: "#vela", kind: .channel)
         let other = Member(nick: "Templarian")
-        #expect(theme.memberListNickColor(other, isSelf: false, colorNicks: true, in: channel)
-            == theme.nickDisplayColor("Templarian", isSelf: false, colorNicks: true, in: channel))
+        #expect(theme.memberListNickColor(other, isSelf: false, colorNicks: true)
+            == theme.nickDisplayColor("Templarian", isSelf: false, colorNicks: true))
     }
 
     /// The report: in Palenight, with seven people in a channel, your nick
@@ -294,15 +230,14 @@ struct SelfNickColorTests {
             #expect(channel.memberCount == 7)
             let me = theme.color(ThemeKey.chatSelfNick)
             for nick in others {
-                let color = theme.nickColor(for: nick, in: channel)
+                let color = theme.nickColor(for: nick)
                 #expect(color.distance(to: me) >= NickPaletteGeometry.oklabSimilar, "self \(me.hex): \(nick) is \(color.hex)")
                 // The member list agrees with the chat.
-                #expect(theme.memberListNickColor(Member(nick: nick), isSelf: false, colorNicks: true, in: channel) == color.color)
+                #expect(theme.memberListNickColor(Member(nick: nick), isSelf: false, colorNicks: true) == color.color)
             }
             // Everyone talking has a color of their own.
-            #expect(Set(others.map { channel.nickColorIndex(for: $0, palette: theme.nickPaletteGeometry) }).count == others.count)
-            #expect(theme.memberListNickColor(Member(nick: "r3volution11"), isSelf: true, colorNicks: true, in: channel)
-                == theme.nickDisplayColor("r3volution11", isSelf: true, colorNicks: true, in: channel))
+            #expect(theme.memberListNickColor(Member(nick: "r3volution11"), isSelf: true, colorNicks: true)
+                == theme.nickDisplayColor("r3volution11", isSelf: true, colorNicks: true))
         }
     }
 
@@ -321,8 +256,8 @@ struct SelfNickColorTests {
             )
             let range = try #require(rendered.attributed.range(of: "Doug"))
             #expect(rendered.attributed[range].runs.first?.foregroundColor == me, "\(id)")
-            #expect(theme.nickDisplayColor("doug", isSelf: true, colorNicks: true, in: nil) == me)
-            #expect(theme.memberListNickColor(Member(nick: "doug"), isSelf: true, colorNicks: true, in: nil) == me)
+            #expect(theme.nickDisplayColor("doug", isSelf: true, colorNicks: true) == me)
+            #expect(theme.memberListNickColor(Member(nick: "doug"), isSelf: true, colorNicks: true) == me)
         }
     }
 
@@ -336,7 +271,7 @@ struct SelfNickColorTests {
         #expect(theme.recapNickColor("Doug", colorNicks: true, in: (session, channel)) == theme[ThemeKey.chatSelfNick])
         #expect(theme.recapNickColor("doug", colorNicks: false, in: (session, channel)) == theme[ThemeKey.chatSelfNick])
         #expect(theme.recapNickColor("alice", colorNicks: true, in: (session, channel))
-            == theme.nickDisplayColor("alice", isSelf: false, colorNicks: true, in: channel))
+            == theme.nickDisplayColor("alice", isSelf: false, colorNicks: true))
     }
 
     @Test func nickColorsInTextNeverLookLikeYou() {

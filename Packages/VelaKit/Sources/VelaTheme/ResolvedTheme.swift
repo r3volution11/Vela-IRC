@@ -24,8 +24,8 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     /// as plain text (see `isDistinctNickColor`), with look-alikes moved a
     /// little apart (`NickPaletteSpread`). Never empty.
     public let nickPalette: [ThemeColor]
-    /// How different each pair of `nickPalette` colors looks, for keeping
-    /// people in one conversation apart (`NickColorAssigner`).
+    /// How different each pair of `nickPalette` colors looks, and which
+    /// look like your own nick's color (`NickColors`).
     public let nickPaletteGeometry: NickPaletteGeometry
     /// mIRC colors 0–98 (always 99 entries).
     public let ircColors: [ThemeColor]
@@ -68,13 +68,12 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
         color(key).color
     }
 
-    /// A stable color for a nickname, the same everywhere: see
-    /// `NickColorAssigner.usualIndex(for:palette:)`. Never one that looks
-    /// like `chat.selfNick`, your own nick's color. Within a conversation,
-    /// prefer the conversation's assignment, which keeps the people talking
-    /// there apart.
+    /// A nickname's color, the same everywhere: every conversation, the
+    /// member list, Activity, every device with this theme (see
+    /// `NickColors.index(for:palette:)`). Never one that looks like
+    /// `chat.selfNick`, your own nick's color.
     public func nickColor(for nick: String) -> ThemeColor {
-        nickPalette[NickColorAssigner.usualIndex(for: nick, palette: nickPaletteGeometry)]
+        nickPalette[NickColors.index(for: nick, palette: nickPaletteGeometry)]
     }
 
     /// The `nickPalette` color at `index` (wrapping, so any index is safe).
@@ -98,7 +97,7 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     #endif
 
     static func nickColorIndex(for nick: String, paletteSize: Int) -> Int {
-        NickColorAssigner.preferredIndex(for: nick, paletteSize: paletteSize)
+        NickColors.preferredIndex(for: nick, paletteSize: paletteSize)
     }
 
     // MARK: Nick palette

@@ -20,7 +20,7 @@ The modules live in [`Packages/VelaKit/Sources/`](../Packages/VelaKit/Sources/),
 
 | Module | Owns | Depends on |
 | --- | --- | --- |
-| VelaFoundation | JSONC parsing and in-place edits, `JSONValue`, `FileWatcher`, nick color assignment | nothing |
+| VelaFoundation | JSONC parsing and in-place edits, `JSONValue`, `FileWatcher`, nick colors | nothing |
 | VelaIRC | The socket (`NetworkTransport`), parsing (`IRCMessage`), registration, CAP, SASL, flood control, batches, mIRC formatting | nothing |
 | VelaMedia | Link detection, URL classification, link previews, image and video loading, site rules, GIF search | nothing |
 | VelaStore | SQLite (`VelaDatabase`), `settings.json`, `networks.json`, the Keychain, `AppPaths`, presets | VelaFoundation, GRDB |

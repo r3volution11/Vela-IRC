@@ -458,7 +458,7 @@ private struct MemberRow: View {
                 .frame(width: 10, alignment: .center)
                 .accessibilityHidden(true)
             if style.showAvatars {
-                AvatarView(nick: member.nick, size: CGFloat(min(16, max(12, style.sidebarRowHeight - 7))), buffer: buffer, isSelf: isSelf)
+                AvatarView(nick: member.nick, size: CGFloat(min(16, max(12, style.sidebarRowHeight - 7))), isSelf: isSelf)
                     .opacity(member.isAway ? 0.5 : 1)
                     .padding(.trailing, 1)
             }
@@ -542,7 +542,7 @@ private struct MemberRow: View {
     /// Away dims anyone; otherwise the color their messages have
     /// (`ResolvedTheme.memberListNickColor`).
     private func nickColor(isSelf: Bool) -> Color {
-        theme.memberListNickColor(member, isSelf: isSelf, colorNicks: style.colorNicks, in: buffer)
+        theme.memberListNickColor(member, isSelf: isSelf, colorNicks: style.colorNicks)
     }
 
     private func openQuery() {

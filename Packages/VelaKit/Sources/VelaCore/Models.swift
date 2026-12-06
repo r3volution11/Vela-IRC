@@ -318,10 +318,6 @@ public final class BufferModel: Identifiable, Hashable {
         } else {
             lines.append(line)
         }
-        if let nick = Self.speaker(of: line), let changes = nickColors?.noteSpeaker(nick) {
-            if let given = changes.given { noteNickChange(given) }
-            if let moved = changes.moved { noteNickRecolor(moved) }
-        }
         if lines.count > limit + 200 {
             lines.removeFirst(lines.count - limit)
             hasMoreHistory = true
@@ -349,9 +345,6 @@ public final class BufferModel: Identifiable, Hashable {
         }
         guard !fresh.isEmpty else { return }
         lines = (lines + fresh).sorted { $0.time < $1.time }
-        for nick in fresh.compactMap(Self.speaker(of:)) where nickColors?.noteEarlierSpeaker(nick) == true {
-            noteNickChange(nick)
-        }
     }
 
     // MARK: Members
@@ -419,20 +412,12 @@ public final class BufferModel: Identifiable, Hashable {
     // MARK: Nick changes
 
     /// Counts changes to how nicks look in this buffer's messages: someone
-    /// joining, leaving or changing nick (whose nick is then colored in
-    /// message text, or no longer), a speaker given a color other than
-    /// their usual one, and someone moved off a look-alike color
-    /// (`nickRecolorCount`). Observed: the message list reads it and
+    /// joining, leaving or changing nick, whose nick is then colored in
+    /// message text, or no longer. Observed: the message list reads it and
     /// re-renders only the lines mentioning those nicks
     /// (`nickChanges(since:)`), and the member list reads it to show the
     /// new colors. Modes, away and account changes don't count.
     public private(set) var nickChangeCount = 0
-    /// Counts the times someone who had a color here was given another
-    /// (`NickColorAssigner.Changes.moved`): the lines they sent change too,
-    /// not just those mentioning them. Each also counts as a nick change,
-    /// which is what's observed. Rare: at most once per person per
-    /// conversation.
-    @ObservationIgnored public private(set) var nickRecolorCount = 0
     /// The nicks behind the latest changes, as sent, oldest first.
     @ObservationIgnored private var nickChangeLog: [String] = []
     /// Changes up to here can't be told apart: everyone left, or came at
@@ -447,12 +432,6 @@ public final class BufferModel: Identifiable, Hashable {
             nickChangeLog.removeFirst(nickChangeLog.count - Self.nickChangeLogLimit)
         }
         nickChangeCount += 1
-    }
-
-    /// `nick`, who had a color here, has another.
-    func noteNickRecolor(_ nick: String) {
-        nickRecolorCount += 1
-        noteNickChange(nick)
     }
 
     private func resetNickChanges() {
@@ -470,32 +449,6 @@ public final class BufferModel: Identifiable, Hashable {
         guard missed > 0 else { return [] }
         guard count >= nickChangesResetAt, missed <= nickChangeLog.count else { return nil }
         return Array(nickChangeLog.suffix(missed))
-    }
-
-    // MARK: Nick colors
-
-    /// Who has which nick color here; built on first use for a palette.
-    @ObservationIgnored private var nickColors: NickColorAssigner?
-
-    /// `nick`'s color in this conversation, as an index into the palette
-    /// `palette` describes. People talking here get different colors (see
-    /// `NickColorAssigner`); a nick that hasn't spoken gets its usual one.
-    public func nickColorIndex(for nick: String, palette: NickPaletteGeometry) -> Int {
-        if nickColors?.palette.signature != palette.signature || nickColors?.palette.count != palette.count {
-            // First use, or the theme changed: replay the conversation.
-            // From the lines' storage, not `lines`: this runs inside a row's
-            // body, which would then re-run on the next line to arrive.
-            var assigner = NickColorAssigner(palette: palette)
-            for nick in _lines.compactMap(Self.speaker(of:)) { assigner.noteSpeaker(nick) }
-            nickColors = assigner
-        }
-        return nickColors?.index(for: nick) ?? 0
-    }
-
-    /// The nick that said `line`, if it's something someone else said
-    /// (your own nick has its own color).
-    private nonisolated static func speaker(of line: ChatLine) -> String? {
-        line.kind.isConversation && !line.isSelf ? line.nick : nil
     }
 
     // MARK: Copies

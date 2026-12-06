@@ -116,7 +116,6 @@ extension LinkSelectionTests {
             .environment(\.translationContext, Self.translationContext)
             .environment(\.theme, theme)
             .environment(\.chatStyle, style)
-            .environment(\.nickColorBuffer, buffer)
             .environment(\.openURL, OpenURLAction { url in
                 opened.urls.append(url)
                 return .handled
