@@ -102,6 +102,7 @@ nonisolated public final class CloudSync: Sendable {
                 return
             }
             let (remoteData, remoteDate) = try coordinatedRead(remoteSettings)
+            let remoteText = remoteData.map { String(decoding: $0, as: UTF8.self) }
             let remote: [String: JSONValue]?
             if let remoteData {
                 guard let parsed = Self.object(String(decoding: remoteData, as: UTF8.self)) else {
@@ -128,7 +129,15 @@ nonisolated public final class CloudSync: Sendable {
                 report.settingsChanged = true
             }
             if remote != merged.remote {
-                try coordinatedWrite(Self.pretty(.object(merged.remote)), to: remoteSettings)
+                // The shared copy is a file people edit too (in iCloud
+                // Drive): only the changed keys are edited, so its comments
+                // stay. A new one says what it is.
+                let shared = remote ?? [:]
+                let changed = Set(shared.keys).union(merged.remote.keys).filter { shared[$0] != merged.remote[$0] }
+                let changes: [SettingsFileWriter.Change] = changed.sorted().map { ($0, merged.remote[$0]) }
+                var text = try SettingsFileWriter.text(applying: changes, to: remoteText ?? "", fullValues: merged.remote)
+                if remoteText == nil { text = Self.sharedSettingsHeader + text }
+                try coordinatedWrite(Data(text.utf8), to: remoteSettings)
                 report.uploaded = true
             }
             try writeBase(.object(merged.remote), to: baseSettings)
@@ -136,6 +145,14 @@ nonisolated public final class CloudSync: Sendable {
             report.problems.append("Settings didn't sync: \(error.localizedDescription)")
         }
     }
+
+    /// The first lines of a new shared settings.json.
+    static let sharedSettingsHeader = """
+    // Vela's settings, shared through iCloud by your Macs, iPhones and iPads
+    // with iCloud sync on. Edit them here or in Vela on any device; settings
+    // a device keeps for itself (Settings → iCloud Sync) aren't in this file.
+
+    """
 
     // MARK: networks.json
 

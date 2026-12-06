@@ -107,6 +107,36 @@ struct CloudSyncTests {
         #expect(mac.settingsText.contains("// Bigger text on the Mac"))
     }
 
+    /// The shared copy in iCloud Drive is a file people edit too: what they
+    /// change there reaches every device, and their comments in it stay.
+    @Test func theSharedCopyIsEditableAndKeepsItsComments() throws {
+        let (mac, iphone, folder) = devices()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try mac.writeSettings("{\n  \"chat.fontSize\": 13\n}\n")
+        _ = try mac.sync.sync()
+        let shared = mac.sync.cloud.appending(path: "settings.json")
+        #expect(try String(contentsOf: shared, encoding: .utf8).hasPrefix("// Vela's settings, shared through iCloud"))
+
+        // Edited in iCloud Drive, with a comment.
+        try """
+        {
+          // Easier to read on every device
+          "chat.fontSize": 16
+        }
+        """.write(to: shared, atomically: true, encoding: .utf8)
+        _ = try iphone.sync.sync()
+        #expect(iphone.settings["chat.fontSize"] == 16)
+
+        // A change from a device edits the shared copy in place.
+        var phone = iphone.settings
+        phone["appearance.theme"] = "Nord"
+        try iphone.writeSettings(String(decoding: try JSONValue.object(phone).prettyPrinted(), as: UTF8.self))
+        _ = try iphone.sync.sync()
+        let text = try String(contentsOf: shared, encoding: .utf8)
+        #expect(text.contains("// Easier to read on every device"))
+        #expect(text.contains("\"appearance.theme\": \"Nord\""))
+    }
+
     @Test func eachDevicesChangeReachesTheOther() throws {
         let (mac, iphone, folder) = devices()
         defer { try? FileManager.default.removeItem(at: folder) }
