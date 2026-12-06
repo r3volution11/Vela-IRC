@@ -1,0 +1,47 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#if os(iOS)
+import AppIntents
+import SwiftUI
+import VelaCore
+import VelaTheme
+
+/// Vela's scene on iPhone and iPad. The app target only instantiates this,
+/// as the Mac's does its own `VelaScenes` (VelaScenes.swift).
+///
+/// One window: the selected conversation is the app's, so a second iPad
+/// window would show the same one (Info.plist turns multiple scenes off).
+/// Settings, the Theme Editor and the rest, windows of their own on the
+/// Mac, are sheets in it.
+public struct VelaScenes: Scene {
+    @State private var app: AppModel
+    @State private var themeStore: ThemeStore
+    @State private var uiState: UIState
+    @State private var services: SceneServices
+
+    /// Makes the app's models and services and registers them with App
+    /// Intents, as on the Mac: call it from the app's `init()`.
+    public static func prepare(appShortcuts: (any AppShortcutsProvider.Type)? = nil) {
+        _ = AppInstances.shared(appShortcuts: appShortcuts, updater: nil)
+    }
+
+    /// - Parameter appShortcuts: The app's App Shortcuts, refreshed when
+    ///   channels change.
+    public init(appShortcuts: (any AppShortcutsProvider.Type)? = nil) {
+        let shared = AppInstances.shared(appShortcuts: appShortcuts, updater: nil)
+        _app = State(initialValue: shared.app)
+        _themeStore = State(initialValue: shared.themeStore)
+        _uiState = State(initialValue: shared.uiState)
+        _services = State(initialValue: shared.services)
+    }
+
+    public var body: some Scene {
+        WindowGroup {
+            MobileRootView()
+                .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
+        }
+    }
+}
+#endif

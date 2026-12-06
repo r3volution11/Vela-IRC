@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Merged into the Info.plist Xcode generates for Vela on iPhone and iPad
+  (INFOPLIST_FILE), in Debug (Vela Dev) and Release alike. The Mac's are
+  Vela/Info.plist and Config/Debug-Info.plist.
+-->
+<plist version="1.0">
+<dict>
+	<!-- The GIF picker's KLIPY key (Config/Vela-iOS.xcconfig). -->
+	<key>VelaKLIPYAPIKey</key>
+	<string>$(VELA_KLIPY_API_KEY)</string>
+	<!-- A beta's label (VELA_VERSION_LABEL): empty, Vela shows the version alone. -->
+	<key>VelaVersionLabel</key>
+	<string>$(VELA_VERSION_LABEL)</string>
+	<!--
+	  AI servers such as Ollama or LM Studio over plain http: localhost,
+	  .local names and IP addresses only (as on the Mac).
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Vela connects to an AI server on your network only when you add one in Settings → AI Providers.</string>
+	<!--
+	  vela:// links (VelaLink in VelaIntents). Vela Dev answers vela-dev://
+	  instead (VELA_URL_SCHEME), so a vela:// link always opens the Vela you
+	  use every day.
+	-->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(VELA_URL_SCHEME)</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+		</dict>
+	</array>
+	<!--
+	  One window (VelaScenes in VelaUI's Mobile folder): the selected
+	  conversation is the app's, so a second iPad window would only show
+	  the same one.
+	-->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<!-- "Search in Vela" from Spotlight, for the messages Vela indexes. -->
+	<key>CoreSpotlightContinuation</key>
+	<true/>
+</dict>
+</plist>

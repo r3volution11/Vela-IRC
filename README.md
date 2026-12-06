@@ -286,6 +286,7 @@ To build a signed and notarized release, see [docs/RELEASING.md](docs/RELEASING.
 
 ```
 Vela/                    Thin macOS app target (entry point, app icon, entitlements, the Sparkle updater, the AppleScript dictionary, the bundled Alfred workflow)
+Vela-iOS/                Thin iPhone and iPad app target, coming in Vela 2.0 (entry point; it shares the icon and App Shortcuts in Vela/)
 Packages/VelaKit/
   Sources/VelaFoundation JSON with comments, file watching, nick colors
   Sources/VelaIRC        IRC protocol, IRCv3 negotiation, SASL, TLS connection

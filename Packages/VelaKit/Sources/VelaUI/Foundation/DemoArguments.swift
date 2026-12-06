@@ -21,6 +21,9 @@ import VelaTheme
 /// `--set` values are parsed as JSON when possible (numbers, booleans,
 /// arrays), otherwise used as strings.
 ///
+/// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
+/// panel over the conversation.
+///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
@@ -68,9 +71,9 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir":
+            case "--select", "--themes-dir", "--panel":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
-                // and by `themesDirectory(for:)`.
+                // by `themesDirectory(for:)` and by `compactPanel(from:)`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }
@@ -81,6 +84,17 @@ enum DemoArguments {
             default:
                 continue
             }
+        }
+    }
+
+    /// `--panel sidebar` or `--panel members` opens that panel over the
+    /// conversation in a compact layout: an iPhone, or a narrow iPad window.
+    static func compactPanel(from arguments: [String]) -> CompactPanel? {
+        guard let index = arguments.firstIndex(of: "--panel"), arguments.indices.contains(index + 1) else { return nil }
+        return switch arguments[index + 1] {
+        case "sidebar": .sidebar
+        case "members": .members
+        default: nil
         }
     }
 

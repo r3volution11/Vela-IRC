@@ -127,11 +127,20 @@ struct IconButton: View {
 
     @State private var hovering = false
 
+    /// A pointer's size on the Mac; a finger's, 44 points, on iPhone and iPad.
+    #if os(macOS)
+    private static let symbolSize: CGFloat = 13
+    private static let size = CGSize(width: 26, height: 24)
+    #else
+    private static let symbolSize: CGFloat = 18
+    private static let size = CGSize(width: 44, height: 44)
+    #endif
+
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 26, height: 24)
+                .font(.system(size: Self.symbolSize, weight: .medium))
+                .frame(width: Self.size.width, height: Self.size.height)
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.titleBarSecondaryForeground])
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)

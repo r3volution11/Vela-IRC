@@ -10,7 +10,6 @@ import AppKit
 #else
 import UIKit
 #endif
-import CoreSpotlight
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -24,7 +23,6 @@ import VelaTheme
 struct MainWindowView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(IntelligenceServices.self) private var intelligence
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
     @Environment(\.appearsActive) private var appearsActive
@@ -43,7 +41,6 @@ struct MainWindowView: View {
     }
 
     var body: some View {
-        @Bindable var uiState = uiState
         let settings = app.settings
         let selectedBuffer = app.selectedBuffer
         let showMembers = settings[.memberListVisible] && selectedBuffer?.kind == .channel
@@ -94,7 +91,6 @@ struct MainWindowView: View {
         .background(WindowUndoManagerBridge(app: app))
         // Coming to the front puts the focus in the message box.
         .background(ActivationFocusBridge(uiState: uiState))
-        .background { ChannelConfirmationDialog() }
         // ⌘1–⌘9, with tabs or the sidebar.
         .background { TabShortcutButtons() }
         // File → Close Tab closes a tab only when this window is in front.
@@ -109,69 +105,9 @@ struct MainWindowView: View {
         .onChange(of: appearsActive, initial: true) { _, active in
             app.isWindowActive = active
         }
-        // Switching conversations pauses (and un-expands) videos; closing
-        // the window stops them.
-        .onChange(of: app.selectedBufferID) { _, _ in
-            // The expanded player had the keyboard focus.
-            if EmbedPlayerStore.shared.selectedBufferChanged() { uiState.focusInput() }
-        }
-        // A Catch Me Up card stays, and keeps summarizing, while you're in
-        // other buffers; only a "nothing new" card closes when you leave,
-        // and cards of closed buffers go.
-        .onChange(of: app.selectedBufferID, initial: true) { _, selected in
-            intelligence.catchUp.selectionChanged(to: selected) { id in
-                app.session(for: id.networkID)?.buffer(id: id) != nil
-            }
-        }
-        // Turning Catch Me Up off closes every card.
-        .onChange(of: app.settings[.intelligenceCatchUp]) { _, isOn in
-            if !isOn { intelligence.catchUp.closeAll() }
-        }
-        .onDisappear {
-            EmbedPlayerStore.shared.stopAll()
-        }
-        // vela:// links normally arrive through LinkEventHandler; one that
-        // launched Vela may come this way first (the router ignores the
-        // same link twice).
-        .onOpenURL { url in
-            LinkEventHandler.shared?.router.open(url)
-        }
-        // A message chosen in Spotlight, or "Search in Vela".
-        .onContinueUserActivity(CSSearchableItemActionType) { activity in
-            SpotlightActivity.open(activity, app: app, uiState: uiState)
-        }
-        .onContinueUserActivity(CSQueryContinuationActionType) { activity in
-            SpotlightActivity.open(activity, app: app, uiState: uiState)
-        }
-        .sheet(item: $uiState.networkEditor) { target in
-            NetworkEditorView(target: target)
-        }
-        .sheet(item: $uiState.joinChannelNetwork) { networkID in
-            JoinChannelSheet(networkID: networkID)
-        }
-        .sheet(item: $uiState.kickRequest) { request in
-            KickReasonSheet(request: request)
-        }
-        .sheet(item: $uiState.aiConsent) { request in
-            AIConsentSheet(request: request)
-        }
-        .confirmationDialog(
-            "Remove \(uiState.networkPendingRemoval.flatMap { app.session(for: $0)?.displayName } ?? "network")?",
-            isPresented: Binding(
-                get: { uiState.networkPendingRemoval != nil },
-                set: { if !$0 { uiState.networkPendingRemoval = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Remove Network", role: .destructive) {
-                if let id = uiState.networkPendingRemoval { app.removeNetwork(id: id) }
-                uiState.networkPendingRemoval = nil
-            }
-        } message: {
-            Text("Its settings, saved passwords and message history on this Mac will be deleted.")
-        }
-        .historyDialogs($uiState.historyDialog)
-        .updateChannelDialogs()
+        // Sheets, dialogs, links, Spotlight and what switching
+        // conversations does (shared with iOS).
+        .mainWindowSupport()
     }
 }
 

@@ -17,6 +17,9 @@ build/
 # certificate (scripts/dev-signing.sh)
 Config/Secrets.xcconfig
 Config/Signing.xcconfig
+# A contributor's own team and bundle ID for iPhone and iPad builds
+# (Config/Vela-iOS.xcconfig).
+Config/Local.xcconfig
 
 # Swift Package Manager. VelaKit's shared schemes are the exception: the
 # VelaKit-Core scheme builds and tests the modules that also run on iOS.

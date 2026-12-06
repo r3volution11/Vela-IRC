@@ -1,0 +1,25 @@
+// Build settings shared by the Vela-iOS target's Debug and Release
+// configurations: Vela for iPhone and iPad.
+
+// The KLIPY API key the GIF picker uses, as for the Mac (Vela.xcconfig):
+// built into Info.plist as VelaKLIPYAPIKey (Vela-iOS/Info.plist), read from
+// Secrets.xcconfig, which git ignores.
+VELA_KLIPY_API_KEY =
+#include? "Secrets.xcconfig"
+
+// Signing. The Simulator needs none: Vela Dev builds and runs there with
+// no Apple account. On an iPhone or iPad, Xcode signs automatically with
+// a development team:
+// - Doug's: Signing.xcconfig (scripts/dev-signing.sh) names it as
+//   VELA_DEV_TEAM.
+// - Yours, as a contributor: put your team ID and a bundle ID of your own
+//   in Local.xcconfig, which git ignores:
+//       VELA_IOS_TEAM = ABCDE12345
+//       VELA_IOS_BUNDLE_ID = com.example.vela.dev
+//   (A bundle ID belongs to one team, so you can't use Vela Dev's.)
+// Release builds are signed by the release script.
+VELA_DEV_TEAM =
+#include? "Signing.xcconfig"
+VELA_IOS_TEAM = $(VELA_DEV_TEAM)
+VELA_IOS_BUNDLE_ID = io.github.r3volution11.Vela.dev
+#include? "Local.xcconfig"

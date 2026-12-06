@@ -47,11 +47,33 @@ cd Packages/VelaKit
 xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-Install a Simulator runtime first (Xcode → Settings → Components, or `xcodebuild -downloadPlatform iOS`). VelaUI builds for iOS too, though its tests are Mac-only for now; CI checks the build:
+Install a Simulator runtime first (Xcode → Settings → Components, or `xcodebuild -downloadPlatform iOS`). VelaUI builds for iOS too, though its tests are Mac-only for now; CI builds the whole iOS app.
+
+## Running on iPhone and iPad
+
+The iPhone and iPad app, coming in Vela 2.0, is the `Vela-iOS` scheme. Like the Mac's Debug builds, it's **Vela Dev**, a separate app from the App Store's Vela. `scripts/run-ios.sh` builds and runs it without opening Xcode:
 
 ```sh
-xcodebuild build -scheme VelaUI -destination 'generic/platform=iOS Simulator'
+scripts/run-ios.sh --demo                       # the iPhone 17 Simulator, with sample content
+scripts/run-ios.sh --sim "iPad Air 11-inch (M4)" --demo
+scripts/run-ios.sh --demo --screenshot shot.png # save what the Simulator shows
+scripts/run-ios.sh --device "My iPhone"         # your own iPhone or iPad, by name
 ```
+
+The Simulator needs no Apple account. The script runs it without opening Simulator.app; open that yourself to see and use the app. In demo mode, `-- --panel sidebar` or `-- --panel members` opens that panel on an iPhone.
+
+To run on your own iPhone or iPad:
+
+1. Turn on Developer Mode on it (**Settings → Privacy & Security**). Then connect it to your Mac once and trust the Mac.
+2. Sign in to Xcode with your Apple account (**Xcode → Settings → Accounts**). A free account works for your own devices.
+3. Create `Config/Local.xcconfig` (git ignores it) with your team ID and a bundle ID of your own, since a bundle ID belongs to one team:
+
+   ```
+   VELA_IOS_TEAM = ABCDE12345
+   VELA_IOS_BUNDLE_ID = com.example.vela.dev
+   ```
+
+4. Run `scripts/run-ios.sh --device "<its name>"` with the device unlocked. `xcrun devicectl list devices` lists the names.
 
 When you write shared code:
 

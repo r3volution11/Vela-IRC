@@ -120,6 +120,9 @@ public final class ThemeStore {
         appearanceObservation = SystemAppearance.observe { [weak self] kind in
             self?.updateSystemAppearance(kind)
         }
+        // A change before the observation began, such as the iOS app's
+        // first report, which can come before `start()`.
+        updateSystemAppearance(SystemAppearance.current)
     }
 
     /// Stops watching the folder and the system appearance.

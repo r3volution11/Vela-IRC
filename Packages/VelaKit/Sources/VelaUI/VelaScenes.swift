@@ -157,7 +157,7 @@ extension View {
 /// making a second `AppModel` that Siri, Shortcuts and Spotlight would be
 /// handed through their dependencies while the window shows the first.
 @MainActor
-private final class AppInstances {
+final class AppInstances {
     let app: AppModel
     let themeStore: ThemeStore
     let uiState: UIState
@@ -218,6 +218,9 @@ private final class AppInstances {
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
         let uiState = UIState()
+        #if os(iOS)
+        if demo { uiState.compactPanel = DemoArguments.compactPanel(from: arguments) }
+        #endif
         // Demo runs, the scroll benchmark and snapshots never go online
         // for updates: they get a stand-in that says Vela is up to date.
         let automated = demo || SnapshotSupport.isActive || ScrollBenchmark.isActive
@@ -331,7 +334,14 @@ private struct VelaEnvironmentModifier: ViewModifier {
                 localeRevision &+= 1
             }
             .tint(theme[ThemeKey.accent])
+            #if os(macOS)
             .preferredColorScheme(theme.kind == .dark ? .dark : .light)
+            #else
+            // On the window, not the scene, so the scene still tells
+            // `SystemAppearance` what the system's setting is
+            // (`reportsSystemEvents()`).
+            .windowInterfaceStyle(theme.kind == .dark ? .dark : .light)
+            #endif
             .onChange(of: ThemeSettings(settings: app.settings), initial: true) { _, newValue in
                 themeStore.settings = newValue
             }

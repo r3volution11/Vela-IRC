@@ -86,6 +86,9 @@ public final class UIState {
     /// Settings is showing. On iOS it opens in the app's own window, not a
     /// window of its own.
     var showsSettings = false
+    /// The sidebar or the members panel over the conversation, in a
+    /// compact layout (`MobileRootView`).
+    var compactPanel: CompactPanel?
     #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.

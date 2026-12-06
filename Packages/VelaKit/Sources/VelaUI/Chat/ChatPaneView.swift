@@ -5,6 +5,7 @@
 import SwiftUI
 import VelaCore
 import VelaIRC
+import VelaIntents
 import VelaStore
 import VelaTheme
 
@@ -82,11 +83,15 @@ struct ChatColumnView: View {
 /// nothing (or only the rail) sits to its left.
 @MainActor
 func trafficLightInset(style: ChatStyle, sidebarCollapsed: Bool) -> CGFloat {
+    #if os(macOS)
     // With tabs or Focus there's no sidebar, so the traffic lights sit over
     // this strip. With the rail they stack vertically inside it; with the
     // sidebar they sit in its title strip — either way the header needs only
     // its normal margin.
     style.navigationStyle == .sidebar ? 16 : 80
+    #else
+    16
+    #endif
 }
 
 /// The themed title strip. It doubles as the window's drag area, since the
@@ -98,17 +103,38 @@ struct ChatHeaderView: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.compactShell) private var compactShell
     let buffer: BufferModel
     let session: NetworkSession
 
     @State private var showTopic = false
 
+    /// The title's and subtitle's sizes: bigger for touch.
+    #if os(macOS)
+    private static let titleSize: CGFloat = 14
+    private static let subtitleSize: CGFloat = 11
+    #else
+    private static let titleSize: CGFloat = 17
+    private static let subtitleSize: CGFloat = 12
+    #endif
+
+    private var leadingPadding: CGFloat {
+        if compactShell?.showsSidebarButton == true { return 4 }
+        return trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed])
+    }
+
     var body: some View {
         HStack(spacing: 10) {
+            if let compactShell, compactShell.showsSidebarButton {
+                IconButton(systemImage: "sidebar.leading", help: "Show Networks and Channels") {
+                    compactShell.toggleSidebar()
+                }
+                .padding(.trailing, -6)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(BufferTitle.title(for: buffer, in: session))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: Self.titleSize, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.titleBarForeground])
                         .lineLimit(1)
                         // The title bar's right-click menu, for VoiceOver.
@@ -129,7 +155,7 @@ struct ChatHeaderView: View {
                 }
                 if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
                     Text(subtitle)
-                        .font(.system(size: 11))
+                        .font(.system(size: Self.subtitleSize))
                         .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -143,8 +169,8 @@ struct ChatHeaderView: View {
             Spacer(minLength: 8)
             HeaderAccessoryButtons(buffer: buffer, session: session, showsTopicButton: false)
         }
-        .padding(.leading, trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]))
-        .padding(.trailing, 12)
+        .padding(.leading, leadingPadding)
+        .padding(.trailing, compactShell == nil ? 12 : 4)
         .frame(height: 52)
         .surfaceBackground(ThemeKey.titleBarBackground, on: .content)
         .devTag(
@@ -186,6 +212,8 @@ enum BufferTitle {
 /// tab mode) a topic button.
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.compactShell) private var compactShell
     let buffer: BufferModel
     let session: NetworkSession
     var showsTopicButton: Bool
@@ -201,7 +229,11 @@ struct HeaderAccessoryButtons: View {
                         TopicPopover(topic: buffer.topic ?? "No topic", setBy: buffer.topicSetBy)
                     }
             }
-            if buffer.kind != .server {
+            if compactShell != nil {
+                IconButton(systemImage: "magnifyingglass", help: "Search Messages") {
+                    uiState.messageSearch = MessageSearchRequest(query: "")
+                }
+            } else if buffer.kind != .server {
                 let enabled = app.isMediaEnabled(for: buffer.id)
                 IconButton(
                     systemImage: enabled ? "photo.on.rectangle" : "photo.on.rectangle.angled",
@@ -211,16 +243,25 @@ struct HeaderAccessoryButtons: View {
                     app.setMediaEnabled(!enabled, for: buffer.id)
                 }
             }
-            if buffer.kind == .channel {
-                IconButton(
-                    systemImage: "person.2",
-                    help: settings[.memberListVisible] ? "Hide Member List" : "Show Member List",
-                    isActive: settings[.memberListVisible]
-                ) {
-                    settings[.memberListVisible].toggle()
+            if let compactShell {
+                ActivityButton()
+                if buffer.kind == .channel {
+                    IconButton(systemImage: "person.2", help: "Members") {
+                        compactShell.toggleMembers()
+                    }
                 }
+            } else {
+                if buffer.kind == .channel {
+                    IconButton(
+                        systemImage: "person.2",
+                        help: settings[.memberListVisible] ? "Hide Member List" : "Show Member List",
+                        isActive: settings[.memberListVisible]
+                    ) {
+                        settings[.memberListVisible].toggle()
+                    }
+                }
+                ActivityButton()
             }
-            ActivityButton()
         }
     }
 }

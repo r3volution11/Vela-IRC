@@ -80,12 +80,14 @@ jobs:
             -derivedDataPath ../../build/DerivedData-iOS \
             CODE_SIGNING_ALLOWED=NO
 
-      # The interface builds for iOS too; its tests are the Mac's for now.
-      - name: Build VelaUI for iOS
-        working-directory: Packages/VelaKit
+      # The app for iPhone and iPad (Vela Dev), which builds VelaUI for iOS
+      # too; VelaUI's tests are the Mac's for now.
+      - name: Build the iOS app
         run: |
           xcodebuild build \
-            -scheme VelaUI \
+            -project Vela.xcodeproj \
+            -scheme Vela-iOS \
+            -configuration Debug \
             -destination "id=$SIMULATOR" \
-            -derivedDataPath ../../build/DerivedData-iOS \
+            -derivedDataPath build/DerivedData-iOS \
             CODE_SIGNING_ALLOWED=NO

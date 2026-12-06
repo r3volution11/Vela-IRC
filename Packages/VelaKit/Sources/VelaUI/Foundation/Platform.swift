@@ -95,6 +95,16 @@ enum Platform {
         #endif
     }
 
+    /// What to call the device in text such as "message history on this
+    /// Mac": "Mac", "iPhone" or "iPad".
+    static var deviceName: String {
+        #if os(macOS)
+        "Mac"
+        #else
+        UIDevice.current.model
+        #endif
+    }
+
     /// The app's icon, as the Dock or Home Screen shows it.
     static var appIcon: Image {
         #if os(macOS)

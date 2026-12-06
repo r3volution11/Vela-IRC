@@ -9,12 +9,15 @@
 /* Begin PBXBuildFile section */
 		7E1A00000000000000000012 /* VelaUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7E1A00000000000000000011 /* VelaUI */; };
 		7E1A00000000000000000015 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 7E1A00000000000000000014 /* Sparkle */; };
+		7E1A0000000000000000002C /* VelaUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7E1A0000000000000000002B /* VelaUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		7E1A00000000000000000001 /* Vela.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vela.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E1A00000000000000000017 /* Vela.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Vela.xcconfig; sourceTree = "<group>"; };
 		7E1A00000000000000000018 /* Debug-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Debug-Info.plist"; sourceTree = "<group>"; };
+		7E1A00000000000000000020 /* Vela.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vela.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E1A0000000000000000002D /* Vela-iOS.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Vela-iOS.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -25,6 +28,26 @@
 			);
 			target = 7E1A00000000000000000005 /* Vela */;
 		};
+		7E1A00000000000000000022 /* Exceptions for "Vela-iOS" folder in "Vela-iOS" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7E1A00000000000000000024 /* Vela-iOS */;
+		};
+		7E1A00000000000000000023 /* Exceptions for "Vela" folder in "Vela-iOS" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				Integrations/Vela.alfredworkflow,
+				SparkleUpdater.swift,
+				"Vela-Local.entitlements",
+				Vela.entitlements,
+				Vela.sdef,
+				VelaApp.swift,
+			);
+			target = 7E1A00000000000000000024 /* Vela-iOS */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -32,8 +55,17 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				7E1A00000000000000000016 /* Exceptions for "Vela" folder in "Vela" target */,
+				7E1A00000000000000000023 /* Exceptions for "Vela" folder in "Vela-iOS" target */,
 			);
 			path = Vela;
+			sourceTree = "<group>";
+		};
+		7E1A00000000000000000021 /* Vela-iOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7E1A00000000000000000022 /* Exceptions for "Vela-iOS" folder in "Vela-iOS" target */,
+			);
+			path = "Vela-iOS";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -48,6 +80,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E1A00000000000000000026 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E1A0000000000000000002C /* VelaUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -55,6 +95,7 @@
 			isa = PBXGroup;
 			children = (
 				7E1A00000000000000000002 /* Vela */,
+				7E1A00000000000000000021 /* Vela-iOS */,
 				7E1A00000000000000000019 /* Config */,
 				7E1A00000000000000000004 /* Products */,
 			);
@@ -65,6 +106,7 @@
 			children = (
 				7E1A00000000000000000017 /* Vela.xcconfig */,
 				7E1A00000000000000000018 /* Debug-Info.plist */,
+				7E1A0000000000000000002D /* Vela-iOS.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -73,6 +115,7 @@
 			isa = PBXGroup;
 			children = (
 				7E1A00000000000000000001 /* Vela.app */,
+				7E1A00000000000000000020 /* Vela.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -104,6 +147,30 @@
 			productReference = 7E1A00000000000000000001 /* Vela.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7E1A00000000000000000024 /* Vela-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E1A00000000000000000028 /* Build configuration list for PBXNativeTarget "Vela-iOS" */;
+			buildPhases = (
+				7E1A00000000000000000025 /* Sources */,
+				7E1A00000000000000000026 /* Frameworks */,
+				7E1A00000000000000000027 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7E1A00000000000000000021 /* Vela-iOS */,
+				7E1A00000000000000000002 /* Vela */,
+			);
+			name = "Vela-iOS";
+			packageProductDependencies = (
+				7E1A0000000000000000002B /* VelaUI */,
+			);
+			productName = Vela;
+			productReference = 7E1A00000000000000000020 /* Vela.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -115,6 +182,9 @@
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					7E1A00000000000000000005 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					7E1A00000000000000000024 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -138,6 +208,7 @@
 			projectRoot = "";
 			targets = (
 				7E1A00000000000000000005 /* Vela */,
+				7E1A00000000000000000024 /* Vela-iOS */,
 			);
 		};
 /* End PBXProject section */
@@ -150,10 +221,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E1A00000000000000000027 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		7E1A00000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E1A00000000000000000025 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -291,6 +376,96 @@
 			};
 			name = Release;
 		};
+		7E1A00000000000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7E1A0000000000000000002D /* Vela-iOS.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDev;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VELA_IOS_TEAM)";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Vela-iOS/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Vela Dev";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Doug C. Hardester and contributors. MPL-2.0.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VELA_IOS_BUNDLE_ID)";
+				PRODUCT_NAME = Vela;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VELA_URL_SCHEME = vela-dev;
+				VELA_VERSION_LABEL = "";
+			};
+			name = Debug;
+		};
+		7E1A0000000000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7E1A0000000000000000002D /* Vela-iOS.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VELA_IOS_TEAM)";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Vela-iOS/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Vela;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Doug C. Hardester and contributors. MPL-2.0.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.r3volution11.Vela;
+				PRODUCT_NAME = Vela;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VELA_URL_SCHEME = vela;
+				VELA_VERSION_LABEL = "";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -308,6 +483,15 @@
 			buildConfigurations = (
 				7E1A0000000000000000000E /* Debug */,
 				7E1A0000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E1A00000000000000000028 /* Build configuration list for PBXNativeTarget "Vela-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E1A00000000000000000029 /* Debug */,
+				7E1A0000000000000000002A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -341,6 +525,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 7E1A00000000000000000013 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		7E1A0000000000000000002B /* VelaUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VelaUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
