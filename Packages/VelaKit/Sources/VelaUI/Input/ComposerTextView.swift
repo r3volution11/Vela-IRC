@@ -53,6 +53,9 @@ struct ComposerActions {
     var interceptPaste: (String) -> Bool
     /// Tab-completion candidates for the word before the caret.
     var completions: (_ word: String, _ atLineStart: Bool) -> [String]
+    /// iPhone and iPad: what the suggestion bar should offer now, as the
+    /// text or the caret moves (nil: nothing).
+    var suggestionsChanged: (ComposerSuggestions?) -> Void = { _ in }
     /// A spelling or substitution switch was flipped in the Edit menu or
     /// the right-click menu; save it so it sticks.
     var textCheckingToggled: (TextCheckingToggle, Bool) -> Void = { _, _ in }
@@ -108,6 +111,8 @@ struct ComposerTextView: NSViewRepresentable {
     /// switching channels, then leaves it there instead of taking it.
     var yieldsFocus: () -> Bool = { false }
     var insertion: ComposerInsertion?
+    /// iPhone and iPad's suggestion bar; the Mac completes with Tab.
+    var suggestionPick: ComposerSuggestionPick?
     var maxLines = 8
     var actions: ComposerActions
 
@@ -929,6 +934,9 @@ struct ComposerTextView: UIViewRepresentable {
     var typingRequest = 0
     var yieldsFocus: () -> Bool = { false }
     var insertion: ComposerInsertion?
+    /// A suggestion picked from the bar over the message box
+    /// (`ComposerSuggestions`), which completes the word before the caret.
+    var suggestionPick: ComposerSuggestionPick?
     var maxLines = 8
     var actions: ComposerActions
 
@@ -979,6 +987,11 @@ struct ComposerTextView: UIViewRepresentable {
             // through the binding, which a write during this update loses.
             DispatchQueue.main.async { [weak coordinator] in coordinator?.insert(insertion) }
         }
+        if let suggestionPick, suggestionPick.id != coordinator.lastSuggestionPickID {
+            coordinator.lastSuggestionPickID = suggestionPick.id
+            // On the next turn, as an insertion is.
+            DispatchQueue.main.async { [weak coordinator] in coordinator?.applySuggestion(suggestionPick.candidate) }
+        }
         if typingRequest != coordinator.lastTypingRequest {
             coordinator.lastTypingRequest = typingRequest
             coordinator.lastFocusRequest = focusRequest
@@ -997,6 +1010,9 @@ struct ComposerTextView: UIViewRepresentable {
         var appliedAppearance: ComposerAppearance?
         var lastFocusRequest = 0
         var lastTypingRequest = 0
+        var lastSuggestionPickID: UUID?
+        /// What the suggestion bar was last told.
+        private var reportedSuggestions: ComposerSuggestions?
         var lastInsertionID: UUID?
 
         private var reportedFocus = false
@@ -1183,6 +1199,7 @@ struct ComposerTextView: UIViewRepresentable {
             if !isApplyingCompletion { completion = nil }
             textView.updatePlaceholder()
             updateHeight(deferred: false)
+            refreshSuggestions()
             // Vela's own changes; `replace(_:with:)` reports its own.
             guard !isProgrammaticChange, !isApplyingCompletion else { return }
             if textView.markedTextRange == nil, replaceEmojiShortcodeBeforeCaret() { return }
@@ -1201,6 +1218,46 @@ struct ComposerTextView: UIViewRepresentable {
         func textViewDidChangeSelection(_ textView: UITextView) {
             if !isApplyingCompletion { completion = nil }
             updateProtectedTextTraits()
+            refreshSuggestions()
+        }
+
+        // MARK: Suggestions
+
+        /// Tells the bar over the message box what to offer for the word
+        /// before the caret: Tab's candidates, when the word gets them as
+        /// it's typed (`ComposerSuggestions.suggests`). Nothing while
+        /// something's selected, a word is being composed (marked text) or
+        /// the box isn't being typed in.
+        func refreshSuggestions() {
+            guard let textView else { return }
+            var suggestions: ComposerSuggestions?
+            let selection = textView.selectedRange
+            if textView.isFirstResponder, textView.markedTextRange == nil, selection.length == 0,
+               let target = ComposerEditing.completionWord(endingAt: selection.location, in: (textView.text ?? "") as NSString),
+               ComposerSuggestions.suggests(target.word, atLineStart: target.atLineStart) {
+                let candidates = parent.actions.completions(target.word, target.atLineStart)
+                if !candidates.isEmpty {
+                    suggestions = ComposerSuggestions(word: target.word, candidates: Array(candidates.prefix(ComposerSuggestions.maxShown)))
+                }
+            }
+            guard suggestions != reportedSuggestions else { return }
+            reportedSuggestions = suggestions
+            let report = parent.actions.suggestionsChanged
+            // Not during SwiftUI's update of this view.
+            DispatchQueue.main.async { report(suggestions) }
+        }
+
+        /// A suggestion was picked: it replaces the word before the caret,
+        /// as Tab would.
+        func applySuggestion(_ candidate: String) {
+            guard let textView, textView.markedTextRange == nil else { return }
+            let selection = textView.selectedRange
+            guard selection.length == 0,
+                  let target = ComposerEditing.completionWord(endingAt: selection.location, in: (textView.text ?? "") as NSString)
+            else { return }
+            completion = nil
+            replace(target.range, with: candidate)
+            refreshSuggestions()
         }
 
         func textView(_ textView: UITextView, writingToolsIgnoredRangesInEnclosingRange enclosingRange: NSRange) -> [NSValue] {
@@ -1212,10 +1269,12 @@ struct ComposerTextView: UIViewRepresentable {
         func textViewDidBeginEditing(_ textView: UITextView) {
             focusChanged(true)
             updateProtectedTextTraits()
+            refreshSuggestions()
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
             focusChanged(false)
+            refreshSuggestions()
         }
 
         private func focusChanged(_ focused: Bool) {

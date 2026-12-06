@@ -51,6 +51,13 @@ struct InputBar: View {
     @State private var history = InputHistoryCursor()
     @State private var pendingPaste: String?
     @State private var insertion: ComposerInsertion?
+    #if os(iOS)
+    /// What the bar over the message box offers for the word being typed.
+    @State private var suggestions: ComposerSuggestions?
+    #endif
+    /// A suggestion picked from that bar (never set on the Mac, which
+    /// completes with Tab).
+    @State private var suggestionPick: ComposerSuggestionPick?
     @State private var rejectCount = 0
     @State private var didRestoreDraft = false
     /// The emoji and GIF picker's popover.
@@ -182,6 +189,23 @@ struct InputBar: View {
             padding: EdgeInsets(top: 11, leading: 14, bottom: 12, trailing: 14)
         )
         .fixedSize(horizontal: false, vertical: true)
+        #if os(iOS)
+        // Over the conversation, just above the message box, so the
+        // messages don't jump as it comes and goes.
+        .overlay(alignment: .top) {
+            if let suggestions {
+                ComposerSuggestionBar(suggestions: suggestions, buffer: buffer, session: session) { candidate in
+                    suggestionPick = ComposerSuggestionPick(candidate: candidate)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 6)
+                // Grows up from the area's top edge, over the messages.
+                .frame(height: 0, alignment: .bottom)
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: suggestions == nil)
+        #endif
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: pendingPaste != nil)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: replyTarget?.id)
         .onAppear(perform: restoreDraft)
@@ -257,6 +281,7 @@ struct InputBar: View {
                     typingRequest: uiState.typingFocusToken,
                     yieldsFocus: { [uiState] in uiState.focusedArea.map { $0 != .messageBox } ?? false },
                     insertion: insertion,
+                    suggestionPick: suggestionPick,
                     actions: actions
                 )
                 .frame(height: editorHeight)
@@ -405,6 +430,11 @@ struct InputBar: View {
             },
             completions: { word, atLineStart in
                 TabCompletion.candidates(for: word, atLineStart: atLineStart, buffer: buffer, session: session)
+            },
+            suggestionsChanged: { new in
+                #if os(iOS)
+                if suggestions != new { suggestions = new }
+                #endif
             },
             textCheckingToggled: { [settings = app.settings] toggle, isOn in
                 toggle.write(isOn, to: settings)

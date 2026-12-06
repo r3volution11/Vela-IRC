@@ -59,3 +59,41 @@ nonisolated enum ComposerEditing {
         }
     }
 }
+
+/// What the suggestion bar over the message box offers (iPhone and iPad):
+/// Tab completion's candidates for the word before the caret, as it's
+/// typed, since an on-screen keyboard has no Tab.
+nonisolated struct ComposerSuggestions: Equatable, Sendable {
+    /// The word being completed, as typed.
+    var word: String
+    /// Full replacements, Tab's order, each with its separator (`wren: `).
+    var candidates: [String]
+
+    /// What a candidate shows as: without its separator.
+    static func title(for candidate: String) -> String {
+        var title = candidate
+        while let last = title.last, last == " " || last == ":" { title.removeLast() }
+        return title.isEmpty ? candidate : title
+    }
+
+    /// The most the bar offers.
+    static let maxShown = 8
+
+    /// Whether `word` gets suggestions as it's typed: a command after `/`
+    /// starting a line, an emoji after `:` and two letters, every channel
+    /// after `#` and everyone after `@`, and otherwise a nick once two
+    /// letters are typed.
+    static func suggests(_ word: String, atLineStart: Bool) -> Bool {
+        if word.hasPrefix("/") { return atLineStart && word.count >= 2 && !word.hasPrefix("//") }
+        if word.hasPrefix(":") { return word.count >= 3 }
+        if word.hasPrefix("#") || word.hasPrefix("@") { return true }
+        return word.count >= 2
+    }
+}
+
+/// A suggestion picked from the bar, delivered once per `id`: it replaces
+/// the word before the caret, as Tab would.
+nonisolated struct ComposerSuggestionPick: Equatable, Sendable {
+    let id = UUID()
+    let candidate: String
+}
