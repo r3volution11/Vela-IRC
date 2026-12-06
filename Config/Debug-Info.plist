@@ -47,6 +47,39 @@
 	<true/>
 	<key>OSAScriptingDefinition</key>
 	<string>Vela.sdef</string>
+	<!--
+	  iCloud sync (Settings → iCloud Sync): the container and keychain group
+	  in the entitlements, for CloudLocation and Keychain. The shared folder
+	  shows in iCloud Drive as "Vela" ("Vela Dev"), so the shared
+	  settings.json, networks.json and themes can be edited in any app.
+	  Listed by name (Xcode doesn't expand build settings in keys); each
+	  build uses the one it's entitled to. As in Vela-iOS/Info.plist.
+	-->
+	<key>VelaICloudContainer</key>
+	<string>$(VELA_ICLOUD_CONTAINER)</string>
+	<key>VelaKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.io.github.r3volution11.Vela</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Vela</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>One</string>
+		</dict>
+		<key>iCloud.io.github.r3volution11.Vela.dev</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Vela Dev</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>One</string>
+		</dict>
+	</dict>
 	<key>CoreSpotlightContinuation</key>
 	<true/>
 </dict>

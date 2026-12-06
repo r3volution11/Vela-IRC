@@ -7,6 +7,14 @@
 // command-line CODE_SIGN_ENTITLEMENTS would reach every package target too.
 VELA_ENTITLEMENTS = Vela/Vela-Local.entitlements
 
+// iCloud sync's container, named after the bundle ID (Vela or Vela Dev),
+// in the entitlements and Info.plist. Only builds with a provisioning
+// profile carry it: releases, and Vela Dev signed with your team
+// (scripts/dev-signing.sh, which also sets VELA_ENTITLEMENTS to
+// Vela/Vela-Dev.entitlements and VELA_DEV_PROFILE).
+VELA_ICLOUD_CONTAINER = iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)
+VELA_DEV_PROFILE =
+
 // The KLIPY API key the GIF picker uses, built into Info.plist as
 // VelaKLIPYAPIKey (Config/Debug-Info.plist, Vela/Info.plist). It's never
 // committed:

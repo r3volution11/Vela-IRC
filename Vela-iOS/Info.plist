@@ -58,6 +58,43 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<!--
+	  iCloud sync (Settings → iCloud Sync): the container and keychain group
+	  in Vela-iOS.entitlements, for CloudLocation and Keychain. The shared
+	  folder shows in iCloud Drive and the Files app as "Vela" ("Vela Dev"),
+	  so the shared settings.json, networks.json and themes can be edited in
+	  any app. A change here reaches iCloud Drive only with a new build number.
+	-->
+	<key>VelaICloudContainer</key>
+	<string>$(VELA_ICLOUD_CONTAINER)</string>
+	<key>VelaKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<!--
+		  By name: Xcode doesn't expand build settings in keys. Each build
+		  uses the one it's entitled to; a contributor's own container syncs
+		  but doesn't show in iCloud Drive.
+		-->
+		<key>iCloud.io.github.r3volution11.Vela</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Vela</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>One</string>
+		</dict>
+		<key>iCloud.io.github.r3volution11.Vela.dev</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Vela Dev</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>One</string>
+		</dict>
+	</dict>
 	<!-- "Search in Vela" from Spotlight, for the messages Vela indexes. -->
 	<key>CoreSpotlightContinuation</key>
 	<true/>

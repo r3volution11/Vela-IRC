@@ -18,6 +18,14 @@ VELA_KLIPY_API_KEY =
 //       VELA_IOS_BUNDLE_ID = com.example.vela.dev
 //   (A bundle ID belongs to one team, so you can't use Vela Dev's.)
 // Release builds are signed by the release script.
+//
+// iCloud sync needs the iCloud and keychain-sharing entitlements in
+// Vela-iOS/Vela-iOS.entitlements, which need a paid developer team. With a
+// free one, add `VELA_IOS_ENTITLEMENTS =` to Local.xcconfig: Vela builds and
+// runs, and Settings → iCloud Sync says sync isn't available in that build.
+// The container is named after the bundle ID, so yours gets its own.
+VELA_IOS_ENTITLEMENTS = Vela-iOS/Vela-iOS.entitlements
+VELA_ICLOUD_CONTAINER = iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)
 VELA_DEV_TEAM =
 #include? "Signing.xcconfig"
 VELA_IOS_TEAM = $(VELA_DEV_TEAM)

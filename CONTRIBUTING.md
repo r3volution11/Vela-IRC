@@ -12,7 +12,7 @@ Thanks for helping build Vela! This guide covers the basics.
    ```
 3. Almost all code lives in `Packages/VelaKit`. The `Vela/` app target is intentionally tiny. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the modules and follows a message from the socket to the screen.
 4. Run the app with `scripts/run.sh --dev` (or ⌘R in Xcode). Debug builds are a separate app, **Vela Dev** (bundle id `io.github.r3volution11.Vela.dev`, with its own icon: the Sunrise colorway with two more stars), with their own sandbox: settings, networks, history and Keychain items. They never touch the Vela you use every day, and the two can run at the same time. To try things without any network, add `--demo`. Vela Dev also has a **Developer** menu: an element inspector, layout outlines, a performance HUD and a state simulator (see [Developer tools](#developer-tools-vela-dev)).
-5. **Stop the Keychain prompts after each build:** if you have an Apple Development or Developer ID certificate, run `scripts/dev-signing.sh` once. Vela Dev is signed ad hoc by default, and the Keychain trusts an ad hoc app only for that exact build, so after every rebuild it asks for your password once per saved password and channel key. The script writes the git-ignored `Config/Signing.xcconfig`, which signs Vela Dev with your certificate instead, so every build has the same identity. Choose **Always Allow** once more, and later builds won't ask. `scripts/dev-signing.sh --remove` goes back to ad hoc.
+5. **Stop the Keychain prompts after each build:** if you have an Apple Development or Developer ID certificate, run `scripts/dev-signing.sh` once. Vela Dev is signed ad hoc by default, and the Keychain trusts an ad hoc app only for that exact build, so after every rebuild it asks for your password once per saved password and channel key. The script writes the git-ignored `Config/Signing.xcconfig`, which signs Vela Dev with your certificate instead, so every build has the same identity. Choose **Always Allow** once more, and later builds won't ask. `scripts/dev-signing.sh --remove` goes back to ad hoc. For iCloud sync in Vela Dev, it also needs a provisioning profile: with an Apple Development certificate, `scripts/dev-signing.sh --make-profile` has Xcode make one (your Mac must be registered in your developer account); with a Developer ID certificate, make a Developer ID profile for Vela Dev in your developer account and install it first. Without one, Vela Dev runs as before and says sync isn't available.
 6. GIF search in local builds needs Vela's KLIPY key, kept out of the repository: maintainers run `scripts/klipy-key.sh --local` once, which writes it from 1Password to the git-ignored `Config/Secrets.xcconfig`. Without it, use your own free key from [KLIPY](https://partner.klipy.com) in **Settings → Media → GIFs**.
 
 ## Code guidelines
@@ -72,6 +72,8 @@ To run on your own iPhone or iPad:
    VELA_IOS_TEAM = ABCDE12345
    VELA_IOS_BUNDLE_ID = com.example.vela.dev
    ```
+
+   With a free account, add `VELA_IOS_ENTITLEMENTS =` as well: iCloud sync's entitlements (an iCloud container named after your bundle ID, and a shared keychain group) need a paid developer team. Vela runs without them, and Settings → iCloud Sync says sync isn't available in that build.
 
 4. Run `scripts/run-ios.sh --device "<its name>"` with the device unlocked. `xcrun devicectl list devices` lists the names.
 

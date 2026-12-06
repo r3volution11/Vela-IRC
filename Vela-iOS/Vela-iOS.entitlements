@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Vela on iPhone and iPad (VELA_IOS_ENTITLEMENTS in Config/Vela-iOS.xcconfig).
+
+  iCloud sync: the iCloud Drive container that holds the shared
+  settings.json, networks.json and themes (VELA_ICLOUD_CONTAINER), and the
+  keychain group passwords sync in through iCloud Keychain, shared with Vela
+  for Mac. Both need a paid developer team: with a free one, build with
+  VELA_IOS_ENTITLEMENTS set empty in Local.xcconfig, and sync says it isn't
+  available in that build.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>$(VELA_ICLOUD_CONTAINER)</string>
+	</array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>$(VELA_ICLOUD_CONTAINER)</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared</string>
+	</array>
+</dict>
+</plist>
