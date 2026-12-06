@@ -279,13 +279,22 @@ public enum AIModelPickerPurpose: Hashable {
 
 public enum NetworkEditorTarget: Identifiable, Hashable {
     case new
+    /// A new bouncer, in the short form (iPhone and iPad: "Through a
+    /// Bouncer" in the chooser, `AddNetworkChooser`).
+    case newBouncer
     case existing(UUID)
 
     public var id: String {
         switch self {
         case .new: "new"
+        case .newBouncer: "new-bouncer"
         case .existing(let id): id.uuidString
         }
+    }
+
+    /// Adding a network or bouncer, not editing one.
+    public var isNew: Bool {
+        if case .existing = self { false } else { true }
     }
 }
 

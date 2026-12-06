@@ -9,6 +9,20 @@ A bouncer stays connected to IRC for you, so you keep receiving messages while y
 
 Add the bouncer like any other network (<kbd>⇧⌘N</kbd>), with your bouncer's address and port, and set **Bouncer → Type** to ZNC or soju.
 
+## Why a Bouncer? {#why-a-bouncer}
+
+Without a bouncer, you're in a channel only while Vela is connected to it. Whatever's said while you're away is missed, and people who message you get no answer.
+
+That matters most on iPhone and iPad. iOS gives an app only a short while in the background, so Vela leaves IRC about half a minute after you switch away, and rejoins when you come back. A bouncer is a small server that stays in your channels all the time and keeps what's said. When Vela comes back, it catches up from the bouncer: the conversations fill in, the New line marks where you stopped, and mentions go in [Activity](/guide/activity). With soju or Ergo, what you read on one device is read on the others too (see [What You've Read](#read-markers)).
+
+On the Mac, a bouncer helps whenever your Mac sleeps or is off.
+
+You can run your own bouncer on any server that's always on, such as a small rented one. [soju](https://soju.im) is the easiest to set up, and [ZNC](https://wiki.znc.in/ZNC) is the longest established. Some services also host a soju bouncer for you, for a fee.
+
+### Adding One on iPhone and iPad
+
+**Add Network** asks how Vela should connect. Choose **Through a Bouncer** for a short form: soju or ZNC, the bouncer's address and port, and your username and password on it. **Show All Settings** opens the full form, with everything a network can set. **Directly to a Network** opens the full form for a network without a bouncer.
+
 ## ZNC
 
 ZNC uses **one connection per IRC network**, so add one Vela network for each network on your ZNC (for example "Libera via ZNC" and "OFTC via ZNC").

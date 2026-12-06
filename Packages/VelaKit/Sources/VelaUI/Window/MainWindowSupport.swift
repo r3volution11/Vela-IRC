@@ -61,7 +61,16 @@ private struct MainWindowSupport: ViewModifier {
                 SpotlightActivity.open(activity, app: app, uiState: uiState)
             }
             .sheet(item: $uiState.networkEditor) { target in
+                #if os(iOS)
+                // Adding asks first: through a bouncer, or directly.
+                switch target {
+                case .new: AddNetworkSheet()
+                case .newBouncer: AddNetworkSheet(choice: .bouncer)
+                case .existing: NetworkEditorView(target: target)
+                }
+                #else
                 NetworkEditorView(target: target)
+                #endif
             }
             .sheet(item: $uiState.joinChannelNetwork) { networkID in
                 JoinChannelSheet(networkID: networkID)

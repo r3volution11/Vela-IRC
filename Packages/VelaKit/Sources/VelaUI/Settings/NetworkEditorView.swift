@@ -43,9 +43,19 @@ struct NetworkEditorView: View {
     @State private var certificatePassword = ""
     @State private var certificateError: String?
 
-    init(target: NetworkEditorTarget) {
+    /// Back to the chooser it came from (iPhone and iPad, `AddNetworkChooser`).
+    var onBack: (() -> Void)?
+    /// A new bouncer's short form shows everything once asked.
+    @State private var showsAllSettings = false
+
+    init(target: NetworkEditorTarget, onBack: (() -> Void)? = nil) {
         self.target = target
+        self.onBack = onBack
     }
+
+    /// The short form for a new bouncer: what soju or ZNC needs, and nothing
+    /// else, until Show All Settings.
+    private var isShortBouncerForm: Bool { target == .newBouncer && !showsAllSettings }
 
     private struct CertificateIdentity: Identifiable, Hashable {
         let label: String
@@ -72,6 +82,8 @@ struct NetworkEditorView: View {
                             }
                         }
                         hiddenChannelsSection
+                    } else if isShortBouncerForm {
+                        bouncerSetupSections(problems)
                     } else {
                         serverSection(problems)
                         identitySection(problems)
@@ -80,10 +92,12 @@ struct NetworkEditorView: View {
                         channelsSection
                         hiddenChannelsSection
                     }
-                    performSection
-                    listsSection
-                    SettingsSection("Connection") {
-                        SettingsToggle("Connect automatically", detail: "Connect when Vela opens.", isOn: $draft.autoConnect)
+                    if !isShortBouncerForm {
+                        performSection
+                        listsSection
+                        SettingsSection("Connection") {
+                            SettingsToggle("Connect automatically", detail: "Connect when Vela opens.", isOn: $draft.autoConnect)
+                        }
                     }
                 }
                 .padding(20)
@@ -128,7 +142,7 @@ struct NetworkEditorView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if !draft.isBouncerChild {
+            if !draft.isBouncerChild, target != .newBouncer {
                 Menu {
                     ForEach(NetworkDraft.presets) { preset in
                         Button("\(preset.name) — \(preset.host)") { draft.apply(preset) }
@@ -151,6 +165,7 @@ struct NetworkEditorView: View {
     private var title: String {
         switch target {
         case .new: "Add Network"
+        case .newBouncer: "Connect a Bouncer"
         case .existing: "Edit “\(original?.name ?? draft.name)”"
         }
     }
@@ -162,11 +177,19 @@ struct NetworkEditorView: View {
                     .font(.ui(size: 12))
                     .foregroundStyle(theme[ThemeKey.statusError])
             }
+            if let onBack {
+                Button {
+                    onBack()
+                } label: {
+                    Label("Back", systemImage: "chevron.left")
+                }
+                .buttonStyle(ThemedButtonStyle())
+            }
             Spacer()
             Button("Cancel") { dismiss() }
                 .buttonStyle(ThemedButtonStyle())
                 .keyboardShortcut(.cancelAction)
-            Button(target == .new ? "Add Network" : "Save", action: save)
+            Button(saveTitle, action: save)
                 .buttonStyle(ThemedButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
         }
@@ -175,7 +198,76 @@ struct NetworkEditorView: View {
         .background(theme[ThemeKey.settingsSidebarBackground])
     }
 
+    private var saveTitle: String {
+        switch target {
+        case .new: "Add Network"
+        case .newBouncer: "Add Bouncer"
+        case .existing: "Save"
+        }
+    }
+
     // MARK: Sections
+
+    /// A new bouncer's short form: which bouncer, where it is, and your
+    /// login on it. Everything else has a sensible default, and Show All
+    /// Settings opens the full form with what's filled in so far.
+    @ViewBuilder
+    private func bouncerSetupSections(_ problems: [NetworkDraft.Field: String]) -> some View {
+        SettingsSection(
+            "Bouncer",
+            footer: draft.bouncer == .znc
+                ? "ZNC uses one connection per network: add each one with its own username/network."
+                : "soju lists your networks by itself: each appears under the bouncer with its own channels and history."
+        ) {
+            field("Type") {
+                Picker("Bouncer type", selection: Binding(
+                    get: { draft.bouncer == .znc ? BouncerKind.znc : .soju },
+                    set: { draft.bouncer = $0 }
+                )) {
+                    Text("soju").tag(BouncerKind.soju)
+                    Text("ZNC").tag(BouncerKind.znc)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+            }
+            field("Address", error: problems[.host]) {
+                ThemedTextField("bouncer.example.net", text: $draft.host, monospaced: true, accessibilityName: "Bouncer address")
+            }
+            field("Port", error: problems[.port]) {
+                ThemedTextField("6697", text: $draft.port, monospaced: true, keyboard: .number, accessibilityName: "Port")
+                    .frame(maxWidth: 120, alignment: .leading)
+            }
+            SettingsToggle(
+                "Use TLS",
+                detail: draft.useTLS ? "Encrypts the connection to your bouncer." : "Messages and passwords are sent unencrypted.",
+                isOn: Binding(get: { draft.useTLS }, set: { draft.useTLS = $0; draft.tlsChanged() })
+            )
+        }
+        SettingsSection("Login") {
+            field(
+                "Username",
+                hint: draft.bouncer == .znc
+                    ? "Your ZNC username and the network, as username/network (for example doug/libera)."
+                    : "Your soju username."
+            ) {
+                ThemedTextField(
+                    draft.bouncer == .znc ? "username/network" : "username",
+                    text: $draft.saslAccount,
+                    monospaced: true,
+                    accessibilityName: "Bouncer username"
+                )
+            }
+            field("Password", error: problems[.saslPassword]) {
+                ThemedTextField("Password", text: $draft.saslPassword, isSecure: true, accessibilityName: "Bouncer password")
+            }
+        }
+        Button("Show All Settings") { showsAllSettings = true }
+            .buttonStyle(.plain)
+            .font(.ui(size: 13, weight: .medium))
+            .foregroundStyle(theme[ThemeKey.accentText])
+            .padding(.horizontal, 4)
+    }
 
     private func serverSection(_ problems: [NetworkDraft.Field: String]) -> some View {
         SettingsSection("Server") {
@@ -573,10 +665,14 @@ struct NetworkEditorView: View {
         guard !isLoaded else { return }
         isLoaded = true
         switch target {
-        case .new:
+        case .new, .newBouncer:
             draft.nick = NetworkDraft.defaultNick
             let fullName = NSFullUserName()
             draft.realname = fullName == draft.nick ? "" : fullName
+            if target == .newBouncer {
+                draft.bouncer = .soju
+                draft.authentication = .saslPlain
+            }
         case .existing(let id):
             guard let config = app.networkStore.network(id: id) ?? app.session(for: id)?.config else { return }
             original = config
@@ -595,6 +691,7 @@ struct NetworkEditorView: View {
 
     private func save() {
         showsProblems = true
+        if target == .newBouncer { fillInBouncerDefaults() }
         guard draft.problems.isEmpty else { return }
         var config = original ?? NetworkConfig(name: "", host: "", nick: "")
         draft.apply(to: &config)
@@ -610,6 +707,16 @@ struct NetworkEditorView: View {
             }
         }
         dismiss()
+    }
+
+    /// What the short bouncer form leaves out: the bouncer's name is its
+    /// address, and your nick, until the bouncer gives one, is your login
+    /// (the part before `/network` with ZNC).
+    private func fillInBouncerDefaults() {
+        let login = draft.saslAccount.split(separator: "/").first.map(String.init) ?? ""
+        if !login.isEmpty, NetworkDraft.nickProblem(login) == nil, draft.nick == NetworkDraft.defaultNick {
+            draft.nick = login
+        }
     }
 
     private func storeChannelKeys(for config: NetworkConfig) {
