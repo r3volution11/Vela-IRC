@@ -132,7 +132,7 @@ struct JoinChannelSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 380)
+        .presentationWidth(380)
         .background(theme[ThemeKey.popoverBackground])
         // Filled in by a vela://join link: you still press Join.
         .onAppear {

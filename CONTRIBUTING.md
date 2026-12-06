@@ -75,6 +75,12 @@ To run on your own iPhone or iPad:
 
 4. Run `scripts/run-ios.sh --device "<its name>"` with the device unlocked. `xcrun devicectl list devices` lists the names.
 
+The `Vela-iOSUITests` target checks the message box with the on-screen keyboard: Return sends, and autocorrect leaves nicks, channels, commands, links and `:emoji:` codes alone while still correcting prose. The tests tap keys like a person, since text typed by a test is never autocorrected, so they take a couple of minutes. They're not in CI yet; run them when you change the message box:
+
+```sh
+xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
 When you write shared code:
 
 - Reach for the platform layer before AppKit: `PlatformColor` and friends, `Platform.open(_:)`, `Platform.copy(_:)`, `.linkPointer()`, `.platformColor`.

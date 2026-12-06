@@ -85,7 +85,7 @@ struct NetworkEditorView: View {
             SettingsHairline()
             footer(problems: draft.problems)
         }
-        .frame(width: 560)
+        .presentationWidth(560)
         .frame(minHeight: 480, idealHeight: 640, maxHeight: 1000)
         .background(theme[ThemeKey.settingsBackground])
         .onAppear(perform: load)

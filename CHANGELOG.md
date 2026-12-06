@@ -15,6 +15,8 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **In Focus,** tap the conversation's name for Go to Conversation; it shows how many mentions are waiting elsewhere.
   - **When the title bar runs short of room,** with big text or a narrow window, its buttons fold into one More menu.
   - **iPad has the Mac's menus** in its menu bar, and the same keyboard shortcuts.
+  - **The message box knows IRC.** Return sends. Autocorrect, smart quotes and spelling leave commands, nicks, channels, links and `:emoji:` codes alone, as on the Mac, and still fix your prose. With a keyboard, ⇧Return adds a line, Tab completes nicks and commands, and ↑ and ↓ bring back what you sent.
+  - **A moment in another app doesn't drop you.** Vela stays connected for about 25 seconds in the background, then leaves its networks politely ("Vela went to the background") and reconnects when you're back.
 
 ## Unreleased
 

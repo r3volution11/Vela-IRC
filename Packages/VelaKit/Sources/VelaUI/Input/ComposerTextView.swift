@@ -5,6 +5,7 @@
 #if os(macOS)
 import AppKit
 #else
+import GameController
 import UIKit
 #endif
 import SwiftUI
@@ -676,22 +677,16 @@ struct ComposerTextView: NSViewRepresentable {
                 return true
             }
 
-            guard selection.length == 0 else { return true }
-            let caret = selection.location
-            var start = caret
-            while start > 0, !Self.isSpace(text.character(at: start - 1)) {
-                start -= 1
-            }
-            guard start < caret else { return true }
-            let word = text.substring(with: NSRange(location: start, length: caret - start))
-            let atLineStart = start == 0 || text.character(at: start - 1) == 0x0A
-            let candidates = parent.actions.completions(word, atLineStart)
+            guard selection.length == 0,
+                  let target = ComposerEditing.completionWord(endingAt: selection.location, in: text)
+            else { return true }
+            let candidates = parent.actions.completions(target.word, target.atLineStart)
             guard !candidates.isEmpty else {
                 Beep.play()
                 return true
             }
             let index = forward ? 0 : candidates.count - 1
-            let range = replace(NSRange(location: start, length: caret - start), with: candidates[index])
+            let range = replace(target.range, with: candidates[index])
             completion = CompletionState(range: range, candidates: candidates, index: index)
             return true
         }
@@ -713,34 +708,10 @@ struct ComposerTextView: NSViewRepresentable {
 
         /// Turns a just-typed `:shortcode:` into its emoji.
         private func replaceEmojiShortcodeBeforeCaret() {
-            guard let textView, textView.selectedRange().length == 0 else { return }
-            let text = textView.string as NSString
-            let caret = textView.selectedRange().location
-            guard caret >= 3, caret <= text.length, text.character(at: caret - 1) == 0x3A else { return }
-            var start = caret - 2
-            while start >= 0, caret - start <= 40 {
-                let character = text.character(at: start)
-                if character == 0x3A { break }
-                guard Self.isShortcodeCharacter(character) else { return }
-                start -= 1
-            }
-            guard start >= 0, caret - start > 2, text.character(at: start) == 0x3A else { return }
-            if start > 0, !Self.isSpace(text.character(at: start - 1)) { return }
-            let code = text.substring(with: NSRange(location: start + 1, length: caret - start - 2))
-            guard let emoji = EmojiShortcodes.emoji(for: code) else { return }
-            replace(NSRange(location: start, length: caret - start), with: emoji)
-        }
-
-        private static func isSpace(_ character: unichar) -> Bool {
-            guard let scalar = Unicode.Scalar(character) else { return false }
-            return CharacterSet.whitespacesAndNewlines.contains(scalar)
-        }
-
-        private static func isShortcodeCharacter(_ character: unichar) -> Bool {
-            switch character {
-            case 0x30...0x39, 0x41...0x5A, 0x61...0x7A, 0x5F, 0x2B, 0x2D: true // 0-9 A-Z a-z _ + -
-            default: false
-            }
+            guard let textView, textView.selectedRange().length == 0,
+                  let match = ComposerEditing.emojiShortcode(endingAt: textView.selectedRange().location, in: textView.string as NSString)
+            else { return }
+            replace(match.range, with: match.emoji)
         }
     }
 }
@@ -922,14 +893,32 @@ final class ComposerNSTextView: NSTextView {
     }
 }
 #else
-/// A stand-in until the iOS composer: a plain multi-line field with the
-/// Mac editor's inputs. The real one is a text view that keeps autocorrect
-/// out of nicks, channels and commands, as the Mac's does.
-struct ComposerTextView: View {
+/// The message box's editor on iPhone and iPad: a `UITextView` that grows
+/// from one line to `maxLines` and then scrolls. Return sends; with a
+/// keyboard, ⇧Return or ⌥Return adds a line, Tab completes, ↑/↓ walk
+/// history, Escape dismisses, and Page Up/Down, Home and End scroll the
+/// messages, as on the Mac. `:shortcode:`s become emoji.
+///
+/// Autocorrect, smart punctuation and spelling stay out of IRC syntax
+/// (`ProtectedTextRanges`: commands, nicks, channels, links, code), though
+/// iOS has no way to switch them off for part of the text:
+/// - While the caret is in or right after protected text, the view turns
+///   them off and reloads the keyboard, so it offers nothing there.
+/// - A correction the keyboard makes to protected text anyway is refused,
+///   and one that the next keystroke makes protected (the `:` of `teh:`)
+///   is undone, putting back what was typed.
+/// - Smart quotes and dashes typed into protected text go in straight.
+///
+/// A focus request (a new conversation, coming back to Vela) brings the
+/// keyboard up only with a hardware keyboard: on a touch screen, the
+/// on-screen one would cover the conversation each time. Text put in for
+/// you (a mention, a reply) always does.
+struct ComposerTextView: UIViewRepresentable {
     @Binding var text: String
     @Binding var height: CGFloat
     @Binding var isFocused: Bool
     var appearance: ComposerAppearance
+    /// Incremented to put the keyboard focus here.
     var focusRequest: Int
     var yieldsFocus: () -> Bool = { false }
     var insertion: ComposerInsertion?
@@ -938,13 +927,591 @@ struct ComposerTextView: View {
 
     static let verticalInset: CGFloat = 7
 
-    var body: some View {
-        TextField(appearance.placeholder, text: $text, axis: .vertical)
-            .lineLimit(1...maxLines)
-            .font(Font(appearance.font))
-            .foregroundStyle(Color(platformColor: appearance.textColor))
-            .padding(.vertical, Self.verticalInset)
-            .accessibilityLabel(appearance.accessibilityLabel)
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIView(context: Context) -> ComposerUITextView {
+        let coordinator = context.coordinator
+        // The designated initializer, which is TextKit 2 since iOS 16.
+        // (`init(usingTextLayoutManager:)` skips Swift's initialization:
+        // the subclass's stored properties would be left unset.)
+        let textView = ComposerUITextView(frame: .zero, textContainer: nil)
+        coordinator.textView = textView
+        textView.coordinator = coordinator
+        textView.delegate = coordinator
+        textView.backgroundColor = .clear
+        textView.isScrollEnabled = false
+        textView.textContainerInset = UIEdgeInsets(top: Self.verticalInset, left: 0, bottom: Self.verticalInset, right: 0)
+        textView.textContainer.lineFragmentPadding = 0
+        textView.returnKeyType = .send
+        textView.keyboardDismissMode = .interactive
+        textView.accessibilityIdentifier = "composer"
+        textView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        textView.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        coordinator.lastFocusRequest = focusRequest
+        coordinator.apply(appearance)
+        coordinator.setInitialText(text)
+        return textView
+    }
+
+    func updateUIView(_ textView: ComposerUITextView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        if coordinator.appliedAppearance != appearance {
+            coordinator.apply(appearance)
+            coordinator.updateHeight(deferred: true)
+        }
+        if textView.text != text, textView.markedTextRange == nil {
+            coordinator.replaceAll(with: text)
+        }
+        if let insertion, insertion.id != coordinator.lastInsertionID {
+            coordinator.lastInsertionID = insertion.id
+            // On the next turn, as on the Mac: the edit reports the new text
+            // through the binding, which a write during this update loses.
+            DispatchQueue.main.async { [weak coordinator] in coordinator?.insert(insertion) }
+        }
+        if focusRequest != coordinator.lastFocusRequest {
+            coordinator.lastFocusRequest = focusRequest
+            coordinator.focusIfKeyboardAttached()
+        }
+    }
+
+    // MARK: Coordinator
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: ComposerTextView
+        weak var textView: ComposerUITextView?
+        var appliedAppearance: ComposerAppearance?
+        var lastFocusRequest = 0
+        var lastInsertionID: UUID?
+
+        private var reportedFocus = false
+        private var isProgrammaticChange = false
+        private var isApplyingCompletion = false
+        private var completion: CompletionState?
+        private var lastNicks: [String]?
+        private var nickSet = NickSet([String]())
+
+        /// The user's text checking (Settings → Messages → Typing).
+        private var checking = TextCheckingOptions.off
+        /// Checking is off for now: the caret is in or after protected text.
+        private var isInProtectedText = false
+        /// The last correction the keyboard was allowed: where it is now and
+        /// what was typed, until the next keystroke.
+        private var pendingCorrection: (corrected: NSRange, original: String)?
+        private var isUndoingCorrection = false
+
+        private struct CompletionState {
+            var range: NSRange
+            var candidates: [String]
+            var index: Int
+        }
+
+        init(parent: ComposerTextView) {
+            self.parent = parent
+        }
+
+        func apply(_ appearance: ComposerAppearance) {
+            appliedAppearance = appearance
+            guard let textView else { return }
+            textView.font = appearance.font
+            textView.textColor = appearance.textColor
+            textView.tintColor = appearance.caretColor
+            textView.typingAttributes = [.font: appearance.font, .foregroundColor: appearance.textColor]
+            textView.promptLabel.text = appearance.placeholder
+            textView.promptLabel.font = appearance.font
+            textView.promptLabel.textColor = appearance.placeholderColor
+            textView.accessibilityLabel = appearance.accessibilityLabel
+            checking = appearance.textChecking
+            applyTextInputTraits()
+        }
+
+        /// The keyboard's switches: the user's settings, all off in
+        /// protected text. `.default` follows iOS's own keyboard settings.
+        private func applyTextInputTraits() {
+            guard let textView else { return }
+            let on = !isInProtectedText
+            let autocorrection: UITextAutocorrectionType = on && checking.autocorrect ? .default : .no
+            let spelling: UITextSpellCheckingType = on && checking.spelling ? .default : .no
+            let quotes: UITextSmartQuotesType = on && checking.smartQuotes ? .default : .no
+            let dashes: UITextSmartDashesType = on && checking.smartDashes ? .default : .no
+            let writingTools: UIWritingToolsBehavior = checking.writingTools ? .default : .none
+            var changed = false
+            if textView.autocorrectionType != autocorrection { textView.autocorrectionType = autocorrection; changed = true }
+            if textView.spellCheckingType != spelling { textView.spellCheckingType = spelling; changed = true }
+            if textView.smartQuotesType != quotes { textView.smartQuotesType = quotes; changed = true }
+            if textView.smartDashesType != dashes { textView.smartDashesType = dashes; changed = true }
+            if textView.writingToolsBehavior != writingTools { textView.writingToolsBehavior = writingTools }
+            // The keyboard reads the switches when it attaches; reloading
+            // makes it read them again.
+            if changed, textView.isFirstResponder { textView.reloadInputViews() }
+        }
+
+        // MARK: Protected text
+
+        private func currentContext() -> ComposerTextContext {
+            let context = parent.actions.textContext()
+            if context.nicks != lastNicks {
+                lastNicks = context.nicks
+                nickSet = NickSet(context.nicks)
+            }
+            return context
+        }
+
+        func protectedRanges(for text: String) -> ProtectedTextRanges {
+            let context = currentContext()
+            return ProtectedTextRanges.compute(text: text, nicks: nickSet, channelTypes: context.channelTypes)
+        }
+
+        /// Protected in the whole text, or in the text cut at `end`: how the
+        /// keyboard sees a word typed in front of other text.
+        private func isProtected(_ range: NSRange, in text: String, cutAt end: Int) -> Bool {
+            if protectedRanges(for: text).intersects(range) { return true }
+            let ns = text as NSString
+            return protectedRanges(for: ns.substring(to: min(end, ns.length))).intersects(range)
+        }
+
+        /// The caret is inside or right after protected text.
+        private func caretInProtectedText() -> Bool {
+            guard let textView else { return false }
+            let selection = textView.selectedRange
+            guard selection.length == 0 else { return false }
+            let text = textView.text ?? ""
+            let caret = selection.location
+            let prefix = (text as NSString).substring(to: min(caret, (text as NSString).length))
+            let spans = protectedRanges(for: text).spans + protectedRanges(for: prefix).spans
+            return spans.contains { $0.range.length > 0 && $0.range.location < caret && caret <= NSMaxRange($0.range) }
+        }
+
+        func updateProtectedTextTraits() {
+            let protected = caretInProtectedText()
+            guard protected != isInProtectedText else { return }
+            isInProtectedText = protected
+            applyTextInputTraits()
+        }
+
+        /// The plain form of smart punctuation about to go into protected
+        /// text; nil to insert it as it is.
+        func straightened(_ inserted: String) -> String? {
+            guard let plain = ComposerEditing.smartPunctuation[inserted], let textView else { return nil }
+            let selection = textView.selectedRange
+            let candidate = ((textView.text ?? "") as NSString).replacingCharacters(in: selection, with: plain)
+            let insertedRange = NSRange(location: selection.location, length: (plain as NSString).length)
+            return protectedRanges(for: candidate).intersects(insertedRange) ? plain : nil
+        }
+
+        /// The keyboard's own rewrite (autocorrect, a text replacement, a
+        /// candidate) rather than a keystroke: it replaces characters that
+        /// aren't the selection with different ones.
+        private func isKeyboardRewrite(range: NSRange, replacement: String, in textView: UITextView) -> Bool {
+            guard range.length > 0, !replacement.isEmpty, range != textView.selectedRange else { return false }
+            return ((textView.text ?? "") as NSString).substring(with: range) != replacement
+        }
+
+        // MARK: Editing
+
+        func textView(_ textView: UITextView, shouldChangeTextInRanges ranges: [NSValue], replacementText text: String) -> Bool {
+            guard !isProgrammaticChange, !isApplyingCompletion, !isUndoingCorrection else { return true }
+            let nsRanges = ranges.map(\.rangeValue)
+            let range = nsRanges.dropFirst().reduce(nsRanges.first ?? NSRange(location: 0, length: 0)) { NSUnionRange($0, $1) }
+
+            // Return sends, unless the keyboard's ⇧Return or ⌥Return asked
+            // for a new line.
+            if text == "\n" {
+                if self.textView?.takeNewlineRequest() == true { return true }
+                pendingCorrection = nil
+                parent.actions.submit()
+                return false
+            }
+
+            // The keystroke right after an allowed correction (the ":" of
+            // "teh:") can make what was typed protected: refuse it, and put
+            // back the original with the keystroke.
+            if let pending = pendingCorrection {
+                pendingCorrection = nil
+                if range.length == 0, range.location == NSMaxRange(pending.corrected), !text.isEmpty,
+                   undoCorrection(pending, then: text, in: textView) {
+                    return false
+                }
+            }
+
+            guard isKeyboardRewrite(range: range, replacement: text, in: textView) else { return true }
+            let current = textView.text ?? ""
+            guard isProtected(range, in: current, cutAt: NSMaxRange(range)) else {
+                pendingCorrection = (NSRange(location: range.location, length: (text as NSString).length), (current as NSString).substring(with: range))
+                return true
+            }
+            // The keyboard sends what ended the word (a space, ":", ",") as
+            // a keystroke of its own after this, so refusing loses nothing.
+            return false
+        }
+
+        /// Puts `pending`'s original back, followed by `keystroke`, if that
+        /// makes the original protected. True when it did.
+        private func undoCorrection(_ pending: (corrected: NSRange, original: String), then keystroke: String, in textView: UITextView) -> Bool {
+            let current = (textView.text ?? "") as NSString
+            guard NSMaxRange(pending.corrected) <= current.length else { return false }
+            let originalRange = NSRange(location: pending.corrected.location, length: (pending.original as NSString).length)
+            let restored = current.replacingCharacters(in: pending.corrected, with: pending.original + keystroke)
+            guard isProtected(originalRange, in: restored, cutAt: NSMaxRange(originalRange) + (keystroke as NSString).length),
+                  let start = textView.position(from: textView.beginningOfDocument, offset: pending.corrected.location),
+                  let end = textView.position(from: start, offset: pending.corrected.length),
+                  let correctedRange = textView.textRange(from: start, to: end)
+            else { return false }
+            isUndoingCorrection = true
+            textView.replace(correctedRange, withText: pending.original + keystroke)
+            isUndoingCorrection = false
+            return true
+        }
+
+        func textViewDidChange(_ textView: UITextView) {
+            guard let textView = self.textView else { return }
+            if !isApplyingCompletion { completion = nil }
+            textView.updatePlaceholder()
+            updateHeight(deferred: false)
+            // Vela's own changes; `replace(_:with:)` reports its own.
+            guard !isProgrammaticChange, !isApplyingCompletion else { return }
+            if textView.markedTextRange == nil, replaceEmojiShortcodeBeforeCaret() { return }
+            reportEdit()
+        }
+
+        /// Tells the owner what the text is now, after the user changed it.
+        private func reportEdit() {
+            guard let textView else { return }
+            let current = textView.text ?? ""
+            if parent.text != current { parent.text = current }
+            parent.actions.userEdited(current)
+            updateProtectedTextTraits()
+        }
+
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            if !isApplyingCompletion { completion = nil }
+            updateProtectedTextTraits()
+        }
+
+        func textView(_ textView: UITextView, writingToolsIgnoredRangesInEnclosingRange enclosingRange: NSRange) -> [NSValue] {
+            protectedRanges(for: textView.text ?? "").ranges(in: enclosingRange).map { NSValue(range: $0) }
+        }
+
+        // MARK: Focus
+
+        func textViewDidBeginEditing(_ textView: UITextView) {
+            focusChanged(true)
+            updateProtectedTextTraits()
+        }
+
+        func textViewDidEndEditing(_ textView: UITextView) {
+            focusChanged(false)
+        }
+
+        private func focusChanged(_ focused: Bool) {
+            guard reportedFocus != focused else { return }
+            reportedFocus = focused
+            let binding = parent.$isFocused
+            Task { @MainActor in binding.wrappedValue = focused }
+        }
+
+        /// A focus request: honored with a hardware keyboard attached (iPad
+        /// with a keyboard works like the Mac); without one it would bring
+        /// up the on-screen keyboard unasked.
+        func focusIfKeyboardAttached() {
+            guard GCKeyboard.coalesced != nil, !parent.yieldsFocus() else { return }
+            focus()
+        }
+
+        func focus() {
+            guard let textView else { return }
+            if textView.window == nil {
+                textView.wantsFocusOnAttach = true
+            } else {
+                textView.becomeFirstResponder()
+            }
+        }
+
+        // MARK: Text
+
+        /// The text the view starts with (a restored draft): not undoable,
+        /// never autocorrected.
+        func setInitialText(_ initial: String) {
+            guard let textView else { return }
+            isProgrammaticChange = true
+            textView.text = initial
+            isProgrammaticChange = false
+            textView.updatePlaceholder()
+        }
+
+        /// Replaces the whole text (send, history recall, a draft) without
+        /// reporting it as a user edit. Undoable.
+        func replaceAll(with newText: String) {
+            guard let textView, let full = textView.textRange(from: textView.beginningOfDocument, to: textView.endOfDocument) else { return }
+            isProgrammaticChange = true
+            textView.replace(full, withText: newText)
+            isProgrammaticChange = false
+            textView.selectedRange = NSRange(location: (newText as NSString).length, length: 0)
+            completion = nil
+            pendingCorrection = nil
+            textView.updatePlaceholder()
+            updateHeight(deferred: true)
+            updateProtectedTextTraits()
+        }
+
+        /// Text from outside (a mention, an edited paste) at the selection,
+        /// as a user edit that autocorrect leaves alone; then the keyboard.
+        func insert(_ insertion: ComposerInsertion) {
+            guard let textView else { return }
+            let string: String
+            if insertion.isMention {
+                let text = (textView.text ?? "") as NSString
+                let caret = min(textView.selectedRange.location, text.length)
+                string = ComposerInsertion.mentionText(for: insertion.text, before: text.substring(to: caret))
+            } else {
+                string = insertion.text
+            }
+            replace(textView.selectedRange, with: string)
+            focus()
+        }
+
+        /// Replaces `range` as an undoable user edit and puts the caret
+        /// after it.
+        @discardableResult
+        private func replace(_ range: NSRange, with string: String) -> NSRange {
+            guard let textView,
+                  let start = textView.position(from: textView.beginningOfDocument, offset: range.location),
+                  let end = textView.position(from: start, offset: range.length),
+                  let textRange = textView.textRange(from: start, to: end)
+            else { return range }
+            isApplyingCompletion = true
+            textView.replace(textRange, withText: string)
+            isApplyingCompletion = false
+            let inserted = NSRange(location: range.location, length: (string as NSString).length)
+            // Caret after the text before reporting, as typing would.
+            textView.selectedRange = NSRange(location: NSMaxRange(inserted), length: 0)
+            reportEdit()
+            return inserted
+        }
+
+        /// Turns a just-typed `:shortcode:` into its emoji. True if it did.
+        private func replaceEmojiShortcodeBeforeCaret() -> Bool {
+            guard let textView, textView.selectedRange.length == 0,
+                  let match = ComposerEditing.emojiShortcode(endingAt: textView.selectedRange.location, in: (textView.text ?? "") as NSString)
+            else { return false }
+            replace(match.range, with: match.emoji)
+            return true
+        }
+
+        // MARK: Keys
+
+        /// Tab with a keyboard: completes the word before the caret, and
+        /// again cycles through the candidates. False to let Tab move the
+        /// focus (nothing typed).
+        func complete(forward: Bool) -> Bool {
+            guard let textView, textView.markedTextRange == nil else { return true }
+            let text = (textView.text ?? "") as NSString
+            guard text.length > 0 else { return false }
+            let selection = textView.selectedRange
+            if var state = completion, selection.length == 0, NSMaxRange(state.range) == selection.location,
+               NSMaxRange(state.range) <= text.length,
+               text.substring(with: state.range) == state.candidates[state.index] {
+                let count = state.candidates.count
+                state.index = (state.index + (forward ? 1 : count - 1)) % count
+                state.range = replace(state.range, with: state.candidates[state.index])
+                completion = state
+                return true
+            }
+            guard selection.length == 0,
+                  let target = ComposerEditing.completionWord(endingAt: selection.location, in: text)
+            else { return true }
+            let candidates = parent.actions.completions(target.word, target.atLineStart)
+            guard !candidates.isEmpty else {
+                Beep.play()
+                return true
+            }
+            let index = forward ? 0 : candidates.count - 1
+            let range = replace(target.range, with: candidates[index])
+            completion = CompletionState(range: range, candidates: candidates, index: index)
+            return true
+        }
+
+        /// Escape with a keyboard: a pending paste or a reply first; then a
+        /// completion being cycled through; then back to the newest message.
+        func escape() {
+            if parent.actions.escape() {
+                return
+            }
+            if completion != nil {
+                completion = nil
+            } else {
+                _ = parent.actions.scrollMessages(.present)
+            }
+        }
+
+        func caretIsOnFirstLine() -> Bool {
+            guard let textView, let selection = textView.selectedTextRange, selection.isEmpty else { return false }
+            return textView.caretRect(for: selection.start).minY <= textView.caretRect(for: textView.beginningOfDocument).minY + 0.5
+        }
+
+        func caretIsOnLastLine() -> Bool {
+            guard let textView, let selection = textView.selectedTextRange, selection.isEmpty else { return false }
+            return textView.caretRect(for: selection.start).minY >= textView.caretRect(for: textView.endOfDocument).minY - 0.5
+        }
+
+        // MARK: Height
+
+        func updateHeight(deferred: Bool) {
+            guard let textView, textView.bounds.width > 0 else { return }
+            let font = textView.font ?? parent.appearance.font
+            let insets = textView.textContainerInset.top + textView.textContainerInset.bottom
+            let single = (font.lineHeight + insets).rounded(.up)
+            let fitting = textView.sizeThatFits(CGSize(width: textView.bounds.width, height: .greatestFiniteMagnitude)).height
+            let maxHeight = (font.lineHeight * CGFloat(max(1, parent.maxLines)) + insets).rounded(.up)
+            let target = min(max(fitting, single), maxHeight).rounded(.up)
+            let scrolls = fitting > maxHeight + 0.5
+            if textView.isScrollEnabled != scrolls { textView.isScrollEnabled = scrolls }
+            guard abs(target - parent.height) > 0.5 else { return }
+            let binding = parent.$height
+            if deferred {
+                Task { @MainActor in binding.wrappedValue = target }
+            } else {
+                binding.wrappedValue = target
+            }
+        }
+    }
+}
+
+/// The message box's `UITextView`: the keyboard's keys, paste, the
+/// placeholder, and smart punctuation kept out of protected text.
+final class ComposerUITextView: UITextView {
+    weak var coordinator: ComposerTextView.Coordinator?
+    /// "Message #vela" while the text is empty. (Not `placeholderLabel`:
+    /// UITextView has a private one of that name.)
+    let promptLabel: UILabel = {
+        let label = UILabel()
+        label.isAccessibilityElement = false
+        label.numberOfLines = 1
+        return label
+    }()
+    /// A focus request came before the view was in a window.
+    var wantsFocusOnAttach = false
+    /// ⇧Return or ⌥Return asked for the next "\n" to be a new line.
+    private var newlineRequested = false
+    /// Keys handled here, whose releases UIKit mustn't see either.
+    private var handledPresses: Set<UIKeyboardHIDUsage> = []
+    private var lastLayoutWidth: CGFloat = 0
+
+    func updatePlaceholder() {
+        promptLabel.isHidden = !(text ?? "").isEmpty
+    }
+
+    func takeNewlineRequest() -> Bool {
+        defer { newlineRequested = false }
+        return newlineRequested
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if promptLabel.superview !== self { addSubview(promptLabel) }
+        promptLabel.frame = CGRect(
+            x: textContainerInset.left,
+            y: textContainerInset.top,
+            width: max(0, bounds.width - textContainerInset.left - textContainerInset.right),
+            height: promptLabel.font?.lineHeight ?? 20
+        )
+        // Above the text's own views, which the text view adds as it lays out.
+        bringSubviewToFront(promptLabel)
+        if abs(bounds.width - lastLayoutWidth) > 0.5 {
+            lastLayoutWidth = bounds.width
+            coordinator?.updateHeight(deferred: true)
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, wantsFocusOnAttach {
+            wantsFocusOnAttach = false
+            becomeFirstResponder()
+        }
+    }
+
+    override func insertText(_ text: String) {
+        if let plain = coordinator?.straightened(text) {
+            super.insertText(plain)
+        } else {
+            super.insertText(text)
+        }
+    }
+
+    override func deleteBackward() {
+        let selection = selectedRange
+        if selection.location == 0, selection.length == 0, coordinator?.parent.actions.deleteBackwardAtStart() == true {
+            return
+        }
+        super.deleteBackward()
+    }
+
+    override func paste(_ sender: Any?) {
+        if let string = UIPasteboard.general.string, coordinator?.parent.actions.interceptPaste(string) == true {
+            return
+        }
+        super.paste(sender)
+    }
+
+    // MARK: Hardware keyboard
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard presses.count == 1, let key = presses.first?.key, let coordinator, markedTextRange == nil else {
+            return super.pressesBegan(presses, with: event)
+        }
+        let modifiers = key.modifierFlags.intersection([.shift, .alternate, .command, .control])
+        let handled: Bool
+        switch key.keyCode {
+        case .keyboardReturnOrEnter where modifiers == .shift || modifiers == .alternate:
+            newlineRequested = true
+            insertText("\n")
+            handled = true
+        case .keyboardTab where modifiers.isEmpty || modifiers == .shift:
+            handled = coordinator.complete(forward: modifiers.isEmpty)
+        case .keyboardUpArrow where modifiers.isEmpty:
+            handled = coordinator.caretIsOnFirstLine() && coordinator.parent.actions.historyPrevious()
+        case .keyboardDownArrow where modifiers.isEmpty:
+            handled = coordinator.caretIsOnLastLine() && coordinator.parent.actions.historyNext()
+        case .keyboardEscape:
+            coordinator.escape()
+            handled = true
+        case .keyboardPageUp:
+            handled = coordinator.parent.actions.scrollMessages(.pageUp)
+        case .keyboardPageDown:
+            handled = coordinator.parent.actions.scrollMessages(.pageDown)
+        case .keyboardHome:
+            handled = coordinator.parent.actions.scrollMessages(.top)
+        case .keyboardEnd:
+            handled = coordinator.parent.actions.scrollMessages(.present)
+        default:
+            handled = false
+        }
+        if handled {
+            handledPresses.insert(key.keyCode)
+        } else {
+            super.pressesBegan(presses, with: event)
+        }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let unhandled = presses.filter { press in
+            guard let code = press.key?.keyCode, handledPresses.contains(code) else { return true }
+            handledPresses.remove(code)
+            return false
+        }
+        if !unhandled.isEmpty { super.pressesEnded(unhandled, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let unhandled = presses.filter { press in
+            guard let code = press.key?.keyCode, handledPresses.contains(code) else { return true }
+            handledPresses.remove(code)
+            return false
+        }
+        if !unhandled.isEmpty { super.pressesCancelled(unhandled, with: event) }
     }
 }
 #endif

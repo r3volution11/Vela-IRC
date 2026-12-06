@@ -28,28 +28,83 @@ extension View {
 
 private struct SystemEventsReporter: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var wasInBackground = false
+    @State private var grace = BackgroundGrace()
 
     func body(content: Content) -> some View {
         content
             .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
                 case .active:
-                    if wasInBackground {
-                        wasInBackground = false
-                        AppLifecycle.report(.resuming)
-                    }
+                    grace.enterForeground()
                     AppLifecycle.report(.becameActive)
                 case .inactive:
                     AppLifecycle.report(.resignedActive)
                 case .background:
-                    wasInBackground = true
-                    AppLifecycle.report(.suspending)
+                    grace.enterBackground()
                 @unknown default:
                     break
                 }
             }
             .background(SceneAppearanceProbe().allowsHitTesting(false).accessibilityHidden(true))
+    }
+}
+
+/// Keeps Vela connected for a short while in the background, so a moment
+/// in another app doesn't leave and rejoin every network, then reports
+/// `.suspending` (VelaCore disconnects politely, `AppModel`) while iOS
+/// still gives Vela time to send its QUIT. Back in the foreground,
+/// `.resuming` reconnects, but only if it got that far.
+@MainActor
+private final class BackgroundGrace {
+    /// How long Vela stays connected in the background: within the time
+    /// iOS grants a background task (about 30 seconds).
+    static let duration: Duration = .seconds(25)
+    /// Time for the QUITs to go out before iOS suspends Vela.
+    static let quitTime: Duration = .seconds(1)
+
+    private var task: Task<Void, Never>?
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var suspended = false
+
+    func enterBackground() {
+        guard task == nil, !suspended else { return }
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Stay connected briefly") { [weak self] in
+            // iOS is out of patience: leave now.
+            MainActor.assumeIsolated { self?.suspend() }
+        }
+        task = Task { [weak self] in
+            try? await Task.sleep(for: Self.duration)
+            guard !Task.isCancelled else { return }
+            self?.suspend()
+        }
+    }
+
+    func enterForeground() {
+        task?.cancel()
+        task = nil
+        if suspended {
+            suspended = false
+            AppLifecycle.report(.resuming)
+        }
+        endBackgroundTask()
+    }
+
+    private func suspend() {
+        task?.cancel()
+        task = nil
+        guard !suspended else { return }
+        suspended = true
+        AppLifecycle.report(.suspending)
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.quitTime)
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 }
 

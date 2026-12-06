@@ -223,6 +223,7 @@ final class AppInstances {
             uiState.compactPanel = DemoArguments.compactPanel(from: arguments)
             uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
             uiState.showsTabOverview = arguments.contains("--tab-overview")
+            if arguments.contains("--add-network") { uiState.networkEditor = .new }
             if let pane = DemoArguments.settingsPane(from: arguments) {
                 uiState.settingsEditor.requestedPane = pane
                 uiState.showsSettings = true

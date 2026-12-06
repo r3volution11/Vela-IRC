@@ -197,6 +197,8 @@ Vela ships for macOS 26 and later. The iPhone and iPad app, for iOS 26 and later
   - Compact (iPhone, or a narrow iPad window), the conversation fills the screen, and the sidebar and members slide over it, from a button or a swipe. Shared views that behave differently there, such as the header's buttons, read the `compactShell` environment value, which is nil on the Mac.
   - Settings and the other windows of the Mac are sheets. Settings on iOS is `MobileSettingsView`, a list of the same panes (`SettingsPaneView`).
   - The Mac's menus (`VelaCommands`) are iPadOS's menu bar and give iPad the same keyboard shortcuts.
+  - The message box is a `UITextView` (`ComposerTextView` in [`Packages/VelaKit/Sources/VelaUI/Input/ComposerTextView.swift`](../Packages/VelaKit/Sources/VelaUI/Input/ComposerTextView.swift)). iOS can't switch autocorrect off for part of the text, so near IRC syntax (`ProtectedTextRanges`, shared with the Mac) it turns autocorrect off and reloads the keyboard, refuses corrections the keyboard makes there anyway, and undoes one that the next keystroke makes protected. Its text rules that don't depend on the text view, such as `:shortcode:` emoji and Tab completion, are in `ComposerEditing`.
+  - In the background, Vela stays connected for about 25 seconds, then leaves its networks politely; it reconnects when you come back.
 - **Shared views use the platform layer** in [`Packages/VelaKit/Sources/VelaUI/Foundation/Platform.swift`](../Packages/VelaKit/Sources/VelaUI/Foundation/Platform.swift):
   - `PlatformColor`, `PlatformFont`, `PlatformImage`, `PlatformView` and `PlatformWindow`, which are the AppKit types on the Mac.
   - `Platform.open(_:)`, `Platform.copy(_:)`, `Platform.reducesMotion`, `Platform.isVoiceOverRunning` and `Platform.appIcon`.
@@ -207,7 +209,6 @@ Vela ships for macOS 26 and later. The iPhone and iPad app, for iOS 26 and later
   - menus built from `NSMenu`, the keyboard focus areas and key monitors, and the scroll view probes behind message pinning;
   - the settings.json editor, the theme editor's export, the Dock icon, Sparkle's update UI, Settings → Integrations, AppleScript and the developer tools.
 - **Some iOS parts are stand-ins until the iOS app is built:**
-  - the message box (a plain field; the real one keeps autocorrect out of IRC syntax);
   - keyboard navigation, message pinning, the full-screen image viewer, video controls and the KLIPY logos.
 - **Sleep, wake and activation come from `AppLifecycle`** ([`Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift`](../Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift)), never from `NSApp` or `NSWorkspace` directly. On the Mac it reads AppKit; on iOS, `MobileRootView` reports its scene phase (`reportsSystemEvents()`).
 - **The system light or dark setting comes from `SystemAppearance`.** On iOS, `MobileRootView` reports it from its window scene. That's why the theme's light or dark goes on the window (`windowInterfaceStyle(_:)`) rather than through `preferredColorScheme(_:)`, which SwiftUI applies to the whole scene and would hide the system's setting.

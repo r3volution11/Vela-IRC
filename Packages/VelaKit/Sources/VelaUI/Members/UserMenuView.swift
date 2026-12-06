@@ -303,7 +303,7 @@ struct KickReasonSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 380)
+        .presentationWidth(380)
         .background(theme[ThemeKey.popoverBackground])
         .onAppear { reasonFocused = true }
     }

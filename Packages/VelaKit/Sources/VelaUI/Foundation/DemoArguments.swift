@@ -23,8 +23,9 @@ import VelaTheme
 ///
 /// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
 /// panel over the conversation, `--settings-pane <id>` opens Settings,
-/// `--palette buffers` or `--palette commands` the command palette and
-/// `--tab-overview` the tabs' overview.
+/// `--palette buffers` or `--palette commands` the command palette,
+/// `--tab-overview` the tabs' overview and `--add-network` the network
+/// editor.
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's

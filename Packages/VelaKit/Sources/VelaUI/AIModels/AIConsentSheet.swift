@@ -116,7 +116,7 @@ struct AIConsentSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 440)
+        .presentationWidth(440)
         .accessibilityElement(children: .contain)
     }
 }

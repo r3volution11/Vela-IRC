@@ -923,10 +923,18 @@ public final class AppModel: SessionHost {
         requestShow(bufferID, line: line)
     }
 
+    /// What others see when Vela leaves a network for sleep or the
+    /// background.
+    #if os(macOS)
+    private static let suspendQuitReason = "Computer going to sleep"
+    #else
+    private static let suspendQuitReason = "Vela went to the background"
+    #endif
+
     private func systemWillSleep() {
         sessionsConnectedBeforeSleep = Set(sessions.filter { $0.connectionState != .disconnected }.map(\.id))
         for session in sessions where sessionsConnectedBeforeSleep.contains(session.id) {
-            session.disconnect(reason: "Computer going to sleep")
+            session.disconnect(reason: Self.suspendQuitReason)
         }
     }
 

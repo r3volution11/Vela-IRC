@@ -163,6 +163,19 @@ enum Platform {
     }
 }
 
+extension View {
+    /// The width of a sheet or popover: fixed on the Mac. On iPhone, where
+    /// it's a sheet as wide as the screen, it fills it; on iPad, `width` is
+    /// what a popover or form sheet starts from.
+    func presentationWidth(_ width: CGFloat) -> some View {
+        #if os(macOS)
+        frame(width: width)
+        #else
+        frame(idealWidth: width, maxWidth: .infinity)
+        #endif
+    }
+}
+
 extension Font {
     /// The system font at a size in the Mac's points: the interface's text
     /// outside the messages (labels, badges, rows, buttons).
