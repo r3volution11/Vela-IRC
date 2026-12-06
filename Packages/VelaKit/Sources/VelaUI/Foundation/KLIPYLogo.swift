@@ -5,7 +5,8 @@
 #if os(macOS)
 import AppKit
 #else
-import UIKit
+import Foundation
+import ImageIO
 #endif
 
 /// KLIPY's logos, which KLIPY's attribution guidelines ask apps to show:
@@ -13,11 +14,11 @@ import UIKit
 /// "KLIPY" watermark in the corner of its GIFs in the conversation
 /// (`GIFCornerMarks`).
 ///
-/// The files in Resources/KLIPY are KLIPY's own SVGs, unchanged. They are
-/// KLIPY's trademarks, not covered by Vela's license (see
-/// THIRD_PARTY_NOTICES.md). Each is read the first time it's drawn and
-/// drawn once at each size it's shown at, then kept: a handful of small
-/// bitmaps, never redrawn per row or per frame.
+/// The files in Resources/KLIPY are KLIPY's own SVGs, unchanged, and PNGs
+/// drawn from them for iPhone and iPad. They are KLIPY's trademarks, not
+/// covered by Vela's license (see THIRD_PARTY_NOTICES.md). Each is read the
+/// first time it's drawn and drawn once at each size it's shown at, then
+/// kept: a handful of small bitmaps, never redrawn per row or per frame.
 enum KLIPYLogo: String, CaseIterable {
     /// "Powered by KLIPY" in white, for dark themes.
     case poweredByWhite = "powered-by-klipy-white"
@@ -33,8 +34,10 @@ enum KLIPYLogo: String, CaseIterable {
         dark ? .poweredByWhite : .poweredByGray
     }
 
-    func resourceURL(in bundle: Bundle = .module) -> URL? {
-        bundle.url(forResource: rawValue, withExtension: "svg", subdirectory: "KLIPY")
+    /// The file in Resources/KLIPY: KLIPY's SVG, or (`png`) the PNG drawn
+    /// from it by scripts/render-klipy-logos.swift, for iPhone and iPad.
+    func resourceURL(in bundle: Bundle = .module, withExtension type: String = "svg") -> URL? {
+        bundle.url(forResource: rawValue, withExtension: type, subdirectory: "KLIPY")
     }
 
     #if os(macOS)
@@ -52,9 +55,31 @@ enum KLIPYLogo: String, CaseIterable {
         return size.width / size.height
     }
 
+    private static var images: [KLIPYLogo: NSImage?] = [:]
+    #else
+    /// iOS can't read SVG files: the PNG beside the SVG, 192 pixels tall
+    /// (enough for the logos' largest size, 16 points, at 3x).
+    var image: CGImage? {
+        if let cached = Self.images[self] { return cached }
+        let image = resourceURL(withExtension: "png")
+            .flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
+            .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+        Self.images[self] = .some(image)
+        return image
+    }
+
+    /// Width over height, from the PNG (within a pixel of the SVG's).
+    var aspectRatio: CGFloat {
+        guard let image, image.width > 0, image.height > 0 else { return 1 }
+        return CGFloat(image.width) / CGFloat(image.height)
+    }
+
+    private static var images: [KLIPYLogo: CGImage?] = [:]
+    #endif
+
     /// The logo drawn `height` points tall for a `scale` display: a bitmap
     /// of exactly the pixels it covers (not the SVG's own size, thousands of
-    /// points wide). Made the first time, then kept.
+    /// points wide, or the PNG's). Made the first time, then kept.
     func rendered(height: CGFloat, scale: CGFloat) -> CGImage? {
         let pixelHeight = max(1, Int((height * max(1, scale)).rounded()))
         let key = RenderKey(logo: self, pixelHeight: pixelHeight)
@@ -66,10 +91,16 @@ enum KLIPYLogo: String, CaseIterable {
             space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight)
+        #if os(macOS)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-        image.draw(in: NSRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
+        image.draw(in: bounds)
         NSGraphicsContext.restoreGraphicsState()
+        #else
+        context.interpolationQuality = .high
+        context.draw(image, in: bounds)
+        #endif
         let rendered = context.makeImage()
         if let rendered { Self.renders[key] = rendered }
         return rendered
@@ -80,12 +111,5 @@ enum KLIPYLogo: String, CaseIterable {
         var pixelHeight: Int
     }
 
-    private static var images: [KLIPYLogo: NSImage?] = [:]
     private static var renders: [RenderKey: CGImage] = [:]
-    #else
-    // iOS can't read SVG files. The GIF picker on iPhone and iPad will draw
-    // these from an asset catalog copy; until then there's nothing to draw.
-    var aspectRatio: CGFloat { 1 }
-    func rendered(height: CGFloat, scale: CGFloat) -> CGImage? { nil }
-    #endif
 }

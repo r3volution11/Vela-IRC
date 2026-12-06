@@ -190,7 +190,7 @@ SOFTWARE.
 
 ## KLIPY's logos
 
-Vela.app includes KLIPY's "Powered by KLIPY" logo, in white and in gray, and its "KLIPY" watermark (`Packages/VelaKit/Sources/VelaUI/Resources/KLIPY/`): KLIPY's own files from its brand assets for apps that use its API, unchanged. The GIF picker shows the logo under KLIPY's results, and KLIPY's GIFs in the conversation show the watermark, as KLIPY's attribution guidelines ask. The logos are KLIPY's trademarks. They are not covered by Vela's license (the Mozilla Public License), and using Vela's source doesn't give you any right to use them.
+Vela.app includes KLIPY's "Powered by KLIPY" logo, in white and in gray, and its "KLIPY" watermark (`Packages/VelaKit/Sources/VelaUI/Resources/KLIPY/`): KLIPY's own files from its brand assets for apps that use its API, unchanged. Vela for iPhone and iPad, which can't read SVG files, includes PNG pictures of the same files, drawn from them by `scripts/render-klipy-logos.swift` with nothing else changed. The GIF picker shows the logo under KLIPY's results, and KLIPY's GIFs in the conversation show the watermark, as KLIPY's attribution guidelines ask. The logos are KLIPY's trademarks. They are not covered by Vela's license (the Mozilla Public License), and using Vela's source doesn't give you any right to use them.
 
 ## Protocol references
 
