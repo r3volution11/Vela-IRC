@@ -1005,7 +1005,7 @@ public enum SettingsCatalog {
             SettingKey.updatesCheckAutomatically.descriptor,
             SettingKey.updatesInstallAutomatically.descriptor,
             SettingKey.updatesChannel.descriptor,
-        ] + NavigationSettingsCatalog.descriptors).filter { descriptor in
+        ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors).filter { descriptor in
             privateCloudComputeBuiltIn || descriptor.key != privateCloudComputeKey
         }
     }

@@ -25,6 +25,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
     case intelligence
     case aiProviders
     case updates
+    case sync
 
     public var id: String { rawValue }
 
@@ -43,6 +44,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .intelligence: "Intelligence"
         case .aiProviders: "AI Providers"
         case .updates: "Updates"
+        case .sync: "iCloud Sync"
         }
     }
 
@@ -63,6 +65,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .intelligence: ["intelligence", "translation"]
         case .aiProviders: []
         case .updates: ["updates"]
+        case .sync: ["sync"]
         }
     }
 
@@ -89,6 +92,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .intelligence: "intelligence"
         case .aiProviders: "aiProviders"
         case .updates: "updates"
+        case .sync: "sync"
         }
     }
 
