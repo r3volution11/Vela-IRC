@@ -184,6 +184,9 @@ struct MessageListView: View {
         .onChange(of: buffer.isLoadingHistory) { _, loading in
             if !loading { releaseHistoryAnchor() }
         }
+        .onChange(of: buffer.catchUps) { _, _ in
+            caughtUp()
+        }
         .onChange(of: uiState.scrollTarget, initial: true) { _, target in
             if let target { scroll(toLine: target) }
         }
@@ -616,6 +619,23 @@ struct MessageListView: View {
         markAllSeen()
         updatePill()
         scrollToBottom()
+    }
+
+    /// A catch-up filled in what you missed: with First unread, a list that
+    /// was following the newest line lands on the New line (see
+    /// `ListLanding.onCaughtUp`). After the lines it brought are in the
+    /// list's items, which this change can come before.
+    private func caughtUp() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(100))
+            let landing = ListLanding.onCaughtUp(
+                openAt: style.openAt,
+                isPinned: controller.isPinnedToBottom,
+                isUserScrolling: controller.isUserScrolling,
+                unreadTarget: ListLanding.unreadTarget(in: controller.displayCache.items, after: buffer.unreadMarkerAfter)
+            )
+            if case .unread(let target) = landing { landAtUnread(target) }
+        }
     }
 
     /// Opens a buffer with unread lines at the "New" marker (or, with the

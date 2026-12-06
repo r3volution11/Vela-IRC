@@ -58,6 +58,17 @@ nonisolated enum ListLanding: Equatable, Sendable {
         return .bottom
     }
 
+    /// A catch-up ended (`BufferModel.catchUps`): back from the background
+    /// or a dropped connection, the bouncer has filled in what you missed.
+    /// With First unread, a list that was following the newest line lands
+    /// on the New line, as opening it would, so you read on from where you
+    /// left off instead of below it all. A reader scrolling, or one who'd
+    /// scrolled up, keeps their place; with Newest it stays at the bottom.
+    static func onCaughtUp(openAt: ChatOpenPosition, isPinned: Bool, isUserScrolling: Bool, unreadTarget: DisplayItemID?) -> ListLanding {
+        guard openAt == .firstUnread, isPinned, !isUserScrolling, let unreadTarget else { return .stay }
+        return .unread(unreadTarget)
+    }
+
     /// Where the unread lines start: the New line when it's drawn,
     /// otherwise the first row newer than the read position `marker`
     /// (`BufferModel.unreadMarkerAfter`). Nil when nothing's unread.

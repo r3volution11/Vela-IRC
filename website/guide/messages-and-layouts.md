@@ -119,6 +119,8 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 
 Messages a [bouncer](/guide/bouncers) or a server with chat history replays when Vela connects count as unread too, once they're newer than where you stopped reading, so the New line covers what you missed while Vela was closed. Replayed messages never pop up notifications or play sounds, but mentions among them go in [Activity](/guide/activity).
 
+With **Jump to first unread**, the same goes for the channel in front of you when the history arrives: after Vela reconnects (back from the background on iPhone, after your Mac wakes, or when the network changes), a conversation that was showing the newest messages moves to the New line, above what came in. If everything new fits on screen, it stays at the bottom. If you'd scrolled up, or are scrolling, it stays where you are. This works with servers and bouncers that support chat history, such as soju and Ergo.
+
 Either way, unread counts in the sidebar, the rail and on tabs work as usual. Without the New line, the **Catch Me Up** button isn't offered, because it sits on the line; right-click the channel and choose **Catch Me Up**, or use the [command palette](/guide/command-palette), instead. See [Catch Me Up](/guide/apple-intelligence#catch-me-up).
 
 For a classic IRC feel, where everything is simply there as it came in, choose **Show newest** and turn off the New line.

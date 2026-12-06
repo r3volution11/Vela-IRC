@@ -72,6 +72,22 @@ struct ReplayedUnreadTests {
         #expect(vela.lines.filter(\.isHistory).count == 4)
     }
 
+    /// The list on screen lands on the New line after a catch-up that
+    /// brought something newer than where you'd read (`catchUps`), not
+    /// after one with only what you'd seen.
+    @Test func aCatchUpWithNewsIsCounted() throws {
+        let (session, _) = makeSession()
+        feed(session, [":doug!d@host JOIN #vela"])
+        let vela = try #require(session.buffer(named: "#vela"))
+        vela.lastReadAt = base.addingTimeInterval(10)
+
+        replay(session, "#vela", id: "seen", [(5, "carol", "seen before you left")])
+        #expect(vela.catchUps == 0)
+
+        replay(session, "#vela", id: "news", [(5, "carol", "seen"), (20, "carol", "missed")])
+        #expect(vela.catchUps == 1)
+    }
+
     @Test func replayedMentionsCountWithoutNotifying() throws {
         let (session, host) = makeSession()
         feed(session, [":doug!d@host JOIN #vela"])

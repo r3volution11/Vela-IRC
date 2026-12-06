@@ -592,7 +592,15 @@ public final class NetworkSession: Identifiable {
     private func handle(_ message: IRCMessage, batch: IRCBatch?) {
         let historyBatch = batch.flatMap { historyBatches[$0.id] }
         let isHistory = historyBatch != nil || isPlayback(message)
-        if let batch, historyBatch != nil { historyBatches[batch.id]?.count += 1 }
+        if let batch, let historyBatch {
+            historyBatches[batch.id]?.count += 1
+            // News: a message from someone else after where you'd read.
+            if !historyBatch.hasNews, message.command == "PRIVMSG" || message.command == "NOTICE",
+               let time = message.serverTime, time > (historyBatch.readAt ?? .distantFuture),
+               let nick = message.source?.nick, !isSelf(nick) {
+                historyBatches[batch.id]?.hasNews = true
+            }
+        }
         handlingOlderHistory = historyBatch?.isOlder ?? false
         defer { handlingOlderHistory = false }
 
@@ -1132,6 +1140,11 @@ public final class NetworkSession: Identifiable {
         let buffer: BufferModel
         /// Lines it has brought so far.
         var count = 0
+        /// Where the buffer was read up to when it started: lines after it
+        /// are news.
+        let readAt: Date?
+        /// It brought a message from someone else after `readAt`.
+        var hasNews = false
         /// It answers CHATHISTORY BEFORE (scrolling up): older lines, never
         /// unread, rather than ones missed while away.
         let isOlder: Bool
@@ -1143,7 +1156,7 @@ public final class NetworkSession: Identifiable {
             guard let target = batch.params.first else { return }
             let kind: BufferKind = isupport.isChannel(target) ? .channel : .query
             let buffer = self.buffer(named: target) ?? ensureBuffer(name: target, kind: kind)
-            historyBatches[batch.id] = HistoryBatch(buffer: buffer, isOlder: pendingBeforeRequests.contains(buffer.id))
+            historyBatches[batch.id] = HistoryBatch(buffer: buffer, readAt: buffer.lastReadAt, isOlder: pendingBeforeRequests.contains(buffer.id))
         case "soju.im/bouncer-networks":
             bouncerBatchIDs.insert(batch.id)
         default:
@@ -1154,6 +1167,10 @@ public final class NetworkSession: Identifiable {
     private func handleBatchEnd(_ batch: IRCBatch) {
         if let entry = historyBatches.removeValue(forKey: batch.id) {
             entry.buffer.isLoadingHistory = false
+            // Caught up on lines missed while away: the list lands on them.
+            if !entry.isOlder, entry.hasNews {
+                entry.buffer.catchUps &+= 1
+            }
             if entry.count == 0 && pendingBeforeRequests.remove(entry.buffer.id) != nil {
                 entry.buffer.hasMoreHistory = false
             }

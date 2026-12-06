@@ -71,6 +71,24 @@ struct ListLandingTests {
         }
     }
 
+    // MARK: After a catch-up
+
+    /// Back from the background (or a dropped connection), the bouncer
+    /// fills in what was missed: a list following the newest line lands on
+    /// the New line, so reading picks up where it stopped.
+    @Test func aCatchUpLandsOnTheNewLine() {
+        #expect(ListLanding.onCaughtUp(openAt: .firstUnread, isPinned: true, isUserScrolling: false, unreadTarget: .unreadMarker) == .unread(.unreadMarker))
+    }
+
+    /// A place the reader chose, a gesture in progress, Newest, or nothing
+    /// unread: it stays.
+    @Test func aCatchUpLeavesEveryOtherListAlone() {
+        #expect(ListLanding.onCaughtUp(openAt: .firstUnread, isPinned: false, isUserScrolling: false, unreadTarget: .unreadMarker) == .stay)
+        #expect(ListLanding.onCaughtUp(openAt: .firstUnread, isPinned: true, isUserScrolling: true, unreadTarget: .unreadMarker) == .stay)
+        #expect(ListLanding.onCaughtUp(openAt: .newest, isPinned: true, isUserScrolling: false, unreadTarget: .unreadMarker) == .stay)
+        #expect(ListLanding.onCaughtUp(openAt: .firstUnread, isPinned: true, isUserScrolling: false, unreadTarget: nil) == .stay)
+    }
+
     // MARK: Unread target
 
     @Test func targetIsTheMarkerWhenItsDrawn() {
