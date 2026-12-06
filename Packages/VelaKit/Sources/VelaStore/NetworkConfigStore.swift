@@ -17,7 +17,7 @@ import VelaFoundation
 @MainActor
 @Observable
 public final class NetworkConfigStore {
-    public static let fileFormatVersion = 1
+    nonisolated public static let fileFormatVersion = 1
 
     /// All networks, sorted by `sortOrder` (ties broken by `createdAt`).
     public private(set) var networks: [NetworkConfig] = []
