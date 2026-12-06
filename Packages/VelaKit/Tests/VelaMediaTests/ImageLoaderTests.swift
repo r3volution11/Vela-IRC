@@ -134,12 +134,12 @@ import UniformTypeIdentifiers
         let loader = makeLoader()
         let target = url("https://img.example.com/stuck.png")
 
-        let started = Date()
         let task = Task { try await loader.load(target, maxBytes: 1024 * 1024) }
         try await Task.sleep(for: .milliseconds(100))
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(Date().timeIntervalSince(started) < 5)
+        // The load was abandoned, not waited out: the slow response never came.
+        #expect(server.chunksDelivered(for: "https://img.example.com/stuck.png") == 0)
     }
 
     @Test func downsamples() async throws {

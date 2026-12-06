@@ -4,6 +4,7 @@
 
 import Foundation
 import Testing
+import VelaTestKit
 @testable import VelaIntelligence
 
 /// Records every batch, translates by upper-casing, and can hold batches
@@ -48,12 +49,11 @@ final class RecordingTranslator: MessageTranslator {
     }
 }
 
-/// Waits (briefly) for `condition`, letting queued tasks run.
+/// Waits for `condition`, letting queued tasks run, for up to 10 s of
+/// running time (`RunningDeadline`).
 @MainActor
 func eventually(_ condition: () -> Bool) async {
-    for _ in 0..<400 where !condition() {
-        try? await Task.sleep(for: .milliseconds(5))
-    }
+    _ = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(5), until: condition)
 }
 
 @MainActor

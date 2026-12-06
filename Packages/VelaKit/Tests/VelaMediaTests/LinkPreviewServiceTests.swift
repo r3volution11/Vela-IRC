@@ -596,12 +596,12 @@ import Testing
         let target = url("https://example.com/glacial")
         let policy = self.policy
 
-        let started = Date()
         let task = Task { try await service.preview(for: target, policy: policy) }
         try await Task.sleep(for: .milliseconds(100))
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(Date().timeIntervalSince(started) < 5)
+        // The load was abandoned, not waited out: the slow response never came.
+        #expect(server.chunksDelivered(for: "https://example.com/glacial") == 0)
 
         // Cancellation is not remembered as a failure: the next call fetches again.
         server.route("https://example.com/glacial", .html("<title>Now fast</title>"))

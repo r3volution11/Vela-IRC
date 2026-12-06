@@ -4,6 +4,7 @@
 
 import Foundation
 import VelaCore
+import VelaTestKit
 @testable import VelaIntelligence
 
 /// Lines and requests for the Catch Me Up tests.
@@ -114,15 +115,12 @@ enum CatchUpFixtures {
     }
 }
 
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
+/// Polls `condition` on the main actor until it holds or `timeout` of
+/// running time passes (`RunningDeadline`: a loaded CI runner can keep a
+/// test from the main actor for seconds, which a wall-clock limit counts).
 @MainActor
-func eventually(timeout: Duration = .seconds(3), _ condition: () -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while ContinuousClock.now < deadline {
-        if condition() { return true }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return condition()
+func eventually(timeout: Duration = .seconds(10), _ condition: () -> Bool) async -> Bool {
+    await RunningDeadline.wait(timeout: timeout, every: .milliseconds(5), until: condition)
 }
 
 /// A thread-safe box for recording what fakes were asked.
