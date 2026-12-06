@@ -8,15 +8,29 @@ import VelaCore
 import VelaStore
 import VelaTheme
 
-/// The sidebar as a rail in a compact layout (`sidebar.compactStyle` is
-/// `rail`): your networks' icons always at the edge, Discord-style. Tapping
-/// one opens its channels beside the rail (`CompactChannelPanel`).
-struct CompactNetworkRail: View {
+/// Your networks' icons in a rail, Discord-style, with one network's
+/// channels and private conversations beside it (`RailChannelPanel`).
+///
+/// - `.overlay`, in a compact layout (`sidebar.compactStyle` is `rail`):
+///   tapping a network slides its channels out over the conversation, and
+///   tapping it again puts them away.
+/// - `.beside`, with room (`sidebar.wideStyle` is `railAndChannels`): the
+///   channels are always beside the rail, and tapping a network shows its
+///   own. They follow the conversation you're in until you do.
+struct NetworkRail: View {
+    enum Placement {
+        case overlay
+        case beside
+    }
+
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    var placement = Placement.overlay
 
-    static let width: CGFloat = 64
+    static func width(for placement: Placement) -> CGFloat {
+        placement == .beside ? 72 : 64
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,7 +56,7 @@ struct CompactNetworkRail: View {
             }
             .padding(.bottom, 6)
         }
-        .frame(width: Self.width)
+        .frame(width: Self.width(for: placement))
         .frame(maxHeight: .infinity)
         .background(theme[ThemeKey.railBackground])
         .overlay(alignment: .trailing) {
@@ -54,13 +68,25 @@ struct CompactNetworkRail: View {
 
     private func tile(_ session: NetworkSession) -> some View {
         let isCurrent = app.selectedBufferID?.networkID == session.id
-        let isOpen = uiState.compactPanel == .sidebar && uiState.compactRailNetwork == session.id
+        let isOpen: Bool
+        switch placement {
+        case .overlay:
+            isOpen = uiState.compactPanel == .sidebar && uiState.railNetwork == session.id
+        case .beside:
+            isOpen = RailChannelPanel.shownNetwork(app: app, uiState: uiState) == session.id
+        }
         return CompactNetworkTile(session: session, isCurrent: isCurrent, isOpen: isOpen) {
-            if isOpen {
-                uiState.compactPanel = nil
-            } else {
-                uiState.compactRailNetwork = session.id
-                uiState.compactPanel = .sidebar
+            switch placement {
+            case .overlay:
+                if isOpen {
+                    uiState.compactPanel = nil
+                } else {
+                    uiState.railNetwork = session.id
+                    uiState.compactPanel = .sidebar
+                }
+            case .beside:
+                // Back to following the conversation when it's this one's.
+                uiState.railNetwork = isCurrent ? nil : session.id
             }
         }
     }
@@ -139,8 +165,8 @@ private struct CompactNetworkTile: View {
 }
 
 /// One network's console, channels and private conversations, beside the
-/// rail.
-struct CompactChannelPanel: View {
+/// rail (`NetworkRail`).
+struct RailChannelPanel: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     let session: NetworkSession
@@ -185,6 +211,13 @@ struct CompactChannelPanel: View {
             .scrollIndicators(.automatic)
         }
         .background(theme[ThemeKey.sidebarBackground])
+    }
+
+    /// The network whose channels show beside the rail: the one last
+    /// tapped, else the selected conversation's, else the first.
+    static func shownNetwork(app: AppModel, uiState: UIState) -> UUID? {
+        let id = uiState.railNetwork ?? app.selectedBufferID?.networkID
+        return id.flatMap { app.session(for: $0)?.id } ?? app.sessions.first?.id
     }
 
     private func row(_ buffer: BufferModel) -> some View {

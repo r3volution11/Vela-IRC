@@ -37,7 +37,7 @@ struct SidebarRailView: View {
 
         VStack(spacing: 0) {
             // Tall enough for the traffic lights, which stack vertically here.
-            SidebarTitleStrip(height: TrafficLightLayout.verticalStackHeight) { EmptyView() }
+            SidebarTitleStrip(height: SidebarMetrics.railTopHeight) { EmptyView() }
 
             ScrollViewReader { proxy in
                 SidebarReorderScrollView(
@@ -339,7 +339,7 @@ private struct RailNetworkItem: View {
                 .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                 .overlay {
                     Text(RailLabel.networkInitial(for: session.displayName))
-                        .font(.ui(size: 14, weight: .bold, design: .rounded))
+                        .font(.ui(size: 14 * SidebarMetrics.railTileScale, weight: .bold, design: .rounded))
                         .foregroundStyle(theme[isOffline ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -378,12 +378,12 @@ private struct RailBufferItem: View {
                 app.select(buffer)
             }
         ) { hovering in
-            let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: 9 * SidebarMetrics.railTileScale, style: .continuous)
             if buffer.kind == .query {
                 shape
                     .fill(isSelected || hovering ? railTileFill(theme, isSelected: isSelected, isHovering: hovering) : .clear)
                     .overlay {
-                        AvatarView(nick: buffer.name, size: 24)
+                        AvatarView(nick: buffer.name, size: 24 * SidebarMetrics.railTileScale)
                             .opacity(dimmed ? 0.55 : 1)
                     }
             } else {
@@ -391,7 +391,7 @@ private struct RailBufferItem: View {
                     .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                     .overlay {
                         Text(RailLabel.initials(for: buffer.name))
-                            .font(.ui(size: 12, weight: .semibold, design: .rounded))
+                            .font(.ui(size: 12 * SidebarMetrics.railTileScale, weight: .semibold, design: .rounded))
                             .italic(activity.isInactive)
                             .foregroundStyle(theme[dimmed && !isSelected ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                             .minimumScaleFactor(0.7)

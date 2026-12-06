@@ -95,9 +95,14 @@ public final class UIState {
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?
-    /// The network whose channels show beside the rail, with the rail
-    /// (`sidebar.compactStyle`).
-    var compactRailNetwork: UUID?
+    /// The network whose channels show beside the rail of networks (the
+    /// compact layout's rail, and `sidebar.wideStyle`'s rail and channels).
+    /// Nil: the selected conversation's network.
+    var railNetwork: UUID?
+    /// The Mac's rail floated its tree over the conversation for a swipe,
+    /// not a pointer: it stays until a tap outside or a pick
+    /// (`SidebarContainer`).
+    var isRailPeekByTouch = false
     /// Every conversation as cards, from the tab row (`CompactTabOverview`).
     var showsTabOverview = false
     #endif

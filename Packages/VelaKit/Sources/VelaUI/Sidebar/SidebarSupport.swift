@@ -12,10 +12,27 @@ import VelaTheme
 enum SidebarMetrics {
     /// Height of the window's title strip; kept clear for the traffic lights.
     static let titleStripHeight: CGFloat = 52
-    /// Width of the collapsed rail.
+    /// Width of the collapsed rail, and the side of a network glyph or
+    /// channel tile in it: a pointer's size on the Mac, a finger's on
+    /// iPhone and iPad.
+    #if os(macOS)
     static let railWidth: CGFloat = 56
-    /// Side of a network glyph or channel tile in the rail.
     static let railTileSize: CGFloat = 32
+    #else
+    static let railWidth: CGFloat = 64
+    static let railTileSize: CGFloat = 44
+    #endif
+    /// What a rail tile's contents (initials, avatars, corners) scale by,
+    /// from the Mac's 32-point tile.
+    static var railTileScale: CGFloat { railTileSize / 32 }
+    /// Space above the rail's first tile: room for the traffic lights,
+    /// which stack vertically there on the Mac; the title bar's height on
+    /// iPhone and iPad.
+    #if os(macOS)
+    static var railTopHeight: CGFloat { TrafficLightLayout.verticalStackHeight }
+    #else
+    static let railTopHeight: CGFloat = 52
+    #endif
     /// Allowed tree widths (settings `sidebar.width`).
     static let widthRange: ClosedRange<Double> = 110...360
     /// Inset of row backgrounds from the sidebar edges.

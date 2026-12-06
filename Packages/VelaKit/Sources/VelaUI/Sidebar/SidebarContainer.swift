@@ -10,7 +10,7 @@ import VelaTheme
 /// The sidebar column shown when `navigation.style` is `sidebar`: the tree
 /// (resizable via `sidebar.width`) or, when `sidebar.collapsed` is on, the
 /// icon rail. Hovering the rail floats the full tree over the chat without
-/// changing the layout.
+/// changing the layout; on iPhone and iPad, so does a swipe right on it.
 ///
 /// It's the window's `.navigation` area: ⌥⌘1 or F6 give it the keyboard
 /// focus, and the keys move through the tree or the rail alike
@@ -46,6 +46,9 @@ struct SidebarContainer: View {
                         railHovering = inside
                         updateHoverExpansion()
                     }
+                    #if os(iOS)
+                    .simultaneousGesture(peekSwipe(opens: true))
+                    #endif
                     .transition(.opacity)
             } else {
                 HStack(spacing: 0) {
@@ -74,6 +77,24 @@ struct SidebarContainer: View {
             uiState.takeFocusRequest(for: .navigation)
             keyboard.handle.focus()
         }
+        #if os(iOS)
+        .overlay(alignment: .topLeading) {
+            // Floated by a swipe: the rest of the window dims, and a tap
+            // there puts the tree away. Wider than the rail it hangs off,
+            // to the window's far edge, under the tree.
+            if collapsed && uiState.isRailHoverExpanded && uiState.isRailPeekByTouch {
+                Color.black.opacity(0.2)
+                    .frame(width: 4000)
+                    .frame(maxHeight: .infinity)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { closeTouchPeek() }
+                    .accessibilityLabel("Close Sidebar")
+                    .accessibilityAddTraits(.isButton)
+                    .transition(.opacity)
+            }
+        }
+        #endif
         .overlay(alignment: .topLeading) {
             if collapsed && uiState.isRailHoverExpanded {
                 floatingTree(width: width)
@@ -109,7 +130,49 @@ struct SidebarContainer: View {
             hoverTask?.cancel()
             uiState.isRailHoverExpanded = false
         }
+        #if os(iOS)
+        // A swipe's tree goes once you pick from it.
+        .onChange(of: app.selectedBufferID) {
+            if uiState.isRailPeekByTouch { closeTouchPeek() }
+        }
+        .onChange(of: uiState.isRailHoverExpanded) { _, expanded in
+            if !expanded { uiState.isRailPeekByTouch = false }
+        }
+        #endif
     }
+
+    #if os(iOS)
+    /// With no pointer to hover, a swipe right on the rail floats the tree
+    /// over the conversation, and a swipe left on the tree puts it away;
+    /// so do a tap outside it and a pick. It goes
+    /// as soon as the drag is clearly one, with the finger still down.
+    private func peekSwipe(opens: Bool) -> some Gesture {
+        DragGesture(minimumDistance: 20)
+            .onChanged { value in
+                let dx = value.translation.width
+                guard abs(dx) > 40, abs(dx) > abs(value.translation.height) * 1.5, (dx > 0) == opens,
+                      !railReordering, !overlayReordering else { return }
+                if opens {
+                    // Pinned for touch even if a hover floated it first.
+                    guard !uiState.isRailPeekByTouch else { return }
+                    hoverTask?.cancel()
+                    uiState.isRailPeekByTouch = true
+                    withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .snappy(duration: 0.22)) {
+                        uiState.isRailHoverExpanded = true
+                    }
+                } else if uiState.isRailHoverExpanded {
+                    closeTouchPeek()
+                }
+            }
+    }
+
+    private func closeTouchPeek() {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .snappy(duration: 0.22)) {
+            uiState.isRailHoverExpanded = false
+        }
+        uiState.isRailPeekByTouch = false
+    }
+    #endif
 
     // MARK: Keyboard
 
@@ -182,6 +245,9 @@ struct SidebarContainer: View {
                 overlayHovering = inside
                 updateHoverExpansion()
             }
+            #if os(iOS)
+            .simultaneousGesture(peekSwipe(opens: false))
+            #endif
             .transition(
                 reduceMotion
                     ? .opacity
@@ -199,6 +265,11 @@ struct SidebarContainer: View {
         let expanded = uiState.isRailHoverExpanded
         let pointerInside = railHovering || overlayHovering
         guard expanded != pointerInside else { return }
+        #if os(iOS)
+        // Floated by a swipe: it stays until a tap outside or a pick,
+        // wherever a pointer is.
+        if uiState.isRailPeekByTouch { return }
+        #endif
         let delay = pointerInside ? SidebarMetrics.hoverExpandDelay : SidebarMetrics.hoverCollapseDelay
         hoverTask = Task {
             try? await Task.sleep(for: delay)

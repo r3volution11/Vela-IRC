@@ -88,7 +88,11 @@ private struct RegularMobileLayout: View {
 
         HStack(spacing: 0) {
             if style.navigationStyle == .sidebar {
-                SidebarContainer()
+                if settings[.sidebarWideStyle] == .railAndChannels {
+                    RailAndChannelsSidebar()
+                } else {
+                    SidebarContainer()
+                }
             }
             ChatColumnView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -106,6 +110,44 @@ private struct RegularMobileLayout: View {
             }
         }
         .animation(.snappy(duration: 0.2), value: showMembers)
+    }
+}
+
+/// `sidebar.wideStyle`'s `railAndChannels`: your networks in a rail, and
+/// one network's channels beside it, `sidebar.width` wide (drag its edge).
+private struct RailAndChannelsSidebar: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    /// The channels' width while their edge is dragged.
+    @State private var dragWidth: Double?
+
+    private static let widthRange: ClosedRange<Double> = 180...360
+
+    var body: some View {
+        let settings = app.settings
+        let width = min(Self.widthRange.upperBound, max(Self.widthRange.lowerBound, dragWidth?.rounded() ?? settings[.sidebarWidth]))
+        HStack(spacing: 0) {
+            NetworkRail(placement: .beside)
+            if let id = RailChannelPanel.shownNetwork(app: app, uiState: uiState), let session = app.session(for: id) {
+                RailChannelPanel(session: session)
+                    .frame(width: width)
+            }
+            PaneDivider(width: width, range: Self.widthRange, edge: .leading, liveWidth: $dragWidth) { newWidth in
+                settings[.sidebarWidth] = newWidth.rounded()
+            }
+            .overlay {
+                Rectangle()
+                    .fill(theme[ThemeKey.sidebarBorder])
+                    .frame(width: 1)
+                    .allowsHitTesting(false)
+            }
+        }
+        // A conversation picked elsewhere (the palette, a notification)
+        // brings its network's channels.
+        .onChange(of: app.selectedBufferID?.networkID) {
+            uiState.railNetwork = nil
+        }
     }
 }
 
@@ -135,12 +177,12 @@ private struct CompactMobileLayout: View {
         let buffer = app.selectedBuffer
 
         GeometryReader { proxy in
-            let panelWidth = min(320, proxy.size.width - (usesRail ? CompactNetworkRail.width : 0) - 56)
+            let panelWidth = min(320, proxy.size.width - (usesRail ? NetworkRail.width(for: .overlay) : 0) - 56)
             HStack(spacing: 0) {
                 if usesRail {
                     // Above the conversation, so its channels slide out
                     // from under it.
-                    CompactNetworkRail()
+                    NetworkRail(placement: .overlay)
                         .zIndex(1)
                 }
                 ChatColumnView()
@@ -190,7 +232,7 @@ private struct CompactMobileLayout: View {
     private func sidebarPanel(usesRail: Bool) -> some View {
         if usesRail {
             if let session = railSession {
-                CompactChannelPanel(session: session)
+                RailChannelPanel(session: session)
             }
         } else {
             SidebarTreeView(hasKeyboardFocus: false)
@@ -198,16 +240,14 @@ private struct CompactMobileLayout: View {
         }
     }
 
-    /// The network the rail's panel shows: the one last tapped, or the
-    /// selected conversation's.
+    /// The network the rail's panel shows.
     private var railSession: NetworkSession? {
-        let id = uiState.compactRailNetwork ?? app.selectedBufferID?.networkID
-        return id.flatMap { app.session(for: $0) } ?? app.sessions.first
+        RailChannelPanel.shownNetwork(app: app, uiState: uiState).flatMap { app.session(for: $0) }
     }
 
     private func toggle(_ panel: CompactPanel) {
         if panel == .sidebar, uiState.compactPanel != .sidebar {
-            uiState.compactRailNetwork = app.selectedBufferID?.networkID
+            uiState.railNetwork = app.selectedBufferID?.networkID
         }
         uiState.compactPanel = uiState.compactPanel == panel ? nil : panel
     }

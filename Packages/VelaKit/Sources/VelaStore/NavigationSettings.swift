@@ -38,6 +38,17 @@ public enum CompactSidebarStyle: String, Codable, Sendable, CaseIterable, Settin
     case rail
 }
 
+/// How the sidebar shows beside the conversation on iPad, and on the
+/// biggest iPhones in landscape (`sidebar.wideStyle`).
+public enum WideSidebarStyle: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// The Mac's tree of networks and their channels, collapsible to a rail
+    /// (`sidebar.collapsed`).
+    case tree
+    /// Discord-style: your networks' icons in a rail, and one network's
+    /// channels and private conversations beside it.
+    case railAndChannels
+}
+
 /// When the server row of the two-level tab stack is shown.
 public enum ServerTabRowMode: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
     /// Hidden when there's only one network.
@@ -58,6 +69,13 @@ extension SettingKey where Value == CompactSidebarStyle {
     public static var sidebarCompactStyle: SettingKey<CompactSidebarStyle> {
         .init("sidebar.compactStyle", default: .drawer,
               summary: "On iPhone, and in a narrow iPad window: drawer hides the sidebar until you swipe right or tap its button; rail keeps your networks' icons at the edge, and tapping one opens its channels. The Mac ignores it.")
+    }
+}
+
+extension SettingKey where Value == WideSidebarStyle {
+    public static var sidebarWideStyle: SettingKey<WideSidebarStyle> {
+        .init("sidebar.wideStyle", default: .tree,
+              summary: "On iPad, and on big iPhones in landscape: tree is the Mac's sidebar; railAndChannels keeps your networks' icons in a rail with the chosen network's channels beside it. The Mac ignores it.")
     }
 }
 
@@ -108,6 +126,7 @@ enum NavigationSettingsCatalog {
         [
             SettingKey.navigationStyle.descriptor,
             SettingKey.sidebarCompactStyle.descriptor,
+            SettingKey.sidebarWideStyle.descriptor,
             SettingKey.navigationPanelButtons.descriptor,
             SettingKey.tabsPlacement.descriptor,
             SettingKey.tabsServerRow.descriptor,

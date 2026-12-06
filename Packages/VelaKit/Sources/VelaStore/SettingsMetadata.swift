@@ -198,6 +198,7 @@ public enum SettingsMetadata {
     static let nameOverrides: [String: String] = [
         "chat.nickColorSource": "Nick Colors",
         "sidebar.compactStyle": "Sidebar on iPhone",
+        "sidebar.wideStyle": "Sidebar on iPad",
         "navigation.panelButtons": "Sidebar and Member Buttons",
         "media.maxImageSizeMB": "Max Image Size (MB)",
         "media.disabledBuffers": "Channels Without Media",

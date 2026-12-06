@@ -33,6 +33,9 @@ struct BufferContextMenuItems: View {
             ChatLogBufferMenuItems(buffer: buffer)
             CatchUpBufferMenuItems(buffer: buffer, session: session)
             RecapBufferMenuItems(buffer: buffer)
+            #if os(iOS)
+            BufferMoveMenuItems(buffer: buffer, session: session)
+            #endif
             Divider()
             if buffer.kind == .channel {
                 // Leave keeps it in the list, dimmed (through a bouncer, it
@@ -88,6 +91,9 @@ struct ServerContextMenuItems: View {
         TranslationNetworkMenuItems(session: session)
         ChatLogNetworkMenuItems(session: session)
         RecapNetworkMenuItems(session: session)
+        #if os(iOS)
+        NetworkMoveMenuItems(session: session)
+        #endif
         Divider()
         Button("Edit Network…") {
             uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
@@ -97,6 +103,61 @@ struct ServerContextMenuItems: View {
         }
     }
 }
+
+#if os(iOS)
+/// Move Up and Move Down (Left and Right with tabs), on iPhone and iPad:
+/// a finger's drag scrolls the list rather than moving what it's on, so a
+/// channel or conversation moves from its menu.
+private struct BufferMoveMenuItems: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let buffer: BufferModel
+    let session: NetworkSession
+
+    var body: some View {
+        let siblings = session.bufferSiblings(of: buffer)
+        if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == buffer.id }) {
+            let tabs = app.settings[.navigationStyle] == .tabs
+            Divider()
+            Button(tabs ? "Move Left" : "Move Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
+                .disabled(index == 0)
+            Button(tabs ? "Move Right" : "Move Down", systemImage: tabs ? "arrow.right" : "arrow.down") { move(by: 1) }
+                .disabled(index == siblings.count - 1)
+        }
+    }
+
+    private func move(by offset: Int) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            session.moveBuffer(buffer, by: offset)
+        }
+    }
+}
+
+/// Move Network Up and Down (Left and Right with tabs), as for channels.
+private struct NetworkMoveMenuItems: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let session: NetworkSession
+
+    var body: some View {
+        let siblings = app.networkSiblings(of: session.id)
+        if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == session.id }) {
+            let tabs = app.settings[.navigationStyle] == .tabs
+            Divider()
+            Button(tabs ? "Move Network Left" : "Move Network Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
+                .disabled(index == 0)
+            Button(tabs ? "Move Network Right" : "Move Network Down", systemImage: tabs ? "arrow.right" : "arrow.down") { move(by: 1) }
+                .disabled(index == siblings.count - 1)
+        }
+    }
+
+    private func move(by offset: Int) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            app.moveNetwork(session.id, by: offset)
+        }
+    }
+}
+#endif
 
 /// Small sheet asking for a channel name (and optional key) to join.
 struct JoinChannelSheet: View {

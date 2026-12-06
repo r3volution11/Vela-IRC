@@ -210,7 +210,7 @@ import VelaFoundation
 @Suite struct SettingsCatalogTests {
     @Test func catalogIsCompleteAndUnique() {
         let keys = SettingKey.allKnownKeys.map(\.key)
-        #expect(keys.count == 118)
+        #expect(keys.count == 119)
         #expect(Set(keys).count == keys.count)
         #expect(keys.allSatisfy { $0.contains(".") })
         #expect(SettingKey.allKnownKeys.allSatisfy { !$0.summary.isEmpty })
@@ -225,6 +225,10 @@ import VelaFoundation
         // The compact layout's (iPhone, narrow iPad windows).
         #expect(SettingsCatalog.descriptor(forKey: "sidebar.compactStyle")?.schema["enum"]
             == .array([.string("drawer"), .string("rail")]))
+        // The wide layout's (iPad, big iPhones in landscape).
+        #expect(SettingsCatalog.descriptor(forKey: "sidebar.wideStyle")?.schema["enum"]
+            == .array([.string("tree"), .string("railAndChannels")]))
+        #expect(SettingsCatalog.descriptor(forKey: "sidebar.wideStyle")?.defaultValue == .string("tree"))
         #expect(SettingsCatalog.descriptor(forKey: "navigation.panelButtons")?.defaultValue == .bool(true))
         #expect(SettingsCatalog.descriptor(forKey: "highlight.words")?.schema["items"]?["type"] == .string("string"))
         // Migrated keys are no longer documented.

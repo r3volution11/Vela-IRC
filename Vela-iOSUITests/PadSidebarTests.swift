@@ -1,0 +1,106 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// The sidebar on iPad: Rail and Channels (`sidebar.wideStyle`), and the
+/// collapsed rail floating its tree for a swipe, with no pointer to hover.
+///
+/// iPad only; on iPhone they're skipped. Run them with an iPad Simulator:
+///
+///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
+///       -destination 'platform=iOS Simulator,name=iPad Air 11-inch (M4)' \
+///       -only-testing:Vela-iOSUITests/PadSidebarTests
+@MainActor
+final class PadSidebarTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    private func launch(_ settings: [String]) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launch()
+        self.app = app
+        XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
+    }
+
+    private func shot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func element(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func elementStarting(_ prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    func testRailAndChannelsShowsOneNetworkAtATime() throws {
+        try launch(["sidebar.wideStyle=railAndChannels"])
+        XCTAssertTrue(element("Networks").waitForExistence(timeout: 5), "the rail of networks")
+        // The conversation's network, #vela's, beside the rail.
+        XCTAssertTrue(elementStarting("#swift").exists, "Libera.Chat's channels")
+        XCTAssertFalse(elementStarting("#debian").exists, "not OFTC's")
+        shot("rail and channels")
+
+        elementStarting("OFTC").tap()
+        let debian = elementStarting("#debian")
+        XCTAssertTrue(debian.waitForExistence(timeout: 3), "OFTC's channels, for the tap")
+        XCTAssertFalse(elementStarting("#swift").exists)
+        debian.tap()
+        XCTAssertTrue(app.staticTexts["#debian"].waitForExistence(timeout: 3), "#debian open")
+        shot("another network")
+    }
+
+    /// A tree row for `prefix` that's on screen: wider than a rail tile.
+    private func treeRow(_ prefix: String) -> XCUIElement? {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix))
+            .allElementsBoundByIndex
+            .first { $0.exists && $0.isHittable && $0.frame.width > 120 }
+    }
+
+    private func waitForTree(_ shown: Bool, row prefix: String = "#swift", file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(4)
+        while Date() < deadline {
+            if (treeRow(prefix) != nil) == shown { return }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", String(prefix.dropFirst())))
+            .allElementsBoundByIndex.map { "\($0.label) \($0.frame) hittable: \($0.isHittable)" }
+        XCTFail("the tree \(shown ? "showing" : "gone"); found: \(found)", file: file, line: line)
+    }
+
+    /// From the middle of the rail: a drag from the screen's very edge
+    /// doesn't reach the app in the Simulator.
+    private func swipeRightOnTheRail() {
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)))
+    }
+
+    func testASwipeFloatsTheCollapsedRailsTree() throws {
+        try launch(["sidebar.collapsed=true"])
+        XCTAssertNil(treeRow("#swift"), "only tiles in the rail")
+        swipeRightOnTheRail()
+        waitForTree(true)
+        XCTAssertTrue(element("Close Sidebar").waitForExistence(timeout: 3), "floated by the swipe, with a tap beside it to close")
+        shot("floating tree")
+
+        // A tap beside it puts it away.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        waitForTree(false)
+
+        // So does a pick.
+        swipeRightOnTheRail()
+        waitForTree(true)
+        treeRow("#swift")?.tap()
+        XCTAssertTrue(app.staticTexts["#swift"].waitForExistence(timeout: 3), "#swift open")
+        waitForTree(false, row: "#macdev")
+    }
+}

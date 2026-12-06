@@ -394,6 +394,13 @@ private struct ReorderHandleModifier<ID: Hashable>: ViewModifier {
     let onMove: (ID, Int) -> Void
 
     func body(content: Content) -> some View {
+        #if os(iOS)
+        // On a touch screen a drag scrolls the list (or, on the rail,
+        // floats the sidebar), and a long press opens the item's menu,
+        // which moves it (Move Up, Move Down). Taken here, every drag that
+        // started on an item would move it instead.
+        content
+        #else
         content
             .highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named(controller.coordinateSpace))
@@ -410,6 +417,7 @@ private struct ReorderHandleModifier<ID: Hashable>: ViewModifier {
             .onDisappear {
                 if controller.isMoving(id) { controller.abandon() }
             }
+        #endif
     }
 }
 

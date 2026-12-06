@@ -35,6 +35,19 @@ struct LayoutPane: View {
 
             #if !os(macOS)
             SettingsSection(
+                "iPad",
+                footer: "On iPad, and on big iPhones held sideways: wherever the sidebar fits beside the conversation."
+            ) {
+                SettingsSegmentedRow(
+                    title: "Sidebar",
+                    detail: "Tree is the Mac's sidebar, which collapses to a rail of tiles. Rail and Channels keeps your networks' icons in a rail with one network's channels beside it.",
+                    selection: $settings[.sidebarWideStyle],
+                    options: [(.tree, "Tree"), (.railAndChannels, "Rail and Channels")]
+                )
+                .opacity(usesSidebar ? 1 : 0.6)
+            }
+
+            SettingsSection(
                 "iPhone and Narrow Windows",
                 footer: "On iPhone, and in an iPad window too narrow for the sidebar, the conversation fills the screen."
             ) {
