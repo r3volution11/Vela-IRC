@@ -68,6 +68,8 @@ struct EmptyStateView: View {
     @Environment(\.chatStyle) private var style
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    /// On an iPhone the scene runs edge to edge, and past the edges.
+    @CompactWidth private var isCompactWidth
 
     var body: some View {
         let welcome = app.sessions.isEmpty
@@ -75,14 +77,22 @@ struct EmptyStateView: View {
         GeometryReader { proxy in
             // The scene scales with the pane, keeping its shape; the title
             // rises over its faded bottom edge.
-            let sceneSize = WelcomeLayout.sceneSize(in: proxy.size, textHeight: welcome ? 80 : 36)
-            let titleSize = WelcomeLayout.titleSize(sceneWidth: sceneSize?.width)
+            let textHeight: CGFloat = welcome ? 80 : 36
+            let sceneSize = isCompactWidth
+                ? WelcomeLayout.compactSceneSize(in: proxy.size, textHeight: textHeight)
+                : WelcomeLayout.sceneSize(in: proxy.size, textHeight: textHeight)
+            // A scene wider than the screen mustn't make the title wider.
+            let titleSize = WelcomeLayout.titleSize(sceneWidth: sceneSize?.width, maximum: isCompactWidth ? (proxy.size.width / 12).rounded() : .infinity)
             let lift = WelcomeLayout.titleLift(sceneHeight: sceneSize?.height)
             VStack(spacing: 0) {
                 if let sceneSize {
                     WelcomeSceneView(scene: scene)
                         .equatable()
                         .frame(width: sceneSize.width, height: sceneSize.height)
+                        // Cropped evenly at the sides when it's wider than the screen.
+                        .frame(width: min(sceneSize.width, proxy.size.width))
+                        .clipped()
+                        .padding(.horizontal, isCompactWidth ? -WelcomeLayout.horizontalMargin : 0)
                 }
                 GlassTitle(
                     title: welcome ? "Welcome to Vela" : "Pick a Conversation",

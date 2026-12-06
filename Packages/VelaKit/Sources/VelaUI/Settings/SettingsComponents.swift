@@ -217,25 +217,50 @@ struct SettingsHairline: View {
 
 // MARK: - Rows
 
+/// Choice cards side by side, or one under another on an iPhone's width,
+/// where three side by side would break their titles mid-word.
+struct SettingsCardRow<Content: View>: View {
+    @CompactWidth private var isCompactWidth
+    var spacing: CGFloat = 12
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = isCompactWidth
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
+        layout { content }
+    }
+}
+
 /// Title and optional explanation on the left, a control on the right.
+///
+/// On an iPhone's width the control goes under the texts, where it has the
+/// row's whole width, unless `staysBeside` (a switch, which is small).
 struct SettingsRow<Control: View>: View {
     @Environment(\.theme) private var theme
+    @CompactWidth private var isCompactWidth
     let title: String
     var detail: String?
     /// Hide the row's texts from VoiceOver because the control carries the
     /// same label (and the detail as its hint).
     var labelsControl = false
+    /// Keep the control beside the texts even on an iPhone's width.
+    var staysBeside = false
     let control: Control
 
-    init(_ title: String, detail: String? = nil, labelsControl: Bool = false, @ViewBuilder control: () -> Control) {
+    init(_ title: String, detail: String? = nil, labelsControl: Bool = false, staysBeside: Bool = false, @ViewBuilder control: () -> Control) {
         self.title = title
         self.detail = detail
         self.labelsControl = labelsControl
+        self.staysBeside = staysBeside
         self.control = control()
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        let layout = isCompactWidth && !staysBeside
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.ui(size: 13))
@@ -276,7 +301,7 @@ struct SettingsToggle: View {
     }
 
     var body: some View {
-        SettingsRow(title, detail: detail, labelsControl: true) {
+        SettingsRow(title, detail: detail, labelsControl: true, staysBeside: true) {
             Toggle(title, isOn: $isOn)
                 .toggleStyle(.switch)
                 .labelsHidden()
@@ -290,6 +315,7 @@ struct SettingsToggle: View {
 /// tick marks a stepped `Slider` draws on macOS.
 struct SettingsSliderRow: View {
     @Environment(\.theme) private var theme
+    @CompactWidth private var isCompactWidth
     let title: String
     var detail: String?
     @Binding var value: Double
@@ -307,7 +333,9 @@ struct SettingsSliderRow: View {
                 Slider(value: snapped, in: range) { Text(title) }
                     .labelsHidden()
                     .controlSize(.small)
-                    .frame(width: width)
+                    // Under the title on an iPhone: as wide as the row.
+                    .frame(width: isCompactWidth ? nil : width)
+                    .frame(maxWidth: isCompactWidth ? .infinity : nil)
                     .accessibilityValue(format(value))
                     .accessibilityHint(detail ?? "")
                 if let maximumLabel { sideLabel(maximumLabel) }
@@ -342,6 +370,7 @@ struct SettingsSliderRow: View {
 
 /// A segmented picker row.
 struct SettingsSegmentedRow<Value: Hashable>: View {
+    @CompactWidth private var isCompactWidth
     let title: String
     var detail: String?
     @Binding var selection: Value
@@ -356,7 +385,8 @@ struct SettingsSegmentedRow<Value: Hashable>: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            .fixedSize()
+            // Under the title on an iPhone: as wide as the row.
+            .fixedSize(horizontal: !isCompactWidth, vertical: true)
             .accessibilityHint(detail ?? "")
         }
     }

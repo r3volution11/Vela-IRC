@@ -16,6 +16,12 @@ import VelaTheme
 /// app-wide highlight words (and whether replies count), and the Activity
 /// bell.
 struct NotificationsPane: View {
+    #if os(macOS)
+    private static let systemName = "macOS"
+    #else
+    private static let systemName = "iOS"
+    #endif
+
     @Environment(AppModel.self) private var app
 
     /// How long Activity keeps a mention (`activity.keepRead`, `activity.keepUnread`).
@@ -41,7 +47,9 @@ struct NotificationsPane: View {
                 SettingsToggle("Play a sound", isOn: $settings[.notifySound])
             }
 
+            #if os(macOS)
             DockSettingsSection()
+            #endif
 
             SettingsSection(
                 "Highlight Words",
@@ -84,7 +92,7 @@ struct NotificationsPane: View {
                 )
             }
 
-            SettingsSection(footer: "Banners, alerts, badges and Focus filters are managed by macOS.") {
+            SettingsSection(footer: "Banners, alerts, badges and Focus filters are managed by \(Self.systemName).") {
                 SettingsRow("System notification settings", detail: "Choose banner style, lock screen previews and more.") {
                     Button("Open Notification Settings…") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {

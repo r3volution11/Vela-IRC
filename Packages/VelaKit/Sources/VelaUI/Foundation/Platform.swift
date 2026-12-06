@@ -163,6 +163,21 @@ enum Platform {
     }
 }
 
+/// True on an iPhone's width (a compact horizontal size class): labels go
+/// above their fields there, and side-by-side fields go one under the
+/// other. Always false on the Mac.
+@propertyWrapper
+struct CompactWidth: DynamicProperty {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    var wrappedValue: Bool { sizeClass == .compact }
+    #else
+    var wrappedValue: Bool { false }
+    #endif
+
+    init() {}
+}
+
 extension View {
     /// The width of a sheet or popover: fixed on the Mac. On iPhone, where
     /// it's a sheet as wide as the screen, it fills it; on iPad, `width` is

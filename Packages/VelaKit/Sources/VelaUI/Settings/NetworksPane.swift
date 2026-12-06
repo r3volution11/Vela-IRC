@@ -28,7 +28,7 @@ struct NetworksPane: View {
             subtitle: "The IRC networks and bouncers Vela connects to. Passwords, channel keys and certificates are kept in your Keychain.",
             pane: .networks
         ) {
-            SettingsSection(footer: "Double-click a network to edit it, or drag it to change the order. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it.") {
+            SettingsSection(footer: "\(Self.editGesture) a network to edit it, or drag it to change the order. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it.") {
                 if groups.isEmpty {
                     emptyState
                 } else {
@@ -224,6 +224,12 @@ struct NetworksPane: View {
         .padding(.vertical, 28)
     }
 
+    #if os(macOS)
+    private static let editGesture = "Double-click"
+    #else
+    private static let editGesture = "Double-tap"
+    #endif
+
     private func toolbar(entries: [NetworkConfig]) -> some View {
         let selected = entries.first { $0.id == selection }
         let session = selected.flatMap { app.session(for: $0.id) }
@@ -234,15 +240,19 @@ struct NetworksPane: View {
                 Label("Add Network…", systemImage: "plus")
             }
             .buttonStyle(ThemedButtonStyle(prominent: true))
+            // On one line each, however narrow the pane.
+            .fixedSize()
             Button("Edit…") {
                 if let selected { editorTarget = .existing(selected.id) }
             }
             .buttonStyle(ThemedButtonStyle())
+            .fixedSize()
             .themedDisabled(selected == nil)
             Button("Remove…") {
                 pendingRemoval = selected?.id
             }
             .buttonStyle(ThemedButtonStyle())
+            .fixedSize()
             .themedDisabled(selected == nil || selected?.isBouncerChild == true)
             .help(selected?.isBouncerChild == true ? "Networks provided by a bouncer are managed by the bouncer." : "Remove the selected network")
             Spacer()

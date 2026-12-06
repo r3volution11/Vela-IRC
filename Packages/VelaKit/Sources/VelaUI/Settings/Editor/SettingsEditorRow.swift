@@ -91,16 +91,26 @@ struct SettingsEditorRow: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
-    @Environment(\.settingsControlWidth) private var controlWidth
+    @Environment(\.settingsControlWidth) private var settingsControlWidth
+    /// On an iPhone's width every control but a switch goes under the
+    /// texts, as wide as the row.
+    @CompactWidth private var isCompactWidth
     let entry: SettingsEditorEntry
     let provider: SettingSuggestionProvider
 
     @State private var isHovered = false
 
+    /// Fixed beside the texts; the row's width under them (`nil`).
+    private var controlWidth: CGFloat? {
+        isCompactWidth ? nil : settingsControlWidth
+    }
+
     var body: some View {
-        let kind = SettingControlKind(entry)
+        let baseKind = SettingControlKind(entry)
+        let controlUnder = baseKind.isWide || (isCompactWidth && baseKind != .toggle && baseKind != .followsSystem)
+        let kind = baseKind
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: kind.isWide ? .top : .center, spacing: 12) {
+            HStack(alignment: controlUnder ? .top : .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .center, spacing: 4) {
                         title
@@ -127,12 +137,13 @@ struct SettingsEditorRow: View {
                 .contentShape(Rectangle())
                 // On the texts only, so text fields keep their own menus.
                 .contextMenu { menuItems }
-                if !kind.isWide {
+                if !controlUnder {
                     control(kind)
                 }
             }
-            if kind.isWide {
+            if controlUnder {
                 control(kind)
+                    .frame(maxWidth: isCompactWidth ? .infinity : nil, alignment: .leading)
             }
         }
         .padding(.leading, 16)

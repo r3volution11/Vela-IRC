@@ -53,10 +53,25 @@ enum WelcomeLayout {
         return CGSize(width: width, height: (width / WelcomeScene.aspectRatio).rounded())
     }
 
+    /// How much wider than the screen the scene may grow on an iPhone's
+    /// width, cropped evenly at the sides: its edges fade out, and the
+    /// kayaker, the peaks and the sun stay in view.
+    static let compactOverscan: CGFloat = 1.3
+
+    /// The scene's size on an iPhone's width: edge to edge, and bigger
+    /// still (up to ``compactOverscan``) when the screen is tall enough, so
+    /// it fills more of it. `nil` when it doesn't fit.
+    static func compactSceneSize(in available: CGSize, textHeight: CGFloat) -> CGSize? {
+        let byHeight = (available.height - 2 * verticalMargin - textHeight) * WelcomeScene.aspectRatio
+        let width = min(available.width * compactOverscan, byHeight).rounded(.down)
+        guard width >= min(minSceneWidth, available.width) else { return nil }
+        return CGSize(width: width, height: (width / WelcomeScene.aspectRatio).rounded())
+    }
+
     /// The title's point size: in proportion to the scene, never smaller
     /// than the old 22 pt title.
-    static func titleSize(sceneWidth: CGFloat?) -> CGFloat {
-        max(22, ((sceneWidth ?? 0) / 15).rounded())
+    static func titleSize(sceneWidth: CGFloat?, maximum: CGFloat = .infinity) -> CGFloat {
+        min(maximum, max(22, ((sceneWidth ?? 0) / 15).rounded()))
     }
 
     /// How far the title rises over the bottom of the scene.

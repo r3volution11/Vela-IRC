@@ -33,7 +33,7 @@ struct MessagesPane: View {
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, 4)
-                HStack(alignment: .top, spacing: 12) {
+                SettingsCardRow {
                     layoutCard(.classic, title: "Classic", subtitle: "One line per message, like a terminal client.")
                     layoutCard(.grouped, title: "Modern", subtitle: "Messages grouped under a name and avatar.")
                     layoutCard(.columns, title: "Compact columns", subtitle: "Time, name and text in aligned columns.")

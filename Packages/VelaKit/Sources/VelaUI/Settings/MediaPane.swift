@@ -58,7 +58,7 @@ struct MediaPane: View {
                         isOn: $settings[.mediaShowLinkCards]
                     )
                 }
-                HStack(alignment: .top, spacing: 12) {
+                SettingsCardRow {
                     linkSizeCard(.minimal, title: "Minimal", subtitle: "One line: site, title and a tiny thumbnail.")
                     linkSizeCard(.standard, title: "Standard", subtitle: "Title and description beside a thumbnail.")
                     linkSizeCard(.large, title: "Large", subtitle: "A full card with a large image underneath.")
@@ -72,7 +72,7 @@ struct MediaPane: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 sectionTitle("Videos")
-                HStack(alignment: .top, spacing: 12) {
+                SettingsCardRow {
                     videoStyleCard(.player, title: "Player", subtitle: "A large thumbnail with ▶ that plays in place.")
                     videoStyleCard(.compact, title: "Compact", subtitle: "One line with ▶; the player opens underneath.")
                     videoStyleCard(

@@ -547,15 +547,19 @@ private struct ThemeCard: View {
 /// the accent in that theme only.
 private struct AccentRow: View {
     @Environment(AppModel.self) private var app
+    /// On an iPhone's width the swatches wrap onto more lines.
+    @CompactWidth private var isCompactWidth
     @Environment(\.theme) private var theme
     let palette: AccentPalette
     /// "Dark Mode" or "Light Mode" when both preferred themes are shown.
     let mode: String?
 
+    private var swatchLayout: AnyLayout { swatchLayoutFor(compact: isCompactWidth) }
+
     var body: some View {
         let choice = AccentActions.choice(in: palette, settings: app.settings)
         SettingsRow(mode.map { "\($0) accent" } ?? "Accent color", detail: detail(for: choice)) {
-            HStack(spacing: 2) {
+            swatchLayout {
                 ForEach(palette.swatches) { swatch in
                     AccentSwatchButton(swatch: swatch, isSelected: choice.swatch == swatch) {
                         AccentActions.select(swatch, in: palette, settings: app.settings)
@@ -588,6 +592,8 @@ private struct AccentRow: View {
 /// The color shows focused or not.
 private struct MessageBoxBorderColorRow: View {
     @Environment(AppModel.self) private var app
+    /// On an iPhone's width the swatches wrap onto more lines.
+    @CompactWidth private var isCompactWidth
     @Environment(ThemeStore.self) private var themeStore
     @Environment(\.theme) private var theme
     let palette: MessageBoxBorderPalette
@@ -595,10 +601,12 @@ private struct MessageBoxBorderColorRow: View {
     /// "Dark Mode" or "Light Mode" when both preferred themes are shown.
     let mode: String?
 
+    private var swatchLayout: AnyLayout { swatchLayoutFor(compact: isCompactWidth) }
+
     var body: some View {
         let choice = MessageBoxBorderActions.choice(in: palette, settings: app.settings)
         SettingsRow(mode.map { "\($0) border color" } ?? "Border color", detail: detail(for: choice)) {
-            HStack(spacing: 2) {
+            swatchLayout {
                 ForEach(palette.swatches) { swatch in
                     AccentSwatchButton(
                         color: swatch.color,
@@ -667,6 +675,12 @@ private struct MessageBoxBorderColorRow: View {
         }
         return "\(palette.themeName)'s own colors, or any color. Shown while you type, too."
     }
+}
+
+/// Swatches in a row, or wrapping onto more lines on an iPhone's width.
+@MainActor
+private func swatchLayoutFor(compact: Bool) -> AnyLayout {
+    compact ? AnyLayout(FlowLayout(spacing: 2, lineSpacing: 6)) : AnyLayout(HStackLayout(spacing: 2))
 }
 
 /// One round color swatch, ringed when selected.
@@ -756,8 +770,15 @@ private struct QuickPresetRow: View {
         return most * PresetPictureTile.width + (most - 1) * spacing
     }
 
+    /// On an iPhone's width the name goes above the pictures, which scroll
+    /// sideways: four of them are wider than the screen.
+    @CompactWidth private var isCompactWidth
+
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        let layout = isCompactWidth
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        layout {
             VStack(alignment: .leading, spacing: 6) {
                 Text(axis.title)
                     .font(.ui(size: 13))
@@ -773,13 +794,27 @@ private struct QuickPresetRow: View {
             .accessibilityLabel(current == nil ? "\(axis.title), customized" : axis.title)
             .accessibilityAddTraits(.isHeader)
 
-            PresetChoicePicker(axis: axis, current: current, arrangement: HStackLayout(alignment: .top, spacing: Self.spacing), choose: choose) { choice, state in
-                PresetPictureTile(choice: choice, state: state)
+            if isCompactWidth {
+                ScrollView(.horizontal) {
+                    pictures
+                        .padding(.vertical, 4)
+                        .padding(.horizontal, 4)
+                }
+                .scrollIndicators(.hidden)
+                .padding(.horizontal, -4)
+            } else {
+                pictures
+                    .frame(width: Self.pictureWidth, alignment: .leading)
             }
-            .frame(width: Self.pictureWidth, alignment: .leading)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
+    }
+
+    private var pictures: some View {
+        PresetChoicePicker(axis: axis, current: current, arrangement: HStackLayout(alignment: .top, spacing: Self.spacing), choose: choose) { choice, state in
+            PresetPictureTile(choice: choice, state: state)
+        }
     }
 }
 

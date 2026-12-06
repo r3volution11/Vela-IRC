@@ -89,10 +89,13 @@ struct SettingsEditorView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                #if os(macOS)
+                // The JSON view is the Mac's.
                 EditorModeSwitch(
                     mode: Binding(get: { editor.mode }, set: { editor.requestMode($0) }),
                     hasUnsavedJSON: editor.hasUnsavedJSON
                 )
+                #endif
                 moreMenu
             }
             if editor.mode == .ui {

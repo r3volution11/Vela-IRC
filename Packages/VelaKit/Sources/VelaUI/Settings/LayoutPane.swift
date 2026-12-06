@@ -11,18 +11,8 @@ import VelaTheme
 struct LayoutPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
-
     /// The navigation cards go one above another on an iPhone's width.
-    private var stacksCards: Bool {
-        #if os(iOS)
-        sizeClass == .compact
-        #else
-        false
-        #endif
-    }
+    @CompactWidth private var stacksCards
 
     var body: some View {
         @Bindable var settings = app.settings

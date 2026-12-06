@@ -22,6 +22,9 @@ struct NetworkEditorView: View {
     let target: NetworkEditorTarget
 
     @Environment(AppModel.self) private var app
+    /// On an iPhone's width: labels above fields, and fields that sit side
+    /// by side on the Mac one under the other.
+    @CompactWidth private var isCompactWidth
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
 
@@ -169,19 +172,30 @@ struct NetworkEditorView: View {
             field("Name", hint: "Shown in the sidebar and tabs. Defaults to the address.") {
                 ThemedTextField(draft.host.isEmpty ? "Libera.Chat" : draft.host, text: $draft.name, accessibilityName: "Network name")
             }
-            field("Address", error: problems[.host]) {
-                HStack(spacing: 8) {
+            if isCompactWidth {
+                // Each its own row, so the address gets the whole width.
+                field("Address", error: problems[.host]) {
                     ThemedTextField("irc.example.net", text: $draft.host, monospaced: true, accessibilityName: "Server address")
-                    Text("Port")
-                        .font(.ui(size: 12.5))
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                        .accessibilityHidden(true)
-                    ThemedTextField("6697", text: $draft.port, monospaced: true, accessibilityName: "Port")
-                        .frame(width: 70)
                 }
-            }
-            if let error = problems[.port] {
-                errorRow(error)
+                field("Port", error: problems[.port]) {
+                    ThemedTextField("6697", text: $draft.port, monospaced: true, accessibilityName: "Port")
+                        .frame(maxWidth: 120, alignment: .leading)
+                }
+            } else {
+                field("Address", error: problems[.host]) {
+                    HStack(spacing: 8) {
+                        ThemedTextField("irc.example.net", text: $draft.host, monospaced: true, accessibilityName: "Server address")
+                        Text("Port")
+                            .font(.ui(size: 12.5))
+                            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                            .accessibilityHidden(true)
+                        ThemedTextField("6697", text: $draft.port, monospaced: true, accessibilityName: "Port")
+                            .frame(width: 70)
+                    }
+                }
+                if let error = problems[.port] {
+                    errorRow(error)
+                }
             }
             SettingsToggle(
                 "Use TLS",
@@ -351,10 +365,16 @@ struct NetworkEditorView: View {
                 : "Your bouncer rejoins channels itself, so this list is only used when connecting directly."
         ) {
             ForEach($draft.channels) { $channel in
+                // On an iPhone's width the key goes under the name.
+                let fields = isCompactWidth
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 8))
                 HStack(spacing: 8) {
-                    ThemedTextField("#channel", text: $channel.name, monospaced: true, accessibilityName: "Channel name")
-                    ThemedTextField("Key (optional)", text: $channel.key, isSecure: true, accessibilityName: "Channel key for \(channel.name)")
-                        .frame(width: 150)
+                    fields {
+                        ThemedTextField("#channel", text: $channel.name, monospaced: true, accessibilityName: "Channel name")
+                        ThemedTextField("Key (optional)", text: $channel.key, isSecure: true, accessibilityName: "Channel key for \(channel.name)")
+                            .frame(width: isCompactWidth ? nil : 150)
+                    }
                     Button {
                         draft.channels.removeAll { $0.id == channel.id }
                     } label: {
@@ -471,11 +491,16 @@ struct NetworkEditorView: View {
         error: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        // On an iPhone's width the label goes above the field, which then
+        // has the row's whole width.
+        let layout = isCompactWidth
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return layout {
             Text(label)
                 .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
-                .frame(width: 112, alignment: .leading)
+                .frame(width: isCompactWidth ? nil : 112, alignment: .leading)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 content()
