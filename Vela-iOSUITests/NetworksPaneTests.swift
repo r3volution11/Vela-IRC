@@ -26,6 +26,11 @@ final class NetworksPaneTests: XCTestCase {
             XCTAssertLessThanOrEqual(element.frame.maxX, window.maxX, "\(element) ends on screen")
         }
 
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "selected"
+        shot.lifetime = .keepAlways
+        add(shot)
+
         row.doubleTap()
         XCTAssertTrue(app.staticTexts["Edit “Libera.Chat”"].waitForExistence(timeout: 5), "the network editor")
     }

@@ -150,7 +150,7 @@ struct SettingsEditorRow: View {
         .padding(.trailing, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isHovered ? theme[ThemeKey.settingsForeground].opacity(0.025) : .clear)
+        .settingsRowHighlight(isHovered ? theme[ThemeKey.settingsForeground].opacity(0.025) : nil)
         .overlay(alignment: .leading) {
             if entry.isModified {
                 Capsule()

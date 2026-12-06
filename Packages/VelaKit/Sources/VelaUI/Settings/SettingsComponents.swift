@@ -225,6 +225,23 @@ struct SettingsHairline: View {
 
 // MARK: - Rows
 
+extension View {
+    /// A row's selection or hover color inside a `SettingsCard`: a rounded
+    /// shape inset from the card's edges, so it sits inside the card's
+    /// rounded corners rather than squaring them off on the first and last
+    /// rows. `nil` draws nothing.
+    func settingsRowHighlight(_ color: Color?) -> some View {
+        background {
+            if let color {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(color)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+            }
+        }
+    }
+}
+
 /// Choice cards side by side, or one under another on an iPhone's width,
 /// where three side by side would break their titles mid-word.
 struct SettingsCardRow<Content: View>: View {
@@ -831,7 +848,7 @@ struct StringListEditor: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
-        .background(isSelected ? theme[ThemeKey.accent].opacity(0.16) : .clear)
+        .settingsRowHighlight(isSelected ? theme[ThemeKey.accent].opacity(0.16) : nil)
         .contentShape(Rectangle())
         .onTapGesture { selectedIndex = isSelected ? nil : index }
         .onHover { hoveredIndex = $0 ? index : (hoveredIndex == index ? nil : hoveredIndex) }

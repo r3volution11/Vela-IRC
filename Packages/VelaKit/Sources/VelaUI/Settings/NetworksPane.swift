@@ -379,7 +379,7 @@ private struct NetworkRow: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .background(isSelected ? theme[ThemeKey.accent].opacity(0.15) : .clear)
+        .settingsRowHighlight(isSelected ? theme[ThemeKey.accent].opacity(0.15) : nil)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) {
             select()
