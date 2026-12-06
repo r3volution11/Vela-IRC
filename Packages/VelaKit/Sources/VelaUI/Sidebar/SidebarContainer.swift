@@ -20,6 +20,7 @@ struct SidebarContainer: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.roundsSidebarPanel) private var roundsPanel
     @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
 
     @State private var railHovering = false
@@ -69,6 +70,8 @@ struct SidebarContainer: View {
         }
         .frame(width: collapsed ? SidebarMetrics.railWidth : width + 1, alignment: .leading)
         .frame(maxHeight: .infinity)
+        // A floating panel on iPad, rounded here, under the floating tree.
+        .modifier(FloatingPanelShape(isOn: roundsPanel))
         .background {
             KeyboardFocusArea(handle: keyboard.handle, onFocusChange: keyboardFocusChanged, onKey: handleKey)
         }
@@ -238,6 +241,8 @@ struct SidebarContainer: View {
             .overlay(alignment: .trailing) {
                 Rectangle().fill(theme[ThemeKey.sidebarBorder]).frame(width: 1)
             }
+            // Rounded like the panel it floats out of (`navigation.panes`).
+            .modifier(FloatingPanelShape(isOn: roundsPanel))
             .compositingGroup()
             .shadow(radius: 1, x: 0.5)
             .shadow(radius: 18, x: 6)

@@ -77,6 +77,7 @@ struct MobileRootView: View {
 private struct RegularMobileLayout: View {
     @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
+    @Environment(\.theme) private var theme
 
     /// The member list's width while its divider is dragged.
     @State private var memberListDragWidth: Double?
@@ -86,12 +87,25 @@ private struct RegularMobileLayout: View {
         let selectedBuffer = app.selectedBuffer
         let showMembers = settings[.memberListVisible] && selectedBuffer?.kind == .channel
 
+        let panes = settings[.navigationPanes]
         HStack(spacing: 0) {
             if style.navigationStyle == .sidebar {
                 if settings[.sidebarWideStyle] == .railAndChannels {
                     RailAndChannelsSidebar()
+                        .modifier(WidePane(style: panes, edge: .leading, colors: [
+                            (NetworkRail.width(for: .beside), theme[ThemeKey.railBackground]),
+                            (nil, theme[ThemeKey.sidebarBackground]),
+                        ]))
                 } else {
+                    // Rounds its own corners when floating, so the tree the
+                    // collapsed rail floats over the conversation isn't cut.
                     SidebarContainer()
+                        .environment(\.roundsSidebarPanel, panes == .floating)
+                        .modifier(WidePane(
+                            style: panes, edge: .leading,
+                            colors: [(nil, theme[settings[.sidebarCollapsed] ? ThemeKey.railBackground : ThemeKey.sidebarBackground])],
+                            shapesItself: true
+                        ))
                 }
             }
             ChatColumnView()
@@ -106,10 +120,73 @@ private struct RegularMobileLayout: View {
                 ) { settings[.memberListWidth] = $0 }
                 MemberListView(buffer: buffer, session: session)
                     .frame(width: memberListDragWidth ?? settings[.memberListWidth])
+                    .modifier(WidePane(style: panes, edge: .trailing, colors: [(nil, theme[ThemeKey.memberListBackground])]))
                     .transition(.move(edge: .trailing))
             }
         }
         .animation(.snappy(duration: 0.2), value: showMembers)
+        .background {
+            // Behind floating panels, to the screen's edges.
+            if panes == .floating {
+                theme[ThemeKey.windowBackground].ignoresSafeArea()
+            }
+        }
+    }
+}
+
+/// How the sidebar or the member list meets the screen's edges
+/// (`navigation.panes`).
+///
+/// - Edge to edge, its colors run on under the status bar and the home
+///   indicator, as the Mac's sidebar runs the window's height; its content
+///   stays clear of them.
+/// - Floating, it's a rounded panel a little in from the edges, over the
+///   window's color.
+private struct WidePane: ViewModifier {
+    @Environment(\.theme) private var theme
+    let style: WidePaneStyle
+    /// The screen edge it's against.
+    let edge: HorizontalEdge
+    /// Its colors, left to right, with the widths of all but the last (the
+    /// rail, then the channels).
+    let colors: [(width: CGFloat?, color: Color)]
+    /// It rounds its own corners when floating (`roundsSidebarPanel`).
+    var shapesItself = false
+
+    static let inset: CGFloat = 10
+
+    func body(content: Content) -> some View {
+        switch style {
+        case .edgeToEdge:
+            content.background {
+                HStack(spacing: 0) {
+                    ForEach(colors.indices, id: \.self) { index in
+                        if let width = colors[index].width {
+                            colors[index].color.frame(width: width)
+                        } else {
+                            colors[index].color
+                        }
+                    }
+                }
+                .overlay(alignment: edge == .leading ? .trailing : .leading) {
+                    Rectangle()
+                        .fill(theme[edge == .leading ? ThemeKey.sidebarBorder : ThemeKey.memberListBorder])
+                        .frame(width: 1)
+                }
+                .ignoresSafeArea(edges: .vertical)
+            }
+        case .floating:
+            Group {
+                if shapesItself {
+                    content
+                } else {
+                    content.modifier(FloatingPanelShape(isOn: true))
+                }
+            }
+            .shadow(color: .black.opacity(theme.kind == .dark ? 0.4 : 0.12), radius: 12, y: 3)
+            .padding(edge == .leading ? .leading : .trailing, Self.inset)
+            .padding(.vertical, Self.inset)
+        }
     }
 }
 

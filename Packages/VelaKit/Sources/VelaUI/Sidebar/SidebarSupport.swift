@@ -635,3 +635,31 @@ final class SidebarAutoScroll {
         return 0
     }
 }
+
+extension EnvironmentValues {
+    /// The sidebar is a floating panel (`navigation.panes` on iPad): it
+    /// rounds its own corners, under the tree a hover or a swipe floats
+    /// over the conversation, which mustn't be cut to the rail's shape.
+    @Entry var roundsSidebarPanel = false
+}
+
+/// A floating panel's shape: rounded, with a faint edge.
+struct FloatingPanelShape: ViewModifier {
+    @Environment(\.theme) private var theme
+    let isOn: Bool
+
+    static let cornerRadius: CGFloat = 18
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                        .strokeBorder(theme[ThemeKey.sidebarBorder].opacity(0.6), lineWidth: 1)
+                )
+        } else {
+            content
+        }
+    }
+}

@@ -49,6 +49,17 @@ public enum WideSidebarStyle: String, Codable, Sendable, CaseIterable, SettingVa
     case railAndChannels
 }
 
+/// How the sidebar and the member list meet the screen's edges on iPad,
+/// and on the biggest iPhones in landscape (`navigation.panes`).
+public enum WidePaneStyle: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// From the top of the screen to the bottom, in their own colors, as on
+    /// the Mac.
+    case edgeToEdge
+    /// Rounded panels a little in from the screen's edges, over the
+    /// window's color, as in iPadOS's own apps.
+    case floating
+}
+
 /// When the server row of the two-level tab stack is shown.
 public enum ServerTabRowMode: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
     /// Hidden when there's only one network.
@@ -76,6 +87,13 @@ extension SettingKey where Value == WideSidebarStyle {
     public static var sidebarWideStyle: SettingKey<WideSidebarStyle> {
         .init("sidebar.wideStyle", default: .tree,
               summary: "On iPad, and on big iPhones in landscape: tree is the Mac's sidebar; railAndChannels keeps your networks' icons in a rail with the chosen network's channels beside it. The Mac ignores it.")
+    }
+}
+
+extension SettingKey where Value == WidePaneStyle {
+    public static var navigationPanes: SettingKey<WidePaneStyle> {
+        .init("navigation.panes", default: .edgeToEdge,
+              summary: "On iPad, and on big iPhones in landscape: edgeToEdge runs the sidebar and the member list from the top of the screen to the bottom in their own colors; floating makes them rounded panels a little in from the edges. The Mac ignores it.")
     }
 }
 
@@ -127,6 +145,7 @@ enum NavigationSettingsCatalog {
             SettingKey.navigationStyle.descriptor,
             SettingKey.sidebarCompactStyle.descriptor,
             SettingKey.sidebarWideStyle.descriptor,
+            SettingKey.navigationPanes.descriptor,
             SettingKey.navigationPanelButtons.descriptor,
             SettingKey.tabsPlacement.descriptor,
             SettingKey.tabsServerRow.descriptor,

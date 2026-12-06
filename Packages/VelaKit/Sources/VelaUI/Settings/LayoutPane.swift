@@ -45,6 +45,12 @@ struct LayoutPane: View {
                     options: [(.tree, "Tree"), (.railAndChannels, "Rail and Channels")]
                 )
                 .opacity(usesSidebar ? 1 : 0.6)
+                SettingsSegmentedRow(
+                    title: "Panes",
+                    detail: "Edge to Edge runs the sidebar and the member list from the top of the screen to the bottom, as on the Mac. Floating makes them rounded panels a little in from the edges.",
+                    selection: $settings[.navigationPanes],
+                    options: [(.edgeToEdge, "Edge to Edge"), (.floating, "Floating")]
+                )
             }
 
             SettingsSection(

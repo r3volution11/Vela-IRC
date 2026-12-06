@@ -199,6 +199,7 @@ public enum SettingsMetadata {
         "chat.nickColorSource": "Nick Colors",
         "sidebar.compactStyle": "Sidebar on iPhone",
         "sidebar.wideStyle": "Sidebar on iPad",
+        "navigation.panes": "Panes on iPad",
         "navigation.panelButtons": "Sidebar and Member Buttons",
         "media.maxImageSizeMB": "Max Image Size (MB)",
         "media.disabledBuffers": "Channels Without Media",

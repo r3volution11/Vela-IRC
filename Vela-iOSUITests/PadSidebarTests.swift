@@ -103,4 +103,19 @@ final class PadSidebarTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["#swift"].waitForExistence(timeout: 3), "#swift open")
         waitForTree(false, row: "#macdev")
     }
+
+    /// With floating panels the rail's panel is rounded, but the tree a
+    /// swipe floats out of it isn't cut to the rail's shape.
+    func testFloatingPanelsLeaveTheSwipedTreeWhole() throws {
+        try launch(["sidebar.collapsed=true", "navigation.panes=floating"])
+        swipeRightOnTheRail()
+        waitForTree(true)
+        XCTAssertTrue(element("Close Sidebar").waitForExistence(timeout: 3))
+        shot("floating panels, tree floated")
+        // Rows past the rail's width answer taps: the tree isn't clipped.
+        let swift = try XCTUnwrap(treeRow("#swift"))
+        XCTAssertGreaterThan(swift.frame.maxX, 150)
+        swift.tap()
+        XCTAssertTrue(app.staticTexts["#swift"].waitForExistence(timeout: 3), "#swift open")
+    }
 }
