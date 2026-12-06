@@ -699,6 +699,23 @@ scripts/benchmark-scroll.sh --no-build -- --preset classic --set chat.showAvatar
 
 Hitches and frame times are compared and printed too, but never fail the check: they swing by half or more between runs whenever something else on the Mac wakes up. A baseline compares only with runs on the same kind of Mac, display refresh rate, layout and window size; otherwise the check is skipped and says why. To record one, run `scripts/benchmark-scroll.sh --update-baseline` on a quiet Mac, look at the summary, and commit `benchmarks/scroll-baseline.json`. Record a new one whenever a change is meant to cost more, or made scrolling cheaper, and say so in the commit.
 
+### On iPhone and iPad
+
+`scripts/benchmark-scroll-ios.sh` runs the same channel and scenarios on an iPhone or iPad, and compares the medians with `benchmarks/scroll-baseline-ios.json`:
+
+```sh
+scripts/benchmark-scroll-ios.sh --device Dradis                    # build, 3 runs, compare with the baseline
+scripts/benchmark-scroll-ios.sh --device Dradis --update-baseline  # the same, then record the medians
+scripts/benchmark-scroll-ios.sh --sim "iPhone 17" --runs 1         # the Simulator: checks that it works
+```
+
+- **What runs.** An optimized Release build with a bundle ID of its own: Vela Dev's, ending `.bench` instead of `.dev` (`io.github.r3volution11.Vela.bench`, named **Vela Bench**). It never touches Vela or Vela Dev, and the script removes it when it's done (`--keep` leaves it). The first build for a device registers the `.bench` bundle ID with your development team, as Xcode does for any new app.
+- **The scrolling.** An app can't touch its own screen, so each scenario moves the list's scroll view itself, a little every frame, along the same swipes and glides as on the Mac, with UIKit's normal deceleration. SwiftUI lays out, draws and loads what the list shows just as under a finger. There's no `sweep-a11y` (iOS turns accessibility on only for VoiceOver, Switch Control and the like, which each scenario reports), and no instruction counts, which iOS keeps from apps, so the CPU time per frame in `sweep` is the number the check leans on.
+- **The device** stays in front for the runs, about 100 seconds each: keep it unlocked, on its charger, with Low Power Mode off, and leave it alone meanwhile.
+- **60 Hz.** The runs are at the rate an iPhone app's frames come at unless it asks for more, which is also the rate of the slowest iPhones Vela supports, the iPhone 11 and SE (A13). The A13 runs single-threaded code roughly 1.7 times slower than an iPhone 15 Pro's A17 Pro, so on a 15 Pro a frame's CPU time in `sweep` should stay well under 10 ms of the 16.7 ms a frame has.
+- **The Simulator** runs on the Mac's processor, so its numbers say nothing about an iPhone, and the script never compares them with the baseline. Use it to check that the benchmark works.
+- **Results** go to `build/benchmark-ios/results/<date-time>/`, as on the Mac. The budgets are the Mac's, and a baseline compares only with runs on the same model of iPhone or iPad.
+
 ### Profiling a run
 
 Every scenario is a Points of Interest interval, so a trace shows where each one is. Record the benchmark under Instruments with `xctrace` (Time Profiler, SwiftUI or Animation Hitches), launching the app bundle so xctrace can tell it from your Vela:

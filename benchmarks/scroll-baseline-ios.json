@@ -1,0 +1,4 @@
+{
+  "placeholder": true,
+  "note": "No iPhone baseline yet. Record one on a device with scripts/benchmark-scroll-ios.sh --device <name> --update-baseline, and commit this file."
+}

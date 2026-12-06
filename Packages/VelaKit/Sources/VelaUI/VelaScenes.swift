@@ -199,9 +199,7 @@ final class AppInstances {
         let demo = UserDefaults.standard.bool(forKey: "VelaDemoMode") || arguments.contains("--demo")
         // The scroll benchmark's media comes from local stand-ins, set up
         // before anything can fetch.
-        #if os(macOS)
         if ScrollBenchmark.isActive { ScrollBenchmark.prepareMedia() }
-        #endif
         // --no-networks: the welcome screen of a first launch; --no-selection:
         // the demo's networks with nothing open ("Pick a conversation").
         let app = demo
@@ -211,9 +209,7 @@ final class AppInstances {
             DemoArguments.apply(arguments, to: app.settings)
             DemoArguments.selectBuffer(from: arguments, in: app)
         }
-        #if os(macOS)
         if ScrollBenchmark.isActive { ScrollBenchmark.prepare(app) }
-        #endif
         // Demo runs (screenshots, UI work) get their own temporary Themes
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
@@ -244,6 +240,10 @@ final class AppInstances {
         if SnapshotSupport.isActive {
             SnapshotSupport.scheduleOffscreenCapture(app: app, themeStore: themeStore, uiState: uiState, services: services)
         } else if ScrollBenchmark.isActive {
+            ScrollBenchmark.schedule(app: app, themeStore: themeStore, uiState: uiState, services: services)
+        }
+        #else
+        if ScrollBenchmark.isActive {
             ScrollBenchmark.schedule(app: app, themeStore: themeStore, uiState: uiState, services: services)
         }
         #endif

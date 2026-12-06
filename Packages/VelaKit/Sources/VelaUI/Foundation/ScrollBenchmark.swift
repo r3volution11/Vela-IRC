@@ -2,9 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Mac-only: the scroll benchmark drives an AppKit window; an iOS one comes with the iPhone app.
-#if os(macOS)
-
 #if os(macOS)
 import AppKit
 #else
@@ -72,6 +69,17 @@ import VelaTheme
 ///   container), with a summary next to it (`.txt`) and on standard output. Each scenario is also a Points of Interest
 ///   interval, so a trace of a run (`xctrace record`) shows where it is.
 ///
+/// On iPhone and iPad (`scripts/benchmark-scroll-ios.sh`), the run uses the
+/// app's own window, and since an app can't touch its own screen, each
+/// scenario moves the list's scroll view itself, frame by frame, along the
+/// same swipes and glides: the list lays out, draws and loads what it
+/// shows exactly as under a finger. It runs at the display link's rate, 60
+/// Hz on an iPhone (as on the iPhone 11 and SE, the slowest iPhones Vela
+/// supports), and writes its JSON to Documents/ScrollBenchmark in the app's
+/// container. There's no `sweep-a11y` (accessibility is on there only with
+/// VoiceOver and the like, which each scenario reports), and no instruction
+/// counts: iOS doesn't give them to apps.
+///
 /// Nothing here runs unless both `--demo` and `--scroll-benchmark` are given.
 @MainActor
 enum ScrollBenchmark {
@@ -101,14 +109,17 @@ enum ScrollBenchmark {
         ScrollBenchmarkContent.install(in: app, mix: mix)
     }
 
-    /// Starts the run once the app has launched.
+    /// Starts the run once the app has launched (on iPhone and iPad, once
+    /// it's in front, with its window).
     static func schedule(app: AppModel, themeStore: ThemeStore, uiState: UIState, services: SceneServices) {
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.didFinishLaunchingNotification,
-            object: nil,
-            queue: .main
-        ) { _ in
+        #if os(macOS)
+        let launched = NSApplication.didFinishLaunchingNotification
+        #else
+        let launched = UIApplication.didBecomeActiveNotification
+        #endif
+        NotificationCenter.default.addObserver(forName: launched, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
+                guard self.runner == nil else { return }
                 let runner = ScrollBenchmarkRunner(
                     options: .init(arguments: arguments), app: app, themeStore: themeStore, uiState: uiState, services: services
                 )
@@ -168,13 +179,21 @@ struct ScrollBenchmarkOptions {
         screen = value("--bench-screen").flatMap(Int.init) ?? 0
         showsWindow = value("--bench-window") == "visible"
         label = value("--bench-label") ?? ""
+        #if os(macOS)
         output = value("--bench-output").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
             ?? FileManager.default.temporaryDirectory.appending(path: "ScrollBenchmark.json")
+        #else
+        // In the app's container, where the script copies it from: only
+        // the file's name is taken.
+        let name = value("--bench-output").map { URL(fileURLWithPath: $0).lastPathComponent } ?? "ScrollBenchmark.json"
+        output = URL.documentsDirectory.appending(path: "ScrollBenchmark", directoryHint: .isDirectory).appending(path: name)
+        #endif
     }
 }
 
 // MARK: - Runner
 
+#if os(macOS)
 /// Drives one benchmark run: sets up the window, plays the scenarios and
 /// records what happened.
 @MainActor
@@ -792,6 +811,7 @@ final class ScrollBenchmarkHostingView: NSHostingView<AnyView> {
         return super.accessibilityChildren()
     }
 }
+#endif
 
 // MARK: - One scenario
 
@@ -951,12 +971,13 @@ final class ScrollBenchmarkProbe {
         getrusage(RUSAGE_SELF, &usage)
         let cpu = Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
             + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
+        var busy = self.busy
+        if let busySince { busy += CACurrentMediaTime() - busySince }
+        #if os(macOS)
         var info = rusage_info_v4()
         let status = withUnsafeMutablePointer(to: &info) { pointer in
             pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
         }
-        var busy = self.busy
-        if let busySince { busy += CACurrentMediaTime() - busySince }
         return Sample(
             cpu: cpu,
             mainThreadCPU: mainThreadCPU(),
@@ -966,9 +987,26 @@ final class ScrollBenchmarkProbe {
             footprint: status == 0 ? info.ri_phys_footprint : footprint(),
             peakFootprint: status == 0 ? info.ri_lifetime_max_phys_footprint : 0
         )
+        #else
+        // iOS keeps instruction counts from apps.
+        let memory = vmInfo()
+        return Sample(
+            cpu: cpu,
+            mainThreadCPU: mainThreadCPU(),
+            mainBusy: busy,
+            instructions: 0,
+            cycles: 0,
+            footprint: memory?.phys_footprint ?? 0,
+            peakFootprint: UInt64(max(0, memory?.ledger_phys_footprint_peak ?? 0))
+        )
+        #endif
     }
 
     func footprint() -> UInt64 {
+        vmInfo()?.phys_footprint ?? 0
+    }
+
+    private func vmInfo() -> task_vm_info_data_t? {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let status = withUnsafeMutablePointer(to: &info) { pointer in
@@ -976,7 +1014,7 @@ final class ScrollBenchmarkProbe {
                 task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
-        return status == KERN_SUCCESS ? info.phys_footprint : 0
+        return status == KERN_SUCCESS ? info : nil
     }
 
     private func mainThreadCPU() -> Double {
@@ -1001,9 +1039,19 @@ final class ScrollBenchmarkProbe {
             return String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
         }
         let process = ProcessInfo.processInfo
+        #if os(macOS)
+        let model = sysctlString("hw.model")
+        let cpu = sysctlString("machdep.cpu.brand_string")
+        #else
+        // An iPhone's model is its identifier (iPhone16,1), which also
+        // says which chip; the Simulator stands in for one on this Mac.
+        let simulated = process.environment["SIMULATOR_MODEL_IDENTIFIER"]
+        let model = simulated.map { "Simulator: \($0)" } ?? sysctlString("hw.machine")
+        let cpu = simulated.map { "Simulator: \($0)" } ?? sysctlString("hw.machine")
+        #endif
         return [
-            "model": sysctlString("hw.model"),
-            "cpu": sysctlString("machdep.cpu.brand_string"),
+            "model": model,
+            "cpu": cpu,
             "cores": process.processorCount,
             "memoryGB": Double(process.physicalMemory) / 1_073_741_824,
             "os": process.operatingSystemVersionString,
@@ -1052,11 +1100,3 @@ enum ScrollBenchmarkReport {
     }
 }
 
-#else
-
-/// iOS has no scroll benchmark yet: never running.
-enum ScrollBenchmark {
-    static var isActive: Bool { false }
-}
-
-#endif

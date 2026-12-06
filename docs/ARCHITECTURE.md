@@ -172,7 +172,7 @@ Vela must scroll smoothly on 2019–2020 Intel Macs and an 8 GB M1. These patter
 - **Batched side effects.** Messages are written every 400 ms. Replayed history updates unread totals at most every 150 ms.
 - **Bounded memory.** A buffer keeps `chat.scrollbackInMemory` lines, at least 200. Media caches are LRU caches sized by `MemoryBudget`.
 
-If you touch the list, its rows or inline media, run [`scripts/benchmark-scroll.sh`](../scripts/benchmark-scroll.sh) before and after. Vela Dev's Performance HUD (⌥⌘P) counts rows built per second. See [`docs/RELEASING.md`](RELEASING.md#scroll-benchmark) for the baseline.
+If you touch the list, its rows or inline media, run [`scripts/benchmark-scroll.sh`](../scripts/benchmark-scroll.sh) before and after, and on an iPhone [`scripts/benchmark-scroll-ios.sh`](../scripts/benchmark-scroll-ios.sh). Vela Dev's Performance HUD (⌥⌘P) counts rows built per second. See [`docs/RELEASING.md`](RELEASING.md#scroll-benchmark) for the baseline.
 
 ## Tests
 
