@@ -377,7 +377,9 @@ private struct VelaEnvironmentModifier: ViewModifier {
                 themeStore.start()
                 app.start()
                 ShowRequestRouter.shared?.installIfNeeded(openWindow)
-                await WhatsNewLaunch.openIfNeeded(app: app, openWindow: openWindow)
+                await WhatsNewLaunch.openIfNeeded(app: app) { [openWindow, uiState] in
+                    WhatsNewPresenter.open(openWindow: openWindow, uiState: uiState)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: Platform.willTerminateNotification)) { _ in
                 guard isPrimary else { return }

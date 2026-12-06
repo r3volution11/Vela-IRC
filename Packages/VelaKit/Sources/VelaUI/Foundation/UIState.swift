@@ -105,6 +105,8 @@ public final class UIState {
     var isRailPeekByTouch = false
     /// Every conversation as cards, from the tab row (`CompactTabOverview`).
     var showsTabOverview = false
+    /// What's New, as a sheet (`WhatsNewPresenter`).
+    var showsWhatsNew = false
     #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.

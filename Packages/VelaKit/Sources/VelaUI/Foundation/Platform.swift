@@ -95,6 +95,15 @@ enum Platform {
         #endif
     }
 
+    /// Running on the Mac (not iPhone or iPad), for layout that differs.
+    static var isMac: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
+
     /// What to call the device in text such as "message history on this
     /// Mac": "Mac", "iPhone" or "iPad".
     static var deviceName: String {

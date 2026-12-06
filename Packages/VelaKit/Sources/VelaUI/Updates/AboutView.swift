@@ -22,18 +22,22 @@ struct AboutView: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
+    @Environment(UIState.self) private var uiState
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(spacing: 0) {
             header
-                .padding(.top, 40)
+                .padding(.top, Platform.isMac ? 40 : 24)
                 .padding(.bottom, 18)
             SettingsHairline()
+            // The App Store updates Vela on iPhone and iPad.
+            #if os(macOS)
             UpdateStatusPanel()
                 .padding(.horizontal, 28)
                 .padding(.vertical, 18)
             SettingsHairline()
+            #endif
             links
                 .padding(.horizontal, 28)
                 .padding(.vertical, 14)
@@ -43,13 +47,18 @@ struct AboutView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 20)
         }
+        #if os(macOS)
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
-        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, title: "About Vela", resizable: false))
+        #else
+        // A page in Settings on iPhone and iPad.
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
+        .background(theme[ThemeKey.settingsBackground])
         #endif
         // Esc closes, like a panel. (⌘W is the window's own Close.)
         .background {
@@ -84,18 +93,27 @@ struct AboutView: View {
     // MARK: Links
 
     private var links: some View {
-        HStack(spacing: 14) {
-            SettingsLinkButton("velairc.app") { openURL(AboutInfo.websiteURL) }
-                .help(AboutInfo.websiteURL.absoluteString)
-            SettingsLinkButton("What's New") { openWindow(id: WindowID.whatsNew) }
-                .help("This version's release notes")
-            SettingsLinkButton("License") { openURL(AboutInfo.licenseURL) }
-                .help(AboutInfo.licenseURL.absoluteString)
-            SettingsLinkButton("Acknowledgements") { openURL(AboutInfo.acknowledgementsURL) }
-                .help(AboutInfo.acknowledgementsURL.absoluteString)
-        }
-        .fixedSize()
-        .frame(maxWidth: .infinity)
+        #if os(macOS)
+        HStack(spacing: 14) { linkButtons }
+            .fixedSize()
+            .frame(maxWidth: .infinity)
+        #else
+        // Wrapping onto two lines on a phone.
+        FlowLayout(spacing: 14, lineSpacing: 8) { linkButtons }
+            .frame(maxWidth: .infinity)
+        #endif
+    }
+
+    @ViewBuilder
+    private var linkButtons: some View {
+        SettingsLinkButton("velairc.app") { openURL(AboutInfo.websiteURL) }
+            .help(AboutInfo.websiteURL.absoluteString)
+        SettingsLinkButton("What's New") { WhatsNewPresenter.open(openWindow: openWindow, uiState: uiState) }
+            .help("This version's release notes")
+        SettingsLinkButton("License") { openURL(AboutInfo.licenseURL) }
+            .help(AboutInfo.licenseURL.absoluteString)
+        SettingsLinkButton("Acknowledgements") { openURL(AboutInfo.acknowledgementsURL) }
+            .help(AboutInfo.acknowledgementsURL.absoluteString)
     }
 
     // MARK: Credits
@@ -226,11 +244,14 @@ enum AboutInfo {
         return line
     }
 
-    /// What the standard About panel's credits said, plus Sparkle and the
+    /// What the standard About panel's credits said, plus Sparkle (the
+    /// Mac's updater; the App Store updates Vela on iPhone and iPad) and the
     /// note about AI.
     static let credits = [
         "Free and open source under the Mozilla Public License 2.0.",
-        "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation, Sparkle and Savage.",
+        Platform.isMac
+            ? "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation, Sparkle and Savage."
+            : "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation and Savage.",
         "With thanks to ircdocs, IRCv3 and the authors of the themes Vela ports.",
         "Vela was made with the help of AI.",
     ]

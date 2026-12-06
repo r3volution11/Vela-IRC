@@ -15,6 +15,7 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **A drag scrolls the sidebar and the tabs,** rather than moving what it started on. To move a channel, conversation or network, press and hold it and choose **Move Up** or **Move Down** (**Left** and **Right** with tabs).
   - **Text follows your text size** (Dynamic Type), and everything you tap is big enough for a finger.
   - **Settings** is a list of the same panes as on the Mac, from the gear at the bottom of the sidebar. On a phone, labels sit above their fields and controls, so every field gets the whole width; the network editor gives the address and the port a line each, and the port takes the number pad and keeps only digits.
+  - **About Vela is at the end of Settings,** and **What's New** opens as a sheet: after an update, from About and from the command palette.
   - **Choose Vela's icon on your Home Screen.** **Settings → Appearance → App Icon** has the same six as the Mac's Dock icon: Vela, Midnight, Graphite, Sunrise, Paper and Vivid. Each follows your Home Screen's Dark, Clear and Tinted styles, and it's the icon in Spotlight and the App Library too.
   - **Settings takes files from the Files app:** a theme to import (**Settings → Appearance → Add Themes**), a client certificate (**Import .p12…** in the network editor) and a folder for chat logs.
   - **Chat logs are in the Files app,** in On My iPhone › Vela › Logs, unless you choose another folder (in iCloud Drive, say) in **Settings → Messages → Chat Logs**. **Show in Files** opens it.

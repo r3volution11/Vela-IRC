@@ -22,6 +22,7 @@ struct WhatsNewView: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.dismiss) private var dismiss
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #else
@@ -65,16 +66,20 @@ struct WhatsNewView: View {
             SettingsHairline()
             footer
         }
+        #if os(macOS)
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
-        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, title: "What's New in Vela", resizable: true))
-        #endif
         .frame(minWidth: 480, idealWidth: 560, maxWidth: 760, minHeight: 420, idealHeight: 620)
+        #else
+        // A sheet on iPhone and iPad.
+        .background(theme[ThemeKey.settingsBackground])
+        .presentationBackground(theme[ThemeKey.settingsBackground])
+        #endif
         // Esc closes, like a sheet. (⌘W is the window's own Close.)
         .background {
-            Button("Close") { dismissWindow(id: WindowID.whatsNew) }
+            Button("Close", action: close)
                 .keyboardShortcut(.cancelAction)
                 .frame(width: 0, height: 0)
                 .opacity(0)
@@ -105,8 +110,16 @@ struct WhatsNewView: View {
         }
         .padding(.horizontal, 28)
         // Clear of the traffic lights in the hidden title bar.
-        .padding(.top, 40)
+        .padding(.top, Platform.isMac ? 40 : 24)
         .padding(.bottom, 16)
+    }
+
+    private func close() {
+        #if os(macOS)
+        dismissWindow(id: WindowID.whatsNew)
+        #else
+        dismiss()
+        #endif
     }
 
     private var footer: some View {
@@ -117,7 +130,7 @@ struct WhatsNewView: View {
             .help(Changelog.fullChangelogURL.absoluteString)
             .accessibilityHint("Opens velairc.app/changelog in your browser.")
             Spacer()
-            Button("Continue") { dismissWindow(id: WindowID.whatsNew) }
+            Button("Continue", action: close)
                 .buttonStyle(ThemedButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
         }

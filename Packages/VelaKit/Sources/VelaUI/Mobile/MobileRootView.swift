@@ -81,6 +81,14 @@ struct MobileRootView: View {
         .sheet(isPresented: $uiState.showsTabOverview) {
             CompactTabOverview()
         }
+        // From Settings (About), What's New comes over Settings, from its
+        // sheet (`MobileSettingsView`): only one sheet can come from here.
+        .sheet(isPresented: Binding(
+            get: { uiState.showsWhatsNew && !uiState.showsSettings },
+            set: { uiState.showsWhatsNew = $0 }
+        )) {
+            WhatsNewView()
+        }
     }
 }
 

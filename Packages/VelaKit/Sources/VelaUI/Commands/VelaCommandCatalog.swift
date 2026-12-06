@@ -532,7 +532,7 @@ struct VelaCommandCatalog {
         VelaCommand(
             id: "help.whatsNew", category: .help, title: "What's New in Vela",
             keywords: ["changelog", "release notes", "update", "version", "news", "changes"]
-        ) { [context] in context.openWindow(id: WindowID.whatsNew) }
+        ) { [context] in WhatsNewPresenter.open(openWindow: context.openWindow, uiState: context.uiState) }
     }
 
     // MARK: Go

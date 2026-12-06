@@ -35,7 +35,7 @@ enum WhatsNewLaunch {
     /// Opens What's New if this launch is the first of a newer version on a
     /// Mac where Vela ran before. Never in automation runs, which don't
     /// record the version either.
-    static func openIfNeeded(app: AppModel, openWindow: OpenWindowAction) async {
+    static func openIfNeeded(app: AppModel, open: @MainActor () -> Void) async {
         guard !isSuppressed(isDemo: app.isDemo || SnapshotSupport.isActive || ScrollBenchmark.isActive) else { return }
         guard WhatsNewTrigger.shouldShowAtLaunch(
             version: AppModel.displayVersion,
@@ -44,6 +44,19 @@ enum WhatsNewLaunch {
         ) else { return }
         // Let the main window come up first, so this one opens in front.
         try? await Task.sleep(for: .milliseconds(500))
+        open()
+    }
+}
+
+/// Opens What's New: a window of its own on the Mac, a sheet over the main
+/// window on iPhone and iPad.
+@MainActor
+enum WhatsNewPresenter {
+    static func open(openWindow: OpenWindowAction, uiState: UIState) {
+        #if os(macOS)
         openWindow(id: WindowID.whatsNew)
+        #else
+        uiState.showsWhatsNew = true
+        #endif
     }
 }

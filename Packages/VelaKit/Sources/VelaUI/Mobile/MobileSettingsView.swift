@@ -36,10 +36,20 @@ struct MobileSettingsView: View {
                     }
                 }
                 Section {
+                    NavigationLink {
+                        ScrollView { AboutView() }
+                            .background(theme[ThemeKey.settingsBackground])
+                            .navigationTitle("About Vela")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label("About Vela", systemImage: "info.circle")
+                            .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    }
+                    .listRowBackground(theme[ThemeKey.settingsSidebarBackground])
+                } footer: {
                     Text("Vela \(AppModel.displayVersion)")
                         .font(.footnote)
                         .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                        .listRowBackground(Color.clear)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -57,6 +67,13 @@ struct MobileSettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+        }
+        // What's New, from About, over Settings.
+        .sheet(isPresented: Binding(
+            get: { uiState.showsWhatsNew },
+            set: { uiState.showsWhatsNew = $0 }
+        )) {
+            WhatsNewView()
         }
         // The palette's "Settings: Search…" and links into Settings ask for
         // a pane through shared state, as on the Mac.
