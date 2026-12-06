@@ -20,6 +20,7 @@ struct SidebarTreeView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.compactShell) private var compactShell
     @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
 
     /// Shown over the chat while the rail is hover-expanded.
@@ -42,11 +43,18 @@ struct SidebarTreeView: View {
 
         VStack(spacing: 0) {
             SidebarTitleStrip {
-                SidebarIconButton(
-                    systemImage: "sidebar.left",
-                    help: isFloating ? "Keep Sidebar Open" : "Collapse Sidebar"
-                ) {
-                    toggleRail()
+                if let compactShell {
+                    // Over the conversation, on iPhone: it closes.
+                    SidebarIconButton(systemImage: "sidebar.leading", help: "Hide Networks and Channels") {
+                        compactShell.toggleSidebar()
+                    }
+                } else {
+                    SidebarIconButton(
+                        systemImage: "sidebar.left",
+                        help: isFloating ? "Keep Sidebar Open" : "Collapse Sidebar"
+                    ) {
+                        toggleRail()
+                    }
                 }
             }
 
@@ -225,9 +233,16 @@ struct SidebarTreeView: View {
         HStack(spacing: 2) {
             SidebarAddMenu()
             Spacer(minLength: 0)
+            #if !os(macOS)
+            // The Mac has the Vela menu and ⌘, for Settings; iPhone and iPad
+            // without a keyboard have this.
+            SidebarIconButton(systemImage: "gearshape", help: "Settings") {
+                uiState.showsSettings = true
+            }
+            #endif
         }
         .padding(.horizontal, SidebarMetrics.outerInset)
-        .frame(height: 36)
+        .frame(height: SidebarMetrics.footerHeight)
     }
 
     private func toggleRail() {

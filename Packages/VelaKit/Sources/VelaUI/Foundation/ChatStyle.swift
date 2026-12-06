@@ -82,8 +82,11 @@ public struct ChatStyle: Equatable {
 
     /// `locale` resolves the System clock; with the default, a new style
     /// picks up changes to the Mac's 24-hour time setting.
+    ///
+    /// `textScale` multiplies the settings' sizes on iPhone and iPad (see
+    /// ``touchTextScale(for:)``); the Mac ignores it.
     @MainActor
-    public init(settings: SettingsStore, locale: Locale = .autoupdatingCurrent) {
+    public init(settings: SettingsStore, locale: Locale = .autoupdatingCurrent, textScale: Double = 1) {
         layout = settings[.chatLayout]
         fontFamily = settings[.chatFontFamily]
         fontSize = settings[.chatFontSize]
@@ -123,8 +126,41 @@ public struct ChatStyle: Equatable {
         serverTabRow = settings[.tabsServerRow]
         tabsShowUnreadBadges = settings[.tabsShowUnreadBadges]
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
+        #if !os(macOS)
+        applyTouchSizes(textScale: textScale)
+        #endif
         rowOpticalShift = Self.opticalShift(for: bodyPlatformFont)
     }
+
+    #if !os(macOS)
+    /// The smallest a row a finger taps can be (Apple's guideline).
+    static let touchRowHeight: Double = 44
+    /// The smallest tab: tabs sit in a strip, close to the 44-point guideline.
+    static let touchTabHeight: Double = 36
+
+    /// How much bigger iPhone and iPad draw text than the settings say.
+    /// Settings hold the Mac's sizes (13-point messages by default), which
+    /// read small on a screen held closer, at a higher density: iOS
+    /// multiplies them by 16/13 at the default text size and follows
+    /// Dynamic Type from there.
+    static func touchTextScale(for size: DynamicTypeSize) -> Double {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let dynamicType = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits) / 17
+        return 16.0 / 13.0 * dynamicType
+    }
+
+    /// Text and spacing grow by `textScale`; rows and tabs also stay big
+    /// enough to tap.
+    private mutating func applyTouchSizes(textScale: Double) {
+        fontSize *= textScale
+        sidebarFontSize *= textScale
+        lineSpacing *= textScale
+        messageSpacing *= textScale
+        columnsNickWidth *= textScale
+        sidebarRowHeight = max(Self.touchRowHeight, sidebarRowHeight * textScale)
+        tabHeight = max(Self.touchTabHeight, tabHeight * textScale)
+    }
+    #endif
 
     // MARK: Fonts
 

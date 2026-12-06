@@ -310,6 +310,16 @@ private struct VelaEnvironmentModifier: ViewModifier {
     /// in System Settings), so the chat style re-resolves a System clock.
     @State private var localeRevision = 0
     @Environment(\.openWindow) private var openWindow
+    /// iOS's text size (Dynamic Type), which sizes chat there.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var chatStyle: ChatStyle {
+        #if os(macOS)
+        ChatStyle(settings: app.settings)
+        #else
+        ChatStyle(settings: app.settings, textScale: ChatStyle.touchTextScale(for: dynamicTypeSize))
+        #endif
+    }
 
     func body(content: Content) -> some View {
         let theme = themeStore.current
@@ -326,7 +336,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .environment(services.translations)
             .environment(services.updates)
             .environment(\.theme, theme)
-            .environment(\.chatStyle, ChatStyle(settings: app.settings))
+            .environment(\.chatStyle, chatStyle)
             .onReceive(
                 NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)
                     .receive(on: DispatchQueue.main)

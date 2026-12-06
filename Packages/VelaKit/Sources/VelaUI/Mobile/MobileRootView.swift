@@ -120,7 +120,6 @@ private struct CompactMobileLayout: View {
         GeometryReader { proxy in
             let drawerWidth = min(320, proxy.size.width - 56)
             ChatColumnView()
-                .environment(\.compactShell, shell(usesSidebar: usesSidebar))
                 .overlay {
                     if panel != nil {
                         Color.black.opacity(0.35)
@@ -150,6 +149,7 @@ private struct CompactMobileLayout: View {
                     }
                 }
                 .simultaneousGesture(swipe(usesSidebar: usesSidebar, hasMembers: buffer?.kind == .channel))
+                .environment(\.compactShell, shell(usesSidebar: usesSidebar))
         }
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.28), value: panel)
         // Picking a conversation in the sidebar, or a person's private

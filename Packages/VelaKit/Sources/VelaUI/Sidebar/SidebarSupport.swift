@@ -32,6 +32,17 @@ enum SidebarMetrics {
     static let hoverCollapseDelay: Duration = .milliseconds(200)
     /// `UserDefaults` key of the networks whose channels are folded away.
     static let collapsedNetworksKey = "Vela.sidebar.collapsedNetworks"
+    /// The sidebar's small buttons ("+", collapse): a pointer's size on the
+    /// Mac, a finger's on iPhone and iPad.
+    #if os(macOS)
+    static let iconButtonSymbolSize: CGFloat = 13
+    static let iconButtonSize = CGSize(width: 28, height: 24)
+    static let footerHeight: CGFloat = 36
+    #else
+    static let iconButtonSymbolSize: CGFloat = 18
+    static let iconButtonSize = CGSize(width: 44, height: 44)
+    static let footerHeight: CGFloat = 52
+    #endif
 
     static func clampedWidth(_ width: Double) -> CGFloat {
         CGFloat(min(widthRange.upperBound, max(widthRange.lowerBound, width)))
@@ -313,8 +324,8 @@ struct SidebarIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 28, height: 24)
+                .font(.system(size: SidebarMetrics.iconButtonSymbolSize, weight: .medium))
+                .frame(width: SidebarMetrics.iconButtonSize.width, height: SidebarMetrics.iconButtonSize.height)
                 .foregroundStyle(theme[hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground])
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -347,8 +358,8 @@ struct SidebarAddMenu: View {
             .disabled(joinTarget == nil)
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 28, height: 24)
+                .font(.system(size: SidebarMetrics.iconButtonSymbolSize, weight: .medium))
+                .frame(width: SidebarMetrics.iconButtonSize.width, height: SidebarMetrics.iconButtonSize.height)
                 .foregroundStyle(theme[hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground])
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
