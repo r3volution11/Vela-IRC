@@ -17,7 +17,15 @@ That matters most on iPhone and iPad. iOS gives an app only a short while in the
 
 On the Mac, a bouncer helps whenever your Mac sleeps or is off.
 
-You can run your own bouncer on any server that's always on, such as a small rented one. [soju](https://soju.im) is the easiest to set up, and [ZNC](https://wiki.znc.in/ZNC) is the longest established. Some services also host a soju bouncer for you, for a fee.
+You can run your own bouncer on any server that's always on, such as a small rented one. [soju](https://soju.im) is the easiest to set up, and [ZNC](https://wiki.znc.in/ZNC) is the longest established.
+
+Or let someone host one for you. These run soju, so Vela finds your networks on its own and fills in your history:
+
+- **[IRC Today](https://irctoday.com)**: a free plan for Libera.Chat, and paid plans for every network with longer history.
+- **[chat.sr.ht](https://man.sr.ht/chat.sr.ht/)**: comes with a paid [SourceHut](https://sourcehut.org/pricing/) account.
+- **[pico.sh](https://pico.sh/bouncer)**: part of its pico+ plan.
+
+Vela isn't connected to these services. Check their plans and terms for what they keep and for how long.
 
 ### Adding One on iPhone and iPad
 
