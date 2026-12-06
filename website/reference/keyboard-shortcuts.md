@@ -163,6 +163,8 @@ Press <kbd>⌥⌘2</kbd> (**Go → Focus Messages**), or <kbd>F6</kbd> until you
 
 Typing anything else goes back to the message field and types it there.
 
+On iPad with a keyboard, the keys are the same. A menu can't be opened from the keyboard there, so <kbd>Space</kbd>, <kbd>U</kbd>, and <kbd>Return</kbd> on a message with several links list their choices in the palette instead: the arrows move, typing narrows the list, <kbd>Return</kbd> chooses and <kbd>Esc</kbd> goes back to the message, still selected.
+
 ## The Recap Window {#recap}
 
 In a [Recap](/guide/recap) window:

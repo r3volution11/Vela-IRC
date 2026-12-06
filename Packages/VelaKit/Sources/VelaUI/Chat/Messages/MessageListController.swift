@@ -488,10 +488,8 @@ final class MessageListController {
     /// SwiftUI's latest report shows no rows in view (`visibleIDs` keeps the
     /// last rows seen instead).
     @ObservationIgnored var showsNoRows = false
-    #if os(macOS)
     /// The view that has the focus while the messages do.
     @ObservationIgnored weak var keyView: MessageKeyView?
-    #endif
     /// The messages were asked for the focus before their view was in a
     /// window.
     @ObservationIgnored private var keyFocusPending = false
@@ -499,9 +497,9 @@ final class MessageListController {
     @ObservationIgnored private var selectionIndex: Int?
     /// The selected row's anchor (`SelectedRowAnchor`), and which row it
     /// was made for.
-    #if os(macOS)
-    @ObservationIgnored private weak var anchorView: NSView?
+    @ObservationIgnored private weak var anchorView: PlatformView?
     @ObservationIgnored private var anchorID: DisplayItemID?
+    #if os(macOS)
 
     /// Opens a menu shown from the keyboard at a point in a view. Tests
     /// stand in their own: a real menu opens on screen and runs its own
@@ -538,21 +536,22 @@ final class MessageListController {
         selection?.pickerRequest &+= 1
     }
 
-    #if os(macOS)
     /// A selected row's anchor checking in. The row the selection just left
     /// can still be updated once more before its anchor goes, so only the
     /// selected row's counts.
-    func setSelectedRowView(_ view: NSView, for id: DisplayItemID) {
+    func setSelectedRowView(_ view: PlatformView, for id: DisplayItemID) {
         guard id == selection?.id else { return }
         anchorView = view
         anchorID = id
     }
 
     /// The selected row's anchor, once that row is laid out.
-    var selectedRowView: NSView? {
+    var selectedRowView: PlatformView? {
         guard let anchorView, anchorID == selection?.id, anchorView.window != nil else { return nil }
         return anchorView
     }
+
+    #if os(macOS)
 
     /// How far the list must scroll to show the selected row whole: down
     /// when positive, up when negative, 0 when it's all in view; to its top
@@ -572,19 +571,34 @@ final class MessageListController {
         return 0
     }
     #else
-    /// No keyboard selection to show on iOS yet.
-    func selectedRowScrollDistance() -> CGFloat? { nil }
+    /// How far the list must scroll to show the selected row whole: down
+    /// when positive, up when negative, 0 when it's all in view; to its top
+    /// for a row taller than the list. Nil until the row is laid out. The
+    /// list's part not under its bars (`adjustedContentInset`) is what
+    /// counts as in view.
+    func selectedRowScrollDistance() -> CGFloat? {
+        guard let row = selectedRowView else { return nil }
+        var ancestor = row.superview
+        while let view = ancestor, !(view is UIScrollView) || view is UITextView { ancestor = view.superview }
+        guard let list = ancestor as? UIScrollView else { return nil }
+        let rowRect = row.convert(row.bounds, to: nil)
+        let visible = list.convert(list.bounds.inset(by: list.adjustedContentInset), to: nil)
+        // In the window's coordinates, y grows downward.
+        if rowRect.minY < visible.minY - 0.5 || rowRect.height > visible.height {
+            return rowRect.minY - visible.minY
+        }
+        if rowRect.maxY > visible.maxY + 0.5 { return rowRect.maxY - visible.maxY }
+        return 0
+    }
     #endif
 
     /// Gives the messages the focus, now or once their view is in a window.
     func requestKeyFocus() {
-        #if os(macOS)
         if let keyView, keyView.window != nil {
             keyView.takeFocus()
         } else {
             keyFocusPending = true
         }
-        #endif
     }
 
     /// Whether the messages were asked for the focus before they could

@@ -49,6 +49,11 @@ struct PaletteSearchField: View {
     /// the next key (e.g. a quick Return) is handled.
     let onTextChange: (String) -> Void
     let onKey: (PaletteKey) -> Bool
+    /// iPhone and iPad: the field takes the keyboard as soon as it's on
+    /// screen, as the palette's does. Off, it waits for a tap (the pickers,
+    /// where the on-screen keyboard would cover what you're picking from).
+    /// The Mac's always does.
+    var takesFocus = false
 
     var body: some View {
         #if os(macOS)
@@ -71,21 +76,11 @@ struct PaletteSearchField: View {
             }
         }
         #else
-        // A SwiftUI field on iOS; a hardware keyboard's keys come through
-        // onKeyPress (the software keyboard has none of these but Return).
-        TextField(placeholder, text: $text)
-            .font(Font(font))
-            .foregroundStyle(Color(platformColor: textColor))
-            .tint(Color(platformColor: caretColor))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .submitLabel(.go)
-            .onChange(of: text) { _, new in onTextChange(new) }
-            .onSubmit { _ = onKey(.submit) }
-            .onKeyPress(.upArrow) { onKey(.up) ? .handled : .ignored }
-            .onKeyPress(.downArrow) { onKey(.down) ? .handled : .ignored }
-            .onKeyPress(.escape) { onKey(.cancel) ? .handled : .ignored }
-            .accessibilityLabel(accessibilityLabel)
+        PaletteUITextFieldView(
+            text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, font: font,
+            textColor: textColor, placeholderColor: placeholderColor, caretColor: caretColor,
+            takesFocus: takesFocus, onTextChange: onTextChange, onKey: onKey
+        )
         #endif
     }
 }
@@ -241,6 +236,161 @@ final class PaletteTextField: NSTextField {
         guard let editor = currentEditor() as? NSTextView else { return }
         editor.insertionPointColor = caretColor
         editor.selectedTextAttributes = [.backgroundColor: selectionColor, .foregroundColor: textColor ?? .textColor]
+    }
+}
+#endif
+
+#if os(iOS)
+/// iOS: a `UITextField` that reports the palette's keys from a hardware
+/// keyboard (↑ ↓, ⌃P ⌃N, Page Up and Down, Return, Esc, Tab, ← →, Backspace
+/// in an empty field) before it acts on them itself (Esc, for one, never
+/// reached SwiftUI's `onKeyPress` from a text field), and the on-screen
+/// keyboard's Go.
+private struct PaletteUITextFieldView: UIViewRepresentable {
+    @Binding var text: String
+    var placeholder: String
+    var accessibilityLabel: String
+    var font: UIFont
+    var textColor: UIColor
+    var placeholderColor: UIColor
+    var caretColor: UIColor
+    var takesFocus: Bool
+    let onTextChange: (String) -> Void
+    let onKey: (PaletteKey) -> Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIView(context: Context) -> PaletteUITextField {
+        let field = PaletteUITextField()
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
+        field.autocapitalizationType = .none
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.smartQuotesType = .no
+        field.returnKeyType = .go
+        field.borderStyle = .none
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.wantsFocusOnAttach = takesFocus
+        update(field)
+        return field
+    }
+
+    func updateUIView(_ field: PaletteUITextField, context: Context) {
+        context.coordinator.parent = self
+        update(field)
+    }
+
+    private func update(_ field: PaletteUITextField) {
+        if field.text != text { field.text = text }
+        field.font = font
+        field.textColor = textColor
+        field.tintColor = caretColor
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: placeholderColor, .font: font]
+        )
+        field.accessibilityLabel = accessibilityLabel
+        field.onKey = onKey
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: PaletteUITextFieldView
+
+        init(parent: PaletteUITextFieldView) {
+            self.parent = parent
+        }
+
+        @objc func textChanged(_ field: UITextField) {
+            let value = field.text ?? ""
+            parent.text = value
+            parent.onTextChange(value)
+        }
+
+        // Return, on either keyboard.
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            _ = parent.onKey(.submit)
+            return false
+        }
+    }
+}
+
+final class PaletteUITextField: UITextField {
+    var onKey: ((PaletteKey) -> Bool)?
+    /// Take the keyboard once in a window (`PaletteSearchField.takesFocus`).
+    var wantsFocusOnAttach = false
+    /// Keys handled here, whose releases UIKit mustn't see either.
+    private var handledPresses: Set<UIKeyboardHIDUsage> = []
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, wantsFocusOnAttach else { return }
+        wantsFocusOnAttach = false
+        DispatchQueue.main.async { [weak self] in _ = self?.becomeFirstResponder() }
+    }
+
+    // Esc comes as a key command, never as a press: something above
+    // takes it first unless the field asks for it.
+    override var keyCommands: [UIKeyCommand]? {
+        let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
+        escape.wantsPriorityOverSystemBehavior = true
+        return [escape]
+    }
+
+    @objc private func escapePressed() {
+        _ = onKey?(.cancel)
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var rest: Set<UIPress> = []
+        for press in presses {
+            if let key = press.key, let paletteKey = paletteKey(for: key), onKey?(paletteKey) == true {
+                handledPresses.insert(key.keyCode)
+            } else {
+                rest.insert(press)
+            }
+        }
+        if !rest.isEmpty { super.pressesBegan(rest, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = presses.filter { press in
+            guard let code = press.key?.keyCode else { return true }
+            return handledPresses.remove(code) == nil
+        }
+        if !rest.isEmpty { super.pressesEnded(rest, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = presses.filter { press in
+            guard let code = press.key?.keyCode else { return true }
+            return handledPresses.remove(code) == nil
+        }
+        if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
+    }
+
+    private func paletteKey(for key: UIKey) -> PaletteKey? {
+        let flags = key.modifierFlags.intersection([.command, .control, .alternate, .shift])
+        switch key.keyCode {
+        case .keyboardEscape: return flags.isEmpty ? .cancel : nil
+        case .keyboardReturnOrEnter, .keyboardReturn, .keypadEnter: return flags.isEmpty ? .submit : nil
+        case .keyboardUpArrow: return flags.isEmpty ? .up : nil
+        case .keyboardDownArrow: return flags.isEmpty ? .down : nil
+        case .keyboardPageUp: return flags.isEmpty ? .pageUp : nil
+        case .keyboardPageDown: return flags.isEmpty ? .pageDown : nil
+        case .keyboardLeftArrow: return flags.isEmpty ? .left : nil
+        case .keyboardRightArrow: return flags.isEmpty ? .right : nil
+        case .keyboardTab:
+            return flags.subtracting([.shift, .control]).isEmpty ? .tab(backward: flags.contains(.shift)) : nil
+        case .keyboardDeleteOrBackspace:
+            return flags.isEmpty && (text ?? "").isEmpty ? .deleteBackwardWhenEmpty : nil
+        case .keyboardP: return flags == .control ? .up : nil
+        case .keyboardN: return flags == .control ? .down : nil
+        default: return nil
+        }
     }
 }
 #endif

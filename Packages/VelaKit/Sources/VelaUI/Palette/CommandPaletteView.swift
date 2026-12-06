@@ -7,6 +7,9 @@ import AppKit
 #else
 import UIKit
 #endif
+#if os(iOS)
+import GameController
+#endif
 import SwiftUI
 import VelaCore
 import VelaIntelligence
@@ -126,7 +129,8 @@ struct CommandPaletteView: View {
                 caretColor: theme.color(ThemeKey.accent).platformColor,
                 selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
                 onTextChange: queryChanged,
-                onKey: handle
+                onKey: handle,
+                takesFocus: takesFocus
             )
             .frame(height: 20)
         }
@@ -202,6 +206,7 @@ struct CommandPaletteView: View {
         case .commands: .commands
         case .themes: .themes
         case .models: .models
+        case .actions: .actions
         }
     }
 
@@ -215,6 +220,7 @@ struct CommandPaletteView: View {
         case .buffers: "Go to Conversation"
         case .commands: "Command Palette"
         case .themes: "Select Theme"
+        case .actions: actions?.title ?? "Actions"
         case .models:
             switch modelPurpose {
             case .catchUp: "Catch Me Up With"
@@ -230,6 +236,7 @@ struct CommandPaletteView: View {
         case .commands: "chevron.right"
         case .themes: "paintpalette"
         case .models: "sparkles"
+        case .actions: "ellipsis.circle"
         }
     }
 
@@ -238,6 +245,7 @@ struct CommandPaletteView: View {
         case .buffers: "Search conversations by name (type > for commands)"
         case .commands: "Type a command"
         case .themes: "Select Theme (↑↓ to preview)"
+        case .actions: "\(actions?.title ?? "Actions"): type to search"
         case .models:
             switch modelPurpose {
             case .catchUp: "Catch Me Up with a model"
@@ -253,6 +261,7 @@ struct CommandPaletteView: View {
         case .commands: "No matching commands"
         case .themes: "No matching themes"
         case .models: "No matching models"
+        case .actions: "No matching actions"
         }
     }
 
@@ -284,6 +293,8 @@ struct CommandPaletteView: View {
             if model.isRecommended { parts.append("recommended") }
             if row.item.isCurrent { parts.append("current") }
             return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        case .action(let action):
+            return [action.title, action.detail ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
         }
     }
 
@@ -306,6 +317,8 @@ struct CommandPaletteView: View {
         case .models:
             let models = intelligence.models
             items = PaletteSource.modelItems(models.menuSections(), current: currentModel, appleAvailable: models.isAppleAvailable)
+        case .actions:
+            items = actions.map(PaletteSource.actionItems) ?? []
         }
         rerank()
     }
@@ -392,7 +405,28 @@ struct CommandPaletteView: View {
         case .model(let model):
             close()
             choose(model.choice)
+        case .action(let action):
+            close()
+            // Once the focus is back where the list came from.
+            DispatchQueue.main.async { action.perform() }
         }
+    }
+
+    /// iPhone and iPad: the search field takes the keyboard with one
+    /// attached (as the message box does), and always for a message's
+    /// actions, which only a key opens. Without one, the on-screen keyboard
+    /// would come up over the list unasked. (The Mac's always does.)
+    private var takesFocus: Bool {
+        #if os(iOS)
+        actions != nil || GCKeyboard.coalesced != nil
+        #else
+        true
+        #endif
+    }
+
+    /// The things to do, in actions mode.
+    private var actions: PaletteActions? {
+        if case .actions(let actions) = mode { actions } else { nil }
     }
 
     /// The model checked in the list: the default, or the one the feature uses.
@@ -432,7 +466,11 @@ struct CommandPaletteView: View {
     private func close() {
         endThemePreview()
         uiState.commandPalette = nil
-        uiState.focusInput()
+        if let actions, actions.returnsFocusTo != .messageBox {
+            uiState.focus(actions.returnsFocusTo)
+        } else {
+            uiState.focusInput()
+        }
     }
 
     // MARK: Theme preview

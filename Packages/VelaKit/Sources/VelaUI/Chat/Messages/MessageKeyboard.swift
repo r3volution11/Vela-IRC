@@ -27,6 +27,10 @@ import VelaTheme
 // What the keys do reuses what the mouse does: the controller's Reply and
 // Copy Text, the hover toolbar's reaction picker, the row's own context
 // menu, the user menu a nick opens, the menu's Translate.
+//
+// iPad (and iPhone) with a keyboard: MessageKeyboardTouch.swift, with a
+// UIKit view instead, and the menus listed in the palette. The commands,
+// the selection's moves (`MessageKeyMoves`) and the scrolling are shared.
 
 // MARK: Keys
 
@@ -267,6 +271,78 @@ struct MessageListScrolling {
     var scroll: (MessageListScroll, _ animated: Bool) -> Void
 }
 
+/// Moving the selection, the same on the Mac and on iPad: where it
+/// starts, and where each key takes it.
+@MainActor
+struct MessageKeyMoves {
+    let controller: MessageListController
+    let scrolling: MessageListScrolling
+    /// Tells VoiceOver about the new selection.
+    let announce: () -> Void
+
+    /// Where taking the focus starts: the newest message in view, or the
+    /// newest while the list follows new ones.
+    func selectInitial() {
+        let items = controller.displayCache.items
+        let visible = controller.visibleIDs
+        let showsNewest = controller.isPinnedToBottom || visible.isEmpty
+        guard let index = MessageSelection.initial(in: items, visible: visible, showsNewest: showsNewest) else { return }
+        select(index, in: items, revealing: .bottom)
+    }
+
+    func select(_ index: Int, in items: DisplayItems, revealing edge: VerticalEdge) {
+        let id = items[index].id
+        controller.select(id, index: index)
+        scrolling.reveal(id, edge)
+        announce()
+    }
+
+    /// ↑ ↓, Page Up and Down, Home and End.
+    func move(_ command: MessageKeyCommand) {
+        let items = controller.displayCache.items
+        guard let current = controller.selectedItem?.index else {
+            // The selected row went (trimmed off the top, say): start again
+            // where taking the focus does.
+            if MessageSelection.newest(in: items) != nil {
+                selectInitial()
+                return
+            }
+            // Nothing to select (only events here): the keys scroll.
+            switch command {
+            case .previous, .pageUp: scrolling.scroll(.pageUp, true)
+            case .next, .pageDown: scrolling.scroll(.pageDown, true)
+            case .first: scrolling.scroll(.top, true)
+            default: scrolling.scroll(.present, true)
+            }
+            return
+        }
+        let target: Int?
+        switch command {
+        case .previous: target = MessageSelection.step(from: current, by: -1, in: items)
+        case .next: target = MessageSelection.step(from: current, by: 1, in: items)
+        case .pageUp, .pageDown:
+            let page = MessageSelection.pageSize(visible: controller.visibleIDs, in: items)
+            target = MessageSelection.step(from: current, by: command == .pageUp ? -page : page, in: items)
+        case .first: target = MessageSelection.oldest(in: items)
+        default: target = MessageSelection.newest(in: items)
+        }
+        guard let target else { return }
+        let goesUp = command == .previous || command == .pageUp || command == .first
+        if target == MessageSelection.oldest(in: items), goesUp {
+            // The first message loaded: the top of the list, with the
+            // history header, from where older messages load.
+            if target != current { controller.select(items[target].id, index: target); announce() }
+            scrolling.scroll(.top, false)
+        } else if target == MessageSelection.newest(in: items), !goesUp {
+            // The newest: back to the present, following new ones.
+            if target != current { controller.select(items[target].id, index: target); announce() }
+            scrolling.scroll(.present, false)
+        } else if target != current {
+            select(target, in: items, revealing: goesUp ? .top : .bottom)
+        }
+    }
+}
+
 /// Lets the message box scroll the message list above it (Page Up, Page
 /// Down, Home, End, and Esc with nothing to cancel). The list registers
 /// itself for its buffer while it's on screen; one per window.
@@ -484,19 +560,12 @@ struct MessageKeyHandler {
         return responder == nil || responder === window || responder is MessageKeyView
     }
 
-    private func selectInitial() {
-        let items = controller.displayCache.items
-        let visible = controller.visibleIDs
-        let showsNewest = controller.isPinnedToBottom || visible.isEmpty
-        guard let index = MessageSelection.initial(in: items, visible: visible, showsNewest: showsNewest) else { return }
-        select(index, in: items, revealing: .bottom)
+    private var moves: MessageKeyMoves {
+        MessageKeyMoves(controller: controller, scrolling: scrolling, announce: announceSelection)
     }
 
-    private func select(_ index: Int, in items: DisplayItems, revealing edge: VerticalEdge) {
-        let id = items[index].id
-        controller.select(id, index: index)
-        scrolling.reveal(id, edge)
-        announceSelection()
+    private func selectInitial() {
+        moves.selectInitial()
     }
 
     // MARK: Keys
@@ -531,47 +600,7 @@ struct MessageKeyHandler {
     // MARK: Moving
 
     private func move(_ command: MessageKeyCommand) {
-        let items = controller.displayCache.items
-        guard let current = controller.selectedItem?.index else {
-            // The selected row went (trimmed off the top, say): start again
-            // where taking the focus does.
-            if MessageSelection.newest(in: items) != nil {
-                selectInitial()
-                return
-            }
-            // Nothing to select (only events here): the keys scroll.
-            switch command {
-            case .previous, .pageUp: scrolling.scroll(.pageUp, true)
-            case .next, .pageDown: scrolling.scroll(.pageDown, true)
-            case .first: scrolling.scroll(.top, true)
-            default: scrolling.scroll(.present, true)
-            }
-            return
-        }
-        let target: Int?
-        switch command {
-        case .previous: target = MessageSelection.step(from: current, by: -1, in: items)
-        case .next: target = MessageSelection.step(from: current, by: 1, in: items)
-        case .pageUp, .pageDown:
-            let page = MessageSelection.pageSize(visible: controller.visibleIDs, in: items)
-            target = MessageSelection.step(from: current, by: command == .pageUp ? -page : page, in: items)
-        case .first: target = MessageSelection.oldest(in: items)
-        default: target = MessageSelection.newest(in: items)
-        }
-        guard let target else { return }
-        let goesUp = command == .previous || command == .pageUp || command == .first
-        if target == MessageSelection.oldest(in: items), goesUp {
-            // The first message loaded: the top of the list, with the
-            // history header, from where older messages load.
-            if target != current { controller.select(items[target].id, index: target); announceSelection() }
-            scrolling.scroll(.top, false)
-        } else if target == MessageSelection.newest(in: items), !goesUp {
-            // The newest: back to the present, following new messages.
-            if target != current { controller.select(items[target].id, index: target); announceSelection() }
-            scrolling.scroll(.present, false)
-        } else if target != current {
-            select(target, in: items, revealing: goesUp ? .top : .bottom)
-        }
+        moves.move(command)
     }
 
     // MARK: Acting
@@ -772,17 +801,6 @@ struct MessageKeyHandler {
     }
 }
 
-#else
-
-/// The messages take no keyboard focus on iOS yet: iPad keyboard
-/// navigation comes with the iOS app.
-struct MessageKeyboard: View {
-    let controller: MessageListController
-    let scrolling: MessageListScrolling
-
-    var body: some View { EmptyView() }
-}
-
 #endif
 
 // MARK: The selected row
@@ -812,13 +830,6 @@ struct SelectedRowAnchor: NSViewRepresentable {
     func updateNSView(_ view: AnchorView, context: Context) {
         controller.setSelectedRowView(view, for: id)
     }
-}
-#else
-/// No keyboard selection on iOS yet, so nothing to anchor.
-struct SelectedRowAnchor: View {
-    let id: DisplayItemID
-
-    var body: some View { EmptyView() }
 }
 #endif
 

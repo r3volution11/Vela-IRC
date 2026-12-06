@@ -237,6 +237,34 @@ public enum CommandPaletteMode: Hashable {
     /// Pick a model: "AI: Set Default Model…", "Catch Me Up With…",
     /// "Recap With…".
     case models(AIModelPickerPurpose)
+    /// Things to do, listed to choose from: on iPad, what a message the
+    /// keyboard selected offers (Space), its sender's actions (U) or its
+    /// links (Return), which a touch and hold shows in a menu.
+    case actions(PaletteActions)
+}
+
+/// A list of things to do, for the palette's actions mode.
+public struct PaletteActions: Hashable {
+    let id = UUID()
+    /// The panel's name: "Message from doug", say.
+    let title: String
+    let items: [PaletteAction]
+    /// Where the focus goes back to when the list closes.
+    let returnsFocusTo: FocusArea
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+/// One thing to do in `PaletteActions`.
+struct PaletteAction {
+    let id: String
+    let title: String
+    /// Shown after the title, dimmed: whom or what it's for.
+    var detail: String?
+    var systemImage: String?
+    var isDestructive = false
+    let perform: @MainActor () -> Void
 }
 
 /// What a model picked in the palette is for.

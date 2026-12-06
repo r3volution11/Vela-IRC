@@ -26,6 +26,8 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **In Focus,** on iPhone and iPad alike, tap the conversation's name for Go to Conversation; it shows how many mentions are waiting elsewhere.
   - **When the title bar runs short of room,** with big text or a narrow window, its buttons fold into one More menu.
   - **iPad has the Mac's menus** in its menu bar, and the same keyboard shortcuts.
+  - **Pick a message with the keyboard on iPad,** as on the Mac: ⌥⌘2 (or F6) selects the newest, ↑ and ↓ move, and R replies, E reacts, C copies, T translates and Return opens its link. Space (every action for the message), U (the sender's) and Return on several links list their choices in the palette, to pick with the arrows or by typing. Esc goes back to the message box, and anything else you type goes there.
+  - **The palette takes the keyboard on iPad:** with one attached, its field is ready to type in, and Return, Esc and the arrows work in it.
   - **The emoji and GIF picker is a popover,** above the message box as on the Mac, with the conversation still in view.
   - **KLIPY's logos show on iPhone and iPad,** as KLIPY asks: "Powered by KLIPY" under the picker's GIFs, and its watermark in the corner of KLIPY's GIFs in the conversation.
   - **Press and hold a message** for its menu: a row of your most used reactions (the smiley at its end opens every emoji, in a popover beside the message), **Reply**, **Copy Text**, **Select Text**, **Open Link**, **Copy Link** and **Share Link…**, and the sender's menu. With several links in a message, **Open Link** and **Copy Link** list each one.

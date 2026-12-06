@@ -11,7 +11,7 @@ import VelaTheme
 /// What the palette is listing. Unlike `CommandPaletteMode` (how it was
 /// opened) this follows the query: `>` turns conversations into commands.
 enum PaletteList: Equatable {
-    case buffers, commands, themes, models
+    case buffers, commands, themes, models, actions
 }
 
 /// One thing the palette can list, prepared for matching once when the
@@ -22,6 +22,7 @@ struct PaletteItem: Identifiable {
         case command(VelaCommand)
         case theme(ThemeInfo)
         case model(AIModelMenuItem)
+        case action(PaletteAction)
     }
 
     let id: String
@@ -87,6 +88,21 @@ enum PaletteSource {
             }
         }
         return items
+    }
+
+    /// The actions, in their own order (the order a menu would have).
+    static func actionItems(_ actions: PaletteActions) -> [PaletteItem] {
+        actions.items.enumerated().map { index, action in
+            PaletteItem(
+                id: action.id,
+                payload: .action(action),
+                label: FuzzyTarget(action.title),
+                detail: action.detail,
+                combined: action.detail.map { FuzzyTarget("\(action.title) \($0)") },
+                keywords: [],
+                order: index
+            )
+        }
     }
 
     static func commandItems(_ commands: [VelaCommand], history: [String]) -> [PaletteItem] {
@@ -216,6 +232,8 @@ enum PaletteRanker {
             var rows = items.sorted { ($0.group, $0.order) < ($1.group, $1.order) }.map { PaletteRow(item: $0) }
             labelModelGroups(&rows)
             return rows
+        case .actions:
+            return items.sorted { $0.order < $1.order }.map { PaletteRow(item: $0) }
         case .buffers, .commands:
             let recent = items
                 .filter { $0.recency != nil && !$0.isCurrent }

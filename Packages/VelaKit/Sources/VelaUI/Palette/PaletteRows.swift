@@ -45,6 +45,8 @@ struct PaletteRowView: View {
                 PaletteThemeRowContent(row: row, info: info)
             case .model(let model):
                 PaletteModelRowContent(row: row, model: model)
+            case .action(let action):
+                PaletteActionRowContent(row: row, action: action)
             }
             if let label = row.sectionLabel {
                 Text(label)
@@ -235,6 +237,31 @@ private struct PaletteModelRowContent: View {
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
         }
+    }
+}
+
+private struct PaletteActionRowContent: View {
+    @Environment(\.theme) private var theme
+    let row: PaletteRow
+    let action: PaletteAction
+
+    var body: some View {
+        let primary = action.isDestructive ? theme[ThemeKey.statusError] : theme[ThemeKey.popoverForeground]
+        Image(systemName: action.systemImage ?? "circle.dotted")
+            .font(.ui(size: 12, weight: .semibold))
+            .frame(width: 16)
+            .foregroundStyle(primary.opacity(0.65))
+        PaletteHighlightedText(
+            text: row.item.label.text,
+            matches: row.labelMatches,
+            font: .system(size: 13),
+            color: primary
+        )
+        if let detail = row.item.detail {
+            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.opacity(0.55))
+                .layoutPriority(-1)
+        }
+        Spacer(minLength: 8)
     }
 }
 
