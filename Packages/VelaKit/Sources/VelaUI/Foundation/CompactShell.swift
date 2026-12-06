@@ -20,6 +20,8 @@ enum CompactPanel: Equatable {
 struct CompactShell {
     /// The header starts with a button that shows the sidebar.
     var showsSidebarButton: Bool
+    /// The header has a members button (`navigation.panelButtons`).
+    var showsMembersButton: Bool
     var toggleSidebar: @MainActor () -> Void
     /// Shows or hides the members panel. The member list's setting
     /// (`memberList.visible`) is the Mac's and the iPad's: it syncs, and a

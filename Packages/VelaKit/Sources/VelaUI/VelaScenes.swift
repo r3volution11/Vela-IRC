@@ -219,7 +219,13 @@ final class AppInstances {
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
         let uiState = UIState()
         #if os(iOS)
-        if demo { uiState.compactPanel = DemoArguments.compactPanel(from: arguments) }
+        if demo {
+            uiState.compactPanel = DemoArguments.compactPanel(from: arguments)
+            if let pane = DemoArguments.settingsPane(from: arguments) {
+                uiState.settingsEditor.requestedPane = pane
+                uiState.showsSettings = true
+            }
+        }
         #endif
         // Demo runs, the scroll benchmark and snapshots never go online
         // for updates: they get a stand-in that says Vela is up to date.

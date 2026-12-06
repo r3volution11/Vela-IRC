@@ -22,7 +22,7 @@ import VelaTheme
 /// arrays), otherwise used as strings.
 ///
 /// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
-/// panel over the conversation.
+/// panel over the conversation, and `--settings-pane <id>` opens Settings.
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
@@ -71,7 +71,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel":
+            case "--select", "--themes-dir", "--panel", "--settings-pane":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)` and by `compactPanel(from:)`.
                 _ = iterator.next()
@@ -96,6 +96,13 @@ enum DemoArguments {
         case "members": .members
         default: nil
         }
+    }
+
+    /// `--settings-pane layout` opens Settings on that pane (iPhone and
+    /// iPad; on the Mac, snapshots read it, `SnapshotSupport`).
+    static func settingsPane(from arguments: [String]) -> SettingsPane? {
+        guard let index = arguments.firstIndex(of: "--settings-pane"), arguments.indices.contains(index + 1) else { return nil }
+        return SettingsPane(rawValue: arguments[index + 1])
     }
 
     /// `--select "#ergo"` or `--select "OFTC/#debian"` picks the initial buffer.

@@ -59,7 +59,7 @@ struct MobileRootView: View {
         .mainWindowSupport()
         .reportsSystemEvents()
         .sheet(isPresented: $uiState.showsSettings) {
-            SettingsRootView()
+            MobileSettingsView()
         }
     }
 }
@@ -102,6 +102,11 @@ private struct RegularMobileLayout: View {
 
 /// The conversation alone, with the sidebar and the members sliding over
 /// it: on iPhone, and in an iPad window too narrow for the Mac's panes.
+///
+/// With the sidebar (`navigation.style`), `sidebar.compactStyle` picks a
+/// drawer, hidden until a swipe or the header's button, or a rail of your
+/// networks always at the edge, whose channels slide out beside it.
+/// `navigation.panelButtons` off leaves the swipes alone.
 private struct CompactMobileLayout: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -114,42 +119,57 @@ private struct CompactMobileLayout: View {
 
     var body: some View {
         let panel = uiState.compactPanel
+        let settings = app.settings
         let usesSidebar = style.navigationStyle == .sidebar
+        let usesRail = usesSidebar && settings[.sidebarCompactStyle] == .rail
+        let showsButtons = settings[.navigationPanelButtons]
         let buffer = app.selectedBuffer
 
         GeometryReader { proxy in
-            let drawerWidth = min(320, proxy.size.width - 56)
-            ChatColumnView()
-                .overlay {
-                    if panel != nil {
-                        Color.black.opacity(0.35)
-                            .ignoresSafeArea()
-                            .onTapGesture { close() }
-                            .accessibilityLabel("Close")
-                            .accessibilityAddTraits(.isButton)
-                            .transition(.opacity)
-                    }
+            let panelWidth = min(320, proxy.size.width - (usesRail ? CompactNetworkRail.width : 0) - 56)
+            HStack(spacing: 0) {
+                if usesRail {
+                    // Above the conversation, so its channels slide out
+                    // from under it.
+                    CompactNetworkRail()
+                        .zIndex(1)
                 }
-                .overlay(alignment: .leading) {
-                    if panel == .sidebar {
-                        SidebarTreeView(hasKeyboardFocus: false)
-                            .frame(width: drawerWidth)
-                            .frame(maxHeight: .infinity)
-                            .background(theme[ThemeKey.sidebarBackground])
-                            .transition(.move(edge: .leading))
+                ChatColumnView()
+                    .overlay {
+                        if panel != nil {
+                            Color.black.opacity(0.35)
+                                .ignoresSafeArea()
+                                .onTapGesture { close() }
+                                .accessibilityLabel("Close")
+                                .accessibilityAddTraits(.isButton)
+                                .transition(.opacity)
+                        }
                     }
-                }
-                .overlay(alignment: .trailing) {
-                    if panel == .members, let buffer, buffer.kind == .channel, let session = app.selectedSession {
-                        MemberListView(buffer: buffer, session: session)
-                            .frame(width: drawerWidth)
-                            .frame(maxHeight: .infinity)
-                            .background(theme[ThemeKey.memberListBackground])
-                            .transition(.move(edge: .trailing))
+                    .overlay(alignment: .leading) {
+                        if panel == .sidebar {
+                            sidebarPanel(usesRail: usesRail)
+                                .frame(width: panelWidth)
+                                .frame(maxHeight: .infinity)
+                                .transition(.move(edge: .leading))
+                        }
                     }
-                }
-                .simultaneousGesture(swipe(usesSidebar: usesSidebar, hasMembers: buffer?.kind == .channel))
-                .environment(\.compactShell, shell(usesSidebar: usesSidebar))
+                    .overlay(alignment: .trailing) {
+                        if panel == .members, let buffer, buffer.kind == .channel, let session = app.selectedSession {
+                            MemberListView(buffer: buffer, session: session)
+                                .frame(width: panelWidth)
+                                .frame(maxHeight: .infinity)
+                                .background(theme[ThemeKey.memberListBackground])
+                                .transition(.move(edge: .trailing))
+                        }
+                    }
+            }
+            .simultaneousGesture(swipe(usesSidebar: usesSidebar, usesRail: usesRail, hasMembers: buffer?.kind == .channel))
+            .environment(\.compactShell, CompactShell(
+                showsSidebarButton: usesSidebar && !usesRail && showsButtons,
+                showsMembersButton: showsButtons,
+                toggleSidebar: { toggle(.sidebar) },
+                toggleMembers: { toggle(.members) }
+            ))
         }
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.28), value: panel)
         // Picking a conversation in the sidebar, or a person's private
@@ -157,15 +177,29 @@ private struct CompactMobileLayout: View {
         .onChange(of: app.selectedBufferID) { close() }
     }
 
-    private func shell(usesSidebar: Bool) -> CompactShell {
-        CompactShell(
-            showsSidebarButton: usesSidebar,
-            toggleSidebar: { toggle(.sidebar) },
-            toggleMembers: { toggle(.members) }
-        )
+    @ViewBuilder
+    private func sidebarPanel(usesRail: Bool) -> some View {
+        if usesRail {
+            if let session = railSession {
+                CompactChannelPanel(session: session)
+            }
+        } else {
+            SidebarTreeView(hasKeyboardFocus: false)
+                .background(theme[ThemeKey.sidebarBackground])
+        }
+    }
+
+    /// The network the rail's panel shows: the one last tapped, or the
+    /// selected conversation's.
+    private var railSession: NetworkSession? {
+        let id = uiState.compactRailNetwork ?? app.selectedBufferID?.networkID
+        return id.flatMap { app.session(for: $0) } ?? app.sessions.first
     }
 
     private func toggle(_ panel: CompactPanel) {
+        if panel == .sidebar, uiState.compactPanel != .sidebar {
+            uiState.compactRailNetwork = app.selectedBufferID?.networkID
+        }
         uiState.compactPanel = uiState.compactPanel == panel ? nil : panel
     }
 
@@ -176,7 +210,7 @@ private struct CompactMobileLayout: View {
     /// Right shows the sidebar (or closes the members); left shows the
     /// members (or closes the sidebar). Mostly-vertical drags are the
     /// message list's.
-    private func swipe(usesSidebar: Bool, hasMembers: Bool) -> some Gesture {
+    private func swipe(usesSidebar: Bool, usesRail: Bool, hasMembers: Bool) -> some Gesture {
         DragGesture(minimumDistance: 24)
             .onEnded { value in
                 let dx = value.translation.width
@@ -186,7 +220,7 @@ private struct CompactMobileLayout: View {
                 case (true, .members?), (false, .sidebar?):
                     close()
                 case (true, nil) where usesSidebar:
-                    uiState.compactPanel = .sidebar
+                    toggle(.sidebar)
                 case (false, nil) where hasMembers:
                     uiState.compactPanel = .members
                 default:

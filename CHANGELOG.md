@@ -2,6 +2,16 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
+## 2.0 - Unreleased
+
+Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch; this section grows with it.
+
+- **Vela on iPhone and iPad.** The same Vela, with your themes, networks and layouts, laid out for the screen:
+  - **On iPad with room,** it's the Mac's window: the sidebar or tabs, the conversation and the member list side by side.
+  - **On iPhone, and in a narrow iPad window,** the conversation fills the screen. The sidebar slides in when you swipe right or tap its button, and the members when you swipe left or tap theirs. **Settings → Layout → iPhone and Narrow Windows** can keep a rail of your networks at the edge instead ([`sidebar.compactStyle`](https://velairc.app/reference/settings#sidebar.compactStyle)), and hide the two buttons if you'd rather swipe ([`navigation.panelButtons`](https://velairc.app/reference/settings#navigation.panelButtons)).
+  - **Text follows your text size** (Dynamic Type), and everything you tap is big enough for a finger.
+  - **Settings** is a list of the same panes as on the Mac, from the gear at the bottom of the sidebar.
+
 ## Unreleased
 
 ## 1.6.1 - 2026-12-04

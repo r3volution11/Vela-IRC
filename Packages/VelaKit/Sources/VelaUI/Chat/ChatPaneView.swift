@@ -245,7 +245,7 @@ struct HeaderAccessoryButtons: View {
             }
             if let compactShell {
                 ActivityButton()
-                if buffer.kind == .channel {
+                if buffer.kind == .channel, compactShell.showsMembersButton {
                     IconButton(systemImage: "person.2", help: "Members") {
                         compactShell.toggleMembers()
                     }

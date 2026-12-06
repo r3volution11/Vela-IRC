@@ -89,6 +89,9 @@ public final class UIState {
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?
+    /// The network whose channels show beside the rail, with the rail
+    /// (`sidebar.compactStyle`).
+    var compactRailNetwork: UUID?
     #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.

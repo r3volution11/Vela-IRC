@@ -28,6 +28,26 @@ struct LayoutPane: View {
                 }
             }
 
+            #if !os(macOS)
+            SettingsSection(
+                "iPhone and Narrow Windows",
+                footer: "On iPhone, and in an iPad window too narrow for the sidebar, the conversation fills the screen."
+            ) {
+                SettingsSegmentedRow(
+                    title: "Sidebar",
+                    detail: "Hidden slides in when you swipe right or tap the sidebar button. Rail keeps your networks' icons at the edge; tap one for its channels.",
+                    selection: $settings[.sidebarCompactStyle],
+                    options: [(.drawer, "Hidden"), (.rail, "Rail")]
+                )
+                .opacity(usesSidebar ? 1 : 0.6)
+                SettingsToggle(
+                    "Sidebar and member buttons",
+                    detail: "Off, swipe right for the sidebar and left for the members.",
+                    isOn: $settings[.navigationPanelButtons]
+                )
+            }
+            #endif
+
             SettingsSection(
                 "Tabs",
                 footer: usesTabs ? nil : "These apply when navigation is set to Tabs."

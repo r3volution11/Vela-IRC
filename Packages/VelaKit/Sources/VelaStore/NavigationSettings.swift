@@ -27,6 +27,17 @@ public enum TabStackPlacement: String, Codable, Sendable, CaseIterable, SettingV
     case bottom
 }
 
+/// How the sidebar shows in a compact layout: on iPhone, or in an iPad
+/// window too narrow for the Mac's panes (`sidebar.compactStyle`).
+public enum CompactSidebarStyle: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// Hidden until you swipe right or tap the sidebar button, then over
+    /// the conversation.
+    case drawer
+    /// Your networks' icons always at the edge, Discord-style; tapping one
+    /// opens its channels beside them.
+    case rail
+}
+
 /// When the server row of the two-level tab stack is shown.
 public enum ServerTabRowMode: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
     /// Hidden when there's only one network.
@@ -40,6 +51,13 @@ extension SettingKey where Value == NavigationStyle {
     public static var navigationStyle: SettingKey<NavigationStyle> {
         .init("navigation.style", default: .sidebar,
               summary: "Navigate servers and channels with the sidebar, with tab stacks, or with neither (focus): then the command palette and ⌘1–⌘9 switch channels.")
+    }
+}
+
+extension SettingKey where Value == CompactSidebarStyle {
+    public static var sidebarCompactStyle: SettingKey<CompactSidebarStyle> {
+        .init("sidebar.compactStyle", default: .drawer,
+              summary: "On iPhone, and in a narrow iPad window: drawer hides the sidebar until you swipe right or tap its button; rail keeps your networks' icons at the edge, and tapping one opens its channels. The Mac ignores it.")
     }
 }
 
@@ -74,6 +92,10 @@ extension SettingKey where Value == Bool {
     public static var tabsShowCloseButtons: SettingKey<Bool> {
         .init("tabs.showCloseButtons", default: true, summary: "Turn the # or avatar at the start of a channel or query tab into a close button while the pointer is on it.")
     }
+    public static var navigationPanelButtons: SettingKey<Bool> {
+        .init("navigation.panelButtons", default: true,
+              summary: "On iPhone, and in a narrow iPad window: show the buttons that open the sidebar and the member list. Off, swipe right for the sidebar and left for the members. The Mac ignores it.")
+    }
     public static var chatMonospace: SettingKey<Bool> {
         .init("chat.monospace", default: false,
               summary: "Render chat text in chat.monospaceFontFamily, like a terminal client.")
@@ -85,6 +107,8 @@ enum NavigationSettingsCatalog {
     static var descriptors: [SettingDescriptor] {
         [
             SettingKey.navigationStyle.descriptor,
+            SettingKey.sidebarCompactStyle.descriptor,
+            SettingKey.navigationPanelButtons.descriptor,
             SettingKey.tabsPlacement.descriptor,
             SettingKey.tabsServerRow.descriptor,
             SettingKey.tabsRoundness.descriptor,

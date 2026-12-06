@@ -113,10 +113,20 @@ struct SettingsRootView: View {
         }
     }
 
-    @ViewBuilder
     private var content: some View {
-        let navigate: (SettingsPane) -> Void = { pane in selection = pane }
-        switch selection {
+        SettingsPaneView(pane: selection) { pane in selection = pane }
+    }
+}
+
+/// One Settings pane: in the Mac's Settings window (`SettingsRootView`) and
+/// on iPhone and iPad (`MobileSettingsView`).
+struct SettingsPaneView: View {
+    let pane: SettingsPane
+    /// Goes to another pane, for links between panes.
+    let navigate: (SettingsPane) -> Void
+
+    var body: some View {
+        switch pane {
         case .presets: PresetsPane(navigate: navigate)
         case .appearance: AppearancePane(navigate: navigate)
         case .layout: LayoutPane()

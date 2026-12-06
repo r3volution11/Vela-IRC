@@ -1,0 +1,70 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#if os(iOS)
+import SwiftUI
+import VelaCore
+import VelaTheme
+
+/// Settings on iPhone and iPad: a list of the panes, each opening the
+/// same pane the Mac's Settings window shows (`SettingsPaneView`).
+struct MobileSettingsView: View {
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @State private var path: [SettingsPane] = []
+
+    /// The Mac's groups, less what iOS doesn't have: Integrations (Alfred
+    /// and Raycast) and Updates (the App Store updates Vela).
+    static let groups: [[SettingsPane]] = SettingsPane.groups
+        .map { $0.filter { $0 != .integrations && $0 != .updates } }
+        .filter { !$0.isEmpty }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                ForEach(Array(Self.groups.enumerated()), id: \.offset) { _, group in
+                    Section {
+                        ForEach(group) { pane in
+                            NavigationLink(value: pane) {
+                                Label(pane.title, systemImage: pane.systemImage)
+                                    .foregroundStyle(theme[ThemeKey.settingsForeground])
+                            }
+                            .listRowBackground(theme[ThemeKey.settingsSidebarBackground])
+                        }
+                    }
+                }
+                Section {
+                    Text("Vela \(AppModel.displayVersion)")
+                        .font(.footnote)
+                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(theme[ThemeKey.settingsBackground])
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: SettingsPane.self) { pane in
+                SettingsPaneView(pane: pane) { path.append($0) }
+                    .background(theme[ThemeKey.settingsBackground])
+                    .navigationTitle(pane.title)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        // The palette's "Settings: Search…" and links into Settings ask for
+        // a pane through shared state, as on the Mac.
+        .onChange(of: uiState.settingsEditor.requestedPane, initial: true) { _, pane in
+            guard let pane else { return }
+            path = [pane]
+            uiState.settingsEditor.requestedPane = nil
+        }
+    }
+}
+#endif
