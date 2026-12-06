@@ -341,6 +341,8 @@ public final class NetworkSession: Identifiable {
             if let left = record.leftAutoJoin { leftAutoJoin[folded] = left }
         }
         sortBuffers()
+        // An order synced while Vela wasn't running.
+        applyConversationOrder()
     }
 
     @ObservationIgnored var autoRejoin: [String: Bool] = [:]
@@ -433,9 +435,11 @@ public final class NetworkSession: Identifiable {
         let needsReconnect = newConfig.host != config.host || newConfig.port != config.port
             || newConfig.useTLS != config.useTLS || newConfig.nick != config.nick
             || newConfig.saslKind != config.saslKind || newConfig.saslAccount != config.saslAccount
+        let reordered = newConfig.conversationOrder != config.conversationOrder
         config = newConfig
         serverBuffer.name = displayName
         rebuildMatchers()
+        if reordered { applyConversationOrder() }
         if needsReconnect && connectionState != .disconnected { reconnect() }
     }
 
@@ -1912,21 +1916,48 @@ public final class NetworkSession: Identifiable {
         }
     }
 
-    /// Numbers `group` (buffers of one kind) in its order and saves it.
+    /// Numbers `group` (buffers of one kind) in its order and saves it,
+    /// with the network's `conversationOrder` (which syncs).
     private func applyOrder(_ group: [BufferModel]) {
+        guard number(group) else { return }
+        sortBuffers()
+        if group.first?.kind == .channel { syncAutoJoinOrder() }
+        config.conversationOrder = buffers.filter { $0.kind != .server }.map(\.id.foldedName)
+        host?.sessionDidChangeConfig(self)
+    }
+
+    /// Numbers `group` in its order, saving the buffers that moved.
+    /// Returns whether any did.
+    private func number(_ group: [BufferModel]) -> Bool {
         var changed = false
         for (index, buffer) in group.enumerated() where buffer.sortOrder != index {
             buffer.sortOrder = index
             persistBuffer(buffer)
             changed = true
         }
-        guard changed else { return }
-        sortBuffers()
-        if group.first?.kind == .channel { syncAutoJoinOrder() }
+        return changed
+    }
+
+    /// Puts channels and conversations in the network's
+    /// `conversationOrder`, as another device left it (iCloud sync). Ones
+    /// it doesn't list go after the others, in their order.
+    func applyConversationOrder() {
+        let order = config.conversationOrder
+        guard !order.isEmpty else { return }
+        let position = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        var changed = false
+        for group in [channels, queries] {
+            let sorted = group.enumerated()
+                .sorted { (position[$0.element.id.foldedName] ?? order.count + $0.offset) < (position[$1.element.id.foldedName] ?? order.count + $1.offset) }
+                .map(\.element)
+            if number(sorted) { changed = true }
+        }
+        if changed { sortBuffers() }
     }
 
     /// Reorders the auto-join list to follow the channels' display order.
-    /// Entries for channels that aren't open keep their places.
+    /// Entries for channels that aren't open keep their places. The caller
+    /// saves the config.
     private func syncAutoJoinOrder() {
         let position = Dictionary(channels.enumerated().map { ($1.id.foldedName, $0) }, uniquingKeysWith: { first, _ in first })
         let slots = config.autoJoin.indices.filter { position[fold(config.autoJoin[$0].name)] != nil }
@@ -1935,9 +1966,7 @@ public final class NetworkSession: Identifiable {
             .sorted { (position[fold($0.name)] ?? 0) < (position[fold($1.name)] ?? 0) }
         var autoJoin = config.autoJoin
         for (slot, entry) in zip(slots, ordered) { autoJoin[slot] = entry }
-        guard autoJoin != config.autoJoin else { return }
         config.autoJoin = autoJoin
-        host?.sessionDidChangeConfig(self)
     }
 
     func persistBuffer(_ buffer: BufferModel) {

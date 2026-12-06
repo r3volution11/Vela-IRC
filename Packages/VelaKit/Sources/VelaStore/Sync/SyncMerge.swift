@@ -152,13 +152,14 @@ nonisolated public enum SyncMerge {
         return left > right ? .local : .remote
     }
 
+    /// A `modifiedAt` as `NetworkConfig` reads it: an ISO 8601 date (with
+    /// fractional seconds, as Vela writes it) or seconds since 1970.
     private static func date(_ value: JSONValue?) -> Date? {
         switch value {
         case .number(let seconds)?:
-            // JSONEncoder's default: seconds since 2001-01-01.
-            return Date(timeIntervalSinceReferenceDate: seconds)
+            return Date(timeIntervalSince1970: seconds)
         case .string(let text)?:
-            return ISO8601DateFormatter().date(from: text)
+            return ISODate.date(from: text)
         default:
             return nil
         }

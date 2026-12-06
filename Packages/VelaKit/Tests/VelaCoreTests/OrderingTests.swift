@@ -43,6 +43,22 @@ struct OrderingTests {
         #expect(!session.isBufferOrderAlphabetical)
     }
 
+    /// The order is saved with the network too, so it syncs, and an order
+    /// synced from another device is applied.
+    @Test func theOrderTravelsWithTheNetwork() throws {
+        let (session, _) = makeSession()
+        feed(session, ":doug!d@host JOIN #a", ":doug!d@host JOIN #b", ":doug!d@host JOIN #c",
+             ":bob!b@host PRIVMSG doug :hi", ":alice!a@host PRIVMSG doug :hey")
+        session.moveBuffer(try #require(session.buffer(named: "#c")), toIndex: 0)
+        #expect(session.config.conversationOrder == ["#c", "#a", "#b", "bob", "alice"])
+
+        // From another device, which doesn't have #b or alice, and has #new.
+        var synced = session.config
+        synced.conversationOrder = ["#new", "#a", "#c", "bob"]
+        session.updateConfig(synced)
+        #expect(names(session.buffers) == ["#a", "#c", "#b", "bob", "alice"])
+    }
+
     @Test func movingStaysWithinChannelsOrQueries() throws {
         let (session, _) = makeSession()
         feed(session, ":doug!d@host JOIN #a", ":doug!d@host JOIN #b", ":doug!d@host JOIN #c",
@@ -85,10 +101,13 @@ struct OrderingTests {
         #expect(session.config.autoJoin.map(\.name) == ["#C", "#a", "#closed", "#b"])
         #expect(host.configChanges == 1)
 
-        // Moving a query leaves auto-join alone.
+        // Moving a query leaves auto-join alone (the network is saved for
+        // its conversation order).
         feed(session, ":bob!b@host PRIVMSG doug :hi", ":amy!a@host PRIVMSG doug :hi")
+        let autoJoin = session.config.autoJoin
         session.moveBuffer(try #require(session.buffer(named: "amy")), toIndex: 0)
-        #expect(host.configChanges == 1)
+        #expect(session.config.autoJoin == autoJoin)
+        #expect(host.configChanges == 2)
     }
 
     @Test func restoredBuffersKeepTheirSavedOrder() async throws {

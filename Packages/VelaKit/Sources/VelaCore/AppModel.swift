@@ -427,6 +427,7 @@ public final class AppModel: SessionHost {
             child.performCommands = []
             child.pendingParts = []
             child.pendingDetaches = []
+            child.conversationOrder = []
             child.sortOrder = session.config.sortOrder
             child.createdAt = Date()
             child.modifiedAt = Date()
@@ -588,11 +589,12 @@ public final class AppModel: SessionHost {
 
     public func updateNetwork(_ config: NetworkConfig, secrets: NetworkSecrets?) {
         var config = keepingPosition(config)
-        // Parts and detaches waiting for the bouncer are the session's: the
-        // network editor's copy may be older.
+        // Parts and detaches waiting for the bouncer, and the order of its
+        // channels, are the session's: the network editor's copy may be older.
         if let live = session(for: config.id)?.config {
             config.pendingParts = live.pendingParts
             config.pendingDetaches = live.pendingDetaches
+            config.conversationOrder = live.conversationOrder
         }
         if let secrets { storeSecrets(secrets, for: &config) }
         networkStore.upsert(config)

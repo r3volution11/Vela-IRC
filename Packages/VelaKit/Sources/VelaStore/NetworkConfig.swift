@@ -115,6 +115,13 @@ public struct NetworkConfig: Codable, Sendable, Identifiable, Hashable {
     /// registers, and drops it from the list once that's sent.
     public var pendingDetaches: [String]
 
+    /// The network's channels, then its conversations, in the order you
+    /// put them in (folded names), so every device syncing networks lists
+    /// them the same way. Empty until you reorder them; channels and
+    /// conversations it doesn't list go after the others. Each device also
+    /// keeps its own order in its database, which this updates.
+    public var conversationOrder: [String]
+
     public var sortOrder: Int
     public var createdAt: Date
     public var modifiedAt: Date
@@ -148,6 +155,7 @@ public struct NetworkConfig: Codable, Sendable, Identifiable, Hashable {
         ignoreMasks: [String] = [],
         pendingParts: [String] = [],
         pendingDetaches: [String] = [],
+        conversationOrder: [String] = [],
         sortOrder: Int = 0,
         createdAt: Date = Date(),
         modifiedAt: Date? = nil,
@@ -177,6 +185,7 @@ public struct NetworkConfig: Codable, Sendable, Identifiable, Hashable {
         self.ignoreMasks = ignoreMasks
         self.pendingParts = pendingParts
         self.pendingDetaches = pendingDetaches
+        self.conversationOrder = conversationOrder
         self.sortOrder = sortOrder
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt ?? createdAt
@@ -196,7 +205,7 @@ public struct NetworkConfig: Codable, Sendable, Identifiable, Hashable {
         case autoJoin, performCommands, autoConnect
         case bouncerKind, parentNetworkID, bouncerNetworkID
         case highlightWords, ignoreMasks
-        case pendingParts, pendingDetaches
+        case pendingParts, pendingDetaches, conversationOrder
         case sortOrder, createdAt, modifiedAt
 
         var key: AnyCodingKey { AnyCodingKey(rawValue) }
@@ -258,6 +267,7 @@ public struct NetworkConfig: Codable, Sendable, Identifiable, Hashable {
             ignoreMasks: value(.ignoreMasks) ?? [],
             pendingParts: value(.pendingParts) ?? [],
             pendingDetaches: value(.pendingDetaches) ?? [],
+            conversationOrder: value(.conversationOrder) ?? [],
             sortOrder: value(.sortOrder) ?? 0,
             createdAt: createdAt,
             modifiedAt: date(.modifiedAt) ?? createdAt,
@@ -299,6 +309,7 @@ public struct NetworkConfig: Codable, Sendable, Identifiable, Hashable {
         // Usually empty, so usually left out.
         try container.encodeIfPresent(pendingParts.isEmpty ? nil : pendingParts, forKey: Field.pendingParts.key)
         try container.encodeIfPresent(pendingDetaches.isEmpty ? nil : pendingDetaches, forKey: Field.pendingDetaches.key)
+        try container.encodeIfPresent(conversationOrder.isEmpty ? nil : conversationOrder, forKey: Field.conversationOrder.key)
         try container.encode(sortOrder, forKey: Field.sortOrder.key)
         try container.encode(ISODate.string(from: createdAt), forKey: Field.createdAt.key)
         try container.encode(ISODate.string(from: modifiedAt), forKey: Field.modifiedAt.key)

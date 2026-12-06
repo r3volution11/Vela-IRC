@@ -132,6 +132,20 @@ struct SyncMergeTests {
         #expect(names(SyncMerge.networks(base: base, local: later, remote: remote, conflicts: .remote).local) == ["Libera here"])
     }
 
+    /// The dates as Vela writes them, with fractional seconds.
+    @Test func theLaterEditIsFoundFromVelasOwnDates() throws {
+        let earlier = Date(timeIntervalSince1970: 1_800_000_000.25)
+        let later = earlier.addingTimeInterval(0.5)
+        func edited(_ name: String, at date: Date) throws -> JSONValue {
+            var config = NetworkConfig(id: UUID(uuidString: "6B1E2C6A-63D6-4A39-9B55-0A3C2E6C1D10")!, name: name, host: "irc.libera.chat", nick: "doug")
+            config.modifiedAt = date
+            return try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(config))
+        }
+        let base = [try edited("Libera", at: Date(timeIntervalSince1970: 0))]
+        let merged = SyncMerge.networks(base: base, local: [try edited("Here", at: later)], remote: [try edited("There", at: earlier)], conflicts: .remote)
+        #expect(names(merged.local) == ["Here"])
+    }
+
     /// Edited on both sides, different fields: both edits stay.
     @Test func aNetworkEditedOnBothSidesKeepsBothFields() {
         let base = [network("A", "Libera", extra: ["sortOrder": 0, "nick": "doug"])]
