@@ -132,6 +132,19 @@ struct SyncMergeTests {
         #expect(names(SyncMerge.networks(base: base, local: later, remote: remote, conflicts: .remote).local) == ["Libera here"])
     }
 
+    /// Edited on both sides, different fields: both edits stay.
+    @Test func aNetworkEditedOnBothSidesKeepsBothFields() {
+        let base = [network("A", "Libera", extra: ["sortOrder": 0, "nick": "doug"])]
+        let local = [network("A", "Libera.Chat", modified: 100, extra: ["sortOrder": 0, "nick": "doug"])]
+        let remote = [network("A", "Libera", modified: 200, extra: ["sortOrder": 3, "nick": "dch"])]
+        let merged = SyncMerge.networks(base: base, local: local, remote: remote, conflicts: .local)
+        guard case .object(let result) = merged.local[0] else { Issue.record("no network"); return }
+        #expect(result["name"] == "Libera.Chat")
+        #expect(result["sortOrder"] == 3)
+        #expect(result["nick"] == "dch")
+        #expect(result["modifiedAt"] == 200, "the later edit's date")
+    }
+
     /// A soju bouncer's networks: each device makes its own, with its own
     /// id, so they're matched by bouncer network, never duplicated, and each
     /// device keeps its id (its history is filed under it).

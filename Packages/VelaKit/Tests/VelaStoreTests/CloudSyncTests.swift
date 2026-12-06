@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import Synchronization
 import Testing
 import VelaFoundation
 @testable import VelaStore
@@ -17,7 +18,7 @@ struct CloudSyncTests {
         let root: URL
         let sync: CloudSync
 
-        init(_ name: String, in folder: URL, cloud: URL) {
+        init(_ name: String, in folder: URL, cloud: URL, account: String? = nil, conflicts: any CloudConflicts = FakeConflicts()) {
             root = folder.appending(path: name, directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             sync = CloudSync(
@@ -27,8 +28,15 @@ struct CloudSyncTests {
                     themes: root.appending(path: "Themes", directoryHint: .isDirectory),
                     state: root.appending(path: "Sync", directoryHint: .isDirectory)
                 ),
-                cloud: cloud
+                cloud: cloud,
+                account: account,
+                conflicts: conflicts
             )
+        }
+
+        /// The same device's files, synced as another Apple Account.
+        func signedIn(as account: String, cloud: URL) -> Device {
+            Device(root.lastPathComponent, in: root.deletingLastPathComponent(), cloud: cloud, account: account, conflicts: sync.conflicts)
         }
 
         var settingsText: String {
@@ -69,10 +77,29 @@ struct CloudSyncTests {
         }
     }
 
-    private func devices() -> (Device, Device, URL) {
+    /// iCloud's conflict versions, kept by hand.
+    final class FakeConflicts: CloudConflicts {
+        let kept = Mutex<[URL: [Data]]>([:])
+
+        func add(_ data: Data, of url: URL) {
+            kept.withLock { $0[url.standardizedFileURL, default: []].append(data) }
+        }
+
+        func versions(of url: URL) -> [Data] {
+            kept.withLock { $0[url.standardizedFileURL] ?? [] }
+        }
+
+        func resolve(of url: URL, where matches: (Data) -> Bool) {
+            kept.withLock { $0[url.standardizedFileURL]?.removeAll(where: matches) }
+        }
+
+        var count: Int { kept.withLock { $0.values.map(\.count).reduce(0, +) } }
+    }
+
+    private func devices(conflicts: FakeConflicts = FakeConflicts()) -> (Device, Device, URL) {
         let folder = FileManager.default.temporaryDirectory.appending(path: "CloudSyncTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         let cloud = folder.appending(path: "iCloud", directoryHint: .isDirectory)
-        return (Device("mac", in: folder, cloud: cloud), Device("iphone", in: folder, cloud: cloud), folder)
+        return (Device("mac", in: folder, cloud: cloud, conflicts: conflicts), Device("iphone", in: folder, cloud: cloud, conflicts: conflicts), folder)
     }
 
     // MARK: Settings
@@ -158,6 +185,79 @@ struct CloudSyncTests {
             #expect(device.settings["appearance.theme"] == "Nord")
             #expect(device.settings["chat.fontSize"] == 17)
         }
+    }
+
+    /// Two devices write the shared copy at the same moment: iCloud keeps
+    /// the iPhone's, and the Mac's as a conflict version. The Mac merges
+    /// again from what its write started from, so both changes stay.
+    @Test func aWriteThatLostToAnotherDevicesIsMergedAgain() throws {
+        let conflicts = FakeConflicts()
+        let (mac, iphone, folder) = devices(conflicts: conflicts)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try mac.writeSettings("{\n  \"chat.fontSize\": 13\n}\n")
+        _ = try mac.sync.sync()
+        _ = try iphone.sync.sync()
+        let shared = mac.sync.cloud.appending(path: "settings.json")
+        let before = try Data(contentsOf: shared)
+
+        // The Mac changes the theme and uploads...
+        try mac.writeSettings("{\n  \"chat.fontSize\": 13,\n  \"appearance.theme\": \"Nord\"\n}\n")
+        _ = try mac.sync.sync()
+        let macsWrite = try Data(contentsOf: shared)
+        // ...while the iPhone, which hadn't seen it, changes the font size.
+        try before.write(to: shared)
+        var phone = iphone.settings
+        phone["chat.fontSize"] = 17
+        try iphone.writeSettings(String(decoding: try JSONValue.object(phone).prettyPrinted(), as: UTF8.self))
+        _ = try iphone.sync.sync()
+        conflicts.add(macsWrite, of: shared)
+
+        _ = try mac.sync.sync()
+        _ = try iphone.sync.sync()
+        for device in [mac, iphone] {
+            #expect(device.settings["appearance.theme"] == "Nord", "the Mac's change came back")
+            #expect(device.settings["chat.fontSize"] == 17)
+        }
+        #expect(conflicts.count == 0, "the Mac removed its conflict version")
+    }
+
+    /// A shared copy that's gone (removed in iCloud Drive, or a new iCloud)
+    /// is shared again from this device, never taken as everything removed.
+    @Test func aMissingSharedCopyIsSharedAgain() throws {
+        let (mac, _, folder) = devices()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try mac.writeNetworks([["id": "A", "name": "Libera"]])
+        try mac.writeTheme("Mine.json", "{}")
+        try mac.writeSettings("{\n  \"chat.fontSize\": 15\n}\n")
+        _ = try mac.sync.sync()
+        try FileManager.default.removeItem(at: mac.sync.cloud)
+
+        let report = try mac.sync.sync()
+        #expect(!report.networksChanged && !report.themesChanged && !report.settingsChanged)
+        #expect(mac.networkNames == ["Libera"])
+        #expect(mac.theme("Mine.json") == "{}")
+        #expect(mac.settings["chat.fontSize"] == 15)
+        #expect(FileManager.default.fileExists(atPath: mac.sync.cloud.appending(path: "networks.json").path(percentEncoded: false)))
+    }
+
+    /// Signed in to another Apple Account, whose iCloud has other networks:
+    /// they're joined, and nothing here is removed.
+    @Test func anotherAccountIsJoinedLikeAFirstSync() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "CloudSyncTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appending(path: "iCloud A", directoryHint: .isDirectory)
+        let second = folder.appending(path: "iCloud B", directoryHint: .isDirectory)
+        let mac = Device("mac", in: folder, cloud: first, account: "A")
+        try mac.writeNetworks([["id": "A", "name": "Libera"]])
+        _ = try mac.sync.sync()
+
+        let other = Device("other", in: folder, cloud: second, account: "B")
+        try other.writeNetworks([["id": "B", "name": "OFTC"]])
+        _ = try other.sync.sync()
+
+        let switched = mac.signedIn(as: "B", cloud: second)
+        _ = try switched.sync.sync()
+        #expect(Set(switched.networkNames) == ["Libera", "OFTC"])
     }
 
     @Test func anInvalidFileWaitsAndTheRestSyncs() throws {

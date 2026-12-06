@@ -40,6 +40,9 @@ nonisolated public struct CloudSyncReport: Sendable, Equatable {
     /// Parts that couldn't sync this time, and why (an invalid file, say);
     /// the rest synced.
     public var problems: [String] = []
+    /// A file here changed while it was being synced, so that part waits for
+    /// the next sync, which should come soon.
+    public var needsAnotherSync = false
 
     public init() {}
 }
@@ -54,10 +57,27 @@ nonisolated public struct CloudSyncReport: Sendable, Equatable {
 /// iCloud are read and written through file coordination, which also
 /// downloads them first if iCloud evicted them. All of it is file work,
 /// meant for a background queue; one sync runs at a time (`CloudSyncController`).
+///
+/// Some care for what iCloud can do:
+/// - A shared file that's gone (a new iCloud account, or someone removed it
+///   in iCloud Drive) syncs like a first sync: this device's copy is shared
+///   again, never taken as everything having been removed.
+/// - Signing in to another Apple Account forgets the last synced copies
+///   (`account`), for the same reason.
+/// - When two devices write a shared file at the same moment, iCloud keeps
+///   one and the other as a conflict version. The device whose write lost
+///   merges again from what that write started from (kept as the "parent"),
+///   so its changes aren't lost, then removes its conflict version.
+/// - A file of this device's that changes during a sync is left for the
+///   next one (`CloudSyncReport.needsAnotherSync`), never overwritten.
 nonisolated public final class CloudSync: Sendable {
     public let paths: CloudSyncPaths
     /// The shared folder: Vela's folder in its iCloud container.
     public let cloud: URL
+    /// Who's signed in to iCloud (a digest of the ubiquity identity token),
+    /// or nil when unknown.
+    public let account: String?
+    let conflicts: any CloudConflicts
 
     /// Which parts to sync (`sync.networks`, `sync.themes`); settings.json
     /// always syncs while sync is on.
@@ -71,9 +91,11 @@ nonisolated public final class CloudSync: Sendable {
         }
     }
 
-    public init(paths: CloudSyncPaths, cloud: URL) {
+    public init(paths: CloudSyncPaths, cloud: URL, account: String? = nil, conflicts: any CloudConflicts = FileVersionConflicts()) {
         self.paths = paths
         self.cloud = cloud
+        self.account = account
+        self.conflicts = conflicts
     }
 
     /// Syncs once. A part that can't sync (an invalid file on either side)
@@ -81,6 +103,7 @@ nonisolated public final class CloudSync: Sendable {
     public func sync(_ parts: Parts = Parts()) throws -> CloudSyncReport {
         try FileManager.default.createDirectory(at: paths.state, withIntermediateDirectories: true)
         try coordinatedCreateDirectory(cloud)
+        forgetCopiesIfAccountChanged()
         var report = CloudSyncReport()
         syncSettings(&report)
         if parts.networks { syncNetworks(&report) }
@@ -92,6 +115,7 @@ nonisolated public final class CloudSync: Sendable {
 
     private var remoteSettings: URL { cloud.appending(path: "settings.json") }
     private var baseSettings: URL { paths.state.appending(path: "settings.base.json") }
+    private var parentSettings: URL { paths.state.appending(path: "settings.parent.json") }
 
     private func syncSettings(_ report: inout CloudSyncReport) {
         do {
@@ -113,9 +137,15 @@ nonisolated public final class CloudSync: Sendable {
             } else {
                 remote = nil
             }
-            let base = try readBase(baseSettings).flatMap { if case .object(let o) = $0 { o } else { nil } }
+            let lastUpload = try readState(baseSettings)
+            var base = remote == nil ? nil : lastUpload
+            if let shared = remote, lastUpload != .object(shared),
+               lostWrite(of: remoteSettings, lastUpload: lastUpload, parse: { Self.object(String(decoding: $0, as: UTF8.self)).map(JSONValue.object) })
+            {
+                base = try readState(parentSettings)
+            }
             let merged = SyncMerge.settings(
-                base: base,
+                base: base?.objectValue,
                 local: local,
                 remote: remote,
                 conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.settings), remote: remoteDate),
@@ -125,7 +155,10 @@ nonisolated public final class CloudSync: Sendable {
                 let changed = Set(local.keys).union(merged.local.keys).filter { local[$0] != merged.local[$0] }
                 let changes: [SettingsFileWriter.Change] = changed.sorted().map { ($0, merged.local[$0]) }
                 let text = try SettingsFileWriter.text(applying: changes, to: localText, fullValues: merged.local)
-                try FileSupport.writeAtomically(Data(text.utf8), to: paths.settings)
+                guard try writeLocal(Data(text.utf8), to: paths.settings, expecting: localData) else {
+                    report.needsAnotherSync = true
+                    return
+                }
                 report.settingsChanged = true
             }
             if remote != merged.remote {
@@ -138,9 +171,13 @@ nonisolated public final class CloudSync: Sendable {
                 var text = try SettingsFileWriter.text(applying: changes, to: remoteText ?? "", fullValues: merged.remote)
                 if remoteText == nil { text = Self.sharedSettingsHeader + text }
                 try coordinatedWrite(Data(text.utf8), to: remoteSettings)
+                try writeState(remote.map(JSONValue.object), to: parentSettings)
                 report.uploaded = true
             }
-            try writeBase(.object(merged.remote), to: baseSettings)
+            try writeState(.object(merged.remote), to: baseSettings)
+            resolveConflicts(of: remoteSettings, matching: [lastUpload, .object(merged.remote)]) {
+                Self.object(String(decoding: $0, as: UTF8.self)).map(JSONValue.object)
+            }
         } catch {
             report.problems.append("Settings didn't sync: \(error.localizedDescription)")
         }
@@ -158,6 +195,7 @@ nonisolated public final class CloudSync: Sendable {
 
     private var remoteNetworks: URL { cloud.appending(path: "networks.json") }
     private var baseNetworks: URL { paths.state.appending(path: "networks.base.json") }
+    private var parentNetworks: URL { paths.state.appending(path: "networks.parent.json") }
 
     private func syncNetworks(_ report: inout CloudSyncReport) {
         do {
@@ -177,9 +215,15 @@ nonisolated public final class CloudSync: Sendable {
             } else {
                 remoteFile = nil
             }
-            let base = try readBase(baseNetworks).flatMap { if case .array(let a) = $0 { a } else { nil } }
+            let lastUpload = try readState(baseNetworks)
+            var base = remoteFile == nil ? nil : lastUpload
+            if let shared = remoteFile, lastUpload != .array(shared.networks),
+               lostWrite(of: remoteNetworks, lastUpload: lastUpload, parse: { Self.networksFile($0).map { .array($0.networks) } })
+            {
+                base = try readState(parentNetworks)
+            }
             let merged = SyncMerge.networks(
-                base: base,
+                base: base?.arrayValue,
                 local: localFile.networks,
                 remote: remoteFile?.networks,
                 conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.networks), remote: remoteDate)
@@ -188,7 +232,10 @@ nonisolated public final class CloudSync: Sendable {
                 var object = localFile.rest
                 object["version"] = object["version"] ?? .number(Double(NetworkConfigStore.fileFormatVersion))
                 object["networks"] = .array(merged.local)
-                try FileSupport.writeAtomically(Self.pretty(.object(object)), to: paths.networks)
+                guard try writeLocal(Self.pretty(.object(object)), to: paths.networks, expecting: localData) else {
+                    report.needsAnotherSync = true
+                    return
+                }
                 report.networksChanged = true
             }
             if remoteFile?.networks != merged.remote {
@@ -196,9 +243,13 @@ nonisolated public final class CloudSync: Sendable {
                 object["version"] = .number(Double(NetworkConfigStore.fileFormatVersion))
                 object["networks"] = .array(merged.remote)
                 try coordinatedWrite(Self.pretty(.object(object)), to: remoteNetworks)
+                try writeState(remoteFile.map { .array($0.networks) }, to: parentNetworks)
                 report.uploaded = true
             }
-            try writeBase(.array(merged.remote), to: baseNetworks)
+            try writeState(.array(merged.remote), to: baseNetworks)
+            resolveConflicts(of: remoteNetworks, matching: [lastUpload, .array(merged.remote)]) {
+                Self.networksFile($0).map { .array($0.networks) }
+            }
         } catch {
             report.problems.append("Networks didn't sync: \(error.localizedDescription)")
         }
@@ -231,24 +282,47 @@ nonisolated public final class CloudSync: Sendable {
 
     private var remoteThemes: URL { cloud.appending(path: "Themes", directoryHint: .isDirectory) }
     private var baseThemes: URL { paths.state.appending(path: "themes.base.json") }
+    private var parentThemes: URL { paths.state.appending(path: "themes.parent.json") }
 
     private func syncThemes(_ report: inout CloudSyncReport) {
         do {
             try FileManager.default.createDirectory(at: paths.themes, withIntermediateDirectories: true)
+            // A shared Themes folder that's gone syncs like a first sync.
+            let remoteExisted = FileManager.default.fileExists(atPath: remoteThemes.path(percentEncoded: false))
             try coordinatedCreateDirectory(remoteThemes)
             let local = try Self.hashes(in: paths.themes)
             let remote = try coordinatedHashes(in: remoteThemes)
-            let base = try readBase(baseThemes).flatMap { value -> [String: String]? in
-                guard case .object(let object) = value else { return nil }
-                return object.compactMapValues { if case .string(let hash) = $0 { hash } else { nil } }
+            let lastUpload = Self.hashMap(try readState(baseThemes))
+            var base = remoteExisted ? lastUpload : nil
+            // A theme whose last upload from here lost to another device's
+            // write at the same moment merges from what it started from.
+            if var known = base {
+                let parent = Self.hashMap(try readState(parentThemes)) ?? [:]
+                for (name, hash) in known where remote[name] != nil && remote[name] != hash {
+                    let url = remoteThemes.appending(path: name)
+                    if conflicts.versions(of: url).contains(where: { Self.hash($0) == hash }) {
+                        known[name] = parent[name]
+                    }
+                }
+                base = known
             }
-            var conflicts: [String: SyncMerge.Winner] = [:]
+            var dates: [String: SyncMerge.Winner] = [:]
             for name in Set(local.keys).intersection(remote.keys) where local[name] != remote[name] {
                 let localDate = Self.modificationDate(paths.themes.appending(path: name))
                 let remoteDate = Self.modificationDate(remoteThemes.appending(path: name))
-                conflicts[name] = winner(hasBase: true, local: localDate, remote: remoteDate)
+                dates[name] = winner(hasBase: true, local: localDate, remote: remoteDate)
             }
-            let actions = SyncMerge.themes(base: base, local: local, remote: remote, conflicts: conflicts)
+            let actions = SyncMerge.themes(base: base, local: local, remote: remote, conflicts: dates)
+            // Themes changed here during the sync wait for the next one, and
+            // keep their last synced copy until then.
+            var skipped: Set<String> = []
+            func unchanged(_ name: String) throws -> Bool {
+                let now = try FileSupport.readIfPresent(paths.themes.appending(path: name)).map(Self.hash)
+                if now == local[name] { return true }
+                skipped.insert(name)
+                report.needsAnotherSync = true
+                return false
+            }
             for (name, action) in actions.sorted(by: { $0.key < $1.key }) {
                 let here = paths.themes.appending(path: name)
                 let there = remoteThemes.appending(path: name)
@@ -257,7 +331,7 @@ nonisolated public final class CloudSync: Sendable {
                     try coordinatedWrite(try Data(contentsOf: here), to: there)
                     report.uploaded = true
                 case .download:
-                    if let data = try coordinatedRead(there).data {
+                    if let data = try coordinatedRead(there).data, try unchanged(name) {
                         try FileSupport.writeAtomically(data, to: here)
                         report.themesChanged = true
                     }
@@ -265,13 +339,15 @@ nonisolated public final class CloudSync: Sendable {
                     try coordinatedDelete(there)
                     report.uploaded = true
                 case .deleteLocal:
-                    try? FileManager.default.removeItem(at: here)
-                    report.themesChanged = true
+                    if try unchanged(name) {
+                        try? FileManager.default.removeItem(at: here)
+                        report.themesChanged = true
+                    }
                 case .conflict(let winner):
                     // The newer copy wins on both sides; the other is kept
                     // beside it as a copy, on both sides.
                     let mine = try Data(contentsOf: here)
-                    guard let theirs = try coordinatedRead(there).data else { continue }
+                    guard let theirs = try coordinatedRead(there).data, try unchanged(name) else { continue }
                     let (kept, other) = winner == .local ? (mine, theirs) : (theirs, mine)
                     let copy = Self.copyName(for: name, existing: Set(local.keys).union(remote.keys))
                     try FileSupport.writeAtomically(kept, to: here)
@@ -282,10 +358,26 @@ nonisolated public final class CloudSync: Sendable {
                     report.uploaded = true
                 }
             }
-            try writeBase(.object(try coordinatedHashes(in: remoteThemes).mapValues { .string($0) }), to: baseThemes)
+            if report.uploaded {
+                try writeState(.object(remote.mapValues { .string($0) }), to: parentThemes)
+            }
+            var synced = try coordinatedHashes(in: remoteThemes)
+            for name in skipped { synced[name] = lastUpload?[name] }
+            try writeState(.object(synced.mapValues { .string($0) }), to: baseThemes)
+            for (name, hash) in synced {
+                let mine = lastUpload?[name]
+                resolveConflicts(of: remoteThemes.appending(path: name), matching: [mine.map(JSONValue.string), .string(hash)]) {
+                    .string(Self.hash($0))
+                }
+            }
         } catch {
             report.problems.append("Themes didn't sync: \(error.localizedDescription)")
         }
+    }
+
+    private static func hashMap(_ value: JSONValue?) -> [String: String]? {
+        guard case .object(let object)? = value else { return nil }
+        return object.compactMapValues { if case .string(let hash) = $0 { hash } else { nil } }
     }
 
     /// "Nord copy.json", or "Nord copy 2.json" when that's taken.
@@ -360,13 +452,64 @@ nonisolated public final class CloudSync: Sendable {
         return data
     }
 
-    private func readBase(_ url: URL) throws -> JSONValue? {
+    /// A last synced copy (or parent) kept in `paths.state`.
+    private func readState(_ url: URL) throws -> JSONValue? {
         guard let data = try FileSupport.readIfPresent(url) else { return nil }
         return try? JSONC.value(from: data)
     }
 
-    private func writeBase(_ value: JSONValue, to url: URL) throws {
-        try FileSupport.writeAtomically(Self.pretty(value), to: url)
+    /// Keeps a copy in `paths.state` (nil removes it); unchanged copies
+    /// aren't rewritten.
+    private func writeState(_ value: JSONValue?, to url: URL) throws {
+        guard let value else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        let data = try Self.pretty(value)
+        if try FileSupport.readIfPresent(url) == data { return }
+        try FileSupport.writeAtomically(data, to: url)
+    }
+
+    /// Writes a file of this device's, unless it changed since the sync
+    /// read it (`expecting`, nil for a file that wasn't there).
+    private func writeLocal(_ data: Data, to url: URL, expecting original: Data?) throws -> Bool {
+        guard try FileSupport.readIfPresent(url) == original else { return false }
+        try FileSupport.writeAtomically(data, to: url)
+        return true
+    }
+
+    // MARK: iCloud's own ways
+
+    private var accountFile: URL { paths.state.appending(path: "account.txt") }
+
+    /// Forgets the last synced copies when another Apple Account is signed
+    /// in, so its iCloud is joined like a first sync.
+    private func forgetCopiesIfAccountChanged() {
+        guard let account else { return }
+        let stored = try? String(contentsOf: accountFile, encoding: .utf8)
+        guard stored != account else { return }
+        for part in ["settings", "networks", "themes"] {
+            for kind in ["base", "parent"] {
+                try? FileManager.default.removeItem(at: paths.state.appending(path: "\(part).\(kind).json"))
+            }
+        }
+        try? Data(account.utf8).write(to: accountFile, options: .atomic)
+    }
+
+    /// Whether this device's last upload of `url` lost to another device's
+    /// write at the same moment: iCloud kept it as a conflict version.
+    private func lostWrite(of url: URL, lastUpload: JSONValue?, parse: (Data) -> JSONValue?) -> Bool {
+        guard let lastUpload else { return false }
+        return conflicts.versions(of: url).contains { parse($0) == lastUpload }
+    }
+
+    /// Removes conflict versions of `url` that are this device's lost
+    /// write (now merged again) or the same as what's shared. Other
+    /// devices' are left for them.
+    private func resolveConflicts(of url: URL, matching values: [JSONValue?], parse: @escaping (Data) -> JSONValue?) {
+        let values = values.compactMap(\.self)
+        guard !values.isEmpty else { return }
+        conflicts.resolve(of: url) { data in parse(data).map(values.contains) ?? false }
     }
 
     /// A file in iCloud, read through file coordination (which downloads it

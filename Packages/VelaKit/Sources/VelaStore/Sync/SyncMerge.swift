@@ -83,10 +83,11 @@ nonisolated public enum SyncMerge {
     /// by bouncer and bouncer network, and each device keeps its id.
     ///
     /// A network changed on one side only takes that side's version (a
-    /// removal included). Changed on both, the one modified last
-    /// (`modifiedAt`) wins; one side's removal never wins over the other's
-    /// edit, so nothing edited is lost. The device-only fields stay as they
-    /// are on each side.
+    /// removal included). Changed on both, it's merged field by field the
+    /// same way, and a field both changed goes to the network modified last
+    /// (`modifiedAt`); one side's removal never wins over the other's edit,
+    /// so nothing edited is lost. The device-only fields stay as they are on
+    /// each side.
     public static func networks(
         base: [JSONValue]?,
         local: [JSONValue],
@@ -120,7 +121,17 @@ nonisolated public enum SyncMerge {
             } else if l == nil || r == nil {
                 // Removed on one side, edited on the other: keep the edit.
                 shared = sharedFields(l ?? r)
+            } else if let base = sharedFields(b), let left = sharedFields(l), let right = sharedFields(r) {
+                // Edited on both: field by field, so a rename here and a
+                // reorder there both stay.
+                let winner = newer(l, r, conflicts: conflicts)
+                var fields: [String: JSONValue] = [:]
+                for field in Set(base.keys).union(left.keys).union(right.keys) {
+                    fields[field] = merge(base: base[field], local: left[field], remote: right[field], conflicts: winner)
+                }
+                shared = fields
             } else {
+                // Added on both sides with the same id: the newer one.
                 let winner = newer(l, r, conflicts: conflicts)
                 shared = sharedFields(winner == .local ? l : r)
             }
