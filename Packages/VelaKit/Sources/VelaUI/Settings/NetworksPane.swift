@@ -240,10 +240,9 @@ struct NetworksPane: View {
             ? AnyLayout(FlowLayout(spacing: 8, lineSpacing: 8))
             : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            Button {
+            // Text only, like Edit… and Remove… beside it.
+            Button("Add Network…") {
                 editorTarget = .new
-            } label: {
-                Label("Add Network…", systemImage: "plus")
             }
             .buttonStyle(ThemedButtonStyle(prominent: true))
             // On one line each, however narrow the pane.

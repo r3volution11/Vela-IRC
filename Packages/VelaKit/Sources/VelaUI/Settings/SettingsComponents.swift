@@ -227,16 +227,15 @@ struct SettingsHairline: View {
 
 extension View {
     /// A row's selection or hover color inside a `SettingsCard`: a rounded
-    /// shape inset from the card's edges, so it sits inside the card's
-    /// rounded corners rather than squaring them off on the first and last
-    /// rows. `nil` draws nothing.
+    /// shape inset 4 points on every side, so it sits inside the card's
+    /// rounded corners (10 points, and 6 here) rather than squaring them
+    /// off on the first and last rows. `nil` draws nothing.
     func settingsRowHighlight(_ color: Color?) -> some View {
         background {
             if let color {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(color)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
+                    .padding(4)
             }
         }
     }
