@@ -50,6 +50,8 @@ struct NotificationsPane: View {
 
             #if os(macOS)
             DockSettingsSection()
+            #else
+            AppIconBadgeSection()
             #endif
 
             SettingsSection(
@@ -188,6 +190,48 @@ private struct DockSettingsSection: View {
         }
     }
 }
+
+#if !os(macOS)
+/// iPhone and iPad: the badge on Vela's app icon, from the Dock's settings
+/// (`dock.showBadge`, `dock.badgeCounts`). An app icon's badge is always a
+/// number, so there's no style, and nothing bounces.
+private struct AppIconBadgeSection: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        @Bindable var settings = app.settings
+        let showsBadge = settings[.dockShowBadge]
+        SettingsSection(
+            "App Icon Badge",
+            footer: "Muted channels and conversations never count. Each message counts once, so a mention isn't counted twice with All channel messages on. The badge needs notifications allowed for Vela in \(DeviceWords.settingsApp)."
+        ) {
+            SettingsToggle(
+                "Show a badge on the app icon",
+                detail: "Counts the unread messages you choose below, on the Home Screen and in the App Library.",
+                isOn: $settings[.dockShowBadge]
+            )
+            Group {
+                SettingsToggle("Mentions and highlight words", isOn: count(.mentions, in: $settings[.dockBadgeCounts]))
+                SettingsToggle("Private messages", isOn: count(.privateMessages, in: $settings[.dockBadgeCounts]))
+                SettingsToggle("All channel messages", isOn: count(.channels, in: $settings[.dockBadgeCounts]))
+            }
+            .themedDisabled(!showsBadge)
+        }
+    }
+
+    /// Whether `value` is counted, kept in the settings' order.
+    private func count(_ value: DockBadgeCount, in selection: Binding<[DockBadgeCount]>) -> Binding<Bool> {
+        Binding(
+            get: { selection.wrappedValue.contains(value) },
+            set: { isOn in
+                var chosen = Set(selection.wrappedValue)
+                if isOn { chosen.insert(value) } else { chosen.remove(value) }
+                selection.wrappedValue = DockBadgeCount.allCases.filter(chosen.contains)
+            }
+        )
+    }
+}
+#endif
 
 /// Checkboxes for a list setting with a fixed set of values, kept in the
 /// order of `options`.

@@ -86,6 +86,8 @@ The default, **Mentions and highlight words** plus **Private messages**, is what
 - **Exact:** the exact number, however large.
 - **Dot:** a dot (•) instead of a number, so you know something's waiting without counting it.
 
+On iPhone and iPad, the same counts put a badge on Vela's app icon, on the Home Screen and in the App Library: **Settings → Notifications → App Icon Badge**. It's always the number there, and it shows once notifications are allowed for Vela.
+
 Turn the badge off or on from the [command palette](/guide/command-palette) too, with **Notifications: Show Dock Badge**.
 
 ::: tip Badge not showing?

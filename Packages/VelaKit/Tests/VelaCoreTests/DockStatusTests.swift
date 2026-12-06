@@ -169,6 +169,32 @@ struct DockBadgeSessionTests {
         app.settings[.dockShowBadge] = false
         #expect(app.dockBadgeLabel == nil)
     }
+
+    /// iPhone and iPad: the app icon's badge counts what the Dock's would,
+    /// always as a number (`dock.badgeStyle` doesn't apply).
+    @Test func appIconBadgeCountsWhatTheDockWould() throws {
+        let app = AppModel.demo()
+        for session in app.sessions {
+            for buffer in session.allBuffers {
+                buffer.unreadCount = 0
+                buffer.highlightCount = 0
+                buffer.isMuted = false
+            }
+        }
+        #expect(app.appIconBadgeCount == 0)
+        let libera = try #require(app.sessions.first)
+        let swift = try #require(libera.buffer(named: "#swift"))
+        swift.unreadCount = 150
+        swift.highlightCount = 2
+        try #require(libera.queries.first).unreadCount = 3
+
+        #expect(app.appIconBadgeCount == 5, "default: mentions and private messages")
+        app.settings[.dockBadgeStyle] = .dot
+        app.settings[.dockBadgeCounts] = [.channels, .privateMessages]
+        #expect(app.appIconBadgeCount == 153, "a number, uncapped, whatever the Dock's style")
+        app.settings[.dockShowBadge] = false
+        #expect(app.appIconBadgeCount == 0)
+    }
 }
 
 // MARK: - Offline mark

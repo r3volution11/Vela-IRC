@@ -103,7 +103,6 @@
 - **Per-network/per-channel themes**
 - **More IRCv3:**
   - `draft/multiline`
-  - `draft/read-marker` sync
   - `draft/metadata-2` avatars
   - Message edits once the spec is ratified
 - **IRC scripts and plugins** inside Vela

@@ -647,7 +647,7 @@ extension SettingKey where Value == String {
 extension SettingKey where Value == Bool {
     public static var dockShowBadge: SettingKey<Bool> {
         .init("dock.showBadge", default: true,
-              summary: "Show a badge on the Dock icon counting unread messages; dock.badgeCounts chooses which.")
+              summary: "Show a badge on the Dock icon (on iPhone and iPad, the app icon) counting unread messages; dock.badgeCounts chooses which.")
     }
     public static var dockShowOffline: SettingKey<Bool> {
         .init("dock.showOffline", default: true,
@@ -658,14 +658,14 @@ extension SettingKey where Value == Bool {
 extension SettingKey where Value == [DockBadgeCount] {
     public static var dockBadgeCounts: SettingKey<[DockBadgeCount]> {
         .init("dock.badgeCounts", default: [.mentions, .privateMessages],
-              summary: "What the Dock badge counts, in any combination: mentions (unread channel messages with your nick or a highlight word), privateMessages (unread messages in private conversations) and channels (every unread channel message). Each message counts once, and muted channels and conversations never count.")
+              summary: "What the Dock badge (and the app icon's on iPhone and iPad) counts, in any combination: mentions (unread channel messages with your nick or a highlight word), privateMessages (unread messages in private conversations) and channels (every unread channel message). Each message counts once, and muted channels and conversations never count.")
     }
 }
 
 extension SettingKey where Value == DockBadgeStyle {
     public static var dockBadgeStyle: SettingKey<DockBadgeStyle> {
         .init("dock.badgeStyle", default: .capped,
-              summary: "How the Dock badge shows its count: capped (the number, with 99+ for more), exact (the exact number) or dot (a dot instead of a number).")
+              summary: "How the Dock badge shows its count: capped (the number, with 99+ for more), exact (the exact number) or dot (a dot instead of a number). iPhone and iPad always show the number on the app icon.")
     }
 }
 

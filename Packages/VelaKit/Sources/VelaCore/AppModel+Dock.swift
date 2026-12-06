@@ -4,6 +4,8 @@
 
 #if os(macOS)
 import AppKit
+#else
+import UserNotifications
 #endif
 import Foundation
 import Observation
@@ -19,6 +21,8 @@ struct DockState {
     var attentionRequest: (id: Int, attention: DockAttention)?
     /// Set when Vela starts quitting: nothing changes the Dock after that.
     var isStopped = false
+    /// iPhone and iPad: the count last put on the app icon.
+    var appIconBadge: Int?
 }
 
 // MARK: - Dock badge, offline mark and bouncing
@@ -63,7 +67,24 @@ extension AppModel {
         guard !isDemo, !dock.isStopped, let tile = NSApp?.dockTile else { return }
         let label = dockBadgeLabel
         if tile.badgeLabel != label { tile.badgeLabel = label }
+        #else
+        // iPhone and iPad: the app icon's badge, from the Dock's settings.
+        // A badge is always a number there, so `dock.badgeStyle` doesn't
+        // apply. It shows once notifications are allowed (Vela asks with
+        // the first one); until then this changes nothing.
+        guard !isDemo else { return }
+        let count = appIconBadgeCount
+        guard dock.appIconBadge != count else { return }
+        dock.appIconBadge = count
+        UNUserNotificationCenter.current().setBadgeCount(count) { _ in }
         #endif
+    }
+
+    /// The count for the app icon's badge on iPhone and iPad: what the
+    /// Dock's would count, or 0 for none.
+    public var appIconBadgeCount: Int {
+        guard settings[.dockShowBadge] else { return 0 }
+        return DockBadge.count(sessions.flatMap { $0.allBuffers.map { DockBadgeBuffer($0) } }, counting: Set(settings[.dockBadgeCounts]))
     }
 
     func updateOfflineMark() {

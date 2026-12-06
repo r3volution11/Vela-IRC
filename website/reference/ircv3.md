@@ -28,6 +28,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`invite-notify`](https://ircv3.net/specs/extensions/invite-notify) | Shows invitations to channels you're in. |
 | [`standard-replies`](https://ircv3.net/specs/extensions/standard-replies) | Shows `FAIL`, `WARN` and `NOTE` replies; failures appear in the conversation you're looking at. |
 | [`draft/message-redaction`](https://ircv3.net/specs/extensions/message-redaction) | Lets you delete your own messages, and shows deleted messages as **Message deleted**. A deleted message leaves [Activity](/guide/activity) too. |
+| [`draft/read-marker`](https://ircv3.net/specs/extensions/read-marker) | Keeps what you've read in step with your other clients and devices: Vela tells the server how far you've read each channel and conversation, and clears what you read elsewhere. See [What You've Read](/guide/bouncers#read-markers). |
 
 ## Client Tags
 
@@ -62,4 +63,4 @@ See [Connecting through a bouncer](/guide/bouncers).
 
 ## Requested, Not Used Yet
 
-Vela already asks for `draft/read-marker`, but doesn't yet sync your read position between clients. That's on the [roadmap](https://github.com/r3volution11/Vela-IRC/blob/main/ROADMAP.md), along with `draft/multiline`, `draft/metadata-2` avatars, message editing once the spec settles, and image uploads through soju's `FILEHOST`.
+On the [roadmap](https://github.com/r3volution11/Vela-IRC/blob/main/ROADMAP.md): `draft/multiline`, `draft/metadata-2` avatars, message editing once the spec settles, and image uploads through soju's `FILEHOST`.

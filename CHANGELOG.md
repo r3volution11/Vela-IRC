@@ -26,6 +26,7 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **Tabs work on iPhone too,** at the top or above the message box, and the grid button at the end of the row shows every conversation as a card, with the last thing said in each.
   - **In Focus,** on iPhone and iPad alike, tap the conversation's name for Go to Conversation; it shows how many mentions are waiting elsewhere.
   - **When the title bar runs short of room,** with big text or a narrow window, its buttons fold into one More menu.
+  - **A badge on the app icon** counts what you haven't read, as the Dock's does on the Mac, with the same choices in **Settings → Notifications → App Icon Badge**. It's always a number there.
   - **iPad has the Mac's menus** in its menu bar, and the same keyboard shortcuts.
   - **Pick a message with the keyboard on iPad,** as on the Mac: ⌥⌘2 (or F6) selects the newest, ↑ and ↓ move, and R replies, E reacts, C copies, T translates and Return opens its link. Space (every action for the message), U (the sender's) and Return on several links list their choices in the palette, to pick with the arrows or by typing. Esc goes back to the message box, and anything else you type goes there.
   - **The palette takes the keyboard on iPad:** with one attached, its field is ready to type in, and Return, Esc and the arrows work in it.
