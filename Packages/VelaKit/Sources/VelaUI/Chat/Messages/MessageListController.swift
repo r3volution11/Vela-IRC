@@ -31,6 +31,11 @@ final class MessageListController {
     var expandedRuns: Set<UUID> = []
     /// Message awaiting delete confirmation.
     var pendingDeletion: ChatLine?
+    #if os(iOS)
+    /// The message open in Select Text (`MessageTextSheet`): text in a
+    /// list can't be partly selected on iOS, so it opens there.
+    var selectingText: ChatLine?
+    #endif
     /// Show the "Jump to Present" pill.
     var showsJumpToPresent = false
     /// Conversation lines that arrived while scrolled away from the bottom.
@@ -414,7 +419,7 @@ final class MessageListController {
             return
         }
         uiState.replyTargets[buffer.id] = line
-        uiState.focusInput()
+        uiState.focusInput(forTyping: true)
     }
 
     func copyText(of line: ChatLine) {

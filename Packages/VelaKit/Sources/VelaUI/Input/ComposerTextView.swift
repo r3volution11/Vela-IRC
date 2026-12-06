@@ -100,6 +100,9 @@ struct ComposerTextView: NSViewRepresentable {
     var appearance: ComposerAppearance
     /// Changing this focuses the editor.
     var focusRequest: Int
+    /// iOS's on-screen keyboard; the Mac goes by `focusRequest`, which
+    /// changes with it.
+    var typingRequest = 0
     /// Whether another area of the window has the keyboard focus (the
     /// sidebar, the messages, the member list): a new editor, after
     /// switching channels, then leaves it there instead of taking it.
@@ -912,7 +915,8 @@ final class ComposerNSTextView: NSTextView {
 /// A focus request (a new conversation, coming back to Vela) brings the
 /// keyboard up only with a hardware keyboard: on a touch screen, the
 /// on-screen one would cover the conversation each time. Text put in for
-/// you (a mention, a reply) always does.
+/// you (a mention) and a request to write (Reply, `typingRequest`) always
+/// do.
 struct ComposerTextView: UIViewRepresentable {
     @Binding var text: String
     @Binding var height: CGFloat
@@ -920,6 +924,9 @@ struct ComposerTextView: UIViewRepresentable {
     var appearance: ComposerAppearance
     /// Incremented to put the keyboard focus here.
     var focusRequest: Int
+    /// Incremented, with `focusRequest`, when you asked to write
+    /// (`UIState.focusInput(forTyping:)`): the on-screen keyboard comes up.
+    var typingRequest = 0
     var yieldsFocus: () -> Bool = { false }
     var insertion: ComposerInsertion?
     var maxLines = 8
@@ -950,6 +957,7 @@ struct ComposerTextView: UIViewRepresentable {
         textView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         textView.setContentHuggingPriority(.defaultLow, for: .horizontal)
         coordinator.lastFocusRequest = focusRequest
+        coordinator.lastTypingRequest = typingRequest
         coordinator.apply(appearance)
         coordinator.setInitialText(text)
         return textView
@@ -971,7 +979,11 @@ struct ComposerTextView: UIViewRepresentable {
             // through the binding, which a write during this update loses.
             DispatchQueue.main.async { [weak coordinator] in coordinator?.insert(insertion) }
         }
-        if focusRequest != coordinator.lastFocusRequest {
+        if typingRequest != coordinator.lastTypingRequest {
+            coordinator.lastTypingRequest = typingRequest
+            coordinator.lastFocusRequest = focusRequest
+            coordinator.focus()
+        } else if focusRequest != coordinator.lastFocusRequest {
             coordinator.lastFocusRequest = focusRequest
             coordinator.focusIfKeyboardAttached()
         }
@@ -984,6 +996,7 @@ struct ComposerTextView: UIViewRepresentable {
         weak var textView: ComposerUITextView?
         var appliedAppearance: ComposerAppearance?
         var lastFocusRequest = 0
+        var lastTypingRequest = 0
         var lastInsertionID: UUID?
 
         private var reportedFocus = false

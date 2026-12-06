@@ -254,6 +254,7 @@ struct InputBar: View {
                     isFocused: $isFocused,
                     appearance: appearance,
                     focusRequest: uiState.focusInputToken,
+                    typingRequest: uiState.typingFocusToken,
                     yieldsFocus: { [uiState] in uiState.focusedArea.map { $0 != .messageBox } ?? false },
                     insertion: insertion,
                     actions: actions

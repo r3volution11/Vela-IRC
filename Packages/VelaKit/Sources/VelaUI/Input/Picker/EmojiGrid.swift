@@ -155,7 +155,13 @@ struct EmojiGridView: View {
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
                 }
+                #if os(iOS)
+                // Shorter where the screen is: a popover on iPhone gets
+                // only the room beside what it comes from.
+                .frame(minHeight: min(height, 120), idealHeight: height, maxHeight: height)
+                #else
                 .frame(height: height)
+                #endif
             }
             .onChange(of: selection) { _, item in
                 guard let item else { return }

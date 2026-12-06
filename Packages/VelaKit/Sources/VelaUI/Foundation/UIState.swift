@@ -46,6 +46,9 @@ public final class UIState {
     public var isRailHoverExpanded = false
     /// Requests the input bar to take focus (incremented to trigger).
     public var focusInputToken = 0
+    /// The requests that come with something to write
+    /// (`focusInput(forTyping:)`).
+    public var typingFocusToken = 0
     /// The latest request for an area of the window to take the keyboard
     /// focus (⌥⌘1–⌥⌘4, F6). The area it names takes the focus when it sees
     /// it, on change or, for one that wasn't on screen yet (the member
@@ -114,7 +117,14 @@ public final class UIState {
         if placement != .titleBar { stripTabPlacement = placement }
     }
 
-    public func focusInput() { focusInputToken &+= 1 }
+    /// The message box takes the focus. `forTyping`: you asked to write
+    /// something (Reply, Mention), so on iPhone and iPad the on-screen
+    /// keyboard comes up too; other requests (switching channels) bring it
+    /// up only with a hardware keyboard attached, where it shows nothing.
+    public func focusInput(forTyping: Bool = false) {
+        if forTyping { typingFocusToken &+= 1 }
+        focusInputToken &+= 1
+    }
 
     /// ⇧⌘E: the selected buffer's message box opens its picker, or closes it.
     func toggleComposerPicker() { composerPickerToken &+= 1 }

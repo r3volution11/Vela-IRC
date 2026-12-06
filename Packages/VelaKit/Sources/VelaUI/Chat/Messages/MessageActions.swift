@@ -30,9 +30,12 @@ struct MessageHoverToolbar: View {
                 } label: {
                     Image(systemName: "face.smiling")
                 }
+                #if os(macOS)
+                // On iPad the message itself presents it (`TouchMessageMenu`).
                 .popover(isPresented: $isPickerOpen, arrowEdge: .bottom) {
                     EmojiPickerView { controller.addReaction($0, to: line) }
                 }
+                #endif
             }
             if controller.canReply(to: line) {
                 ToolbarButton(help: "Reply") {
@@ -110,23 +113,22 @@ private struct ToolbarButton<Label: View>: View {
     }
 }
 
-/// Items shared by the "More" menu and the right-click context menu.
+/// Items shared by the "More" menu and the right-click context menu, and on
+/// iPhone and iPad the long-press menu.
 struct MessageMenuItems: View {
     @Environment(MessageListController.self) private var controller
     @Environment(UIState.self) private var uiState
+    #if os(iOS)
+    @Environment(\.openReactionPicker) private var openReactionPicker
+    @Environment(\.openURL) private var openURL
+    #endif
     let line: ChatLine
     let links: [URL]
     var includesReactions = true
 
     var body: some View {
         if includesReactions, controller.canReact(to: line) {
-            Menu {
-                ForEach(EmojiRecents.frequent(count: 8), id: \.self) { emoji in
-                    Button(emoji) { controller.addReaction(emoji, to: line) }
-                }
-            } label: {
-                Label("Add Reaction", systemImage: "face.smiling")
-            }
+            reactions
         }
         if includesReactions, controller.canReply(to: line) {
             Button {
@@ -145,19 +147,16 @@ struct MessageMenuItems: View {
             } label: {
                 Label("Copy Text", systemImage: "doc.on.doc")
             }
-        }
-        if let link = links.first, !line.isRedacted {
+            #if os(iOS)
             Button {
-                // The link that was right-clicked, else the first.
-                #if os(macOS)
-                let copied = LinkClickMonitor.shared.contextLink(among: links) ?? link
-                #else
-                let copied = link
-                #endif
-                controller.copyToPasteboard(copied.absoluteString)
+                controller.selectingText = line
             } label: {
-                Label("Copy Link", systemImage: "link")
+                Label("Select Text", systemImage: "selection.pin.in.out")
             }
+            #endif
+        }
+        if !links.isEmpty, !line.isRedacted {
+            linkItems
         }
         if let nick = line.nick {
             Button {
@@ -196,5 +195,114 @@ struct MessageMenuItems: View {
                 Label("Delete Message", systemImage: "trash")
             }
         }
+    }
+
+    /// The Mac: Add Reaction, with your eight most used. iPhone and iPad:
+    /// your five most used in a row at the top, as Messages does, then the
+    /// whole picker.
+    @ViewBuilder
+    private var reactions: some View {
+        #if os(iOS)
+        ControlGroup {
+            ForEach(EmojiRecents.frequent(count: MessageMenuItems.paletteReactions), id: \.self) { emoji in
+                Button {
+                    controller.addReaction(emoji, to: line)
+                } label: {
+                    // VoiceOver names it by the emoji.
+                    Text(emoji)
+                }
+            }
+            if let openReactionPicker {
+                Button {
+                    openReactionPicker.open()
+                } label: {
+                    Label("More Reactions", systemImage: "face.smiling")
+                }
+            }
+        }
+        .controlGroupStyle(.palette)
+        #else
+        Menu {
+            ForEach(EmojiRecents.frequent(count: 8), id: \.self) { emoji in
+                Button(emoji) { controller.addReaction(emoji, to: line) }
+            }
+        } label: {
+            Label("Add Reaction", systemImage: "face.smiling")
+        }
+        #endif
+    }
+
+    /// How many of your most used reactions the long-press menu offers.
+    static let paletteReactions = 5
+
+    /// The Mac: Copy Link, for the link that was right-clicked or else the
+    /// first (a click opens one). iPhone and iPad, where a tap on a small
+    /// link can miss: Open, Copy and Share, or with several links, Open and
+    /// Copy for each.
+    @ViewBuilder
+    private var linkItems: some View {
+        #if os(macOS)
+        if let link = links.first {
+            Button {
+                let copied = LinkClickMonitor.shared.contextLink(among: links) ?? link
+                controller.copyToPasteboard(copied.absoluteString)
+            } label: {
+                Label("Copy Link", systemImage: "link")
+            }
+        }
+        #else
+        if links.count == 1, let link = links.first {
+            Button {
+                openURL(link)
+            } label: {
+                Label("Open Link", systemImage: "safari")
+            }
+            Button {
+                controller.copyToPasteboard(link.absoluteString)
+            } label: {
+                Label("Copy Link", systemImage: "link")
+            }
+            ShareLink(item: link) {
+                Label("Share Link…", systemImage: "square.and.arrow.up")
+            }
+        } else {
+            Menu {
+                ForEach(links, id: \.self) { link in
+                    Button(LinkMenuTitle.title(for: link)) { openURL(link) }
+                }
+            } label: {
+                Label("Open Link", systemImage: "safari")
+            }
+            Menu {
+                ForEach(links, id: \.self) { link in
+                    Button(LinkMenuTitle.title(for: link)) { controller.copyToPasteboard(link.absoluteString) }
+                }
+            } label: {
+                Label("Copy Link", systemImage: "link")
+            }
+        }
+        #endif
+    }
+}
+
+/// A link as a menu item names it: its host and path, without the scheme,
+/// `www.` or a trailing slash, shortened in the middle past 40 characters.
+nonisolated enum LinkMenuTitle {
+    static let maxLength = 40
+
+    static func title(for url: URL) -> String {
+        guard let host = url.host(percentEncoded: false), !host.isEmpty else { return shortened(url.absoluteString) }
+        var title = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let path = url.path(percentEncoded: false)
+        if path != "/" { title += path }
+        if title.hasSuffix("/") { title.removeLast() }
+        return shortened(title)
+    }
+
+    static func shortened(_ text: String) -> String {
+        guard text.count > maxLength else { return text }
+        let head = (maxLength - 1) * 2 / 3
+        let tail = maxLength - 1 - head
+        return String(text.prefix(head)) + "…" + String(text.suffix(tail))
     }
 }

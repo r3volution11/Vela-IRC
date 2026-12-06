@@ -17,6 +17,9 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **When the title bar runs short of room,** with big text or a narrow window, its buttons fold into one More menu.
   - **iPad has the Mac's menus** in its menu bar, and the same keyboard shortcuts.
   - **The emoji and GIF picker is a popover,** above the message box as on the Mac, with the conversation still in view.
+  - **Press and hold a message** for its menu: a row of your most used reactions (the smiley at its end opens every emoji, in a popover beside the message), **Reply**, **Copy Text**, **Select Text**, **Open Link**, **Copy Link** and **Share Link…**, and the sender's menu. With several links in a message, **Open Link** and **Copy Link** list each one.
+  - **Select Text** opens the message on its own, where you can select any part of it to copy, look up, translate or share. (A long press in the conversation opens the menu instead.)
+  - **Drag the conversation down to put the keyboard away,** as in Messages. When the keyboard comes up, the conversation rises with it, keeping the newest message in view, and **Reply** brings up the keyboard to write.
   - **The message box knows IRC.** Return sends. Autocorrect, smart quotes and spelling leave commands, nicks, channels, links and `:emoji:` codes alone, as on the Mac, and still fix your prose. With a keyboard, ⇧Return adds a line, Tab completes nicks and commands, and ↑ and ↓ bring back what you sent.
   - **A moment in another app doesn't drop you.** Vela stays connected for about 25 seconds in the background, then leaves its networks politely ("Vela went to the background") and reconnects when you're back.
 

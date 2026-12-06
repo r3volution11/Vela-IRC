@@ -105,12 +105,17 @@ struct MessageRow: View {
                         .frame(width: 3)
                 }
             }
+            #if os(iOS)
+            // Inside the space between messages, so a long press lifts the
+            // message itself.
+            .modifier(TouchMessageMenu(line: line, links: links, isPickerOpen: $isPickerOpen))
+            #endif
             // The space between messages, outside the row's colors (a
             // mention, the hover, a selection), so they sit evenly around the
             // message. The hover toolbar and the hover area keep it.
             .padding(.top, gapAbove)
             .overlay(alignment: .topTrailing) {
-                if isHovered || isPickerOpen {
+                if showsToolbar {
                     MessageHoverToolbar(line: line, links: links, isPickerOpen: $isPickerOpen)
                         .padding(.trailing, 14 + toolbarTimeInset)
                         .offset(y: -14)
@@ -128,10 +133,12 @@ struct MessageRow: View {
                     }
                 }
             }
+            #if os(macOS)
             // Right-clicking the message's text opens it too.
             .selectableTextContextMenu {
                 MessageMenuItems(line: line, links: links)
             }
+            #endif
             .autoTranslation(for: line)
             // VoiceOver's Add Reaction, on the text inside.
             .environment(\.openReactionPicker, ReactionPickerOpener { isPickerOpen = true })
@@ -148,6 +155,17 @@ struct MessageRow: View {
         case .columns:
             ColumnsMessageContent(item: item, rendered: rendered, isHovered: isHovered)
         }
+    }
+
+    /// The toolbar over the hovered message, and on the Mac, the one whose
+    /// reaction picker is open (it comes from the toolbar's button). On
+    /// iPhone and iPad the picker comes from the message (`TouchMessageMenu`).
+    private var showsToolbar: Bool {
+        #if os(macOS)
+        isHovered || isPickerOpen
+        #else
+        isHovered
+        #endif
     }
 
     private var leadingPadding: CGFloat {
@@ -199,6 +217,14 @@ struct MessageRow: View {
     @ViewBuilder
     private func background(for line: ChatLine) -> some View {
         ZStack {
+            #if os(iOS)
+            // The conversation's own color under the row's: a long press
+            // lifts the message on it, not on the system's white or black.
+            // (Not on a material, where it would tint the row twice.)
+            if vibrancy.material(for: .content) == nil {
+                theme[ThemeKey.chatBackground]
+            }
+            #endif
             // Full-width row colors are part of the conversation's
             // surface: on a material they tint it too, rather than
             // standing out as opaque bands.
@@ -635,7 +661,12 @@ struct MessageBodyText: View {
             #endif
             .lineSpacing(style.lineSpacing)
             .tint(theme[ThemeKey.chatLink])
+            #if os(macOS)
+            // On iOS a long press opens the message's menu, and Select Text
+            // there selects part of it (`MessageTextSheet`): text here
+            // would only select whole.
             .textSelection(.enabled)
+            #endif
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, large ? 2 : 0)
         } else {
@@ -737,6 +768,39 @@ private struct MessageAccessibilityModifier: ViewModifier {
             }
     }
 }
+
+#if os(iOS)
+/// A message on iPhone and iPad: a long press lifts it with its menu
+/// (`MessageMenuItems`), and the reaction picker opens as a popover beside
+/// it, the conversation still showing around it.
+private struct TouchMessageMenu: ViewModifier {
+    @Environment(MessageListController.self) private var controller
+    let line: ChatLine
+    let links: [URL]
+    @Binding var isPickerOpen: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contextMenu {
+                MessageMenuItems(line: line, links: links)
+            }
+            // Only while open, so the other rows carry no popover. Above
+            // the message where there's room (its arrow on the popover's
+            // bottom edge), as messages you react to are mostly the newest,
+            // at the bottom.
+            .background {
+                if isPickerOpen {
+                    Color.clear
+                        .popover(isPresented: $isPickerOpen, arrowEdge: .bottom) {
+                            EmojiPickerView { controller.addReaction($0, to: line) }
+                                .presentationCompactAdaptation(.popover)
+                        }
+                }
+            }
+    }
+}
+#endif
 
 /// Opens a message row's reaction picker (VoiceOver's Add Reaction on the
 /// row's text).

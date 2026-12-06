@@ -138,6 +138,11 @@ struct MessageListView: View {
             #endif
         }
         .devTag("Message list", tokens: [ThemeKey.chatBackground, ThemeKey.chatForeground])
+        #if os(iOS)
+        // Dragging the conversation down takes the keyboard with it, as in
+        // Messages.
+        .scrollDismissesKeyboard(.interactively)
+        #endif
         // Behind the list, out of the rows: nothing per row, nothing while
         // scrolling.
         .background { MessageKeyboard(controller: controller, scrolling: keyboardScrolling) }
@@ -220,6 +225,13 @@ struct MessageListView: View {
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: controller.showsJumpToPresent)
         }
+        #if os(iOS)
+        // Select Text, from a message's long-press menu. Inside the
+        // environment below, so its links open as the list's do.
+        .sheet(item: Binding(get: { controller.selectingText }, set: { controller.selectingText = $0 })) { line in
+            MessageTextSheet(line: line)
+        }
+        #endif
         .environment(controller)
         .environment(\.openURL, controller.openURL(app: app))
         .confirmationDialog(

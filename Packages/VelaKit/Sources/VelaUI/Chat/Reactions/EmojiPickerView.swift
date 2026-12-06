@@ -25,7 +25,8 @@ struct EmojiPickerView: View {
     @State private var selection: EmojiGridItem?
     @State private var frequent = EmojiRecents.frequent()
 
-    static let columns = 9
+    /// As in the message box's picker: eight on iPhone, nine elsewhere.
+    static let columns = ComposerPickerView.emojiColumns
     private static let cell: CGFloat = 34
     private static let width: CGFloat = CGFloat(columns) * cell + CGFloat(columns - 1) * 2 + 24
 
