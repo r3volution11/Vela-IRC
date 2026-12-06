@@ -123,6 +123,59 @@ struct SyncMergeTests {
         #expect(names(merged.remote) == ["OFTC renamed"])
     }
 
+    private func removal(_ id: String, at seconds: Double) -> JSONValue {
+        .object(["id": .string(id), "removedAt": .number(seconds)])
+    }
+
+    /// Missing from the shared copy with nobody having removed it (another
+    /// device wrote it from an older copy): it's shared again, never removed
+    /// here, since its history would go with it.
+    @Test func aNetworkMissingWithoutARemovalIsSharedAgain() {
+        let base = [network("A", "Libera", modified: 10), network("B", "OFTC", modified: 10)]
+        let merged = SyncMerge.networks(base: base, local: base, remote: [network("B", "OFTC", modified: 10)], conflicts: .remote)
+        #expect(names(merged.local) == ["Libera", "OFTC"])
+        #expect(names(merged.remote) == ["Libera", "OFTC"])
+    }
+
+    @Test func aRemovalIsRecordedAndReachesTheOtherDevice() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let base = [network("A", "Libera", modified: 10), network("B", "OFTC", modified: 10)]
+        // Removed here: recorded in the shared copy.
+        let here = SyncMerge.networks(base: base, local: [network("B", "OFTC", modified: 10)], remote: base, conflicts: .remote, now: now)
+        #expect(names(here.remote) == ["OFTC"])
+        guard case .object(let entry)? = here.removed.first else { Issue.record("no removal"); return }
+        #expect(entry["id"] == "A")
+        #expect(entry["name"] == "Libera")
+
+        // The other device, which still has it, removes it too.
+        let there = SyncMerge.networks(base: base, local: base, remote: here.remote, removed: here.removed, conflicts: .remote, now: now)
+        #expect(names(there.local) == ["OFTC"])
+        #expect(there.removed == here.removed)
+    }
+
+    @Test func anEditAfterARemovalWins() {
+        let base = [network("A", "Libera", modified: 10)]
+        let edited = [network("A", "Libera.Chat", modified: 500)]
+        let merged = SyncMerge.networks(base: base, local: edited, remote: [], removed: [removal("A", at: 100)], conflicts: .remote, now: Date(timeIntervalSince1970: 1_000))
+        #expect(names(merged.remote) == ["Libera.Chat"])
+        #expect(merged.removed.isEmpty, "it's back")
+    }
+
+    /// A shared version older than the one last synced here was written
+    /// from an older copy: this device's stays.
+    @Test func anOlderSharedVersionIsPassedOver() {
+        let base = [network("A", "Libera.Chat", modified: 200)]
+        let merged = SyncMerge.networks(base: base, local: base, remote: [network("A", "Libera", modified: 100)], conflicts: .remote)
+        #expect(names(merged.local) == ["Libera.Chat"])
+        #expect(names(merged.remote) == ["Libera.Chat"])
+    }
+
+    @Test func removalsAreForgottenAfterHalfAYear() {
+        let now = Date(timeIntervalSince1970: SyncMerge.removalMemory + 10_000)
+        let merged = SyncMerge.networks(base: [], local: [], remote: [], removed: [removal("A", at: 1)], conflicts: .remote, now: now)
+        #expect(merged.removed.isEmpty)
+    }
+
     @Test func aNetworkEditedOnBothSidesGoesToTheLaterEdit() {
         let base = [network("A", "Libera")]
         let local = [network("A", "Libera here", modified: 100)]

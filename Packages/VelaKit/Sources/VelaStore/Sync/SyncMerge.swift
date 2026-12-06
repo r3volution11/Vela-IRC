@@ -74,6 +74,21 @@ nonisolated public enum SyncMerge {
     /// detaches queued for a bouncer are sent by the device that queued them.
     public static let deviceOnlyNetworkFields: Set<String> = ["clientCertificateRef", "pendingParts", "pendingDetaches"]
 
+    /// The result of merging networks.json: this device's list, the
+    /// shared list, and the networks removed (kept in the shared copy).
+    public struct MergedNetworks: Equatable, Sendable {
+        public var local: [JSONValue]
+        public var remote: [JSONValue]
+        /// Networks someone removed, so every device removes them too:
+        /// each with what matches it (`id`, or `parentNetworkID` and
+        /// `bouncerNetworkID`), its `name` for people reading the file, and
+        /// `removedAt`.
+        public var removed: [JSONValue]
+    }
+
+    /// How long the shared copy remembers a removed network.
+    public static let removalMemory: TimeInterval = 180 * 24 * 60 * 60
+
     /// networks.json's list, network by network. Each network is its JSON
     /// object, so fields this version doesn't know pass through.
     ///
@@ -82,21 +97,34 @@ nonisolated public enum SyncMerge {
     /// own for the same bouncer network, with its own id, so they're matched
     /// by bouncer and bouncer network, and each device keeps its id.
     ///
-    /// A network changed on one side only takes that side's version (a
-    /// removal included). Changed on both, it's merged field by field the
-    /// same way, and a field both changed goes to the network modified last
-    /// (`modifiedAt`); one side's removal never wins over the other's edit,
-    /// so nothing edited is lost. The device-only fields stay as they are on
-    /// each side.
+    /// A network changed on one side only takes that side's version.
+    /// Changed on both, it's merged field by field the same way, and a field
+    /// both changed goes to the network modified last (`modifiedAt`). The
+    /// device-only fields stay as they are on each side.
+    ///
+    /// Removing a network takes care, since its history goes with it: a
+    /// device removes one only when the shared copy lists it in `removed`
+    /// (another device removed it), never just because the shared copy
+    /// doesn't have it, which also happens when another device wrote it from
+    /// an older copy at the same moment. Such a network is shared again. An
+    /// edit made after a removal wins over it, and a shared version older
+    /// than the one this device last synced is passed over.
     public static func networks(
         base: [JSONValue]?,
         local: [JSONValue],
         remote: [JSONValue]?,
-        conflicts: Winner
-    ) -> Merged<[JSONValue]> {
+        removed: [JSONValue] = [],
+        conflicts: Winner,
+        now: Date = Date()
+    ) -> MergedNetworks {
         let baseByKey = keyed(base ?? [])
         let localByKey = keyed(local)
         let remoteByKey = keyed(remote ?? [])
+        var removals: [String: [String: JSONValue]] = [:]
+        for case .object(let entry) in removed {
+            guard let key = matchKey(entry), let at = date(entry["removedAt"]), now.timeIntervalSince(at) < removalMemory else { continue }
+            removals[key] = entry
+        }
 
         // Every network on any side, in this device's order, then the others'.
         var order: [String] = []
@@ -111,38 +139,93 @@ nonisolated public enum SyncMerge {
             let l = localByKey.values[key]
             let r = remoteByKey.values[key]
             let b = baseByKey.values[key]
+            let (left, right, before) = (sharedFields(l), sharedFields(r), sharedFields(b))
+            let removedAt = removals[key].flatMap { date($0["removedAt"]) }
+            /// Changed since it was removed elsewhere.
+            func editedSinceRemoval(_ network: [String: JSONValue]?) -> Bool {
+                guard let removedAt else { return true }
+                return (date(network?["modifiedAt"]) ?? .distantPast) > removedAt
+            }
             let shared: [String: JSONValue]?
-            if sharedFields(l) == sharedFields(r) {
-                shared = sharedFields(l)
-            } else if sharedFields(l) == sharedFields(b) {
-                shared = sharedFields(r)
-            } else if sharedFields(r) == sharedFields(b) {
-                shared = sharedFields(l)
-            } else if l == nil || r == nil {
-                // Removed on one side, edited on the other: keep the edit.
-                shared = sharedFields(l ?? r)
-            } else if let base = sharedFields(b), let left = sharedFields(l), let right = sharedFields(r) {
-                // Edited on both: field by field, so a rename here and a
-                // reorder there both stay.
-                let winner = newer(l, r, conflicts: conflicts)
-                var fields: [String: JSONValue] = [:]
-                for field in Set(base.keys).union(left.keys).union(right.keys) {
-                    fields[field] = merge(base: base[field], local: left[field], remote: right[field], conflicts: winner)
+            switch (left, right) {
+            case (nil, nil):
+                shared = nil
+            case (let left?, nil):
+                if before == nil {
+                    // New here, or never synced: shared, unless it was
+                    // removed elsewhere since it last changed.
+                    shared = editedSinceRemoval(l) ? left : nil
+                } else if removedAt != nil {
+                    // Removed elsewhere: kept only if edited here since.
+                    shared = left != before || editedSinceRemoval(l) ? left : nil
+                } else {
+                    // Missing from the shared copy, but nobody removed it:
+                    // share it again.
+                    shared = left
                 }
-                shared = fields
-            } else {
-                // Added on both sides with the same id: the newer one.
-                let winner = newer(l, r, conflicts: conflicts)
-                shared = sharedFields(winner == .local ? l : r)
+            case (nil, let right?):
+                if before == nil {
+                    shared = right
+                } else if right == before || isOlder(r, than: b) {
+                    // Removed here.
+                    shared = nil
+                    removals[key] = removal(of: b ?? r ?? [:], at: now)
+                } else {
+                    // Removed here, edited there: the edit stays.
+                    shared = right
+                }
+            case (let left?, let right?):
+                if left == right {
+                    shared = left
+                } else if left == before {
+                    // Changed there, unless that's an older copy than the one
+                    // last synced here (written from an older copy).
+                    shared = isOlder(r, than: b) ? left : right
+                } else if right == before {
+                    shared = left
+                } else if let before {
+                    // Edited on both: field by field, so a rename here and a
+                    // reorder there both stay.
+                    let winner = newer(l, r, conflicts: conflicts)
+                    var fields: [String: JSONValue] = [:]
+                    for field in Set(before.keys).union(left.keys).union(right.keys) {
+                        fields[field] = merge(base: before[field], local: left[field], remote: right[field], conflicts: winner)
+                    }
+                    shared = fields
+                } else {
+                    // Added on both sides with the same id: the newer one.
+                    shared = newer(l, r, conflicts: conflicts) == .local ? left : right
+                }
             }
             guard let shared else { continue }
+            // Here again: no longer removed.
+            removals.removeValue(forKey: key)
             // Each side keeps its own device-only fields (and, for a
             // bouncer's network, its own id).
             let child = isBouncerChild(shared)
             newLocal.append(.object(combine(shared, deviceFieldsFrom: l, idFrom: l, isBouncerChild: child)))
             newRemote.append(.object(combine(shared, deviceFieldsFrom: r, idFrom: r ?? l, isBouncerChild: child)))
         }
-        return Merged(local: newLocal, remote: newRemote)
+        let removedList = removals.values
+            .sorted { (date($0["removedAt"]) ?? .distantPast) < (date($1["removedAt"]) ?? .distantPast) }
+            .map(JSONValue.object)
+        return MergedNetworks(local: newLocal, remote: newRemote, removed: removedList)
+    }
+
+    /// A removed network's entry in `removed`.
+    private static func removal(of network: [String: JSONValue], at date: Date) -> [String: JSONValue] {
+        var entry: [String: JSONValue] = ["removedAt": .string(ISODate.string(from: date))]
+        for field in ["id", "parentNetworkID", "bouncerNetworkID", "name"] {
+            if let value = network[field] { entry[field] = value }
+        }
+        if isBouncerChild(entry) { entry.removeValue(forKey: "id") }
+        return entry
+    }
+
+    /// Whether `network` was modified before `other` (both dated).
+    private static func isOlder(_ network: [String: JSONValue]?, than other: [String: JSONValue]?) -> Bool {
+        guard let mine = date(network?["modifiedAt"]), let theirs = date(other?["modifiedAt"]) else { return false }
+        return mine < theirs
     }
 
     /// Which network was modified last; ties and missing dates go to

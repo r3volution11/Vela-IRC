@@ -307,6 +307,23 @@ struct CloudSyncTests {
         #expect(orders.first { $0.0 == "Libera" }?.1 == 1)
     }
 
+    @Test func aNetworkRemovedOnOneDeviceGoesFromTheOther() throws {
+        let (mac, iphone, folder) = devices()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try mac.writeNetworks([["id": "A", "name": "Libera"], ["id": "B", "name": "OFTC"]])
+        _ = try mac.sync.sync()
+        _ = try iphone.sync.sync()
+        #expect(iphone.networkNames == ["Libera", "OFTC"])
+
+        try mac.writeNetworks([["id": "B", "name": "OFTC"]])
+        _ = try mac.sync.sync()
+        let shared = try String(contentsOf: mac.sync.cloud.appending(path: "networks.json"), encoding: .utf8)
+        #expect(shared.contains("removedNetworks"))
+        _ = try iphone.sync.sync()
+        #expect(iphone.networkNames == ["OFTC"])
+        #expect(!(try String(contentsOf: iphone.sync.paths.networks, encoding: .utf8)).contains("removedNetworks"), "only the shared copy keeps removals")
+    }
+
     // MARK: Themes
 
     @Test func themesSyncAndAConflictKeepsBothVersions() throws {

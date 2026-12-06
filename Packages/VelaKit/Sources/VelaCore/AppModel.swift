@@ -35,6 +35,9 @@ public final class AppModel: SessionHost {
     public let chatLogs: ChatLogService
     public let keychain: Keychain
     public let isDemo: Bool
+    /// iCloud sync (`sync.*`), in the app; nil in demo mode and tests that
+    /// don't make one. Started by ``start()``.
+    public internal(set) var cloudSync: CloudSyncController?
 
     public private(set) var sessions: [NetworkSession] = []
     public private(set) var selectedBufferID: BufferID?
@@ -205,6 +208,7 @@ public final class AppModel: SessionHost {
         model.isExistingInstall = isExistingInstall
         model.historyIsFromNewerVersion = opened.isFromNewerVersion
         model.lastError = startupError
+        model.cloudSync = CloudSyncController(app: model, paths: CloudSyncController.livePaths())
         return model
     }
 
@@ -286,6 +290,7 @@ public final class AppModel: SessionHost {
         observeHighlightSettings()
         observeActivitySettings()
         chatLogs.start(networkIDs: Set(networkStore.networks.map(\.id)))
+        cloudSync?.start()
         updateDock()
         pruneHistoryIfNeeded()
         prunePreviewCache()

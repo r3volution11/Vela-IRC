@@ -43,6 +43,10 @@ nonisolated public struct CloudSyncReport: Sendable, Equatable {
     /// A file here changed while it was being synced, so that part waits for
     /// the next sync, which should come soon.
     public var needsAnotherSync = false
+    /// A shared file wasn't downloaded to this device yet: iCloud is asked
+    /// for it, and that part syncs once it's here (iCloud's change notice
+    /// starts the next sync).
+    public var waitingForDownloads = false
 
     public init() {}
 }
@@ -178,6 +182,8 @@ nonisolated public final class CloudSync: Sendable {
             resolveConflicts(of: remoteSettings, matching: [lastUpload, .object(merged.remote)]) {
                 Self.object(String(decoding: $0, as: UTF8.self)).map(JSONValue.object)
             }
+        } catch is NotDownloaded {
+            report.waitingForDownloads = true
         } catch {
             report.problems.append("Settings didn't sync: \(error.localizedDescription)")
         }
@@ -222,10 +228,12 @@ nonisolated public final class CloudSync: Sendable {
             {
                 base = try readState(parentNetworks)
             }
+            let removed = remoteFile?.rest[Self.removedKey]?.arrayValue ?? []
             let merged = SyncMerge.networks(
                 base: base?.arrayValue,
                 local: localFile.networks,
                 remote: remoteFile?.networks,
+                removed: removed,
                 conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.networks), remote: remoteDate)
             )
             if merged.local != localFile.networks {
@@ -238,10 +246,11 @@ nonisolated public final class CloudSync: Sendable {
                 }
                 report.networksChanged = true
             }
-            if remoteFile?.networks != merged.remote {
+            if remoteFile?.networks != merged.remote || removed != merged.removed {
                 var object = remoteFile?.rest ?? [:]
                 object["version"] = .number(Double(NetworkConfigStore.fileFormatVersion))
                 object["networks"] = .array(merged.remote)
+                object[Self.removedKey] = merged.removed.isEmpty ? nil : .array(merged.removed)
                 try coordinatedWrite(Self.pretty(.object(object)), to: remoteNetworks)
                 try writeState(remoteFile.map { .array($0.networks) }, to: parentNetworks)
                 report.uploaded = true
@@ -250,10 +259,16 @@ nonisolated public final class CloudSync: Sendable {
             resolveConflicts(of: remoteNetworks, matching: [lastUpload, .array(merged.remote)]) {
                 Self.networksFile($0).map { .array($0.networks) }
             }
+        } catch is NotDownloaded {
+            report.waitingForDownloads = true
         } catch {
             report.problems.append("Networks didn't sync: \(error.localizedDescription)")
         }
     }
+
+    /// The shared networks.json's list of networks removed (and when), so
+    /// every device removes them; never in this device's file.
+    static let removedKey = "removedNetworks"
 
     private struct NetworksFile {
         var networks: [JSONValue]
@@ -370,6 +385,8 @@ nonisolated public final class CloudSync: Sendable {
                     .string(Self.hash($0))
                 }
             }
+        } catch is NotDownloaded {
+            report.waitingForDownloads = true
         } catch {
             report.problems.append("Themes didn't sync: \(error.localizedDescription)")
         }
@@ -407,6 +424,13 @@ nonisolated public final class CloudSync: Sendable {
     }
 
     private func coordinatedHashes(in folder: URL) throws -> [String: String] {
+        // Every theme here first, all asked for at once.
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        let missing = files.filter { $0.pathExtension.lowercased() == "json" && !Self.isDownloaded($0) }
+        if !missing.isEmpty {
+            for file in missing { try? FileManager.default.startDownloadingUbiquitousItem(at: file) }
+            throw NotDownloaded()
+        }
         var result: [String: String] = [:]
         var failure: Error?
         var coordinationError: NSError?
@@ -480,6 +504,18 @@ nonisolated public final class CloudSync: Sendable {
 
     // MARK: iCloud's own ways
 
+    /// A shared file iCloud hasn't downloaded (its newest version) yet.
+    private struct NotDownloaded: Error {}
+
+    /// Whether `url` can be read now: it isn't in iCloud, isn't there at
+    /// all, or its newest version is downloaded.
+    private static func isDownloaded(_ url: URL) -> Bool {
+        guard let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
+              values.isUbiquitousItem == true
+        else { return true }
+        return values.ubiquitousItemDownloadingStatus == .current
+    }
+
     private var accountFile: URL { paths.state.appending(path: "account.txt") }
 
     /// Forgets the last synced copies when another Apple Account is signed
@@ -516,6 +552,12 @@ nonisolated public final class CloudSync: Sendable {
     /// first if it was evicted), and when it was last changed. Nil data for
     /// a file that isn't there.
     private func coordinatedRead(_ url: URL) throws -> (data: Data?, date: Date?) {
+        // A read would wait for the download (forever, offline): ask for
+        // it and sync once it's here instead.
+        if !Self.isDownloaded(url) {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+            throw NotDownloaded()
+        }
         var result: (Data?, Date?) = (nil, nil)
         var failure: Error?
         var coordinationError: NSError?

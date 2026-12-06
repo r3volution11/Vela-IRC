@@ -1,0 +1,113 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Foundation
+import Testing
+@testable import VelaCore
+import VelaStore
+
+/// iCloud sync in the app: two apps (a Mac and an iPhone) sharing a folder
+/// that stands in for iCloud Drive. A change in one reaches the other's
+/// networks and settings with no help.
+@MainActor
+@Suite("iCloud sync in the app")
+struct CloudSyncControllerTests {
+    struct Device {
+        let app: AppModel
+        let sync: CloudSyncController
+    }
+
+    private func device(_ name: String, in folder: URL, cloud: URL, syncing: Bool = true) async throws -> Device {
+        let root = folder.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        if syncing {
+            try "{\n  \"sync.enabled\": true\n}\n".write(to: root.appending(path: "settings.json"), atomically: true, encoding: .utf8)
+        }
+        let settings = SettingsStore(fileURL: root.appending(path: "settings.json"))
+        settings.saveDelay = .milliseconds(20)
+        let app = AppModel(
+            settings: settings,
+            networkStore: NetworkConfigStore(fileURL: root.appending(path: "networks.json")),
+            database: try VelaDatabase.inMemory(),
+            keychain: .inMemory(),
+            notifier: SilentNotifier()
+        )
+        let paths = CloudSyncPaths(
+            settings: settings.fileURL,
+            networks: app.networkStore.fileURL,
+            themes: root.appending(path: "Themes", directoryHint: .isDirectory),
+            state: root.appending(path: "Sync", directoryHint: .isDirectory)
+        )
+        let sync = CloudSyncController(app: app, paths: paths) { .folder(cloud, account: "test") }
+        sync.localDelay = .milliseconds(50)
+        app.cloudSync = sync
+        app.start()
+        await app.ready()
+        return Device(app: app, sync: sync)
+    }
+
+    private func folders() -> (URL, URL) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "VelaCloudSync-\(UUID().uuidString)", directoryHint: .isDirectory)
+        return (folder, folder.appending(path: "iCloud", directoryHint: .isDirectory))
+    }
+
+    /// Waits for `condition`, for up to five seconds.
+    private func eventually(_ condition: () -> Bool) async -> Bool {
+        for _ in 0..<250 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    private func network(_ name: String) -> NetworkConfig {
+        NetworkConfig(name: name, host: "irc.example.invalid", nick: "doug", autoConnect: false)
+    }
+
+    @Test func aNetworkAddedOnOneDeviceAppearsOnTheOther() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let mac = try await device("mac", in: folder, cloud: cloud)
+        let iphone = try await device("iphone", in: folder, cloud: cloud)
+
+        mac.app.addNetwork(network("Libera"), secrets: NetworkSecrets())
+        #expect(await eventually {
+            (try? String(contentsOf: cloud.appending(path: "networks.json"), encoding: .utf8))?.contains("Libera") == true
+        })
+        // iCloud's change notice, which a plain folder doesn't send.
+        iphone.sync.syncNow()
+        #expect(await eventually { iphone.app.sessions.map(\.config.name) == ["Libera"] })
+        #expect(iphone.sync.state == .upToDate)
+    }
+
+    @Test func aSettingChangedOnOneDeviceReachesTheOther() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let mac = try await device("mac", in: folder, cloud: cloud)
+        let iphone = try await device("iphone", in: folder, cloud: cloud)
+
+        mac.app.settings[.chatFontSize] = 17
+        #expect(await eventually {
+            (try? String(contentsOf: cloud.appending(path: "settings.json"), encoding: .utf8))?.contains("17") == true
+        })
+        iphone.sync.syncNow()
+        #expect(await eventually { iphone.app.settings[.chatFontSize] == 17 })
+        // Each device's own choices stay its own.
+        #expect(iphone.app.settings.isSet(.syncEnabled))
+    }
+
+    @Test func nothingSyncsUntilItsTurnedOn() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let mac = try await device("mac", in: folder, cloud: cloud, syncing: false)
+        mac.app.addNetwork(network("Libera"), secrets: NetworkSecrets())
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(mac.sync.state == .off)
+        #expect(!FileManager.default.fileExists(atPath: cloud.path(percentEncoded: false)))
+
+        mac.app.settings[.syncEnabled] = true
+        #expect(await eventually { mac.sync.state == .upToDate })
+        #expect(FileManager.default.fileExists(atPath: cloud.appending(path: "networks.json").path(percentEncoded: false)))
+    }
+}
