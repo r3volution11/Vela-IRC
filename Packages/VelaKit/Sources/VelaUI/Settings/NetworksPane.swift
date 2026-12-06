@@ -11,6 +11,9 @@ import VelaTheme
 /// Configured networks with live status; add, edit, remove and reorder them.
 struct NetworksPane: View {
     @Environment(AppModel.self) private var app
+    /// On an iPhone's width the buttons under the list wrap onto a second
+    /// line rather than widen the page.
+    @CompactWidth private var isCompactWidth
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -233,7 +236,10 @@ struct NetworksPane: View {
     private func toolbar(entries: [NetworkConfig]) -> some View {
         let selected = entries.first { $0.id == selection }
         let session = selected.flatMap { app.session(for: $0.id) }
-        return HStack(spacing: 8) {
+        let layout = isCompactWidth
+            ? AnyLayout(FlowLayout(spacing: 8, lineSpacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             Button {
                 editorTarget = .new
             } label: {
@@ -255,17 +261,22 @@ struct NetworksPane: View {
             .fixedSize()
             .themedDisabled(selected == nil || selected?.isBouncerChild == true)
             .help(selected?.isBouncerChild == true ? "Networks provided by a bouncer are managed by the bouncer." : "Remove the selected network")
-            Spacer()
+            if !isCompactWidth {
+                Spacer()
+            }
             if let session {
                 if session.connectionState == .disconnected {
                     Button("Connect") { session.connect() }
                         .buttonStyle(ThemedButtonStyle())
+                        .fixedSize()
                 } else {
                     Button("Disconnect") { session.disconnect() }
                         .buttonStyle(ThemedButtonStyle())
+                        .fixedSize()
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
     }
 }

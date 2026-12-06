@@ -25,6 +25,8 @@ import VelaTheme
 struct SettingsPage<Content: View>: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState: UIState?
+    /// Narrower margins on an iPhone's width.
+    @CompactWidth private var isCompactWidth
     let title: String
     var subtitle: String?
     var pane: SettingsPane?
@@ -44,12 +46,18 @@ struct SettingsPage<Content: View>: View {
                     SettingsPageHeader(title: title, subtitle: subtitle, pane: pane)
                     content
                 }
-                .padding(.horizontal, 28)
+                .padding(.horizontal, isCompactWidth ? 16 : 28)
                 .padding(.top, 14)
                 .padding(.bottom, 32)
                 .frame(maxWidth: 720, alignment: .leading)
                 .devTag("Settings page content", padding: EdgeInsets(top: 14, leading: 28, bottom: 32, trailing: 28))
                 .frame(maxWidth: .infinity)
+                #if os(iOS)
+                // Never wider than the screen: a row too wide for it runs off
+                // the trailing edge by itself, rather than widening the page
+                // and shifting everything (which looks like zooming in).
+                .containerRelativeFrame(.horizontal, alignment: .leading)
+                #endif
             }
             .scrollIndicators(.automatic)
             .background(theme[ThemeKey.settingsBackground])
