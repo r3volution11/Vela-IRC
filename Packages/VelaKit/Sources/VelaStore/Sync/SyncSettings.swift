@@ -10,12 +10,16 @@ import VelaFoundation
 // themes, and which groups of settings (or single keys) stay on this
 // device. The defaults keep what usually differs per device local: the
 // layout, the Dock or app icon badge, typing, the app icon, and history.
+// Themes sync by default, and a device that wants its own (an iPhone with a
+// different theme from the Mac and iPad, say) keeps the Themes group.
 
 /// A group of settings that syncs, or stays on this device, as a whole
 /// (`sync.deviceOnly`).
 public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
-    /// The theme, its customizations and the other appearance settings.
-    case appearance
+    /// The theme, the day and night themes, how Vela switches between
+    /// them, and color customizations (`appearance.*`, except the app icon
+    /// and the message box border).
+    case themes
     /// How messages look and behave (`chat.*`).
     case messages
     /// Link previews, images, video and GIFs.
@@ -39,7 +43,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
 
     public var title: String {
         switch self {
-        case .appearance: "Appearance and Themes"
+        case .themes: "Themes"
         case .messages: "Messages"
         case .media: "Media and GIFs"
         case .notifications: "Notifications and Activity"
@@ -61,6 +65,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
     private var keys: [String] {
         switch self {
         case .appIcon: ["appearance.appIcon"]
+        case .messages: ["appearance.messageBoxBorder"]
         default: []
         }
     }
@@ -68,7 +73,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
     /// Key prefixes (the part before the first dot).
     private var prefixes: [String] {
         switch self {
-        case .appearance: ["appearance"]
+        case .themes: ["appearance"]
         case .messages: ["chat"]
         case .media: ["media", "gifs"]
         case .notifications: ["notifications", "highlight", "activity"]
@@ -113,7 +118,7 @@ extension SettingKey where Value == Bool {
 extension SettingKey where Value == [SyncGroup] {
     public static var syncDeviceOnly: SettingKey<[SyncGroup]> {
         .init("sync.deviceOnly", default: SyncGroup.deviceOnlyByDefault,
-              summary: "With sync on, the groups of settings that stay on this device instead of syncing: appearance, messages, media, notifications, connections, intelligence, layout, badge, typing, appIcon or history. Everything else in settings.json syncs.")
+              summary: "With sync on, the groups of settings that stay on this device instead of syncing: themes, messages, media, notifications, connections, intelligence, layout, badge, typing, appIcon or history. Everything else in settings.json syncs.")
     }
 }
 

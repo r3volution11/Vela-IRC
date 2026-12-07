@@ -184,8 +184,8 @@ extension SyncGroup {
     /// What's in the group, under its switch.
     var detail: String {
         switch self {
-        case .appearance: "The theme and its colors, fonts and the other appearance settings."
-        case .messages: "How messages look and behave: layout, spacing, timestamps, nick colors."
+        case .themes: "The theme, the day and night themes, when Vela switches between them, and color customizations. Turn it off to give this device a look of its own."
+        case .messages: "How messages look and behave: text size, layout, spacing, timestamps, nick colors, the message box."
         case .media: "Link previews, images, video and GIFs."
         case .notifications: "Notifications, highlight words and Activity."
         case .connections: "Reconnecting, channels and moderation."

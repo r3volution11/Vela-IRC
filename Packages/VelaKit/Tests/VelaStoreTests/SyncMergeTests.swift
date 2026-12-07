@@ -69,10 +69,12 @@ struct SyncMergeTests {
 
     @Test func peopleChooseWhatStaysOnTheirDevice() {
         let scope = SyncScope(settings: [
-            "sync.deviceOnly": .array([.string("appearance")]),
+            "sync.deviceOnly": .array([.string("themes")]),
             "sync.deviceOnlyKeys": .array([.string("chat.fontSize")]),
         ])
         #expect(!scope.syncs("appearance.theme"))
+        #expect(!scope.syncs("appearance.preferredDarkTheme"), "day and night themes stay with it")
+        #expect(scope.syncs("appearance.messageBoxBorder"), "the message box border is a Messages setting")
         #expect(!scope.syncs("chat.fontSize"))
         #expect(scope.syncs("chat.showAvatars"))
         #expect(scope.syncs("navigation.style"), "layout syncs once it's not kept")
