@@ -10,6 +10,13 @@ public protocol Notifier: AnyObject {
     /// `line` is the message it's about, when it's about one: clicking the
     /// notification scrolls to it.
     func post(title: String, subtitle: String, body: String, bufferID: BufferID, line: LineReference?, playSound: Bool)
+    /// The app icon's badge on iPhone and iPad (0 for none). The Mac's Dock
+    /// badge is the Dock tile's, not a notification's.
+    func setAppIconBadge(_ count: Int)
+}
+
+extension Notifier {
+    public func setAppIconBadge(_ count: Int) {}
 }
 
 /// Does nothing (demo mode, tests).
@@ -32,9 +39,19 @@ public final class UserNotificationNotifier: NSObject, Notifier, UNUserNotificat
     private var authorizationRequested = false
     private var authorized = false
 
+    /// Whether there's a notification center to use: only inside an app.
+    /// A test process has no app bundle, and on iOS asking for the center
+    /// there stops the process.
+    static let isAvailable = Bundle.main.bundleURL.pathExtension == "app"
+
     public override init() {
         super.init()
-        UNUserNotificationCenter.current().delegate = self
+        if Self.isAvailable { UNUserNotificationCenter.current().delegate = self }
+    }
+
+    public func setAppIconBadge(_ count: Int) {
+        guard Self.isAvailable else { return }
+        UNUserNotificationCenter.current().setBadgeCount(count) { _ in }
     }
 
     public func post(title: String, subtitle: String, body: String, bufferID: BufferID, line: LineReference?, playSound: Bool) {
@@ -48,6 +65,7 @@ public final class UserNotificationNotifier: NSObject, Notifier, UNUserNotificat
         Self.decorateContent?(content, bufferID, line?.id)
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
 
+        guard Self.isAvailable else { return }
         if authorized {
             UNUserNotificationCenter.current().add(request)
             return

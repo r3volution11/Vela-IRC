@@ -5,7 +5,6 @@
 #if os(macOS)
 import AppKit
 #else
-import UserNotifications
 #endif
 import Foundation
 import Observation
@@ -76,7 +75,7 @@ extension AppModel {
         let count = appIconBadgeCount
         guard dock.appIconBadge != count else { return }
         dock.appIconBadge = count
-        UNUserNotificationCenter.current().setBadgeCount(count) { _ in }
+        notifier.setAppIconBadge(count)
         #endif
     }
 

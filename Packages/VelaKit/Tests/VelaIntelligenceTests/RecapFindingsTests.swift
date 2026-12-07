@@ -5,6 +5,7 @@
 import Foundation
 import Testing
 import VelaCore
+import VelaFoundation
 @testable import VelaIntelligence
 
 @Suite("Recap findings: for you, links, people")
@@ -161,7 +162,7 @@ struct RecapMarkdownTests {
         #expect(markdown.contains("## Decisions and Follow-Ups\n\n### Decided\n\n- Palenight is the default. ("))
         #expect(markdown.contains("### Follow-Ups\n\n- **priya**: Do the contrast pass.\n"))
         #expect(markdown.contains("## Links Shared\n\n### Pages\n\n- [github.com/x/y/pull/1](https://github.com/x/y/pull/1) — wren, "))
-        #expect(markdown.contains("---\n\nSummarized on this Mac by Apple Intelligence. May contain mistakes."))
+        #expect(markdown.contains("---\n\nSummarized on this \(DeviceWords.device) by Apple Intelligence. May contain mistakes."))
         #expect(!markdown.contains("Overview\n\n\n"))
     }
 

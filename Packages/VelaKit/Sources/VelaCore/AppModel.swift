@@ -126,7 +126,7 @@ public final class AppModel: SessionHost {
         }
     }
 
-    @ObservationIgnored private let notifier: Notifier
+    @ObservationIgnored let notifier: Notifier
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
     /// Sleep and wake, and app activation (``AppLifecycle``).
     @ObservationIgnored private var lifecycleObservation: AppLifecycle.Observation?

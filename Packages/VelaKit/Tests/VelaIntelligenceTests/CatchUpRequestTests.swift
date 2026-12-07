@@ -16,7 +16,13 @@ struct IntelligenceStatusTests {
     }
 
     @Test func turnedOffLinksToSystemSettings() {
+        #if os(macOS)
         #expect(IntelligenceStatus.turnedOff.settingsURL != nil)
+        #else
+        // iOS has no link into Apple Intelligence's settings: Vela says
+        // where to find them instead.
+        #expect(IntelligenceStatus.turnedOff.settingsURL == nil)
+        #endif
         #expect(IntelligenceStatus.deviceNotEligible.settingsURL == nil)
     }
 
