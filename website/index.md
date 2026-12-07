@@ -2,7 +2,7 @@
 layout: home
 title: Vela — A modern, deeply themable IRC client for macOS
 titleTemplate: false
-description: Vela is a free, open-source IRC client for macOS with 24 built-in themes, VS Code theme import, a sidebar or tab stacks, inline images and video, IRCv3 and ZNC and soju bouncer support.
+description: Vela is a free, open-source IRC client for macOS with 29 built-in themes, VS Code theme import, a sidebar or tab stacks, inline images and video, IRCv3 and ZNC and soju bouncer support.
 
 hero:
   name: Vela
@@ -22,7 +22,7 @@ hero:
 
 features:
   - title: Themes Everywhere
-    details: Every surface is drawn from VS Code-style color tokens. 24 built-in themes, a live theme editor, and any VS Code theme imports in one step.
+    details: Every surface is drawn from VS Code-style color tokens. 29 built-in themes, a live theme editor, and any VS Code theme imports in one step.
     link: /customize/themes
     linkText: Choosing a Theme
   - title: Your Layout, Your Rules
@@ -45,7 +45,7 @@ features:
 
 The title bar, sidebar, tabs, chat, input, member list, link previews and even nick colors all come from a theme.
 
-- **24 built-in themes**, from Vela's own Vela Night, Midnight and Twilight to Palenight, Lighter, Dracula, Nord, Catppuccin and Tokyo Night.
+- **29 built-in themes**, from Vela's own Vela Night, Midnight and Twilight to Palenight, Lighter, Dracula, Nord, Catppuccin and Tokyo Night.
 - **Select Theme** (<kbd>⌃⌘T</kbd>) previews each one live as you arrow through the list.
 - **Import any [VS Code](https://code.visualstudio.com) theme** from a `.json` file or a whole `.vsix` extension.
 - A **theme editor** with contrast warnings, and `settings.json` overrides for any color.

@@ -79,6 +79,10 @@ public struct ThemeDefinition: Codable, Sendable, Hashable {
     /// mIRC color index ("0"…"98") → hex color. Only listed indexes change.
     public var ircColors: [String: String]?
     public var vibrancy: ThemeVibrancy?
+    /// A high-contrast theme, made for people with low vision: Settings says
+    /// so under its name, groups it with the others, and Increase Contrast
+    /// can pick it. The audit holds it to higher contrast.
+    public var highContrast: Bool?
 
     public static let schemaURL =
         "https://raw.githubusercontent.com/r3volution11/Vela-IRC/main/schemas/vela-theme.schema.json"
@@ -93,7 +97,8 @@ public struct ThemeDefinition: Codable, Sendable, Hashable {
         colors: [String: String] = [:],
         nickColors: [String]? = nil,
         ircColors: [String: String]? = nil,
-        vibrancy: ThemeVibrancy? = nil
+        vibrancy: ThemeVibrancy? = nil,
+        highContrast: Bool? = nil
     ) {
         self.schema = schema
         self.name = name
@@ -105,11 +110,12 @@ public struct ThemeDefinition: Codable, Sendable, Hashable {
         self.nickColors = nickColors
         self.ircColors = ircColors
         self.vibrancy = vibrancy
+        self.highContrast = highContrast
     }
 
     enum CodingKeys: String, CodingKey {
         case schema = "$schema"
-        case name, type, include, author, description, colors, nickColors, ircColors, vibrancy
+        case name, type, include, author, description, colors, nickColors, ircColors, vibrancy, highContrast
     }
 
     public init(from decoder: Decoder) throws {
@@ -126,6 +132,7 @@ public struct ThemeDefinition: Codable, Sendable, Hashable {
         // A value other than none, sidebar or window is skipped, not fatal:
         // `ThemeProblems` reports it and the rest of the theme still loads.
         vibrancy = (try? container.decodeIfPresent(String.self, forKey: .vibrancy)).flatMap { $0.flatMap(ThemeVibrancy.init(rawValue:)) }
+        highContrast = try? container.decodeIfPresent(Bool.self, forKey: .highContrast)
     }
 
     /// Checks every color value and IRC index; throws the first problem found.
@@ -173,6 +180,7 @@ public struct ThemeDefinition: Codable, Sendable, Hashable {
         if let description { fields.append("  \"description\": \(literal(description))") }
         if let include { fields.append("  \"include\": \(literal(include))") }
         if let vibrancy { fields.append("  \"vibrancy\": \(literal(vibrancy.rawValue))") }
+        if highContrast == true { fields.append("  \"highContrast\": true") }
 
         let registryOrder = ThemeRegistry.tokens.map(\.key)
         let known = registryOrder.filter { colors[$0] != nil }

@@ -940,6 +940,10 @@
       "description" : "A short description shown in the theme picker.",
       "type" : "string"
     },
+    "highContrast" : {
+      "description" : "A high-contrast theme, made for people with low vision. Settings says so under its name, and Increase Contrast can pick it.",
+      "type" : "boolean"
+    },
     "include" : {
       "description" : "Name or id of a theme to start from. This theme's values are layered on top of it.",
       "type" : "string"

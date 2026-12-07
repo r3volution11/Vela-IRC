@@ -32,8 +32,12 @@ struct ThemeStoreTests {
         #expect(store.info(for: "  sandy beach ")?.id == "sandy-beach")
     }
 
+    /// Following the system with the pre-2.0 pair (new installs keep one
+    /// theme now, Vela Night).
+    private let following = ThemeSettings(themeName: "Palenight", preferredDarkTheme: "Palenight", preferredLightTheme: "Lighter", followSystemAppearance: true)
+
     @Test func followsSystemAppearance() {
-        let store = makeStore(appearance: .dark)
+        let store = makeStore(settings: following, appearance: .dark)
         #expect(store.current.name == "Palenight")
         #expect(store.currentInfo?.id == "palenight")
         store.updateSystemAppearance(.light)
@@ -59,12 +63,12 @@ struct ThemeStoreTests {
     }
 
     @Test func unknownThemeFallsBackToDefaultForKind() {
-        let store = makeStore(settings: ThemeSettings(preferredLightTheme: "Does Not Exist"), appearance: .light)
+        let store = makeStore(settings: ThemeSettings(preferredLightTheme: "Does Not Exist", followSystemAppearance: true), appearance: .light)
         #expect(store.current.name == "Lighter")
     }
 
     @Test func colorCustomizationsApplyGloballyAndPerTheme() throws {
-        let store = makeStore(appearance: .dark)
+        let store = makeStore(settings: following, appearance: .dark)
         store.settings.colorCustomizations = [
             "chat.timestamp": "#123456",
             "[Palenight]": .object(["accent": "#FF0000"]),
@@ -160,7 +164,7 @@ struct ThemeStoreTests {
         )
         store.start()
         defer { store.stop() }
-        #expect(store.current.name == "Palenight")
+        #expect(store.current.name == "Vela Night", "the fallback until Watched exists")
 
         _ = try directory.write(##"{"name": "Watched", "type": "light", "colors": {"accent": "#ABCDEF"}}"##, to: "watched.json")
         let deadline = Date().addingTimeInterval(10)
@@ -219,7 +223,7 @@ struct ThemeStoreTests {
 
         store.draft = nil
         #expect(store.draftError == nil)
-        #expect(store.current.name == "Palenight")
+        #expect(store.current.name == "Vela Night", "back to the theme in use")
     }
 
     @Test func slugsAndUniqueness() {

@@ -35,6 +35,8 @@ struct AppearancePane: View {
         case all = "All"
         case dark = "Dark"
         case light = "Light"
+        /// Themes made for low vision (`highContrast`).
+        case highContrast = "High Contrast"
     }
 
     struct ImportResult: Equatable {
@@ -223,6 +225,7 @@ struct AppearancePane: View {
             case .all: true
             case .dark: info.kind == .dark
             case .light: info.kind == .light
+            case .highContrast: info.isHighContrast
             }
         }
     }
@@ -547,7 +550,7 @@ private struct ThemeCard: View {
                     }
                 }
                 HStack(spacing: 4) {
-                    Text(info.kind == .dark ? "Dark" : "Light")
+                    Text(info.kindLabel)
                     if info.source == .user {
                         Text("· Yours")
                     }

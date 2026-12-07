@@ -17,6 +17,8 @@ public struct ThemeInfo: Sendable, Identifiable, Hashable {
     public let author: String?
     /// One sentence about the theme, from its file's `description`.
     public let description: String?
+    /// A high-contrast theme (its file's `highContrast`).
+    public let isHighContrast: Bool
 
     public enum Source: Sendable, Hashable {
         case builtIn
@@ -30,7 +32,8 @@ public struct ThemeInfo: Sendable, Identifiable, Hashable {
         source: Source,
         url: URL,
         author: String? = nil,
-        description: String? = nil
+        description: String? = nil,
+        isHighContrast: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -39,6 +42,14 @@ public struct ThemeInfo: Sendable, Identifiable, Hashable {
         self.url = url
         self.author = author.flatMap(Self.trimmed)
         self.description = description.flatMap(Self.trimmed)
+        self.isHighContrast = isHighContrast
+    }
+
+    /// "Dark", "Light", "Dark · High contrast": what Settings shows under
+    /// the theme's name.
+    public var kindLabel: String {
+        let kind = kind == .dark ? "Dark" : "Light"
+        return isHighContrast ? "\(kind) · High contrast" : kind
     }
 
     /// The `ThemeInfo` of a loaded theme file. `author` and `description`
@@ -51,7 +62,8 @@ public struct ThemeInfo: Sendable, Identifiable, Hashable {
             source: source,
             url: url,
             author: definition.author,
-            description: definition.description
+            description: definition.description,
+            isHighContrast: definition.highContrast == true
         )
     }
 

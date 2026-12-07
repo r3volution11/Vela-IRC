@@ -146,6 +146,7 @@ Theme files are JSON with comments: `//` and `/* */` comments and trailing comma
 | `nickColors` | Array of colors | No | The palette for nicknames: `["#F28C8C", "#A6D98C", …]`. Replaces the default palette. See [Nick colors](#nick-colors). |
 | `ircColors` | Object | No | mIRC color number (`"0"` to `"98"`) → color: `{ "4": "#F07B7B" }`. Only the numbers you list change. See [mIRC colors](#irc-colors). |
 | `vibrancy` | `"none"`, `"sidebar"` or `"window"` | No | Whether parts of the window use macOS's translucent materials. Defaults to `"none"`. See [Translucency](#translucency). |
+| `highContrast` | `true` or `false` | No | A theme made for low vision. Settings says "High contrast" under its name and lists it under the gallery's **High Contrast** filter. See [High Contrast](/customize/themes#high-contrast). |
 
 There are no other keys. In particular, there's nothing for fonts, sizes, spacing, layout or images: see [Colors only, by design](#colors-only). Vela warns about any other key, and about token names it doesn't know: see [Typos and skipped values](#problems).
 

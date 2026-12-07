@@ -20,6 +20,11 @@ struct BuiltInThemeTests {
         "vela-night": ("Vela Night", .dark),
         "vela-midnight": ("Vela Midnight", .dark),
         "vela-twilight": ("Vela Twilight", .dark),
+        "vela-day": ("Vela Day", .light),
+        "vela-noon": ("Vela Noon", .light),
+        "vela-dawn": ("Vela Dawn", .light),
+        "vela-night-high-contrast": ("Vela Night High Contrast", .dark),
+        "vela-day-high-contrast": ("Vela Day High Contrast", .light),
         "vela-graphite": ("Vela Graphite", .dark),
         "vela-paper": ("Vela Paper", .light),
         "vela-mist": ("Vela Mist", .light),
@@ -97,6 +102,38 @@ struct BuiltInThemeTests {
         }
     }
 
+    /// The high-contrast themes, for people with low vision: every text
+    /// color at 7:1 against what it's drawn on (WCAG AAA), every nick color
+    /// at 7:1 too, borders that stand out, and "High Contrast" in the name.
+    @Test func highContrastThemesHoldSevenToOne() throws {
+        var found = 0
+        for url in Self.files {
+            let id = ThemeLoader.themeID(for: url)
+            let definition = try ThemeLoader.load(contentsOf: url)
+            guard definition.highContrast == true else { continue }
+            found += 1
+            #expect(definition.name.hasSuffix("High Contrast"), "\(id)")
+            let theme = try ThemeResolver.resolve(definition, id: id, includeLoader: { _ in nil }, overrides: [:])
+            let pairs: [(String, String)] = [
+                (ThemeKey.chatForeground, ThemeKey.chatBackground), (ThemeKey.chatSecondaryForeground, ThemeKey.chatBackground),
+                (ThemeKey.chatTimestamp, ThemeKey.chatBackground), ("chat.event", ThemeKey.chatBackground),
+                ("sidebar.foreground", ThemeKey.sidebarBackground), ("sidebar.secondaryForeground", ThemeKey.sidebarBackground),
+                ("memberList.foreground", ThemeKey.memberListBackground), ("input.placeholder", ThemeKey.inputBackground),
+                (ThemeKey.accentForeground, ThemeKey.accent), (ThemeKey.chatForeground, ThemeKey.chatHighlightBackground),
+            ]
+            for (foreground, background) in pairs {
+                let ratio = theme.color(foreground).contrastRatio(against: ThemeAudit.surface(background, in: theme))
+                #expect(ratio >= 7, "\(id): \(foreground) on \(background) \(ratio)")
+            }
+            for nick in theme.nickColors {
+                #expect(nick.contrastRatio(against: theme.color(ThemeKey.chatBackground)) >= 7, "\(id): nick \(nick.hex)")
+            }
+            let border = theme.color("input.border").contrastRatio(against: theme.color(ThemeKey.inputBackground))
+            #expect(border >= 3, "\(id): the message box's border \(border)")
+        }
+        #expect(found == 2)
+    }
+
     @Test func namesAreUnique() throws {
         let names = try Self.files.map { try ThemeLoader.load(contentsOf: $0).name.lowercased() }
         #expect(Set(names).count == names.count)
@@ -114,11 +151,11 @@ struct BuiltInThemeTests {
     }
 
     @Test func fallbacksAreTheDefaultPair() {
-        #expect(ResolvedTheme.fallbackDark.name == "Palenight")
+        #expect(ResolvedTheme.fallbackDark.name == "Vela Night")
         #expect(ResolvedTheme.fallbackDark.kind == .dark)
         #expect(ResolvedTheme.fallbackLight.name == "Lighter")
         #expect(ResolvedTheme.fallbackLight.kind == .light)
-        #expect(ThemeSettings.default.preferredDarkTheme == "Palenight")
+        #expect(ThemeSettings.default.preferredDarkTheme == "Vela Night")
         #expect(ThemeSettings.default.preferredLightTheme == "Lighter")
     }
 

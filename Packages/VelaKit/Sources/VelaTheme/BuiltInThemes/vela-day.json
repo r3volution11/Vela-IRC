@@ -1,0 +1,164 @@
+{
+  "$schema": "https://raw.githubusercontent.com/r3volution11/Vela-IRC/main/schemas/vela-theme.schema.json",
+  "name": "Vela Day",
+  "type": "light",
+  "author": "Vela",
+  "description": "Clear blue-white surfaces with a deep cyan accent. Vela Night's partner for the day.",
+  "colors": {
+    // Window
+    "window.background": "#FBFCFE",
+    "window.foreground": "#354251",
+    "window.border": "#D5DBE1",
+    "pane.divider": "#E1E6EB",
+
+    // Title bar
+    "titleBar.background": "#FBFCFE",
+    "titleBar.foreground": "#242E3A",
+    "titleBar.secondaryForeground": "#5C748F",
+    "titleBar.border": "#E6EAEE",
+
+    // Sidebar
+    "sidebar.background": "#EEF0F2",
+    "sidebar.foreground": "#3F5062",
+    "sidebar.secondaryForeground": "#5B6C7E",
+    "sidebar.headerForeground": "#5B6C7F",
+    "sidebar.hoverBackground": "#50657E12",
+    "sidebar.activeBackground": "#D3E7F0",
+    "sidebar.activeForeground": "#1D2732",
+    "sidebar.unreadForeground": "#1D2732",
+    "sidebar.highlightForeground": "#00739C",
+    "sidebar.badgeBackground": "#DBE1E7",
+    "sidebar.badgeForeground": "#354251",
+    "sidebar.highlightBadgeBackground": "#0079A4",
+    "sidebar.highlightBadgeForeground": "#FFFFFF",
+    "sidebar.disconnectedForeground": "#A1AEBC",
+    "sidebar.border": "#E1E6EB",
+
+    // Rail
+    "rail.background": "#E7EBEF",
+    "rail.foreground": "#485B70",
+    "rail.activeIndicator": "#0079A4",
+
+    // Chat
+    "chat.background": "#FBFCFE",
+    "chat.foreground": "#354251",
+    "chat.secondaryForeground": "#5C748F",
+    "chat.timestamp": "#61748A",
+    "chat.link": "#3F6AA6",
+    "chat.mention": "#006E95",
+    "chat.selfNick": "#0077A1",
+    "chat.highlightBackground": "#E2EFF5",
+    "chat.highlightBorder": "#0079A4",
+    "chat.notice": "#B5522B",
+    "chat.action": "#6B45D0",
+    "chat.event": "#5E738A",
+    "chat.event.join": "#5A8A2E",
+    "chat.event.part": "#C0605A",
+    "chat.event.quit": "#C0605A",
+    "chat.error": "#D32F2F",
+    "chat.serverMessage": "#5C748F",
+    "chat.dayDivider": "#E4E8EC",
+    "chat.dayDividerForeground": "#607489",
+    "chat.unreadMarker": "#E53935",
+    "chat.hoverBackground": "#50657E0D",
+    "chat.selectionBackground": "#80CBC466",
+    "chat.findMatchBackground": "#FFB62C55",
+    "chat.codeBackground": "#EEF0F2",
+    "chat.codeForeground": "#7E4BA5",
+
+    // Input
+    "input.containerBackground": "#FBFCFE",
+    "input.background": "#F1F3F6",
+    "input.foreground": "#242E3A",
+    "input.placeholder": "#5C6E82",
+    "input.border": "#DBE1E7",
+    "input.focusBorder": "#0079A4",
+    "input.iconForeground": "#7489A0",
+
+    // Member list
+    "memberList.background": "#F4F5F7",
+    "memberList.foreground": "#425367",
+    "memberList.headerForeground": "#5F6F83",
+    "memberList.prefixForeground": "#0077A1",
+    "memberList.awayForeground": "#7A8CA1",
+
+    // Embeds
+    "embed.background": "#FFFFFF",
+    "embed.border": "#DFE4EA",
+    "embed.accent": "#0079A4",
+    "embed.title": "#3F6AA6",
+    "embed.description": "#485B70",
+    "embed.siteName": "#6A7F96",
+    "embed.placeholderBackground": "#EEF0F2",
+
+    // Reactions, replies, typing
+    "reaction.background": "#F0F2F4",
+    "reaction.border": "#DBE1E7",
+    "reaction.selfBackground": "#DDECF3",
+    "reaction.selfBorder": "#7EBBD1",
+    "reply.quoteBar": "#CED5DD",
+    "reply.foreground": "#5C748F",
+    "typing.foreground": "#5C748F",
+
+    // Controls
+    "accent": "#0079A4",
+    "accentText": "#0077A1",
+    "accentForeground": "#FFFFFF",
+    "focusBorder": "#0079A4",
+    "button.background": "#0079A4",
+    "button.foreground": "#FFFFFF",
+    "button.hoverBackground": "#006A90",
+    "button.secondaryBackground": "#E5E9EE",
+    "button.secondaryForeground": "#354251",
+    "scrollbar.thumb": "#50657E33",
+    "scrollbar.thumbHover": "#50657E55",
+    "popover.background": "#FFFFFF",
+    "popover.foreground": "#354251",
+    "popover.border": "#DBE1E7",
+
+    // Status
+    "status.success": "#558B2F",
+    "status.warning": "#E09B12",
+    "status.error": "#E53935",
+
+    // Settings window
+    "settings.background": "#FBFCFE",
+    "settings.sidebarBackground": "#EEF0F2",
+    "settings.foreground": "#354251",
+    "settings.secondaryForeground": "#5C748F",
+    "settings.border": "#E1E6EB",
+    "settings.controlBackground": "#FFFFFF"
+  },
+  "nickColors": [
+    "#D32F2F",
+    "#C4501F",
+    "#9A6B00",
+    "#537E1C",
+    "#2E7D32",
+    "#00737C",
+    "#0277BD",
+    "#3F6AA6",
+    "#6A42D8",
+    "#8150A6",
+    "#C2185B",
+    "#7D5F55"
+  ],
+  "ircColors": {
+    "0": "#FFFFFF",
+    "1": "#263238",
+    "2": "#283593",
+    "3": "#2E7D32",
+    "4": "#E53935",
+    "5": "#795548",
+    "6": "#8E24AA",
+    "7": "#EF6C00",
+    "8": "#C79100",
+    "9": "#7CB342",
+    "10": "#00838F",
+    "11": "#00ACC1",
+    "12": "#1E88E5",
+    "13": "#D81B60",
+    "14": "#78909C",
+    "15": "#B0BEC5"
+  }
+}

@@ -39,6 +39,10 @@ public enum ThemeSchema {
                 "author": .object(["type": "string", "description": "Who made the theme."]),
                 "description": .object(["type": "string", "description": "A short description shown in the theme picker."]),
                 "vibrancy": vibrancySchema(),
+                "highContrast": .object([
+                    "type": "boolean",
+                    "description": "A high-contrast theme, made for people with low vision. Settings says so under its name, and Increase Contrast can pick it.",
+                ]),
                 "colors": colorsSchema(),
                 "nickColors": nickColorsSchema(),
                 "ircColors": ircColorsSchema(),

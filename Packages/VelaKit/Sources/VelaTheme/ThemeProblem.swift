@@ -52,7 +52,7 @@ public enum ThemeProblems {
     /// Every top-level key a theme file may have.
     public static let knownKeys = [
         "$schema", "name", "type", "include", "author", "description",
-        "colors", "nickColors", "ircColors", "vibrancy",
+        "colors", "nickColors", "ircColors", "vibrancy", "highContrast",
     ]
 
     /// Words that suggest a key is about fonts, sizes or layout, which

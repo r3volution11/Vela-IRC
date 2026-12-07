@@ -1,21 +1,25 @@
 ---
 title: Choosing a Theme
-description: Pick one of Vela's 24 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), use different themes for Light and Dark Mode, and change a theme's accent color and message box border.
+description: Pick one of Vela's 29 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), use different themes for Light and Dark Mode, and change a theme's accent color and message box border.
 ---
 
 # Choosing a Theme
 
-Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [24 built-in themes](/reference/built-in-themes), and you can [import](/customize/vs-code-themes), [edit](/customize/theme-editor) or [write](/customize/creating-themes) your own.
+Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [29 built-in themes](/reference/built-in-themes), and you can [import](/customize/vs-code-themes), [edit](/customize/theme-editor) or [write](/customize/creating-themes) your own.
 
 **A theme is only colors.** It never changes your layout, fonts, sizes or spacing, so any theme works with any layout and preset, and switching themes keeps your setup. See [Colors only, by design](/customize/creating-themes#colors-only).
 
-<Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 24 built-in themes." />
+<Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 29 built-in themes." />
 
 ## Light and Dark
 
 Out of the box, Vela uses **Vela Night**, its own dark theme, whatever your Mac's appearance. Turn on **Match System Appearance** to switch with macOS instead, using a theme you pick for Dark Mode and another for Light Mode (Vela Night and **Lighter** to start with). If you used Vela before 2.0, your theme stays as it was: Palenight and Lighter, following your Mac, unless you chose others.
 
 The **Match System Appearance** switch is in the **Theme** menu and in **Settings → Appearance → System Appearance**, along with the **Dark Mode theme** and **Light Mode theme** pickers.
+
+## High Contrast {#high-contrast}
+
+**Vela Night High Contrast** and **Vela Day High Contrast** are made for low vision. All their text, and every nick color, stands at least 7:1 against what it's drawn on. Every surface and control has a border, nothing is translucent, and the nick colors stay distinct with the common kinds of color blindness. Under each theme's name, Settings says **Dark · High contrast** or **Light · High contrast**, and the gallery's **High Contrast** filter shows just these two.
 
 ## Select Theme: The Quickest Way
 
@@ -27,7 +31,7 @@ With **Match System Appearance** on, the theme you pick becomes the theme for th
 
 ## The Theme Gallery
 
-**Settings → Appearance** shows every theme as a small preview of Vela's window in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark** and **Light** to filter. Hover a card for the theme's author and description. See [Previews are drawn for you](/customize/creating-themes#previews).
+**Settings → Appearance** shows every theme as a small preview of Vela's window in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter. Hover a card for the theme's author and description. See [Previews are drawn for you](/customize/creating-themes#previews).
 
 - **Click** a theme to use it. It follows the same rule as Select Theme: with **Match System Appearance** on, it becomes the theme for the current mode.
 - **Right-click** a theme for more: **Use in Dark Mode** or **Use in Light Mode** (which keeps matching on), **Customize in Theme Editor…**, and, for your own themes, **Show in Finder** and **Delete Theme…**.
