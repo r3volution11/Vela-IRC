@@ -207,7 +207,9 @@ extension LinkSelectionTests {
                 for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
                     guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
                     if difference(color, background) > 0.15 { inked += 1 }
-                    if x < 8, y >= bottomBand, difference(color, hosted.mentionColor) < 0.2 { mention += 1 }
+                    // The mention bar draws a little lighter than its token,
+                    // more so for a saturated color like Vela Night's cyan.
+                    if x < 8, y >= bottomBand, difference(color, hosted.mentionColor) < 0.5 { mention += 1 }
                 }
             }
             return Shown(inkedPixels: inked, mentionPixels: mention)

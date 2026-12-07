@@ -895,8 +895,10 @@ struct GroupedMetrics: Equatable {
     let gutter: CGFloat
     /// Between the gutter and the text column.
     let spacing: CGFloat
-    /// Whether the gutter has room for a time: hover times, or first
-    /// messages' times with Left.
+    /// Whether the gutter has room for a time: with avatars (under the
+    /// avatar), or with Left (first messages' times, and follow-ups' on
+    /// hover). Otherwise it holds only the event icons, and follow-ups show
+    /// their time on hover at the right edge.
     let fitsTimes: Bool
 
     /// From the row's leading edge to the text column.
@@ -910,7 +912,7 @@ struct GroupedMetrics: Equatable {
             spacing = 10
             fitsTimes = true
         } else {
-            fitsTimes = style.showTimestamps && (Platform.canHover || style.groupedTimestampPosition == .left)
+            fitsTimes = TimestampPlacement.groupedGutterHoldsTimes(position: style.groupedTimestampPosition, showTimestamps: style.showTimestamps)
             let time = fitsTimes
                 ? TimestampMetrics.columnWidth(style: style, bracketed: false, size: style.gutterTimestampSize)
                 : 0

@@ -50,12 +50,22 @@ nonisolated struct TimestampPlacement: Equatable, Sendable {
     static let hidden = TimestampPlacement(slot: nil, isVisible: false)
 
     /// A message, action or notice row.
+    ///
+    /// - Parameters:
+    ///   - hoverTimesInGutter: Grouped: whether the gutter has room for a
+    ///     follow-up message's hover time (avatars, or Left's time-wide
+    ///     margin). Otherwise it goes to the right edge, so the margin can
+    ///     stay narrow.
+    ///   - canHover: Without a pointer (iPhone), follow-ups never show a
+    ///     hover time, so they keep no room for one.
     static func message(
         layout: ChatLayout,
         position: TimestampPosition,
         isContinuation: Bool,
         isHovered: Bool,
-        showTimestamps: Bool
+        showTimestamps: Bool,
+        hoverTimesInGutter: Bool = true,
+        canHover: Bool = true
     ) -> TimestampPlacement {
         guard showTimestamps else { return .hidden }
         switch layout {
@@ -69,7 +79,9 @@ nonisolated struct TimestampPlacement: Equatable, Sendable {
             return TimestampPlacement(slot: slot, isVisible: true)
         case .grouped:
             if isContinuation {
-                return TimestampPlacement(slot: position == .right ? .trailingColumn : .gutter, isVisible: isHovered)
+                guard canHover else { return .hidden }
+                let slot: TimestampSlot = position == .right || !hoverTimesInGutter ? .trailingColumn : .gutter
+                return TimestampPlacement(slot: slot, isVisible: isHovered)
             }
             let slot: TimestampSlot = switch position {
             case .left: .gutter
@@ -95,10 +107,13 @@ nonisolated struct TimestampPlacement: Equatable, Sendable {
         return TimestampPlacement(slot: slot, isVisible: true)
     }
 
-    /// Whether the grouped layout's margin holds times (hover times, and
-    /// the first message's with Left), so it must be wide enough for one.
-    /// With Right they're all at the right edge.
+    /// Whether the grouped layout's margin (without avatars) holds times,
+    /// so it must be wide enough for one: only with Left, where the first
+    /// message's time is there and follow-ups' join it on hover. With the
+    /// time beside the name, at the right edge or below, the margin holds
+    /// just the event icons, and follow-ups show their time at the right
+    /// edge, so the text isn't pushed in by an empty column.
     static func groupedGutterHoldsTimes(position: TimestampPosition, showTimestamps: Bool) -> Bool {
-        showTimestamps && position != .right
+        showTimestamps && position == .left
     }
 }

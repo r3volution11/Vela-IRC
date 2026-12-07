@@ -338,8 +338,9 @@ struct ClassicMessageContent: View {
 /// with their time in the gutter on hover.
 ///
 /// `chat.timestampPosition.grouped` moves the first message's time into the
-/// gutter (Left), to the right edge (Right, where continuations then show
-/// theirs on hover too) or below the message (Bottom).
+/// gutter (Left), to the right edge (Right) or below the message (Bottom).
+/// Continuations show theirs on hover: in the gutter when it has room for a
+/// time (avatars, or Left), otherwise at the right edge.
 struct GroupedMessageContent: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -356,7 +357,9 @@ struct GroupedMessageContent: View {
             position: style.groupedTimestampPosition,
             isContinuation: item.isContinuation,
             isHovered: isHovered,
-            showTimestamps: style.showTimestamps
+            showTimestamps: style.showTimestamps,
+            hoverTimesInGutter: metrics.fitsTimes,
+            canHover: Platform.canHover
         )
         VStack(alignment: .leading, spacing: 4) {
             if let reply = item.reply {
@@ -410,8 +413,8 @@ struct GroupedMessageContent: View {
             // The time on hover, right-aligned against the text column.
             // Always laid out (invisible otherwise): it gives the gutter the
             // text's baseline. Hidden, a space does that without formatting
-            // a time nobody sees. (Never on iPhone, where the gutter has no
-            // room for it: nothing hovers there.)
+            // a time nobody sees. (Only when the gutter has room for a time;
+            // otherwise the hover time is at the right edge.)
             let shown = fitsTimes && placement.slot == .gutter && placement.isVisible
             Text(shown ? style.timestamp(line.time) : " ")
                 .font(style.gutterTimestampFont)

@@ -49,13 +49,23 @@ struct TimestampPlacementTests {
     }
 
     @Test func groupedContinuationsShowTheirTimeOnHover() {
-        // In the margin, as always, unless times are at the right edge.
+        // In the margin when it has room for a time (avatars, or Left)...
         for position in [TimestampPosition.left, .top, .bottom] {
             #expect(message(.grouped, position, continuation: true) == TimestampPlacement(slot: .gutter, isVisible: false))
             #expect(message(.grouped, position, continuation: true, hovered: true) == TimestampPlacement(slot: .gutter, isVisible: true))
         }
         #expect(message(.grouped, .right, continuation: true) == TimestampPlacement(slot: .trailingColumn, isVisible: false))
         #expect(message(.grouped, .right, continuation: true, hovered: true) == TimestampPlacement(slot: .trailingColumn, isVisible: true))
+        // ...otherwise at the right edge, so the margin stays narrow.
+        for position in [TimestampPosition.top, .bottom] {
+            let placement = TimestampPlacement.message(layout: .grouped, position: position, isContinuation: true, isHovered: true,
+                                                       showTimestamps: true, hoverTimesInGutter: false, canHover: true)
+            #expect(placement == TimestampPlacement(slot: .trailingColumn, isVisible: true))
+        }
+        // Without a pointer they never show, so they keep no room.
+        let touch = TimestampPlacement.message(layout: .grouped, position: .top, isContinuation: true, isHovered: false,
+                                               showTimestamps: true, canHover: false)
+        #expect(touch == .hidden)
     }
 
     @Test func timestampsOffHidesThemEverywhere() {
@@ -98,12 +108,14 @@ struct TimestampPlacementTests {
         }
     }
 
-    @Test func groupedMarginHoldsTimesExceptWithRight() {
-        #expect(TimestampPlacement.groupedGutterHoldsTimes(position: .top, showTimestamps: true))
+    /// Only Left fills the margin with times; beside the name, at the right
+    /// edge or below, an empty time-wide margin only pushed the text in.
+    @Test func groupedMarginHoldsTimesOnlyWithLeft() {
         #expect(TimestampPlacement.groupedGutterHoldsTimes(position: .left, showTimestamps: true))
-        #expect(TimestampPlacement.groupedGutterHoldsTimes(position: .bottom, showTimestamps: true))
+        #expect(!TimestampPlacement.groupedGutterHoldsTimes(position: .top, showTimestamps: true))
+        #expect(!TimestampPlacement.groupedGutterHoldsTimes(position: .bottom, showTimestamps: true))
         #expect(!TimestampPlacement.groupedGutterHoldsTimes(position: .right, showTimestamps: true))
-        #expect(!TimestampPlacement.groupedGutterHoldsTimes(position: .top, showTimestamps: false))
+        #expect(!TimestampPlacement.groupedGutterHoldsTimes(position: .left, showTimestamps: false))
     }
 
     @MainActor
