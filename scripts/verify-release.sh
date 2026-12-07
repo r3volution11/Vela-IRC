@@ -265,6 +265,41 @@ else
     "Check that scripts/release.sh passes VELA_ENTITLEMENTS=Vela/Vela.entitlements."
 fi
 
+# iCloud sync: the container and keychain group in the entitlements, which
+# Developer ID allows only with an embedded provisioning profile (Xcode's
+# "Mac Team Direct" one, from the export). Without them the app still runs,
+# but Settings → iCloud Sync says it isn't available. Ad hoc builds go
+# without.
+icloud_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$2" 2>/dev/null || true; }
+bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null || true)
+if (( adhoc )); then
+  check_pass "iCloud sync" "not in ad hoc builds (Settings says it isn't available)"
+else
+  container=$(icloud_plist "com.apple.developer.icloud-container-identifiers:0" "$entitlements")
+  keychain_group=$(icloud_plist "keychain-access-groups:0" "$entitlements")
+  plist_container=$(icloud_plist "VelaICloudContainer" "$app/Contents/Info.plist")
+  profile_plist="$tmp/profile.plist"
+  security cms -D -i "$app/Contents/embedded.provisionprofile" > "$profile_plist" 2>/dev/null || true
+  profile_all=$(icloud_plist "ProvisionsAllDevices" "$profile_plist")
+  profile_expires=$(icloud_plist "ExpirationDate" "$profile_plist")
+  if [[ $container != "iCloud.$bundle_id" ]]; then
+    check_fail "iCloud sync" "the iCloud container entitlement is ${container:-missing}, expected iCloud.$bundle_id" \
+      "Check that scripts/release.sh passes VELA_ENTITLEMENTS=Vela/Vela.entitlements and exports with automatic signing."
+  elif [[ $keychain_group != *".$bundle_id.shared" ]]; then
+    check_fail "iCloud sync" "the keychain group is ${keychain_group:-missing}, expected <team>.$bundle_id.shared" \
+      "Passwords can't sync through iCloud Keychain without it (Vela/Vela.entitlements)."
+  elif [[ $plist_container != "$container" ]]; then
+    check_fail "iCloud sync" "Info.plist's VelaICloudContainer is ${plist_container:-missing}, but the entitlement is $container" \
+      "VELA_ICLOUD_CONTAINER (Config/Vela.xcconfig) should name the same container in both."
+  elif [[ $profile_all != true ]]; then
+    check_fail "iCloud sync" "no Developer ID provisioning profile is embedded" \
+      "The export makes one with automatic signing and -allowProvisioningUpdates (scripts/release.sh); macOS won't open the app without it."
+  else
+    check_pass "iCloud sync" "$container, keychain group $keychain_group, profile until ${profile_expires:-an unknown date}"
+  fi
+fi
+unset container keychain_group plist_container profile_plist profile_all profile_expires
+
 # Updates: entitlements, Info.plist keys, the public key and Sparkle's
 # signatures (lib/sparkle.zsh). Sparkle's code must be signed by the app's
 # own team.

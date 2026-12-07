@@ -82,7 +82,10 @@
 #                        for dry runs you won't ship.
 #
 # Requirements (one-time, see docs/RELEASING.md):
-#   • A "Developer ID Application" certificate in your login keychain
+#   • A "Developer ID Application" certificate in your login keychain, and an
+#     "Apple Development" one, with this Mac registered in the developer
+#     account and the account signed in to Xcode: Xcode makes the profiles
+#     iCloud sync's entitlements need
 #   • Notarization credentials stored as the "vela-notary" profile, from an
 #     App Store Connect API team key (recommended) or an app-specific password:
 #       xcrun notarytool store-credentials vela-notary --key AuthKey_….p8 --key-id … --issuer …
@@ -315,6 +318,8 @@ else
   identity=$(echo "$identity_line" | sed -E 's/.*"(.*)"/\1/')
   team="${VELA_TEAM_ID:-$(echo "$identity" | sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p')}"
   [[ -n "$team" ]] || fail "Couldn't determine the Team ID; set VELA_TEAM_ID."
+  security find-identity -v -p codesigning | grep -q '"Apple Development: ' \
+    || fail "No \"Apple Development\" certificate found. The archive is signed with it so Xcode can make the provisioning profiles iCloud sync needs: create one in Xcode → Settings → Accounts → Manage Certificates. See docs/RELEASING.md."
   print "    identity: $identity"
   print "    team:     $team"
   if (( notarize )); then
@@ -471,13 +476,23 @@ fi
 # ---------------------------------------------------------------- archive
 step "Archiving (Release, universal)"
 sign_settings=(CODE_SIGN_IDENTITY="$identity")
+provisioning=()
 if (( ! adhoc )); then
   # Vela/Vela.entitlements, not the local builds' Vela-Local.entitlements:
   # Developer ID signs Sparkle too, so library validation stays on. It's
   # VELA_ENTITLEMENTS (Config/Vela.xcconfig), which only the app target uses:
   # CODE_SIGN_ENTITLEMENTS on the command line would apply to every package
   # target too, which have no such file.
-  sign_settings+=(CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" OTHER_CODE_SIGN_FLAGS="--timestamp" VELA_ENTITLEMENTS=Vela/Vela.entitlements)
+  #
+  # Its iCloud container and keychain group (iCloud sync) need a
+  # provisioning profile, which Xcode makes and keeps up to date: the
+  # archive is signed automatically for development (Xcode's "Mac Team
+  # Provisioning Profile", for this Mac), and the export below re-signs it
+  # with Developer ID and Xcode's "Mac Team Direct Provisioning Profile".
+  # Both need this Mac registered in the developer account and the account
+  # signed in to Xcode (docs/RELEASING.md).
+  sign_settings=(CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY="Apple Development" VELA_ENTITLEMENTS=Vela/Vela.entitlements)
+  provisioning=(-allowProvisioningUpdates)
 fi
 # The build's private settings go to xcodebuild in an xcconfig only you can
 # read, in a private temporary folder, not on the command line:
@@ -521,6 +536,7 @@ xcodebuild archive \
   -xcconfig "$xcconfig_dir/release.xcconfig" \
   ONLY_ACTIVE_ARCH=NO \
   "${sign_settings[@]}" \
+  "${provisioning[@]}" \
   -quiet 2>&1 | tee "$out/archive.log" | grep -vE "CoreSimulator|appintentsmetadataprocessor" || true
 remove_release_xcconfig
 trap show_summary EXIT
@@ -541,8 +557,7 @@ else
 <dict>
   <key>method</key><string>developer-id</string>
   <key>teamID</key><string>$team</string>
-  <key>signingStyle</key><string>manual</string>
-  <key>signingCertificate</key><string>Developer ID Application</string>
+  <key>signingStyle</key><string>automatic</string>
 </dict>
 </plist>
 PLIST
@@ -550,6 +565,7 @@ PLIST
     -archivePath "$out/Vela.xcarchive" \
     -exportOptionsPlist "$out/ExportOptions.plist" \
     -exportPath "$out/export" \
+    -allowProvisioningUpdates \
     -quiet
   cp -R "$out/export/Vela.app" "$app"
 fi

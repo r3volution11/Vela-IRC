@@ -52,7 +52,13 @@ The release build you ship uses the same identity as the `build/Vela.app` that `
      ```
      You should see one line like `"Developer ID Application: Your Name (TEAMID)"`. If that prints nothing, but `security find-identity -p codesigning` (without `-v`) lists it, the intermediate certificate is missing; see above.
    - **Back it up.** Export the certificate with its private key as a `.p12` from Keychain Access, and store it somewhere safe, such as your password manager. Losing the key means creating a new certificate.
-3. **Store notarization credentials** under the profile name the release script uses, `vela-notary`. Either way works; the script only uses the profile.
+3. **Let Xcode make the provisioning profiles.** iCloud sync's entitlements (Vela's iCloud container and the keychain group passwords sync in) need a provisioning profile, even with Developer ID. Xcode makes and renews them; the release script only asks it to. It needs:
+   - an **Apple Development** certificate too (Xcode → Settings → Accounts → Manage Certificates… → **+** → **Apple Development**): the archive is signed with it;
+   - **this Mac registered** in your developer account (developer.apple.com → Certificates, IDs & Profiles → Devices; `xcodebuild` can't register a Mac);
+   - your account **signed in to Xcode**.
+
+   The first release build then has Xcode make a "Mac Team Provisioning Profile" for the archive and a "Mac Team Direct Provisioning Profile" (Developer ID, valid for years) for the export, and enable iCloud and the container on the App ID if they aren't already.
+4. **Store notarization credentials** under the profile name the release script uses, `vela-notary`. Either way works; the script only uses the profile.
    - **An App Store Connect API key (recommended).** It belongs to your developer team, works only for App Store Connect and notarization, and keeps your Apple ID's password out of it.
      1. At [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Users and Access** → **Integrations** → **App Store Connect API**: the first time, click **Request Access** (the account holder approves it).
      2. Under **Team Keys** (not Individual Keys), click **+**, name it (say, "Vela notarization") and give it the **Developer** role.
@@ -68,12 +74,12 @@ The release build you ship uses the same identity as the `build/Vela.app` that `
      ```
      `notarytool` asks for the password, and you never type it into a file.
    - Check it: `xcrun notarytool history --keychain-profile vela-notary`.
-4. **Set up the GitHub CLI:** `brew install gh`, then `gh auth login`. The CI checks and publishing use it.
+5. **Set up the GitHub CLI:** `brew install gh`, then `gh auth login`. The CI checks and publishing use it.
    - To sign release tags, set up signing in git, such as an SSH key in 1Password. Publishing signs the tag whenever git has a signing key (`user.signingkey`, or `tag.gpgSign`).
-5. **Set up the 1Password CLI**, which reads the update signing key and the GIF key: `brew install 1password-cli`, then in the 1Password app turn on **Settings → Developer → Integrate with 1Password CLI**. Check it with `op --account my.1password.com vault list`.
-6. **Create the update signing key, once:** `scripts/sparkle-key.sh --create`, then paste the public key it prints into `Vela/Info.plist` (replacing `SPARKLE_PUBLIC_KEY_PLACEHOLDER`) and commit it. See [The update signing key](#the-update-signing-key). Until then, every release build refuses to start.
-7. **Save the GIF key** (KLIPY, for the picker's GIF search) in 1Password as an API Credential item, "Vela - KLIPY - Mac API Credentials", in the Personal vault, with the key in its **credential** field. Check it with `scripts/klipy-key.sh --check`. Every release build reads it from there, and refuses to start without it. See [The GIF key](#the-gif-key).
-8. **Do a dry run.** `scripts/release.sh --skip-notarize --skip-preflight` signs with your Developer ID without contacting Apple. It shows that the certificate, export and disk image steps work. `--skip-preflight` leaves out the [release checks](#release-checks), which would otherwise stop the build until everything is ready to ship; the post-build checks still run.
+6. **Set up the 1Password CLI**, which reads the update signing key and the GIF key: `brew install 1password-cli`, then in the 1Password app turn on **Settings → Developer → Integrate with 1Password CLI**. Check it with `op --account my.1password.com vault list`.
+7. **Create the update signing key, once:** `scripts/sparkle-key.sh --create`, then paste the public key it prints into `Vela/Info.plist` (replacing `SPARKLE_PUBLIC_KEY_PLACEHOLDER`) and commit it. See [The update signing key](#the-update-signing-key). Until then, every release build refuses to start.
+8. **Save the GIF key** (KLIPY, for the picker's GIF search) in 1Password as an API Credential item, "Vela - KLIPY - Mac API Credentials", in the Personal vault, with the key in its **credential** field. Check it with `scripts/klipy-key.sh --check`. Every release build reads it from there, and refuses to start without it. See [The GIF key](#the-gif-key).
+9. **Do a dry run.** `scripts/release.sh --skip-notarize --skip-preflight` signs with your Developer ID without contacting Apple. It shows that the certificate, export and disk image steps work. `--skip-preflight` leaves out the [release checks](#release-checks), which would otherwise stop the build until everything is ready to ship; the post-build checks still run.
 
 ## Before each release
 
@@ -121,7 +127,7 @@ What it does:
 3. Checks that `Vela/Info.plist` has the [update signing key](#the-update-signing-key)'s public half, not the placeholder (`--adhoc` only notes it), and that the [GIF key](#the-gif-key) can be read from 1Password (1Password may ask you to approve; `--adhoc` builds go on without it). With `--publish`, also checks that `gh` is installed and signed in, that the key in 1Password is the one `Vela/Info.plist` has (1Password asks you to approve), that the [update feed](#the-update-feed) takes this build, and that there are [release notes](#release-notes). If not, it stops before building anything.
 4. **Runs the [preflight checks](#preflight-checks)** (`scripts/release-preflight.sh`): git, the version and changelog, the update key and feed, the GIF key, CI, the adult-domain list, the generated files, the bundled Alfred workflow, the package tests, the website, the media sites and the scroll benchmark. If one fails, it prints the summary and stops before archiving.
 5. **Archives** a universal (Apple silicon + Intel) Release build into `build/release/Vela.xcarchive`, with the GIF key built in from a private xcconfig that's deleted as soon as the archive is done (see [The GIF key](#the-gif-key)). The build's full output is in `build/release/archive.log`.
-6. **Exports** it with Developer ID signing, the hardened runtime and a secure timestamp, signed with `Vela/Vela.entitlements`. The export signs Sparkle's framework, XPC services and helpers with your Developer ID too.
+6. **Exports** it with Developer ID signing, the hardened runtime and a secure timestamp, signed with `Vela/Vela.entitlements`. The archive is signed automatically for development and the export with Developer ID, both with profiles Xcode makes (`-allowProvisioningUpdates`; see [One-time setup](#one-time-setup)), which allow iCloud sync's entitlements. The export signs Sparkle's framework, XPC services and helpers with your Developer ID too.
 7. **Verifies** the signature (`codesign --verify --deep --strict`), both architectures, and that the App Sandbox entitlement is present.
 8. **Notarizes the app and staples** the ticket to it, so it verifies offline even after it's copied out of the disk image.
 9. **Builds the DMG** with `scripts/make-dmg.sh` (`Vela.app` plus an Applications shortcut, in a window drawn like the website; see [The disk image window](#the-disk-image-window)), signs it, **notarizes and staples** the DMG too, and runs a Gatekeeper assessment.
@@ -236,6 +242,7 @@ Once the DMG is made, notarized and stapled, `scripts/verify-release.sh` mounts 
 | App Intents actions | The metadata has **Catch Me Up** (`CatchMeUpIntent`) and **Open Channel** (`OpenChannelIntent`) from the VelaIntents module. | As for App Shortcuts. |
 | App Intents package | `extract.packagedata` includes `VelaIntentsPackage`, which brings in the VelaIntents package's intents. | Check that `VelaAppIntentsPackage` in `Vela/VelaShortcuts.swift` lists `VelaIntentsPackage`, then build again. |
 | Alfred workflow | The app has `Contents/Resources/Vela.alfredworkflow`, with the SHA-256 `integrations/alfred-workflow.json` records. | Check that `Vela/Integrations/Vela.alfredworkflow` is committed and `scripts/update-alfred-workflow.sh --check` passes, then build again. |
+| iCloud sync | The app has Vela's iCloud container (`iCloud.<bundle ID>`) and keychain group (`<team>.<bundle ID>.shared`) in its entitlements, `Info.plist`'s `VelaICloudContainer` names the same container, and a Developer ID provisioning profile is embedded (the check shows when it expires). `--adhoc`: not checked. | Build with `scripts/release.sh`, which passes `Vela/Vela.entitlements` and exports with automatic signing. If Xcode can't make the profiles, see [One-time setup](#one-time-setup), step 3. |
 | Signature | `codesign --verify --deep --strict` passes. | A file changed after signing, or a nested binary isn't signed. Build again. |
 | Developer ID | Signed with a Developer ID Application certificate of your Team ID, with a secure timestamp. | Check the certificate (see [If something goes wrong](#if-something-goes-wrong)) and `VELA_TEAM_ID`. |
 | Gatekeeper | `spctl -a -vvv` on the app says "Notarized Developer ID". | Notarization or stapling didn't work; build again and read Apple's log. |
