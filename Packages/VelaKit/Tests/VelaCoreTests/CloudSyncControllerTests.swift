@@ -97,6 +97,23 @@ struct CloudSyncControllerTests {
         #expect(iphone.app.settings.isSet(.syncEnabled))
     }
 
+    /// A new iPhone, before sync is on: it can tell that the Mac has
+    /// shared networks, without reading or writing anything.
+    @Test func aNewDeviceFindsSharedNetworksBeforeSyncing() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let mac = try await device("mac", in: folder, cloud: cloud)
+        mac.app.addNetwork(network("Libera"), secrets: NetworkSecrets())
+        #expect(await eventually { FileManager.default.fileExists(atPath: cloud.appending(path: "networks.json").path(percentEncoded: false)) })
+
+        let iphone = try await device("iphone", in: folder, cloud: cloud, syncing: false)
+        iphone.sync.lookForSharedNetworks()
+        #expect(await eventually { iphone.sync.sharedNetworksFound == true })
+        #expect(iphone.sync.isAvailable == true)
+        #expect(iphone.app.sessions.isEmpty, "nothing comes over until sync is on")
+        #expect(iphone.sync.state == .off)
+    }
+
     @Test func nothingSyncsUntilItsTurnedOn() async throws {
         let (folder, cloud) = folders()
         defer { try? FileManager.default.removeItem(at: folder) }

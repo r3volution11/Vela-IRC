@@ -1119,6 +1119,7 @@ struct VelaCommandCatalog {
         commands.append(whatsNew)
         commands += aboutCommands
         commands += updateChannelCommands
+        commands += syncCommands
         commands.append(commandPalette)
         #if DEBUG && os(macOS)
         commands += developerCommands

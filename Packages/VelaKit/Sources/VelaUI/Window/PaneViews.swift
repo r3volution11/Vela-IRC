@@ -9,6 +9,7 @@ import UIKit
 #endif
 import SwiftUI
 import VelaCore
+import VelaFoundation
 import VelaStore
 import VelaTheme
 
@@ -74,10 +75,11 @@ struct EmptyStateView: View {
     var body: some View {
         let welcome = app.sessions.isEmpty
         let scene = WelcomeScene(theme: theme)
+        let offersSync = welcome && WelcomeSyncOffer.shows(app)
         GeometryReader { proxy in
             // The scene scales with the pane, keeping its shape; the title
             // rises over its faded bottom edge.
-            let textHeight: CGFloat = welcome ? 80 : 36
+            let textHeight: CGFloat = (welcome ? 80 : 36) + (offersSync ? 64 : 0)
             let sceneSize = isCompactWidth
                 ? WelcomeLayout.compactSceneSize(in: proxy.size, textHeight: textHeight)
                 : WelcomeLayout.sceneSize(in: proxy.size, textHeight: textHeight)
@@ -112,11 +114,74 @@ struct EmptyStateView: View {
                     Button("Add Network…") { uiState.networkEditor = .new }
                         .buttonStyle(ThemedButtonStyle(prominent: true))
                         .padding(.top, 20)
+                    WelcomeSyncOffer()
+                        .padding(.top, 16)
                 }
             }
             .padding(.horizontal, WelcomeLayout.horizontalMargin)
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .windowTitleBarArea()
+    }
+}
+
+
+/// On the welcome screen, under Add Network: iCloud sync, for someone who
+/// already uses Vela on another device. Turned on, it brings their
+/// networks over, and the welcome screen gives way to them. Says so when
+/// another device has already shared networks. Shown only where sync is
+/// available (this build has Vela's iCloud container, iCloud Drive is on).
+private struct WelcomeSyncOffer: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.chatStyle) private var style
+    @Environment(AppModel.self) private var app
+
+    /// Whether it has something to show, for the welcome screen's layout.
+    static func shows(_ app: AppModel) -> Bool {
+        guard let sync = app.cloudSync else { return false }
+        return app.settings[.syncEnabled] ? sync.state != .notInThisBuild : sync.isAvailable == true
+    }
+
+    var body: some View {
+        if let sync = app.cloudSync {
+            VStack(spacing: 8) {
+                if app.settings[.syncEnabled] {
+                    status(sync)
+                } else if sync.isAvailable == true {
+                    note(sync.sharedNetworksFound == true
+                         ? "Your networks are in iCloud from another device."
+                         : "Use Vela on another Mac, iPhone or iPad?")
+                    Button("Sync with iCloud") { app.settings[.syncEnabled] = true }
+                        .buttonStyle(ThemedButtonStyle())
+                        .accessibilityHint("Turns on iCloud sync on this \(DeviceWords.device), and brings your networks, passwords, themes and settings from your other devices.")
+                }
+            }
+            .multilineTextAlignment(.center)
+            .task { sync.lookForSharedNetworks() }
+        }
+    }
+
+    @ViewBuilder
+    private func status(_ sync: CloudSyncController) -> some View {
+        switch sync.state {
+        case .syncing, .downloading:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                note("Bringing your networks from iCloud…")
+            }
+            .accessibilityElement(children: .combine)
+        case .iCloudUnavailable:
+            note("Sign in to iCloud and turn on iCloud Drive, and your networks come over.")
+        case .upToDate:
+            note("Nothing in iCloud yet. Networks you add here go to your other devices.")
+        case .off, .notInThisBuild:
+            EmptyView()
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(style.bodyFont)
+            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
     }
 }

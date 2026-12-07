@@ -69,6 +69,14 @@ public final class CloudSyncController {
     public private(set) var problems: [String] = []
     /// The shared folder in iCloud Drive, once known.
     public private(set) var folder: URL?
+    /// Whether sync can be turned on here: this build has Vela's iCloud
+    /// container and iCloud Drive is on. Nil until ``lookForSharedNetworks()``
+    /// or a sync has found out.
+    public private(set) var isAvailable: Bool?
+    /// Whether another device has already shared networks in iCloud, so
+    /// turning sync on brings them here (the welcome screen says so). Nil
+    /// until ``lookForSharedNetworks()`` has looked.
+    public private(set) var sharedNetworksFound: Bool?
 
     /// How long after a change here a sync starts, so a burst of changes
     /// syncs once.
@@ -142,6 +150,24 @@ public final class CloudSyncController {
     /// Syncs now (Settings → iCloud Sync → Sync Now).
     public func syncNow() {
         schedule(after: .zero)
+    }
+
+    /// With sync off, finds out whether it's available and whether another
+    /// device has shared networks, for the welcome screen's offer. Looks
+    /// only at what's in iCloud Drive's folder on this device; nothing is
+    /// read or written. Once is enough.
+    public func lookForSharedNetworks() {
+        guard sharedNetworksFound == nil, !isEnabled else { return }
+        let locate = self.locate
+        Task {
+            let found = await Task.detached(priority: .utility) { () -> (available: Bool, networks: Bool) in
+                guard case .folder(let folder, _) = locate() else { return (false, false) }
+                let file = folder.appending(path: "networks.json").path(percentEncoded: false)
+                return (true, FileManager.default.fileExists(atPath: file))
+            }.value
+            isAvailable = found.available
+            sharedNetworksFound = found.networks
+        }
     }
 
     // MARK: Triggers
@@ -265,12 +291,15 @@ public final class CloudSyncController {
         case .location(let location):
             stopQuery()
             folder = nil
+            isAvailable = false
             state = location == .unavailable ? .iCloudUnavailable : .notInThisBuild
         case .failed(let message, let folder):
+            isAvailable = true
             watchCloud(folder)
             problems = [message]
             state = .upToDate
         case .synced(let report, let folder):
+            isAvailable = true
             watchCloud(folder)
             if report.settingsChanged { settings.reload() }
             if report.networksChanged { app?.reloadNetworks() }
@@ -314,5 +343,24 @@ public final class CloudSyncController {
         query = nil
         for token in queryObservers { NotificationCenter.default.removeObserver(token) }
         queryObservers = []
+    }
+}
+
+extension AppModel {
+    /// Demo mode's iCloud sync (`--icloud`): available, with a folder in
+    /// the demo's own temporary folder standing in for iCloud Drive.
+    public func enableDemoCloudSync() {
+        guard isDemo, cloudSync == nil else { return }
+        let root = settings.fileURL.deletingLastPathComponent()
+        let cloud = root.appending(path: "iCloud Drive", directoryHint: .isDirectory)
+        let paths = CloudSyncPaths(
+            settings: settings.fileURL,
+            networks: networkStore.fileURL,
+            themes: root.appending(path: "Themes", directoryHint: .isDirectory),
+            state: root.appending(path: "Sync", directoryHint: .isDirectory)
+        )
+        let sync = CloudSyncController(app: self, paths: paths) { .folder(cloud, account: "demo") }
+        cloudSync = sync
+        sync.start()
     }
 }

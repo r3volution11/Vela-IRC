@@ -44,6 +44,8 @@ struct VelaCommand: Identifiable {
         case chat = "Chat"
         case go = "Go"
         case help = "Help"
+        /// iCloud sync (Settings → iCloud Sync).
+        case iCloud = "iCloud"
         /// Settings → Integrations: Alfred and Raycast.
         case integrations = "Integrations"
         /// Window layouts (Settings → Presets).

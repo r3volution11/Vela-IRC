@@ -40,6 +40,9 @@ import VelaTheme
 /// `--no-networks` starts the demo without networks, so the main window
 /// shows the welcome screen of a first launch, and `--no-selection` keeps
 /// the networks but opens no conversation ("Pick a conversation").
+/// `--icloud` makes iCloud sync available, with a temporary folder in place
+/// of iCloud Drive: the welcome screen's Sync with iCloud, and Settings →
+/// iCloud Sync working (`--set sync.enabled=true` turns it on).
 /// `--activity` shows the Activity list open, drawn in the window under the
 /// bell as its popover looks (`ActivitySnapshot`).
 /// Demo mode uses a temporary Themes folder (see `DemoArguments`), which

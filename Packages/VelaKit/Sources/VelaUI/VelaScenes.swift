@@ -208,6 +208,10 @@ final class AppInstances {
         if demo {
             DemoArguments.apply(arguments, to: app.settings)
             DemoArguments.selectBuffer(from: arguments, in: app)
+            // --icloud: iCloud sync available, with a temporary folder
+            // standing in for iCloud Drive (the welcome screen's offer,
+            // Settings → iCloud Sync).
+            if arguments.contains("--icloud") { app.enableDemoCloudSync() }
         }
         if ScrollBenchmark.isActive { ScrollBenchmark.prepare(app) }
         // Demo runs (screenshots, UI work) get their own temporary Themes
