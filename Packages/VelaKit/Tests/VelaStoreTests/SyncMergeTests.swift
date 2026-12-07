@@ -214,6 +214,37 @@ struct SyncMergeTests {
         #expect(result["modifiedAt"] == 200, "the later edit's date")
     }
 
+    /// Libera added on the iPhone by hand before sync was turned on there:
+    /// its first sync joins it to the Mac's Libera instead of listing it
+    /// twice. The iPhone keeps its own id (its history), and so does a
+    /// bouncer network under it.
+    @Test func aNetworkAddedOnBothDevicesIsJoinedOnTheFirstSync() {
+        let server: [String: JSONValue] = ["host": "irc.libera.chat", "port": 6697, "nick": "doug"]
+        let mac = [network("MAC", "Libera.Chat", modified: 5, extra: server),
+                   network("MAC-CHILD", "libera", extra: ["parentNetworkID": "MAC", "bouncerNetworkID": "7"])]
+        let iphone = [network("PHONE", "Libera", modified: 1, extra: server.merging(["nick": "Doug"]) { _, new in new }),
+                      network("PHONE-CHILD", "libera", extra: ["parentNetworkID": "PHONE", "bouncerNetworkID": "7"]),
+                      network("OTHER", "OFTC", extra: ["host": "irc.oftc.net", "port": 6697, "nick": "doug"])]
+        let merged = SyncMerge.networks(base: nil, local: iphone, remote: mac, conflicts: .remote)
+        #expect(names(merged.local) == ["Libera.Chat", "libera", "OFTC"])
+        guard case .object(let joined) = merged.local[0], case .object(let child) = merged.local[1] else { Issue.record("no networks"); return }
+        #expect(joined["id"] == "PHONE")
+        #expect(joined["syncID"] == "MAC")
+        #expect(child["parentNetworkID"] == "PHONE")
+        #expect(names(merged.remote) == ["Libera.Chat", "libera", "OFTC"])
+        if case .object(let shared) = merged.remote[0] {
+            #expect(shared["id"] == "MAC")
+            #expect(shared["syncID"] == nil, "the shared copy never takes a device's syncID")
+        }
+        if case .object(let sharedChild) = merged.remote[1] { #expect(sharedChild["parentNetworkID"] == "MAC") }
+
+        // Later, the Mac removes it: the iPhone's goes too.
+        let base = merged.remote
+        let removedHere = SyncMerge.networks(base: base, local: [base[2]], remote: base, conflicts: .remote)
+        let there = SyncMerge.networks(base: base, local: merged.local, remote: removedHere.remote, removed: removedHere.removed, conflicts: .remote)
+        #expect(names(there.local) == ["OFTC"])
+    }
+
     /// A soju bouncer's networks: each device makes its own, with its own
     /// id, so they're matched by bouncer network, never duplicated, and each
     /// device keeps its id (its history is filed under it).

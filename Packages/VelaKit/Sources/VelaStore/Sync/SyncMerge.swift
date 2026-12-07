@@ -78,9 +78,11 @@ nonisolated public enum SyncMerge {
     // MARK: networks.json
 
     /// The fields of a network that stay on each device: a client
-    /// certificate is a reference into this device's keychain, and parts and
-    /// detaches queued for a bouncer are sent by the device that queued them.
-    public static let deviceOnlyNetworkFields: Set<String> = ["clientCertificateRef", "pendingParts", "pendingDetaches"]
+    /// certificate is a reference into this device's keychain, parts and
+    /// detaches queued for a bouncer are sent by the device that queued them,
+    /// and `syncID` is the shared network a network added here separately
+    /// was joined to.
+    public static let deviceOnlyNetworkFields: Set<String> = ["clientCertificateRef", "pendingParts", "pendingDetaches", "syncID"]
 
     /// The result of merging networks.json: this device's list, the
     /// shared list, and the networks removed (kept in the shared copy).
@@ -126,8 +128,15 @@ nonisolated public enum SyncMerge {
         now: Date = Date(),
         restoresRemovals: Bool = false
     ) -> MergedNetworks {
+        // A device's first sync joins networks added on it separately to the
+        // same ones in iCloud, rather than listing them twice. Each keeps its
+        // own id (its history is filed under it) and notes the shared one
+        // (`syncID`); the merge works in the shared ids.
+        var local = local
+        if base == nil, let remote, !remote.isEmpty { local = joinDuplicates(local, remote: remote) }
+        let (sharedLocal, ownIDs) = intoSharedIDs(local)
         let baseByKey = keyed(base ?? [])
-        var localByKey = keyed(local)
+        var localByKey = keyed(sharedLocal)
         if restoresRemovals {
             // Removed here while sync was off: back from iCloud, not removed
             // everywhere.
@@ -226,7 +235,70 @@ nonisolated public enum SyncMerge {
         let removedList = removals.values
             .sorted { (date($0["removedAt"]) ?? .distantPast) < (date($1["removedAt"]) ?? .distantPast) }
             .map(JSONValue.object)
-        return MergedNetworks(local: newLocal, remote: newRemote, removed: removedList)
+        return MergedNetworks(local: newLocal.map { fromSharedIDs($0, ownIDs) }, remote: newRemote, removed: removedList)
+    }
+
+    /// Networks on this device that match one in iCloud nobody has here
+    /// (same server, port and nick), with `syncID` set to that one's id.
+    private static func joinDuplicates(_ local: [JSONValue], remote: [JSONValue]) -> [JSONValue] {
+        let localKeys = Set(local.compactMap { if case .object(let n) = $0 { matchKey(n) } else { nil } })
+        let remoteKeys = Set(remote.compactMap { if case .object(let n) = $0 { matchKey(n) } else { nil } })
+        var unmatched: [String: JSONValue] = [:]
+        for case .object(let network) in remote {
+            guard let key = matchKey(network), !localKeys.contains(key), let server = serverIdentity(network),
+                  unmatched[server] == nil, let id = network["id"] else { continue }
+            unmatched[server] = id
+        }
+        guard !unmatched.isEmpty else { return local }
+        return local.map { value in
+            guard case .object(var network) = value, network["syncID"] == nil,
+                  let key = matchKey(network), !remoteKeys.contains(key),
+                  let server = serverIdentity(network), let id = unmatched.removeValue(forKey: server)
+            else { return value }
+            network["syncID"] = id
+            return .object(network)
+        }
+    }
+
+    /// What makes two separately added networks the same one: server, port
+    /// and nick. Nil for a bouncer's networks, which are matched by bouncer.
+    private static func serverIdentity(_ network: [String: JSONValue]) -> String? {
+        guard !isBouncerChild(network), case .string(let host)? = network["host"], !host.isEmpty else { return nil }
+        var port = ""
+        if case .number(let number)? = network["port"] { port = String(Int(number)) }
+        var nick = ""
+        if case .string(let text)? = network["nick"] { nick = text.lowercased() }
+        return "\(host.lowercased()):\(port)/\(nick)"
+    }
+
+    /// This device's networks with joined ones under their shared id (and
+    /// their bouncer networks pointing at it), and the way back.
+    private static func intoSharedIDs(_ local: [JSONValue]) -> ([JSONValue], [String: JSONValue]) {
+        var shared: [String: JSONValue] = [:]
+        var own: [String: JSONValue] = [:]
+        for case .object(let network) in local {
+            if case .string(let id)? = network["id"], case .string(let syncID)? = network["syncID"] {
+                shared[id.lowercased()] = .string(syncID)
+                own[syncID.lowercased()] = .string(id)
+            }
+        }
+        guard !shared.isEmpty else { return (local, [:]) }
+        let translated = local.map { value -> JSONValue in
+            guard case .object(var network) = value else { return value }
+            for field in ["id", "parentNetworkID"] {
+                if case .string(let id)? = network[field], let sharedID = shared[id.lowercased()] { network[field] = sharedID }
+            }
+            return .object(network)
+        }
+        return (translated, own)
+    }
+
+    private static func fromSharedIDs(_ value: JSONValue, _ own: [String: JSONValue]) -> JSONValue {
+        guard !own.isEmpty, case .object(var network) = value else { return value }
+        for field in ["id", "parentNetworkID"] {
+            if case .string(let id)? = network[field], let ownID = own[id.lowercased()] { network[field] = ownID }
+        }
+        return .object(network)
     }
 
     /// A removed network's entry in `removed`.

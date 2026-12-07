@@ -26,7 +26,7 @@ On each device you want to share with, do one of these:
 
 The device needs to be signed in to iCloud, with iCloud Drive on.
 
-The first time a device syncs, iCloud's settings win where they differ from the device's, and the networks and themes in iCloud are added to the device's own. Its own networks and themes go to iCloud too. After that, each change goes everywhere.
+The first time a device syncs, iCloud's settings win where they differ from the device's, and the networks and themes in iCloud are added to the device's own. Its own networks and themes go to iCloud too, except that a network already in iCloud (the same server, port and nick) is joined to it rather than added twice. After that, each change goes everywhere.
 
 ::: tip Start with the device you like best
 Since iCloud's settings win the first time each device syncs, turn sync on first on the device that's set up the way you want. The others then take its settings.
@@ -204,7 +204,7 @@ See [Privacy](/help/privacy#icloud-sync) for everything Vela keeps and sends.
 
 **Passwords don't come over.** They go through iCloud Keychain, so make sure it's on in iCloud's settings on both devices.
 
-**A network shows up twice.** If you added the same network on two devices before turning on sync, each device made its own, and sync keeps both. Remove the one you don't want. Remember that [removing a network](#removing-a-network) removes its saved history on every device: with a bouncer, history fills in again from it.
+**A network shows up twice.** When a device first syncs, a network you added on it yourself is joined to the same one in iCloud if the server, port and nick all match, so it isn't listed twice, and the device keeps its history for it. If one of those differs (a different port, say), sync can't tell they're the same network and keeps both. Remove the one you don't want. Remember that [removing a network](#removing-a-network) removes its saved history on every device: with a bouncer, history fills in again from it.
 
 **"Some things didn't sync".** A file Vela syncs can't be read. The message says which one and where: on this device, or in iCloud. Fix the mistake, in **Settings → Advanced** for your own settings.json or in any editor for the [files in iCloud Drive](#files), and sync carries on.
 
