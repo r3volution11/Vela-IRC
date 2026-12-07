@@ -19,6 +19,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     case aiProviders
     case aiPrivacy
     case integrations
+    case sync
     case updates
     case advanced
 
@@ -37,6 +38,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .aiProviders: "AI Providers"
         case .aiPrivacy: "AI Privacy"
         case .integrations: "Integrations"
+        case .sync: "iCloud Sync"
         case .updates: "Updates"
         case .advanced: "Advanced"
         }
@@ -55,6 +57,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .aiProviders: "cpu"
         case .aiPrivacy: "hand.raised"
         case .integrations: "puzzlepiece.extension"
+        case .sync: "icloud"
         case .updates: "arrow.down.circle"
         case .advanced: "gearshape.2"
         }
@@ -66,7 +69,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         [.appearance, .layout, .messages, .media],
         [.networks, .notifications],
         [.intelligence, .aiProviders, .aiPrivacy, .integrations],
-        [.updates, .advanced],
+        [.sync, .updates, .advanced],
     ]
 }
 
@@ -142,6 +145,7 @@ struct SettingsPaneView: View {
             #if os(macOS)
             IntegrationsPane()
             #endif
+        case .sync: SyncPane()
         case .updates: UpdatesPane()
         case .advanced: AdvancedPane()
         }
