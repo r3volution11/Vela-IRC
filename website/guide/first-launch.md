@@ -23,7 +23,7 @@ Press <kbd>⌘J</kbd>, type a channel name such as `#libera` (Libera.Chat's help
 
 ## 3. Make It Yours (Optional)
 
-Out of the box, Vela follows your Mac's light or dark appearance with the **Palenight** and **Lighter** themes, uses a sidebar for navigation and groups messages under each sender's name. If that's not you:
+Out of the box, Vela uses **Vela Night**, its own dark theme (Settings → Appearance can follow your Mac's light or dark appearance instead), uses a sidebar for navigation and groups messages under each sender's name. If that's not you:
 
 - **Pick a layout and a style.** Open **Settings** (<kbd>⌘,</kbd>) → **Presets** and choose a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus), a message style (Modern, Classic IRC or Columns) and a density (Compact, Standard or Comfortable), in any combination. Presets never change your theme. See [Presets](/guide/presets).
 - **Pick a theme.** Press <kbd>⌃⌘T</kbd> and move through the list with the arrow keys. Each theme previews live; Return keeps it. Then try a different [accent color](/customize/themes#accent-color) or a quieter [message box border](/customize/themes#message-box-border) in **Settings → Appearance**. See [Choosing a theme](/customize/themes).

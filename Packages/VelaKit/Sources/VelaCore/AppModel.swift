@@ -196,6 +196,8 @@ public final class AppModel: SessionHost {
         // Vela 1.0's Modern Chat spacing (2 and 6) moves to the preset's
         // new 4 and 12, once, if it's still exactly that.
         ModernChatSpacingMigration.run(settings: settings, record: launchRecord, version: appVersion)
+        // Vela Night became the default in 2.0; upgraders keep their look.
+        ThemeDefaultsMigration.run(settings: settings, isExistingInstall: isExistingInstall, record: launchRecord, version: appVersion)
         // Before any image loads (start() keeps it in step afterwards).
         ImageLoader.setDiskCacheEnabled(settings[.historySave])
         let model = AppModel(

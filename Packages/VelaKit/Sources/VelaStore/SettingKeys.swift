@@ -282,11 +282,11 @@ public enum SystemFollowingBool: String, Codable, Sendable, CaseIterable, Settin
 
 extension SettingKey where Value == String {
     public static var appearanceTheme: SettingKey<String> {
-        .init("appearance.theme", default: "Palenight",
+        .init("appearance.theme", default: "Vela Night",
               summary: "Theme used when appearance.followSystem is off.")
     }
     public static var appearancePreferredDarkTheme: SettingKey<String> {
-        .init("appearance.preferredDarkTheme", default: "Palenight",
+        .init("appearance.preferredDarkTheme", default: "Vela Night",
               summary: "Theme used in Dark Mode when appearance.followSystem is on.")
     }
     public static var appearancePreferredLightTheme: SettingKey<String> {
@@ -297,8 +297,8 @@ extension SettingKey where Value == String {
 
 extension SettingKey where Value == Bool {
     public static var appearanceFollowSystem: SettingKey<Bool> {
-        .init("appearance.followSystem", default: true,
-              summary: "Switch between the preferred dark and light themes with the system appearance.")
+        .init("appearance.followSystem", default: false,
+              summary: "Switch between the preferred dark and light themes with the system appearance. Off, Vela keeps appearance.theme whatever the system's appearance.")
     }
 }
 

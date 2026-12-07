@@ -210,7 +210,10 @@ struct ComposerLayoutTests {
             for x in 0..<rep.pixelsWide {
                 guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
                 let difference = abs(color.redComponent - mention.redComponent) + abs(color.greenComponent - mention.greenComponent) + abs(color.blueComponent - mention.blueComponent)
-                if difference < 0.2 { lowest = y }
+                // The bar draws a little lighter than its token, more so for a
+                // saturated color such as Vela Night's cyan; nothing else on
+                // the edge is near it.
+                if difference < 0.5 { lowest = y }
             }
         }
         return Layout(

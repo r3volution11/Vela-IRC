@@ -82,13 +82,13 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 ### Themes everywhere
 
 - **Every surface** draws from named color tokens, the way VS Code themes work: the title bar, sidebar and rail, tabs, chat, input, member list, embeds and settings.
-- **21 built-in themes:**
-  - Material-inspired: Palenight (default dark), Lighter (default light), Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach.
-  - Vela originals: Vela Graphite, Vela Paper and Vela Mist.
+- **24 built-in themes:**
+  - Vela originals: Vela Night (the default), Vela Midnight, Vela Twilight, Vela Graphite, Vela Paper and Vela Mist.
+  - Material-inspired: Palenight, Lighter (the default light theme), Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach.
   - Ports of popular editor themes: [Dracula](https://draculatheme.com), [Nord](https://www.nordtheme.com), [Catppuccin](https://catppuccin.com) Latte and Mocha, [Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme), [One Dark](https://binaryify.github.io/OneDark-Pro/), [Gruvbox](https://github.com/morhetz/gruvbox) Dark, [Solarized](https://ethanschoonover.com/solarized/) Dark and Light, and [Rosé Pine](https://rosepinetheme.com).
 - **Select Theme** in the command palette previews each theme live as you move through the list.
 - **Accent colors:** switch a theme's accent to one of its own colors in Settings → Appearance. Each theme keeps its own choice, and text stays readable.
-- **Follows macOS** light and dark appearance, using a preferred theme for each.
+- **Can follow macOS** light and dark appearance, using a theme you pick for each.
 - **Theme editor** with color wells for every token, contrast warnings and live preview of the whole app.
 - **Import VS Code themes** (`.json` or `.vsix`). Editor, sidebar, list, input, badge and terminal ANSI colors map onto Vela's tokens automatically.
 - **Theme files are JSON (comments allowed),** with `include` for inheritance and a published JSON Schema for autocomplete. They reload live as you edit them.

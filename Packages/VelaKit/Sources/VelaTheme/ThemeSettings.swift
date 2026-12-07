@@ -82,14 +82,15 @@ public struct ThemeSettings: Sendable, Equatable {
     /// `{"chat.background": "#000", "[Palenight]": {"accent": "#FF0"}}`.
     public var colorCustomizations: [String: JSONValue]
 
-    public static let defaultDarkTheme = "Palenight"
+    /// Vela's own default dark theme since 2.0 (Palenight before).
+    public static let defaultDarkTheme = "Vela Night"
     public static let defaultLightTheme = "Lighter"
 
     public init(
         themeName: String = ThemeSettings.defaultDarkTheme,
         preferredDarkTheme: String = ThemeSettings.defaultDarkTheme,
         preferredLightTheme: String = ThemeSettings.defaultLightTheme,
-        followSystemAppearance: Bool = true,
+        followSystemAppearance: Bool = false,
         colorCustomizations: [String: JSONValue] = [:]
     ) {
         self.themeName = themeName

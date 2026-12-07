@@ -15,8 +15,8 @@ import VelaFoundation
         let store = SettingsStore(fileURL: directory.file("settings.json"), watchForChanges: false)
         #expect(store.values.isEmpty)
         #expect(store.lastError == nil)
-        #expect(store[.appearanceTheme] == "Palenight")
-        #expect(store[.appearancePreferredDarkTheme] == "Palenight")
+        #expect(store[.appearanceTheme] == "Vela Night")
+        #expect(store[.appearancePreferredDarkTheme] == "Vela Night")
         #expect(store[.appearancePreferredLightTheme] == "Lighter")
         #expect(store[.chatLayout] == .grouped)
         #expect(store[.chatFontSize] == 13)
@@ -216,7 +216,7 @@ import VelaFoundation
         #expect(SettingKey.allKnownKeys.allSatisfy { !$0.summary.isEmpty })
 
         let theme = SettingsCatalog.descriptor(forKey: "appearance.theme")
-        #expect(theme?.defaultValue == .string("Palenight"))
+        #expect(theme?.defaultValue == .string("Vela Night"))
         #expect(theme?.category == "appearance")
         #expect(SettingsCatalog.descriptor(forKey: "appearance.preferredLightTheme")?.defaultValue == .string("Lighter"))
         #expect(SettingsCatalog.descriptor(forKey: "chat.layout")?.schema["enum"]

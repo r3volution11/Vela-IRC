@@ -178,9 +178,10 @@ import VelaFoundation
     @Test func appSuppliedValues() throws {
         let (position, text) = try valuePosition("{\"appearance.theme\": \"Pa|\"}")
         #expect(position.descriptor?.suggestionSource == .themes)
-        let theme = SettingsCompletion.valueItem("Palenight", title: "Palenight", detail: "Built-in theme", at: position)
+        let theme = SettingsCompletion.valueItem("Vela Night", title: "Vela Night", detail: "Built-in theme", at: position)
         #expect(theme.isDefault)
-        #expect(accept(theme, in: text).text == #"{"appearance.theme": "Palenight"}"#)
+        #expect(accept(theme, in: text).text == #"{"appearance.theme": "Vela Night"}"#)
+        #expect(!SettingsCompletion.valueItem("Palenight", title: "Palenight", detail: "Built-in theme", at: position).isDefault)
     }
 
     // MARK: Nested objects

@@ -235,7 +235,10 @@ struct SendingFollowTests {
                     if pixel.redComponent > 0.85, pixel.greenComponent < 0.5, pixel.blueComponent > 0.85 { lowest = y }
                 case .mention:
                     let difference = abs(pixel.redComponent - mention.redComponent) + abs(pixel.greenComponent - mention.greenComponent) + abs(pixel.blueComponent - mention.blueComponent)
-                    if difference < 0.2 { lowest = y }
+                // The bar draws a little lighter than its token, more so for a
+                // saturated color such as Vela Night's cyan; nothing else on
+                // the edge is near it.
+                if difference < 0.5 { lowest = y }
                 }
             }
         }

@@ -1,19 +1,19 @@
 ---
 title: Choosing a Theme
-description: Pick one of Vela's 21 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), use different themes for Light and Dark Mode, and change a theme's accent color and message box border.
+description: Pick one of Vela's 24 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), use different themes for Light and Dark Mode, and change a theme's accent color and message box border.
 ---
 
 # Choosing a Theme
 
-Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [21 built-in themes](/reference/built-in-themes), and you can [import](/customize/vs-code-themes), [edit](/customize/theme-editor) or [write](/customize/creating-themes) your own.
+Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [24 built-in themes](/reference/built-in-themes), and you can [import](/customize/vs-code-themes), [edit](/customize/theme-editor) or [write](/customize/creating-themes) your own.
 
 **A theme is only colors.** It never changes your layout, fonts, sizes or spacing, so any theme works with any layout and preset, and switching themes keeps your setup. See [Colors only, by design](/customize/creating-themes#colors-only).
 
-<Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 21 built-in themes." />
+<Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 24 built-in themes." />
 
 ## Light and Dark
 
-Out of the box, Vela follows your Mac: **Palenight** in Dark Mode and **Lighter** in Light Mode, switching automatically when macOS does. You can pick a different theme for each mode, or turn matching off and use one theme all the time.
+Out of the box, Vela uses **Vela Night**, its own dark theme, whatever your Mac's appearance. Turn on **Match System Appearance** to switch with macOS instead, using a theme you pick for Dark Mode and another for Light Mode (Vela Night and **Lighter** to start with). If you used Vela before 2.0, your theme stays as it was: Palenight and Lighter, following your Mac, unless you chose others.
 
 The **Match System Appearance** switch is in the **Theme** menu and in **Settings → Appearance → System Appearance**, along with the **Dark Mode theme** and **Light Mode theme** pickers.
 

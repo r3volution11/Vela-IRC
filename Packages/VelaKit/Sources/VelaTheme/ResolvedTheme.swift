@@ -175,7 +175,7 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
 
     /// Used when nothing else can be loaded. Palenight, the default dark
     /// theme, if the bundled file loads; registry defaults otherwise.
-    public static let fallbackDark: ResolvedTheme = builtIn(id: "palenight") ?? registryDefaults(.dark)
+    public static let fallbackDark: ResolvedTheme = builtIn(id: "vela-night") ?? registryDefaults(.dark)
 
     /// Lighter, the default light theme, or registry defaults.
     public static let fallbackLight: ResolvedTheme = builtIn(id: "lighter") ?? registryDefaults(.light)

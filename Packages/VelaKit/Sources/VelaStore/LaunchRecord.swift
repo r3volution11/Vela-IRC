@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import VelaFoundation
 
 /// Small facts Vela remembers between launches, in user defaults rather
 /// than settings.json: they describe this Mac's install, not preferences.
@@ -117,6 +118,35 @@ public enum HistorySaveMigration {
         settings[.historySave] = true
         settings.flush()
         record.recordEvent(keptHistoryEvent, version: version)
+        return true
+    }
+}
+
+/// Vela 2.0 starts new installs on its own theme, Vela Night, kept whatever
+/// the system's appearance (`appearance.followSystem` off). People upgrading
+/// keep what they see: the old defaults (Palenight, following the system
+/// with Lighter in Light Mode) are written into settings.json, once, for
+/// each of those settings they hadn't set.
+public enum ThemeDefaultsMigration {
+    /// The ``LaunchRecord`` migration id.
+    public static let id = "themeDefaults2"
+
+    /// Runs the migration unless it has run before. Returns true when it
+    /// wrote anything.
+    @MainActor
+    @discardableResult
+    public static func run(settings: SettingsStore, isExistingInstall: Bool, record: LaunchRecord, version: String) -> Bool {
+        guard !record.hasRun(id) else { return false }
+        record.markRun(id, version: version)
+        guard isExistingInstall else { return false }
+        var changes: [String: JSONValue?] = [:]
+        if !settings.isSet(.appearanceTheme) { changes[SettingKey<String>.appearanceTheme.key] = "Palenight" }
+        if !settings.isSet(.appearancePreferredDarkTheme) { changes[SettingKey<String>.appearancePreferredDarkTheme.key] = "Palenight" }
+        if !settings.isSet(.appearancePreferredLightTheme) { changes[SettingKey<String>.appearancePreferredLightTheme.key] = "Lighter" }
+        if !settings.isSet(.appearanceFollowSystem) { changes[SettingKey<Bool>.appearanceFollowSystem.key] = true }
+        guard !changes.isEmpty else { return false }
+        settings.setValues(changes)
+        settings.flush()
         return true
     }
 }

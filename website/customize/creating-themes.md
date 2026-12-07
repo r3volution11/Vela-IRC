@@ -550,7 +550,7 @@ Vela explains what's wrong, and keeps using the last version of the file that wo
 | “colors.accent”: “#GGG” is not a hex color (use #RGB, #RGBA, #RRGGBB or #RRGGBBAA). | Fix the color. See [Writing colors](#color-values). |
 | “type”: “dim” is not a theme type; use "dark" or "light". | Use `"dark"` or `"light"`. |
 | “ircColors.99”: IRC color indexes run from 0 to 98. | Use mIRC color numbers from 0 to 98. |
-| The included theme “Nope” wasn't found. | Check the name or id in `include`. Until then, the theme's card shows a warning sign, and if it's the theme in use, Vela shows Palenight (or Lighter, for a light theme) instead. |
+| The included theme “Nope” wasn't found. | Check the name or id in `include`. Until then, the theme's card shows a warning sign, and if it's the theme in use, Vela shows Vela Night (or Lighter, for a light theme) instead. |
 | The themes include each other in a loop: A → B → A. | Remove one of the `include`s. |
 
 ### Settings → Appearance Says "Parts of my-theme.json were ignored" {#problems}

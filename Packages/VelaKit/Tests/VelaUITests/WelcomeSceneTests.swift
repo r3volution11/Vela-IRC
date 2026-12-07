@@ -157,7 +157,7 @@ private struct RecordingPainter: Painter {
 @MainActor
 @Suite("Welcome scene")
 struct WelcomeSceneTests {
-    let night = WelcomeScene(theme: .fallbackDark)    // Palenight
+    let night = WelcomeScene(theme: .fallbackDark)    // Vela Night
     let day = WelcomeScene(theme: .fallbackLight)     // Lighter
     let size = CGSize(width: 600, height: 380)
 
@@ -170,8 +170,8 @@ struct WelcomeSceneTests {
     @Test func themeKindPicksTheTimeOfDay() {
         #expect(night.dark)
         #expect(!day.dark)
-        #expect(night.bg == PaintColor(ThemeColor(hex: "#292D3E")!))
-        #expect(night.accent == PaintColor(ThemeColor(hex: "#C792EA")!))
+        #expect(night.bg == PaintColor(ThemeColor(hex: "#28313F")!))
+        #expect(night.accent == PaintColor(ThemeColor(hex: "#1AC3FF")!))
         #expect(day.fg == PaintColor(ThemeColor(hex: "#37474F")!))
         #expect(day.secondary == PaintColor(ThemeColor(hex: "#607D8B")!))
     }

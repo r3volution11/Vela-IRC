@@ -297,7 +297,7 @@ struct SettingsJSONBufferTests {
 struct SettingsJSONCompletionTests {
     private let suggestions: JSONCompletionModel.Suggestions = { source in
         switch source {
-        case .themes: [TokenSuggestion(value: "Palenight", detail: "Dark"), TokenSuggestion(value: "Lighter", detail: "Light")]
+        case .themes: [TokenSuggestion(value: "Vela Night", detail: "Dark"), TokenSuggestion(value: "Palenight", detail: "Dark"), TokenSuggestion(value: "Lighter", detail: "Light")]
         case .buffers:
             [TokenSuggestion(value: "00000000-0000-0000-0000-000000000001/#vela", label: "#vela · Libera.Chat")]
         case .themeTokens:
@@ -351,10 +351,11 @@ struct SettingsJSONCompletionTests {
         let caret = (text as NSString).range(of: "\"\"").location + 1
         let context = SettingsCompletion.context(in: text, at: caret)
         let items = JSONCompletionModel.items(for: context, suggestions: suggestions)
-        let palenight = items.filter { $0.label == "\"Palenight\"" }
-        #expect(palenight.count == 1)
-        #expect(palenight.first?.isDefault == true)
-        #expect(palenight.first?.detail == "Dark · Default")
+        let velaNight = items.filter { $0.label == "\"Vela Night\"" }
+        #expect(velaNight.count == 1)
+        #expect(velaNight.first?.isDefault == true)
+        #expect(velaNight.first?.detail == "Dark · Default")
+        #expect(items.first { $0.label == "\"Palenight\"" }?.isDefault == false)
         #expect(items.contains { $0.label == "\"Lighter\"" })
     }
 
