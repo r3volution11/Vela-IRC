@@ -31,7 +31,7 @@ Out of the box, Vela follows your Mac's light or dark appearance with the **Pale
 
 ## A Quick Tour of Settings
 
-Settings (<kbd>⌘,</kbd>) has thirteen panes:
+Settings (<kbd>⌘,</kbd>) has fourteen panes:
 
 | Pane | What's there |
 | --- | --- |
@@ -46,6 +46,7 @@ Settings (<kbd>⌘,</kbd>) has thirteen panes:
 | **AI Providers** | Where Catch Me Up and Recap's models come from: Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, and Ollama or LM Studio on your Mac. See [AI providers](/guide/ai-models). |
 | **AI Privacy** | What's sent to AI models and where, and which providers may be sent messages. See [AI privacy](/guide/ai-privacy). |
 | **Integrations** | Alfred, Raycast, Shortcuts and Siri, Spotlight, and AppleScript and `vela://` links: what's installed and how to set each up. See [Integrations](/guide/integrations). |
+| **iCloud Sync** | Whether to sync with iCloud, how it's going, and what this device shares with your other Macs, iPhones and iPads: networks, passwords, themes and groups of settings. See [iCloud Sync](/guide/icloud-sync). |
 | **Updates** | Whether Vela is up to date, **Check for Updates**, whether to check for and install new versions automatically, and whether to get betas too. See [Updates](/guide/updates). |
 | **Advanced** | The [settings editor](/customize/settings-editor): every setting in one searchable list, and settings.json itself. |
 

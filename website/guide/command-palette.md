@@ -50,6 +50,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **Network** | Add Network…, Recap _network_… and Recap All Networks… (see [Recap](/guide/recap)), Sort Channels A–Z (for the network you're in), Move Network Left / Right (Up / Down with the sidebar; not in Focus), and Connect, Disconnect, Reconnect, Edit… and Remove… for each network |
 | **AI** | Set Default Model…, Manage Providers… (see [AI providers](/guide/ai-models)) |
 | **Updates** | Switch to Beta, or Switch to Stable while you get betas (see [Stable and Beta Versions](/guide/updates#channels)) |
+| **iCloud** | Sync with iCloud (checked while it's on), Sync Now (while it's on) and Show Sync Settings (see [iCloud Sync](/guide/icloud-sync)) |
 | **Help** | What's New in Vela, About Vela, Check for Updates… |
 
 **Activity**, **Mark All Activity as Read** and **Clear Activity** are there too: type "activity" to find them. See [Activity](/guide/activity).

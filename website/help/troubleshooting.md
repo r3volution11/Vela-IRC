@@ -141,9 +141,11 @@ Open Vela once, so macOS registers its actions. If Vela's actions still don't ap
 
 ## macOS Asks About the Keychain
 
-Vela keeps passwords, channel keys, client certificates and AI providers' API keys in your login keychain, where macOS lets only the copy of Vela that saved them read them. Every release is signed by the same developer, so updating Vela never asks.
+Vela keeps passwords, channel keys and API keys in the keychain iCloud Keychain uses, where only Vela can read them, and client certificates in your login keychain, where macOS lets only the copy of Vela that saved them read them. Every release is signed by the same developer, so updating Vela never asks.
 
-macOS does ask, once for each saved password, when a differently signed copy saved them: for example, if you built Vela yourself and then installed a release. Enter your Mac password and click **Always Allow**, and it won't ask about that item again. If you click **Deny**, Vela can't read the password, and logging in fails until you allow it.
+Versions before 2.0 kept everything in the login keychain. The first time Vela 2.0 opens, it moves your passwords and keys out of it, without asking about the ones Vela saved. Vela 1.x can't see them after that: see [Going back to Vela 1.x](/guide/icloud-sync#troubleshooting).
+
+macOS does ask, once for each item, when a differently signed copy of Vela saved it in the login keychain: for example, if you built Vela yourself and then installed a release. Enter your Mac password and click **Always Allow**, and it won't ask about that item again. If you click **Deny** for a password Vela is moving, Vela leaves it in the login keychain and doesn't ask again, so enter that password in Vela again. For a client certificate, logging in fails until you allow it.
 
 ## A Theme or settings.json Has a Mistake
 
@@ -168,14 +170,15 @@ Vela is sandboxed, so everything lives in its container:
 | `Themes/` | Your own themes |
 | `vela.sqlite` | Your channels and read positions, plus message history, [Activity](/guide/activity) and cached link previews if [Save message history](/guide/messages-and-layouts#scrollback-and-history) is on |
 | `Logs/` | [Chat logs](/guide/chat-logs), if you turned them on and didn't choose another folder |
+| `Sync/` | The copies from the last [iCloud sync](/guide/icloud-sync), if you turned it on, which tell Vela what changed since |
 
-**Settings → Advanced → ⋯ → Reveal Data Folder** opens it in Finder. Passwords, channel keys, certificates and AI providers' API keys are in your login keychain, under `io.github.r3volution11.Vela`.
+**Settings → Advanced → ⋯ → Reveal Data Folder** opens it in Finder. Passwords, channel keys and API keys are in your keychain (in iCloud Keychain, if you sync them), and client certificates in your login keychain, all under `io.github.r3volution11.Vela`.
 
 ## Resetting Vela {#reset}
 
 - **Reset one setting**: in **Settings → Advanced**, hover it and choose **⚙ → Reset Setting**, or delete its line from `settings.json`.
 - **Reset all settings** to their defaults: choose **Settings → Advanced → ⋯ → [Reset All Settings…](/customize/settings-editor#reset-all)**. Your networks, themes and history stay, and so do keys Vela doesn't know. Or quit Vela and delete `settings.json` (or move it somewhere as a backup).
-- **Start completely fresh**: quit Vela, then delete the whole `Vela` folder above. This removes your networks, themes and message history. To remove saved passwords too, open **Keychain Access** and delete the items named `io.github.r3volution11.Vela`.
+- **Start completely fresh**: quit Vela, then delete the whole `Vela` folder above. This removes your networks, themes and message history. To remove saved passwords too, open **Keychain Access** and delete the items named `io.github.r3volution11.Vela`. If you sync passwords with [iCloud](/guide/icloud-sync), that removes them from your other devices too.
 
 ## FAQ
 
@@ -223,9 +226,13 @@ A beta used your message history, and the version you opened is older than it. T
 
 Yes. Run **Search Messages…** from the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) to search your saved history and what your open channels hold. See [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
 
-### Can I Upload Images or Sync Between Macs?
+### Can I Sync Vela Between My Devices? {#sync}
 
-Not yet. Image uploads, iCloud sync and DCC are on the [roadmap](https://github.com/r3volution11/Vela-IRC/blob/main/ROADMAP.md). To script Vela, see [Links & AppleScript](/guide/automation).
+Yes. Turn on [iCloud sync](/guide/icloud-sync) to keep your networks, passwords, themes and settings the same on your Macs, iPhones and iPads. Message history stays on each device; with a [bouncer](/guide/bouncers), each one gets it from there.
+
+### Can I Upload Images?
+
+Not yet. Image uploads and DCC are on the [roadmap](https://github.com/r3volution11/Vela-IRC/blob/main/ROADMAP.md). To script Vela, see [Links & AppleScript](/guide/automation).
 
 ### How Do I Register My Nickname?
 

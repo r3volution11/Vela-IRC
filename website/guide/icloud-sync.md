@@ -1,0 +1,209 @@
+---
+title: iCloud Sync
+description: Share your networks, passwords, themes and settings between your Macs, iPhones and iPads with iCloud. Turning it on, what syncs, what stays on each device, and privacy.
+---
+
+# iCloud Sync
+
+iCloud sync keeps Vela the same on your Macs, iPhones and iPads signed in to the same Apple Account. Add a network on your Mac and it's on your iPhone, with its password. Pick a theme on your iPad and your Mac follows.
+
+It shares four things, and each device chooses which:
+
+- **Networks:** their servers, identities and channels to join, and the order of your networks and of each network's channels and conversations.
+- **Passwords:** server, SASL and NickServ passwords, channel keys, and the keys for your AI providers and GIF search, through iCloud Keychain.
+- **Themes:** the themes in your Themes folder.
+- **Settings:** your settings.json, in groups. Some groups, such as the layout, stay on each device unless you choose otherwise.
+
+It's off until you turn it on, on each device. Nothing goes anywhere but your own iCloud: see [Privacy](#privacy).
+
+## Turning It On {#turning-it-on}
+
+On each device you want to share with, do one of these:
+
+- Open **Settings → iCloud Sync** and turn on **Sync with iCloud**.
+- On the welcome screen of a new install, choose **Sync with iCloud**, under **Add Network**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
+- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>), choose **iCloud: Sync with iCloud**.
+
+The device needs to be signed in to iCloud, with iCloud Drive on.
+
+The first time a device syncs, iCloud's settings win where they differ from the device's, and the networks and themes in iCloud are added to the device's own. Its own networks and themes go to iCloud too. After that, each change goes everywhere.
+
+::: tip Start with the device you like best
+Since iCloud's settings win the first time each device syncs, turn sync on first on the device that's set up the way you want. The others then take its settings.
+:::
+
+## What Stays on Each Device {#what-stays}
+
+Some things never sync:
+
+- **Message history.** Each device keeps its own messages, [Activity](/guide/activity) and read positions. With a [bouncer](/guide/bouncers), each device gets your history from it, and with soju or Ergo, what you've read on one device is read on the others: see [What You've Read](/guide/bouncers#read-markers).
+- **Client certificates.** Each device picks its own, in the network editor.
+- **Channels waiting to be left on a bouncer.** When you leave or remove a channel while Vela isn't connected to the bouncer, the device you did it on tells the bouncer when it next connects.
+- **The iCloud Sync and Updates settings.** Each device chooses for itself what it syncs, and how it updates.
+- **Chat logs.** Each device writes its own, if you turn them on.
+
+## Choosing What Syncs {#choosing}
+
+Each device makes its own choices in **Settings → iCloud Sync**, and they don't change the other devices.
+
+Under **What Syncs**:
+
+| Switch | What it shares |
+| --- | --- |
+| **Networks** | Servers, identities, channels to join, and the order of your networks and their channels and conversations. Client certificates stay on each device. |
+| **Passwords** | Server passwords, SASL and NickServ passwords, channel keys and AI keys, through iCloud Keychain. |
+| **Themes** | The theme files in your Themes folder. |
+
+All three are on when you turn on sync.
+
+### Settings That Sync {#settings-that-sync}
+
+**Settings That Sync** has a switch for each group of settings. Turned off, that group stays on this device:
+
+| Group | What's in it | Unless you choose otherwise |
+| --- | --- | --- |
+| **Themes** | The theme, the day and night themes, when Vela switches between them, and color customizations | Syncs |
+| **Messages** | How messages look and behave: text size, layout, spacing, timestamps, nick colors, the message box | Syncs |
+| **Media and GIFs** | Link previews, images, video and GIFs | Syncs |
+| **Notifications and Activity** | Notifications, highlight words and Activity | Syncs |
+| **Connections and Channels** | Reconnecting, channels and moderation | Syncs |
+| **Intelligence and Translation** | Apple Intelligence, AI providers and translation | Syncs |
+| **Layout** | Navigation, the sidebar, tabs and the member list | Stays on each device |
+| **Dock and Badge** | The Dock or Home Screen badge, bounces and the offline mark | Stays on each device |
+| **Typing** | Autocorrect, spelling, the send button and typing indicators | Stays on each device |
+| **App Icon** | The app icon in the Dock or on the Home Screen | Stays on each device |
+| **History and Chat Logs** | Saving message history and chat logs | Stays on each device |
+
+Layout, Dock and Badge, Typing, App Icon and History stay on each device to begin with, since they're usually different on a Mac, an iPhone and an iPad.
+
+For example, to share a theme between your Mac and iPad while your iPhone keeps its own, turn off **Themes** under **Settings That Sync** on the iPhone. The **Themes** switch under **What Syncs** is different: it shares the theme files themselves, so the iPhone can still use a theme you made on your Mac.
+
+To keep a single setting on a device, list it in [`sync.deviceOnlyKeys`](/reference/settings#sync.deviceOnlyKeys). **Settings That Stay Here**, at the bottom of **Settings → iCloud Sync**, opens it in the [settings editor](/customize/settings-editor). See [In settings.json](#settings-json).
+
+## How Changes Come Together {#merging}
+
+Each device keeps its own settings, networks and themes, and works with them as usual. The shared copies live in Vela's folder in iCloud Drive. Each time a device syncs, it compares its own files and the shared copies with the copy from its last sync, to see what changed on each side. So changes made on different devices both survive, even when they happen while one of them is offline.
+
+- **Settings** come together key by key: a text size changed on your Mac and a highlight word added on your iPhone both stay.
+- **Networks** come together network by network, and field by field when two devices changed the same network: a new channel on one and a new nick on the other both stay.
+- **When two devices change the same thing,** the newer change wins.
+- **Themes** sync file by file. Removing a theme on one device removes it on the others. When two devices changed the same theme, the newer one keeps its name and the other is kept beside it, as "Name copy.json".
+
+A change from another device to a network you're connected to reconnects it only when it changes the server, the port, TLS, the nick or the SASL account.
+
+### Removing a Network {#removing-a-network}
+
+::: warning Removing a network removes it everywhere
+When you remove a network on one device, it's removed on your other devices too, with its saved history there.
+:::
+
+The shared networks.json remembers removed networks for 180 days (under `removedNetworks`), so a device that's been away for a while removes them too when it next syncs. If someone edited the network on another device after it was removed, the edit wins and the network stays.
+
+Vela never removes a network just because it's missing from iCloud. That can happen when two devices write at the same moment, or when someone deletes the file. A missing network is shared again. In the same way, deleting the shared files in iCloud Drive doesn't remove anything: they're shared again.
+
+## The Files in iCloud Drive {#files}
+
+The shared copies are in a folder named **Vela** in iCloud Drive (**Vela Dev** for the development build):
+
+| File | Holds |
+| --- | --- |
+| `settings.json` | The settings your devices share |
+| `networks.json` | Your networks, without passwords |
+| `Themes/` | Your theme files |
+
+You can open and edit them in any app:
+
+- **On a Mac,** in Finder, under **iCloud Drive → Vela**. **Show in Finder**, in **Settings → iCloud Sync**, opens the folder.
+- **On iPhone and iPad,** in the Files app, under **iCloud Drive → Vela**.
+
+A change you save there goes to each device the next time it syncs. The shared settings.json keeps your comments, as your own [settings.json](/customize/settings-json#comments) does. Passwords are never in these files: they're in iCloud Keychain.
+
+If one of the files can't be read, say a settings.json with a missing comma, that part waits until it's fixed, and the rest keeps syncing. **Settings → iCloud Sync** says what's wrong under **Some things didn't sync**, for example "settings.json in iCloud isn't valid, so it waits until it's fixed."
+
+## Sync Status {#status}
+
+While sync is on, **Settings → iCloud Sync** shows how it's going, under **Sync with iCloud**:
+
+| Status | What it means |
+| --- | --- |
+| **Up to date** | Everything here is in iCloud, and iCloud's changes are here. It says when it last synced. |
+| **Synced, with problems** | Something couldn't sync, and Settings says what, under **Some things didn't sync**. |
+| **Syncing…** | Syncing now. |
+| **Downloading from iCloud…** | iCloud is still bringing over what another device shared. It syncs once it's here. |
+| **iCloud Drive is off** | Sign in to iCloud and turn on iCloud Drive, then Vela syncs. |
+| **Not available in this build** | This copy of Vela isn't signed by Vela's team, so it can't use Vela's iCloud: a copy you built yourself, say. Get Vela from the [Install](/guide/install) page to sync. |
+
+Vela syncs when it opens, when you come back to it, a couple of seconds after you change something, and when iCloud brings a change from another device. To sync right away, click **Sync Now**, or choose **iCloud: Sync Now** in the command palette. **iCloud: Show Sync Settings** opens **Settings → iCloud Sync**.
+
+## In settings.json {#settings-json}
+
+| Setting | Key | Default |
+| --- | --- | --- |
+| **Sync with iCloud** | [`sync.enabled`](/reference/settings#sync.enabled) | Off |
+| **Networks** | [`sync.networks`](/reference/settings#sync.networks) | On |
+| **Passwords** | [`sync.passwords`](/reference/settings#sync.passwords) | On |
+| **Themes** | [`sync.themes`](/reference/settings#sync.themes) | On |
+| **Settings That Sync** | [`sync.deviceOnly`](/reference/settings#sync.deviceOnly): the groups that stay on this device | `["layout", "badge", "typing", "appIcon", "history"]` |
+| Single settings that stay | [`sync.deviceOnlyKeys`](/reference/settings#sync.deviceOnlyKeys) | `[]` |
+
+These settings never sync themselves, so each device keeps its own. For example, an iPhone that keeps its own theme and text size:
+
+```jsonc
+{
+    "sync.enabled": true,
+    // Everything that stays by default, plus the theme.
+    "sync.deviceOnly": ["themes", "layout", "badge", "typing", "appIcon", "history"],
+    "sync.deviceOnlyKeys": ["chat.fontSize"]
+}
+```
+
+Each group in `sync.deviceOnly` covers these keys:
+
+| Group | Keys |
+| --- | --- |
+| `themes` | `appearance.*`, except `appearance.appIcon` and `appearance.messageBoxBorder` |
+| `messages` | `chat.*` and `appearance.messageBoxBorder` |
+| `media` | `media.*` and `gifs.*` |
+| `notifications` | `notifications.*`, `highlight.*` and `activity.*` |
+| `connections` | `connection.*`, `channels.*` and `moderation.*` |
+| `intelligence` | `intelligence.*` and `translation.*` |
+| `layout` | `navigation.*`, `sidebar.*`, `tabs.*` and `memberList.*` |
+| `badge` | `dock.*` |
+| `typing` | `input.*` |
+| `appIcon` | `appearance.appIcon` |
+| `history` | `history.*` and `logging.*` |
+
+`sync.*` and `updates.*` never sync. A key Vela doesn't know, such as one from a newer version, syncs.
+
+## Turning It Off {#turning-it-off}
+
+Turn off **Sync with iCloud** on a device to stop it syncing. It keeps its networks, themes and settings as they are, and your other devices carry on without it.
+
+Its passwords are copied back to the device. They stay in iCloud Keychain too, so your other devices keep them. The shared files stay in iCloud Drive.
+
+Turning off **Networks**, **Passwords** or **Themes** works the same way for that part alone.
+
+## Another Apple Account {#another-account}
+
+If you sign in to iCloud with another Apple Account, Vela joins that account's iCloud as it does the first time a device syncs: iCloud's settings win where they differ, and its networks and themes are added. Nothing is removed from the device.
+
+## Privacy {#privacy}
+
+- **There's no Vela server.** Everything goes only to your own iCloud, and Vela collects nothing.
+- **Settings, networks and themes are files in iCloud Drive,** encrypted by Apple. With Advanced Data Protection on, they're end-to-end encrypted too.
+- **Passwords are in iCloud Keychain,** which is always end-to-end encrypted.
+- **Your messages aren't part of it.** Message history stays on each device.
+
+See [Privacy](/help/privacy#icloud-sync) for everything Vela keeps and sends.
+
+## Troubleshooting {#troubleshooting}
+
+**Something from another device doesn't show up.** Check that **Sync with iCloud** is on for both devices, and that the part you're missing (**Networks**, **Passwords**, **Themes**, or its group under **Settings That Sync**) is on for both. Then click **Sync Now**. **Downloading from iCloud…** means iCloud is still bringing it over; on a slow connection, that can take a while.
+
+**Passwords don't come over.** They go through iCloud Keychain, so make sure it's on in iCloud's settings on both devices.
+
+**A network shows up twice.** If you added the same network on two devices before turning on sync, each device made its own, and sync keeps both. Remove the one you don't want. Remember that [removing a network](#removing-a-network) removes its saved history on every device: with a bouncer, history fills in again from it.
+
+**"Some things didn't sync".** A file Vela syncs can't be read. The message says which one and where: on this device, or in iCloud. Fix the mistake, in **Settings → Advanced** for your own settings.json or in any editor for the [files in iCloud Drive](#files), and sync carries on.
+
+**Going back to Vela 1.x on a Mac.** The first time Vela 2.0 opens on a Mac, it moves your passwords, channel keys and API keys from your login keychain, where earlier versions kept them, to the keychain iCloud Keychain uses. macOS doesn't ask about it. It happens whether or not you turn on sync. Vela 1.x can't see them there, so if you open 1.x again, enter them again in it.

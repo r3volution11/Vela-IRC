@@ -16,6 +16,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Adding a Network', link: '/guide/adding-a-network' },
       { text: 'Connecting Through a Bouncer', link: '/guide/bouncers' },
       { text: 'Joining Channels', link: '/guide/joining-channels' },
+      { text: 'iCloud Sync', link: '/guide/icloud-sync' },
     ],
   },
   {

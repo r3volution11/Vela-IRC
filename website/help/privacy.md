@@ -1,11 +1,11 @@
 ---
 title: Privacy
-description: The Vela app has no telemetry, analytics or accounts. Who Vela talks to, what updates and previews reveal, Apple Intelligence and AI providers, links and scripts, what's on your Mac, and this site.
+description: The Vela app has no telemetry, analytics or accounts. Who Vela talks to, what updates and previews reveal, AI features, iCloud sync, links and scripts, what's on your Mac, and this site.
 ---
 
 # Privacy
 
-**The Vela app has no telemetry, no analytics, no crash reporting service and no accounts.** There is no Vela server, and nobody but you knows how you use it. The one thing Vela does on its own is check velairc.app for a new version once a day, which sends only Vela's version and which you can turn off: see [Updates](#updates). Your messages go to an AI provider only if you add one and allow it: see [AI providers](#ai-providers). (This website is a separate matter: see [This website](#this-website).)
+**The Vela app has no telemetry, no analytics, no crash reporting service and no accounts.** There is no Vela server, and nobody but you knows how you use it. The one thing Vela does on its own is check velairc.app for a new version once a day, which sends only Vela's version and which you can turn off: see [Updates](#updates). Your messages go to an AI provider only if you add one and allow it: see [AI providers](#ai-providers). With iCloud sync on, your settings, networks, themes and passwords go to your own iCloud, and nowhere else: see [iCloud sync](#icloud-sync). (This website is a separate matter: see [This website](#this-website).)
 
 ## Who Vela Talks To
 
@@ -16,6 +16,7 @@ Vela only makes connections for things you've set up or turned on:
 | **IRC servers and bouncers you add** | While connected, encrypted with TLS by default | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. |
 | **velairc.app** (hosted by GitHub Pages) | Once a day, while **Check for updates automatically** is on (it's on by default), and when you choose **Check for Updates…** | Your IP address and Vela's version, as any download of a web page would. See [Updates](#updates). |
 | **GitHub** | When you install an update | Your IP address and which version you download. |
+| **Your iCloud** (iCloud Drive and iCloud Keychain) | Only with **Sync with iCloud** on (it's off until you turn it on, on each device) | Your settings, networks and themes, as files in your iCloud Drive, and your passwords, in iCloud Keychain. Apple stores them for you; Vela's developers never see them. No messages. See [iCloud sync](#icloud-sync). |
 | **Sites behind links people post** | When a [link preview](/guide/inline-media) loads, unless you turn previews off or limit them | Your IP address and that Vela fetched the page. No cookies are sent. |
 | **Sites that only show their page to a browser** (IMDb, for example) | When a link preview finds a bot check instead of the page, unless you turn off **Load previews from sites that need a browser** | What a visit in Safari tells them: your IP address, and whatever the page's own check script collects. It runs in a private session that's thrown away afterwards, with images, other sites and your local network blocked. See [Sites that need a browser](/guide/inline-media#sites-that-need-a-browser). |
 | **KLIPY, for GIF search** (or GIPHY, if you choose it and add your own key) | Only while the **GIFs** tab of the [emoji and GIF picker](/guide/emoji-and-gifs) is shown: when you open it (for what's trending) and when you search there. Never when Vela starts or the picker opens on **Emoji**, and never at all with **Search GIFs** off | What you search for, your IP address and Vela's app key (or your own key), with the content rating. No user ID, advertising ID or anything else about you or your conversations, and Vela leaves their optional tracking off. The previews load from them too. |
@@ -57,6 +58,17 @@ Vela never fetches previews from your local network (`localhost`, private IP add
 
 See [AI privacy](/guide/ai-privacy) for what **Settings → AI Privacy** shows.
 
+## iCloud Sync {#icloud-sync}
+
+[iCloud sync](/guide/icloud-sync) shares your networks, passwords, themes and settings between your Macs, iPhones and iPads, through your own iCloud.
+
+- **It's off until you turn it on,** on each device, in **Settings → iCloud Sync** ([`sync.enabled`](/reference/settings#sync.enabled)). Each device also chooses what it shares.
+- **There's no Vela server.** Everything goes only to your iCloud, under your Apple Account. Vela's developers never see it, and Vela collects nothing.
+- **Settings, networks and themes** are files in Vela's folder in your iCloud Drive, encrypted by Apple. With Advanced Data Protection on, they're end-to-end encrypted.
+- **Passwords,** channel keys and API keys go in iCloud Keychain, which is always end-to-end encrypted. They're never in the files.
+- **Message history doesn't sync.** Your messages, Activity and read positions stay on each device. Client certificates stay on each device too.
+- **Turning it off** stops sharing from that device. What's already in iCloud stays there, for your other devices: see [Turning it off](/guide/icloud-sync#turning-it-off).
+
 ## Links, Scripts, Alfred and Raycast {#automation}
 
 - **Links and scripts stay on your Mac.** `vela://` links only show things in Vela: they never send a message, join a channel without asking or hand anything back. See [What links can't do](/guide/automation#link-safety).
@@ -87,7 +99,7 @@ This is how IRC works in any client, but it's worth knowing:
 
 ## What's Stored on Your Mac
 
-Everything stays on your Mac, inside Vela's sandbox container:
+Everything stays on your Mac, inside Vela's sandbox container, apart from what you share with [iCloud sync](#icloud-sync):
 
 - **Message history, only if you turn it on.** **Save message history** in **Settings → Messages → History** is off by default: messages, reactions and link previews are kept in memory while Vela is open, and gone when it quits. A bouncer or server that keeps history fills them in again when you connect. Turned on, they're saved in a local database, kept forever unless you set **Keep messages**. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
   - If you used Vela before this setting existed, your history is still being saved, as before. Turn it off whenever you like.
@@ -97,8 +109,8 @@ Everything stays on your Mac, inside Vela's sandbox container:
 - **Chat logs**, only if you turn them on (they're off by default). They're separate from message history: plain-text copies of your channels and conversations, unencrypted, in Vela's folder or one you choose, that Vela never loads back. Vela never sends them anywhere, but a folder you choose may sync if it's in iCloud Drive or a similar service. See [Chat logs](/guide/chat-logs#privacy).
 - **Link previews and images** you've loaded, while message history is saved: page previews in the database, refreshed after a week (cached previews older than 30 days are deleted when Vela starts), and images in Vela's cache folder. With history off, they're kept in memory and loaded again after a restart.
 - **Drafts** you haven't sent, in memory while Vela is open.
-- **Settings, networks and themes** as plain files you can read.
-- **Passwords, channel keys, client certificates, AI providers' API keys and GIF keys you enter** in your macOS Keychain, never in plain files.
+- **Settings, networks and themes** as plain files you can read. With iCloud sync on, a `Sync` folder beside them keeps the copies from the last sync, to tell what changed since.
+- **Passwords, channel keys, client certificates, AI providers' API keys and GIF keys you enter** in your macOS Keychain, never in plain files. With iCloud sync and its **Passwords** switch on, all but the client certificates sync through iCloud Keychain.
 - **Your AI providers' lists of models** (names and limits only), in Vela's cache folder, so the menus have them at the next launch. Which providers you've added, and whether you've allowed them, are in settings.json.
 - **GIFs from links people post** (the small video copies Vela plays), in a temporary folder that Vela empties each time it starts.
 - **When Vela last checked for updates,** a version it found while you were busy, so it can offer it when you next open Vela, and the last version it showed **What's New** for. They're in Vela's preferences.

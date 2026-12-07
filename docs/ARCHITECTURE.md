@@ -97,6 +97,7 @@ A new or restored buffer loads its newest 200 saved lines. Scrolling near the to
 | Messages, buffer state, reactions, Activity, link preview cache | `vela.sqlite` | `VelaDatabase` |
 | User themes | `Themes/` | `ThemeStore` |
 | Plain-text chat logs | `Logs/`, or a folder you choose | `ChatLogService` |
+| The copies from the last iCloud sync | `Sync/` | `CloudSync` |
 | Passwords, channel keys, client certificates, AI provider keys | The Keychain | `Keychain` |
 | What's New version, migrations already run | User defaults | `LaunchRecord` |
 | Drafts, reply targets, open sheets | Memory only | `UIState` |
@@ -105,13 +106,13 @@ Secrets never go in the JSON files. A `NetworkConfig` only records that a passwo
 
 `Keychain` keeps secrets in the data protection keychain, in the access group the `VelaKeychainAccessGroup` Info.plist key names, which Vela shares on every Mac, iPhone and iPad. A build without the entitlement for it (a contributor's ad hoc build, or `swift test`) falls back to the login keychain on a Mac and the app's default group on iOS; one lookup on first use decides. With `sync.enabled` and `sync.passwords` on, secrets are synchronizable items that iCloud Keychain shares. The app calls `Keychain.setSyncsSecrets(_:)` off the main thread at launch and whenever those settings change: it moves secrets between this device's copies and synced ones (an existing synced copy wins, and turning sync off never deletes a synced copy), and on a Mac it moves secrets from before 2.0 out of the login keychain, once. Client certificates stay in the login keychain and never sync. `Keychain.inMemory()` keeps each copy apart in memory, so tests can check all of this without the real keychain.
 
-`networks.json` is read once at launch and written by the app. Unlike `settings.json`, it isn't watched for outside edits.
+`networks.json` is read once at launch and written by the app. Unlike `settings.json`, it isn't watched for outside edits. When iCloud sync rewrites it, `CloudSyncController` calls `AppModel.reloadNetworks()`.
 
 ### Settings and Their Metadata
 
 Each setting is a `SettingKey<Value>` with a dotted name, a default and a summary.
 
-- The keys are static members of `SettingKey`, in [`Packages/VelaKit/Sources/VelaStore/SettingKeys.swift`](../Packages/VelaKit/Sources/VelaStore/SettingKeys.swift). Navigation and tab keys are in `NavigationSettings.swift`. There is no type called `SettingKeys`.
+- The keys are static members of `SettingKey`, in [`Packages/VelaKit/Sources/VelaStore/SettingKeys.swift`](../Packages/VelaKit/Sources/VelaStore/SettingKeys.swift). Navigation and tab keys are in `NavigationSettings.swift`, and the `sync.*` keys in `Sync/SyncSettings.swift`. There is no type called `SettingKeys`.
 - `SettingsCatalog.all`, in the same file, lists every key. The settings editor, the default settings document and the website's settings reference all come from it.
 - [`Packages/VelaKit/Sources/VelaStore/SettingsMetadata.swift`](../Packages/VelaKit/Sources/VelaStore/SettingsMetadata.swift) adds categories, the Settings pane, titles, number ranges and value suggestions.
 - `SettingsValidator` and `SettingsCompletion` power the JSON view in Settings → Advanced. `SettingsMigration` upgrades files from older versions.
@@ -126,6 +127,24 @@ Code reads and writes with a subscript: `settings[.chatFontSize]`, or `$settings
 - **Models.** `AppModel` watches the settings it needs with `withObservationTracking`, re-arming after each change. See `observeDockSettings` for an example.
 - **Sessions.** A `NetworkSession` reads `AppModel.behavior` when it needs a setting, so it never holds a stale copy.
 - **Theme and chat style.** `VelaEnvironmentModifier` in [`Packages/VelaKit/Sources/VelaUI/VelaScenes.swift`](../Packages/VelaKit/Sources/VelaUI/VelaScenes.swift) rebuilds `ChatStyle` and hands the `appearance.*` keys to `ThemeStore`.
+
+### iCloud Sync
+
+iCloud sync (`sync.*`, off until someone turns it on, on each device) shares `settings.json`, `networks.json` and `Themes/` through a folder in iCloud Drive, and secrets through iCloud Keychain. There's no server and no CloudKit. Each device keeps using its own files, and a sync merges them with the shared copies.
+
+- [`VelaStore/Sync/SyncSettings.swift`](../Packages/VelaKit/Sources/VelaStore/Sync/SyncSettings.swift) has the `sync.*` keys, `SyncGroup` (the groups of settings.json keys, by prefix, that a device can keep with `sync.deviceOnly`) and `SyncScope`, which says whether a key syncs. `sync.*` and `updates.*` never do.
+- [`VelaStore/Sync/SyncMerge.swift`](../Packages/VelaKit/Sources/VelaStore/Sync/SyncMerge.swift) has the three-way merges, as pure functions on values. The base is the shared copy as it was after this device's last sync. Settings merge key by key. Networks are matched by `id` (a soju bouncer's networks by bouncer and bouncer network, since each device gives them its own id) and merged field by field when both sides changed one, with `modifiedAt` picking the winner. `clientCertificateRef`, `pendingParts` and `pendingDetaches` stay on each device. A network is removed only when the shared copy lists it in `removedNetworks` (kept for 180 days), never because it's missing. Themes merge file by file from content hashes; when both sides changed one, the loser is kept as "Name copy.json".
+- [`VelaStore/Sync/CloudSync.swift`](../Packages/VelaKit/Sources/VelaStore/Sync/CloudSync.swift) is the engine: file work, for a background queue. It reads and writes the shared copies through `NSFileCoordinator`, and keeps the bases in `Sync/`. A device's first sync takes iCloud's side of every conflict; after that, the file saved last wins. It also copes with iCloud's ways:
+  - A shared file that's gone syncs like a first sync, and so does another Apple Account (a digest of `ubiquityIdentityToken`, which forgets the bases).
+  - A shared file that isn't downloaded is requested, and the sync waits for iCloud's change notice instead of blocking.
+  - A write that lost to another device's at the same moment, which iCloud keeps as a conflict version ([`CloudConflicts.swift`](../Packages/VelaKit/Sources/VelaStore/Sync/CloudConflicts.swift), through `NSFileVersion`), merges again from the copy it started from.
+  - A local file that changes during a sync waits for the next one, never overwritten.
+  - settings.json is edited through `SettingsFileWriter`, so comments survive on both sides.
+- [`VelaCore/CloudSyncController.swift`](../Packages/VelaKit/Sources/VelaCore/CloudSyncController.swift) runs it in the app, one sync at a time, off the main thread: at launch, on becoming active, 2 seconds after a local change (settings, networks or the Themes folder), and half a second after an `NSMetadataQuery` update from iCloud. Afterwards it reloads settings and calls `AppModel.reloadNetworks()`; `ThemeStore` follows its folder by itself. `CloudLocation` finds the container's `Documents` folder from the `VelaICloudContainer` Info.plist key, which iCloud Drive shows as "Vela" (or "Vela Dev"); a build without the container is `.notInThisBuild`.
+- The UI is [`VelaUI/Settings/SyncPane.swift`](../Packages/VelaKit/Sources/VelaUI/Settings/SyncPane.swift) (Settings → iCloud Sync), `WelcomeSyncOffer` in [`VelaUI/Window/PaneViews.swift`](../Packages/VelaKit/Sources/VelaUI/Window/PaneViews.swift), and the palette's iCloud commands in [`VelaUI/Commands/SyncCommands.swift`](../Packages/VelaKit/Sources/VelaUI/Commands/SyncCommands.swift).
+- Secrets sync through `Keychain.setSyncsSecrets(_:)`, described above.
+
+`CloudSync` takes any folder as iCloud and any `CloudConflicts`, so `CloudSyncTests` and `SyncMergeTests` run without iCloud. Demo mode's `--icloud` flag stands a temporary folder in for iCloud Drive.
 
 ## Theming
 
@@ -232,4 +251,5 @@ Vela ships for macOS 26 and later. The iPhone and iPad app, for iOS 26 and later
 | Add an App Intent | [`Packages/VelaKit/Sources/VelaIntents/Intents/`](../Packages/VelaKit/Sources/VelaIntents/Intents/), with `@Dependency` for `AppModel`. Phrases go in [`Vela/VelaShortcuts.swift`](../Vela/VelaShortcuts.swift). |
 | Add an AppleScript term | [`Vela/Vela.sdef`](../Vela/Vela.sdef) first. Read [the rules for the extensions](../CONTRIBUTING.md#working-across-vela-and-the-extensions). |
 | Add a menu item or palette command | [`Packages/VelaKit/Sources/VelaUI/Commands/VelaCommandCatalog.swift`](../Packages/VelaKit/Sources/VelaUI/Commands/VelaCommandCatalog.swift) |
+| Change what iCloud sync shares | `SyncGroup` and `SyncScope` in [`Packages/VelaKit/Sources/VelaStore/Sync/SyncSettings.swift`](../Packages/VelaKit/Sources/VelaStore/Sync/SyncSettings.swift), and `SyncMerge.deviceOnlyNetworkFields` for network fields |
 | Change the database schema | Append a migration in [`Packages/VelaKit/Sources/VelaStore/DatabaseSchema.swift`](../Packages/VelaKit/Sources/VelaStore/DatabaseSchema.swift); never edit a shipped one |

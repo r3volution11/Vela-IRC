@@ -31,6 +31,7 @@ The file is at:
 - **Mistakes are safe.** If the file doesn't parse (say, a missing comma), Vela keeps your last good settings and shows where the problem is in **Settings → Advanced**, for example "settings.json is invalid; keeping previous values. Line 3, column 3: Expected a comma." Changes you make in Settings meanwhile work as usual, and are written to the file once it's fixed, so a half-typed edit is never overwritten.
 - **Unknown keys are kept**, so a setting from a newer version of Vela survives a trip through an older one.
 - **A key set twice uses the last one**, as in VS Code.
+- **With [iCloud sync](/guide/icloud-sync) on,** your changes go to your other Macs, iPhones and iPads, and theirs come here, merged key by key. Settings this device keeps for itself stay as they are. A shared copy of the file, comments and all, is in Vela's folder in iCloud Drive.
 - **Replaced settings are upgraded.** When a newer Vela replaces a setting (`media.blockedDomains` became `media.siteRules`, for example), it converts your value when it starts and removes the old key.
 
 Every key is listed, with its description, type and default, in the [settings reference](/reference/settings), and in the [settings editor](/customize/settings-editor), where you can search them and see which ones you've changed.
@@ -155,5 +156,7 @@ Whether there's a border at all is a separate setting, [`appearance.messageBoxBo
 Your networks are kept in `networks.json` in the same folder. You can edit it by hand while Vela is quit, but the [network editor](/guide/adding-a-network) is easier. It never contains passwords: those are in your Keychain.
 
 A bouncer network can have `pendingParts` and `pendingDetaches`: channels you removed or [left](/guide/joining-channels#through-a-bouncer) while Vela wasn't connected to the bouncer. Vela parts or detaches each on the bouncer after it next connects, then takes it off the list.
+
+With [iCloud sync](/guide/icloud-sync) on, your networks sync with your other devices, apart from three fields that stay on each one: `clientCertificateRef` (each device picks its own client certificate), `pendingParts` and `pendingDetaches`.
 
 Once you reorder a network's channels or conversations, it also has `conversationOrder`: their names in the order you put them, so [iCloud sync](/guide/icloud-sync) lists them the same way on every device. Channels and conversations it doesn't name go after the others.
