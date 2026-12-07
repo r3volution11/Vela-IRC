@@ -183,6 +183,8 @@ Its passwords are copied back to the device. They stay in iCloud Keychain too, s
 
 Turning off **Networks**, **Passwords** or **Themes** works the same way for that part alone.
 
+When you turn sync back on, what you changed on the device meanwhile goes to your other devices. What you removed meanwhile comes back from iCloud instead of being removed everywhere: after **Reset All Settings** (which also turns sync off), turning sync on again brings your synced settings back rather than resetting them on every device.
+
 ## Another Apple Account {#another-account}
 
 If you sign in to iCloud with another Apple Account, Vela joins that account's iCloud as it does the first time a device syncs: iCloud's settings win where they differ, and its networks and themes are added. Nothing is removed from the device.

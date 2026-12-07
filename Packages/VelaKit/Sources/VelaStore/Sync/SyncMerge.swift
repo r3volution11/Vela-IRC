@@ -39,15 +39,23 @@ nonisolated public enum SyncMerge {
     ///   - remote: The shared copy now; nil when there's none yet.
     ///   - conflicts: Who wins a key both sides changed (by which file was
     ///     saved last; on a device's first sync, the shared copy).
+    ///   - restoresRemovals: The first sync after sync was turned back on
+    ///     here: keys removed here meanwhile (Reset All Settings, say) come
+    ///     back from iCloud rather than being removed everywhere.
     public static func settings(
         base: [String: JSONValue]?,
         local: [String: JSONValue],
         remote: [String: JSONValue]?,
         conflicts: Winner,
-        scope: SyncScope
+        scope: SyncScope,
+        restoresRemovals: Bool = false
     ) -> Merged<[String: JSONValue]> {
         let base = base ?? [:]
         let remote = remote ?? [:]
+        var local = local
+        if restoresRemovals {
+            for (key, value) in base where local[key] == nil && scope.syncs(key) { local[key] = value }
+        }
         var newLocal = local
         var newRemote = remote
         let keys = Set(base.keys).union(local.keys).union(remote.keys).filter(scope.syncs)
@@ -115,10 +123,19 @@ nonisolated public enum SyncMerge {
         remote: [JSONValue]?,
         removed: [JSONValue] = [],
         conflicts: Winner,
-        now: Date = Date()
+        now: Date = Date(),
+        restoresRemovals: Bool = false
     ) -> MergedNetworks {
         let baseByKey = keyed(base ?? [])
-        let localByKey = keyed(local)
+        var localByKey = keyed(local)
+        if restoresRemovals {
+            // Removed here while sync was off: back from iCloud, not removed
+            // everywhere.
+            for key in baseByKey.order where localByKey.values[key] == nil {
+                localByKey.order.append(key)
+                localByKey.values[key] = baseByKey.values[key]
+            }
+        }
         let remoteByKey = keyed(remote ?? [])
         var removals: [String: [String: JSONValue]] = [:]
         for case .object(let entry) in removed {

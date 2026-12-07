@@ -108,11 +108,34 @@ nonisolated public final class CloudSync: Sendable {
         try FileManager.default.createDirectory(at: paths.state, withIntermediateDirectories: true)
         try coordinatedCreateDirectory(cloud)
         forgetCopiesIfAccountChanged()
+        let resumed = FileManager.default.fileExists(atPath: Self.pausedMarker(paths).path(percentEncoded: false))
         var report = CloudSyncReport()
-        syncSettings(&report)
-        if parts.networks { syncNetworks(&report) }
-        if parts.themes { syncThemes(&report) }
+        syncSettings(&report, resumed: resumed)
+        if parts.networks { syncNetworks(&report, resumed: resumed) }
+        if parts.themes { syncThemes(&report, resumed: resumed) }
+        if resumed, report.problems.isEmpty, !report.needsAnotherSync, !report.waitingForDownloads {
+            try? FileManager.default.removeItem(at: Self.pausedMarker(paths))
+        }
         return report
+    }
+
+    /// Sync was turned off on this device. Until it's on again, people can
+    /// change and remove things here; the first sync afterwards takes the
+    /// changes, but restores what was removed from iCloud rather than
+    /// removing it everywhere. (Reset All Settings, which also turns sync
+    /// off, would otherwise clear the synced settings on every device.)
+    /// Does nothing on a device that has never synced.
+    public static func pause(_ paths: CloudSyncPaths) {
+        let fileManager = FileManager.default
+        let marker = pausedMarker(paths)
+        guard !fileManager.fileExists(atPath: marker.path(percentEncoded: false)),
+              fileManager.fileExists(atPath: paths.state.path(percentEncoded: false))
+        else { return }
+        try? Data().write(to: marker, options: .atomic)
+    }
+
+    private static func pausedMarker(_ paths: CloudSyncPaths) -> URL {
+        paths.state.appending(path: "paused")
     }
 
     // MARK: settings.json
@@ -121,7 +144,7 @@ nonisolated public final class CloudSync: Sendable {
     private var baseSettings: URL { paths.state.appending(path: "settings.base.json") }
     private var parentSettings: URL { paths.state.appending(path: "settings.parent.json") }
 
-    private func syncSettings(_ report: inout CloudSyncReport) {
+    private func syncSettings(_ report: inout CloudSyncReport, resumed: Bool) {
         do {
             let localData = try FileSupport.readIfPresent(paths.settings)
             let localText = localData.map { String(decoding: $0, as: UTF8.self) } ?? ""
@@ -153,7 +176,8 @@ nonisolated public final class CloudSync: Sendable {
                 local: local,
                 remote: remote,
                 conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.settings), remote: remoteDate),
-                scope: SyncScope(settings: local)
+                scope: SyncScope(settings: local),
+                restoresRemovals: resumed
             )
             if merged.local != local {
                 let changed = Set(local.keys).union(merged.local.keys).filter { local[$0] != merged.local[$0] }
@@ -192,8 +216,9 @@ nonisolated public final class CloudSync: Sendable {
     /// The first lines of a new shared settings.json.
     static let sharedSettingsHeader = """
     // Vela's settings, shared through iCloud by your Macs, iPhones and iPads
-    // with iCloud sync on. Edit them here or in Vela on any device; settings
-    // a device keeps for itself (Settings → iCloud Sync) aren't in this file.
+    // with iCloud sync on. Edit them here or in Vela on any device. A device
+    // that keeps some settings for itself (Settings → iCloud Sync) ignores
+    // them here, and doesn't change them.
 
     """
 
@@ -203,7 +228,7 @@ nonisolated public final class CloudSync: Sendable {
     private var baseNetworks: URL { paths.state.appending(path: "networks.base.json") }
     private var parentNetworks: URL { paths.state.appending(path: "networks.parent.json") }
 
-    private func syncNetworks(_ report: inout CloudSyncReport) {
+    private func syncNetworks(_ report: inout CloudSyncReport, resumed: Bool) {
         do {
             let localData = try FileSupport.readIfPresent(paths.networks)
             guard let localFile = Self.networksFile(localData) else {
@@ -234,7 +259,8 @@ nonisolated public final class CloudSync: Sendable {
                 local: localFile.networks,
                 remote: remoteFile?.networks,
                 removed: removed,
-                conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.networks), remote: remoteDate)
+                conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.networks), remote: remoteDate),
+                restoresRemovals: resumed
             )
             if merged.local != localFile.networks {
                 var object = localFile.rest
@@ -299,7 +325,7 @@ nonisolated public final class CloudSync: Sendable {
     private var baseThemes: URL { paths.state.appending(path: "themes.base.json") }
     private var parentThemes: URL { paths.state.appending(path: "themes.parent.json") }
 
-    private func syncThemes(_ report: inout CloudSyncReport) {
+    private func syncThemes(_ report: inout CloudSyncReport, resumed: Bool) {
         do {
             try FileManager.default.createDirectory(at: paths.themes, withIntermediateDirectories: true)
             // A shared Themes folder that's gone syncs like a first sync.
@@ -327,7 +353,13 @@ nonisolated public final class CloudSync: Sendable {
                 let remoteDate = Self.modificationDate(remoteThemes.appending(path: name))
                 dates[name] = winner(hasBase: true, local: localDate, remote: remoteDate)
             }
-            let actions = SyncMerge.themes(base: base, local: local, remote: remote, conflicts: dates)
+            var actions = SyncMerge.themes(base: base, local: local, remote: remote, conflicts: dates)
+            if resumed, let base {
+                // Removed here while sync was off: back from iCloud.
+                for name in base.keys where local[name] == nil && remote[name] != nil {
+                    actions[name] = .download
+                }
+            }
             // Themes changed here during the sync wait for the next one, and
             // keep their last synced copy until then.
             var skipped: Set<String> = []

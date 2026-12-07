@@ -98,6 +98,8 @@ public final class CloudSyncController {
     @ObservationIgnored private var identityObserver: NSObjectProtocol?
     @ObservationIgnored private var lifecycle: AppLifecycle.Observation?
     @ObservationIgnored private var passwordsSynced: Bool?
+    /// This launch has noted that sync is off (`stop()`).
+    @ObservationIgnored private var paused = false
     /// Turns password sync on and off in order, off the main thread.
     @ObservationIgnored private let keychainQueue = DispatchQueue(label: "vela.cloudsync.keychain", qos: .utility)
 
@@ -240,11 +242,18 @@ public final class CloudSyncController {
         }
     }
 
-    /// Sync turned off: stop listening to iCloud.
+    /// Sync turned off: stop listening to iCloud, and note it, so turning
+    /// it back on doesn't spread what's removed here meanwhile
+    /// (`CloudSync.pause`).
     private func stop() {
         scheduled?.cancel()
         scheduled = nil
         stopQuery()
+        if !paused {
+            // An empty file, written before sync can be turned back on.
+            paused = true
+            CloudSync.pause(paths)
+        }
         state = .off
         problems = []
     }
@@ -259,6 +268,7 @@ public final class CloudSyncController {
 
     private func run() {
         guard isEnabled else { return stop() }
+        paused = false
         guard !running else {
             runAgain = true
             return

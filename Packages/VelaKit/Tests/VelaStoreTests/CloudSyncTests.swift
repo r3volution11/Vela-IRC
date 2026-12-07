@@ -260,6 +260,40 @@ struct CloudSyncTests {
         #expect(Set(switched.networkNames) == ["Libera", "OFTC"])
     }
 
+    /// Reset All Settings turns sync off and empties settings.json. Turned
+    /// back on, the device takes iCloud's settings back instead of clearing
+    /// them on every device; what was changed meanwhile still goes up.
+    @Test func turningSyncBackOnRestoresWhatWasRemovedMeanwhile() throws {
+        let (mac, iphone, folder) = devices()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try mac.writeSettings("{\n  \"chat.fontSize\": 15,\n  \"appearance.theme\": \"Nord\"\n}\n")
+        try mac.writeNetworks([["id": "A", "name": "Libera"]])
+        try mac.writeTheme("Mine.json", "{}")
+        _ = try mac.sync.sync()
+
+        CloudSync.pause(mac.sync.paths)
+        try mac.writeSettings("{\n  \"media.blurImages\": true\n}\n")
+        try mac.writeNetworks([])
+        try FileManager.default.removeItem(at: mac.sync.paths.themes.appending(path: "Mine.json"))
+        _ = try mac.sync.sync()
+
+        #expect(mac.settings["chat.fontSize"] == 15)
+        #expect(mac.settings["appearance.theme"] == "Nord")
+        #expect(mac.settings["media.blurImages"] == true, "a change made meanwhile stays")
+        #expect(mac.networkNames == ["Libera"])
+        #expect(mac.theme("Mine.json") == "{}")
+        _ = try iphone.sync.sync()
+        #expect(iphone.settings["chat.fontSize"] == 15, "nothing was cleared elsewhere")
+        #expect(iphone.settings["media.blurImages"] == true)
+        #expect(iphone.networkNames == ["Libera"])
+
+        // Back to normal: a removal now spreads.
+        try mac.writeNetworks([])
+        _ = try mac.sync.sync()
+        _ = try iphone.sync.sync()
+        #expect(iphone.networkNames.isEmpty)
+    }
+
     @Test func anInvalidFileWaitsAndTheRestSyncs() throws {
         let (mac, _, folder) = devices()
         defer { try? FileManager.default.removeItem(at: folder) }

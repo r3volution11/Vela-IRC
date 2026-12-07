@@ -63,8 +63,8 @@ struct SyncPane: View {
                 SettingsToggle(
                     "Passwords",
                     detail: sync?.canSyncPasswords == false
-                        ? "Server passwords, SASL and NickServ passwords, channel keys and AI keys, through iCloud Keychain. Not available in this build."
-                        : "Server passwords, SASL and NickServ passwords, channel keys and AI keys, through iCloud Keychain.",
+                        ? "Server passwords, SASL and NickServ passwords, channel keys, and AI and GIF keys, through iCloud Keychain. Not available in this build."
+                        : "Server passwords, SASL and NickServ passwords, channel keys, and AI and GIF keys, through iCloud Keychain.",
                     isOn: $settings[.syncPasswords]
                 )
                 .themedDisabled(sync?.canSyncPasswords == false)
@@ -162,12 +162,21 @@ private struct SyncStatusRow: View {
     private var detail: String? {
         switch sync.state {
         case .iCloudUnavailable:
-            "Sign in to iCloud and turn on iCloud Drive in System Settings, then Vela syncs."
+            Self.iCloudOffAdvice
         case .upToDate, .downloading:
             sync.lastSynced.map { "Last synced \($0.formatted(.relative(presentation: .named)))" }
         default:
             nil
         }
+    }
+
+    /// Where to turn iCloud Drive on, in this device's words.
+    static var iCloudOffAdvice: String {
+        #if os(macOS)
+        "Sign in to iCloud and turn on iCloud Drive in System Settings, then Vela syncs."
+        #else
+        "Sign in to iCloud and turn on iCloud Drive in Settings, then Vela syncs."
+        #endif
     }
 
     private var systemImage: String {
