@@ -217,7 +217,7 @@ struct CommandSummaryTests {
             "sortChannels": [catalog.sortChannels],
             "moveSelectedBuffer": [catalog.moveSelectedBuffer(forward: false), catalog.moveSelectedBuffer(forward: true)],
             "moveSelectedNetwork": [catalog.moveSelectedNetwork(forward: false), catalog.moveSelectedNetwork(forward: true)],
-            "whatsNew": [catalog.whatsNew],
+            "whatsNew": [catalog.whatsNew], "support": [catalog.support], "privacyPolicy": [catalog.privacyPolicy],
             "selectTheme": [catalog.selectTheme], "themeSwitchingCommands": catalog.themeSwitchingCommands,
             "highContrastCommands": catalog.highContrastCommands, "themeEditor": [catalog.themeEditor],
             "importTheme": [catalog.importTheme], "revealThemesFolder": [catalog.revealThemesFolder],

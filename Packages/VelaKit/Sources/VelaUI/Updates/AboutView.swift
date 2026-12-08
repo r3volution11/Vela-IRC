@@ -92,16 +92,11 @@ struct AboutView: View {
 
     // MARK: Links
 
+    /// Centered lines that wrap: six links are more than one line holds in
+    /// the Mac's About window or on a phone.
     private var links: some View {
-        #if os(macOS)
-        HStack(spacing: 14) { linkButtons }
-            .fixedSize()
+        ChipFlowLayout(spacing: 14, lineSpacing: 8) { linkButtons }
             .frame(maxWidth: .infinity)
-        #else
-        // Wrapping onto two lines on a phone.
-        FlowLayout(spacing: 14, lineSpacing: 8) { linkButtons }
-            .frame(maxWidth: .infinity)
-        #endif
     }
 
     @ViewBuilder
@@ -110,6 +105,10 @@ struct AboutView: View {
             .help(AboutInfo.websiteURL.absoluteString)
         SettingsLinkButton("What's New") { WhatsNewPresenter.open(openWindow: openWindow, uiState: uiState) }
             .help("This version's release notes")
+        SettingsLinkButton("Support") { openURL(AboutInfo.supportURL) }
+            .help(AboutInfo.supportURL.absoluteString)
+        SettingsLinkButton("Privacy Policy") { openURL(AboutInfo.privacyURL) }
+            .help(AboutInfo.privacyURL.absoluteString)
         SettingsLinkButton("License") { openURL(AboutInfo.licenseURL) }
             .help(AboutInfo.licenseURL.absoluteString)
         SettingsLinkButton("Acknowledgements") { openURL(AboutInfo.acknowledgementsURL) }
@@ -231,6 +230,10 @@ enum AboutInfo {
     static let name = "Vela"
     static let websiteURL = URL(string: "https://velairc.app")!
     static let licenseURL = URL(string: "https://velairc.app/help/license")!
+    /// Help, bug reports and abuse on IRC: the App Store's support URL.
+    static let supportURL = URL(string: "https://velairc.app/support")!
+    /// The App Store's privacy policy URL.
+    static let privacyURL = URL(string: "https://velairc.app/help/privacy")!
     static let acknowledgementsURL = URL(string: "https://velairc.app/help/license#built-with")!
 
     /// "Version 1.1.0 (2)"; a beta, or Vela getting beta updates, adds the

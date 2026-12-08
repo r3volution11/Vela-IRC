@@ -108,10 +108,13 @@ struct VelaCommands: Commands {
         }
         #endif
 
-        // Help → What's New in Vela.
+        // Help → What's New in Vela, Vela Support and Privacy Policy.
         CommandGroup(after: .help) {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in
                 CommandMenuButton(commands.whatsNew)
+                Divider()
+                CommandMenuButton(commands.support)
+                CommandMenuButton(commands.privacyPolicy)
             }
         }
     }

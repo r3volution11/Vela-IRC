@@ -639,6 +639,25 @@ struct VelaCommandCatalog {
         ) { [context] in WhatsNewPresenter.open(openWindow: context.openWindow, uiState: context.uiState) }
     }
 
+    /// Help → Vela Support: velairc.app's support page (help, bug reports,
+    /// and what to do about abuse on IRC), on every device.
+    var support: VelaCommand {
+        VelaCommand(
+            id: "help.support", category: .help, title: "Vela Support",
+            summary: "Opens help, bug reports and abuse advice on velairc.app",
+            keywords: ["help", "contact", "email", "bug", "report", "abuse", "faq"]
+        ) { Platform.open(AboutInfo.supportURL) }
+    }
+
+    /// Help → Privacy Policy, on velairc.app.
+    var privacyPolicy: VelaCommand {
+        VelaCommand(
+            id: "help.privacy", category: .help, title: "Privacy Policy",
+            summary: "Shows what Vela sends, to whom, and what stays on your device",
+            keywords: ["privacy", "data", "tracking", "policy"]
+        ) { Platform.open(AboutInfo.privacyURL) }
+    }
+
     // MARK: Go
 
     var previousBuffer: VelaCommand {
@@ -1306,7 +1325,7 @@ struct VelaCommandCatalog {
         for session in app.sessions {
             commands += networkCommands(for: session)
         }
-        commands.append(whatsNew)
+        commands += [whatsNew, support, privacyPolicy]
         commands += aboutCommands
         commands += updateChannelCommands
         commands += syncCommands
