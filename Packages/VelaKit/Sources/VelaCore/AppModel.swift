@@ -48,6 +48,9 @@ public final class AppModel: SessionHost {
     /// times (`appearance.switching`). The scene layer starts it with the
     /// theme store and passes `isDaytime` on.
     public let daylight: DaylightController
+    /// Finding channels: your networks' lists and erkstats.info (Find
+    /// Channels, Discover, a network's channel list).
+    public let discovery: ChannelDiscovery
 
     public private(set) var sessions: [NetworkSession] = []
     public private(set) var selectedBufferID: BufferID?
@@ -183,10 +186,12 @@ public final class AppModel: SessionHost {
         // Demo runs keep their place in a defaults domain of their own,
         // so they never change the real one.
         self.daylight = DaylightController(settings: settings, defaults: isDemo ? Self.demoDefaults : .standard)
+        self.discovery = ChannelDiscovery(service: isDemo ? DemoChannelSearch() : ErkstatsClient())
         activity.onChange = { [weak self] change in
             self?.saveActivity(change)
             self?.scheduleActivityExpiry()
         }
+        discovery.app = self
     }
 
     /// The production configuration rooted in Application Support.

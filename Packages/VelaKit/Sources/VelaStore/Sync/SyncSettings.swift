@@ -77,7 +77,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
         case .messages: ["chat"]
         case .media: ["media", "gifs"]
         case .notifications: ["notifications", "highlight", "activity"]
-        case .connections: ["connection", "channels", "moderation"]
+        case .connections: ["connection", "channels", "moderation", "discover"]
         case .intelligence: ["intelligence", "translation"]
         case .layout: ["navigation", "sidebar", "tabs", "memberList"]
         case .badge: ["dock"]

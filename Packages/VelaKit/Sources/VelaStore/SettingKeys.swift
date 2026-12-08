@@ -278,6 +278,33 @@ public enum SystemFollowingBool: String, Codable, Sendable, CaseIterable, Settin
     }
 }
 
+// MARK: Finding channels
+
+extension SettingKey where Value == Bool {
+    public static var discoverOtherNetworks: SettingKey<Bool> {
+        .init("discover.otherNetworks", default: true,
+              summary: "Find Channels and Discover also search networks you haven't added, through erkstats.info. Only what you type is sent to it, never your nick, networks or messages.")
+    }
+    public static var discoverShowAdultChannels: SettingKey<Bool> {
+        .init("discover.showAdultChannels", default: false,
+              summary: "Show channels whose names or topics are for adults in Find Channels and Discover. Off, they're hidden. Changed on a Mac; it applies to every device that syncs.")
+    }
+}
+
+extension SettingKey where Value == Int {
+    public static var discoverMinimumPeople: SettingKey<Int> {
+        .init("discover.minimumPeople", default: 3,
+              summary: "Find Channels and Discover leave out channels with fewer people than this. 0 shows them all.")
+    }
+}
+
+extension SettingKey where Value == [String] {
+    public static var discoverHiddenChannels: SettingKey<[String]> {
+        .init("discover.hiddenChannels", default: [],
+              summary: "Channels you hid from Find Channels and Discover, as \"network/#channel\" (the network's address, in lowercase).")
+    }
+}
+
 // MARK: Appearance
 
 /// How Vela chooses between the day and night themes
@@ -939,6 +966,10 @@ public enum SettingsCatalog {
         let privateCloudComputeKey = SettingKey.intelligencePrivateCloudCompute.key
         return ([
             SettingKey.appearanceTheme.descriptor,
+            SettingKey.discoverOtherNetworks.descriptor,
+            SettingKey.discoverShowAdultChannels.descriptor,
+            SettingKey.discoverMinimumPeople.descriptor,
+            SettingKey.discoverHiddenChannels.descriptor,
             SettingKey.appearanceSwitching.descriptor,
             SettingKey.appearanceDayTheme.descriptor,
             SettingKey.appearanceNightTheme.descriptor,

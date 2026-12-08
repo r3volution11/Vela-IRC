@@ -60,7 +60,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .media: ["media"]
         case .gifs: ["gifs"]
         case .notifications: ["notifications", "dock", "highlight", "activity"]
-        case .connection: ["connection", "channels"]
+        case .connection: ["connection", "channels", "discover"]
         case .moderation: ["moderation"]
         case .intelligence: ["intelligence", "translation"]
         case .aiProviders: []
@@ -272,6 +272,7 @@ public enum SettingsMetadata {
         "logging.maxFileSizeMB": 1...1024,
         "logging.keepFiles": 0...1000,
         "intelligence.catchUpThreshold": 1...1000,
+        "discover.minimumPeople": 0...10_000,
         "appearance.sunriseOffset": -180...180,
         "appearance.sunsetOffset": -180...180,
     ]

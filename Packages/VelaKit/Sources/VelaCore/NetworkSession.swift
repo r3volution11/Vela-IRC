@@ -155,6 +155,12 @@ public final class NetworkSession: Identifiable {
     /// until the creation time that ends the answer. Only these answers
     /// show: a bouncer replays the same numerics on its own.
     @ObservationIgnored private var modeQueries: Set<String> = []
+    /// Channel lists asked for by Find Channels and Discover, answered in
+    /// order (see NetworkSession+ChannelList.swift).
+    @ObservationIgnored var channelListRequests: [ChannelListRequest] = []
+    /// How long a channel list may take before Vela stops waiting for it:
+    /// some networks hold LIST for a minute after you connect.
+    @ObservationIgnored var channelListTimeout: Duration = .seconds(75)
     /// Detaches sent to the bouncer and not yet confirmed, by folded name
     /// (see NetworkSession+Bouncer.swift).
     @ObservationIgnored var detachRequests: [String: DetachRequest] = [:]
@@ -466,6 +472,7 @@ public final class NetworkSession: Identifiable {
         case .disconnected(let reason):
             connectionState = .disconnected
             connectedAt = nil
+            failChannelLists("\(displayName) disconnected.")
             for buffer in buffers where buffer.kind == .channel {
                 buffer.isJoined = false
                 buffer.removeAllMembers()
@@ -1016,6 +1023,9 @@ public final class NetworkSession: Identifiable {
         let params = Array(message.params.dropFirst())   // drop our nick
         let text = params.joined(separator: " ")
         let active = host?.activeBuffer(in: self) ?? serverBuffer
+
+        // The answers to a channel list Vela asked for aren't shown.
+        if handleChannelListReply(message.command, params) { return }
 
         switch message.command {
         case "001", "002", "003", "004", "251", "252", "253", "254", "255", "265", "266", "250", "042", "396":

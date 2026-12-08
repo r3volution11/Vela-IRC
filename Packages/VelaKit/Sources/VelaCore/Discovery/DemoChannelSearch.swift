@@ -1,0 +1,43 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Foundation
+
+/// erkstats.info's stand-in in demo mode (screenshots, UI work): the same
+/// shape of answers, offline, from a fixed sample.
+nonisolated struct DemoChannelSearch: ChannelSearchService {
+    static let libera = DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", website: URL(string: "https://libera.chat"))
+    static let oftc = DiscoveryNetwork(name: "OFTC", host: "irc.oftc.net", website: URL(string: "https://www.oftc.net"))
+    static let hackint = DiscoveryNetwork(name: "hackint", host: "irc.hackint.org", website: URL(string: "https://hackint.org"))
+
+    static let sample: [DiscoveredChannel] = [
+        DiscoveredChannel(name: "#linux", network: libera, users: 2374, topic: "Welcome to #linux! Any distribution", source: .erkstats),
+        DiscoveredChannel(name: "#libera", network: libera, users: 1663, topic: "Libera.Chat support", source: .erkstats),
+        DiscoveredChannel(name: "#archlinux", network: libera, users: 1561, topic: "Arch Linux support", source: .erkstats),
+        DiscoveredChannel(name: "#python", network: libera, users: 1317, topic: "Anything Python is on-topic", source: .erkstats),
+        DiscoveredChannel(name: "#kde", network: libera, users: 1244, topic: "KDE, Plasma and its apps", source: .erkstats),
+        DiscoveredChannel(name: "#security", network: libera, users: 1097, topic: "Computer, network and physical security", source: .erkstats),
+        DiscoveredChannel(name: "#emacs", network: libera, users: 909, topic: "Emacs questions take priority over chit-chat", source: .erkstats),
+        DiscoveredChannel(name: "##programming", network: libera, users: 827, topic: "Programming and computer science discussion", source: .erkstats),
+        DiscoveredChannel(name: "##math", network: libera, users: 550, topic: "Just ask your question, and show your work", source: .erkstats),
+        DiscoveredChannel(name: "#oftc", network: oftc, users: 477, topic: "OFTC's public support channel", source: .erkstats),
+        DiscoveredChannel(name: "#tor", network: oftc, users: 385, topic: "Questions about using Tor", source: .erkstats),
+        DiscoveredChannel(name: "##science", network: libera, users: 158, topic: "Welcome to the science channel!", source: .erkstats),
+        DiscoveredChannel(name: "##music", network: libera, users: 128, topic: "Everything music, from your favorite tunes to production", source: .erkstats),
+        DiscoveredChannel(name: "#swift-lang", network: libera, users: 50, topic: "The Apple Swift programming language", source: .erkstats),
+        DiscoveredChannel(name: "#swift", network: hackint, users: 41, topic: "Server-side Swift, Vapor and friends", source: .erkstats),
+    ]
+
+    func searchChannels(_ query: String, limit: Int) async throws -> [DiscoveredChannel] {
+        let words = query.lowercased().split(separator: " ").map(String.init)
+        return Array(Self.sample.filter { channel in
+            let text = (channel.name + " " + channel.topic).lowercased()
+            return words.allSatisfy { text.contains($0) }
+        }.prefix(limit))
+    }
+
+    func largestChannels(limit: Int) async throws -> [DiscoveredChannel] {
+        Array(Self.sample.prefix(limit))
+    }
+}
