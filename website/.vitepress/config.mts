@@ -72,6 +72,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Help',
     items: [
+      { text: 'Support', link: '/support' },
       { text: 'Troubleshooting & FAQ', link: '/help/troubleshooting' },
       { text: 'Privacy', link: '/help/privacy' },
       { text: 'Changelog', link: '/changelog' },
@@ -140,7 +141,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/install', activeMatch: '^/guide/' },
       { text: 'Customize', link: '/customize/themes', activeMatch: '^/customize/' },
       { text: 'Reference', link: '/reference/keyboard-shortcuts', activeMatch: '^/reference/' },
-      { text: 'Help', link: '/help/troubleshooting', activeMatch: '^/help/' },
+      { text: 'Help', link: '/help/troubleshooting', activeMatch: '^/(help/|support)' },
       { text: 'Changelog', link: '/changelog' },
     ],
 
@@ -163,7 +164,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: `Free and open source under the <a href="/help/license">Mozilla Public License 2.0</a>. <a href="${DOWNLOAD_URL}">Download Vela</a>. <a href="/help/privacy#this-website">Privacy</a>. Questions? Ask in <a href="/help/troubleshooting#get-help">#vela on Libera.Chat</a>.`,
+      message: `Free and open source under the <a href="/help/license">Mozilla Public License 2.0</a>. <a href="${DOWNLOAD_URL}">Download Vela</a>. <a href="/help/privacy#this-website">Privacy</a>. Questions? See <a href="/support">Support</a>.`,
       copyright: `Copyright © ${new Date().getFullYear()} Doug C. Hardester`,
     },
 
