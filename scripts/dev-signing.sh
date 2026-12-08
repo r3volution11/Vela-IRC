@@ -120,7 +120,8 @@ fi
   print -r -- "VELA_DEV_TEAM = $team"
   if [[ -n $profile ]]; then
     print -r -- "// iCloud sync's entitlements, which the provisioning profile allows."
-    print -r -- "VELA_ENTITLEMENTS = Vela/Vela-Dev.entitlements"
+    print -r -- "// Debug only: a local Release build is signed ad hoc, which can't carry them."
+    print -r -- "VELA_ENTITLEMENTS[config=Debug] = Vela/Vela-Dev.entitlements"
     [[ $profile == automatic ]] || print -r -- "VELA_DEV_PROFILE = $profile"
   fi
 } > "$file"

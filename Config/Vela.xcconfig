@@ -11,7 +11,7 @@ VELA_ENTITLEMENTS = Vela/Vela-Local.entitlements
 // in the entitlements and Info.plist. Only builds with a provisioning
 // profile carry it: releases, and Vela Dev signed with your team
 // (scripts/dev-signing.sh, which also sets VELA_ENTITLEMENTS to
-// Vela/Vela-Dev.entitlements and VELA_DEV_PROFILE).
+// Vela/Vela-Dev.entitlements for Debug, and VELA_DEV_PROFILE).
 VELA_ICLOUD_CONTAINER = iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)
 VELA_DEV_PROFILE =
 
