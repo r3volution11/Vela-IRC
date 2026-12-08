@@ -281,7 +281,7 @@ struct CommandPaletteView: View {
             case .channel: parts.append("channel on \(session.displayName)")
             case .query: parts.append("conversation on \(session.displayName)")
             }
-            if buffer.highlightCount > 0 { parts.append("\(buffer.highlightCount) mentions") }
+            if buffer.highlightCount > 0 { parts.append(UnreadBadge.accessibilityLabel(count: buffer.highlightCount, isHighlight: true)) }
             if buffer.unreadCount > 0, !buffer.isMuted { parts.append("\(buffer.unreadCount) unread") }
             if row.item.isCurrent { parts.append("current") }
             return parts.joined(separator: ", ")
