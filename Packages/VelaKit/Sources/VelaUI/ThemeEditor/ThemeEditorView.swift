@@ -22,6 +22,8 @@ struct ThemeEditorView: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(\.theme) private var theme
     @Environment(\.dismissWindow) private var dismissWindow
+    /// With Reduce Motion the mIRC colors open and close in place.
+    @Environment(\.reducesMotion) private var reduceMotion
 
     /// The definition as last loaded or saved, for Revert and the dirty state.
     @State private var baseline: ThemeDefinition?
@@ -239,7 +241,7 @@ struct ThemeEditorView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Button {
-                    withAnimation(.snappy(duration: 0.2)) { showsIRCColors.toggle() }
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { showsIRCColors.toggle() }
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right")
@@ -260,7 +262,7 @@ struct ThemeEditorView: View {
 
                 if showsIRCColors {
                     IRCColorEditor(draft: draft) { change in update(change) }
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
         }

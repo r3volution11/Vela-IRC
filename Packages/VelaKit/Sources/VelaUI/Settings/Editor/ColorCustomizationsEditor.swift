@@ -18,6 +18,8 @@ struct ColorCustomizationsEditor: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    /// With Reduce Motion groups open and close in place.
+    @Environment(\.reducesMotion) private var reduceMotion
     let provider: SettingSuggestionProvider
 
     @State private var collapsed: Set<String> = []
@@ -110,7 +112,7 @@ struct ColorCustomizationsEditor: View {
         let id = scope?.key ?? Self.everyTheme
         return HStack(spacing: 8) {
             Button {
-                withAnimation(.snappy(duration: 0.18)) {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.18)) {
                     if isCollapsed { collapsed.remove(id) } else { collapsed.insert(id) }
                 }
             } label: {

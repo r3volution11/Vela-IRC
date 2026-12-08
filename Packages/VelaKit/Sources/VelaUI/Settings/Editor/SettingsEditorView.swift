@@ -23,6 +23,8 @@ struct SettingsEditorView: View {
     @Environment(UIState.self) private var uiState
     @Environment(TranslationStore.self) private var translations
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the reset confirmation comes and goes in place.
+    @Environment(\.reducesMotion) private var reduceMotion
 
     @State private var providers = ProviderHolder()
     /// Bumped to focus the search field (from the shared focus request).
@@ -138,7 +140,7 @@ struct SettingsEditorView: View {
             Divider()
             #endif
             Button("Reset All Settings…") {
-                withAnimation(.snappy(duration: 0.2)) { confirmsReset = true }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { confirmsReset = true }
             }
             .disabled(!app.settings.values.keys.contains(where: Self.catalogKeys.contains))
         } label: {
@@ -165,11 +167,11 @@ struct SettingsEditorView: View {
         ) {
             Button("Reset All Settings") {
                 for key in known { app.settings.setValue(nil, forKey: key) }
-                withAnimation(.snappy(duration: 0.2)) { confirmsReset = false }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { confirmsReset = false }
             }
             .buttonStyle(ThemedButtonStyle(prominent: true))
             Button("Cancel") {
-                withAnimation(.snappy(duration: 0.2)) { confirmsReset = false }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { confirmsReset = false }
             }
             .buttonStyle(ThemedButtonStyle())
             .keyboardShortcut(.cancelAction)
@@ -462,6 +464,8 @@ private final class ProviderHolder {
 /// unsaved edits.
 private struct EditorModeSwitch: View {
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the editor changes views in place.
+    @Environment(\.reducesMotion) private var reduceMotion
     @Binding var mode: SettingsEditorState.Mode
     let hasUnsavedJSON: Bool
 
@@ -488,7 +492,7 @@ private struct EditorModeSwitch: View {
         let isSelected = mode == value
         let showsDot = value == .json && hasUnsavedJSON
         return Button {
-            withAnimation(.snappy(duration: 0.15)) { mode = value }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.15)) { mode = value }
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: systemImage)

@@ -348,11 +348,13 @@ struct SidebarRowBackground: View {
 /// focused tab or field.
 struct KeyboardFocusRing<RingShape: InsettableShape>: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the ring is a point thicker.
+    @Environment(\.increasesContrast) private var increasesContrast
     let shape: RingShape
 
     var body: some View {
         shape
-            .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2)
+            .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -757,6 +759,8 @@ extension EnvironmentValues {
 /// A floating panel's shape: rounded, with a faint edge.
 struct FloatingPanelShape: ViewModifier {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the edge draws at full strength.
+    @Environment(\.increasesContrast) private var increasesContrast
     let isOn: Bool
 
     static let cornerRadius: CGFloat = 18
@@ -767,7 +771,7 @@ struct FloatingPanelShape: ViewModifier {
                 .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                        .strokeBorder(theme[ThemeKey.sidebarBorder].opacity(0.6), lineWidth: 1)
+                        .strokeBorder(theme[ThemeKey.sidebarBorder].opacity(ContrastStrength.borderOpacity(0.6, increasesContrast: increasesContrast)), lineWidth: 1)
                 )
         } else {
             content

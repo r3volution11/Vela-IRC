@@ -86,7 +86,7 @@ struct PresetsPane: View {
 /// picker, and under it what was customized, with a link to where.
 private struct PresetAxisSection<Picker: View>: View {
     @Environment(\.theme) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.increasesContrast) private var increasesContrast
     let axis: PresetAxis
     let settings: SettingsStore
     let navigate: (SettingsPane) -> Void
@@ -100,7 +100,7 @@ private struct PresetAxisSection<Picker: View>: View {
                     .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 if current == nil {
-                    SettingsPill(text: "Customized", prominent: contrast == .increased, tinted: contrast != .increased)
+                    SettingsPill(text: "Customized", prominent: increasesContrast, tinted: !increasesContrast)
                 }
                 Spacer(minLength: 0)
             }
@@ -365,7 +365,7 @@ struct PresetCardGrid: Layout {
 /// drawn outside it in the theme's focus color.
 private struct PresetChoiceCard<Picture: View>: View {
     @Environment(\.theme) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.reducesMotion) private var reduceMotion
     let choice: PresetChoice
     let state: PresetItemState
@@ -376,7 +376,7 @@ private struct PresetChoiceCard<Picture: View>: View {
     private static var radius: CGFloat { 10 }
 
     var body: some View {
-        let highContrast = contrast == .increased
+        let highContrast = increasesContrast
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         VStack(alignment: .leading, spacing: 7) {
             picture()

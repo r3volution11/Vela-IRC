@@ -174,14 +174,18 @@ enum Platform {
     /// `VelaEnvironmentModifier` keeps here, over the system's.
     @MainActor
     static var accessibility: AccessibilityPreferences {
+        let increasesContrast = accessibilityThemeStore.map(AccessibilityPreferences.increasesContrast(themeStore:)) ?? SystemContrast.isIncreased
         guard let settings = accessibilitySettings else {
-            return AccessibilityPreferences(reducesMotion: systemReducesMotion, differentiatesWithoutColor: systemDifferentiatesWithoutColor)
+            return AccessibilityPreferences(reducesMotion: systemReducesMotion, differentiatesWithoutColor: systemDifferentiatesWithoutColor, increasesContrast: increasesContrast)
         }
-        return AccessibilityPreferences(settings: settings, systemReducesMotion: systemReducesMotion, systemDifferentiatesWithoutColor: systemDifferentiatesWithoutColor)
+        return AccessibilityPreferences(settings: settings, systemReducesMotion: systemReducesMotion, systemDifferentiatesWithoutColor: systemDifferentiatesWithoutColor, increasesContrast: increasesContrast)
     }
 
     /// The app's settings, for `accessibility`.
     @MainActor static weak var accessibilitySettings: SettingsStore?
+
+    /// The app's themes, for `accessibility`'s Increase Contrast.
+    @MainActor static weak var accessibilityThemeStore: ThemeStore?
 
     /// Whether Reduce Motion is on in the system's accessibility settings.
     static var systemReducesMotion: Bool {

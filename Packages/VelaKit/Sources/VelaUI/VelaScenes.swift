@@ -366,11 +366,15 @@ private struct VelaEnvironmentModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var systemDifferentiatesWithoutColor
 
+    /// Increase Contrast comes from the theme store (the theme in use, and
+    /// the system's setting as `SystemContrast` reports it), not the
+    /// environment, where Vela's forced window appearance hides it.
     private var accessibility: AccessibilityPreferences {
         AccessibilityPreferences(
             settings: app.settings,
             systemReducesMotion: systemReducesMotion,
-            systemDifferentiatesWithoutColor: systemDifferentiatesWithoutColor
+            systemDifferentiatesWithoutColor: systemDifferentiatesWithoutColor,
+            increasesContrast: AccessibilityPreferences.increasesContrast(themeStore: themeStore)
         )
     }
 
@@ -436,6 +440,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .task {
                 // For code outside a view (`Platform.accessibility`).
                 Platform.accessibilitySettings = app.settings
+                Platform.accessibilityThemeStore = themeStore
                 // Day and night start with whichever window opens first
                 // (Settings can open alone); starting again does nothing.
                 themeStore.updateSystemIncreasesContrast(SystemContrast.isIncreased)

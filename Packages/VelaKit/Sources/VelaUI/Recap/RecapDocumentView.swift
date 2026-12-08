@@ -198,6 +198,8 @@ struct RecapNoteCallout<Actions: View>: View {
 struct RecapStatusLine: View {
     @Environment(\.theme) private var theme
     @Environment(\.recapTypography) private var type
+    /// With Reduce Motion counts change without their digits rolling.
+    @Environment(\.reducesMotion) private var reduceMotion
     let text: String
     var fraction: Double?
 
@@ -210,7 +212,7 @@ struct RecapStatusLine: View {
                 Text(text)
                     .font(type.meta)
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                    .contentTransition(.numericText())
+                    .contentTransition(reduceMotion ? .opacity : .numericText())
             }
             if let fraction {
                 ProgressView(value: min(1, max(0, fraction)))

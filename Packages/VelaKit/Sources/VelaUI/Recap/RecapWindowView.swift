@@ -302,6 +302,8 @@ private struct RecapScopeBar: View {
     @Environment(AppModel.self) private var app
     @Environment(IntelligenceServices.self) private var intelligence
     @Environment(\.theme) private var theme
+    /// With Reduce Transparency the bar is solid, not see-through.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let session: RecapSession
     @Binding var choosesPerson: Bool
 
@@ -336,7 +338,7 @@ private struct RecapScopeBar: View {
                 .frame(height: 40)
             }
         }
-        .background(theme[ThemeKey.titleBarBackground].opacity(0.6))
+        .background(theme[ThemeKey.titleBarBackground].opacity(reduceTransparency ? 1 : 0.6))
         .onAppear {
             if origin == nil, case .buffer(let id) = scope.place { origin = id }
             if origin == nil { origin = app.selectedBufferID.flatMap { app.lookup($0)?.buffer.kind == .server ? nil : $0 } }

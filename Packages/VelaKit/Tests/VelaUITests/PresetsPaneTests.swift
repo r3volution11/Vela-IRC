@@ -28,7 +28,7 @@ final class PresetsPaneHost {
         theme: String? = nil,
         size: CGSize = CGSize(width: 820, height: 1250),
         configure: (SettingsStore) -> Void = { _ in },
-        contrast: ColorSchemeContrast? = nil,
+        increasesContrast: Bool = false,
         pane: SettingsPane = .presets
     ) async throws {
         savedPane = UserDefaults.standard.string(forKey: Self.paneKey)
@@ -41,8 +41,11 @@ final class PresetsPaneHost {
         configure(app.settings)
         let themeStore = ThemeStore(userThemesDirectory: themesDirectory, settings: ThemeSettings(settings: app.settings))
         themeStore.reload()
-        var view = AnyView(
+        let view = AnyView(
             SettingsRootView(initialPane: pane)
+                // Inside the Vela environment, which sets it from the theme
+                // and the system's Increase Contrast.
+                .environment(\.increasesContrast, increasesContrast)
                 .velaEnvironment(
                     app: app,
                     themeStore: themeStore,
@@ -52,7 +55,6 @@ final class PresetsPaneHost {
                 )
                 .frame(width: size.width, height: size.height)
         )
-        if let contrast { view = AnyView(view.environment(\._colorSchemeContrast, contrast)) }
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         window = NSWindow(
@@ -139,11 +141,11 @@ struct PresetsPaneSnapshots {
         _ name: String,
         theme: String,
         size: CGSize = CGSize(width: 820, height: 1250),
-        contrast: ColorSchemeContrast? = nil,
+        increasesContrast: Bool = false,
         pane: SettingsPane = .presets,
         configure: (SettingsStore) -> Void = { _ in }
     ) async throws {
-        let host = try await PresetsPaneHost(theme: theme, size: size, configure: configure, contrast: contrast, pane: pane)
+        let host = try await PresetsPaneHost(theme: theme, size: size, configure: configure, increasesContrast: increasesContrast, pane: pane)
         defer { host.close() }
         try host.png().write(to: try folder.appending(path: "\(name).png"))
     }
@@ -185,7 +187,7 @@ struct PresetsPaneSnapshots {
             settings[.chatLineSpacing] = 3
             settings[.chatMessageSpacing] = 8
         }
-        try await shoot("presets-increased-contrast-lighter", theme: "Lighter", contrast: .increased)
+        try await shoot("presets-increased-contrast-lighter", theme: "Lighter", increasesContrast: true)
         try await shoot("presets-narrow-palenight", theme: "Palenight", size: CGSize(width: 720, height: 1400))
     }
 

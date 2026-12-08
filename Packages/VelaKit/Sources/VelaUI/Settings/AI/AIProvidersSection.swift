@@ -127,6 +127,8 @@ struct AIProvidersSection: View {
 private struct AIProviderRow: View {
     @Environment(IntelligenceServices.self) private var intelligence
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the row opens and closes in place.
+    @Environment(\.reducesMotion) private var reduceMotion
     let entry: AIProviderEntry
     @Binding var isExpanded: Bool
     let navigate: (SettingsPane) -> Void
@@ -175,7 +177,7 @@ private struct AIProviderRow: View {
     private var header: some View {
         HStack(spacing: 10) {
             Button {
-                withAnimation(.easeOut(duration: 0.15)) { isExpanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { isExpanded.toggle() }
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.right")

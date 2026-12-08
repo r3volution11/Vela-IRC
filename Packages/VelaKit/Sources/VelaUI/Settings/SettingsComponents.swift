@@ -25,6 +25,8 @@ import VelaTheme
 struct SettingsPage<Content: View>: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState: UIState?
+    /// With Reduce Motion a section asked for is jumped to, not scrolled to.
+    @Environment(\.reducesMotion) private var reduceMotion
     /// Narrower margins on an iPhone's width.
     @CompactWidth private var isCompactWidth
     let title: String
@@ -66,9 +68,10 @@ struct SettingsPage<Content: View>: View {
             // Settings" in the GIF picker): scrolled to once it's laid out.
             .onChange(of: uiState?.settingsSectionReveal, initial: true) { _, reveal in
                 guard let reveal, let uiState, reveal.pane == pane else { return }
+                let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.2)
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(80))
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(reveal.section, anchor: .top) }
+                    withAnimation(animation) { proxy.scrollTo(reveal.section, anchor: .top) }
                     if uiState.settingsSectionReveal == reveal { uiState.settingsSectionReveal = nil }
                 }
             }
@@ -450,6 +453,8 @@ struct ThemedTextField: View {
     }
 
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the placeholder is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     let placeholder: String
     @Binding var text: String
     var isSecure = false
@@ -528,7 +533,7 @@ struct ThemedTextField: View {
     }
 
     private var prompt: Text {
-        Text(placeholder).foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.75))
+        Text(placeholder).foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].dimmed(0.75, increasesContrast: increasesContrast))
     }
 }
 
@@ -539,6 +544,8 @@ struct ThemedTextField: View {
 /// Writing Tools. Use it for text that holds IRC commands or JSON.
 struct ThemedTextEditor: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the placeholder is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     @Binding var text: String
     var placeholder: String
     var accessibilityName: String
@@ -569,7 +576,7 @@ struct ThemedTextEditor: View {
             if text.isEmpty {
                 Text(placeholder)
                     .font(.ui(size: 12.5, design: .monospaced))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.75))
+                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].dimmed(0.75, increasesContrast: increasesContrast))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 7)
                     .allowsHitTesting(false)

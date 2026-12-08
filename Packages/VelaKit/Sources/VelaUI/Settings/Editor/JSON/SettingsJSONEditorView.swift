@@ -277,6 +277,8 @@ private struct JSONPaneRepresentable: NSViewRepresentable {
 /// Open in External Editor and Save.
 private struct JSONEditorToolbar: View {
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the defaults open and close in place.
+    @Environment(\.reducesMotion) private var reduceMotion
     let session: SettingsJSONSession
     let store: SettingsStore
 
@@ -311,7 +313,7 @@ private struct JSONEditorToolbar: View {
                 help: session.showsDefaults ? "Hide the default settings" : "Show the default settings beside settings.json",
                 isOn: session.showsDefaults
             ) {
-                withAnimation(.snappy(duration: 0.2)) { session.showsDefaults.toggle() }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { session.showsDefaults.toggle() }
             }
             JSONToolbarButton(systemImage: "magnifyingglass", help: "Find (⌘F)") { session.showFind() }
                 .keyboardShortcut("f", modifiers: .command)
@@ -391,6 +393,8 @@ private struct JSONToolbarButton: View {
 /// click to list the problems, click one to go to it.
 private struct JSONProblemsBar: View {
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the list of problems opens and closes in place.
+    @Environment(\.reducesMotion) private var reduceMotion
     let session: SettingsJSONSession
 
     var body: some View {
@@ -413,7 +417,7 @@ private struct JSONProblemsBar: View {
             }
             HStack(spacing: 10) {
                 Button {
-                    withAnimation(.snappy(duration: 0.18)) { session.problemsExpanded.toggle() }
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.18)) { session.problemsExpanded.toggle() }
                 } label: {
                     HStack(spacing: 8) {
                         if diagnostics.isEmpty {

@@ -240,7 +240,7 @@ struct CatchUpCardView: View {
             Text(text)
                 .font(style.font(size: max(10, style.fontSize - 1)))
                 .foregroundStyle(theme[ThemeKey.embedDescription])
-                .contentTransition(.numericText())
+                .contentTransition(reduceMotion ? .opacity : .numericText())
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

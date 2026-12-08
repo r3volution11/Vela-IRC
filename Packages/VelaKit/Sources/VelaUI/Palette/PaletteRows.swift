@@ -41,6 +41,7 @@ enum PaletteMetrics {
 /// backgrounds, and the VS Code-style section separator.
 struct PaletteRowView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
     let isSelected: Bool
     let isHovered: Bool
@@ -62,7 +63,7 @@ struct PaletteRowView: View {
             if let label = row.sectionLabel {
                 Text(label)
                     .font(.ui(size: 11))
-                    .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.55))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.55, increasesContrast: increasesContrast))
                     .fixedSize()
             }
         }
@@ -109,6 +110,7 @@ struct PaletteRowView: View {
 
 private struct PaletteBufferRowContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
     let buffer: BufferModel
     let session: NetworkSession
@@ -119,19 +121,19 @@ private struct PaletteBufferRowContent: View {
         Image(systemName: icon)
             .font(.ui(size: 12, weight: .semibold))
             .frame(width: 16)
-            .foregroundStyle(primary.opacity(inactive ? 0.4 : 0.65))
+            .foregroundStyle(primary.dimmed(inactive ? 0.4 : 0.65, increasesContrast: increasesContrast))
         PaletteHighlightedText(
             text: row.item.label.text,
             matches: row.labelMatches,
             font: .system(size: 13, weight: .medium),
-            color: primary.opacity(inactive ? 0.6 : 1)
+            color: primary.dimmed(inactive ? 0.6 : 1, increasesContrast: increasesContrast)
         )
         if let detail = row.item.detail {
             PaletteHighlightedText(
                 text: detail,
                 matches: row.detailMatches,
                 font: .system(size: 12),
-                color: primary.opacity(0.55)
+                color: primary.dimmed(0.55, increasesContrast: increasesContrast)
             )
             .layoutPriority(-1)
         }
@@ -139,7 +141,7 @@ private struct PaletteBufferRowContent: View {
         if row.item.isCurrent {
             Text("current")
                 .font(.ui(size: 11))
-                .foregroundStyle(primary.opacity(0.55))
+                .foregroundStyle(primary.dimmed(0.55, increasesContrast: increasesContrast))
         }
         if buffer.highlightCount > 0 {
             UnreadBadge(count: buffer.highlightCount, isHighlight: true)
@@ -159,6 +161,7 @@ private struct PaletteBufferRowContent: View {
 
 private struct PaletteCommandRowContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @CompactWidth private var isCompactWidth
     let row: PaletteRow
@@ -177,7 +180,7 @@ private struct PaletteCommandRowContent: View {
             if let summary = command.summary {
                 Text(summary)
                     .font(.ui(size: 11.5))
-                    .foregroundStyle(primary.opacity(0.62))
+                    .foregroundStyle(primary.dimmed(0.62, increasesContrast: increasesContrast))
                     .lineLimit(PaletteMetrics.summaryLines(dynamicTypeSize, isCompactWidth: isCompactWidth))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -186,7 +189,7 @@ private struct PaletteCommandRowContent: View {
         if let detail = command.detail {
             Text(detail)
                 .font(.ui(size: 11))
-                .foregroundStyle(primary.opacity(0.55))
+                .foregroundStyle(primary.dimmed(0.55, increasesContrast: increasesContrast))
         }
         if command.isChecked == true {
             Image(systemName: "checkmark")
@@ -202,6 +205,7 @@ private struct PaletteCommandRowContent: View {
 
 private struct PaletteThemeRowContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     @Environment(ThemeStore.self) private var themeStore
     let row: PaletteRow
     let info: ThemeInfo
@@ -220,7 +224,7 @@ private struct PaletteThemeRowContent: View {
         if info.source == .user {
             Text("custom")
                 .font(.ui(size: 11))
-                .foregroundStyle(primary.opacity(0.55))
+                .foregroundStyle(primary.dimmed(0.55, increasesContrast: increasesContrast))
         }
         if row.item.isCurrent {
             Image(systemName: "checkmark")
@@ -233,6 +237,7 @@ private struct PaletteThemeRowContent: View {
 
 private struct PaletteModelRowContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
     let model: AIModelMenuItem
 
@@ -241,7 +246,7 @@ private struct PaletteModelRowContent: View {
         Image(systemName: model.isApple ? "apple.intelligence" : "sparkles")
             .font(.ui(size: 12, weight: .semibold))
             .frame(width: 16)
-            .foregroundStyle(primary.opacity(0.65))
+            .foregroundStyle(primary.dimmed(0.65, increasesContrast: increasesContrast))
         PaletteHighlightedText(
             text: row.item.label.text,
             matches: row.labelMatches,
@@ -249,14 +254,14 @@ private struct PaletteModelRowContent: View {
             color: primary
         )
         if let detail = row.item.detail {
-            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.opacity(0.55))
+            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.dimmed(0.55, increasesContrast: increasesContrast))
                 .layoutPriority(-1)
         }
         Spacer(minLength: 8)
         if model.isRecommended {
             Text("recommended")
                 .font(.ui(size: 11))
-                .foregroundStyle(primary.opacity(0.55))
+                .foregroundStyle(primary.dimmed(0.55, increasesContrast: increasesContrast))
         }
         if row.item.isCurrent {
             Image(systemName: "checkmark")
@@ -269,6 +274,7 @@ private struct PaletteModelRowContent: View {
 
 private struct PaletteActionRowContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
     let action: PaletteAction
 
@@ -278,7 +284,7 @@ private struct PaletteActionRowContent: View {
             Image(systemName: action.systemImage ?? "circle.dotted")
                 .font(.ui(size: 12, weight: .semibold))
                 .frame(width: 16)
-                .foregroundStyle(primary.opacity(0.65))
+                .foregroundStyle(primary.dimmed(0.65, increasesContrast: increasesContrast))
         }
         PaletteHighlightedText(
             text: row.item.label.text,
@@ -287,7 +293,7 @@ private struct PaletteActionRowContent: View {
             color: primary
         )
         if let detail = row.item.detail {
-            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.opacity(0.55))
+            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.dimmed(0.55, increasesContrast: increasesContrast))
                 .layoutPriority(-1)
         }
         Spacer(minLength: 8)
@@ -306,6 +312,7 @@ private struct PaletteActionRowContent: View {
 /// a dimmed prefix (a command's "View: " category).
 struct PaletteHighlightedText: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let text: String
     let matches: [Int]
     var dimmedPrefix = 0
@@ -320,7 +327,7 @@ struct PaletteHighlightedText: View {
 
     private var attributed: AttributedString {
         let highlight = theme[ThemeKey.accentText]
-        let dimmed = color.opacity(0.62)
+        let dimmed = color.dimmed(0.62, increasesContrast: increasesContrast)
         let boldFont = font.weight(.bold)
         let matched = Set(matches)
 
@@ -360,6 +367,7 @@ struct PaletteHighlightedText: View {
 /// Shortcut glyphs drawn as small key caps (⇧ ⌘ P).
 struct PaletteKeycaps: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let glyphs: [String]
 
     var body: some View {
@@ -367,7 +375,7 @@ struct PaletteKeycaps: View {
             ForEach(Array(glyphs.enumerated()), id: \.offset) { _, glyph in
                 Text(glyph)
                     .font(.ui(size: 11, weight: .medium))
-                    .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.8))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.8, increasesContrast: increasesContrast))
                     .padding(.horizontal, 4)
                     .frame(minWidth: 18, minHeight: 18)
                     .background(

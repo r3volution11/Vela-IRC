@@ -34,6 +34,7 @@ struct ChannelTab: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
+    @Environment(\.increasesContrast) private var increasesContrast
     let buffer: BufferModel
     let session: NetworkSession
     let context: TabContext
@@ -65,6 +66,12 @@ struct ChannelTab: View {
         guard buffer.kind == .channel else { return ("", title) }
         let split = session.splitChannelPrefix(buffer.name, maxLength: 2)
         return (split.prefix.isEmpty ? "#" : split.prefix, split.prefix.isEmpty ? buffer.name : split.name)
+    }
+
+    /// A parted channel, or any tab of a network that isn't connected:
+    /// italic with Differentiate Without Color, as in the sidebar.
+    private var isInactive: Bool {
+        !session.isConnected || (buffer.kind == .channel && !buffer.isJoined)
     }
 
     private var isDimmed: Bool {
@@ -174,7 +181,8 @@ struct ChannelTab: View {
                     weight: titleWeight,
                     color: theme[textKey],
                     maxWidth: metrics.maxLabelWidth,
-                    fadeLength: metrics.titleFade
+                    fadeLength: metrics.titleFade,
+                    italic: TabInactiveMark.isItalic(isInactive: isInactive, differentiatesWithoutColor: differentiatesWithoutColor)
                 )
                 .tabLabelTitle()
             }
@@ -211,7 +219,7 @@ struct ChannelTab: View {
         ) {
             if buffer.kind == .query {
                 AvatarView(nick: buffer.name, size: metrics.iconSize + 1)
-                    .opacity(isDimmed && !context.isSelected ? 0.55 : 1)
+                    .opacity(isDimmed && !context.isSelected ? ContrastStrength.secondaryOpacity(0.55, increasesContrast: increasesContrast) : 1)
             } else {
                 Text(glyph)
                     .font(.system(size: metrics.fontSize, weight: titleWeight))
@@ -253,7 +261,7 @@ struct ChannelTab: View {
     private var focusRing: some View {
         if context.isFocused {
             RoundedRectangle(cornerRadius: metrics.radius, style: .continuous)
-                .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2)
+                .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
                 .allowsHitTesting(false)
         }
     }
@@ -274,6 +282,7 @@ struct ServerTab: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
+    @Environment(\.increasesContrast) private var increasesContrast
     let session: NetworkSession
     let context: TabContext
     let focus: FocusState<TabKey?>.Binding
@@ -324,7 +333,7 @@ struct ServerTab: View {
             .overlay {
                 if context.isFocused {
                     RoundedRectangle(cornerRadius: metrics.radius, style: .continuous)
-                        .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2)
+                        .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
                         .allowsHitTesting(false)
                 }
             }
@@ -348,7 +357,8 @@ struct ServerTab: View {
                 weight: context.isSelected || highlights > 0 || unread > 0 ? .semibold : .medium,
                 color: theme[textKey],
                 maxWidth: metrics.maxLabelWidth,
-                fadeLength: metrics.titleFade
+                fadeLength: metrics.titleFade,
+                italic: TabInactiveMark.isItalic(isInactive: isOffline, differentiatesWithoutColor: differentiatesWithoutColor)
             )
             .tabLabelTitle()
             if style.tabsShowUnreadBadges, highlights > 0 || unread > 0 {
@@ -363,7 +373,7 @@ struct ServerTab: View {
         }
         .frame(height: metrics.height)
         .contentShape(Rectangle())
-        .opacity(isOffline && !context.isSelected ? 0.85 : 1)
+        .opacity(isOffline && !context.isSelected ? ContrastStrength.secondaryOpacity(0.85, increasesContrast: increasesContrast) : 1)
     }
 
     @ViewBuilder
@@ -399,6 +409,15 @@ struct ServerTab: View {
 nonisolated enum TabMentionMark {
     static func isShown(highlights: Int, showsBadges: Bool, differentiatesWithoutColor: Bool) -> Bool {
         highlights > 0 && !showsBadges && differentiatesWithoutColor
+    }
+}
+
+/// A parted channel's tab and an offline network's tab show it with a
+/// dimmer title; with Differentiate Without Color the title is italic too,
+/// as the sidebar always draws them, so the state isn't told by color alone.
+nonisolated enum TabInactiveMark {
+    static func isItalic(isInactive: Bool, differentiatesWithoutColor: Bool) -> Bool {
+        isInactive && differentiatesWithoutColor
     }
 }
 

@@ -41,6 +41,8 @@ struct CommandPaletteView: View {
     private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
     #endif
     @Environment(\.reducesMotion) private var reduceMotion
+    /// With Increase Contrast "No matches" is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
 
     let mode: CommandPaletteMode
 
@@ -153,7 +155,7 @@ struct CommandPaletteView: View {
         if rows.isEmpty {
             Text(emptyMessage)
                 .font(.ui(size: 13))
-                .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
+                .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.6, increasesContrast: increasesContrast))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .frame(height: 40)

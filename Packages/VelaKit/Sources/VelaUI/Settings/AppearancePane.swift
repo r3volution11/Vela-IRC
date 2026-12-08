@@ -471,6 +471,8 @@ struct AppearancePane: View {
 /// One theme in the gallery: a miniature window drawn in that theme.
 private struct ThemeCard: View {
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the card doesn't grow under the pointer.
+    @Environment(\.reducesMotion) private var reduceMotion
     let info: ThemeInfo
     let resolved: ResolvedTheme?
     let config: LayoutSchematicConfig
@@ -514,8 +516,8 @@ private struct ThemeCard: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(theme[ThemeKey.settingsBorder])
                 )
-                .scaleEffect(isHovered && !isCurrent ? 1.02 : 1)
-                .animation(.snappy(duration: 0.15), value: isHovered)
+                .scaleEffect(isHovered && !isCurrent && !reduceMotion ? 1.02 : 1)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: isHovered)
 
                 HStack(spacing: 4) {
                     Text(info.name)
@@ -788,7 +790,7 @@ struct QuickPresetsStrip: View {
 /// columns that line up from row to row.
 private struct QuickPresetRow: View {
     @Environment(\.theme) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.increasesContrast) private var increasesContrast
     let axis: PresetAxis
     let current: PresetChoice?
     let choose: (PresetChoice) -> Void
@@ -814,7 +816,7 @@ private struct QuickPresetRow: View {
                     .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 if current == nil {
-                    SettingsPill(text: "Customized", prominent: contrast == .increased, tinted: contrast != .increased)
+                    SettingsPill(text: "Customized", prominent: increasesContrast, tinted: !increasesContrast)
                 }
             }
             .padding(.top, 2)
@@ -853,7 +855,7 @@ private struct QuickPresetRow: View {
 /// it in the theme's focus color.
 struct PresetPictureTile: View {
     @Environment(\.theme) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.reducesMotion) private var reduceMotion
     let choice: PresetChoice
     let state: PresetItemState
@@ -864,7 +866,7 @@ struct PresetPictureTile: View {
     static let width: CGFloat = 88
 
     var body: some View {
-        let highContrast = contrast == .increased
+        let highContrast = increasesContrast
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         VStack(spacing: 5) {
             PresetPixelPicture(choice: choice)

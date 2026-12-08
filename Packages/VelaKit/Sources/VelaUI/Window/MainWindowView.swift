@@ -27,6 +27,8 @@ struct MainWindowView: View {
     @Environment(\.effectiveVibrancy) private var vibrancy
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.chatStyle) private var style
+    /// With Reduce Motion the member list appears in place, without sliding in.
+    @Environment(\.reducesMotion) private var reduceMotion
 
     /// The member list's width while its divider is dragged (see `PaneDivider`).
     @State private var memberListDragWidth: Double?
@@ -63,7 +65,7 @@ struct MainWindowView: View {
                 ) { settings[.memberListWidth] = $0 }
                 MemberListView(buffer: buffer, session: session)
                     .frame(width: memberListDragWidth ?? settings[.memberListWidth])
-                    .transition(.move(edge: .trailing))
+                    .transition(reduceMotion ? .identity : .move(edge: .trailing))
             }
         }
         // An expanded video fills the window, below the command palette.
@@ -97,7 +99,7 @@ struct MainWindowView: View {
         .focusedSceneValue(\.isVelaMainWindow, true)
         .ignoresSafeArea()
         .frame(minWidth: 640, minHeight: 420)
-        .animation(.snappy(duration: 0.2), value: showMembers)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: showMembers)
         // A new layout (navigation.style) isn't animated: an animation here
         // covered the whole window, resizing the chat column and laying out
         // the message list on every frame for its whole length. Switching

@@ -15,7 +15,8 @@ import VelaTheme
 
 // Pieces of the window's layout that the shared views use too.
 
-/// A themed 1-pt divider with a wider invisible grab area for resizing.
+/// A themed 1-pt divider (2 pt with Increase Contrast) with a wider
+/// invisible grab area for resizing.
 ///
 /// While dragging, the pane follows `liveWidth`; the width is saved
 /// (`onCommit`) once, when the drag ends. Saving on every step re-ran
@@ -27,6 +28,8 @@ import VelaTheme
 /// reaches it and ← → move it. Each step is saved at once.
 struct PaneDivider: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the line and its focus mark are a point wider.
+    @Environment(\.increasesContrast) private var increasesContrast
     let width: Double
     let range: ClosedRange<Double>
     /// The side of the divider the resized pane is on.
@@ -68,12 +71,12 @@ struct PaneDivider: View {
     var body: some View {
         Rectangle()
             .fill(theme[colorKey])
-            .frame(width: 1)
+            .frame(width: ContrastStrength.lineWidth(1, increasesContrast: increasesContrast))
             .overlay {
                 if isFocused {
                     Capsule()
                         .fill(theme[ThemeKey.focusBorder])
-                        .frame(width: 3)
+                        .frame(width: ContrastStrength.lineWidth(3, increasesContrast: increasesContrast))
                         .padding(.vertical, 4)
                         .allowsHitTesting(false)
                 }

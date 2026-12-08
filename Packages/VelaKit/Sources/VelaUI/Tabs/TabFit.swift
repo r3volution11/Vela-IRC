@@ -7,6 +7,7 @@ import AppKit
 #else
 import UIKit
 #endif
+import CoreText
 import SwiftUI
 
 // Fit first, then scroll: a row of tabs that's too long for its strip
@@ -427,14 +428,21 @@ struct TabTitle: View {
     let color: Color
     let maxWidth: CGFloat
     let fadeLength: CGFloat
+    /// Slanted: a parted channel or an offline network with Differentiate
+    /// Without Color on (`TabInactiveMark`), as the sidebar draws them.
+    var italic = false
 
     var body: some View {
         let widths = TabTextWidths.shared
         let reserved = widths.width(of: text, size: fontSize, weight: reservedWeight)
         let shown = weight == reservedWeight ? reserved : widths.width(of: text, size: fontSize, weight: weight)
-        let natural = min(max(reserved, shown), maxWidth)
+        // An italic title's last letter leans past its width: room for it
+        // keeps the mask from clipping its top.
+        let lean = italic ? widths.italicLean(size: fontSize) : 0
+        let natural = min(max(reserved, shown) + lean, maxWidth)
         Text(text)
             .font(.system(size: fontSize, weight: weight))
+            .italic(italic)
             .foregroundStyle(color)
             .lineLimit(1)
             // Drawn whole, from the leading edge; the mask cuts it.
@@ -511,6 +519,25 @@ final class TabTextWidths {
         if widths.count >= limit { widths.removeAll(keepingCapacity: true) }
         widths[key] = width
         return width
+    }
+
+    private var leans: [CGFloat: CGFloat] = [:]
+
+    /// How far a tall letter in the system's italic at `size` leans past
+    /// its advance (its cap height over the slant), rounded up to whole
+    /// points. Italic letters are as wide as upright ones; only the lean
+    /// needs room. Worked out once per size.
+    func italicLean(size: CGFloat) -> CGFloat {
+        if let lean = leans[size] { return lean }
+        // Without an italic system font nothing leans: it's drawn upright.
+        var lean: CGFloat = 0
+        if let upright = CTFontCreateUIFontForLanguage(.system, size, nil),
+           let italic = CTFontCreateCopyWithSymbolicTraits(upright, size, nil, .traitItalic, .traitItalic) {
+            let slant = abs(CTFontGetSlantAngle(italic)) * .pi / 180
+            lean = (CTFontGetCapHeight(italic) * tan(slant)).rounded(.up)
+        }
+        leans[size] = lean
+        return lean
     }
 
     var count: Int { widths.count }

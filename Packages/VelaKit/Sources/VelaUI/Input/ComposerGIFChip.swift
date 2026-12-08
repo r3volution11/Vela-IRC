@@ -67,6 +67,8 @@ struct ComposerGIFChip: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.displayScale) private var displayScale
     @Environment(\.gifSearchServices) private var injectedServices
+    /// With Reduce Transparency the "GIF" label's backing is solid.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let gif: ComposerGIF
     let onRemove: () -> Void
 
@@ -92,7 +94,7 @@ struct ComposerGIFChip: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 3)
                     .padding(.vertical, 1)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.6)))
+                    .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(reduceTransparency ? 1 : 0.6)))
                     .padding(3)
             }
             VStack(alignment: .leading, spacing: 1) {

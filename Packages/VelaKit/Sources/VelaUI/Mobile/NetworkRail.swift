@@ -105,6 +105,10 @@ private struct CompactNetworkTile: View {
     /// Its channels are showing beside the rail.
     let isOpen: Bool
     let action: () -> Void
+    /// With Reduce Motion the tile changes shape in place, without morphing.
+    @Environment(\.reducesMotion) private var reduceMotion
+    /// With Increase Contrast an offline network's tile is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
 
     var body: some View {
         let activity = BufferActivity(aggregating: session.sidebarBuffers)
@@ -126,7 +130,7 @@ private struct CompactNetworkTile: View {
                             .strokeBorder(theme[ThemeKey.sidebarDisconnectedForeground], style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                     }
                 }
-                .opacity(isOffline ? 0.7 : 1)
+                .opacity(isOffline ? ContrastStrength.secondaryOpacity(0.7, increasesContrast: increasesContrast) : 1)
                 .overlay(alignment: .topTrailing) { badge(activity) }
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .leading) {
@@ -139,7 +143,7 @@ private struct CompactNetworkTile: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.snappy(duration: 0.2), value: highlighted)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: highlighted)
         .contextMenu { ServerContextMenuItems(session: session) }
         .accessibilityLabel(accessibilityLabel(activity, isOffline: isOffline))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])

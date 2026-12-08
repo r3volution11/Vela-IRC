@@ -90,6 +90,7 @@ private struct JSONCopyDefaultButton: View {
 
 struct JSONCompletionPopup: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let session: SettingsJSONSession
     let state: JSONCompletionState
     let rowsHeight: CGFloat
@@ -179,7 +180,7 @@ struct JSONCompletionPopup: View {
                 if let body = text.body {
                     Text(body)
                         .font(.ui(size: 11))
-                        .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.75))
+                        .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.75, increasesContrast: increasesContrast))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -223,6 +224,7 @@ struct JSONCompletionPopup: View {
 
 private struct JSONCompletionRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let item: SettingsCompletionItem
     let isSelected: Bool
 
@@ -248,7 +250,7 @@ private struct JSONCompletionRow: View {
             if let secondary {
                 Text(secondary)
                     .font(.ui(size: 11))
-                    .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground].opacity(0.85) : theme[ThemeKey.popoverForeground].opacity(0.6))
+                    .foregroundStyle(isSelected ? theme[ThemeKey.accentForeground].dimmed(0.85, increasesContrast: increasesContrast) : theme[ThemeKey.popoverForeground].dimmed(0.6, increasesContrast: increasesContrast))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -306,6 +308,7 @@ private struct JSONCompletionRow: View {
 /// the problems under the pointer, with a "Change to …" fix for unknown keys.
 struct JSONHoverCard: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let session: SettingsJSONSession
     let hover: JSONHoverState
     let paneSize: CGSize
@@ -382,19 +385,19 @@ struct JSONHoverCard: View {
             if docs.title != docs.key {
                 Text(docs.key)
                     .font(.ui(size: 11).monospaced())
-                    .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.6, increasesContrast: increasesContrast))
             }
             if let summary = docs.summary {
                 Text(summary)
                     .font(.ui(size: 12))
-                    .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.85))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.85, increasesContrast: increasesContrast))
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(docs.facts, id: \.label) { fact in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(fact.label)
                         .font(.ui(size: 11, weight: .medium))
-                        .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
+                        .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.6, increasesContrast: increasesContrast))
                         .frame(width: 50, alignment: .leading)
                     Text(fact.value)
                         .font(.ui(size: 11).monospaced())

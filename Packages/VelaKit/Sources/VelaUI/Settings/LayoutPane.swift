@@ -218,6 +218,8 @@ struct LayoutPane: View {
 private struct TabRoundnessPreview: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    /// With Reduce Motion the tabs change shape in place, without morphing.
+    @Environment(\.reducesMotion) private var reduceMotion
 
     /// Three channels and a conversation (no `#`, an avatar). The third
     /// shows its close button, as when the pointer is on its `#`.
@@ -276,8 +278,8 @@ private struct TabRoundnessPreview: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(theme[ThemeKey.settingsBorder])
         )
-        .animation(.snappy(duration: 0.15), value: radius)
-        .animation(.snappy(duration: 0.15), value: height)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: radius)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of tabs with \(Int((style.tabRoundness * 100).rounded())) percent roundness")
     }

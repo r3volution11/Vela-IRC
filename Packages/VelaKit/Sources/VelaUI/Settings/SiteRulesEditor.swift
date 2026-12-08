@@ -14,6 +14,8 @@ import VelaTheme
 /// blocked-preview chip, the link's site menu).
 struct SiteRulesEditor: View {
     @Environment(\.theme) private var theme
+    /// With Reduce Motion rules come and go without the list sliding.
+    @Environment(\.reducesMotion) private var reduceMotion
     /// Normalized domain → access.
     let rules: [String: SiteAccess]
     var emptyMessage = "No site rules."
@@ -82,7 +84,7 @@ struct SiteRulesEditor: View {
                 )
             )
             RemoveRuleButton(domain: rule.domain) {
-                withAnimation(.snappy(duration: 0.2)) { setRule(nil, rule.domain) }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { setRule(nil, rule.domain) }
             }
         }
         .padding(.horizontal, 14)
@@ -160,7 +162,7 @@ struct SiteRulesEditor: View {
             return
         }
         // Writing a domain that already has a rule replaces it.
-        withAnimation(.snappy(duration: 0.2)) { setRule(newAccess, domain) }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { setRule(newAccess, domain) }
         newDomain = ""
     }
 

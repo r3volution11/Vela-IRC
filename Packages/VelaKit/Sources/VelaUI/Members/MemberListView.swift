@@ -31,6 +31,8 @@ struct MemberListView: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    /// With Reduce Motion the count changes without its digits rolling.
+    @Environment(\.reducesMotion) private var reduceMotion
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -290,7 +292,7 @@ struct MemberListView: View {
             Text(filter.isEmpty ? "\(total)" : "\(shown) of \(total)")
                 .font(.ui(size: 11, weight: .medium).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
-                .contentTransition(.numericText())
+                .contentTransition(reduceMotion ? .opacity : .numericText())
         }
         .padding(.horizontal, 14)
         .frame(height: SidebarMetrics.titleStripHeight)
@@ -427,6 +429,8 @@ private struct MemberRow: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    /// With Increase Contrast an away person's avatar is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     let member: Member
     let rankName: String?
     let buffer: BufferModel
@@ -460,7 +464,7 @@ private struct MemberRow: View {
                 .accessibilityHidden(true)
             if style.showAvatars {
                 AvatarView(nick: member.nick, size: CGFloat(min(16, max(12, style.sidebarRowHeight - 7))), buffer: buffer, isSelf: isSelf)
-                    .opacity(member.isAway ? 0.5 : 1)
+                    .opacity(member.isAway ? ContrastStrength.secondaryOpacity(0.5, increasesContrast: increasesContrast) : 1)
                     .padding(.trailing, 1)
             }
             Text(member.nick)

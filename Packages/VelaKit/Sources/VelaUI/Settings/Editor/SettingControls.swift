@@ -240,6 +240,8 @@ enum TextValidation {
 /// `validate` accepts the text. Esc puts the value back.
 struct CommitTextField: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the placeholder is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     var placeholder: String
     let value: String
     var accessibilityName: String
@@ -270,7 +272,7 @@ struct CommitTextField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField(accessibilityName, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.75)))
+            TextField(accessibilityName, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].dimmed(0.75, increasesContrast: increasesContrast)))
                 .textFieldStyle(.plain)
                 .font(monospaced ? .ui(size: 12, design: .monospaced) : .ui(size: 12.5))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])

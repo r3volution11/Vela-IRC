@@ -121,6 +121,8 @@ private struct RegularMobileLayout: View {
     @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the member list appears in place, without sliding in.
+    @Environment(\.reducesMotion) private var reduceMotion
 
     /// The member list's width while its divider is dragged.
     @State private var memberListDragWidth: Double?
@@ -164,10 +166,10 @@ private struct RegularMobileLayout: View {
                 MemberListView(buffer: buffer, session: session)
                     .frame(width: memberListDragWidth ?? settings[.memberListWidth])
                     .modifier(WidePane(style: panes, edge: .trailing, colors: [(nil, theme[ThemeKey.memberListBackground])]))
-                    .transition(.move(edge: .trailing))
+                    .transition(reduceMotion ? .identity : .move(edge: .trailing))
             }
         }
-        .animation(.snappy(duration: 0.2), value: showMembers)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: showMembers)
         .background {
             // Behind floating panels, to the screen's edges.
             if panes == .floating {
@@ -321,7 +323,7 @@ private struct CompactMobileLayout: View {
                             sidebarPanel(usesRail: usesRail)
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
-                                .transition(.move(edge: .leading))
+                                .transition(reduceMotion ? .opacity : .move(edge: .leading))
                         }
                     }
                     .overlay(alignment: .trailing) {
@@ -330,7 +332,7 @@ private struct CompactMobileLayout: View {
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
                                 .background(theme[ThemeKey.memberListBackground])
-                                .transition(.move(edge: .trailing))
+                                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
                         }
                     }
             }
@@ -342,6 +344,7 @@ private struct CompactMobileLayout: View {
                 toggleMembers: { toggle(.members) }
             ))
         }
+        // With Reduce Motion the panels fade in and out rather than slide.
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.28), value: panel)
         // Picking a conversation in the sidebar, or a person's private
         // conversation in the members panel, shows it.

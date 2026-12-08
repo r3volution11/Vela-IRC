@@ -347,6 +347,8 @@ struct GroupedMessageContent: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(MessageListController.self) private var controller
+    /// With Increase Contrast a notice's "notice" tag has a full-strength outline.
+    @Environment(\.increasesContrast) private var increasesContrast
     let item: LineItem
     let rendered: RenderedText?
     let isHovered: Bool
@@ -494,7 +496,7 @@ struct GroupedMessageContent: View {
                     .padding(.vertical, 1)
                     .overlay(
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .strokeBorder(theme[ThemeKey.chatNotice].opacity(0.5), lineWidth: 1)
+                            .strokeBorder(theme[ThemeKey.chatNotice].opacity(ContrastStrength.borderOpacity(0.5, increasesContrast: increasesContrast)), lineWidth: 1)
                     )
             }
             if showsTime {

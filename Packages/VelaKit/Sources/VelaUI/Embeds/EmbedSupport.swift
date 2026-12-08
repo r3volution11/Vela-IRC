@@ -479,6 +479,8 @@ private struct EmbedFadeIn: ViewModifier {
 struct MediaPlaceholder: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    /// With Increase Contrast the icon is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     var systemImage = "photo"
     var cornerRadius: CGFloat = 8
 
@@ -488,7 +490,7 @@ struct MediaPlaceholder: View {
             .overlay {
                 Image(systemName: systemImage)
                     .font(.ui(size: 18, weight: .regular))
-                    .foregroundStyle(theme[ThemeKey.embedSiteName].opacity(0.55))
+                    .foregroundStyle(theme[ThemeKey.embedSiteName].dimmed(0.55, increasesContrast: increasesContrast))
             }
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -739,6 +741,8 @@ struct ProviderBadge: View {
 /// The circular ▶ drawn over video thumbnails.
 struct PlayGlyph: View {
     @Environment(\.theme) private var theme
+    /// With Reduce Motion it doesn't grow under the pointer.
+    @Environment(\.reducesMotion) private var reduceMotion
     var diameter: CGFloat = 52
     var hovering = false
 
@@ -753,7 +757,7 @@ struct PlayGlyph: View {
                 .offset(x: diameter * 0.04)
         }
         .frame(width: diameter, height: diameter)
-        .scaleEffect(hovering ? 1.08 : 1)
+        .scaleEffect(hovering && !reduceMotion ? 1.08 : 1)
         .accessibilityHidden(true)
     }
 }

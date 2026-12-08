@@ -122,6 +122,7 @@ struct TokenListView: View {
 /// hex field and reset.
 private struct ThemeTokenRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let token: ThemeToken
     let kind: ThemeKind
     let explicitHex: String?
@@ -180,7 +181,7 @@ private struct ThemeTokenRow: View {
                 Image(systemName: "arrow.uturn.backward")
                     .font(.ui(size: 11, weight: .semibold))
                     .frame(width: 22, height: 22)
-                    .foregroundStyle(explicitHex == nil ? theme[ThemeKey.settingsSecondaryForeground].opacity(0.4) : theme[ThemeKey.accent])
+                    .foregroundStyle(explicitHex == nil ? theme[ThemeKey.settingsSecondaryForeground].dimmed(0.4, increasesContrast: increasesContrast) : theme[ThemeKey.accent])
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -259,6 +260,7 @@ private struct HexField: View {
 /// A row of color wells for `nickColors`, with add, remove and reset.
 struct NickPaletteEditor: View {
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     let draft: ThemeDefinition
     let findings: [ThemeAudit.Finding]
     let update: ((inout ThemeDefinition) -> Void) -> Void
@@ -272,7 +274,7 @@ struct NickPaletteEditor: View {
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 Text(draft.nickColors == nil ? "Default palette" : "\(palette.count) colors")
                     .font(.ui(size: 10.5))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].opacity(0.8))
+                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].dimmed(0.8, increasesContrast: increasesContrast))
             }
             .frame(width: 84, alignment: .leading)
 

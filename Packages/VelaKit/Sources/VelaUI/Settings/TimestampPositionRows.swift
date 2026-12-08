@@ -13,6 +13,8 @@ import VelaTheme
 struct TimestampPositionRows: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    /// With Reduce Motion the other layouts open and close in place.
+    @Environment(\.reducesMotion) private var reduceMotion
     @State private var showsOtherLayouts = false
 
     var body: some View {
@@ -27,7 +29,7 @@ struct TimestampPositionRows: View {
         // The summary goes while the rows below show the same thing.
         SettingsRow("Other layouts", detail: showsOtherLayouts ? nil : summary(of: others)) {
             Button {
-                withAnimation(.snappy(duration: 0.2)) { showsOtherLayouts.toggle() }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { showsOtherLayouts.toggle() }
             } label: {
                 HStack(spacing: 4) {
                     Text(showsOtherLayouts ? "Hide" : "Show")
