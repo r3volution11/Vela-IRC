@@ -8,6 +8,8 @@ import VelaIRC
 import VelaTheme
 
 /// The compact quote above a reply. Clicking it scrolls to the parent.
+/// VoiceOver hears it as part of the reply ("replying to bob: …"), whose
+/// Show Original Message does what clicking it does.
 struct ReplyQuoteView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -19,6 +21,12 @@ struct ReplyQuoteView: View {
     var showsArrow = true
 
     var body: some View {
+        quoteBody
+            .foldedIntoMessageForVoiceOver()
+    }
+
+    @ViewBuilder
+    private var quoteBody: some View {
         switch reply {
         case .resolved(let parent):
             Button {

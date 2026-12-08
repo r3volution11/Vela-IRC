@@ -629,18 +629,11 @@ extension LinkSelectionTests {
             NSApp.perform(enhancedInterface, with: NSNumber(value: true))
             defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
             try await settle(hosted, for: 300)
-            var message: AnyObject?
-            func visit(_ object: AnyObject) {
-                guard message == nil else { return }
-                if let label = object.accessibilityLabel?() ?? nil, label.hasPrefix("wren, "), label.contains("the newest message") {
-                    message = object
-                    return
-                }
-                for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject) }
-            }
-            visit(hosted.window)
-            let element = try #require(message, "no element for the newest message")
-            let actions = (element.accessibilityCustomActions?() ?? nil) ?? []
+            let element = try #require(
+                Self.accessibilityElement(in: hosted.window) { $0.hasPrefix("wren, ") && $0.contains("the newest message") },
+                "no element for the newest message"
+            )
+            let actions = Self.customActions(of: element)
             let names = actions.map(\.name)
             #expect(names.contains("Reply"), "\(names)")
             let react = try #require(actions.first { $0.name == "Add Reaction" }, "\(names)")
@@ -650,6 +643,172 @@ extension LinkSelectionTests {
             let popovers = NSApp.windows.filter { !before.contains(ObjectIdentifier($0)) && $0.isVisible && $0 !== hosted.window }
             #expect(!popovers.isEmpty, "no picker opened")
             for window in popovers { window.orderOut(nil) }
+        }
+
+        /// A message is one element, read as one item with its reactions,
+        /// its actions most used first; events say what happened first.
+        @Test func aMessageIsOneElementReadAsOneItem() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            let newest = hosted.lines.newest
+            hosted.buffer.setReaction(msgid: try #require(newest.msgid), nick: "bob", emoji: "👀", active: true)
+            try await Self.withAccessibility(hosted) {
+                let element = try #require(Self.accessibilityElement(in: hosted.window) { $0.hasPrefix("wren, the newest message") })
+                let spoken = try #require(Self.spoken(element))
+                #expect(spoken.hasPrefix("wren, the newest message, 1 reaction: 👀 from bob"), "\(spoken)")
+                // Its time last (the list shows times).
+                #expect(spoken.hasSuffix(MessageAccessibility.spokenTime(newest.time)), "\(spoken)")
+                // Nothing inside it for VoiceOver to stop at.
+                #expect(Self.children(of: element).isEmpty)
+                let names = Self.customActions(of: element).map(\.name)
+                #expect(names.first == "Reply", "\(names)")
+                #expect(names[1] == "React with 👀", "\(names)")
+                let order = ["Reply", "Add Reaction", "Copy Text", "Copy Nick", "Message wren", "Actions for wren…"]
+                let positions = order.compactMap { names.firstIndex(of: $0) }
+                #expect(positions.count == order.count && positions == positions.sorted(), "\(names)")
+                // An event: what happened, then when.
+                let mode = try #require(Self.accessibilityElement(in: hosted.window) { $0.hasPrefix("ChanServ sets mode +v fay") })
+                #expect(Self.spoken(mode) == "ChanServ sets mode +v fay, \(MessageAccessibility.spokenTime(hosted.lines.mode.time))")
+            }
+        }
+
+        /// Actions for… on a message opens its sender's menu, as U does
+        /// from the keyboard, at the message, which is selected while the
+        /// menu is open and not after. (VO-Shift-M opens the message's own
+        /// menu: SwiftUI shows the row's context menu for it, a real menu
+        /// that a test can't catch.)
+        @Test func actionsForTheSenderOpenTheirMenu() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            let controller = try #require(hosted.controller)
+            var selectedWhileOpen: DisplayItemID?
+            controller.menuPresenter = { [caught = hosted.caught] menu, _, _ in
+                selectedWhileOpen = controller.selection?.id
+                caught.menus.append(menu)
+            }
+            try await Self.withAccessibility(hosted) {
+                let element = try #require(Self.accessibilityElement(in: hosted.window) { $0.hasPrefix("wren, the newest message") })
+                let userMenu = try #require(Self.customActions(of: element).first { $0.name == "Actions for wren…" })
+                _ = userMenu.handler?()
+                for _ in 0..<40 where hosted.caught.menus.isEmpty { try await Task.sleep(for: .milliseconds(25)) }
+                let menu = try #require(hosted.caught.menus.first, "no menu opened")
+                #expect(!menu.items.isEmpty)
+                #expect(selectedWhileOpen == .line(hosted.lines.newest.id))
+                #expect(hosted.selectedID == nil)
+            }
+        }
+
+        /// The list's Messages and Mentions rotors (and VoiceOver's Links
+        /// rotor) go to the rows they're for. Their entries are worked out
+        /// when VoiceOver asks, not as the list updates.
+        @Test func theListsRotorsGoToTheirMessages() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            let controller = try #require(hosted.controller)
+            try await Self.withAccessibility(hosted) {
+                var mention = Self.line("yuki", "doug: the build is green", at: hosted.lines.newest.time.addingTimeInterval(30))
+                mention.isHighlight = true
+                hosted.buffer.insertSorted([mention])
+                try await settle(hosted, for: 300)
+                #expect(controller.rotorEntriesMade == 0)
+                let rotors = try #require(Self.accessibilityRotors(in: hosted.window), "no rotors")
+                #expect(Set(rotors.map(\.label)).isSuperset(of: ["Messages", "Mentions"]), "\(rotors.map(\.label))")
+                #expect(rotors.contains { $0.type == .link })
+                let mentions = try #require(rotors.first { $0.label == "Mentions" })
+                let search = NSAccessibilityCustomRotor.SearchParameters()
+                search.searchDirection = .previous
+                let found = try #require(mentions.itemSearchDelegate?.rotor(mentions, resultFor: search), "no mention found")
+                #expect(found.customLabel == "yuki: doug: the build is green")
+                // SwiftUI finds the message's element by its line (the
+                // entry's id) when VoiceOver goes there.
+                #expect(found.itemLoadingToken != nil)
+                #expect(controller.rotorEntriesMade > 0)
+            }
+        }
+
+        /// With the messages' keyboard focus, the rotors move the
+        /// selection: VoiceOver lists them, then goes to one.
+        @Test func keyboardRotorsMoveTheSelection() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            let keyView = try #require(hosted.keyView)
+            #expect(keyView.accessibilityCustomRotors().isEmpty)
+            try await focusMessages(hosted)
+            let rotors = keyView.accessibilityCustomRotors()
+            #expect(rotors.filter { $0.type != .link }.map(\.label) == ["Messages", "Mentions"])
+            #expect(rotors.contains { $0.type == .link })
+            let links = try #require(rotors.first { $0.type == .link })
+            // Back from the newest message: the one with two links.
+            let search = NSAccessibilityCustomRotor.SearchParameters()
+            search.searchDirection = .previous
+            let found = try #require(keyView.rotor(links, resultFor: search))
+            #expect(found.customLabel == "bob: example.com/two, example.org/three")
+            // Listing it doesn't move the selection; going to it does.
+            #expect(hosted.selectedID == .line(hosted.lines.newest.id))
+            let token = try #require(found.itemLoadingToken)
+            #expect(keyView.accessibilityElement(withToken: token) === keyView)
+            #expect(hosted.selectedID == .line(hosted.lines.twoLinks.id))
+            // And on from it, as the rotor menu lists them.
+            search.currentItem = found
+            let before = try #require(keyView.rotor(links, resultFor: search))
+            #expect(before.customLabel == "ann: example.com/one")
+            search.filterString = "nothing like this"
+            #expect(keyView.rotor(links, resultFor: search) == nil)
+        }
+
+        // MARK: Accessibility elements
+
+        /// Turns SwiftUI's accessibility on, as a client asking for the
+        /// window's elements does, while `body` runs.
+        private static func withAccessibility(_ hosted: Hosted, _ body: () async throws -> Void) async throws {
+            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
+            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
+            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            try await Task.sleep(for: .milliseconds(150))
+            hosted.host.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(150))
+            try await body()
+        }
+
+        /// An accessibility attribute of `object`, which may be one of
+        /// SwiftUI's own elements (not an `NSAccessibilityProtocol`).
+        private static func attribute(_ object: AnyObject, _ name: String) -> Any? {
+            guard let object = object as? NSObject else { return nil }
+            let selector = NSSelectorFromString(name)
+            guard object.responds(to: selector) else { return nil }
+            return object.perform(selector)?.takeUnretainedValue()
+        }
+
+        /// What VoiceOver reads: the label, or a static text's value.
+        private static func spoken(_ object: AnyObject) -> String? {
+            (attribute(object, "accessibilityLabel") as? String).flatMap { $0.isEmpty ? nil : $0 }
+                ?? attribute(object, "accessibilityValue") as? String
+        }
+
+        private static func children(of object: AnyObject) -> [AnyObject] {
+            ((attribute(object, "accessibilityChildren") as? [Any]) ?? []).map { $0 as AnyObject }
+        }
+
+        private static func customActions(of object: AnyObject) -> [NSAccessibilityCustomAction] {
+            (attribute(object, "accessibilityCustomActions") as? [NSAccessibilityCustomAction]) ?? []
+        }
+
+        /// The first element under `root` whose spoken text matches.
+        private static func accessibilityElement(in root: AnyObject, where matches: (String) -> Bool) -> NSObject? {
+            if let text = spoken(root), matches(text) { return root as? NSObject }
+            for child in children(of: root) {
+                if let found = accessibilityElement(in: child, where: matches) { return found }
+            }
+            return nil
+        }
+
+        /// The rotors of the first element under `root` that has any.
+        private static func accessibilityRotors(in root: AnyObject) -> [NSAccessibilityCustomRotor]? {
+            if let rotors = attribute(root, "accessibilityCustomRotors") as? [NSAccessibilityCustomRotor], !rotors.isEmpty { return rotors }
+            for child in children(of: root) {
+                if let found = accessibilityRotors(in: child) { return found }
+            }
+            return nil
         }
 
         // MARK: The message box

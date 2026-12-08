@@ -479,6 +479,10 @@ nonisolated struct LineTracker: Sendable {
         /// Lines inserted before the previous last line (history, playback,
         /// or a line with an earlier timestamp).
         var inserted = 0
+        /// Mentions of you among the lines appended, live and from others
+        /// (`MentionAnnouncement.isAnnounceable`), for VoiceOver to say
+        /// with `accessibility.announceMentions`. Usually none.
+        var mentions: [ChatLine] = []
     }
 
     private(set) var lastLineID: UUID?
@@ -520,6 +524,7 @@ nonisolated struct LineTracker: Sendable {
         }
         change.appended = appended.count
         change.newFromOthers = appended.reduce(0) { $0 + ($1.kind.isConversation && !$1.isSelf ? 1 : 0) }
+        change.mentions = appended.filter(MentionAnnouncement.isAnnounceable)
         change.inserted = max(0, lines.count - previousCount - appended.count)
 
         if let sent = Self.newestSent(in: lines.suffix(Self.ownMessageWindow)), sent != newestSentID {

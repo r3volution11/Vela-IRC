@@ -86,6 +86,7 @@ struct MessageKeyboard: View {
     @Environment(TranslationStore.self) private var translations
     @Environment(\.translationContext) private var translationContext
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.chatStyle) private var style
     let controller: MessageListController
     let scrolling: MessageListScrolling
 
@@ -96,6 +97,7 @@ struct MessageKeyboard: View {
             translations: translations,
             translationContext: translationContext,
             reduceMotion: reduceMotion,
+            showsTimes: style.showTimestamps,
             controller: controller,
             scrolling: scrolling
         )
@@ -279,6 +281,28 @@ final class MessageKeyView: UIView {
         get { handler?.accessibilityActions(in: self) }
         set {}
     }
+
+    // VoiceOver's Messages, Mentions and Links rotors, while the messages
+    // have the focus: a flick up or down moves the selection to the next
+    // of the rotor's messages, which VoiceOver then reads here.
+    override var accessibilityCustomRotors: [UIAccessibilityCustomRotor]? {
+        get {
+            guard hasFocus else { return nil }
+            return MessageRotor.allCases.map { rotor in
+                let search: UIAccessibilityCustomRotor.Search = { [weak self] predicate in
+                    guard let self, let handler = self.handler,
+                          let stop = handler.rotorStop(rotor, from: nil, forward: predicate.searchDirection == .next, filter: nil)
+                    else { return nil }
+                    handler.selectFromRotor(.line(stop.id))
+                    return UIAccessibilityCustomRotorItemResult(targetElement: self, targetRange: nil)
+                }
+                return rotor == .links
+                    ? UIAccessibilityCustomRotor(systemType: .link, itemSearch: search)
+                    : UIAccessibilityCustomRotor(name: rotor.name, itemSearch: search)
+            }
+        }
+        set {}
+    }
 }
 
 // MARK: Commands
@@ -291,11 +315,23 @@ struct MessageKeyHandler {
     let translations: TranslationStore
     let translationContext: TranslationContext?
     let reduceMotion: Bool
+    /// Whether the list shows times, and so VoiceOver says them.
+    let showsTimes: Bool
     let controller: MessageListController
     let scrolling: MessageListScrolling
 
     private var moves: MessageKeyMoves {
         MessageKeyMoves(controller: controller, scrolling: scrolling, announce: announceSelection)
+    }
+
+    // MARK: Rotors
+
+    func rotorStop(_ rotor: MessageRotor, from id: DisplayItemID?, forward: Bool, filter: String?) -> MessageRotor.Entry? {
+        moves.rotorStop(rotor, from: id, forward: forward, filter: filter)
+    }
+
+    func selectFromRotor(_ id: DisplayItemID) {
+        moves.selectFromRotor(id)
     }
 
     // MARK: Focus
@@ -448,29 +484,12 @@ struct MessageKeyHandler {
     }
 
     /// U: what you can do to the message's sender (the user menu), with a
-    /// submenu's items named after it ("Ignore › Messages").
+    /// submenu's items named after it ("Ignore › Messages"). VoiceOver's
+    /// Actions for… lists the same (`MessageAccessibilityActions`).
     private func userActions(for line: ChatLine) -> [PaletteAction] {
         guard let nick = line.nick, !nick.isEmpty else { return [] }
         let actions = UserMenuActions(app: app, uiState: uiState, session: controller.session, buffer: controller.buffer)
-        let target = actions.target(nick: nick, userHost: line.userHost)
-        let menu = actions.menu(for: [target])
-        var items: [PaletteAction] = []
-        func add(_ entries: [UserMenuEntry], prefix: String?) {
-            for entry in entries {
-                switch entry {
-                case .item(let item):
-                    guard item.isEnabled else { continue }
-                    let title = prefix.map { "\($0) › \(item.title)" } ?? item.title
-                    items.append(PaletteAction(id: "user-\(items.count)", title: title, systemImage: item.systemImage, isDestructive: item.isDestructive) {
-                        actions.perform(item.action, on: [target])
-                    })
-                case .submenu(let title, _, let entries):
-                    add(entries, prefix: prefix.map { "\($0) › \(title)" } ?? title)
-                }
-            }
-        }
-        for section in menu.sections { add(section, prefix: nil) }
-        return items
+        return actions.paletteActions(for: actions.target(nick: nick, userHost: line.userHost))
     }
 
     /// Space: the items a touch and hold on the message shows
@@ -575,8 +594,8 @@ struct MessageKeyHandler {
         switch selected.item {
         case .line(let lineItem):
             let line = lineItem.line
-            let rendered = line.isRedacted ? nil : controller.textCache.rendered(line)
-            return controller.accessibilityLabel(for: line) { MessageAccessibility.label(for: line, rendered: rendered) }
+            // As the row's element says it.
+            return controller.accessibilityLabel(for: lineItem, translation: translations.state(for: line.id), showsTime: showsTimes)
         case .membershipRun(let run):
             let state = controller.expandedRuns.contains(run.id) ? String(localized: "expanded") : String(localized: "collapsed")
             return "\(controller.summary(of: run)), \(state)"

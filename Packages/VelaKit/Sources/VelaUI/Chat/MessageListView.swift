@@ -57,6 +57,9 @@ struct MessageListView: View {
     @State private var typingLineHeight: CGFloat = 0
     /// This list's place in `messageListLink`, while it's on screen.
     @State private var linkToken: UUID?
+    /// Ties the rows' VoiceOver elements to the list's rotors
+    /// (`MessageListRotors`).
+    @Namespace private var rotorNamespace
 
     /// The rows' own coordinate space: content coordinates.
     private static let contentSpace = "MessageListContent"
@@ -138,7 +141,12 @@ struct MessageListView: View {
             #if os(macOS)
             .background(ListScrollViewProbe { [controller] in controller.scrollView = $0 })
             #endif
+            .environment(\.messageRotorNamespace, rotorNamespace)
         }
+        // VoiceOver's Messages, Mentions and Links rotors.
+        .modifier(MessageListRotors(controller: controller, namespace: rotorNamespace) { lineID in
+            revealForRotor(lineID)
+        })
         .devTag("Message list", tokens: [ThemeKey.chatBackground, ThemeKey.chatForeground])
         #if os(iOS)
         // Dragging the conversation down takes the keyboard with it, as in
@@ -389,6 +397,15 @@ struct MessageListView: View {
 
     private func linesChanged() {
         guard let change = controller.lineTracker?.update(buffer.lines) else { return }
+        if !change.mentions.isEmpty {
+            // Read in this conversation: shown in the front window of the
+            // active app, where a mention gets no notification.
+            MentionAnnouncer.announce(
+                change.mentions,
+                isOn: app.settings[.accessibilityAnnounceMentions],
+                isReading: app.isBufferVisible(buffer.id) && AppLifecycle.isActive
+            )
+        }
         if change.sentMessage {
             // Sending a message always returns to the present: now, or once
             // the reader's gesture ends.
@@ -684,7 +701,19 @@ struct MessageListView: View {
         }
     }
 
-    private func scroll(toLine lineID: UUID) {
+    /// Before VoiceOver goes to a rotor's entry: brings its row into view
+    /// when it isn't (the lazy stack builds rows only near what's shown),
+    /// as a jump to a line does, at once and without the flash.
+    private func revealForRotor(_ lineID: UUID) {
+        let id = DisplayItemID.line(lineID)
+        guard !controller.visibleIDs.contains(id) else { return }
+        scroll(toLine: lineID, quietly: true)
+    }
+
+    /// Jumps to a line (a reply's quote, a notification, a search result)
+    /// and flashes it. `quietly`: for VoiceOver's rotors, which go to the
+    /// row as soon as this returns: no glide, no flash.
+    private func scroll(toLine lineID: UUID, quietly: Bool = false) {
         let id = DisplayItemID.line(lineID)
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
@@ -696,7 +725,7 @@ struct MessageListView: View {
         }
         let anchorIndex = controller.topVisibleID.flatMap { visible in items.lastIndex { $0.id == visible } }
         let near = anchorIndex.map { abs($0 - targetIndex) <= 40 } ?? false
-        if near && !reduceMotion {
+        if near && !reduceMotion && !quietly {
             withAnimation(.smooth(duration: 0.35)) {
                 position.scrollTo(id: id, anchor: .center)
             }
@@ -719,7 +748,7 @@ struct MessageListView: View {
                 releaseJumpTarget(id)
             }
         }
-        controller.flash(lineID, reduceMotion: reduceMotion)
+        if !quietly { controller.flash(lineID, reduceMotion: reduceMotion) }
     }
 
     /// A landing's corrections go on only while nothing else has moved the

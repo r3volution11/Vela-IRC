@@ -86,9 +86,13 @@ struct MessageRowCachingTests {
     @Test func labelsAreMadeOncePerLineUntilItChanges() {
         let controller = makeController()
         var line = ChatLine(kind: .message, nick: "wren", text: "hello")
+        var showsTime = false
+        var reactions: [ReactionSummary] = []
         var made = 0
         func label() -> String {
-            controller.accessibilityLabel(for: line) {
+            var description = MessageAccessibility(line: line, showsTime: showsTime)
+            description.reactions = reactions
+            return controller.accessibilityLabel(description, for: line.id) { _ in
                 made += 1
                 return "label \(made)"
             }
@@ -98,8 +102,15 @@ struct MessageRowCachingTests {
         line.isRedacted = true
         #expect(label() == "label 2")
         line.text = "edited"
+        line.isRedacted = false
         #expect(label() == "label 3")
-        #expect(made == 3)
+        // Anything else it says: times shown, a reaction.
+        showsTime = true
+        #expect(label() == "label 4")
+        reactions = [ReactionSummary(emoji: "👍", nicks: ["ann"], includesSelf: false)]
+        #expect(label() == "label 5")
+        #expect(label() == "label 5")
+        #expect(made == 5)
     }
 
     // MARK: Hover while scrolling

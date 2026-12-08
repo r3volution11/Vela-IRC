@@ -12,10 +12,13 @@ import VelaTheme
 
 /// A join/part/quit/nick/mode/topic/kick/invite line or a server message:
 /// compact, dimmed, with an SF Symbol in the layout's nick/avatar column.
+/// VoiceOver reads what happened first, then (while times are shown) when:
+/// "dee joined #vela, 10:42 AM", without a join's `(user@host)`.
 struct EventRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(MessageListController.self) private var controller
+    @Environment(\.messageRotorNamespace) private var rotorNamespace
     let line: ChatLine
     /// Not read: a new one makes the row run again and fetch its text anew.
     var textGeneration = 0
@@ -39,14 +42,15 @@ struct EventRow: View {
             font: style.font(size: max(10, style.fontSize - 1))
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(controller.accessibilityLabel(for: line) {
-            "\(line.time.formatted(date: .omitted, time: .shortened)), \(IRCFormatting.strip(line.text))"
-        })
+        .accessibilityLabel(controller.accessibilityLabel(MessageAccessibility(line: line, showsTime: style.showTimestamps), for: line.id))
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityActions {
             if let rendered, !rendered.linkRuns.isEmpty {
                 LinkAccessibilityActions(links: rendered.linkRuns)
             }
         }
+        // A topic's links are in the Links rotor, a kick of you in Mentions.
+        .messageRotorEntry(line.id, in: rotorNamespace)
     }
 
     /// Membership events stay plain (no link-colored channel names); other

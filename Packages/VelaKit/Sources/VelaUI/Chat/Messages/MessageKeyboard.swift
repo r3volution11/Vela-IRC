@@ -341,6 +341,29 @@ struct MessageKeyMoves {
             select(target, in: items, revealing: goesUp ? .top : .bottom)
         }
     }
+
+    // MARK: Rotors
+
+    /// Where VoiceOver's `rotor` goes from the message `id` (or the
+    /// selection): the next of its messages, or the previous unless
+    /// `forward`. Nil at the end.
+    func rotorStop(_ rotor: MessageRotor, from id: DisplayItemID?, forward: Bool, filter: String? = nil) -> MessageRotor.Entry? {
+        let items = controller.displayCache.items
+        let start = (id ?? controller.selection?.id).flatMap { MessageSelection.index(of: $0, in: items) }
+        guard let index = rotor.next(from: start, forward: forward, in: items, filter: filter, messagesOnly: true),
+              case .line(let lineItem) = items[index] else { return nil }
+        return MessageRotor.Entry(id: lineItem.line.id, label: rotor.label(for: lineItem.line))
+    }
+
+    /// Selects the message a rotor went to and brings it into view.
+    /// VoiceOver says it as it lands on it, so `announce` isn't called.
+    func selectFromRotor(_ id: DisplayItemID) {
+        let items = controller.displayCache.items
+        guard let index = MessageSelection.index(of: id, in: items) else { return }
+        let goesUp = controller.selectedItem.map { index < $0.index } ?? true
+        controller.select(id, index: index)
+        scrolling.reveal(id, goesUp ? .top : .bottom)
+    }
 }
 
 /// Lets the message box scroll the message list above it (Page Up, Page
@@ -400,6 +423,7 @@ struct MessageKeyboard: View {
             translations: translations,
             translationContext: translationContext,
             reduceMotion: reduceMotion,
+            showsTimes: style.showTimestamps,
             menuInset: style.rowHorizontalPadding,
             controller: controller,
             scrolling: scrolling
@@ -434,7 +458,8 @@ private struct MessageKeyViewHost: NSViewRepresentable {
 
 /// The view that has the keyboard focus while the messages do. Draws
 /// nothing and lets every click through.
-final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView {
+final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView,
+    NSAccessibilityCustomRotorItemSearchDelegate, NSAccessibilityElementLoading {
     var handler: MessageKeyHandler?
     /// Leaving the window with the focus (the channel switched): the
     /// messages keep it, as far as F6 goes, and the next channel's list
@@ -516,6 +541,45 @@ final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView
     override func accessibilityPerformShowMenu() -> Bool {
         handler?.perform(.showMenu, event: nil, in: self) ?? false
     }
+
+    // MARK: Rotors
+
+    // VoiceOver's Messages, Mentions and Links rotors, while the messages
+    // have the focus: they move the selection. The rotor menu (VO-U) lists
+    // a rotor's messages by asking for them one after another, so a search
+    // only finds one, named by a token; the selection moves when VoiceOver
+    // goes to it (`accessibilityElement(withToken:)`).
+
+    override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
+        guard hasFocus else { return [] }
+        return MessageRotor.allCases.map { rotor in
+            rotor == .links
+                ? NSAccessibilityCustomRotor(rotorType: .link, itemSearchDelegate: self)
+                : NSAccessibilityCustomRotor(label: rotor.name, itemSearchDelegate: self)
+        }
+    }
+
+    func rotor(
+        _ rotor: NSAccessibilityCustomRotor,
+        resultFor searchParameters: NSAccessibilityCustomRotor.SearchParameters
+    ) -> NSAccessibilityCustomRotor.ItemResult? {
+        guard let handler else { return nil }
+        let kind = rotor.type == .link ? MessageRotor.links : MessageRotor.allCases.first { $0.name == rotor.label }
+        guard let kind else { return nil }
+        let from = (searchParameters.currentItem?.itemLoadingToken as? NSString)
+            .flatMap { UUID(uuidString: $0 as String) }
+            .map(DisplayItemID.line)
+        guard let stop = handler.rotorStop(
+            kind, from: from, forward: searchParameters.searchDirection == .next, filter: searchParameters.filterString
+        ) else { return nil }
+        return NSAccessibilityCustomRotor.ItemResult(itemLoadingToken: stop.id.uuidString as NSString, customLabel: stop.label)
+    }
+
+    func accessibilityElement(withToken token: any NSAccessibilityLoadingToken) -> (any NSAccessibilityElementProtocol)? {
+        guard let handler, let string = token as? NSString, let id = UUID(uuidString: string as String) else { return nil }
+        handler.selectFromRotor(.line(id))
+        return self
+    }
 }
 
 // MARK: Commands
@@ -528,6 +592,8 @@ struct MessageKeyHandler {
     let translations: TranslationStore
     let translationContext: TranslationContext?
     let reduceMotion: Bool
+    /// Whether the list shows times, and so VoiceOver says them.
+    let showsTimes: Bool
     /// Where menus open across a row: about where its name is.
     let menuInset: CGFloat
     let controller: MessageListController
@@ -566,6 +632,16 @@ struct MessageKeyHandler {
 
     private func selectInitial() {
         moves.selectInitial()
+    }
+
+    // MARK: Rotors
+
+    func rotorStop(_ rotor: MessageRotor, from id: DisplayItemID?, forward: Bool, filter: String?) -> MessageRotor.Entry? {
+        moves.rotorStop(rotor, from: id, forward: forward, filter: filter)
+    }
+
+    func selectFromRotor(_ id: DisplayItemID) {
+        moves.selectFromRotor(id)
     }
 
     // MARK: Keys
@@ -744,9 +820,8 @@ struct MessageKeyHandler {
         guard let selected = controller.selectedItem else { return nil }
         switch selected.item {
         case .line(let lineItem):
-            let line = lineItem.line
-            let rendered = line.isRedacted ? nil : controller.textCache.rendered(line)
-            return controller.accessibilityLabel(for: line) { MessageAccessibility.label(for: line, rendered: rendered) }
+            // As the row's element says it.
+            return controller.accessibilityLabel(for: lineItem, translation: translations.state(for: lineItem.line.id), showsTime: showsTimes)
         case .membershipRun(let run):
             let state = controller.expandedRuns.contains(run.id) ? String(localized: "expanded") : String(localized: "collapsed")
             return "\(controller.summary(of: run)), \(state)"

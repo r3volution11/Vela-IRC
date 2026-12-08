@@ -10,7 +10,9 @@ import VelaTheme
 /// A message's translation, under its text: the translated text in the
 /// quieter secondary color, then a small "Translated from Japanese" caption
 /// whose menu hides it or translates it again. Shows nothing until the line
-/// is translated, or once its message is deleted.
+/// is translated, or once its message is deleted. VoiceOver hears it as
+/// part of the message ("translated from Japanese: …"), whose actions have
+/// the caption's menu.
 struct MessageTranslationView: View {
     @Environment(TranslationStore.self) private var store
     let line: ChatLine
@@ -18,6 +20,7 @@ struct MessageTranslationView: View {
     var body: some View {
         if !line.isRedacted, let state = store.state(for: line.id), state.isShowing {
             TranslationContent(line: line, state: state)
+                .foldedIntoMessageForVoiceOver()
         }
     }
 }
@@ -177,42 +180,41 @@ extension TranslationStore {
     }
 }
 
-/// The same, as VoiceOver actions on the message. Unlike menu content,
-/// actions are built with every row while an accessibility client runs, so
-/// this never detects a language itself: a line looked at before offers
-/// Translate when the menu would; one not looked at yet offers it too, and
-/// looks when it's chosen.
-struct TranslationAccessibilityActions: View {
-    @Environment(TranslationStore.self) private var store
-    @Environment(\.translationContext) private var context
-    @Environment(MessageListController.self) private var controller
-    let line: ChatLine
-
-    var body: some View {
-        if let context, !line.isRedacted {
-            if store.state(for: line.id)?.isShowing == true {
-                Button("Hide Translation") { store.hide(line.id) }
-            } else {
-                switch store.knownOffer(for: line, context: context) {
-                case .translate(let source):
-                    Button("Translate") { store.translate(line, from: source, context: context) }
-                case .unknown:
-                    Button("Translate") { translateIfForeign(context: context) }
-                case .none:
-                    EmptyView()
-                }
-            }
+/// The same for VoiceOver: the message's actions
+/// (`MessageAccessibility.actions(_:)`), with the caption's menu too,
+/// which VoiceOver doesn't reach while it reads the translation as part of
+/// the message.
+extension TranslationStore {
+    /// What the message's actions offer for `line`'s translation. Unlike
+    /// menu content, actions are built with every row while an
+    /// accessibility client runs, so this never detects a language itself:
+    /// a line looked at before offers Translate when the menu would; one
+    /// not looked at yet offers it too, and looks when it's chosen
+    /// (`translateForVoiceOver`).
+    func voiceOverOffer(for line: ChatLine, context: TranslationContext?) -> MessageActionContext.Translation {
+        guard let context, !line.isRedacted else { return .none }
+        switch state(for: line.id) {
+        case .translating: return .translating
+        case .translated: return .translated
+        case .failed: return .failed
+        case .hidden, nil:
+            if case .none = knownOffer(for: line, context: context) { return .none }
+            return .offered
         }
     }
 
-    /// Translate on a line whose language wasn't known: looks now, and
-    /// says so when there's nothing to translate.
-    private func translateIfForeign(context: TranslationContext) {
-        if let source = store.offer(for: line, in: controller.buffer, context: context) {
-            store.translate(line, from: source, context: context)
+    /// VoiceOver's Translate: on a line whose language wasn't known, looks
+    /// now, and says so when there's nothing to translate.
+    func translateForVoiceOver(_ line: ChatLine, in buffer: BufferModel, context: TranslationContext) {
+        if case .translate(let source) = knownOffer(for: line, context: context) {
+            translate(line, from: source, context: context)
             return
         }
-        let detected = store.detectedLanguage(of: line, in: controller.buffer)
+        if let source = offer(for: line, in: buffer, context: context) {
+            translate(line, from: source, context: context)
+            return
+        }
+        let detected = detectedLanguage(of: line, in: buffer)
         let message = if let detected, detected.isSameTranslationLanguage(as: context.target) {
             "Already in \(context.target.translationDisplayName())"
         } else {

@@ -7,7 +7,9 @@ import VelaCore
 import VelaTheme
 
 /// Reaction chips under a message. Only this view reads the buffer's
-/// reactions, so a new reaction re-renders chips, not whole rows.
+/// reactions, so a new reaction re-renders chips, not whole rows (and the
+/// message's VoiceOver label, `MessageAccessibility`, which says them while
+/// VoiceOver runs: then its actions add and remove them, not these chips).
 struct ReactionBar: View {
     @Environment(MessageListController.self) private var controller
     let line: ChatLine
@@ -32,6 +34,7 @@ struct ReactionBar: View {
                 }
             }
             .padding(.top, 4)
+            .foldedIntoMessageForVoiceOver()
         }
     }
 }

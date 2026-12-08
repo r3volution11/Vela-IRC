@@ -788,28 +788,56 @@ final class MessageListController {
 
     // MARK: Row caches
 
-    private struct LabelEntry {
-        var text: String
-        var isRedacted: Bool
-        var isHighlight: Bool
-        var label: String
-    }
+    @ObservationIgnored private var accessibilityLabels: [UUID: (description: MessageAccessibility, label: String)] = [:]
 
-    @ObservationIgnored private var accessibilityLabels: [UUID: LabelEntry] = [:]
-
-    /// A row's VoiceOver label, made by `make` once per line (and again if
-    /// its text, deletion or highlight changes). Rows set it every time
-    /// they're built, VoiceOver or not.
-    func accessibilityLabel(for line: ChatLine, make: () -> String) -> String {
-        if let entry = accessibilityLabels[line.id], entry.text == line.text,
-           entry.isRedacted == line.isRedacted, entry.isHighlight == line.isHighlight {
-            return entry.label
-        }
-        let label = make()
+    /// A row's VoiceOver label (`MessageAccessibility`), made by `make`
+    /// once per line and again only when something it says changes (its
+    /// text, a deletion, a reaction, a translation, times shown or not).
+    /// Rows set it every time they're built, VoiceOver or not, so this is
+    /// usually a comparison.
+    func accessibilityLabel(
+        _ description: MessageAccessibility,
+        for id: UUID,
+        make: (MessageAccessibility) -> String = { $0.label }
+    ) -> String {
+        if let entry = accessibilityLabels[id], entry.description == description { return entry.label }
+        let label = make(description)
         if accessibilityLabels.count >= 2_000 { accessibilityLabels.removeAll(keepingCapacity: true) }
-        accessibilityLabels[line.id] = LabelEntry(text: line.text, isRedacted: line.isRedacted, isHighlight: line.isHighlight, label: label)
+        accessibilityLabels[id] = (description, label)
         return label
     }
+
+    /// The list's rotors (`rotorEntries(_:)`), with what they were worked
+    /// out for.
+    @ObservationIgnored var rotorCache: [MessageRotor: (key: RotorKey, entries: [MessageRotor.Entry])] = [:]
+    /// How many times a rotor's entries were worked out (tests check that
+    /// it's only when VoiceOver asks).
+    @ObservationIgnored var rotorEntriesMade = 0
+
+    #if os(macOS)
+    /// VoiceOver's Actions for… on a message: a menu the keyboard opens
+    /// for its selection (U, the sender's), opened at the row `id`. The
+    /// row is selected while its menu is open, which also shows which
+    /// message the menu is for; then the selection goes back to what it
+    /// was. (VO-Shift-M needs nothing of this: SwiftUI shows the row's
+    /// context menu for it.)
+    func openMenuForVoiceOver(_ command: MessageKeyCommand, at id: DisplayItemID) {
+        guard let keyView, let handler = keyView.handler else { return }
+        let previous = selection?.id
+        select(id)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            // The row puts its anchor behind itself when it's next built.
+            for _ in 0..<30 where selectedRowView == nil && selection?.id == id {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            guard selection?.id == id else { return }
+            // A menu stays open, the app waiting here, until it's closed.
+            if selectedRowView != nil { handler.perform(command, event: nil, in: keyView) }
+            if selection?.id == id { select(keyView.hasFocus ? previous : nil) }
+        }
+    }
+    #endif
 
     @ObservationIgnored private var runSummaries: [UUID: (count: Int, summary: String)] = [:]
 

@@ -142,7 +142,9 @@ struct MessageRow: View {
             .autoTranslation(for: line)
             // VoiceOver's Add Reaction, on the text inside.
             .environment(\.openReactionPicker, ReactionPickerOpener { isPickerOpen = true })
-            .accessibilityElement(children: .contain)
+            // No group of its own: the message's text is its one element
+            // (`messageAccessibility`), so VoiceOver goes from message to
+            // message, link previews after the message they're for.
     }
 
     @ViewBuilder
@@ -297,7 +299,7 @@ struct ClassicMessageContent: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     MessageBodyText(line: line, rendered: rendered, prefix: prefix(for: line))
-                        .messageAccessibility(line: line, rendered: rendered)
+                        .messageAccessibility(item: item, rendered: rendered)
                     MessageTranslationView(line: line)
                     if placement.slot == .below {
                         TimestampLine(time: line.time, edge: .bottom)
@@ -387,7 +389,7 @@ struct GroupedMessageContent: View {
                         }
                         MessageBodyText(line: line, rendered: rendered)
                     }
-                    .messageAccessibility(line: line, rendered: rendered)
+                    .messageAccessibility(item: item, rendered: rendered)
                     MessageTranslationView(line: line)
                     if placement.slot == .below {
                         TimestampLine(time: line.time, edge: .bottom)
@@ -552,7 +554,7 @@ struct ColumnsMessageContent: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     MessageBodyText(line: line, rendered: rendered, prefix: actionPrefix(for: line))
-                        .messageAccessibility(line: line, rendered: rendered)
+                        .messageAccessibility(item: item, rendered: rendered)
                     MessageTranslationView(line: line)
                     if placement.slot == .below {
                         TimestampLine(time: line.time, edge: .bottom)
@@ -731,48 +733,6 @@ struct MessageExtras: View {
     }
 }
 
-// MARK: Accessibility
-
-extension View {
-    /// Makes the text block one VoiceOver element reading "nick, time,
-    /// message", with the hover-toolbar actions as custom actions.
-    func messageAccessibility(line: ChatLine, rendered: RenderedText?) -> some View {
-        modifier(MessageAccessibilityModifier(line: line, rendered: rendered))
-    }
-}
-
-private struct MessageAccessibilityModifier: ViewModifier {
-    @Environment(MessageListController.self) private var controller
-    @Environment(UIState.self) private var uiState
-    @Environment(\.openReactionPicker) private var openReactionPicker
-    let line: ChatLine
-    let rendered: RenderedText?
-
-    func body(content: Content) -> some View {
-        content
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(controller.accessibilityLabel(for: line) { MessageAccessibility.label(for: line, rendered: rendered) })
-            .accessibilityActions {
-                if controller.canReply(to: line) {
-                    Button("Reply") { controller.reply(to: line, uiState: uiState) }
-                }
-                if let openReactionPicker, controller.canReact(to: line) {
-                    Button("Add Reaction") { openReactionPicker.open() }
-                }
-                if !line.isRedacted {
-                    Button("Copy Text") { controller.copyText(of: line) }
-                }
-                TranslationAccessibilityActions(line: line)
-                if let rendered, !rendered.linkRuns.isEmpty {
-                    LinkAccessibilityActions(links: rendered.linkRuns)
-                }
-                if controller.canDelete(line) {
-                    Button("Delete Message") { controller.confirmDelete(line) }
-                }
-            }
-    }
-}
-
 #if os(iOS)
 /// A message on iPhone and iPad: a long press lifts it with its menu
 /// (`MessageMenuItems`), and the reaction picker opens as a popover beside
@@ -815,22 +775,4 @@ struct ReactionPickerOpener {
 extension EnvironmentValues {
     /// Set by each message row for the views inside it.
     @Entry var openReactionPicker: ReactionPickerOpener?
-}
-
-enum MessageAccessibility {
-    /// "nick, time, message", as VoiceOver reads a message (and its
-    /// selection, `MessageKeyHandler`).
-    static func label(for line: ChatLine, rendered: RenderedText?) -> String {
-        let nick = line.nick ?? ""
-        let time = line.time.formatted(date: .omitted, time: .shortened)
-        guard let rendered else { return "\(nick), \(time), message deleted" }
-        var parts = [nick, time]
-        switch line.kind {
-        case .action: parts.append("\(nick) \(rendered.plain)")
-        case .notice: parts.append("notice: \(rendered.plain)")
-        default: parts.append(rendered.plain)
-        }
-        if line.isHighlight { parts.append("mentions you") }
-        return parts.joined(separator: ", ")
-    }
 }
