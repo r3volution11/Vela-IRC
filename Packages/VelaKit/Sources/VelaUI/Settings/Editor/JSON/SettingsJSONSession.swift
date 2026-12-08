@@ -604,7 +604,13 @@ final class SettingsJSONSession: NSObject {
         } else if let index = items.firstIndex(where: \.isDefault), JSONCompletionModel.prefix(of: context).isEmpty {
             selected = index
         }
+        let opens = completion == nil
         completion = JSONCompletionState(items: items, selectedIndex: selected, anchor: anchor, replaceStart: replaceRange.location)
+        // The list takes ↑↓, Return and Tab while it's open: say it's
+        // there as it opens (not as it narrows with each letter).
+        if opens {
+            StatusAnnouncement.post(StatusAnnouncement.count(items.count, "suggestion", "suggestions"))
+        }
     }
 
     func closeCompletion() {
@@ -627,6 +633,11 @@ final class SettingsJSONSession: NSObject {
             state.selectedIndex = min(max(0, next), count - 1)
         }
         completion = state
+        // The text view keeps the focus, so VoiceOver wouldn't read the
+        // row the arrows moved to (as the settings token field does).
+        if let item = state.selectedItem {
+            StatusAnnouncement.post(JSONCompletionPopup.spokenText(for: item), priority: .immediate)
+        }
     }
 
     /// Inserts the item at `index` (Return, Tab or a click).

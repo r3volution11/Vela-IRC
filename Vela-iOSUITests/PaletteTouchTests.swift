@@ -27,7 +27,8 @@ final class PaletteTouchTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20))
 
-        let title = app.staticTexts["#vela"].firstMatch
+        // The title is one element with the member count: "#vela, 42 members".
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.press(forDuration: 1.2)
         let commands = app.buttons["Commands…"]

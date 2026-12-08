@@ -20,6 +20,11 @@ import VelaTheme
 /// While dragging, the pane follows `liveWidth`; the width is saved
 /// (`onCommit`) once, when the drag ends. Saving on every step re-ran
 /// everything that reads settings, the whole chat included.
+///
+/// Without a drag: VoiceOver hears it as an adjustable "Sidebar width" or
+/// "Member list width" in points, a swipe up or down (or VO-↑/↓) a
+/// `step` wider or narrower; and with keyboard navigation on, Tab
+/// reaches it and ← → move it. Each step is saved at once.
 struct PaneDivider: View {
     @Environment(\.theme) private var theme
     let width: Double
@@ -32,11 +37,47 @@ struct PaneDivider: View {
     let onCommit: (Double) -> Void
 
     @State private var dragStartWidth: Double?
+    @FocusState private var isFocused: Bool
+
+    /// Points per VoiceOver adjustment or arrow key.
+    nonisolated static let step: Double = 10
+
+    /// `width` a `step` wider (or narrower), kept within `range`.
+    nonisolated static func steppedWidth(_ width: Double, wider: Bool, range: ClosedRange<Double>) -> Double {
+        min(range.upperBound, max(range.lowerBound, width + (wider ? step : -step)))
+    }
+
+    /// Whether → (or ←) widens the pane: the divider moves the way the
+    /// arrow points, so → widens a pane on its left and narrows one on
+    /// its right.
+    nonisolated static func widens(rightArrow: Bool, edge: HorizontalEdge) -> Bool {
+        rightArrow == (edge == .leading)
+    }
+
+    /// The panes it resizes: the sidebar (or a network's channels beside
+    /// the rail) on its left, the member list on its right.
+    private var accessibilityName: String {
+        edge == .leading ? "Sidebar width" : "Member list width"
+    }
+
+    private func step(wider: Bool) {
+        let new = Self.steppedWidth(width, wider: wider, range: range)
+        if new != width { onCommit(new) }
+    }
 
     var body: some View {
         Rectangle()
             .fill(theme[colorKey])
             .frame(width: 1)
+            .overlay {
+                if isFocused {
+                    Capsule()
+                        .fill(theme[ThemeKey.focusBorder])
+                        .frame(width: 3)
+                        .padding(.vertical, 4)
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay {
                 Color.clear
                     .frame(width: 8)
@@ -60,6 +101,23 @@ struct PaneDivider: View {
                     )
             }
             .zIndex(1)
+            .focusable(interactions: .activate)
+            .focusEffectDisabled()
+            .focused($isFocused)
+            .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+                step(wider: Self.widens(rightArrow: press.key == .rightArrow, edge: edge))
+                return .handled
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityName)
+            .accessibilityValue("\(Int((liveWidth ?? width).rounded())) points")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: step(wider: true)
+                case .decrement: step(wider: false)
+                @unknown default: break
+                }
+            }
     }
 }
 

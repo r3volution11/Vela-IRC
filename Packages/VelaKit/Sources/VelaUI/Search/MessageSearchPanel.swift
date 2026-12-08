@@ -41,6 +41,17 @@ enum MessageSearch {
         query.split(whereSeparator: \.isWhitespace).map { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
     }
 
+    /// What VoiceOver says when a search finishes: "No messages found",
+    /// "1 message found", "12 messages found", and at the ``limit``, that
+    /// there may be more than are shown.
+    nonisolated static func resultsAnnouncement(count: Int) -> String {
+        switch count {
+        case 0: "No messages found"
+        case limit...: "\(limit) newest messages found"
+        default: StatusAnnouncement.count(count, "message", "messages") + " found"
+        }
+    }
+
     /// Whether `text` has every word, ignoring case and accents.
     nonisolated static func matches(_ text: String, words: [String]) -> Bool {
         guard !words.isEmpty else { return false }
@@ -276,6 +287,10 @@ struct MessageSearchPanel: View {
         results = found
         selection = 0
         isSearching = false
+        // The list fills in below the field, where the VoiceOver cursor
+        // isn't: say how many there are. Typing pauses before each search,
+        // so this comes once per pause, not per letter.
+        StatusAnnouncement.post(MessageSearch.resultsAnnouncement(count: found.count))
     }
 
     private func handle(_ key: PaletteKey) -> Bool {

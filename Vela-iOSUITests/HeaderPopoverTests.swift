@@ -19,17 +19,23 @@ final class HeaderPopoverTests: XCTestCase {
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
     }
 
+    /// The title: one element with the member count ("#vela, 42 members"),
+    /// a button since tapping it shows the topic.
+    private var title: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch
+    }
+
     private func assertPopoverUnderTheTitleBar(_ what: String, file: StaticString = #filePath, line: UInt = #line) {
         let popover = app.popovers.firstMatch
         XCTAssertTrue(popover.waitForExistence(timeout: 5), "\(what): a popover, not a sheet", file: file, line: line)
-        let title = app.staticTexts["#vela"].firstMatch
         XCTAssertGreaterThan(popover.frame.minY, title.frame.minY, "\(what): under the title bar", file: file, line: line)
         XCTAssertLessThan(popover.frame.height, app.windows.firstMatch.frame.height * 0.75, "\(what): the conversation still showing", file: file, line: line)
     }
 
     /// You're an op in the demo's #vela, so the topic is a field.
     func testTappingTheNameOpensTheTopicToEdit() {
-        app.staticTexts["#vela"].firstMatch.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the title, a button to the topic")
+        title.tap()
         assertPopoverUnderTheTitleBar("the topic")
         let field = app.textViews["Topic"].exists ? app.textViews["Topic"] : app.textFields["Topic"]
         XCTAssertTrue(field.exists, "a field for the topic")

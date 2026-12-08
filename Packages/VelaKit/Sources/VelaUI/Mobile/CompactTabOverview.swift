@@ -2,13 +2,36 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#if os(iOS)
 import SwiftUI
 import VelaCore
 import VelaIRC
 import VelaStore
 import VelaTheme
 
+/// What VoiceOver says for the tab overview's cards and network headings
+/// (iPhone): each card one stop, the way it reads to the eye.
+enum TabOverviewDescriptions {
+    /// A card: its name, what's waiting (as the tabs say it, "3 unread",
+    /// "not joined", "disconnected"), then the last thing said: "#vela, 2
+    /// mentions, wren: see you there".
+    static func card(name: String, status: String, lastNick: String?, lastText: String?, empty: String) -> String {
+        let last: String
+        if let lastText {
+            last = [lastNick, lastText].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ")
+        } else {
+            last = empty
+        }
+        return [name, status, last].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// A network's heading, with what its dot shows: "Libera.Chat,
+    /// Connecting".
+    static func network(name: String, connection: IRCConnectionState) -> String {
+        "\(name), \(TabDescriptions.connection(connection))"
+    }
+}
+
+#if os(iOS)
 /// Every open conversation as cards, by network, with the last thing said
 /// in each: the tabs' overview on iPhone, where a tab row shows only a few.
 /// Opened from the tab row's grid button; tapping a card opens it.
@@ -53,6 +76,9 @@ struct CompactTabOverview: View {
                     .foregroundStyle(theme[ThemeKey.sidebarHeaderForeground])
             }
             .padding(.horizontal, 4)
+            // The dot is hidden from VoiceOver; its state is in the words.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(TabOverviewDescriptions.network(name: session.displayName, connection: session.connectionState))
             .accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: columns, spacing: 10) {
                 card(session.serverBuffer, in: session)
@@ -65,6 +91,8 @@ struct CompactTabOverview: View {
         let isSelected = app.selectedBufferID == buffer.id
         let activity = BufferActivity(buffer: buffer, session: session)
         let last = buffer.lines.last(where: \.kind.isConversation)
+        let empty = buffer.kind == .server ? "Network console" : "Nothing new"
+        let close = ChannelActions.closeAction(for: buffer, in: session, app: app)
 
         return Button {
             app.select(buffer)
@@ -90,7 +118,7 @@ struct CompactTabOverview: View {
                     if let last {
                         Text("\(Text(last.nick ?? "").fontWeight(.semibold)) \(IRCFormatting.strip(last.text))")
                     } else {
-                        Text(buffer.kind == .server ? "Network console" : "Nothing new")
+                        Text(empty)
                     }
                 }
                 .font(.ui(size: 11))
@@ -110,7 +138,22 @@ struct CompactTabOverview: View {
         }
         .buttonStyle(.plain)
         .contextMenu { BufferContextMenuItems(buffer: buffer, session: session) }
+        // One stop per card, its badge in words ("3 unread"), not a bare
+        // number.
+        .accessibilityLabel(TabOverviewDescriptions.card(
+            name: BufferTitle.title(for: buffer, in: session),
+            status: TabDescriptions.bufferValue(buffer, in: session),
+            lastNick: last?.nick,
+            lastText: last.map { IRCFormatting.strip($0.text) },
+            empty: empty
+        ))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        // A tab's ×, as on the tab row.
+        .accessibilityActions {
+            if let close {
+                Button(close.title) { ChannelActions.closeTab(buffer, app: app, uiState: uiState) }
+            }
+        }
     }
 }
 #endif

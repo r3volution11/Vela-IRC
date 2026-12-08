@@ -95,10 +95,12 @@ struct SettingsEditorRow: View {
     /// On an iPhone's width every control but a switch goes under the
     /// texts, as wide as the row.
     @CompactWidth private var isCompactWidth
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     let entry: SettingsEditorEntry
     let provider: SettingSuggestionProvider
 
     @State private var isHovered = false
+    @FocusState private var isGearFocused: Bool
 
     /// Fixed beside the texts; the row's width under them (`nil`).
     private var controlWidth: CGFloat? {
@@ -166,6 +168,9 @@ struct SettingsEditorRow: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityTitle)
         .accessibilityValue(valueDescription)
+        // The ⚙ menu's items, for VoiceOver: the menu shows only while the
+        // pointer is over the row.
+        .accessibilityActions { accessibilityMenuItems }
     }
 
     // MARK: Title
@@ -217,14 +222,28 @@ struct SettingsEditorRow: View {
         Menu {
             menuItems
         } label: {
-            GearLabel(isVisible: isHovered)
+            // Shown, not just there, while VoiceOver runs or the keyboard
+            // is on it: a hidden view is skipped by both.
+            GearLabel(isVisible: isHovered || voiceOverEnabled || isGearFocused)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .focused($isGearFocused)
         .help("More Actions for \(entry.key)")
         .accessibilityLabel("More actions for \(entry.descriptor?.title ?? entry.key)")
+    }
+
+    /// `menuItems` without the dividers, as VoiceOver actions.
+    @ViewBuilder
+    private var accessibilityMenuItems: some View {
+        if entry.isModified {
+            Button(entry.isUnknown ? "Remove Setting" : "Reset Setting") { reset() }
+        }
+        Button("Copy Setting ID") { copy(entry.key) }
+        Button("Copy Setting as JSON") { copy(SettingsJSONText.entry(key: entry.key, value: entry.effectiveValue)) }
+        Button("Edit in settings.json") { uiState.settingsEditor.editInJSON(entry.key) }
     }
 
     @ViewBuilder

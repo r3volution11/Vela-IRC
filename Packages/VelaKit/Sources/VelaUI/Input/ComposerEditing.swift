@@ -89,6 +89,25 @@ nonisolated struct ComposerSuggestions: Equatable, Sendable {
         if word.hasPrefix("#") || word.hasPrefix("@") { return true }
         return word.count >= 2
     }
+
+    /// What VoiceOver says when the bar appears: Tab's first choice and
+    /// how many there are, "3 suggestions, first wren". Said once as it
+    /// appears, not again for each letter typed while it stays.
+    var announcement: String {
+        guard let first = candidates.first else { return "" }
+        let name = Self.title(for: first)
+        if candidates.count == 1 { return "Suggestion: \(name)" }
+        return "\(candidates.count) suggestions, first \(name)"
+    }
+
+    /// What VoiceOver says after Tab (or ⇧Tab) puts in `candidate`, the
+    /// `index`th of `count` (from 0): "wren, 2 of 5", or "wren" when it's
+    /// the only one. The text changes with no other word from VoiceOver.
+    static func completionAnnouncement(_ candidate: String, index: Int, count: Int) -> String {
+        let name = title(for: candidate)
+        guard count > 1 else { return name }
+        return "\(name), \(index + 1) of \(count)"
+    }
 }
 
 /// A suggestion picked from the bar, delivered once per `id`: it replaces

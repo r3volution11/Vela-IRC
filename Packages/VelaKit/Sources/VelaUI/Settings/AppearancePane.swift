@@ -242,6 +242,7 @@ struct AppearancePane: View {
                         select(info)
                     }
                     .contextMenu { contextMenu(for: info) }
+                    .accessibilityActions { themeActions(for: info) }
                 }
             }
             .padding(12)
@@ -299,6 +300,14 @@ struct AppearancePane: View {
     @ViewBuilder
     private func contextMenu(for info: ThemeInfo) -> some View {
         Button("Use “\(info.name)”") { select(info) }
+        themeActions(for: info, dividers: true)
+    }
+
+    /// The context menu after Use (the card's own action), for the menu
+    /// and as VoiceOver's actions on the card: Delete Theme… and the rest
+    /// would otherwise be a right-click away only.
+    @ViewBuilder
+    private func themeActions(for info: ThemeInfo, dividers: Bool = false) -> some View {
         let names = roleNames
         let switches = app.settings[.appearanceSwitching] != .fixed
         Button(switches ? "Use for \(names.day)" : "Use by Day") {
@@ -309,12 +318,12 @@ struct AppearancePane: View {
             app.settings[.appearanceNightTheme] = info.name
             if !switches { app.settings[.appearanceSwitching] = .system }
         }
-        Divider()
+        if dividers { Divider() }
         Button("Customize in Theme Editor…") { openEditor(base: info) }
         if info.source == .user {
             #if os(macOS)
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([info.url]) }
-            Divider()
+            if dividers { Divider() }
             #endif
             Button("Delete Theme…", role: .destructive) { themePendingDeletion = info }
         }

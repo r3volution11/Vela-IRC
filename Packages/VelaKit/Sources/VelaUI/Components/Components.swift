@@ -161,6 +161,13 @@ struct IconButton: View {
     /// What VoiceOver says, when it's more than the tooltip ("Activity, 3
     /// unread" for "Activity (⇧⌘A)").
     var accessibilityLabel: String? = nil
+    /// For a button that turns something on and off (the member list,
+    /// inline media): whether it's on. VoiceOver then hears a toggle and
+    /// its state, since the tint alone shows it only to the eye. Give it
+    /// an `accessibilityLabel` naming the thing ("Member List"), not the
+    /// tooltip's action ("Hide Member List"), so the name doesn't change
+    /// under VoiceOver as the state does. Nil for a plain button.
+    var isSelected: Bool? = nil
     let action: () -> Void
 
     @State private var hovering = false
@@ -187,6 +194,12 @@ struct IconButton: View {
         .buttonStyle(.plain)
         .help(help)
         .accessibilityLabel(accessibilityLabel ?? help)
+        .accessibilityAddTraits(toggleTraits)
         .onHover { hovering = $0 }
+    }
+
+    private var toggleTraits: AccessibilityTraits {
+        guard let isSelected else { return [] }
+        return isSelected ? [.isToggle, .isSelected] : .isToggle
     }
 }

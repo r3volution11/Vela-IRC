@@ -769,6 +769,8 @@ struct StringListEditor: View {
     @State private var newItem = ""
     @State private var selectedIndex: Int?
     @State private var hoveredIndex: Int?
+    /// The row the keyboard is on, with keyboard navigation turned on.
+    @FocusState private var focusedIndex: Int?
 
     init(
         items: Binding<[String]>,
@@ -841,7 +843,7 @@ struct StringListEditor: View {
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
             }
             .buttonStyle(.plain)
-            .opacity(hoveredIndex == index || isSelected ? 1 : 0)
+            .opacity(hoveredIndex == index || isSelected || focusedIndex == index ? 1 : 0)
             .help("Remove \(item)")
             .accessibilityLabel("Remove \(item)")
         }
@@ -851,6 +853,20 @@ struct StringListEditor: View {
         .contentShape(Rectangle())
         .onTapGesture { selectedIndex = isSelected ? nil : index }
         .onHover { hoveredIndex = $0 ? index : (hoveredIndex == index ? nil : hoveredIndex) }
+        // Without a pointer: with keyboard navigation on, Tab reaches each
+        // row; Space selects it (for −) and Delete removes it, the
+        // keyboard staying on the row that takes its place.
+        .focusable(interactions: .activate)
+        .focused($focusedIndex, equals: index)
+        .onKeyPress(.space) {
+            selectedIndex = isSelected ? nil : index
+            return .handled
+        }
+        .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+            remove(at: index)
+            focusedIndex = items.isEmpty ? nil : min(index, items.count - 1)
+            return .handled
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)

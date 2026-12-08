@@ -93,6 +93,18 @@ struct ThemeEditorView: View {
         .frame(minWidth: 720, minHeight: 560)
         .onAppear(perform: begin)
         .onDisappear { themeStore.draft = nil }
+        // The status bar says how Save and Export went, out of the
+        // VoiceOver cursor's way: say it too. An error in the theme only
+        // when it first appears, not again as each edit keeps it.
+        .onChange(of: status) { _, status in
+            switch status {
+            case .success(let message), .failure(let message): StatusAnnouncement.post(message)
+            case nil: break
+            }
+        }
+        .onChange(of: themeStore.draftError) { old, error in
+            if old == nil, let error { StatusAnnouncement.post(error) }
+        }
         .onChange(of: ThemeEditorHandoff.shared.requestedBase) { _, base in
             guard let base else { return }
             ThemeEditorHandoff.shared.requestedBase = nil
@@ -471,6 +483,7 @@ struct ThemeEditorView: View {
         HStack(spacing: 6) {
             Image(systemName: systemImage)
                 .foregroundStyle(theme[colorKey])
+                .accessibilityHidden(true)
             Text(text)
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .truncationMode(.tail)

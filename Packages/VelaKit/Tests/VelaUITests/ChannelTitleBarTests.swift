@@ -250,7 +250,8 @@ extension LinkSelectionTests {
         // MARK: VoiceOver
 
         /// The custom actions of every element VoiceOver calls `label`
-        /// (or, for text, that reads `label`).
+        /// (or, for text, that reads `label`), or that starts with it: the
+        /// title is one element with what's beside it, "#vela, 42 members".
         private func customActions(of label: String, in hosted: KeyboardHostedWindow) -> [NSAccessibilityCustomAction] {
             let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
             NSApp.perform(enhancedInterface, with: NSNumber(value: true))
@@ -263,7 +264,8 @@ extension LinkSelectionTests {
                 let value = (object as? NSObject).flatMap { object in
                     object.responds(to: valueSelector) ? object.perform(valueSelector)?.takeUnretainedValue() as? String : nil
                 }
-                if (object.accessibilityLabel?() ?? nil) == label || value == label {
+                let matches = { (text: String?) in text == label || text?.hasPrefix(label + ", ") == true }
+                if matches(object.accessibilityLabel?() ?? nil) || matches(value) {
                     actions += (object.accessibilityCustomActions?() ?? nil) ?? []
                 }
                 for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject) }

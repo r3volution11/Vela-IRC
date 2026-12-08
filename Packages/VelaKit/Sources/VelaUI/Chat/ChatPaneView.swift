@@ -87,6 +87,9 @@ struct ChatColumnView: View {
         }
         .environment(\.messageListLink, messageListLink)
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
+        // Here, not on the header: the header isn't there with tabs in the
+        // title bar.
+        .announcesConnectionChanges(of: buffer == nil ? nil : session)
     }
 }
 
@@ -169,6 +172,30 @@ struct ChatHeaderView: View {
         app.orderedBuffers.reduce(0) { $0 + ($1.id == buffer.id ? 0 : $1.highlightCount) }
     }
 
+    /// What tapping the title does: Go to Conversation in Focus on iPhone
+    /// and iPad; otherwise on a touch screen, the topic, since the name is
+    /// the bigger target for what shows under it. Nothing on the Mac.
+    private var titleAction: (() -> Void)? {
+        if titleOpensSwitcher {
+            return { [uiState] in uiState.commandPalette = .buffers }
+        }
+        #if os(iOS)
+        if opensTopic { return { showTopic.toggle() } }
+        #endif
+        return nil
+    }
+
+    private var titleHint: String {
+        if titleOpensSwitcher { return "Goes to another conversation" }
+        return titleAction != nil ? topicHint : ""
+    }
+
+    /// What opening the topic does, for VoiceOver.
+    private var topicHint: String {
+        guard buffer.topic != nil else { return "Sets a topic" }
+        return session.canSetTopic(in: buffer) ? "Shows the topic, to read or change it" : "Shows the whole topic"
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if let compactShell, compactShell.showsSidebarButton {
@@ -183,18 +210,11 @@ struct ChatHeaderView: View {
                         .font(.ui(size: 14, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.titleBarForeground])
                         .lineLimit(1)
-                        // The title bar's right-click menu, for VoiceOver.
-                        .accessibilityActions {
-                            if ChannelTitleBar.canHide(app.settings) {
-                                Button(ChannelTitleBar.hideTitle) {
-                                    ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
-                                }
-                            }
-                        }
                     if titleOpensSwitcher {
                         Image(systemName: "chevron.down")
                             .font(.ui(size: 11, weight: .bold))
                             .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                            .accessibilityHidden(true)
                         let mentions = mentionsElsewhere
                         if mentions > 0 {
                             Text("\(mentions)")
@@ -203,30 +223,39 @@ struct ChatHeaderView: View {
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 1)
                                 .background(Capsule().fill(theme[ThemeKey.sidebarHighlightBadgeBackground]))
-                                .accessibilityLabel("\(mentions) mentions elsewhere")
+                                .accessibilityLabel(StatusAnnouncement.count(mentions, "mention", "mentions") + " elsewhere")
                         }
                     } else if buffer.kind == .channel {
+                        let members = StatusAnnouncement.count(buffer.memberCount, "member", "members")
                         Text("\(buffer.memberCount)")
                             .font(.ui(size: 11, weight: .medium).monospacedDigit())
                             .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
-                            .help("\(buffer.memberCount) members")
+                            .help(members)
+                            .accessibilityLabel(members)
                     }
                     ConnectionPill(session: session)
                 }
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    if titleOpensSwitcher {
-                        uiState.commandPalette = .buffers
-                    } else {
-                        #if os(iOS)
-                        // On a touch screen the name is the bigger target
-                        // for the topic, which shows under it.
-                        if opensTopic { showTopic.toggle() }
-                        #endif
+                .onTapGesture { titleAction?() }
+                // One stop for VoiceOver, not four: "#vela, 42 members,
+                // Offline". A button when tapping it does something.
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(titleAction != nil ? .isButton : [])
+                .accessibilityHint(titleHint)
+                .modifier(AccessibilityDefaultAction(titleAction))
+                // The title bar's right-click and long-press menu, for
+                // VoiceOver.
+                .accessibilityActions {
+                    #if os(iOS)
+                    Button("Commands…") { uiState.commandPalette = .commands }
+                    Button("Go to Conversation…") { uiState.commandPalette = .buffers }
+                    #endif
+                    if ChannelTitleBar.canHide(app.settings) {
+                        Button(ChannelTitleBar.hideTitle) {
+                            ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
+                        }
                     }
                 }
-                .accessibilityAddTraits(titleOpensSwitcher ? .isButton : [])
-                .accessibilityHint(titleOpensSwitcher ? "Goes to another conversation" : "")
                 if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
                     Text(subtitle)
                         .font(.ui(size: 11))
@@ -235,6 +264,9 @@ struct ChatHeaderView: View {
                         .truncationMode(.tail)
                         .help(subtitle)
                         .onTapGesture { if opensTopic { showTopic.toggle() } }
+                        .accessibilityAddTraits(opensTopic ? .isButton : [])
+                        .accessibilityHint(opensTopic ? topicHint : "")
+                        .modifier(AccessibilityDefaultAction(opensTopic ? { showTopic.toggle() } : nil))
                         .popover(isPresented: $showTopic, arrowEdge: TopicPopover.arrowEdge) {
                             TopicPopover(buffer: buffer, session: session)
                         }
@@ -324,7 +356,9 @@ struct HeaderAccessoryButtons: View {
                 IconButton(
                     systemImage: enabled ? "photo.on.rectangle" : "photo.on.rectangle.angled",
                     help: enabled ? "Disable inline media in \(buffer.name)" : "Enable inline media in \(buffer.name)",
-                    isActive: !enabled
+                    isActive: !enabled,
+                    accessibilityLabel: "Inline Media",
+                    isSelected: enabled
                 ) {
                     app.setMediaEnabled(!enabled, for: buffer.id)
                 }
@@ -343,7 +377,9 @@ struct HeaderAccessoryButtons: View {
                     IconButton(
                         systemImage: "person.2",
                         help: settings[.memberListVisible] ? "Hide Member List" : "Show Member List",
-                        isActive: settings[.memberListVisible]
+                        isActive: settings[.memberListVisible],
+                        accessibilityLabel: "Member List",
+                        isSelected: settings[.memberListVisible]
                     ) {
                         settings[.memberListVisible].toggle()
                     }
@@ -415,6 +451,75 @@ private struct CompactMoreMenu: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel(unread > 0 ? "More, \(unread) new in Activity" : "More")
+    }
+}
+
+/// When VoiceOver says the open conversation's network dropped or came
+/// back. The pill in the title shows it to the eye, but nothing moves the
+/// VoiceOver cursor there, so a dropped connection would go unnoticed
+/// until a message failed to send.
+///
+/// Only a change it saw happen: not the connecting at launch (the network
+/// was never online while watched), not a network already offline when
+/// one of its conversations was opened, and once per change (connecting
+/// and registering are still offline). "Back online" only follows a drop
+/// it announced.
+nonisolated struct ConnectionAnnouncer: Equatable {
+    private var networkID: UUID?
+    private var wasOnline = false
+    /// Went offline while watched, and hasn't come back yet.
+    private var dropped = false
+
+    /// What to say now that the watched network (or another one, after
+    /// switching conversations) is in `state`; nil for nothing.
+    mutating func observe(networkID: UUID, name: String, state: IRCConnectionState) -> String? {
+        let online = state == .connected
+        defer {
+            self.networkID = networkID
+            wasOnline = online
+        }
+        // Another network: start over, quietly.
+        guard self.networkID == networkID else {
+            dropped = false
+            return nil
+        }
+        switch (wasOnline, online) {
+        case (true, false):
+            dropped = true
+            return "\(name) went offline"
+        case (false, true) where dropped:
+            dropped = false
+            return "\(name) is back online"
+        default:
+            return nil
+        }
+    }
+}
+
+extension View {
+    /// Says when `session` (the open conversation's network) drops or
+    /// comes back, with VoiceOver (`ConnectionAnnouncer`).
+    func announcesConnectionChanges(of session: NetworkSession?) -> some View {
+        modifier(ConnectionAnnouncements(session: session))
+    }
+}
+
+private struct ConnectionAnnouncements: ViewModifier {
+    let session: NetworkSession?
+    @State private var announcer = ConnectionAnnouncer()
+
+    private struct Watched: Equatable {
+        let id: UUID
+        let state: IRCConnectionState
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: session.map { Watched(id: $0.id, state: $0.connectionState) }, initial: true) { _, watched in
+            guard let watched, let session else { return }
+            if let text = announcer.observe(networkID: watched.id, name: session.displayName, state: watched.state) {
+                StatusAnnouncement.post(text)
+            }
+        }
     }
 }
 

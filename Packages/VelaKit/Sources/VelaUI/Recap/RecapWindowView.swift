@@ -153,6 +153,26 @@ struct RecapWindowContent: View {
                 hasAskedForConsent = false
             }
         }
+        // A Recap takes a while to write, and the cursor may be anywhere
+        // in the document by then: with VoiceOver, say when it's done.
+        .onChange(of: session.summaryPhase) { old, phase in
+            if let text = Self.announcement(from: old, to: phase) { StatusAnnouncement.post(text) }
+        }
+    }
+
+    /// What VoiceOver says as the summary moves from `old` to `phase`:
+    /// that it's written, or that it couldn't be. Not the consent sheet's
+    /// turn (the sheet speaks for itself), and not Stop, which you chose.
+    static func announcement(from old: RecapSession.SummaryPhase, to phase: RecapSession.SummaryPhase) -> String? {
+        guard old != phase, old == .running || old == .estimating else { return nil }
+        switch phase {
+        case .done:
+            return "Recap ready"
+        case .failed(let error) where !error.needsConsent:
+            return ["Couldn't write the Recap", error.errorDescription].compactMap { $0 }.joined(separator: ". ")
+        default:
+            return nil
+        }
     }
 
     /// The consent sheet for the provider the summary is waiting on;

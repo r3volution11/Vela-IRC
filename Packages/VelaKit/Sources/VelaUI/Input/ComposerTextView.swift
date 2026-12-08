@@ -682,6 +682,7 @@ struct ComposerTextView: NSViewRepresentable {
                 state.index = (state.index + (forward ? 1 : count - 1)) % count
                 state.range = replace(state.range, with: state.candidates[state.index])
                 completion = state
+                announce(state)
                 return true
             }
 
@@ -691,12 +692,24 @@ struct ComposerTextView: NSViewRepresentable {
             let candidates = parent.actions.completions(target.word, target.atLineStart)
             guard !candidates.isEmpty else {
                 Beep.play()
+                StatusAnnouncement.post("No completions", priority: .immediate)
                 return true
             }
             let index = forward ? 0 : candidates.count - 1
             let range = replace(target.range, with: candidates[index])
-            completion = CompletionState(range: range, candidates: candidates, index: index)
+            let state = CompletionState(range: range, candidates: candidates, index: index)
+            completion = state
+            announce(state)
             return true
+        }
+
+        /// Says what Tab put in, and where it is among the choices: the
+        /// text changes under the caret without a word from VoiceOver.
+        private func announce(_ state: CompletionState) {
+            StatusAnnouncement.post(
+                ComposerSuggestions.completionAnnouncement(state.candidates[state.index], index: state.index, count: state.candidates.count),
+                priority: .immediate
+            )
         }
 
         /// Replaces `range` as an undoable user edit and puts the caret after it.
@@ -1389,6 +1402,7 @@ struct ComposerTextView: UIViewRepresentable {
                 state.index = (state.index + (forward ? 1 : count - 1)) % count
                 state.range = replace(state.range, with: state.candidates[state.index])
                 completion = state
+                announce(state)
                 return true
             }
             guard selection.length == 0,
@@ -1397,12 +1411,24 @@ struct ComposerTextView: UIViewRepresentable {
             let candidates = parent.actions.completions(target.word, target.atLineStart)
             guard !candidates.isEmpty else {
                 Beep.play()
+                StatusAnnouncement.post("No completions", priority: .immediate)
                 return true
             }
             let index = forward ? 0 : candidates.count - 1
             let range = replace(target.range, with: candidates[index])
-            completion = CompletionState(range: range, candidates: candidates, index: index)
+            let state = CompletionState(range: range, candidates: candidates, index: index)
+            completion = state
+            announce(state)
             return true
+        }
+
+        /// Says what Tab put in, and where it is among the choices: the
+        /// text changes under the caret without a word from VoiceOver.
+        private func announce(_ state: CompletionState) {
+            StatusAnnouncement.post(
+                ComposerSuggestions.completionAnnouncement(state.candidates[state.index], index: state.index, count: state.candidates.count),
+                priority: .immediate
+            )
         }
 
         /// Escape with a keyboard: a pending paste or a reply first; then a

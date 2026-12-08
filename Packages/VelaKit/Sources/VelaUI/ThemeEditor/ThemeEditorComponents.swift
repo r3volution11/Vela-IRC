@@ -291,6 +291,12 @@ struct NickPaletteEditor: View {
                             )
                             .labelsHidden()
                             .controlSize(.small)
+                            // The right-click menu, for VoiceOver.
+                            .accessibilityActions {
+                                if palette.count > 1 {
+                                    Button("Remove Color") { remove(index, palette: palette) }
+                                }
+                            }
                             // Too little contrast: a warning sign, not
                             // only a warning color. VoiceOver hears it in
                             // the color well's name.
@@ -393,6 +399,12 @@ struct IRCColorEditor: View {
                         )
                         .labelsHidden()
                         .controlSize(.small)
+                        // The right-click menu, for VoiceOver.
+                        .accessibilityActions {
+                            if isSet {
+                                Button("Reset to Default") { reset(index) }
+                            }
+                        }
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 3) {
                                 Text("\(index)")

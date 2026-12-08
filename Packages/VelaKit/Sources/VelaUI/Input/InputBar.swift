@@ -433,6 +433,10 @@ struct InputBar: View {
             },
             suggestionsChanged: { new in
                 #if os(iOS)
+                // The bar appears above the box with no word from
+                // VoiceOver: say so as it appears ("3 suggestions, first
+                // wren"), not again with each letter while it stays.
+                if suggestions == nil, let new { StatusAnnouncement.post(new.announcement) }
                 if suggestions != new { suggestions = new }
                 #endif
             },
@@ -571,6 +575,7 @@ private struct ReplyBar: View {
             Image(systemName: "arrowshape.turn.up.left.fill")
                 .font(.ui(size: 10, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.replyForeground])
+                .accessibilityHidden(true)
             Text("Replying to \(Text(nick).fontWeight(.semibold).foregroundStyle(nickColor(nick))) — \(snippet)")
                 .font(style.font(size: max(10, style.fontSize - 1)))
                 .foregroundStyle(theme[ThemeKey.replyForeground])
@@ -642,6 +647,7 @@ private struct PasteConfirmationBar: View {
             Image(systemName: "doc.on.clipboard")
                 .font(.ui(size: 14, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accent])
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Send \(lines) lines to \(target)?")
                     .font(style.font(size: style.fontSize, weight: .semibold))

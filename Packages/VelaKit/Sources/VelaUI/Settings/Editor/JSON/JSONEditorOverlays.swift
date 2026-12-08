@@ -129,6 +129,8 @@ struct JSONCompletionPopup: View {
                             JSONCompletionRow(item: item, isSelected: index == state.selectedIndex)
                                 .id(item.id)
                                 .onTapGesture { session.acceptCompletion(at: index) }
+                                // A click puts it in; so does VoiceOver's press.
+                                .accessibilityAction { session.acceptCompletion(at: index) }
                         }
                     }
                     .padding(4)
@@ -206,6 +208,17 @@ struct JSONCompletionPopup: View {
             return FooterText(title: item.title ?? item.label, body: item.detail, badge: item.isDefault ? "Default" : nil)
         }
     }
+
+    /// What VoiceOver says for an item, as the row reads and as the arrow
+    /// keys move to it: what the row shows, and the dot's meaning
+    /// ("chat.fontSize, Chat: Font Size, already in settings.json").
+    static func spokenText(for item: SettingsCompletionItem) -> String {
+        [
+            JSONCompletionRow.primary(item),
+            JSONCompletionRow.secondary(item),
+            item.isSet ? "already in settings.json" : nil,
+        ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
 }
 
 private struct JSONCompletionRow: View {
@@ -247,25 +260,27 @@ private struct JSONCompletionRow: View {
                 .fill(isSelected ? theme[ThemeKey.accent] : .clear)
         )
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(JSONCompletionPopup.spokenText(for: item))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
+    private var primary: String { Self.primary(item) }
+    private var secondary: String? { Self.secondary(item) }
+
     /// Keys show the key; values their friendly name when there is one.
-    private var primary: String {
+    static func primary(_ item: SettingsCompletionItem) -> String {
         switch item.kind {
         case .setting, .key: item.label
         case .value: item.title ?? item.label
         }
     }
 
-    private var secondary: String? {
+    static func secondary(_ item: SettingsCompletionItem) -> String? {
         switch item.kind {
         case .setting: item.title
         case .key: item.detail
-        case .value:
-            if item.title != nil { item.isDefault ? "Default" : item.detail }
-            else { item.isDefault ? "Default" : item.detail }
+        case .value: item.isDefault ? "Default" : item.detail
         }
     }
 

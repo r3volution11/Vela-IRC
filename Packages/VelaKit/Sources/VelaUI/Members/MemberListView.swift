@@ -377,6 +377,7 @@ struct MemberListView: View {
         VStack(spacing: 6) {
             Image(systemName: filter.isEmpty ? "person.2.slash" : "magnifyingglass")
                 .font(.ui(size: 18, weight: .light))
+                .accessibilityHidden(true)
             Text(filter.isEmpty ? (buffer.isJoined ? "No members yet" : "Not in channel") : "No matches")
                 .font(.ui(size: 12))
         }
