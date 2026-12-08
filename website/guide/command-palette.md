@@ -17,6 +17,8 @@ They're also in the menu bar: **View → Command Palette…**, **Go → Go to Co
 
 Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
 
+On iPhone and iPad, a keyboard opens it with the same shortcuts. Without one, touch and hold the conversation's name at the top and choose **Commands…** or **Go to Conversation…**. When the title bar's buttons fold into a **More** menu (with big text, or on a narrow iPhone), **Commands…** is in it too.
+
 ## Go to a Conversation
 
 <kbd>⌘P</kbd> (or <kbd>⌘K</kbd>, if your fingers know [Slack](https://slack.com) and [Discord](https://discord.com)) lists every channel, private conversation and network console, with unread and mention badges. With nothing typed, the ones you visited most recently come first.
@@ -25,7 +27,9 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 
 ## Run a Command
 
-<kbd>⇧⌘P</kbd> lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
+<Screenshot src="/screenshots/command-palette.webp" alt="The command palette in Vela Night over a conversation: a Type a command field above rows such as AI: Manage Providers…, AI: Set Default Model… with Automatic (Apple) on the right, and Appearance: App Icon: Vela, checked, each with a short line under its name saying what it does" caption="The command palette (⇧⌘P)." />
+
+<kbd>⇧⌘P</kbd> lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Under each name, a short sentence says what it does; VoiceOver reads it after the name. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
 
 | Category | Commands |
 | --- | --- |
@@ -55,7 +59,17 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 
 **Activity**, **Mark All Activity as Read** and **Clear Activity** are there too: type "activity" to find them. See [Activity](/guide/activity).
 
+Every other switch and choice in Settings is there too, under its Settings group: see [Change a Setting](#change-a-setting).
+
 Commands also match words that aren't in their names: "nick list" finds Toggle Member List, "zen" or "distraction free" finds Layout: Focus, "spacing" finds the densities, "zoom in" finds Bigger, "nsfw" finds Hide Adult Site Previews, "alphabetical" finds Sort Channels A–Z, "summary" finds Catch Me Up, "report" finds Recap, "api key" or "ollama" finds Manage Providers and Settings: AI Providers, "consent" finds Settings: AI Privacy, "autocorrect" finds Correct Spelling Automatically, and "alfred", "raycast" or "spotlight" finds Settings: Integrations.
+
+Typing also finds commands by their descriptions, listed after the ones whose names match: "people" finds Toggle Member List ("Shows or hides the people in the channel"). A description matches from the start of a word, once you've typed three letters.
+
+## Change a Setting
+
+Every setting that's a switch or a choice is in the palette, named by its group in Settings, such as **Messages: Large Emoji** or **Connection: Reconnect Automatically**. A switch is checked while it's on, and choosing it turns it on or off. A choice ends in **…**, such as **Messages: Clock Format…**, and shows what it's set to on the right; choosing it lists its values, with the one in effect checked and highlighted, and **Return** picks one. Settings that already have a command of their own, such as **Chat: Toggle Timestamps**, are listed once, under that command.
+
+Settings that only mean something on the Mac, such as the Dock's, aren't listed on iPhone and iPad. For text, numbers and lists, use **Settings: Search…** or [settings.json](/customize/settings-json).
 
 ## Choose a Model
 

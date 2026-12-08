@@ -94,6 +94,9 @@ shot tabs-pill      1280x800 1400 --theme Palenight --preset tabbed --set tabs.r
 # The collapsed sidebar (rail).
 shot sidebar-rail   1280x800 1400 --theme Palenight --preset modern --set sidebar.collapsed=true
 
+# The command palette (⇧⌘P), each command with what it does.
+shot command-palette 1280x800 1400 --theme "Vela Night" --preset modern --palette commands
+
 # The home page's layout showcase (.vitepress/theme/layoutShowcase.json):
 # every window layout, message style and density in each of its themes
 # (layouts/), then each option of its "Make It Yours" cards (tweaks/). These
