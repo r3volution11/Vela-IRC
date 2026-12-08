@@ -114,9 +114,13 @@ import VelaFoundation
         store[.chatColorNicks] = false
         #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
 
-        let written = await waitUntil(timeout: .seconds(5)) {
+        // Generous: the save needs the main actor, which other tests can
+        // hold for seconds on a busy simulator. The store lives until the
+        // wait is over (it saves through a weak reference).
+        let written = await waitUntil(timeout: .seconds(30)) {
             FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
         }
+        withExtendedLifetime(store) {}
         #expect(written)
         let saved = try JSONC.value(from: Data(contentsOf: url))
         #expect(saved["chat.fontSize"] == .number(17))
