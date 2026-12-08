@@ -16,6 +16,7 @@ extension VelaCommandCatalog {
         return [
             VelaCommand(
                 id: "dock.toggleBadge", category: .notifications, title: "Show Dock Badge",
+                summary: "Shows the number of unread messages on Vela's icon",
                 keywords: ["dock", "badge", "dock icon", "unread count", "red badge", "number", "toggle"],
                 isChecked: isOn
             ) { settings[.dockShowBadge] = !isOn },

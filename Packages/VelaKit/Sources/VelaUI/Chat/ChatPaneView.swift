@@ -371,6 +371,12 @@ private struct CompactMoreMenu: View {
             } label: {
                 Label(unread > 0 ? "Activity (\(unread))" : "Activity", systemImage: "bell")
             }
+            // The palette by touch; a keyboard has ⇧⌘P.
+            Button {
+                uiState.commandPalette = .commands
+            } label: {
+                Label("Commands…", systemImage: "command")
+            }
             Button {
                 uiState.messageSearch = MessageSearchRequest(query: "")
             } label: {

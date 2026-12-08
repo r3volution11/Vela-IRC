@@ -21,9 +21,9 @@ import VelaTheme
 /// `--set` values are parsed as JSON when possible (numbers, booleans,
 /// arrays), otherwise used as strings.
 ///
+/// `--palette buffers` or `--palette commands` opens the command palette.
 /// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
 /// panel over the conversation, `--settings-pane <id>` opens Settings,
-/// `--palette buffers` or `--palette commands` the command palette,
 /// `--tab-overview` the tabs' overview and `--add-network` the network
 /// editor.
 ///

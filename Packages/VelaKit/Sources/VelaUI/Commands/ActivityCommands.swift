@@ -20,6 +20,7 @@ extension VelaCommandCatalog {
     static func activity(uiState: UIState, bringForward: @escaping () -> Void) -> VelaCommand {
         VelaCommand(
             id: "go.activity", category: .go, title: "Activity",
+            summary: "Opens or closes your list of mentions, highlight words and replies",
             shortcut: Shortcuts.activity,
             keywords: [
                 "mentions", "highlights", "highlight words", "replies", "notifications", "bell", "inbox", "pings",
@@ -49,6 +50,7 @@ extension VelaCommandCatalog {
         let isOn = settings[.activityShowButton]
         return VelaCommand(
             id: "view.toggleActivityButton", category: .view, title: "Show Activity Button",
+            summary: "Shows or hides the Activity bell and its count of mentions",
             keywords: ["bell", "mentions", "highlights", "notifications", "badge", "toolbar", "hide", "toggle"],
             isChecked: isOn
         ) { settings[.activityShowButton] = !isOn }
@@ -62,11 +64,13 @@ extension VelaCommandCatalog {
         return [
             VelaCommand(
                 id: "activity.markAllRead", category: .notifications, title: "Mark All Activity as Read",
+                summary: "Clears the Activity count but keeps everything in the list",
                 keywords: ["mentions", "highlights", "replies", "notifications", "bell", "clear badge", "unread"],
                 isEnabled: store.unreadCount > 0
             ) { store.markAllRead() },
             VelaCommand(
                 id: "activity.clear", category: .notifications, title: "Clear Activity",
+                summary: "Empties the Activity list; your messages stay where they are",
                 keywords: ["mentions", "highlights", "replies", "notifications", "bell", "remove", "delete", "empty"],
                 isEnabled: !store.entries.isEmpty
             ) { app.clearActivity() },

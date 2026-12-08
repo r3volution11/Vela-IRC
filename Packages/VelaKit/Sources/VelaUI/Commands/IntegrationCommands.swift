@@ -39,12 +39,14 @@ extension VelaCommandCatalog {
         var commands = [
             VelaCommand(
                 id: "settings.integrations", category: .settings, title: "Integrations",
+                summary: "Sets up Alfred, Raycast, Siri, Shortcuts and Spotlight",
                 keywords: ["alfred", "raycast", "shortcuts", "siri", "spotlight", "applescript", "links", "vela://", "extensions", "workflow", "automation"]
             ) {
                 showPane()
             },
             VelaCommand(
                 id: "integrations.installAlfredWorkflow", category: .integrations, title: "Install Alfred Workflow…",
+                summary: "Adds Vela's workflow to Alfred, or shows how to get Alfred",
                 keywords: ["alfred", "workflow", "powerpack", "launcher", "import"],
                 isEnabled: isWorkflowBundled
             ) {
@@ -58,6 +60,7 @@ extension VelaCommandCatalog {
         if isRaycastInStore {
             commands.append(VelaCommand(
                 id: "integrations.openRaycastStore", category: .integrations, title: "Open in Raycast Store",
+                summary: "Opens Vela's extension in the Raycast Store to install it",
                 keywords: ["raycast", "extension", "store", "launcher", "install"]
             ) {
                 openRaycastStore()

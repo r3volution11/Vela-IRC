@@ -39,7 +39,11 @@ extension VelaCommandCatalog {
         return [
             VelaCommand(
                 id: "updates.switchTo\(target.title)", category: .updates,
-                title: "Switch to \(target.title)", keywords: keywords
+                title: "Switch to \(target.title)",
+                summary: target == .beta
+                    ? "Gets early versions of the next release, which can have bugs"
+                    : "Goes back to finished versions meant for everyday use",
+                keywords: keywords
             ) { switchTo(target) },
         ]
     }

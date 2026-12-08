@@ -45,6 +45,9 @@ struct PaletteItem: Identifiable {
     var isCurrent = false
     /// Themes: 0 dark, 1 light. Models: Apple's, then each provider's.
     var group = 0
+    /// A command's summary, searched from word starts and ranked below
+    /// the label and keywords.
+    var summary: FuzzySummary?
 }
 
 /// One row on screen: an item plus where the query matched it.
@@ -93,7 +96,7 @@ enum PaletteSource {
     /// The actions, in their own order (the order a menu would have).
     static func actionItems(_ actions: PaletteActions) -> [PaletteItem] {
         actions.items.enumerated().map { index, action in
-            PaletteItem(
+            var item = PaletteItem(
                 id: action.id,
                 payload: .action(action),
                 label: FuzzyTarget(action.title),
@@ -102,6 +105,8 @@ enum PaletteSource {
                 keywords: [],
                 order: index
             )
+            item.isCurrent = action.isChecked == true
+            return item
         }
     }
 
@@ -120,6 +125,7 @@ enum PaletteSource {
                 order: index
             )
             item.recency = recency[command.id]
+            item.summary = command.summary.map(FuzzySummary.init)
             return item
         }
     }
@@ -185,15 +191,17 @@ enum PaletteRanker {
             return emptyQueryRows(items, list: list)
         }
 
-        var scored: [(row: PaletteRow, score: Int)] = []
+        var scored: [(row: PaletteRow, score: Int, onlySummary: Bool)] = []
         scored.reserveCapacity(items.count)
         for item in items {
             guard let matched = match(prepared, item) else { continue }
             let boost = item.recency.map { max(0, 10 - $0) } ?? 0
-            scored.append((matched.row, matched.score + boost))
+            scored.append((matched.row, matched.score + boost, matched.onlySummary))
         }
         scored.sort { lhs, rhs in
             if lhs.row.item.group != rhs.row.item.group { return lhs.row.item.group < rhs.row.item.group }
+            // Matches in the name (or keywords) before matches only in a summary.
+            if lhs.onlySummary != rhs.onlySummary { return !lhs.onlySummary }
             if lhs.score != rhs.score { return lhs.score > rhs.score }
             if lhs.row.item.label.count != rhs.row.item.label.count {
                 return lhs.row.item.label.count < rhs.row.item.label.count
@@ -206,20 +214,25 @@ enum PaletteRanker {
         return rows
     }
 
-    private static func match(_ query: [UInt32], _ item: PaletteItem) -> (row: PaletteRow, score: Int)? {
+    private static func match(_ query: [UInt32], _ item: PaletteItem) -> (row: PaletteRow, score: Int, onlySummary: Bool)? {
         if let match = FuzzyMatcher.match(query, in: item.label) {
-            return (PaletteRow(item: item, labelMatches: match.positions), match.score)
+            return (PaletteRow(item: item, labelMatches: match.positions), match.score, false)
         }
         if let combined = item.combined, let match = FuzzyMatcher.match(query, in: combined) {
             let split = item.label.count + 1
             let label = match.positions.filter { $0 < split - 1 }
             let detail = match.positions.filter { $0 >= split }.map { $0 - split }
-            return (PaletteRow(item: item, labelMatches: label, detailMatches: detail), match.score - combinedPenalty)
+            return (PaletteRow(item: item, labelMatches: label, detailMatches: detail), match.score - combinedPenalty, false)
         }
         // Keywords are synonyms ("nick list" for the member list), so they
         // must contain the query outright; fuzzy matching them is too loose.
-        guard item.keywords.contains(where: { FuzzyMatcher.contains($0, query) }) else { return nil }
-        return (PaletteRow(item: item), query.count * FuzzyMatcher.scoreMatch - keywordPenalty)
+        if item.keywords.contains(where: { FuzzyMatcher.contains($0, query) }) {
+            return (PaletteRow(item: item), query.count * FuzzyMatcher.scoreMatch - keywordPenalty, false)
+        }
+        // A summary is a sentence: only a query found from a word's start
+        // counts, listed after everything that matched the name.
+        guard let summary = item.summary, summary.contains(query) else { return nil }
+        return (PaletteRow(item: item), query.count * FuzzyMatcher.scoreMatch, true)
     }
 
     private static func emptyQueryRows(_ items: [PaletteItem], list: PaletteList) -> [PaletteRow] {
@@ -278,10 +291,10 @@ enum PaletteRanker {
         }
     }
 
-    /// Where the highlight starts: the theme or model in use, otherwise
-    /// the top row.
+    /// Where the highlight starts: the theme, model or choice in use,
+    /// otherwise the top row.
     static func initialSelection(in rows: [PaletteRow], list: PaletteList, query: String) -> Int {
-        if list == .themes || list == .models, query.isEmpty, let current = rows.firstIndex(where: { $0.item.isCurrent }) {
+        if list == .themes || list == .models || list == .actions, query.isEmpty, let current = rows.firstIndex(where: { $0.item.isCurrent }) {
             return current
         }
         return 0

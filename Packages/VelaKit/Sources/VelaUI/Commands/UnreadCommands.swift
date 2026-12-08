@@ -16,11 +16,13 @@ extension VelaCommandCatalog {
         return [
             VelaCommand(
                 id: "chat.toggleOpenAtNewest", category: .chat, title: "Open Channels at Newest Messages",
+                summary: "Opens channels at the bottom instead of where you stopped reading",
                 keywords: ["unread", "first unread", "jump", "scroll", "bottom", "stick", "latest", "classic", "toggle"],
                 isChecked: opensAtNewest
             ) { settings[.chatOpenAt] = opensAtNewest ? .firstUnread : .newest },
             VelaCommand(
                 id: "chat.toggleNewLine", category: .chat, title: "Show New Line",
+                summary: "Draws a line above the first message you haven't read",
                 keywords: ["unread marker", "new messages", "divider", "separator", "classic", "toggle"],
                 isChecked: showsNewLine
             ) { settings[.chatShowUnreadMarker].toggle() },

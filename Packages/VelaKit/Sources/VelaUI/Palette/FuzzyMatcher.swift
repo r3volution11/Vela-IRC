@@ -211,3 +211,47 @@ nonisolated enum FuzzyMatcher {
         ":", "#", "&", "-", "_", ".", ",", "/", "\\", "(", ")", "[", "]", "{", "}", "@", "'", "\"", "+", "!", "~", "*", "—", "…",
     ]
 }
+
+/// A command's summary prepared for search: folded like a query (spaces
+/// dropped), with where each word starts. A query matches when it appears
+/// outright from the start of a word ("people" in "Shows or hides the
+/// people in the channel"; "eople" doesn't), so a description adds
+/// synonyms without the noise of fuzzy matching a whole sentence.
+nonisolated struct FuzzySummary: Sendable {
+    /// The fewest characters a query needs before summaries are searched.
+    static let minimumQuery = 3
+
+    private let keys: [UInt32]
+    private let wordStarts: [Int]
+
+    init(_ text: String) {
+        var keys: [UInt32] = []
+        var wordStarts: [Int] = []
+        keys.reserveCapacity(text.count)
+        var previous: Character?
+        for character in text {
+            defer { previous = character }
+            if character.isWhitespace { continue }
+            // After a space, a separator ("/", "-") or a case change.
+            if FuzzyMatcher.bonus(for: character, after: previous) >= FuzzyMatcher.bonusCamel {
+                wordStarts.append(keys.count)
+            }
+            keys.append(FuzzyMatcher.fold(character))
+        }
+        self.keys = keys
+        self.wordStarts = wordStarts
+    }
+
+    /// Whether `query` (from `FuzzyMatcher.prepareQuery`) appears from the
+    /// start of a word.
+    func contains(_ query: [UInt32]) -> Bool {
+        guard query.count >= Self.minimumQuery, query.count <= keys.count else { return false }
+        outer: for start in wordStarts where start + query.count <= keys.count {
+            for offset in 0..<query.count where keys[start + offset] != query[offset] {
+                continue outer
+            }
+            return true
+        }
+        return false
+    }
+}

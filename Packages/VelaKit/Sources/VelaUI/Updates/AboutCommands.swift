@@ -42,12 +42,14 @@ extension VelaCommandCatalog {
         var commands = [
             VelaCommand(
                 id: "help.about", category: .help, title: AboutCommandTitles.about,
+                summary: "Shows Vela's version, credits and licenses",
                 keywords: ["version", "build", "credits", "license", "acknowledgements", "info"]
             ) { openWindow(id: WindowID.about) },
         ]
         if let updates = context.updates {
             commands.append(VelaCommand(
                 id: "help.checkForUpdates", category: .help, title: AboutCommandTitles.checkForUpdates,
+                summary: "Looks for a newer version of Vela and offers to install it",
                 keywords: ["update", "upgrade", "new version", "sparkle", "download", "install", "latest"],
                 isEnabled: updates.canCheck
             ) { updates.checkForUpdates() })

@@ -85,7 +85,9 @@ enum ChannelTitleBar {
 
 extension View {
     /// The channel title bar's right-click menu: **Hide Channel Title Bar**
-    /// with tabs at the top or the bottom, nothing with the sidebar.
+    /// with tabs at the top or the bottom, nothing with the sidebar. On
+    /// iPhone and iPad, a long press also offers **Commands…** and **Go to
+    /// Conversation…**, the palette without a keyboard.
     func channelTitleBarMenu() -> some View {
         modifier(ChannelTitleBarMenu())
     }
@@ -106,6 +108,10 @@ private struct ChannelTitleBarMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
+            #if os(iOS)
+            Button("Commands…", systemImage: "command") { uiState.commandPalette = .commands }
+            Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
+            #endif
             if ChannelTitleBar.canHide(app.settings) {
                 Button(ChannelTitleBar.hideTitle) {
                     ChannelTitleBar.hide(settings: app.settings, uiState: uiState)

@@ -143,6 +143,7 @@ struct VelaCommandCatalog {
     var commandPalette: VelaCommand {
         VelaCommand(
             id: "view.commandPalette", category: .view, title: "Command Palette…",
+            summary: "Finds and runs any Vela command by name",
             shortcut: Shortcuts.commandPalette, showsInPalette: false
         ) { [context] in
             Self.togglePalette(.commands, uiState: context.uiState, openWindow: context.openWindow)
@@ -152,6 +153,7 @@ struct VelaCommandCatalog {
     var goToConversation: VelaCommand {
         VelaCommand(
             id: "go.conversation", category: .go, title: "Go to Conversation…",
+            summary: "Opens a channel, conversation or network by name",
             shortcut: Shortcuts.goToConversation,
             keywords: ["quick open", "switch", "channel", "buffer", "jump"]
         ) { [context] in
@@ -164,6 +166,7 @@ struct VelaCommandCatalog {
     var searchMessages: VelaCommand {
         VelaCommand(
             id: "go.searchMessages", category: .go, title: "Search Messages…",
+            summary: "Searches your channels and conversations for words",
             keywords: ["find", "search", "history", "grep", "look up"]
         ) { [context] in
             context.uiState.commandPalette = nil
@@ -180,6 +183,7 @@ struct VelaCommandCatalog {
         let settings = settings
         return VelaCommand(
             id: "view.toggleSidebar", category: .view, title: "Toggle Sidebar",
+            summary: "Shrinks the sidebar to a strip of icons, or widens it again",
             menuTitle: collapsed ? "Expand Sidebar" : "Collapse Sidebar",
             shortcut: Shortcuts.toggleSidebar,
             keywords: ["rail", "collapse", "expand"],
@@ -194,6 +198,7 @@ struct VelaCommandCatalog {
         let settings = settings
         return VelaCommand(
             id: "view.toggleMemberList", category: .view, title: "Toggle Member List",
+            summary: "Shows or hides the people in the channel",
             menuTitle: visible ? "Hide Member List" : "Show Member List",
             shortcut: Shortcuts.toggleMemberList,
             keywords: ["nick list", "user list", "people", "members"]
@@ -214,6 +219,7 @@ struct VelaCommandCatalog {
     static func channelTitleBarCommand(settings: SettingsStore, uiState: UIState) -> VelaCommand {
         VelaCommand(
             id: "view.toggleChannelTitleBar", category: .view, title: ChannelTitleBar.showTitle,
+            summary: "Shows the name and topic; off moves the tabs into the title bar",
             keywords: ["header", "topic", "title strip", "hide", "tabs in title bar"],
             isEnabled: settings[.navigationStyle] == .tabs,
             isChecked: ChannelTitleBar.isShown(settings)
@@ -225,7 +231,10 @@ struct VelaCommandCatalog {
     var toggleFullScreen: VelaCommand {
         VelaCommand(
             id: "view.toggleFullScreen", category: .view, title: "Toggle Full Screen",
-            keywords: ["maximize", "zoom"]
+            summary: "Fills the whole screen with the Vela window, or puts it back",
+            keywords: ["maximize", "zoom"],
+            // iPhone and iPad windows have their own controls.
+            showsInPalette: Platform.isMac
         ) {
             #if os(macOS)
             (NSApp.mainWindow ?? NSApp.keyWindow)?.toggleFullScreen(nil)
@@ -255,6 +264,7 @@ struct VelaCommandCatalog {
         return axis.choices.map { choice in
             VelaCommand(
                 id: "\(commandIDPrefix(for: axis)).\(choice.id)", category: commandCategory(for: axis), title: choice.name,
+                summary: presetSummaries[choice.qualifiedID],
                 keywords: presetKeywords[choice.qualifiedID, default: []] + ["preset"],
                 isChecked: current == choice
             ) { settings.choose(choice) }
@@ -291,6 +301,21 @@ struct VelaCommandCatalog {
         PresetChoice.comfortable.qualifiedID: ["spacing", "roomy", "airy", "relaxed"],
     ]
 
+    /// What each choice does, for the palette (`PresetChoice.summary` is
+    /// Settings → Presets' caption).
+    private static let presetSummaries: [String: String] = [
+        PresetChoice.sidebar.qualifiedID: "Lists networks and channels in a sidebar on the left",
+        PresetChoice.tabsOnTop.qualifiedID: "Puts channels in browser-style tabs under the channel title",
+        PresetChoice.tabsInTitleBar.qualifiedID: "Puts small tabs in the title bar, the topic behind a button",
+        PresetChoice.focus.qualifiedID: "Shows just the conversation, with no sidebar or tabs",
+        PresetChoice.modern.qualifiedID: "Shows the name and time on one line, the message below",
+        PresetChoice.classicIRC.qualifiedID: "Shows the time, name and message on one monospaced line",
+        PresetChoice.columns.qualifiedID: "Lines up times and names in columns beside each message",
+        PresetChoice.compact.qualifiedID: "Fits more messages, with tight lines and little space between",
+        PresetChoice.standard.qualifiedID: "Uses Vela's default spacing between lines and messages",
+        PresetChoice.comfortable.qualifiedID: "Adds extra space between lines and messages",
+    ]
+
     // MARK: Tabs
 
     /// Tabs at the bottom, above the message box: a placement of its own,
@@ -299,7 +324,9 @@ struct VelaCommandCatalog {
         let isOn = settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .bottom
         let settings = settings
         return VelaCommand(
-            id: "tabs.moveToBottom", category: .tabs, title: "Move to Bottom", menuTitle: "Tabs at Bottom",
+            id: "tabs.moveToBottom", category: .tabs, title: "Move to Bottom",
+            summary: "Shows channels as tabs at the bottom, above the message box",
+            menuTitle: "Tabs at Bottom",
             keywords: ["placement", "position", "layout"], isChecked: isOn
         ) {
             settings.setValues([
@@ -316,6 +343,7 @@ struct VelaCommandCatalog {
         let settings = settings
         return VelaCommand(
             id: "tabs.toggleServerRow", category: .tabs, title: "Always Show Server Row",
+            summary: "Keeps the row of network tabs even with only one network",
             keywords: ["networks"], isEnabled: settings[.navigationStyle] == .tabs, isChecked: always
         ) {
             settings[.tabsServerRow] = always ? .auto : .always
@@ -326,34 +354,43 @@ struct VelaCommandCatalog {
 
     var chatToggles: [VelaCommand] {
         let settings = settings
-        func toggle(_ id: String, _ title: String, _ key: SettingKey<Bool>, keywords: [String] = []) -> VelaCommand {
+        func toggle(_ id: String, _ title: String, _ key: SettingKey<Bool>, summary: String, keywords: [String] = []) -> VelaCommand {
             VelaCommand(
-                id: "chat.\(id)", category: .chat, title: title, keywords: keywords, isChecked: settings[key]
+                id: "chat.\(id)", category: .chat, title: title, summary: summary, keywords: keywords, isChecked: settings[key]
             ) { settings[key].toggle() }
         }
         return [
-            toggle("toggleTimestamps", "Toggle Timestamps", .chatShowTimestamps, keywords: ["time"]),
-            toggle("toggleMonospace", "Toggle Monospace Font", .chatMonospace, keywords: ["terminal", "fixed width"]),
-            toggle("toggleNickColors", "Toggle Nick Colors", .chatColorNicks, keywords: ["nickname"]),
-            toggle("toggleNickColorsInText", "Toggle Nick Colors in Messages", .chatColorNicksInText, keywords: ["nickname", "mentions", "text"]),
-            toggle("toggleAvatars", "Toggle Avatars", .chatShowAvatars, keywords: ["initials"]),
-            toggle("toggleFormatting", "Toggle mIRC Formatting", .chatRenderFormatting, keywords: ["colors", "bold"]),
+            toggle("toggleTimestamps", "Toggle Timestamps", .chatShowTimestamps,
+                   summary: "Shows or hides the time next to each message", keywords: ["time"]),
+            toggle("toggleMonospace", "Toggle Monospace Font", .chatMonospace,
+                   summary: "Shows messages in a fixed-width font, like a terminal", keywords: ["terminal", "fixed width"]),
+            toggle("toggleNickColors", "Toggle Nick Colors", .chatColorNicks,
+                   summary: "Gives each person's name a color of its own", keywords: ["nickname"]),
+            toggle("toggleNickColorsInText", "Toggle Nick Colors in Messages", .chatColorNicksInText,
+                   summary: "Colors people's names where messages mention them", keywords: ["nickname", "mentions", "text"]),
+            toggle("toggleAvatars", "Toggle Avatars", .chatShowAvatars,
+                   summary: "Shows or hides initials beside messages and in the people list", keywords: ["initials"]),
+            toggle("toggleFormatting", "Toggle mIRC Formatting", .chatRenderFormatting,
+                   summary: "Shows the colors, bold and italics people add to messages", keywords: ["colors", "bold"]),
         ]
     }
 
     var joinPartModes: [VelaCommand] {
         let current = settings[.chatShowJoinPart]
         let settings = settings
-        func command(_ mode: JoinPartDisplay, _ title: String) -> VelaCommand {
+        func command(_ mode: JoinPartDisplay, _ title: String, summary: String) -> VelaCommand {
             VelaCommand(
-                id: "chat.joinPart.\(mode.rawValue)", category: .chat, title: title,
+                id: "chat.joinPart.\(mode.rawValue)", category: .chat, title: title, summary: summary,
                 keywords: ["join", "part", "quit", "events", "noise"], isChecked: current == mode
             ) { settings[.chatShowJoinPart] = mode }
         }
         return [
-            command(.show, "Show Join/Part Messages"),
-            command(.collapse, "Collapse Join/Part Messages"),
-            command(.hide, "Hide Join/Part Messages"),
+            command(.show, "Show Join/Part Messages",
+                    summary: "Shows each join, leave, quit and name change as its own line"),
+            command(.collapse, "Collapse Join/Part Messages",
+                    summary: "Folds runs of joins, leaves and quits into one short line"),
+            command(.hide, "Hide Join/Part Messages",
+                    summary: "Hides joins, leaves, quits and name changes from the chat"),
         ]
     }
 
@@ -364,21 +401,21 @@ struct VelaCommandCatalog {
         let linkSize = settings[.mediaLinkPreviewSize]
         let videos = settings[.mediaVideos]
         let imageSize = settings[.mediaImageSize]
-        func link(_ size: LinkPreviewSize, _ title: String, keywords: [String]) -> VelaCommand {
+        func link(_ size: LinkPreviewSize, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
-                id: "media.links.\(size.rawValue)", category: .media, title: title,
+                id: "media.links.\(size.rawValue)", category: .media, title: title, summary: summary,
                 keywords: ["link cards", "embeds", "size"] + keywords, isChecked: linkSize == size
             ) { settings[.mediaLinkPreviewSize] = size }
         }
-        func video(_ style: VideoEmbedStyle, _ title: String, keywords: [String]) -> VelaCommand {
+        func video(_ style: VideoEmbedStyle, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
-                id: "media.videos.\(style.rawValue)", category: .media, title: title,
+                id: "media.videos.\(style.rawValue)", category: .media, title: title, summary: summary,
                 keywords: ["youtube", "vimeo", "embeds"] + keywords, isChecked: videos == style
             ) { settings[.mediaVideos] = style }
         }
-        func image(_ size: InlineImageSize, _ title: String, keywords: [String]) -> VelaCommand {
+        func image(_ size: InlineImageSize, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
-                id: "media.images.\(size.rawValue)", category: .media, title: title,
+                id: "media.images.\(size.rawValue)", category: .media, title: title, summary: summary,
                 keywords: ["photos", "size"] + keywords, isChecked: imageSize == size
             ) { settings[.mediaImageSize] = size }
         }
@@ -387,29 +424,41 @@ struct VelaCommandCatalog {
             // preview, not just images.
             VelaCommand(
                 id: "media.toggleAutoLoad", category: .media, title: "Load Previews Automatically",
+                summary: "Loads link previews and pictures as messages arrive",
                 keywords: ["toggle", "inline images", "pictures", "auto"], isChecked: settings[.mediaAutoLoad]
             ) { settings[.mediaAutoLoad].toggle() },
             VelaCommand(
                 id: "media.toggleLinkCards", category: .media, title: "Toggle Link Previews",
+                summary: "Shows or hides a card with each link's title and picture",
                 keywords: ["cards", "embeds"], isChecked: settings[.mediaShowLinkCards]
             ) { settings[.mediaShowLinkCards].toggle() },
             VelaCommand(
                 id: "media.toggleAdultFilter", category: .media, title: "Hide Adult Site Previews",
+                summary: "Leaves out previews from adult sites; the links still work",
                 keywords: ["nsfw", "adult", "porn", "filter", "safe"], isChecked: settings[.mediaFilterAdultSites]
             ) { settings[.mediaFilterAdultSites].toggle() },
             VelaCommand(
                 id: "media.toggleBlur", category: .media, title: "Blur Images Until Clicked",
+                summary: "Blurs every picture, GIF and video until you choose to see it",
                 keywords: ["blur", "spoiler", "hide images", "click to show", "thumbnails", "everywhere"],
                 isChecked: settings[.mediaBlurImages]
             ) { settings[.mediaBlurImages].toggle() },
-            link(.minimal, "Minimal Link Previews", keywords: ["compact", "small", "one line"]),
-            link(.standard, "Standard Link Previews", keywords: ["medium", "default"]),
-            link(.large, "Large Link Previews", keywords: ["full", "big"]),
-            video(.player, "Play Videos Inline", keywords: ["player", "large", "full"]),
-            video(.compact, "Compact Videos", keywords: ["small", "one line"]),
-            video(.off, "Videos as Links", keywords: ["no player", "off", "disable"]),
-            image(.full, "Full-Size Images", keywords: ["large", "big"]),
-            image(.thumbnail, "Image Thumbnails", keywords: ["small", "compact"]),
+            link(.minimal, "Minimal Link Previews",
+                 summary: "Shows link previews as one short line", keywords: ["compact", "small", "one line"]),
+            link(.standard, "Standard Link Previews",
+                 summary: "Shows link previews with a title, description and thumbnail", keywords: ["medium", "default"]),
+            link(.large, "Large Link Previews",
+                 summary: "Shows link previews as full cards with a large picture", keywords: ["full", "big"]),
+            video(.player, "Play Videos Inline",
+                  summary: "Plays videos right in the chat from a large thumbnail", keywords: ["player", "large", "full"]),
+            video(.compact, "Compact Videos",
+                  summary: "Shows video links as one compact line", keywords: ["small", "one line"]),
+            video(.off, "Videos as Links",
+                  summary: "Shows video links as ordinary link previews, with no player", keywords: ["no player", "off", "disable"]),
+            image(.full, "Full-Size Images",
+                  summary: "Shows pictures and GIFs at full size in the chat", keywords: ["large", "big"]),
+            image(.thumbnail, "Image Thumbnails",
+                  summary: "Shows pictures and GIFs as small thumbnails", keywords: ["small", "compact"]),
         ]
     }
 
@@ -421,7 +470,8 @@ struct VelaCommandCatalog {
         let size = settings[.chatFontSize]
         let settings = settings
         return VelaCommand(
-            id: "text.bigger", category: .text, title: "Bigger", shortcut: Shortcuts.textBigger,
+            id: "text.bigger", category: .text, title: "Bigger",
+            summary: "Makes the chat text one point larger", shortcut: Shortcuts.textBigger,
             keywords: ["zoom in", "font size", "increase"], isEnabled: size < Self.fontSizes.upperBound
         ) { Self.setFontSize(size + 1, in: settings) }
     }
@@ -430,7 +480,8 @@ struct VelaCommandCatalog {
         let size = settings[.chatFontSize]
         let settings = settings
         return VelaCommand(
-            id: "text.smaller", category: .text, title: "Smaller", shortcut: Shortcuts.textSmaller,
+            id: "text.smaller", category: .text, title: "Smaller",
+            summary: "Makes the chat text one point smaller", shortcut: Shortcuts.textSmaller,
             keywords: ["zoom out", "font size", "decrease"], isEnabled: size > Self.fontSizes.lowerBound
         ) { Self.setFontSize(size - 1, in: settings) }
     }
@@ -438,7 +489,8 @@ struct VelaCommandCatalog {
     var textActualSize: VelaCommand {
         let settings = settings
         return VelaCommand(
-            id: "text.actualSize", category: .text, title: "Actual Size", shortcut: Shortcuts.textActualSize,
+            id: "text.actualSize", category: .text, title: "Actual Size",
+            summary: "Puts the chat text back to its default size", shortcut: Shortcuts.textActualSize,
             keywords: ["reset zoom", "font size", "default"],
             isEnabled: settings[.chatFontSize] != SettingKey<Double>.chatFontSize.defaultValue
         ) { settings.reset(.chatFontSize) }
@@ -453,6 +505,7 @@ struct VelaCommandCatalog {
     var selectTheme: VelaCommand {
         VelaCommand(
             id: "theme.select", category: .theme, title: "Select Theme…",
+            summary: "Lists the color themes, previewing each as you move to it",
             shortcut: Shortcuts.selectTheme, keywords: ["color theme", "appearance", "dark", "light"]
         ) { [context] in
             Self.togglePalette(.themes, uiState: context.uiState, openWindow: context.openWindow)
@@ -465,18 +518,26 @@ struct VelaCommandCatalog {
 
     static func themeSwitchingCommands(_ settings: SettingsStore) -> [VelaCommand] {
         let current = settings[.appearanceSwitching]
-        func command(_ switching: ThemeSwitching, _ title: String, keywords: [String]) -> VelaCommand {
+        func command(_ switching: ThemeSwitching, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
                 id: "theme.switching.\(switching.rawValue)", category: .theme, title: "Switch Themes: \(title)",
+                summary: summary,
                 menuTitle: title, keywords: ["day", "night", "dark", "light", "automatic"] + keywords,
                 isChecked: current == switching
             ) { settings[.appearanceSwitching] = switching }
         }
         return [
-            command(.fixed, "One Theme", keywords: ["fixed", "always", "never switch"]),
-            command(.system, "Match System Appearance", keywords: ["dark mode", "light mode", "follow system", "auto"]),
-            command(.sun, "At Sunrise and Sunset", keywords: ["sun", "sunrise", "sunset", "dusk", "dawn"]),
-            command(.times, "At Set Times", keywords: ["schedule", "time", "hours", "clock"]),
+            command(.fixed, "One Theme",
+                    summary: "Keeps the same theme day and night", keywords: ["fixed", "always", "never switch"]),
+            command(.system, "Match System Appearance",
+                    summary: "Uses your day theme in Light Mode and night theme in Dark Mode",
+                    keywords: ["dark mode", "light mode", "follow system", "auto"]),
+            command(.sun, "At Sunrise and Sunset",
+                    summary: "Uses your day theme from sunrise to sunset where you are",
+                    keywords: ["sun", "sunrise", "sunset", "dusk", "dawn"]),
+            command(.times, "At Set Times",
+                    summary: "Uses your day and night themes at times you choose",
+                    keywords: ["schedule", "time", "hours", "clock"]),
         ]
     }
 
@@ -485,23 +546,30 @@ struct VelaCommandCatalog {
 
     static func highContrastCommands(_ settings: SettingsStore) -> [VelaCommand] {
         let current = settings[.appearanceIncreaseContrast]
-        func command(_ choice: IncreaseContrast, _ title: String, keywords: [String]) -> VelaCommand {
+        func command(_ choice: IncreaseContrast, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
                 id: "theme.increaseContrast.\(choice.rawValue)", category: .theme, title: "High Contrast Theme: \(title)",
+                summary: summary,
                 menuTitle: title, keywords: ["accessibility", "increase contrast", "low vision", "high contrast"] + keywords,
                 isChecked: current == choice
             ) { settings[.appearanceIncreaseContrast] = choice }
         }
         return [
-            command(.system, "With Increase Contrast", keywords: ["system", "follow", "automatic"]),
-            command(.always, "Always", keywords: ["on"]),
-            command(.never, "Never", keywords: ["off"]),
+            command(.system, "With Increase Contrast",
+                    summary: "Uses a high-contrast theme while Increase Contrast is on",
+                    keywords: ["system", "follow", "automatic"]),
+            command(.always, "Always",
+                    summary: "Uses a high-contrast theme in place of yours all the time", keywords: ["on"]),
+            command(.never, "Never",
+                    summary: "Keeps your chosen theme even when Increase Contrast is on", keywords: ["off"]),
         ]
     }
 
     var themeEditor: VelaCommand {
         VelaCommand(
-            id: "theme.editor", category: .theme, title: "Open Theme Editor", menuTitle: "Theme Editor…",
+            id: "theme.editor", category: .theme, title: "Open Theme Editor",
+            summary: "Changes a theme's colors or makes a new theme of your own",
+            menuTitle: "Theme Editor…",
             keywords: ["customize", "colors"]
         ) { [context] in context.openWindow(id: WindowID.themeEditor) }
     }
@@ -510,6 +578,7 @@ struct VelaCommandCatalog {
     var importTheme: VelaCommand {
         VelaCommand(
             id: "theme.import", category: .theme, title: "Import Theme…",
+            summary: "Adds a Vela or VS Code color theme from a file",
             keywords: ["vs code", "vsix", "json", "install"]
         ) { [context] in
             ThemeFileActions.importThemes(into: context.themeStore, settings: context.app.settings)
@@ -519,6 +588,7 @@ struct VelaCommandCatalog {
     var revealThemesFolder: VelaCommand {
         VelaCommand(
             id: "theme.revealFolder", category: .theme, title: "Reveal Themes Folder",
+            summary: "Shows the folder with your own themes in Finder",
             keywords: ["finder", "files", "show"]
         ) { [context] in ThemeFileActions.revealThemesFolder(of: context.themeStore) }
     }
@@ -528,7 +598,8 @@ struct VelaCommandCatalog {
 
     var openSettings: VelaCommand {
         VelaCommand(
-            id: "settings.open", category: .settings, title: "Open Settings", shortcut: Shortcuts.settings,
+            id: "settings.open", category: .settings, title: "Open Settings",
+            summary: "Changes how Vela looks, sounds and connects", shortcut: Shortcuts.settings,
             keywords: ["preferences", "options"]
         ) { [context] in context.openSettings() }
     }
@@ -538,6 +609,7 @@ struct VelaCommandCatalog {
     var searchSettings: VelaCommand {
         VelaCommand(
             id: "settings.search", category: .settings, title: "Search…",
+            summary: "Finds any of Vela's settings by name",
             menuTitle: "Search Settings…",
             keywords: ["preferences", "find", "settings editor", "advanced", "options", "filter"]
         ) { [context] in
@@ -550,6 +622,7 @@ struct VelaCommandCatalog {
     var openSettingsJSON: VelaCommand {
         VelaCommand(
             id: "settings.openJSON", category: .settings, title: "Open settings.json",
+            summary: "Opens your settings file in your text editor",
             menuTitle: "Open settings.json", keywords: ["preferences", "file", "edit"]
         ) { [context] in ThemeFileActions.openSettingsFile(context.app.settings) }
     }
@@ -561,6 +634,7 @@ struct VelaCommandCatalog {
     var whatsNew: VelaCommand {
         VelaCommand(
             id: "help.whatsNew", category: .help, title: "What's New in Vela",
+            summary: "Shows what's new and changed in this version of Vela",
             keywords: ["changelog", "release notes", "update", "version", "news", "changes"]
         ) { [context] in WhatsNewPresenter.open(openWindow: context.openWindow, uiState: context.uiState) }
     }
@@ -571,6 +645,7 @@ struct VelaCommandCatalog {
         let app = app
         return VelaCommand(
             id: "go.previousBuffer", category: .go, title: "Previous Conversation",
+            summary: "Goes to the previous channel or conversation on any network",
             menuTitle: "Previous Buffer", shortcut: Shortcuts.previousBuffer,
             keywords: ["buffer", "channel", "up"], isEnabled: !app.sessions.isEmpty
         ) { app.selectAdjacentBuffer(forward: false) }
@@ -580,6 +655,7 @@ struct VelaCommandCatalog {
         let app = app
         return VelaCommand(
             id: "go.nextBuffer", category: .go, title: "Next Conversation",
+            summary: "Goes to the next channel or conversation on any network",
             menuTitle: "Next Buffer", shortcut: Shortcuts.nextBuffer,
             keywords: ["buffer", "channel", "down"], isEnabled: !app.sessions.isEmpty
         ) { app.selectAdjacentBuffer(forward: true) }
@@ -590,7 +666,9 @@ struct VelaCommandCatalog {
     var previousTab: VelaCommand {
         let app = app
         return VelaCommand(
-            id: "go.previousTab", category: .go, title: "Previous Tab", menuTitle: "Show Previous Tab",
+            id: "go.previousTab", category: .go, title: "Previous Tab",
+            summary: "Goes to the previous channel or conversation on this network",
+            menuTitle: "Show Previous Tab",
             shortcut: Shortcuts.previousTab, keywords: ["channel", "conversation", "buffer", "left", "network"],
             isEnabled: hasOtherTabs
         ) { app.selectAdjacentTab(forward: false) }
@@ -599,7 +677,9 @@ struct VelaCommandCatalog {
     var nextTab: VelaCommand {
         let app = app
         return VelaCommand(
-            id: "go.nextTab", category: .go, title: "Next Tab", menuTitle: "Show Next Tab",
+            id: "go.nextTab", category: .go, title: "Next Tab",
+            summary: "Goes to the next channel or conversation on this network",
+            menuTitle: "Show Next Tab",
             shortcut: Shortcuts.nextTab, keywords: ["channel", "conversation", "buffer", "right", "network"],
             isEnabled: hasOtherTabs
         ) { app.selectAdjacentTab(forward: true) }
@@ -610,6 +690,7 @@ struct VelaCommandCatalog {
         let app = app
         return VelaCommand(
             id: "go.previousNetwork", category: .go, title: "Previous Network",
+            summary: "Goes to the previous network, on the channel you last had open",
             shortcut: Shortcuts.previousNetwork, keywords: ["server", "switch"], isEnabled: app.sessions.count > 1
         ) { app.selectAdjacentNetwork(forward: false) }
     }
@@ -618,6 +699,7 @@ struct VelaCommandCatalog {
         let app = app
         return VelaCommand(
             id: "go.nextNetwork", category: .go, title: "Next Network",
+            summary: "Goes to the next network, on the channel you last had open",
             shortcut: Shortcuts.nextNetwork, keywords: ["server", "switch"], isEnabled: app.sessions.count > 1
         ) { app.selectAdjacentNetwork(forward: true) }
     }
@@ -630,6 +712,7 @@ struct VelaCommandCatalog {
         let app = app
         return VelaCommand(
             id: "go.previousUnread", category: .go, title: "Previous Unread",
+            summary: "Goes to the previous channel or conversation with new messages",
             shortcut: Shortcuts.previousUnread, keywords: ["buffer", "channel"], isEnabled: hasOtherUnread
         ) { app.selectAdjacentBuffer(forward: false, unreadOnly: true) }
     }
@@ -638,6 +721,7 @@ struct VelaCommandCatalog {
         let app = app
         return VelaCommand(
             id: "go.nextUnread", category: .go, title: "Next Unread",
+            summary: "Goes to the next channel or conversation with new messages",
             shortcut: Shortcuts.nextUnread, keywords: ["buffer", "channel"], isEnabled: hasOtherUnread
         ) { app.selectAdjacentBuffer(forward: true, unreadOnly: true) }
     }
@@ -651,6 +735,9 @@ struct VelaCommandCatalog {
         let navigation = settings[.navigationStyle]
         return VelaCommand(
             id: "go.focusNavigation", category: .go, title: navigation == .tabs ? "Focus Tabs" : "Focus Sidebar",
+            summary: navigation == .tabs
+                ? "Puts the keyboard on the tabs, to move between channels"
+                : "Puts the keyboard on the sidebar, to move between channels",
             shortcut: Shortcuts.focusNavigation, keywords: ["keyboard", "sidebar", "tabs", "channel list", "rail"],
             isEnabled: navigation != .focus
         ) { uiState.focus(.navigation) }
@@ -660,7 +747,9 @@ struct VelaCommandCatalog {
     var focusMessages: VelaCommand {
         let uiState = uiState
         return VelaCommand(
-            id: "go.focusMessages", category: .go, title: "Focus Messages", shortcut: Shortcuts.focusMessages,
+            id: "go.focusMessages", category: .go, title: "Focus Messages",
+            summary: "Puts the keyboard on the messages, to reply, react or copy",
+            shortcut: Shortcuts.focusMessages,
             keywords: ["keyboard", "select message", "reply", "react", "chat"], isEnabled: app.selectedBuffer != nil
         ) { uiState.focus(.messages) }
     }
@@ -668,7 +757,9 @@ struct VelaCommandCatalog {
     /// ⌘L, or ⌥⌘3.
     var focusInput: VelaCommand {
         VelaCommand(
-            id: "go.focusInput", category: .go, title: "Focus Message Box", shortcut: Shortcuts.focusInput,
+            id: "go.focusInput", category: .go, title: "Focus Message Box",
+            summary: "Puts the cursor in the message box, ready to type",
+            shortcut: Shortcuts.focusInput,
             keywords: ["composer", "message", "type", "input", "keyboard"], isEnabled: app.selectedBuffer != nil
         ) { [context] in context.uiState.focusInput() }
     }
@@ -684,6 +775,7 @@ struct VelaCommandCatalog {
         return VelaCommand(
             id: "messageBox.emojiAndGIFs", category: .messageBox,
             title: gifs ? "Emoji & GIFs…" : "Emoji…",
+            summary: gifs ? "Picks an emoji or GIF to add to your message" : "Picks an emoji to add to your message",
             shortcut: Shortcuts.emojiAndGIFs,
             keywords: ["emoji", "smiley", "picker", "composer", "insert", "reaction"]
                 + (gifs ? ["gif", "gifs", "klipy", "giphy"] : []),
@@ -696,7 +788,9 @@ struct VelaCommandCatalog {
         let uiState = uiState
         let settings = settings
         return VelaCommand(
-            id: "go.focusMembers", category: .go, title: "Focus Member List", shortcut: Shortcuts.focusMembers,
+            id: "go.focusMembers", category: .go, title: "Focus Member List",
+            summary: "Puts the keyboard on the list of people, showing it if hidden",
+            shortcut: Shortcuts.focusMembers,
             keywords: ["keyboard", "nick list", "user list", "people", "members"],
             isEnabled: app.selectedBuffer?.kind == .channel
         ) {
@@ -711,7 +805,9 @@ struct VelaCommandCatalog {
         let uiState = uiState
         let settings = settings
         return VelaCommand(
-            id: "go.nextArea", category: .go, title: "Focus Next Area", shortcut: Shortcuts.nextArea,
+            id: "go.nextArea", category: .go, title: "Focus Next Area",
+            summary: "Moves the keyboard to the next part of the window",
+            shortcut: Shortcuts.nextArea,
             keywords: ["keyboard", "pane", "cycle", "f6"]
         ) { Self.focusAdjacentArea(forward: true, app: app, uiState: uiState, settings: settings) }
     }
@@ -722,7 +818,9 @@ struct VelaCommandCatalog {
         let uiState = uiState
         let settings = settings
         return VelaCommand(
-            id: "go.previousArea", category: .go, title: "Focus Previous Area", shortcut: Shortcuts.previousArea,
+            id: "go.previousArea", category: .go, title: "Focus Previous Area",
+            summary: "Moves the keyboard to the previous part of the window",
+            shortcut: Shortcuts.previousArea,
             keywords: ["keyboard", "pane", "cycle", "f6"]
         ) { Self.focusAdjacentArea(forward: false, app: app, uiState: uiState, settings: settings) }
     }
@@ -750,6 +848,7 @@ struct VelaCommandCatalog {
         let hasUnread = app.sessions.contains { $0.totalUnread > 0 || $0.totalHighlights > 0 }
         return VelaCommand(
             id: "buffer.markAllRead", category: .buffer, title: "Mark All as Read",
+            summary: "Clears unread counts and mentions on every network",
             keywords: ["clear", "unread", "mentions"], isEnabled: hasUnread
         ) {
             for session in app.sessions {
@@ -767,6 +866,7 @@ struct VelaCommandCatalog {
         var commands: [VelaCommand] = [
             VelaCommand(
                 id: "buffer.markRead", category: .buffer, title: "Mark as Read",
+                summary: "Clears the unread count and mentions here",
                 keywords: ["clear", "unread"], isEnabled: buffer.unreadCount > 0 || buffer.highlightCount > 0
             ) { session.markRead(buffer) },
         ]
@@ -775,11 +875,17 @@ struct VelaCommandCatalog {
         commands += [
             VelaCommand(
                 id: "buffer.toggleMute", category: .buffer, title: buffer.isMuted ? "Unmute" : "Mute",
+                summary: buffer.isMuted
+                    ? "Shows unread counts and alerts for new messages here again"
+                    : "Hides unread counts and alerts here, except for mentions",
                 keywords: ["silence", "notifications"]
             ) { session.setMuted(!buffer.isMuted, for: buffer) },
             VelaCommand(
                 id: "buffer.toggleMedia", category: .buffer,
                 title: mediaOn ? "Disable Inline Media" : "Enable Inline Media",
+                summary: mediaOn
+                    ? "Stops showing pictures, videos and link previews here"
+                    : "Shows pictures, videos and link previews here again",
                 keywords: ["images", "previews"]
             ) { app.setMediaEnabled(!mediaOn, for: buffer.id) },
             Self.blurCommand(app: app, bufferID: buffer.id),
@@ -796,26 +902,38 @@ struct VelaCommandCatalog {
         guard buffer.kind == .channel else {
             return [VelaCommand(
                 id: "buffer.close", category: .buffer, title: "Close",
+                summary: "Closes this private conversation and takes it out of the list",
                 keywords: [buffer.name, "close conversation", "query"]
             ) { app.close(buffer) }]
         }
+        let bouncer = session.isBouncer
         var commands = [session.isIn(buffer)
             ? VelaCommand(
                 id: "channel.leave", category: .channel, title: "Leave \(buffer.name)",
-                keywords: session.isBouncer ? ["part", "detach", "bouncer"] : ["part"]
+                summary: bouncer
+                    ? "Detaches the channel; your bouncer stays in and keeps history"
+                    : "Leaves the channel but keeps it in the list, dimmed",
+                keywords: bouncer ? ["part", "detach", "bouncer"] : ["part"]
             ) { ChannelActions.leave(buffer, app: app, uiState: uiState) }
             : VelaCommand(
                 id: "channel.rejoin", category: .channel, title: "Join \(buffer.name)",
+                summary: bouncer
+                    ? "Reattaches the channel on your bouncer so it's live again"
+                    : "Joins the channel again, now and each time you connect",
                 keywords: ["rejoin", "enter", "attach", "reattach"], isEnabled: session.isConnected
             ) { ChannelActions.join(buffer, app: app) }]
         if session.canHide(buffer) {
             commands.append(VelaCommand(
                 id: "channel.hide", category: .channel, title: "Hide \(buffer.name)",
+                summary: "Takes it out of the list but leaves it on your bouncer",
                 keywords: ["close", "detached", "bouncer"]
             ) { ChannelActions.hide(buffer, app: app) })
         }
         commands.append(VelaCommand(
             id: "channel.remove", category: .channel, title: "Remove \(buffer.name)",
+            summary: bouncer
+                ? "Leaves the channel so your bouncer forgets it too"
+                : "Leaves the channel and takes it out of the list",
             keywords: ["close", "delete", "part", "auto-join"]
         ) { ChannelActions.remove(buffer, app: app, uiState: uiState) })
         return commands
@@ -833,6 +951,7 @@ struct VelaCommandCatalog {
             return VelaCommand(
                 id: showCommandID(hidden.id), category: .channel,
                 title: "Show \(hidden.name) (\(session.displayName))",
+                summary: "Puts this hidden channel back in the list, still detached",
                 keywords: ["hidden", "unhide", "detached", "bouncer"]
             ) { app.show(hidden) }
         }
@@ -854,6 +973,7 @@ struct VelaCommandCatalog {
         let latest = app.recentlyClosed.first
         return VelaCommand(
             id: "buffer.reopenClosed", category: .buffer, title: "Reopen Closed Channel",
+            summary: "Brings back the channel or conversation you closed last",
             menuTitle: latest?.kind == .query ? "Reopen Closed Conversation" : "Reopen Closed Channel",
             shortcut: Shortcuts.reopenClosed,
             keywords: ["undo close", "recently closed", "restore", "removed", "conversation", "query", "tab"],
@@ -869,6 +989,7 @@ struct VelaCommandCatalog {
                 return VelaCommand(
                     id: showCommandID(closed.id), category: .channel,
                     title: "Show \(closed.name) (\(network))",
+                    summary: "Puts this hidden channel back in the list, still detached",
                     menuTitle: app.menuTitle(for: closed),
                     keywords: ["recently closed", "hidden", "unhide", "detached", "restore", "undo hide"]
                 ) { app.reopen(closed) }
@@ -876,6 +997,9 @@ struct VelaCommandCatalog {
             return VelaCommand(
                 id: "buffer.reopen.\(closed.id.description)", category: .buffer,
                 title: "Reopen \(closed.name) (\(network))",
+                summary: closed.kind == .query
+                    ? "Puts this closed conversation back where it was"
+                    : "Puts this closed channel back where it was and joins it again",
                 menuTitle: app.menuTitle(for: closed),
                 keywords: ["recently closed", "restore", "undo close"]
             ) { app.reopen(closed) }
@@ -891,6 +1015,7 @@ struct VelaCommandCatalog {
         let blurred = app.isBlurred(for: bufferID)
         return VelaCommand(
             id: "buffer.toggleBlur", category: .buffer, title: "Blur Images",
+            summary: "Blurs pictures here until you choose to see them",
             keywords: ["blur", "spoiler", "hide images", "click to show", "thumbnails", "channel"],
             isEnabled: !inherited, isChecked: inherited || blurred
         ) { app.setBlurred(!blurred, for: bufferID) }
@@ -902,6 +1027,7 @@ struct VelaCommandCatalog {
         let blurred = app.isBlurred(forNetwork: networkID)
         return VelaCommand(
             id: "network.toggleBlur.\(networkID.uuidString)", category: .network, title: "Blur Images on This Network",
+            summary: "Blurs pictures on this network until you choose to see them",
             keywords: ["blur", "spoiler", "hide images"],
             isEnabled: !everywhere, isChecked: everywhere || blurred, showsInPalette: false
         ) { app.setBlurred(!blurred, forNetwork: networkID) }
@@ -911,7 +1037,8 @@ struct VelaCommandCatalog {
 
     var addNetwork: VelaCommand {
         VelaCommand(
-            id: "network.add", category: .network, title: "Add Network…", shortcut: Shortcuts.addNetwork,
+            id: "network.add", category: .network, title: "Add Network…",
+            summary: "Sets up a new IRC server or bouncer to connect to", shortcut: Shortcuts.addNetwork,
             keywords: ["server", "bouncer", "znc", "soju", "new"]
         ) { [context] in context.uiState.networkEditor = .new }
     }
@@ -921,7 +1048,9 @@ struct VelaCommandCatalog {
     var joinChannel: VelaCommand {
         let target = SidebarAddMenu.joinTarget(in: app)
         return VelaCommand(
-            id: "channel.join", category: .channel, title: "Find Channels…", menuTitle: "Find Channels…",
+            id: "channel.join", category: .channel, title: "Find Channels…",
+            summary: "Searches for channels across IRC, or joins one by name",
+            menuTitle: "Find Channels…",
             shortcut: Shortcuts.joinChannel, keywords: ["join", "enter", "channel", "search", "list", "browse"], isEnabled: target != nil
         ) { [context] in
             if let target { context.uiState.joinChannelNetwork = target.id }
@@ -932,6 +1061,7 @@ struct VelaCommandCatalog {
     var discover: VelaCommand {
         VelaCommand(
             id: "channel.discover", category: .channel, title: "Discover",
+            summary: "Browses popular channels and topics from across IRC",
             keywords: ["find", "browse", "explore", "search", "topics", "popular", "channels", "erkstats"]
         ) { [context] in
             DiscoverActions.show(app: context.app, uiState: context.uiState)
@@ -950,7 +1080,9 @@ struct VelaCommandCatalog {
     func closeTab(inMainWindow: Bool) -> VelaCommand {
         guard inMainWindow else {
             return VelaCommand(
-                id: "file.close", category: .view, title: "Close", shortcut: Shortcuts.closeTab, showsInPalette: false
+                id: "file.close", category: .view, title: "Close",
+                summary: "Closes the window in front, like Settings or the theme editor",
+                shortcut: Shortcuts.closeTab, showsInPalette: false
             ) { Self.closeKeyWindow() }
         }
         let app = app
@@ -965,6 +1097,7 @@ struct VelaCommandCatalog {
         }
         return VelaCommand(
             id: "file.closeTab", category: .tabs, title: "Close Tab",
+            summary: "Leaves, hides or closes the selected channel or conversation",
             menuTitle: action.map { asks ? "\($0.title)…" : $0.title } ?? "Close Tab",
             shortcut: Shortcuts.closeTab, isEnabled: action != nil,
             // The palette has Close, Leave, Remove and Hide already.
@@ -979,7 +1112,8 @@ struct VelaCommandCatalog {
     /// File → Close Window (⇧⌘W).
     var closeWindow: VelaCommand {
         VelaCommand(
-            id: "file.closeWindow", category: .view, title: "Close Window", shortcut: Shortcuts.closeWindow,
+            id: "file.closeWindow", category: .view, title: "Close Window",
+            summary: "Closes the window in front", shortcut: Shortcuts.closeWindow,
             showsInPalette: false
         ) { Self.closeKeyWindow() }
     }
@@ -1010,6 +1144,8 @@ struct VelaCommandCatalog {
         return VelaCommand(
             id: forward ? "tabs.moveForward" : "tabs.moveBack", category: .tabs,
             title: "Move \(buffer?.kind == .query ? "Conversation" : "Channel") \(direction)",
+            summary: "Moves this \(buffer?.kind == .query ? "conversation" : "channel") one place "
+                + (navigation == .sidebar ? "\(direction.lowercased()) in the sidebar" : "to the \(direction.lowercased())"),
             shortcut: forward ? Shortcuts.moveTabForward : Shortcuts.moveTabBack,
             keywords: ["reorder", "arrange", "order", "tab"], isEnabled: isEnabled
         ) {
@@ -1038,6 +1174,8 @@ struct VelaCommandCatalog {
         return VelaCommand(
             id: forward ? "network.moveForward" : "network.moveBack", category: .network,
             title: "Move Network \(direction)",
+            summary: "Moves this network one place "
+                + (navigation == .sidebar ? "\(direction.lowercased()) in the sidebar" : "to the \(direction.lowercased())"),
             shortcut: forward ? Shortcuts.moveNetworkForward : Shortcuts.moveNetworkBack,
             keywords: ["reorder", "arrange", "order", "server"], isEnabled: isEnabled
         ) {
@@ -1052,6 +1190,7 @@ struct VelaCommandCatalog {
         let session = app.selectedSession
         return VelaCommand(
             id: "network.sortChannels", category: .network, title: "Sort Channels A–Z",
+            summary: "Orders this network's channels and conversations by name",
             keywords: ["sort", "alphabetical", "order", "reorder", "abc", "conversations", "queries"]
                 + (session.map { [$0.displayName] } ?? []),
             isEnabled: session.map { !$0.isBufferOrderAlphabetical } ?? false
@@ -1075,27 +1214,33 @@ struct VelaCommandCatalog {
         return [
             VelaCommand(
                 id: "network.connect.\(suffix)", category: .network, title: "Connect \(name)",
+                summary: "Goes online on \(name) and joins your saved channels",
                 menuTitle: "Connect to \(name)", keywords: ["online"], isEnabled: state == .disconnected
             ) { session.connect() },
             VelaCommand(
                 id: "network.disconnect.\(suffix)", category: .network, title: "Disconnect \(name)",
+                summary: "Goes offline on \(name) until you connect again",
                 menuTitle: "Disconnect", keywords: ["offline", "quit"], isEnabled: state != .disconnected
             ) { session.disconnect() },
             VelaCommand(
                 id: "network.reconnect.\(suffix)", category: .network, title: "Reconnect \(name)",
+                summary: "Drops the connection to \(name) and connects again now",
                 menuTitle: "Reconnect", keywords: ["restart"]
             ) { session.reconnect() },
             VelaCommand(
                 id: "network.channels.\(suffix)", category: .network, title: "All Channels on \(name)…",
+                summary: "Lists every public channel on \(name) to search and join",
                 menuTitle: "All Channels…", keywords: ["list", "browse", "find", "join"],
                 isEnabled: session.isConnected && !session.isBouncerControl
             ) { [context] in ChannelListActions.open(session.id, uiState: context.uiState, openWindow: context.openWindow) },
             VelaCommand(
                 id: "network.edit.\(suffix)", category: .network, title: "Edit \(name)…",
+                summary: "Changes the server, nickname and other options for \(name)",
                 menuTitle: "Edit Network…", keywords: ["settings", "configure", "server"]
             ) { uiState.networkEditor = .existing(networkID) },
             VelaCommand(
                 id: "network.remove.\(suffix)", category: .network, title: "Remove \(name)…",
+                summary: "Takes \(name) and its channels out of Vela, after asking",
                 menuTitle: "Remove Network…", keywords: ["delete"]
             ) { uiState.networkPendingRemoval = networkID },
         ]
@@ -1165,6 +1310,7 @@ struct VelaCommandCatalog {
         commands += aboutCommands
         commands += updateChannelCommands
         commands += syncCommands
+        commands += settingCommands
         commands.append(commandPalette)
         #if DEBUG && os(macOS)
         commands += developerCommands

@@ -23,6 +23,7 @@ extension VelaCommandCatalog {
         let on = app.isAutoTranslated(bufferID)
         return VelaCommand(
             id: "buffer.toggleAutoTranslate", category: .buffer, title: "Translate Messages Automatically",
+            summary: "Translates other languages in this channel as messages arrive",
             keywords: ["translate", "translation", "language", "foreign", "channel"],
             isEnabled: !inherited, isChecked: on
         ) { app.setAutoTranslated(!on, for: bufferID) }
@@ -35,6 +36,7 @@ extension VelaCommandCatalog {
         return VelaCommand(
             id: "network.toggleAutoTranslate.\(networkID.uuidString)", category: .network,
             title: "Translate Messages Automatically",
+            summary: "Translates other languages in every channel on this network",
             keywords: ["translate", "translation", "language"],
             isChecked: on, showsInPalette: false
         ) { app.setAutoTranslated(!on, network: networkID) }

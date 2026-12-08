@@ -31,6 +31,7 @@ extension VelaCommandCatalog {
         return [
             VelaCommand(
                 id: "buffer.catchUp", category: .buffer, title: "Catch Me Up",
+                summary: "Summarizes what you missed in this channel or conversation",
                 keywords: ["summary", "summarize", "apple intelligence", "unread", "missed", "new messages", "tldr"],
                 detail: CatchUpEligibility.paletteDetail(
                     hasUnread: CatchUpActions.hasUnread(buffer, app: app),

@@ -37,6 +37,7 @@ extension VelaCommandCatalog {
         var commands = [
             VelaCommand(
                 id: "icloud.toggleSync", category: .iCloud, title: "Sync with iCloud",
+                summary: "Shares your networks, passwords and settings across your devices",
                 keywords: ["icloud", "sync", "devices", "iphone", "ipad", "mac", "share", "backup", "toggle"],
                 isChecked: isOn
             ) { settings[.syncEnabled] = !isOn },
@@ -44,11 +45,13 @@ extension VelaCommandCatalog {
         if isOn {
             commands.append(VelaCommand(
                 id: "icloud.syncNow", category: .iCloud, title: "Sync Now",
+                summary: "Sends and fetches changes from iCloud right away",
                 keywords: ["icloud", "sync", "refresh", "update", "upload", "download"]
             ) { syncNow() })
         }
         commands.append(VelaCommand(
             id: "icloud.settings", category: .iCloud, title: "Show Sync Settings",
+            summary: "Shows what syncs and whether it's up to date",
             keywords: ["icloud", "sync", "settings", "what syncs", "devices", "preferences"]
         ) { showSettings() })
         return commands

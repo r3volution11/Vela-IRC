@@ -242,6 +242,8 @@ final class AppInstances {
             if arguments.contains("--find-channels"), let first = app.discovery.searchableSessions.first {
                 uiState.joinChannelNetwork = first.id
             }
+            // --palette commands|buffers: the palette open over the window.
+            uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
         }
         #if os(iOS)
         if demo {
@@ -249,7 +251,6 @@ final class AppInstances {
                 uiState.channelList = ChannelListPresentation(networkID: network)
             }
             uiState.compactPanel = DemoArguments.compactPanel(from: arguments)
-            uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
             uiState.showsTabOverview = arguments.contains("--tab-overview")
             if arguments.contains("--add-network") { uiState.networkEditor = .new }
             // --recap: the open conversation's Recap, as its log (no Apple

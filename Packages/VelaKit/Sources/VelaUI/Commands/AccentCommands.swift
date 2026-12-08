@@ -20,6 +20,7 @@ extension VelaCommandCatalog {
         let palette = info.flatMap { AccentActions.palette(for: $0, themeStore: themeStore) }
         return VelaCommand(
             id: "theme.nextAccent", category: .theme, title: "Next Accent Color",
+            summary: "Switches the current theme to its next accent color",
             keywords: ["accent", "primary color", "highlight color", "tint", "cycle"],
             isEnabled: (palette?.swatches.count ?? 0) > 1
         ) {
@@ -35,6 +36,7 @@ extension VelaCommandCatalog {
         let isCustomized = info.map { AccentActions.hasGeneratedAccent(for: $0, settings: settings) } ?? false
         return VelaCommand(
             id: "theme.resetAccent", category: .theme, title: "Reset Accent Color",
+            summary: "Puts back the accent color the current theme came with",
             keywords: ["accent", "default", "primary color", "restore"],
             isEnabled: isCustomized
         ) {

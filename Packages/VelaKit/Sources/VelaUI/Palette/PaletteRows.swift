@@ -24,6 +24,17 @@ enum PaletteMetrics {
     /// Below the conversation's header, under the status bar.
     static let topInset: CGFloat = 56
     #endif
+    /// Above and below a command's name and summary.
+    static let summaryRowPadding: CGFloat = 5
+    /// The tallest the list grows before it scrolls.
+    static let maxListHeight = CGFloat(maxVisibleRows) * rowHeight + listPadding * 2
+
+    /// How many lines a command's summary may take: one on the Mac and
+    /// iPad, two in a narrow window (an iPhone), three at the largest
+    /// text sizes.
+    static func summaryLines(_ size: DynamicTypeSize, isCompactWidth: Bool) -> Int {
+        if size.isAccessibilitySize { 3 } else if isCompactWidth { 2 } else { 1 }
+    }
 }
 
 /// One palette row: content for its item kind, selection and hover
@@ -56,7 +67,8 @@ struct PaletteRowView: View {
             }
         }
         .padding(.horizontal, 10)
-        .frame(height: PaletteMetrics.rowHeight)
+        .padding(.vertical, hasSummary ? PaletteMetrics.summaryRowPadding : 0)
+        .frame(minHeight: PaletteMetrics.rowHeight)
         .background(
             RoundedRectangle(cornerRadius: PaletteMetrics.rowCornerRadius, style: .continuous)
                 .fill(background)
@@ -80,6 +92,10 @@ struct PaletteRowView: View {
             }
         }
         .contentShape(Rectangle())
+    }
+
+    private var hasSummary: Bool {
+        if case .command(let command) = row.item.payload { command.summary != nil } else { false }
     }
 
     private var background: Color {
@@ -143,18 +159,29 @@ private struct PaletteBufferRowContent: View {
 
 private struct PaletteCommandRowContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @CompactWidth private var isCompactWidth
     let row: PaletteRow
     let command: VelaCommand
 
     var body: some View {
         let primary = theme[ThemeKey.popoverForeground]
-        PaletteHighlightedText(
-            text: row.item.label.text,
-            matches: row.labelMatches,
-            dimmedPrefix: command.category.rawValue.count + 2,
-            font: .system(size: 13),
-            color: primary
-        )
+        VStack(alignment: .leading, spacing: 1) {
+            PaletteHighlightedText(
+                text: row.item.label.text,
+                matches: row.labelMatches,
+                dimmedPrefix: command.paletteCategory.count + 2,
+                font: .ui(size: 13),
+                color: primary
+            )
+            if let summary = command.summary {
+                Text(summary)
+                    .font(.ui(size: 11.5))
+                    .foregroundStyle(primary.opacity(0.62))
+                    .lineLimit(PaletteMetrics.summaryLines(dynamicTypeSize, isCompactWidth: isCompactWidth))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
         Spacer(minLength: 8)
         if let detail = command.detail {
             Text(detail)
@@ -247,10 +274,12 @@ private struct PaletteActionRowContent: View {
 
     var body: some View {
         let primary = action.isDestructive ? theme[ThemeKey.statusError] : theme[ThemeKey.popoverForeground]
-        Image(systemName: action.systemImage ?? "circle.dotted")
-            .font(.ui(size: 12, weight: .semibold))
-            .frame(width: 16)
-            .foregroundStyle(primary.opacity(0.65))
+        if action.isChecked == nil {
+            Image(systemName: action.systemImage ?? "circle.dotted")
+                .font(.ui(size: 12, weight: .semibold))
+                .frame(width: 16)
+                .foregroundStyle(primary.opacity(0.65))
+        }
         PaletteHighlightedText(
             text: row.item.label.text,
             matches: row.labelMatches,
@@ -262,6 +291,12 @@ private struct PaletteActionRowContent: View {
                 .layoutPriority(-1)
         }
         Spacer(minLength: 8)
+        if action.isChecked == true {
+            Image(systemName: "checkmark")
+                .font(.ui(size: 11, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.accentText])
+                .accessibilityHidden(true)
+        }
     }
 }
 

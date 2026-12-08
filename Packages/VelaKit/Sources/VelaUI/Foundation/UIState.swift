@@ -274,6 +274,10 @@ struct PaletteAction {
     var detail: String?
     var systemImage: String?
     var isDestructive = false
+    /// For a list of choices (a setting's values): whether this is the
+    /// one in effect. A choice has no icon, a checkmark when chosen, and
+    /// starts selected.
+    var isChecked: Bool?
     let perform: @MainActor () -> Void
 }
 

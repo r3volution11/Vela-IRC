@@ -23,18 +23,21 @@ extension VelaCommandCatalog {
         [
             VelaCommand(
                 id: "settings.intelligence", category: .settings, title: SettingsPane.intelligence.title,
+                summary: "Sets up Catch Me Up, Recap, translation and Writing Tools",
                 keywords: ["catch me up", "recap", "summary", "translate", "translation", "writing tools", "apple intelligence"]
             ) {
                 showPane(.intelligence)
             },
             VelaCommand(
                 id: "settings.aiProviders", category: .settings, title: SettingsPane.aiProviders.title,
+                summary: "Sets up your own AI providers, keys and local models",
                 keywords: ["models", "api key", "openai", "anthropic", "claude", "gemini", "ollama", "lm studio", "local", "apple intelligence", "byok"]
             ) {
                 showPane(.aiProviders)
             },
             VelaCommand(
                 id: "settings.aiPrivacy", category: .settings, title: SettingsPane.aiPrivacy.title,
+                summary: "Shows what Vela sends to AI models, and where",
                 keywords: ["privacy", "consent", "permission", "withdraw", "what's sent", "data", "openai", "anthropic", "claude", "gemini"]
             ) {
                 showPane(.aiPrivacy)
@@ -68,6 +71,7 @@ extension VelaCommandCatalog {
         var commands = [
             VelaCommand(
                 id: "ai.setDefaultModel", category: .ai, title: "Set Default Model…",
+                summary: "Picks the model Catch Me Up and Recap use by default",
                 keywords: ["model", "openai", "anthropic", "claude", "gemini", "ollama", "apple intelligence", "provider", "llm"],
                 detail: models.title(for: models.modelSettings.defaultModel)
             ) {
@@ -75,6 +79,7 @@ extension VelaCommandCatalog {
             },
             VelaCommand(
                 id: "ai.manageProviders", category: .ai, title: "Manage Providers…",
+                summary: "Opens Settings to add or change AI providers and their models",
                 keywords: ["api key", "openai", "anthropic", "claude", "gemini", "ollama", "lm studio", "models", "byok"]
             ) {
                 manageProviders()
@@ -84,6 +89,7 @@ extension VelaCommandCatalog {
         if app.settings[.intelligenceCatchUp], buffer.kind != .server {
             commands.append(VelaCommand(
                 id: "buffer.catchUpWith", category: .buffer, title: "Catch Me Up With…",
+                summary: "Picks a model, then summarizes what you missed in this channel",
                 keywords: ["summary", "summarize", "model", "openai", "anthropic", "claude", "gemini", "ollama", "unread"]
             ) {
                 openPalette(.catchUp(buffer.id))
@@ -94,6 +100,7 @@ extension VelaCommandCatalog {
             scope.output = .summary
             commands.append(VelaCommand(
                 id: "buffer.recapWith", category: .buffer, title: "Recap With…",
+                summary: "Picks a model, then sums up what you missed in this channel",
                 keywords: ["recap", "summary", "report", "model", "openai", "anthropic", "claude", "gemini", "ollama"]
             ) {
                 openPalette(.recap(scope))

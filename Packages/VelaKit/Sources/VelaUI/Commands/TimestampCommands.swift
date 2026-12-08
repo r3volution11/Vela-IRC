@@ -21,9 +21,9 @@ extension VelaCommandCatalog {
         case .grouped: ["modern", "grouped"]
         case .columns: ["compact", "columns"]
         }
-        func command(_ position: TimestampPosition, _ title: String, keywords: [String]) -> VelaCommand {
+        func command(_ position: TimestampPosition, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
-                id: "chat.timestampPosition.\(position.rawValue)", category: .chat, title: title,
+                id: "chat.timestampPosition.\(position.rawValue)", category: .chat, title: title, summary: summary,
                 keywords: ["time", "timestamps", "clock", "position", "move", "layout"] + layoutWords + keywords,
                 isChecked: current == position
             ) {
@@ -32,10 +32,22 @@ extension VelaCommandCatalog {
             }
         }
         return [
-            command(.left, "Timestamps on the Left", keywords: ["left", "before", "margin", "gutter"]),
-            command(.right, "Timestamps on the Right", keywords: ["right", "after", "end", "edge"]),
-            command(.top, "Timestamps at the Top", keywords: ["top", "above", "header", "name"]),
-            command(.bottom, "Timestamps at the Bottom", keywords: ["bottom", "below", "under"]),
+            command(
+                .left, "Timestamps on the Left",
+                summary: "Shows each message's time before it, in the current layout",
+                keywords: ["left", "before", "margin", "gutter"]),
+            command(
+                .right, "Timestamps on the Right",
+                summary: "Shows each message's time at the right edge, in the current layout",
+                keywords: ["right", "after", "end", "edge"]),
+            command(
+                .top, "Timestamps at the Top",
+                summary: "Shows each message's time above it, in the current layout",
+                keywords: ["top", "above", "header", "name"]),
+            command(
+                .bottom, "Timestamps at the Bottom",
+                summary: "Shows each message's time below it, in the current layout",
+                keywords: ["bottom", "below", "under"]),
         ]
     }
 }

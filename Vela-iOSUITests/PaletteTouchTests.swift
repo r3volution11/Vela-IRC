@@ -1,0 +1,69 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// The command palette by touch on iPhone: touch and hold the
+/// conversation's name for Commands…, each command with what it does, and a
+/// setting's choices.
+@MainActor
+final class PaletteTouchTests: XCTestCase {
+    private func shot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func button(_ app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    func testCommandsFromTheConversationsName() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"]
+        app.launch()
+        XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20))
+
+        let title = app.staticTexts["#vela"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.press(forDuration: 1.2)
+        let commands = app.buttons["Commands…"]
+        XCTAssertTrue(commands.waitForExistence(timeout: 5), "Commands… in the name's menu")
+        XCTAssertTrue(app.buttons["Go to Conversation…"].exists)
+        commands.tap()
+
+        XCTAssertTrue(app.textFields["Type a command"].waitForExistence(timeout: 5), "the palette, without a keyboard")
+        shot("palette")
+
+        // A description is searched too: "people" finds the member list.
+        app.textFields["Type a command"].tap()
+        app.textFields["Type a command"].typeText("people")
+        let members = button(app, containing: "Toggle Member List")
+        XCTAssertTrue(members.waitForExistence(timeout: 5))
+        XCTAssertTrue(members.label.contains("Shows or hides the people in the channel"), "VoiceOver reads what it does: \(members.label)")
+        shot("palette search")
+    }
+
+    func testASettingsChoiceListsItsValues() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--palette", "commands"]
+        app.launch()
+        let field = app.textFields["Type a command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("clock format")
+        let clock = button(app, containing: "Messages: Clock Format")
+        XCTAssertTrue(clock.waitForExistence(timeout: 5))
+        clock.tap()
+
+        let hours24 = button(app, containing: "24-Hour")
+        XCTAssertTrue(hours24.waitForExistence(timeout: 5), "the clock's values")
+        XCTAssertTrue(button(app, containing: "12-Hour").exists)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label CONTAINS 'current'")).count, 1, "the one in effect")
+        shot("setting choices")
+    }
+}

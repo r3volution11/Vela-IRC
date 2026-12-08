@@ -47,9 +47,13 @@ final class PaletteHistory {
     func startTracking(_ app: AppModel) {
         guard trackedApp !== app else { return }
         trackedApp = app
-        // Demo sessions get fresh ids each launch; keep the real lists clean.
+        // Demo sessions get fresh ids each launch; keep the real lists
+        // clean, and out of screenshots.
         persists = !app.isDemo
-        if app.isDemo { bufferIDs = [] }
+        if app.isDemo {
+            bufferIDs = []
+            commandIDs = []
+        }
         observeSelection(of: app)
     }
 

@@ -22,6 +22,7 @@ extension VelaCommandCatalog {
     static func recap(app: AppModel, intelligence: IntelligenceServices?, open: @escaping (RecapWindowValue) -> Void) -> VelaCommand {
         VelaCommand(
             id: "buffer.recap", category: .buffer, title: "Recap…",
+            summary: "Opens a summary or log of what you missed in this channel",
             shortcut: Shortcuts.recap,
             keywords: [
                 "summary", "summarize", "report", "log", "transcript", "history", "what did i miss", "missed",
@@ -47,12 +48,14 @@ extension VelaCommandCatalog {
         var commands = [
             VelaCommand(
                 id: "buffer.recapPerson", category: .buffer, title: "Recap Conversations with…",
+                summary: "Asks who, then sums up their messages on this network",
                 keywords: ["recap", "person", "nick", "user", "someone", "summary", "log", "history"]
             ) {
                 open(RecapWindowValue(scope: RecapScope(place: .network(session.id), output: output), choosesPerson: true))
             },
             VelaCommand(
                 id: "network.recap", category: .network, title: "Recap \(session.displayName)…",
+                summary: "Opens a summary or log of what you missed on this network",
                 keywords: ["recap", "summary", "log", "network", "server", "everything", "history"]
             ) {
                 open(RecapWindowValue(scope: RecapScope(place: .network(session.id), output: output)))
@@ -61,6 +64,7 @@ extension VelaCommandCatalog {
         if app.sessions.count > 1 {
             commands.append(VelaCommand(
                 id: "network.recapAll", category: .network, title: "Recap All Networks…",
+                summary: "Opens a summary or log of what you missed on every network",
                 keywords: ["recap", "summary", "log", "everything", "everywhere", "history"]
             ) {
                 open(RecapWindowValue(scope: RecapScope(place: .everywhere, output: output)))

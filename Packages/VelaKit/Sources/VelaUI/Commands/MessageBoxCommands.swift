@@ -14,17 +14,21 @@ extension VelaCommandCatalog {
     /// Static so tests can build them from a bare settings store.
     static func messageBoxBorderCommands(_ settings: SettingsStore) -> [VelaCommand] {
         let current = settings[.appearanceMessageBoxBorder]
-        func command(_ style: MessageBoxBorder, _ title: String, keywords: [String]) -> VelaCommand {
+        func command(_ style: MessageBoxBorder, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(
                 id: "input.messageBoxBorder.\(style.rawValue)", category: .typing, title: "Message Box Border: \(title)",
+                summary: summary,
                 keywords: ["composer", "input", "field", "outline", "focus ring", "border"] + keywords,
                 isChecked: current == style
             ) { settings[.appearanceMessageBoxBorder] = style }
         }
         return [
-            command(.none, "None", keywords: ["borderless", "hide", "off"]),
-            command(.subtle, "Subtle", keywords: ["quiet", "default"]),
-            command(.accent, "Accent When Typing", keywords: ["accent", "highlight", "focus"]),
+            command(.none, "None", summary: "Shows the message box with no border, just its background", keywords: ["borderless", "hide", "off"]),
+            command(.subtle, "Subtle", summary: "Draws a quiet, unchanging line around the message box", keywords: ["quiet", "default"]),
+            command(
+                .accent, "Accent When Typing",
+                summary: "Turns the message box border the accent color while you type",
+                keywords: ["accent", "highlight", "focus"]),
         ]
     }
 }

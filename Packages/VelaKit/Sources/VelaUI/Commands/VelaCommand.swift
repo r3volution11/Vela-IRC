@@ -14,9 +14,19 @@ struct VelaCommand: Identifiable {
     /// recently-used list. Per-network commands append the network's id.
     let id: String
     let category: Category
+    /// The palette's name for the category, when it isn't
+    /// `category.rawValue`: a setting's Settings group ("Messages").
+    var categoryTitle: String?
     /// The palette title without its category, VS Code style:
     /// `"Toggle Member List"` is shown as "View: Toggle Member List".
     let title: String
+    /// What it does, in one short sentence without a final period, shown
+    /// under the title in the palette and read after it by VoiceOver
+    /// ("Shows or hides the people in the channel"). Searched too, ranked
+    /// below the title. At most ``summaryLimit`` characters, so it stays
+    /// one line on the Mac and iPad and two on an iPhone held upright
+    /// (`CommandSummaryTests`).
+    var summary: String?
     /// The menu bar title, when it differs from `title` (often dynamic, e.g.
     /// "Hide Member List").
     var menuTitle: String?
@@ -72,8 +82,14 @@ struct VelaCommand: Identifiable {
         #endif
     }
 
+    /// The longest ``summary``, in characters.
+    static let summaryLimit = 72
+
     /// "View: Toggle Member List".
-    var paletteTitle: String { "\(category.rawValue): \(title)" }
+    var paletteTitle: String { "\(paletteCategory): \(title)" }
+
+    /// "View", or ``categoryTitle``.
+    var paletteCategory: String { categoryTitle ?? category.rawValue }
 
     var resolvedMenuTitle: String { menuTitle ?? title }
 

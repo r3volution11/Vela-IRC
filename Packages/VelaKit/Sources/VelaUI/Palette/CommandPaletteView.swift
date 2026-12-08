@@ -45,6 +45,8 @@ struct CommandPaletteView: View {
     let mode: CommandPaletteMode
 
     @State private var list: PaletteList
+    /// The rows' measured height, for `listHeight`.
+    @State private var contentHeight: CGFloat = 0
     @State private var query = ""
     @State private var items: [PaletteItem] = []
     @State private var rows: [PaletteRow] = []
@@ -174,14 +176,15 @@ struct CommandPaletteView: View {
                                     hoveredID = nil
                                 }
                             }
-                            .accessibilityLabel(accessibilityLabel(for: row))
+                            .accessibilityLabel(Self.accessibilityLabel(for: row))
                             .accessibilityAddTraits(row.id == selectedID ? .isSelected : [])
                             .id(row.id)
                         }
                     }
                     .padding(PaletteMetrics.listPadding)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                 }
-                .scrollIndicators(rows.count > PaletteMetrics.maxVisibleRows ? .automatic : .never)
+                .scrollIndicators(contentHeight > PaletteMetrics.maxListHeight ? .automatic : .never)
                 .frame(height: listHeight)
                 .onChange(of: selectedID) { _, id in
                     if let id { proxy.scrollTo(id) }
@@ -193,9 +196,11 @@ struct CommandPaletteView: View {
         }
     }
 
+    /// The rows' height (taller with summaries), up to the most the list
+    /// shows before it scrolls. Until the rows are measured, one line each.
     private var listHeight: CGFloat {
-        CGFloat(min(rows.count, PaletteMetrics.maxVisibleRows)) * PaletteMetrics.rowHeight
-            + PaletteMetrics.listPadding * 2
+        let estimate = CGFloat(rows.count) * PaletteMetrics.rowHeight + PaletteMetrics.listPadding * 2
+        return min(contentHeight > 0 ? contentHeight : estimate, PaletteMetrics.maxListHeight)
     }
 
     // MARK: Text
@@ -265,7 +270,9 @@ struct CommandPaletteView: View {
         }
     }
 
-    private func accessibilityLabel(for row: PaletteRow) -> String {
+    /// What VoiceOver reads for a row: a command's name, then what it
+    /// does, its note, whether it's on, and its shortcut.
+    static func accessibilityLabel(for row: PaletteRow) -> String {
         switch row.item.payload {
         case .buffer(let buffer, let session):
             var parts = [row.item.label.text]
@@ -280,6 +287,7 @@ struct CommandPaletteView: View {
             return parts.joined(separator: ", ")
         case .command(let command):
             var parts = [command.paletteTitle]
+            if let summary = command.summary { parts.append(summary) }
             if let detail = command.detail { parts.append(detail) }
             if command.isChecked == true { parts.append("on") }
             if let shortcut = command.shortcut { parts.append(ShortcutGlyphs.spoken(shortcut)) }
@@ -294,7 +302,8 @@ struct CommandPaletteView: View {
             if row.item.isCurrent { parts.append("current") }
             return parts.filter { !$0.isEmpty }.joined(separator: ", ")
         case .action(let action):
-            return [action.title, action.detail ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+            return [action.title, action.detail ?? "", action.isChecked == true ? "current" : ""]
+                .filter { !$0.isEmpty }.joined(separator: ", ")
         }
     }
 
@@ -381,7 +390,7 @@ struct CommandPaletteView: View {
             scheduleThemePreview(info)
         }
         if Platform.isVoiceOverRunning {
-            AccessibilityNotification.Announcement(accessibilityLabel(for: row)).post()
+            AccessibilityNotification.Announcement(Self.accessibilityLabel(for: row)).post()
         }
     }
 

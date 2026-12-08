@@ -18,6 +18,7 @@ extension VelaCommandCatalog {
         let app = context.app
         return VelaCommand(
             id: "logs.show", category: .chat, title: "Show Chat Logs",
+            summary: "Opens the folder of saved chat logs in Finder",
             keywords: ["logging", "logs", "transcripts", "folder", "finder", "files", "history", "text"]
         ) { ChatLogActions.showFolder(app) }
     }
@@ -35,6 +36,7 @@ extension VelaCommandCatalog {
         commands += [
             VelaCommand(
                 id: "logs.toggle", category: .chat, title: "Save Chat Logs",
+                summary: "Saves each channel and conversation to a plain-text file",
                 keywords: ["logging", "logs", "transcripts", "record", "plain text", "toggle"],
                 isChecked: settings[.loggingEnabled]
             ) { settings[.loggingEnabled].toggle() },
@@ -55,6 +57,9 @@ extension VelaCommandCatalog {
         return VelaCommand(
             id: "buffer.toggleLogging", category: .buffer,
             title: buffer.kind == .query ? "Don't Log This Conversation" : "Don't Log This Channel",
+            summary: buffer.kind == .query
+                ? "Leaves this conversation out of your chat logs"
+                : "Leaves this channel out of your chat logs",
             keywords: ["logging", "logs", "chat logs", "exclude", "private", "record"],
             isEnabled: !inherited, isChecked: excluded
         ) { app.setLogExcluded(!excluded, for: bufferID) }
@@ -65,6 +70,7 @@ extension VelaCommandCatalog {
         let excluded = app.isLogExcluded(network: networkID)
         return VelaCommand(
             id: "network.toggleLogging.\(networkID.uuidString)", category: .network, title: "Don't Log on This Network",
+            summary: "Leaves every channel on this network out of your chat logs",
             keywords: ["logging", "logs", "chat logs", "exclude"],
             isChecked: excluded, showsInPalette: false
         ) { app.setLogExcluded(!excluded, network: networkID) }
