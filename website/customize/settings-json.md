@@ -52,9 +52,9 @@ When you change a setting in Vela, in Settings, the settings editor, Settings â†
 
 ```jsonc
 {
-  // Always Tokyo Night, whatever macOS is doing
+  // Always Tokyo Night, whatever the time or macOS is doing
   "appearance.theme": "Tokyo Night",
-  "appearance.followSystem": false,
+  "appearance.switching": "fixed",
 
   // Tabs in the title bar, as pills
   "navigation.style": "tabs",

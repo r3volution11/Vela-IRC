@@ -40,7 +40,7 @@ The quickest way to a polished theme is to start from one you like:
    (**Theme → Theme Editor…** and **Settings → Appearance → Customize…** open the editor on the theme you're using now.)
 2. The editor opens a copy. A built-in theme's copy is named after it, such as "Nord Custom", so the original is never changed. Type your own name in **Name**, and leave **Dark** or **Light** as it is unless you're changing the backgrounds from dark to light or back.
 3. Change colors. Pick a group on the left (**Window**, **Sidebar**, **Chat** and so on) or type in **Search tokens**, then click a color well or type a hex value. Every Vela window, including the editor itself, shows the change as you make it.
-4. Press **Save** (<kbd>⌘S</kbd>). Vela writes the theme to your Themes folder as a file named after it (`nord-custom.json`), switches to it, and the status bar says "Saved “Nord Custom” to your Themes folder and made it your theme." With **Match System Appearance** on, it becomes your Dark Mode or Light Mode theme, depending on its type.
+4. Press **Save** (<kbd>⌘S</kbd>). Vela writes the theme to your Themes folder as a file named after it (`nord-custom.json`), switches to it, and the status bar says "Saved “Nord Custom” to your Themes folder and made it your theme." When themes switch between day and night, it becomes your night theme if it's dark, or your day theme if it's light.
 5. The theme now has a card in the gallery, marked **Yours**. To keep refining it in a text editor, right-click the card and choose **Show in Finder**.
 
 ::: warning Changing a base color may not change much
@@ -410,12 +410,12 @@ To follow your Mac between Dark Mode and Light Mode, make two themes: one of eac
 }
 ```
 
-Then turn on **Match System Appearance** (in the **Theme** menu or **Settings → Appearance → System Appearance**) and choose **Harbor** as the **Dark Mode theme** and **Harbor Light** as the **Light Mode theme**. You can also right-click each card in the gallery and choose **Use in Dark Mode** or **Use in Light Mode**. In settings.json, that's:
+Then choose how they switch in **Settings → Appearance → Day and Night** (with Light and Dark Mode, at sunrise and sunset, or at set times; see [Day and Night](/customize/themes#day-and-night)), with **Harbor Light** as the day theme and **Harbor** as the night theme. You can also right-click each card in the gallery and choose **Use by Day** or **Use at Night**. In settings.json, that's:
 
 ```jsonc
-"appearance.followSystem": true,
-"appearance.preferredDarkTheme": "Harbor",
-"appearance.preferredLightTheme": "Harbor Light"
+"appearance.switching": "system",
+"appearance.dayTheme": "Harbor Light",
+"appearance.nightTheme": "Harbor"
 ```
 
 Tips for a pair:
@@ -577,7 +577,7 @@ Colors are stricter: a malformed color stops the theme from loading, as in the t
 - **An override in settings.json wins.** Colors in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations) apply on top of the theme, and so do the [accent color](/customize/themes#accent-color) and [message box border color](/customize/themes#message-box-border) you pick in **Settings → Appearance**, which are saved there. **Settings → Appearance → Details → Color overrides** counts the ones you wrote yourself. The theme editor leaves all overrides out, so a theme can look right in the editor and different after you save it. Choose **Default** in the accent and border color pickers, or remove the entries from settings.json.
 - **The token name has a typo.** Vela ignores names it doesn't know, and lists them under "Parts of … were ignored" in **Settings → Appearance**, with the token you probably meant. See [Typos and skipped values](#problems). The `$schema` line also makes your editor underline them.
 - **A more specific token is set.** If the theme, or the theme it includes, sets `chat.background`, changing `window.background` doesn't move it. Set that token too, or remove it so it follows again. See [How defaults work](#how-defaults-work).
-- **You're editing a different theme.** With **Match System Appearance** on, the theme in use depends on whether your Mac is in Dark Mode or Light Mode.
+- **You're editing a different theme.** When themes switch between day and night, the theme in use depends on the time or on whether your Mac is in Dark Mode or Light Mode, and with Increase Contrast on, a high-contrast theme may be standing in.
 - **Vela doesn't draw that part yet.** `chat.findMatchBackground` is reserved for searching the conversation, which this version of Vela can't do yet. Setting it does no harm. (The other tokens are all drawn: `window.border` is the thin outline inside the edge of Vela's windows, `button.hoverBackground` a primary button such as **Save** under the pointer, and `scrollbar.thumb` and `scrollbar.thumbHover` the scroll bars of the conversation, member list and sidebar.)
 - **The window is inactive and translucent.** With `vibrancy`, the material turns solid while Vela isn't the frontmost window, which changes how tinted surfaces look. See [Translucency](#translucency).
 - **It's drawn by macOS.** Menus, alerts and file pickers follow only the theme's `type`.

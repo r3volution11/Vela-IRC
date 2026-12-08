@@ -39,7 +39,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **Text** | Bigger, Smaller, Actual Size |
 | **Typing** | Check Spelling While Typing, Check Grammar, Correct Spelling Automatically, Use Text Replacements, Use Smart Quotes and Dashes, Use Writing Tools, Message Box Border: None / Subtle / Accent When Typing |
 | **Message Box** | Emoji & GIFs… (Emoji… with [GIF search](/guide/emoji-and-gifs#turning-off) off) |
-| **Theme** | Select Theme…, Toggle Match System Appearance, Next Accent Color, Reset Accent Color, Open Theme Editor, Import Theme…, Reveal Themes Folder |
+| **Theme** | Select Theme…, Switch Themes (Never, With Light and Dark Mode, At Sunrise and Sunset, At Set Times), High Contrast Theme (With Increase Contrast, Always, Never), Next Accent Color, Reset Accent Color, Open Theme Editor, Import Theme…, Reveal Themes Folder |
 | **Appearance** | Next App Icon, and App Icon: _name_ for each [Dock icon](/customize/app-icon) |
 | **Notifications** | Show Dock Badge |
 | **Settings** | Open Settings, Search…, Open settings.json, Intelligence, AI Providers, AI Privacy, Integrations |
@@ -69,4 +69,4 @@ Commands also match words that aren't in their names: "nick list" finds Toggle M
 
 <kbd>⌃⌘T</kbd> (or **Theme → Select Theme…**) lists every theme. As you move through the list, the whole app switches to the highlighted theme, so you can see it on your own conversations. **Return** keeps it; **Esc** goes back to the theme you had.
 
-Your own themes are marked **custom**, and the theme in use is marked **current**. If **Match System Appearance** is on, the theme you pick becomes your theme for the current mode (dark or light) and matching stays on. See [Choosing a theme](/customize/themes).
+Your own themes are marked **custom**, and the theme in use is marked **current**. When themes switch between day and night, the theme you pick becomes the theme for now, by day or at night, and switching stays on. See [Choosing a theme](/customize/themes).

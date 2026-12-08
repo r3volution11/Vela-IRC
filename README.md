@@ -217,7 +217,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
   ```jsonc
   {
     "appearance.theme": "Tokyo Night",
-    "appearance.followSystem": false,
+    "appearance.switching": "fixed",
     "appearance.colorCustomizations": {
       "chat.background": "#16161e",
       "[Tokyo Night]": { "accent": "#ff9e64" }

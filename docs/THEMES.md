@@ -321,21 +321,28 @@ choosing Default removes exactly those; entries written by hand always win
 (except `accent` itself). See
 [settings.json → Accent colors](https://velairc.app/customize/settings-json#accent-colors).
 
-## Choosing themes and following the system
+## Choosing themes, day and night
 
-Vela can follow the macOS light/dark setting (including automatic switching)
-and use a different theme for each, or stay on one theme:
+Vela can stay on one theme, or switch between a day theme and a night theme:
+with the system's Light and Dark Mode, at sunrise and sunset (each moved by an
+offset), or at set times:
 
 ```jsonc
-"appearance.theme": "Palenight",                     // used when not following the system
-"appearance.followSystem": true,
-"appearance.preferredDarkTheme": "Palenight",
-"appearance.preferredLightTheme": "Lighter"
+"appearance.theme": "Vela Night",        // with "switching": "fixed"
+"appearance.switching": "sun",           // fixed, system, sun or times
+"appearance.dayTheme": "Vela Day",
+"appearance.nightTheme": "Vela Night",
+"appearance.sunsetOffset": 60,           // minutes; night waits an hour past sunset
+"appearance.increaseContrast": "system"  // high-contrast stand-ins: system, always, never
 ```
 
-The defaults are **Palenight** for dark and **Lighter** for light. If a named
-theme can't be found or fails to load, Vela falls back to the default for
-that appearance.
+The defaults are **Vela Night**, all the time, with **Vela Day** and
+**Vela Night** ready as the day and night themes. If a named theme can't be
+found or fails to load, Vela falls back to Vela Night for a dark theme and
+Vela Day for a light one. Sunrise and sunset are worked out on the device from
+the time zone, the device's location, or a chosen place, which is kept on the
+device and never synced (see
+[Day and Night](https://velairc.app/customize/themes#day-and-night)).
 
 ## Importing VS Code themes
 
@@ -432,8 +439,16 @@ failure). Themes with `vibrancy` are measured as described under
 
 | Theme | Type | File | Notes |
 | --- | --- | --- | --- |
-| Palenight | dark | `palenight.json` | **Default dark.** Inspired by Material Theme Palenight. |
-| Lighter | light | `lighter.json` | **Default light.** Inspired by Material Theme Lighter. |
+| Vela Night | dark | `vela-night.json` | **Default.** Vela's own: Palenight's depth, turned blue, with a cyan accent. |
+| Vela Day | light | `vela-day.json` | **Default day theme.** Vela original, Vela Night's light partner. |
+| Vela Midnight | dark | `vela-midnight.json` | Vela original. Deep blue-black, with green for your own name. |
+| Vela Noon | light | `vela-noon.json` | Vela original. Vela Midnight's light partner. |
+| Vela Twilight | dark | `vela-twilight.json` | Vela original. Dusky blue, with lavender for mentions and your own name. |
+| Vela Dawn | light | `vela-dawn.json` | Vela original. Vela Twilight's light partner. |
+| Vela Night High Contrast | dark | `vela-night-high-contrast.json` | Vela original. For low vision: 7:1 text and nick colors, borders on everything. |
+| Vela Day High Contrast | light | `vela-day-high-contrast.json` | Vela original. For low vision: 7:1 text and nick colors, borders on everything. |
+| Palenight | dark | `palenight.json` | Inspired by Material Theme Palenight. The default before 2.0. |
+| Lighter | light | `lighter.json` | Inspired by Material Theme Lighter. The default light theme before 2.0. |
 | Oceanic | dark | `oceanic.json` | Inspired by Material Theme Oceanic. |
 | Darker | dark | `darker.json` | Inspired by Material Theme Darker. |
 | Ocean | dark | `ocean.json` | Inspired by Material Theme Ocean. |

@@ -1,6 +1,6 @@
 ---
 title: Choosing a Theme
-description: Pick one of Vela's 29 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), use different themes for Light and Dark Mode, and change a theme's accent color and message box border.
+description: Pick one of Vela's 29 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), switch between day and night themes with the system, at sunrise and sunset, or at set times, and change a theme's accent color and message box border.
 ---
 
 # Choosing a Theme
@@ -11,15 +11,46 @@ Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs,
 
 <Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 29 built-in themes." />
 
-## Light and Dark
+## Day and Night {#day-and-night}
 
-Out of the box, Vela uses **Vela Night**, its own dark theme, whatever your Mac's appearance. Turn on **Match System Appearance** to switch with macOS instead, using a theme you pick for Dark Mode and another for Light Mode (Vela Night and **Lighter** to start with). If you used Vela before 2.0, your theme stays as it was: Palenight and Lighter, following your Mac, unless you chose others.
+Out of the box, Vela uses **Vela Night**, its own dark theme, all the time. To switch between a day theme and a night theme instead, choose how in **Settings → Appearance → Day and Night → Switch themes**:
 
-The **Match System Appearance** switch is in the **Theme** menu and in **Settings → Appearance → System Appearance**, along with the **Dark Mode theme** and **Light Mode theme** pickers.
+| Switch themes | What happens |
+| --- | --- |
+| **Never** | One theme, whatever the time or your device's appearance. The default. |
+| **With Light and Dark Mode** | The day theme in Light Mode and the night theme in Dark Mode, as macOS, iOS or iPadOS switches. |
+| **At sunrise and sunset** | The day theme from sunrise to sunset where you are, the night theme after. |
+| **At set times** | The day theme from one time to another (7:00 to 19:00 to start with), the night theme the rest of the day. The day can run through midnight. |
+
+You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in the **Theme → Switch Themes** menu and in the command palette (**Switch Themes: At Sunrise and Sunset**, and so on).
+
+**Moving the switch earlier or later.** With **At sunrise and sunset**, **Switch to the day theme** and **Switch to the night theme** each move their switch up to 3 hours before or after, in quarter hours. "An hour after sunset" waits until it's truly dark. The times follow the seasons by themselves.
+
+**Where sunrise and sunset come from.** Vela works the times out on your device, with the standard solar formula; nothing is looked up online. Choose the place under **Place**:
+
+- **Time Zone** (the default): your time zone's main city, with no permission to ask. In a wide time zone the times can be off by up to half an hour, which the offsets can make up.
+- **Your Location**: your device's location at reduced accuracy (about a city), asked for once when you choose it and refreshed now and then.
+- **Choose a Place…**: search for a city, or type coordinates such as `39.77, -86.16`. Searching sends only what you type to Apple, and only when you search.
+
+The place stays on your device: it isn't in settings.json and never goes to iCloud. Settings shows today's times under **Place**. In the far north and south, Vela keeps the day theme through the midnight sun and the night theme through the polar night.
+
+**When it switches.** The change fades in over a moment, or happens at once with **Reduce Motion** on. Vela also checks after your device wakes, when you change time zones, and when you come back to it.
+
+**On every device, or just this one.** Your themes and how they switch sync with [iCloud](/guide/icloud-sync) like the rest of your appearance settings. Turn off **Themes** under **Settings That Sync** in **Settings → iCloud Sync** to give one device a look of its own: the Mac and iPad can share a theme while the iPhone switches between two others.
+
+**If you used Vela before 2.0,** your theme stays as it was: Palenight and Lighter, matching your Mac's appearance, unless you chose others.
 
 ## High Contrast {#high-contrast}
 
 **Vela Night High Contrast** and **Vela Day High Contrast** are made for low vision. All their text, and every nick color, stands at least 7:1 against what it's drawn on. Every surface and control has a border, nothing is translucent, and the nick colors stay distinct with the common kinds of color blindness. Under each theme's name, Settings says **Dark · High contrast** or **Light · High contrast**, and the gallery's **High Contrast** filter shows just these two.
+
+**Using them automatically.** **Settings → Appearance → High Contrast → Use a high-contrast theme** puts Vela Night High Contrast in place of a dark theme, and Vela Day High Contrast in place of a light one:
+
+- **With Increase Contrast** (the default): while **Increase Contrast** is on in System Settings → Accessibility → Display on a Mac, or Settings → Accessibility → Display & Text Size on iPhone and iPad.
+- **Always**.
+- **Never**: your themes as they are.
+
+Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. **Theme → High Contrast Theme** and the palette have the same choices.
 
 ## Select Theme: The Quickest Way
 
@@ -27,14 +58,14 @@ Press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…**) and move thro
 
 Each theme in the list has a tiny picture of a window in its colors: the sidebar with its selected channel and a mention badge, and the conversation with nick colors, a link and a message that mentions you. Hover a theme's name for its author and description.
 
-With **Match System Appearance** on, the theme you pick becomes the theme for the mode your Mac is in right now, and the other mode keeps its own. With it off, the theme you pick is used all the time.
+When themes switch, the theme you pick becomes the theme for now, the day theme by day or the night theme at night, and the other keeps its own. With **Switch themes** set to **Never**, the theme you pick is used all the time.
 
 ## The Theme Gallery
 
 **Settings → Appearance** shows every theme as a small preview of Vela's window in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter. Hover a card for the theme's author and description. See [Previews are drawn for you](/customize/creating-themes#previews).
 
-- **Click** a theme to use it. It follows the same rule as Select Theme: with **Match System Appearance** on, it becomes the theme for the current mode.
-- **Right-click** a theme for more: **Use in Dark Mode** or **Use in Light Mode** (which keeps matching on), **Customize in Theme Editor…**, and, for your own themes, **Show in Finder** and **Delete Theme…**.
+- **Click** a theme to use it. It follows the same rule as Select Theme: when themes switch, it becomes the theme for now, by day or at night.
+- **Right-click** a theme for more: **Use by Day** and **Use at Night** (or **Use for Light Mode** and **Use for Dark Mode**), **Customize in Theme Editor…**, and, for your own themes, **Show in Finder** and **Delete Theme…**. Cards show **Day** and **Night** on the themes in those roles.
 
 ## Accent Color {#accent-color}
 
@@ -47,7 +78,7 @@ Every theme has an **accent color**, used for buttons, the selected channel, lin
 - **Everything the theme draws in its accent switches over:** buttons, selection, links, mention highlights, the sidebar selection, focus rings, the welcome screen's picture and so on. Text in the new accent is lightened or darkened as needed to stay readable (4.5:1).
 - **Text on the accent stays readable too.** On buttons, badges and the selected item in Settings, a light theme uses white whenever it reads on the new accent (4.5:1), and a dark shade of the accent when it doesn't, as on a yellow. A dark theme keeps its own text color while it reads.
 - **Colors with a meaning never change.** Errors, warnings, success, and joins, parts and quits keep their colors, even if they matched the old accent.
-- **Each theme keeps its own choice.** With **Match System Appearance** on and different themes for Dark and Light Mode, there are two rows, **Dark Mode accent** and **Light Mode accent**.
+- **Each theme keeps its own choice.** When themes switch and the day and night themes differ, there are two rows: **Day accent** and **Night accent** (or **Light Mode accent** and **Dark Mode accent**).
 
 <Screenshot src="/screenshots/accent-cyan.webp" alt="Vela in Palenight with a cyan accent: the selected channel, the private message badge, the mention highlight, your own nick and the message box's emoji and send buttons are cyan instead of purple" caption="Palenight with its Cyan accent." />
 
@@ -69,7 +100,7 @@ The message box has a quiet border that doesn't change while you type; the blink
   - Then its **Accent** and a few of its other colors. Hover a swatch for its name.
   - **Custom…** opens the macOS color panel for any color, transparency included.
 
-A color you choose shows whether or not you're typing, with either style, and it's grayed out with **None**. Each theme keeps its own color; with **Match System Appearance** on and different themes for Dark and Light Mode, there are two rows, **Dark Mode border color** and **Light Mode border color**.
+A color you choose shows whether or not you're typing, with either style, and it's grayed out with **None**. Each theme keeps its own color; when themes switch and the day and night themes differ, there are two rows, **Day border color** and **Night border color** (or **Light Mode** and **Dark Mode**).
 
 - **The border color beats the accent color.** Picking or resetting an [accent](#accent-color) never changes a border color you chose. Choose **Default** for the border, and it follows the accent again.
 - **The same color is used nearby:** the line under the reply bar, the outline of the paste confirmation, the command palette's outline and the emoji picker's search field use the same two theme colors, `input.border` and `input.focusBorder`.

@@ -20,6 +20,7 @@ Vela only makes connections for things you've set up or turned on:
 | **Sites behind links people post** | When a [link preview](/guide/inline-media) loads, unless you turn previews off or limit them | Your IP address and that Vela fetched the page. No cookies are sent. |
 | **Sites that only show their page to a browser** (IMDb, for example) | When a link preview finds a bot check instead of the page, unless you turn off **Load previews from sites that need a browser** | What a visit in Safari tells them: your IP address, and whatever the page's own check script collects. It runs in a private session that's thrown away afterwards, with images, other sites and your local network blocked. See [Sites that need a browser](/guide/inline-media#sites-that-need-a-browser). |
 | **KLIPY, for GIF search** (or GIPHY, if you choose it and add your own key) | Only while the **GIFs** tab of the [emoji and GIF picker](/guide/emoji-and-gifs) is shown: when you open it (for what's trending) and when you search there. Never when Vela starts or the picker opens on **Emoji**, and never at all with **Search GIFs** off | What you search for, your IP address and Vela's app key (or your own key), with the content rating. No user ID, advertising ID or anything else about you or your conversations, and Vela leaves their optional tracking off. The previews load from them too. |
+| **Apple, for a place's sunrise and sunset** | Only when you search for a city in **Settings → Appearance → Day and Night → Place → Choose a Place…**, and only when you press **Search** | The name you typed. Never your location, and never anything else. See [Your location](#location). |
 | **Video providers** (YouTube, Vimeo, Streamable, Twitch) | A video card fetches its title and thumbnail; the player itself loads only when you press play | Your IP address; once you press play, whatever the provider's player collects. YouTube plays from `youtube-nocookie.com`, and the player keeps nothing after it closes. |
 | **AI providers you add** (OpenAI, Anthropic, Google Gemini, or a server such as Ollama) | Never, unless you add one in **Settings → AI Providers**. Then: messages only when Catch Me Up (in Vela or from Siri) or a Recap uses one of [your own models](/guide/ai-models), and only after you've agreed on the sheet that says what's sent. Its list of models, with your key and nothing else, when you test or save a key, click **Test**, or open **Settings → AI Providers** while its list is missing or more than a day old | The text and nicks of the messages you asked about and your nick, never channel, network or server names, who a Recap is about, or your account. Your IP address, your API key, and that the request comes from Vela, as any request to them does. Their data policy applies, and the usage is billed to your key. A server on your Mac keeps it all on your Mac. See [AI providers](#ai-providers). |
 | **Ollama and LM Studio on your Mac** | While **Settings → AI Providers** is open (when it opens, on **Look Again** and when you come back to Vela), never on a timer | Nothing leaves your Mac: Vela asks `127.0.0.1` on ports 11434 and 1234 for their list of models, to offer **Connect**. See [Models on your Mac](/guide/ai-models#on-this-mac). |
@@ -69,6 +70,16 @@ See [AI privacy](/guide/ai-privacy) for what **Settings → AI Privacy** shows.
 - **Message history doesn't sync.** Your messages, Activity and read positions stay on each device. Client certificates stay on each device too.
 - **Turning it off** stops sharing from that device. What's already in iCloud stays there, for your other devices: see [Turning it off](/guide/icloud-sync#turning-it-off).
 
+## Your Location {#location}
+
+Vela can switch between your day and night themes [at sunrise and sunset](/customize/themes#day-and-night). It works the times out itself, from a place that never leaves your device.
+
+- **It starts from your time zone,** with no permission to ask: your time zone's main city is close enough.
+- **Your location is used only if you choose Your Location** under **Place**. macOS or iOS then asks you once. Vela asks for reduced accuracy (about a city), takes one fix, and refreshes it about once a day while themes switch at sunrise and sunset.
+- **The place stays on your device,** in Vela's preferences. It isn't in settings.json, doesn't go to iCloud, and isn't sent anywhere.
+- **Searching for a city** sends only what you type to Apple's geocoder, when you press **Search**.
+- **To stop,** choose **Time Zone** or **Choose a Place…**, or turn off Vela in System Settings (or Settings) → Privacy & Security → Location Services.
+
 ## Links, Scripts, Alfred and Raycast {#automation}
 
 - **Links and scripts stay on your Mac.** `vela://` links only show things in Vela: they never send a message, join a channel without asking or hand anything back. See [What links can't do](/guide/automation#link-safety).
@@ -113,6 +124,7 @@ Everything stays on your Mac, inside Vela's sandbox container, apart from what y
 - **Passwords, channel keys, client certificates, AI providers' API keys and GIF keys you enter** in your macOS Keychain, never in plain files. With iCloud sync and its **Passwords** switch on, all but the client certificates sync through iCloud Keychain.
 - **Your AI providers' lists of models** (names and limits only), in Vela's cache folder, so the menus have them at the next launch. Which providers you've added, and whether you've allowed them, are in settings.json.
 - **GIFs from links people post** (the small video copies Vela plays), in a temporary folder that Vela empties each time it starts.
+- **The place for sunrise and sunset,** if themes switch with the sun: your time zone (the default), your location's last fix, or a city you chose. It's in Vela's preferences, never in settings.json or iCloud. See [Your location](#location).
 - **When Vela last checked for updates,** a version it found while you were busy, so it can offer it when you next open Vela, and the last version it showed **What's New** for. They're in Vela's preferences.
 
 Outside the container, macOS keeps your channel and conversation names in Spotlight's index (as search results unless you turn off **Show channels in Spotlight**, and on macOS 27 also hidden from results, for Siri), your saved messages there too if you turn on **Search messages in Spotlight**, the translation languages you've downloaded, and the notifications you allow until you clear them from Notification Center.

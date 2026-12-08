@@ -272,7 +272,7 @@ settings_json=$(cat <<'EOF'
 {
     // Always Palenight
     "appearance.theme": "Palenight",
-    "appearance.followSystem": false,
+    "appearance.switching": "fixed",
     "appearance.messageBoxBorder": "accent",
 
     /* Messages */
