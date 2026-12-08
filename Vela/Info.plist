@@ -77,6 +77,10 @@
 	<!-- Shown when such a server is on another Mac on your network. -->
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Vela connects to an AI server on your network only when you add one in Settings → AI Providers.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Vela uses your approximate location only to work out sunrise and sunset, for switching between your day and night themes, and only if you choose Your Location for that in Settings → Appearance. It stays on this device.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Vela uses your approximate location only to work out sunrise and sunset, for switching between your day and night themes, and only if you choose Your Location for that in Settings → Appearance. It stays on this device.</string>
 
 	<!--
 	  Automation (website/guide/automation.md). Config/Debug-Info.plist has

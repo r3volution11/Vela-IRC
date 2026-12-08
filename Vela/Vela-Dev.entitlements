@@ -20,6 +20,10 @@
 	<true/>
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
+	<!-- Your location, at reduced accuracy, only if you choose it for
+	     sunrise and sunset (appearance.switching sun); it stays on the device. -->
+	<key>com.apple.security.personal-information.location</key>
+	<true/>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>

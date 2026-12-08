@@ -265,6 +265,22 @@ else
     "Check that scripts/release.sh passes VELA_ENTITLEMENTS=Vela/Vela.entitlements."
 fi
 
+# Day and night themes at sunrise and sunset can use the Mac's location
+# (only when chosen). The sandbox blocks Core Location without this
+# entitlement, and Info.plist needs the reason macOS shows when asking.
+location=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.personal-information.location' "$entitlements" 2>/dev/null || true)
+location_reason=$(/usr/libexec/PlistBuddy -c 'Print :NSLocationUsageDescription' "$app/Contents/Info.plist" 2>/dev/null || true)
+if [[ "$location" != true ]]; then
+  check_fail "Location" "the com.apple.security.personal-information.location entitlement is missing" \
+    "Settings → Appearance → Your Location can't work without it (Vela/Vela.entitlements)."
+elif [[ -z "$location_reason" ]]; then
+  check_fail "Location" "Info.plist has no NSLocationUsageDescription" \
+    "macOS shows it when asking for permission (Vela/Info.plist)."
+else
+  check_pass "Location" "entitlement and usage description present"
+fi
+unset location location_reason
+
 # iCloud sync: the container and keychain group in the entitlements, which
 # Developer ID allows only with an embedded provisioning profile (Xcode's
 # "Mac Team Direct" one, from the export). Without them the app still runs,
