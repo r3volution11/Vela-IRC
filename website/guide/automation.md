@@ -30,7 +30,7 @@ A link that opens Vela waits until your networks and conversations are back, the
 | `vela://open?network=Libera.Chat&channel=%23vela` | Shows a channel. |
 | `vela://open?network=Libera.Chat&nick=marisol` | Shows your private conversation with someone, starting one if there isn't one yet (as `/query` does: nothing is sent). |
 | `vela://open?id=…` | Shows a conversation by its id (the `id` AppleScript gives it). |
-| `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it. Otherwise it opens **Join Channel** with the channel filled in, and you click **Join**. |
+| `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it. Otherwise it opens **Find Channels** on **Join by Name**, with the channel filled in, and you click **Join**. |
 | `vela://join/%23vela` | The same, on the network you're looking at. Channel names in messages are links like this. |
 | `vela://catchup?network=Libera.Chat&channel=%23vela` | Opens the conversation with its [Catch Me Up](/guide/apple-intelligence#catch-me-up) card. Without a conversation, the unmuted one with the most unread messages; with nothing unread, Vela says you're all caught up. If Catch Me Up is turned off or can't run, it shows the conversation with a note saying why. |
 | `vela://recap?network=Libera.Chat&channel=%23vela&span=today` | Opens a [Recap](/guide/recap). Every parameter is optional: `vela://recap` is every network since your first unread message. |
@@ -57,7 +57,7 @@ Encode what a URL can't hold as it is: `#` as `%23`, a space as `%20`, `&` as `%
 Any web page can open a `vela://` link, so links are limited to showing things:
 
 - **A link never sends a message.** `draft` only fills the message box. It goes after anything you'd already typed there (it never replaces it), and text that starts with `/` is put in as `//…`, so pressing <kbd>Return</kbd> sends it as text rather than running a command. If you're in the middle of typing a command, the text isn't added at all.
-- **A link never joins a channel by itself.** `join` opens **Join Channel**, filled in, for you to confirm. (A channel name you click in a message, inside Vela, still joins straight away.)
+- **A link never joins a channel by itself.** `join` opens **Join by Name**, filled in, for you to confirm. (A channel name you click in a message, inside Vela, still joins straight away.)
 - **A link never hands anything back** to the page or app that opened it.
 - **A link Vela can't follow does nothing** but bring Vela forward with a short note saying why: an unknown channel, a name on several networks, a parameter it doesn't know (such as a tracking tag a site added) or one given twice, or a value that's too long or has control characters in it.
 - **The same link opened again within a second is ignored,** so a page can't pile up windows by opening it over and over.

@@ -1,6 +1,6 @@
 ---
 title: Choosing a Theme
-description: Pick one of Vela's 29 built-in themes or your own, preview themes live with Select Theme (⌃⌘T), switch between day and night themes with the system, at sunrise and sunset, or at set times, and change a theme's accent color and message box border.
+description: Pick one of Vela's 29 built-in themes or your own, preview them live (⌃⌘T), switch between day and night themes at sunrise and sunset or set times, and change accents.
 ---
 
 # Choosing a Theme

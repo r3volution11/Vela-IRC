@@ -97,7 +97,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Action | Shortcut |
 | --- | --- |
 | Add Network… | <kbd>⇧⌘N</kbd> |
-| Join Channel… | <kbd>⌘J</kbd> |
+| Find Channels… | <kbd>⌘J</kbd> |
 | Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×** | <kbd>⌘W</kbd> |
 | Close the window | <kbd>⇧⌘W</kbd> |
 | Move the channel or conversation one place left or right (up or down in the sidebar) | <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd> |

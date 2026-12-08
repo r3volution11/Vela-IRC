@@ -1,0 +1,66 @@
+---
+title: Finding Channels
+description: Find IRC channels about what you're into with Discover, search with Find Channels (⌘J), see every channel on a network, and join, hide or report them, from public information only.
+---
+
+# Finding Channels
+
+Vela helps you find channels to join in three ways: **Discover** for browsing, **Find Channels** (<kbd>⌘J</kbd>) for a quick search, and **All Channels** for everything a network lists. They use only public information: your networks' own channel lists, and [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC. Vela keeps no list of its own and doesn't pick or promote channels.
+
+<Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people, topic and a Join button" caption="Discover, at the top of the sidebar." />
+
+## Discover {#discover}
+
+**Discover** is at the top of the sidebar (on the rail, it's the compass button at the bottom). It shows in place of the conversation, and choosing any conversation leaves it. It's also in the **+** menu, **File → Discover** and the command palette.
+
+- **What are you into?** Type anything: a language, a distribution, a hobby, a band. Vela searches the names and topics of your networks' channels on your device, and channels across IRC through erkstats.info.
+- **Topics** such as Programming, Linux and Unix, Security, Music or Anime and Manga each search erkstats.info for their words, so what shows is what networks themselves say about their channels.
+- **Largest on IRC** shows the busiest channels across the biggest networks right now, and **Busiest on Your Networks** the busiest on the networks you've added. **All Channels on** each of your networks opens its [whole list](#all-channels).
+
+## Find Channels {#find-channels}
+
+**Find Channels** (<kbd>⌘J</kbd>, **File → Find Channels…**, the sidebar's **+** menu, or a network's right-click menu) is a sheet for a quick search.
+
+- Type to search channel names and topics. **On Your Networks** lists your networks' channels that match, searched on your device; **Other Networks** lists matches across IRC from erkstats.info.
+- The buttons under the search field narrow it to **All**, one of your networks, or **Other Networks**.
+- Before you type, it shows the busiest channels on your networks and the largest on IRC.
+- **Join by Name…** joins a channel by its name, with an optional key, the way Join Channel did. A `vela://join` link opens it filled in.
+
+<Screenshot src="/screenshots/find-channels.webp" alt="The Find Channels sheet: a search field, buttons for All, each network and Other Networks, and the busiest channels on your networks with Join buttons" caption="Find Channels (⌘J)." />
+
+## All Channels on a Network {#all-channels}
+
+Right-click a network and choose **All Channels on …** (or **Network → All Channels…**, or **Network: All Channels on …** in the palette) to see every channel it lists. On a Mac it opens in a window of its own, with columns you can sort by **Channel**, **People** or **Topic**, a filter for names and topics, and the selected channel's topic beside the list. On iPhone and iPad it's a sheet.
+
+Vela asks the network for its list once and keeps it for 15 minutes; **Refresh** asks again. A big network such as Libera.Chat lists thousands of channels in a few seconds, and some networks make you wait a minute after you connect before they'll list them.
+
+<Screenshot src="/screenshots/channel-list.webp" alt="Channels on Libera.Chat: a table of channels with their people and topics, sorted by people, a filter field and Refresh" caption="Every channel on a network, on a Mac." />
+
+## Joining {#joining}
+
+**Join** joins a channel on a network you've added and shows it. A channel on a network you haven't added says **Add network and Join**: Vela adds the network (its address comes from erkstats.info, with TLS when the network offers it) using the nickname your networks use most, connects, and joins the channel. With no network yet, it asks for a nickname first. You can change the network afterwards in **Settings → Networks**.
+
+## Hide and Report {#hide-and-report}
+
+Right-click a channel (or touch and hold it) for **Copy Link**, **Show on erkstats.info**, **Hide This Channel** and **Report…**.
+
+- **Hide This Channel** takes it out of Discover and Find Channels on every device that [syncs](/guide/icloud-sync). **Settings → Networks → Finding Channels** lists what you've hidden, with **Show Again**.
+- **Report…** hides the channel and offers the network's website. Vela doesn't run IRC networks: each network's staff look after its channels, and its website or help channel says how to reach them.
+
+## What's Left Out {#filter}
+
+Discover and Find Channels hide channels for adults (by the words in their names and topics) and channels with fewer than 3 people. Networks don't label channels, so the filter goes by what channels say about themselves; Hide and Report cover what it misses. In **Settings → Networks → Finding Channels**:
+
+| Setting | What it does |
+| --- | --- |
+| **Search other networks through erkstats.info** | On by default. Off, Discover and Find Channels search only your networks. ([`discover.otherNetworks`](/reference/settings#discover.otherNetworks)) |
+| **Show channels for adults** | Off by default, and only a Mac can turn it on. It applies to every device that syncs. ([`discover.showAdultChannels`](/reference/settings#discover.showAdultChannels)) |
+| **Leave out small channels** | Fewer than 3 people by default; **Show them all** keeps every channel. ([`discover.minimumPeople`](/reference/settings#discover.minimumPeople)) |
+| **Hidden channels** | The channels you've hidden. ([`discover.hiddenChannels`](/reference/settings#discover.hiddenChannels)) |
+
+## Privacy {#privacy}
+
+- **Your networks' lists** come from the networks you're connected to, as `/list` would. Nothing goes anywhere else.
+- **erkstats.info** gets only what you type in the search field (and the words of a topic you choose), with no cookies: never your nick, your networks or your messages. Like any website, it sees your IP address; its [privacy policy](https://erkstats.info/privacy) says it keeps searches without it. Turn **Search other networks through erkstats.info** off to stop using it.
+
+See also [Privacy](/help/privacy).

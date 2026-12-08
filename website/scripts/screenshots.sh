@@ -306,6 +306,9 @@ json settings-json-hover    820x560 \
 
 # One shot per built-in theme, for the theme gallery.
 themes=(
+  vela-night:"Vela Night" vela-midnight:"Vela Midnight" vela-twilight:"Vela Twilight"
+  vela-day:"Vela Day" vela-noon:"Vela Noon" vela-dawn:"Vela Dawn"
+  vela-night-high-contrast:"Vela Night High Contrast" vela-day-high-contrast:"Vela Day High Contrast"
   palenight:Palenight lighter:Lighter oceanic:Oceanic darker:Darker ocean:Ocean
   deepforest:Deepforest volcano:Volcano sandy-beach:"Sandy Beach"
   vela-graphite:"Vela Graphite" vela-paper:"Vela Paper" vela-mist:"Vela Mist"
@@ -316,6 +319,12 @@ themes=(
 for entry in "${themes[@]}"; do
   shot "theme-${entry%%:*}" 1280x800 1200 --theme "${entry#*:}" --preset modern
 done
+
+# Finding channels: Discover, Find Channels and a network's channels. The
+# demo answers for erkstats.info offline.
+shot discover      1280x800 1400 --theme "Vela Night" --preset modern --discover
+shot find-channels 700x640  1000 --theme "Vela Night" --preset modern --find-channels
+shot channel-list  1000x700 1200 --theme "Vela Night" --preset modern --channel-list Libera.Chat
 
 # Social card (Open Graph / Twitter): the app icon, name and tagline beside the
 # hero window, drawn by social-card.swift.

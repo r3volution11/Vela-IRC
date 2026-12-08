@@ -1,16 +1,16 @@
 ---
 title: Joining Channels
-description: Join IRC channels in Vela with Join Channel (⌘J) or /join, use channel keys, auto-join channels on connect, start private conversations, leave, remove, detach or hide channels, and reopen them.
+description: Join IRC channels in Vela with Find Channels (⌘J) or /join, use channel keys, auto-join channels on connect, start private conversations, leave, remove, detach or hide channels, and reopen them.
 ---
 
 # Joining Channels
 
 ## Join a Channel
 
-- **Join Channel…** (<kbd>⌘J</kbd>, or **File → Join Channel…**) asks for a channel name and an optional key on the selected network. It's also in the sidebar's **+** menu and a network's right-click menu.
+- **Find Channels…** (<kbd>⌘J</kbd>, or **File → Find Channels…**) searches your networks and channels across IRC, and **Join by Name…** in it asks for a channel's name and an optional key. It's also in the sidebar's **+** menu and a network's right-click menu. To browse by what you're into, use **Discover** at the top of the sidebar. See [Finding channels](/guide/finding-channels).
 - **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`.
 
-Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in the Join Channel sheet if you leave it out.
+Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in Join by Name if you leave it out.
 
 ## Join Automatically
 
