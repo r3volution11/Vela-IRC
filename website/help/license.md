@@ -94,7 +94,7 @@ Every built-in theme file was written for Vela and is distributed under Vela's l
 | Solarized Dark, Solarized Light | VS Code's built-in Solarized themes, palette [Solarized](https://github.com/altercation/solarized) by Ethan Schoonover | MIT, © Microsoft Corporation; palette MIT, © 2011 Ethan Schoonover |
 | Rosé Pine | [Rosé Pine for VS Code](https://github.com/rose-pine/vscode) | MIT, © 2021 Rosé Pine |
 
-**Palenight, Lighter, Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach** are original Vela themes inspired by the classic variants of the Material Theme by Mattia Astorino and contributors. Vela isn't affiliated with or endorsed by Material Theme or Vira Software, and its themes contain none of their files.
+**Palenight, Lighter, Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach** are original Vela themes inspired by the classic variants of the Material Theme by [Mattia Astorino](https://github.com/equinusocio) and contributors. Thank you, Mattia: Palenight is where Vela's look began. Material Theme lives on as [Vira Theme](https://www.vira.build). Vela isn't affiliated with or endorsed by Material Theme or Vira Software, and its themes contain none of their files.
 
 **Vela Graphite, Vela Paper and Vela Mist** are original designs. Their paper-like surfaces and single confident accent were inspired by the look of [Bear](https://bear.app); no colors were taken from Bear's themes.
 

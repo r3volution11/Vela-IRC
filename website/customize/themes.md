@@ -9,6 +9,8 @@ Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs,
 
 **A theme is only colors.** It never changes your layout, fonts, sizes or spacing, so any theme works with any layout and preset, and switching themes keeps your setup. See [Colors only, by design](/customize/creating-themes#colors-only).
 
+**Where Vela's colors come from.** Vela's look began with the Material Theme by [Mattia Astorino](https://github.com/equinusocio), Palenight above all: Palenight, Lighter, Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach are inspired by his classic variants. Material Theme lives on as [Vira Theme](https://www.vira.build), for your code editor and terminal. See [License & Credits](/help/license#theme-credits).
+
 <Screenshot src="/screenshots/theme-tokyo-night.webp" alt="Vela in the Tokyo Night theme" caption="Tokyo Night, one of the 21 built-in themes." />
 
 ## Light and Dark
