@@ -77,14 +77,13 @@ struct CompactTabOverview: View {
                         .foregroundStyle(theme[activity.isInactive ? ThemeKey.sidebarSecondaryForeground : ThemeKey.sidebarForeground])
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    if activity.highlights > 0 || activity.unread > 0 {
-                        let mentions = activity.highlights > 0
-                        Text("\(mentions ? activity.highlights : activity.unread)")
-                            .font(.ui(size: 10, weight: .bold).monospacedDigit())
-                            .foregroundStyle(theme[mentions ? ThemeKey.sidebarHighlightBadgeForeground : ThemeKey.sidebarBadgeForeground])
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(theme[mentions ? ThemeKey.sidebarHighlightBadgeBackground : ThemeKey.sidebarBadgeBackground]))
+                    // The sidebar's badge: an "@" on mentions with
+                    // Differentiate Without Color, and VoiceOver says
+                    // "mentions" or "unread" after the count.
+                    if activity.hasHighlights {
+                        UnreadBadge(count: activity.highlights, isHighlight: true)
+                    } else if activity.unread > 0 {
+                        UnreadBadge(count: activity.unread)
                     }
                 }
                 Group {

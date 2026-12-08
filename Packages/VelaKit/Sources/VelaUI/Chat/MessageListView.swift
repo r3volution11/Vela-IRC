@@ -44,6 +44,7 @@ struct MessageListView: View {
     @Environment(UIState.self) private var uiState
     @Environment(IntelligenceServices.self) private var intelligence
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.messageListLink) private var messageListLink
     let buffer: BufferModel
     let session: NetworkSession
@@ -86,7 +87,8 @@ struct MessageListView: View {
                 selfNick: session.nick,
                 channelTypes: session.isupport.channelTypes,
                 colorsNicks: style.colorNicks && style.colorNicksInText && buffer.kind != .server,
-                caseMapping: session.isupport.caseMapping
+                caseMapping: session.isupport.caseMapping,
+                underlinesLinks: underlinesLinks
             ),
             // Observed: someone coming or going updates the list, which
             // re-renders the lines that mention them (and only those).

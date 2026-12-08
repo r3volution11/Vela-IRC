@@ -280,9 +280,9 @@ struct NickPaletteEditor: View {
                 HStack(spacing: 6) {
                     ForEach(palette.indices, id: \.self) { index in
                         let finding = findings.first { $0.foreground == "nickColors[\(index)]" }
-                        VStack(spacing: 3) {
+                        VStack(spacing: 2) {
                             ColorPicker(
-                                "Nick color \(index + 1)",
+                                Self.wellTitle(index: index, contrast: finding.map { ($0.ratio, $0.minimum) }),
                                 selection: Binding(
                                     get: { theme.nickColors.indices.contains(index) ? theme.nickColors[index].color : .clear },
                                     set: { color in set(index, ThemeColor(swiftUIColor: color).hex, palette: palette) }
@@ -291,9 +291,15 @@ struct NickPaletteEditor: View {
                             )
                             .labelsHidden()
                             .controlSize(.small)
-                            Circle()
-                                .fill(finding == nil ? .clear : theme[ThemeKey.statusWarning])
-                                .frame(width: 5, height: 5)
+                            // Too little contrast: a warning sign, not
+                            // only a warning color. VoiceOver hears it in
+                            // the color well's name.
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 7, weight: .bold))
+                                .foregroundStyle(theme[ThemeKey.statusWarning])
+                                .frame(height: 8)
+                                .opacity(finding == nil ? 0 : 1)
+                                .accessibilityHidden(true)
                         }
                         .help(finding.map { String(format: "%@ — %.1f:1 on chat.background, needs %g:1", palette[index], $0.ratio, $0.minimum) } ?? palette[index])
                         .contextMenu {
@@ -345,6 +351,15 @@ struct NickPaletteEditor: View {
         colors.remove(at: index)
         update { $0.nickColors = colors }
     }
+
+    /// A color well's name, which VoiceOver reads: "Nick color 3", and
+    /// with too little contrast "Nick color 3, low contrast: 2.1 to 1,
+    /// needs 4.5 to 1", what the warning sign under it shows.
+    nonisolated static func wellTitle(index: Int, contrast: (ratio: Double, minimum: Double)?) -> String {
+        let name = "Nick color \(index + 1)"
+        guard let contrast else { return name }
+        return name + String(format: ", low contrast: %.1f to 1, needs %g to 1", contrast.ratio, contrast.minimum)
+    }
 }
 
 // MARK: - mIRC colors
@@ -362,7 +377,7 @@ struct IRCColorEditor: View {
                     let isSet = draft.ircColors?["\(index)"] != nil
                     HStack(spacing: 5) {
                         ColorPicker(
-                            "mIRC color \(index), \(IRCPalette.name(of: index))",
+                            Self.wellTitle(index: index, isSet: isSet),
                             selection: Binding(
                                 get: { theme.ircColor(index)?.color ?? .clear },
                                 set: { color in
@@ -383,8 +398,16 @@ struct IRCColorEditor: View {
                                 Text("\(index)")
                                     .font(.ui(size: 11, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(theme[ThemeKey.settingsForeground])
+                                // Set by the theme rather than the
+                                // standard color: a pencil, as a dot said
+                                // nothing without its color. VoiceOver
+                                // hears it in the color well's name.
                                 if isSet {
-                                    Circle().fill(theme[ThemeKey.accent]).frame(width: 4, height: 4)
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 8, weight: .bold))
+                                        .foregroundStyle(theme[ThemeKey.accent])
+                                        .help("Set by this theme. Right-click to reset it.")
+                                        .accessibilityHidden(true)
                                 }
                             }
                             Text(IRCPalette.name(of: index))
@@ -419,5 +442,12 @@ struct IRCColorEditor: View {
             colors.removeValue(forKey: "\(index)")
             definition.ircColors = colors.isEmpty ? nil : colors
         }
+    }
+
+    /// A color well's name, which VoiceOver reads: "mIRC color 4, red",
+    /// and "…, set by this theme" where the pencil beside it shows that.
+    nonisolated static func wellTitle(index: Int, isSet: Bool) -> String {
+        let name = "mIRC color \(index), \(IRCPalette.name(of: index))"
+        return isSet ? name + ", set by this theme" : name
     }
 }

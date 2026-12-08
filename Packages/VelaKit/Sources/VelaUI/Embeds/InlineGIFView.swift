@@ -30,6 +30,7 @@ import VelaTheme
 /// blurred until clicked, and one over `media.maxImageSizeMB` shows a chip.
 struct InlineGIFView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.chatStyle) private var style
     /// The link as posted (opened by the caption and "Open in Browser").
     let linkURL: URL
@@ -122,7 +123,7 @@ struct InlineGIFView: View {
         }
         .font(style.font(size: max(9, style.fontSize - 2)))
         .foregroundStyle(theme[ThemeKey.embedSiteName])
-        .underline(captionHovering)
+        .underline(captionHovering || underlinesLinks)
         .lineLimit(1)
         .truncationMode(.middle)
         .textSelection(.enabled)

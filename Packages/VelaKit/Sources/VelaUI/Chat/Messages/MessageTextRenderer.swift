@@ -130,6 +130,10 @@ nonisolated struct MessageTextOptions: Equatable, Sendable {
     var colorsNicks = false
     /// The network's casemapping, which nicks in the text are matched by.
     var caseMapping: CaseMapping = .rfc1459
+    /// Underline links and channel names, so they don't stand out by color
+    /// alone (`\.underlinesLinks`: Settings → Accessibility → Underline
+    /// Links, or Differentiate Without Color).
+    var underlinesLinks = false
 }
 
 /// A nick's color in message text: the palette color its name lands on,
@@ -232,6 +236,7 @@ nonisolated enum MessageTextRenderer {
             guard let range = attributedRange(link.range, in: plain, attributed: attributed) else { continue }
             attributed[range].link = link.url
             attributed[range].foregroundColor = palette.link
+            if options.underlinesLinks { attributed[range].underlineStyle = .single }
         }
 
         let linkRanges = detected.map(\.range)
@@ -243,6 +248,7 @@ nonisolated enum MessageTextRenderer {
                   let range = attributedRange(channel, in: plain, attributed: attributed) else { continue }
             attributed[range].link = url
             attributed[range].foregroundColor = palette.link
+            if options.underlinesLinks { attributed[range].underlineStyle = .single }
             hasLinks = true
             channels.append(channel)
         }

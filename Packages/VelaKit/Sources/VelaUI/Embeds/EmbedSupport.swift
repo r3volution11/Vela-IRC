@@ -607,6 +607,7 @@ final class PlaceholderPulseView: UIView {
 /// A small capsule button under a message: "Load preview", "Couldn't load image", …
 struct EmbedChip: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.chatStyle) private var style
     let systemImage: String
     let title: String
@@ -641,7 +642,7 @@ struct EmbedChip: View {
                     Text(actionTitle)
                         .fontWeight(.semibold)
                         .foregroundStyle(theme[ThemeKey.embedTitle])
-                        .underline(hovering)
+                        .underline(hovering || underlinesLinks)
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.leading, 4)

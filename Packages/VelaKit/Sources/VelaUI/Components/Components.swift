@@ -37,14 +37,20 @@ struct AvatarView: View {
 }
 
 /// Unread count badge; highlight badges use the highlight colors.
+///
+/// With Differentiate Without Color, a mention badge starts with "@", so
+/// it doesn't need its color to tell it from an unread count. An "@" rather
+/// than another shape: it reads at a badge's size, in any theme, and it's
+/// what a mention is on IRC.
 struct UnreadBadge: View {
     @Environment(\.theme) private var theme
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     let count: Int
     var isHighlight = false
     var fontSize: CGFloat = 10
 
     var body: some View {
-        Text(count > 999 ? "999+" : "\(count)")
+        Text(Self.text(count: count, isHighlight: isHighlight, differentiatesWithoutColor: differentiatesWithoutColor))
             .font(.system(size: fontSize, weight: .semibold).monospacedDigit())
             .padding(.horizontal, 5)
             .frame(minWidth: fontSize + 8, minHeight: fontSize + 6)
@@ -60,7 +66,39 @@ struct UnreadBadge: View {
                 font: .system(size: fontSize, weight: .semibold).monospacedDigit(),
                 padding: EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5)
             )
-            .accessibilityLabel(isHighlight ? "\(count) mentions" : "\(count) unread")
+            .accessibilityLabel(Self.accessibilityLabel(count: count, isHighlight: isHighlight))
+    }
+
+    /// What the badge shows: the count ("999+" past 999), after an "@" on
+    /// a mention badge with Differentiate Without Color.
+    nonisolated static func text(count: Int, isHighlight: Bool, differentiatesWithoutColor: Bool) -> String {
+        let number = count > 999 ? "999+" : "\(count)"
+        return isHighlight && differentiatesWithoutColor ? "@" + number : number
+    }
+
+    /// What VoiceOver says for the badge where it's read on its own: "1
+    /// mention", "3 unread". The "@" isn't spoken.
+    nonisolated static func accessibilityLabel(count: Int, isHighlight: Bool) -> String {
+        guard isHighlight else { return "\(count) unread" }
+        return count == 1 ? "1 mention" : "\(count) mentions"
+    }
+}
+
+/// An "@" for a mention where there's no count to badge (unread counts
+/// hidden): with Differentiate Without Color, in place of a dot that only
+/// its color told from an unread one. Hidden from VoiceOver; the row says
+/// "mentions".
+struct MentionMark: View {
+    @Environment(\.theme) private var theme
+    /// Its color token: the color the plain mention dot would have.
+    let key: String
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "at")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(theme[key])
+            .accessibilityHidden(true)
     }
 }
 

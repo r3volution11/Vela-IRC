@@ -315,6 +315,7 @@ struct ComposerPickerView: View {
 /// "Powered by KLIPY". Other services' is text.
 struct GIFAttributionBar: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.displayScale) private var displayScale
     let provider: any GIFSearchProvider
     let onViewOnSite: () -> Void
@@ -344,7 +345,7 @@ struct GIFAttributionBar: View {
                 }
                 .font(.ui(size: 11.5, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.accentText])
-                .underline(hovering)
+                .underline(hovering || underlinesLinks)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

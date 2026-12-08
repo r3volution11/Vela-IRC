@@ -33,6 +33,7 @@ struct TabContext {
 struct ChannelTab: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     let buffer: BufferModel
     let session: NetworkSession
     let context: TabContext
@@ -185,6 +186,8 @@ struct ChannelTab: View {
             }
             if let badge {
                 UnreadBadge(count: badge.count, isHighlight: badge.isHighlight, fontSize: metrics.badgeFontSize)
+            } else if TabMentionMark.isShown(highlights: buffer.highlightCount, showsBadges: style.tabsShowUnreadBadges, differentiatesWithoutColor: differentiatesWithoutColor) {
+                MentionMark(key: context.isSelected ? palette.selectedText : palette.highlightText, size: max(8, metrics.fontSize - 2))
             }
         }
         .frame(height: metrics.height)
@@ -270,6 +273,7 @@ struct ChannelTab: View {
 struct ServerTab: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     let session: NetworkSession
     let context: TabContext
     let focus: FocusState<TabKey?>.Binding
@@ -353,6 +357,8 @@ struct ServerTab: View {
                     isHighlight: highlights > 0,
                     fontSize: metrics.badgeFontSize
                 )
+            } else if TabMentionMark.isShown(highlights: highlights, showsBadges: style.tabsShowUnreadBadges, differentiatesWithoutColor: differentiatesWithoutColor) {
+                MentionMark(key: context.isSelected ? palette.selectedText : palette.highlightText, size: max(8, metrics.fontSize - 2))
             }
         }
         .frame(height: metrics.height)
@@ -385,35 +391,35 @@ struct ServerTab: View {
     }
 }
 
-/// Connection state: a filled dot when connected, pulsing while connecting,
-/// a hollow ring when offline.
+/// The "@" a tab shows for mentions when unread badges are off
+/// (`tabs.showUnreadBadges`) and Differentiate Without Color is on: the
+/// title of a tab with mentions and one with unread messages are both
+/// semibold, and only their colors would tell them apart. With badges on,
+/// the badge's own "@" does it.
+nonisolated enum TabMentionMark {
+    static func isShown(highlights: Int, showsBadges: Bool, differentiatesWithoutColor: Bool) -> Bool {
+        highlights > 0 && !showsBadges && differentiatesWithoutColor
+    }
+}
+
+/// Connection state: a filled dot when connected, pulsing while connecting
+/// (half a dot with Reduce Motion or Differentiate Without Color; see
+/// `ConnectionMark`), a hollow ring when offline.
 struct ConnectionDot: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     let state: IRCConnectionState
     let size: CGFloat
     let offlineKey: String
 
     var body: some View {
-        Group {
-            switch state {
-            case .connected:
-                Circle().fill(theme[ThemeKey.statusSuccess])
-            case .connecting, .registering:
-                if reduceMotion {
-                    Circle().fill(theme[ThemeKey.statusWarning])
-                } else {
-                    Circle().fill(theme[ThemeKey.statusWarning])
-                        .phaseAnimator([1.0, 0.3]) { content, opacity in
-                            content.opacity(opacity)
-                        } animation: { _ in .easeInOut(duration: 0.7) }
-                }
-            case .disconnected:
-                Circle().strokeBorder(theme[offlineKey], lineWidth: 1.25)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        ConnectionMarkView(
+            mark: ConnectionMark(state, reducesMotion: reduceMotion, differentiatesWithoutColor: differentiatesWithoutColor),
+            color: theme[state == .disconnected ? offlineKey : ConnectionIndicator.colorKey(for: state)],
+            size: size,
+            lineWidth: 1.25
+        )
     }
 }
 

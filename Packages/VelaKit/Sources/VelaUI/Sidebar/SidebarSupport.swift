@@ -217,35 +217,116 @@ enum RailLabel {
 
 // MARK: - Small shared views
 
-/// A dot (or ring) showing a network's connection state with `status.*` colors.
-struct ConnectionIndicator: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.reducesMotion) private var reduceMotion
-    let state: IRCConnectionState
-    var size: CGFloat = 6
+/// How a connection dot draws a network's state: a dot when connected, a
+/// ring when offline, and while connecting a dot that pulses.
+///
+/// The pulse and its amber are all that tell connecting from connected, so
+/// with Reduce Motion (no pulse) or Differentiate Without Color it's half
+/// a dot in a ring instead: a shape between the two. Half a dot rather
+/// than a dashed ring, which on iPhone and iPad means offline (the network
+/// rail's tiles).
+nonisolated struct ConnectionMark: Equatable, Sendable {
+    enum Shape: Equatable, Sendable {
+        case dot, halfDot, ring
+    }
+
+    var shape: Shape
+    var pulses = false
+
+    init(shape: Shape, pulses: Bool = false) {
+        self.shape = shape
+        self.pulses = pulses
+    }
+
+    init(_ state: IRCConnectionState, reducesMotion: Bool, differentiatesWithoutColor: Bool) {
+        switch state {
+        case .connected:
+            self.init(shape: .dot)
+        case .connecting, .registering:
+            self.init(shape: reducesMotion || differentiatesWithoutColor ? .halfDot : .dot, pulses: !reducesMotion)
+        case .disconnected:
+            self.init(shape: .ring)
+        }
+    }
+}
+
+/// A `ConnectionMark` in one color, `size` across. Hidden from VoiceOver:
+/// the rows and tabs it's on say the state.
+struct ConnectionMarkView: View {
+    let mark: ConnectionMark
+    let color: Color
+    let size: CGFloat
+    /// The ring's width, for `ring` and `halfDot`.
+    let lineWidth: CGFloat
 
     var body: some View {
         Group {
-            switch state {
-            case .connected:
-                Circle().fill(theme[ThemeKey.statusSuccess])
-            case .connecting, .registering:
-                if reduceMotion {
-                    Circle().fill(theme[ThemeKey.statusWarning])
-                } else {
-                    Circle().fill(theme[ThemeKey.statusWarning])
-                        .phaseAnimator([1.0, 0.3]) { content, opacity in
-                            content.opacity(opacity)
-                        } animation: { _ in
-                            .easeInOut(duration: 0.7)
-                        }
+            if mark.pulses {
+                shape.phaseAnimator([1.0, 0.3]) { content, opacity in
+                    content.opacity(opacity)
+                } animation: { _ in
+                    .easeInOut(duration: 0.7)
                 }
-            case .disconnected:
-                Circle().strokeBorder(theme[ThemeKey.statusError], lineWidth: max(1, size / 5))
+            } else {
+                shape
             }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var shape: some View {
+        switch mark.shape {
+        case .dot:
+            Circle().fill(color)
+        case .halfDot:
+            ZStack {
+                Circle().strokeBorder(color, lineWidth: lineWidth)
+                HalfDisc().fill(color)
+            }
+        case .ring:
+            Circle().strokeBorder(color, lineWidth: lineWidth)
+        }
+    }
+}
+
+/// The leading half of a circle, for a connecting network's half dot.
+nonisolated struct HalfDisc: Shape {
+    func path(in rect: CGRect) -> Path {
+        let radius = min(rect.width, rect.height) / 2
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        var path = Path()
+        path.move(to: CGPoint(x: center.x, y: center.y - radius))
+        path.addArc(center: center, radius: radius, startAngle: .degrees(270), endAngle: .degrees(90), clockwise: true)
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A dot (or ring) showing a network's connection state with `status.*` colors.
+struct ConnectionIndicator: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
+    let state: IRCConnectionState
+    var size: CGFloat = 6
+
+    var body: some View {
+        ConnectionMarkView(
+            mark: ConnectionMark(state, reducesMotion: reduceMotion, differentiatesWithoutColor: differentiatesWithoutColor),
+            color: theme[Self.colorKey(for: state)],
+            size: size,
+            lineWidth: max(1, size / 5)
+        )
+    }
+
+    static func colorKey(for state: IRCConnectionState) -> String {
+        switch state {
+        case .connected: ThemeKey.statusSuccess
+        case .connecting, .registering: ThemeKey.statusWarning
+        case .disconnected: ThemeKey.statusError
+        }
     }
 }
 
@@ -289,33 +370,62 @@ extension View {
 }
 
 /// Unread badge, highlight badge, dot or muted glyph at the end of a row.
+///
+/// With unread counts hidden, unread and mentions are each a dot in its
+/// own color; with Differentiate Without Color a mention is an "@"
+/// instead, as its badge starts with one. That's the cue a row's title
+/// leans on too: an unread title and a mentioning one are both semibold,
+/// and differ only in color, but this indicator is always beside them.
 struct SidebarActivityIndicator: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     let activity: BufferActivity
     var showsMutedGlyph = true
 
+    /// What the indicator draws.
+    enum Mark: Equatable {
+        case mentionBadge, unreadBadge, mentionDot, mentionSymbol, unreadDot, muted, none
+    }
+
+    static func mark(for activity: BufferActivity, showsCounts: Bool, differentiatesWithoutColor: Bool, showsMutedGlyph: Bool) -> Mark {
+        if activity.hasHighlights {
+            if showsCounts { return .mentionBadge }
+            return differentiatesWithoutColor ? .mentionSymbol : .mentionDot
+        }
+        if activity.hasUnread { return showsCounts ? .unreadBadge : .unreadDot }
+        if activity.isMuted && showsMutedGlyph { return .muted }
+        return .none
+    }
+
     var body: some View {
         let fontSize = CGFloat(max(9, style.sidebarFontSize - 2))
-        if activity.hasHighlights {
-            if style.sidebarShowUnreadCounts {
-                UnreadBadge(count: activity.highlights, isHighlight: true, fontSize: fontSize)
-            } else {
-                dot(ThemeKey.sidebarHighlightBadgeBackground)
-                    .accessibilityLabel("Mentions")
-            }
-        } else if activity.hasUnread {
-            if style.sidebarShowUnreadCounts {
-                UnreadBadge(count: activity.unread, fontSize: fontSize)
-            } else {
-                dot(ThemeKey.sidebarUnreadForeground)
-                    .accessibilityLabel("Unread")
-            }
-        } else if activity.isMuted && showsMutedGlyph {
+        switch Self.mark(
+            for: activity,
+            showsCounts: style.sidebarShowUnreadCounts,
+            differentiatesWithoutColor: differentiatesWithoutColor,
+            showsMutedGlyph: showsMutedGlyph
+        ) {
+        case .mentionBadge:
+            UnreadBadge(count: activity.highlights, isHighlight: true, fontSize: fontSize)
+        case .unreadBadge:
+            UnreadBadge(count: activity.unread, fontSize: fontSize)
+        case .mentionDot:
+            dot(ThemeKey.sidebarHighlightBadgeBackground)
+                .accessibilityLabel("Mentions")
+        case .mentionSymbol:
+            MentionMark(key: ThemeKey.sidebarHighlightBadgeBackground, size: fontSize)
+                .padding(.trailing, 1)
+        case .unreadDot:
+            dot(ThemeKey.sidebarUnreadForeground)
+                .accessibilityLabel("Unread")
+        case .muted:
             Image(systemName: "bell.slash")
                 .font(.system(size: fontSize - 1, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.sidebarSecondaryForeground])
                 .accessibilityLabel("Muted")
+        case .none:
+            EmptyView()
         }
     }
 

@@ -352,6 +352,7 @@ struct RecapJumpLink: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.openWindow) private var openWindow
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.recapTypography) private var type
     let reference: RecapReference
     let format: RecapFormat
@@ -370,7 +371,7 @@ struct RecapJumpLink: View {
             }
             .font(type.meta)
             .foregroundStyle(theme[ThemeKey.chatLink])
-            .underline(hovering)
+            .underline(hovering || underlinesLinks)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -647,6 +648,7 @@ private struct RecapLinkGroupView: View {
 
 private struct RecapLinkRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.recapTypography) private var type
     @Environment(\.openURL) private var openURL
     let link: RecapLink
@@ -666,7 +668,7 @@ private struct RecapLinkRow: View {
                     Text(link.displayTitle)
                         .font(type.body)
                         .foregroundStyle(theme[ThemeKey.chatLink])
-                        .underline(hovering)
+                        .underline(hovering || underlinesLinks)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }

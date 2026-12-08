@@ -141,9 +141,11 @@ struct BlockedPreviewChip: View {
     }
 }
 
-/// A small text button inside a chip, underlined on hover like a link.
+/// A small text button inside a chip, underlined on hover like a link (and
+/// always, with `\.underlinesLinks`).
 private struct ChipTextButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     let title: String
     let help: String
     let action: () -> Void
@@ -155,7 +157,7 @@ private struct ChipTextButton: View {
             Text(title)
                 .fontWeight(.semibold)
                 .foregroundStyle(theme[ThemeKey.embedTitle])
-                .underline(hovering)
+                .underline(hovering || underlinesLinks)
                 .lineLimit(1)
         }
         .buttonStyle(.plain)

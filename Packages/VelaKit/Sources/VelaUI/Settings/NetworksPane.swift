@@ -374,10 +374,17 @@ private struct NetworkRow: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 8)
-            Text(status.text)
-                .font(.ui(size: 11.5, weight: .medium))
-                .foregroundStyle(status.colorKey == ThemeKey.settingsSecondaryForeground ? theme[ThemeKey.settingsSecondaryForeground] : theme[status.colorKey])
-                .help(session?.lastError ?? status.text)
+            HStack(spacing: 4) {
+                if status.isError {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.ui(size: 10.5, weight: .medium))
+                        .accessibilityHidden(true)
+                }
+                Text(status.text)
+                    .font(.ui(size: 11.5, weight: .medium))
+            }
+            .foregroundStyle(theme[status.colorKey])
+            .help(session?.lastError ?? status.text)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -404,7 +411,7 @@ private struct NetworkRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(config.name), \(status.text)")
+        .accessibilityLabel("\(config.name.isEmpty ? config.host : config.name), \(status.spoken)")
         .accessibilityValue(subtitle)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { select() }
@@ -421,17 +428,44 @@ private struct NetworkRow: View {
         return parts.joined(separator: " · ")
     }
 
-    static func status(of session: NetworkSession?) -> (text: String, colorKey: String) {
-        guard let session else { return ("Not connected", ThemeKey.settingsSecondaryForeground) }
-        switch session.connectionState {
+    static func status(of session: NetworkSession?) -> NetworkRowStatus {
+        NetworkRowStatus(state: session?.connectionState, lastError: session?.lastError)
+    }
+}
+
+/// A network's status in Settings → Networks: the word, its color, and
+/// whether the network stopped on an error. Disconnected with an error and
+/// without one say the same word, so the error gets a warning symbol as
+/// well as its color, and VoiceOver says the error.
+nonisolated struct NetworkRowStatus: Equatable {
+    var text: String
+    var colorKey: String
+    var isError = false
+    /// The error, spoken after the status.
+    var error: String?
+
+    /// `state` nil: no session yet ("Not connected").
+    init(state: IRCConnectionState?, lastError: String?) {
+        switch state {
+        case nil:
+            (text, colorKey) = ("Not connected", ThemeKey.settingsSecondaryForeground)
         case .connected:
-            return ("Connected", ThemeKey.statusSuccess)
+            (text, colorKey) = ("Connected", ThemeKey.statusSuccess)
         case .connecting, .registering:
-            return ("Connecting…", ThemeKey.statusWarning)
+            (text, colorKey) = ("Connecting…", ThemeKey.statusWarning)
         case .disconnected:
-            return session.lastError == nil
-                ? ("Disconnected", ThemeKey.settingsSecondaryForeground)
-                : ("Disconnected", ThemeKey.statusError)
+            text = "Disconnected"
+            colorKey = lastError == nil ? ThemeKey.settingsSecondaryForeground : ThemeKey.statusError
+            isError = lastError != nil
+            error = lastError
         }
+    }
+
+    /// What VoiceOver says after the network's name: "Disconnected, error:
+    /// Connection refused".
+    var spoken: String {
+        guard isError else { return text }
+        guard let error, !error.isEmpty else { return "\(text), error" }
+        return "\(text), error: \(error)"
     }
 }

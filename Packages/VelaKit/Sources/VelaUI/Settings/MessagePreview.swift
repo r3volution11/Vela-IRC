@@ -13,6 +13,9 @@ struct MessageSamplePreview: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
+    /// Links underline here as in the chat: only with
+    /// `\.underlinesLinks`.
+    @Environment(\.underlinesLinks) private var underlinesLinks
 
     private enum Kind {
         case message, mention, link, join, quit, formatted, emoji
@@ -367,7 +370,7 @@ struct MessageSamplePreview: View {
             let mention = Text(verbatim: "doug").foregroundStyle(theme[ThemeKey.chatMention]).bold()
             return Text("\(mention)\(Text(verbatim: String(line.text.dropFirst(4))))")
         case .link:
-            let link = Text(verbatim: "vela.chat/themes").foregroundStyle(theme[ThemeKey.chatLink]).underline()
+            let link = Text(verbatim: "vela.chat/themes").foregroundStyle(theme[ThemeKey.chatLink]).underline(underlinesLinks)
             return Text("\(Text(verbatim: line.text))\(link)")
         case .formatted:
             if style.renderFormatting {

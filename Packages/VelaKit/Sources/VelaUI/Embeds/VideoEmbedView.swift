@@ -30,6 +30,7 @@ import VelaTheme
 /// `EmbedPlayerStore`, so it survives this view being re-created.
 struct VideoEmbedView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.chatStyle) private var style
     @Environment(UIState.self) private var uiState
     @Environment(\.embedBlur) private var blur
@@ -164,7 +165,7 @@ struct VideoEmbedView: View {
         Text(title)
             .font(style.font(size: size, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.embedTitle])
-            .underline(hoveringTitle || hoveringHeader)
+            .underline(hoveringTitle || hoveringHeader || underlinesLinks)
             .lineLimit(lineLimit)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: lineLimit > 1)
@@ -355,6 +356,7 @@ struct EmbedPlayerMenuItems: View {
 /// the same size as the player, with a way back.
 struct ExpandedPlayerPlaceholder: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.chatStyle) private var style
     var cornerRadius: CGFloat = 6
     let onReturn: () -> Void
@@ -379,7 +381,7 @@ struct ExpandedPlayerPlaceholder: View {
                     Button(action: onReturn) {
                         Text("Return")
                             .foregroundStyle(theme[ThemeKey.accent])
-                            .underline(hovering)
+                            .underline(hovering || underlinesLinks)
                     }
                     .buttonStyle(.plain)
                     .onHover { hovering = $0 }

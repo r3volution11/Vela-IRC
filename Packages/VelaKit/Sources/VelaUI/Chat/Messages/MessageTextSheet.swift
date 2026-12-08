@@ -21,6 +21,7 @@ struct MessageTextSheet: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(MessageListController.self) private var controller
     let line: ChatLine
 
@@ -29,6 +30,7 @@ struct MessageTextSheet: View {
             SelectableText(
                 text: text,
                 linkColor: UIColor(theme[ThemeKey.chatLink]),
+                underlinesLinks: underlinesLinks,
                 openLink: { url in
                     dismiss()
                     openURL(url)
@@ -135,6 +137,8 @@ enum SelectableMessageText {
 private struct SelectableText: UIViewRepresentable {
     let text: NSAttributedString
     let linkColor: UIColor
+    /// Underline links, as the list does with `\.underlinesLinks`.
+    let underlinesLinks: Bool
     let openLink: (URL) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -154,8 +158,11 @@ private struct SelectableText: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.openLink = openLink
-        // The text's own colors; links underline-free, as in the list.
-        view.linkTextAttributes = [.foregroundColor: linkColor]
+        // The text's own colors; links underlined only when the list
+        // underlines them.
+        view.linkTextAttributes = underlinesLinks
+            ? [.foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue]
+            : [.foregroundColor: linkColor]
         if view.attributedText != text { view.attributedText = text }
     }
 

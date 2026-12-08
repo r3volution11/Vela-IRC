@@ -24,6 +24,7 @@ import VelaTheme
 /// copied like message text. A blurred image's Click to show stays a button.
 struct LinkCardView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.chatStyle) private var style
     @Environment(\.embedBlur) private var blur
     @Environment(\.reducesMotion) private var reduceMotion
@@ -251,12 +252,13 @@ struct LinkCardView: View {
         }
     }
 
-    /// The page's title, underlined while the pointer is over the card.
+    /// The page's title, underlined while the pointer is over the card, or
+    /// always with `\.underlinesLinks`.
     private func titleText(_ title: String, size: Double, lineLimit: Int) -> some View {
         Text(title)
             .font(style.font(size: size, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.embedTitle])
-            .underline(hovering)
+            .underline(hovering || underlinesLinks)
             .lineLimit(lineLimit)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: lineLimit > 1)
