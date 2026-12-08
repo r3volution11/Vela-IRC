@@ -269,7 +269,7 @@ struct WelcomeSceneTests {
         let root = FileManager.default.temporaryDirectory.appending(path: "VelaWelcome-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let store = ThemeStore(userThemesDirectory: root, settings: ThemeSettings(
-            themeName: "Palenight", followSystemAppearance: false,
+            themeName: "Palenight",
             colorCustomizations: ["accent": .string("#FF6A00"), "[Palenight]": .object(["chat.background": .string("#101018")])]
         ))
         store.reload()

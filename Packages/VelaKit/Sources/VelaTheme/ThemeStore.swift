@@ -44,6 +44,34 @@ public final class ThemeStore {
     /// The system's light/dark setting, used when following the system.
     public private(set) var systemAppearance: ThemeKind
 
+    /// Whether it's day, for `ThemeSettings.Switching.clock`: the app works
+    /// it out from sunrise and sunset or set times, and reports it with
+    /// ``updateDaytime(_:)``.
+    public private(set) var isDaytime = true
+
+    /// Whether Increase Contrast is on in the system's accessibility
+    /// settings, as the app reports it with ``updateSystemIncreasesContrast(_:)``.
+    public private(set) var systemIncreasesContrast = false
+
+    /// Whether a high-contrast theme stands in for the chosen one now.
+    public var usesHighContrast: Bool {
+        switch settings.highContrast {
+        case .always: true
+        case .never: false
+        case .system: systemIncreasesContrast
+        }
+    }
+
+    /// The theme settings chose before a high-contrast stand-in, when one
+    /// is in use (for "Using Vela Night High Contrast in place of …").
+    public private(set) var chosenInfo: ThemeInfo?
+
+    /// Wraps changes nobody asked for in the moment (the system's
+    /// appearance, day turning to night, Increase Contrast) so the app can
+    /// fade them in. It must call `apply` once, right away. Changes made in
+    /// Settings or the palette don't go through it: they show at once.
+    @ObservationIgnored public var automaticChange: (@MainActor (_ apply: () -> Void) -> Void)?
+
     /// Theme settings from settings.json. Changing them re-resolves `current`.
     public var settings: ThemeSettings {
         didSet {
@@ -98,7 +126,7 @@ public final class ThemeStore {
         self.userThemesDirectory = userThemesDirectory
         self.settings = settings
         self.systemAppearance = systemAppearance
-        let kind = settings.followSystemAppearance ? systemAppearance : .dark
+        let kind = settings.expectedKind(systemAppearance: systemAppearance, isDaytime: true)
         self.current = ResolvedTheme.fallback(for: kind)
         self.customizationProblems = ThemeOverrides.problems(in: settings.colorCustomizations)
     }
@@ -144,7 +172,32 @@ public final class ThemeStore {
     public func updateSystemAppearance(_ kind: ThemeKind) {
         guard kind != systemAppearance else { return }
         systemAppearance = kind
-        if settings.followSystemAppearance { refresh() }
+        if settings.switching == .system { refreshAutomatically() }
+    }
+
+    /// Tells the store whether it's day, for themes that switch at sunrise
+    /// and sunset or at set times.
+    public func updateDaytime(_ isDaytime: Bool) {
+        guard isDaytime != self.isDaytime else { return }
+        self.isDaytime = isDaytime
+        if settings.switching == .clock { refreshAutomatically() }
+    }
+
+    /// Tells the store whether Increase Contrast is on in the system's
+    /// accessibility settings.
+    public func updateSystemIncreasesContrast(_ on: Bool) {
+        guard on != systemIncreasesContrast else { return }
+        systemIncreasesContrast = on
+        if settings.highContrast == .system { refreshAutomatically() }
+    }
+
+    /// The high-contrast theme that stands in for a `kind` theme: Vela's
+    /// own (Vela Night or Vela Day High Contrast), or another of that kind.
+    public func highContrastPartner(for kind: ThemeKind) -> ThemeInfo? {
+        let candidates = themes.filter { $0.isHighContrast && $0.kind == kind }
+        return candidates.first { $0.source == .builtIn && $0.id.hasPrefix("vela-") }
+            ?? candidates.first { $0.source == .builtIn }
+            ?? candidates.first
     }
 
     // MARK: - Lookup
@@ -367,6 +420,14 @@ public final class ThemeStore {
 
     // MARK: - Resolution
 
+    private func refreshAutomatically() {
+        if let automaticChange {
+            automaticChange { refresh() }
+        } else {
+            refresh()
+        }
+    }
+
     private func refresh() {
         if let draft {
             do {
@@ -385,22 +446,27 @@ public final class ThemeStore {
         }
         if draftError != nil { draftError = nil }
 
-        let reference = settings.themeReference(systemAppearance: systemAppearance)
+        let reference = settings.themeReference(systemAppearance: systemAppearance, isDaytime: isDaytime)
         let wanted = info(for: reference)
-        let kind = wanted?.kind ?? (settings.followSystemAppearance ? systemAppearance : .dark)
+        let kind = wanted?.kind ?? settings.expectedKind(systemAppearance: systemAppearance, isDaytime: isDaytime)
         let fallbackName = kind == .dark ? ThemeSettings.defaultDarkTheme : ThemeSettings.defaultLightTheme
-        for candidate in [wanted, info(for: fallbackName)].compactMap({ $0 }) {
+        var candidates = [wanted, info(for: fallbackName)].compactMap { $0 }
+        if usesHighContrast, !(wanted?.isHighContrast ?? false), let partner = highContrastPartner(for: kind) {
+            candidates.insert(partner, at: 0)
+        }
+        for candidate in candidates {
             if let theme = resolvedTheme(for: candidate) {
-                setCurrent(theme, info: candidate)
+                setCurrent(theme, info: candidate, chosen: candidate.id == wanted?.id ? nil : wanted)
                 return
             }
         }
-        setCurrent(.fallback(for: kind), info: nil)
+        setCurrent(.fallback(for: kind), info: nil, chosen: wanted)
     }
 
-    private func setCurrent(_ theme: ResolvedTheme, info: ThemeInfo?) {
+    private func setCurrent(_ theme: ResolvedTheme, info: ThemeInfo?, chosen: ThemeInfo? = nil) {
         if current != theme { current = theme }
         if currentInfo != info { currentInfo = info }
+        if chosenInfo != chosen { chosenInfo = chosen }
     }
 
     // MARK: - Files

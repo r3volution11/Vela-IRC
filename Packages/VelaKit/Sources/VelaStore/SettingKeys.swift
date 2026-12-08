@@ -280,25 +280,73 @@ public enum SystemFollowingBool: String, Codable, Sendable, CaseIterable, Settin
 
 // MARK: Appearance
 
+/// How Vela chooses between the day and night themes
+/// (`appearance.switching`).
+public enum ThemeSwitching: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// One theme, `appearance.theme`, whatever the system or the time.
+    case fixed
+    /// The day theme in Light Mode, the night theme in Dark Mode.
+    case system
+    /// The day theme from sunrise to sunset where you are, each moved by
+    /// its offset.
+    case sun
+    /// The day theme from `appearance.dayStarts` to `appearance.nightStarts`.
+    case times
+}
+
+/// When Vela uses a high-contrast theme (`appearance.increaseContrast`).
+public enum IncreaseContrast: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// When Increase Contrast is on in the system's accessibility settings.
+    case system
+    case always
+    case never
+}
+
 extension SettingKey where Value == String {
     public static var appearanceTheme: SettingKey<String> {
         .init("appearance.theme", default: "Vela Night",
-              summary: "Theme used when appearance.followSystem is off.")
+              summary: "The theme, when appearance.switching is fixed.")
     }
-    public static var appearancePreferredDarkTheme: SettingKey<String> {
-        .init("appearance.preferredDarkTheme", default: "Vela Night",
-              summary: "Theme used in Dark Mode when appearance.followSystem is on.")
+    public static var appearanceDayTheme: SettingKey<String> {
+        .init("appearance.dayTheme", default: "Vela Day",
+              summary: "The theme by day, or in Light Mode, when appearance.switching isn't fixed.")
     }
-    public static var appearancePreferredLightTheme: SettingKey<String> {
-        .init("appearance.preferredLightTheme", default: "Lighter",
-              summary: "Theme used in Light Mode when appearance.followSystem is on.")
+    public static var appearanceNightTheme: SettingKey<String> {
+        .init("appearance.nightTheme", default: "Vela Night",
+              summary: "The theme at night, or in Dark Mode, when appearance.switching isn't fixed.")
+    }
+    public static var appearanceDayStarts: SettingKey<String> {
+        .init("appearance.dayStarts", default: "07:00",
+              summary: "With appearance.switching set to times, when the day theme starts, as 24-hour HH:MM.")
+    }
+    public static var appearanceNightStarts: SettingKey<String> {
+        .init("appearance.nightStarts", default: "19:00",
+              summary: "With appearance.switching set to times, when the night theme starts, as 24-hour HH:MM.")
     }
 }
 
-extension SettingKey where Value == Bool {
-    public static var appearanceFollowSystem: SettingKey<Bool> {
-        .init("appearance.followSystem", default: false,
-              summary: "Switch between the preferred dark and light themes with the system appearance. Off, Vela keeps appearance.theme whatever the system's appearance.")
+extension SettingKey where Value == ThemeSwitching {
+    public static var appearanceSwitching: SettingKey<ThemeSwitching> {
+        .init("appearance.switching", default: .fixed,
+              summary: "How the theme changes: fixed (always appearance.theme), system (the day theme in Light Mode, the night theme in Dark Mode), sun (the day theme from sunrise to sunset where you are), or times (from appearance.dayStarts to appearance.nightStarts).")
+    }
+}
+
+extension SettingKey where Value == Int {
+    public static var appearanceSunriseOffset: SettingKey<Int> {
+        .init("appearance.sunriseOffset", default: 0,
+              summary: "With appearance.switching set to sun, minutes to move the switch to the day theme: negative is before sunrise, positive after.")
+    }
+    public static var appearanceSunsetOffset: SettingKey<Int> {
+        .init("appearance.sunsetOffset", default: 0,
+              summary: "With appearance.switching set to sun, minutes to move the switch to the night theme: negative is before sunset, positive after (60 waits until it's truly dark).")
+    }
+}
+
+extension SettingKey where Value == IncreaseContrast {
+    public static var appearanceIncreaseContrast: SettingKey<IncreaseContrast> {
+        .init("appearance.increaseContrast", default: .system,
+              summary: "When to use a high-contrast theme in place of the chosen one (Vela Night High Contrast for dark themes, Vela Day High Contrast for light): system (while Increase Contrast is on in the system's accessibility settings), always, or never.")
     }
 }
 
@@ -891,9 +939,14 @@ public enum SettingsCatalog {
         let privateCloudComputeKey = SettingKey.intelligencePrivateCloudCompute.key
         return ([
             SettingKey.appearanceTheme.descriptor,
-            SettingKey.appearancePreferredDarkTheme.descriptor,
-            SettingKey.appearancePreferredLightTheme.descriptor,
-            SettingKey.appearanceFollowSystem.descriptor,
+            SettingKey.appearanceSwitching.descriptor,
+            SettingKey.appearanceDayTheme.descriptor,
+            SettingKey.appearanceNightTheme.descriptor,
+            SettingKey.appearanceSunriseOffset.descriptor,
+            SettingKey.appearanceSunsetOffset.descriptor,
+            SettingKey.appearanceDayStarts.descriptor,
+            SettingKey.appearanceNightStarts.descriptor,
+            SettingKey.appearanceIncreaseContrast.descriptor,
             SettingKey.appearanceColorCustomizations.descriptor,
             SettingKey.appearanceMessageBoxBorder.descriptor,
             SettingKey.appearanceAppIcon.descriptor,

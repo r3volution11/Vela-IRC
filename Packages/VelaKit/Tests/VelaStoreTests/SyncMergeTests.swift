@@ -73,7 +73,7 @@ struct SyncMergeTests {
             "sync.deviceOnlyKeys": .array([.string("chat.fontSize")]),
         ])
         #expect(!scope.syncs("appearance.theme"))
-        #expect(!scope.syncs("appearance.preferredDarkTheme"), "day and night themes stay with it")
+        #expect(!scope.syncs("appearance.nightTheme"), "day and night themes stay with it")
         #expect(scope.syncs("appearance.messageBoxBorder"), "the message box border is a Messages setting")
         #expect(!scope.syncs("chat.fontSize"))
         #expect(scope.syncs("chat.showAvatars"))

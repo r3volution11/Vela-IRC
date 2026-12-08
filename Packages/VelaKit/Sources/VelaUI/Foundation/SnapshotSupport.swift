@@ -184,7 +184,7 @@ enum SnapshotSupport {
     /// or "Default"), writing settings the way the accent picker does.
     private static func selectAccent(named name: String, app: AppModel, themeStore: ThemeStore) {
         let settings = app.settings
-        let reference = settings[.appearanceFollowSystem] ? nil : settings[.appearanceTheme]
+        let reference = settings[.appearanceSwitching] == .fixed ? settings[.appearanceTheme] : nil
         guard let info = reference.flatMap(themeStore.info(for:)) ?? themeStore.currentInfo,
               let palette = AccentActions.palette(for: info, themeStore: themeStore)
         else { return }

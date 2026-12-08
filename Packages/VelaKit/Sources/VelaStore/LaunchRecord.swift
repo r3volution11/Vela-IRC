@@ -123,10 +123,12 @@ public enum HistorySaveMigration {
 }
 
 /// Vela 2.0 starts new installs on its own theme, Vela Night, kept whatever
-/// the system's appearance (`appearance.followSystem` off). People upgrading
-/// keep what they see: the old defaults (Palenight, following the system
+/// the system's appearance (`appearance.switching` fixed). People upgrading
+/// keep what they see: the old defaults (Palenight, matching the system
 /// with Lighter in Light Mode) are written into settings.json, once, for
-/// each of those settings they hadn't set.
+/// each of those settings they hadn't set. Settings they had set were
+/// carried over to the new keys by ``SettingsMigration/Rule/themeSwitchingKeys``
+/// before this runs.
 public enum ThemeDefaultsMigration {
     /// The ``LaunchRecord`` migration id.
     public static let id = "themeDefaults2"
@@ -141,9 +143,9 @@ public enum ThemeDefaultsMigration {
         guard isExistingInstall else { return false }
         var changes: [String: JSONValue?] = [:]
         if !settings.isSet(.appearanceTheme) { changes[SettingKey<String>.appearanceTheme.key] = "Palenight" }
-        if !settings.isSet(.appearancePreferredDarkTheme) { changes[SettingKey<String>.appearancePreferredDarkTheme.key] = "Palenight" }
-        if !settings.isSet(.appearancePreferredLightTheme) { changes[SettingKey<String>.appearancePreferredLightTheme.key] = "Lighter" }
-        if !settings.isSet(.appearanceFollowSystem) { changes[SettingKey<Bool>.appearanceFollowSystem.key] = true }
+        if !settings.isSet(.appearanceNightTheme) { changes[SettingKey<String>.appearanceNightTheme.key] = "Palenight" }
+        if !settings.isSet(.appearanceDayTheme) { changes[SettingKey<String>.appearanceDayTheme.key] = "Lighter" }
+        if !settings.isSet(.appearanceSwitching) { changes[SettingKey<ThemeSwitching>.appearanceSwitching.key] = .string(ThemeSwitching.system.rawValue) }
         guard !changes.isEmpty else { return false }
         settings.setValues(changes)
         settings.flush()

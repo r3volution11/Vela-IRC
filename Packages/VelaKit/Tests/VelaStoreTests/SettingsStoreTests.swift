@@ -16,8 +16,9 @@ import VelaFoundation
         #expect(store.values.isEmpty)
         #expect(store.lastError == nil)
         #expect(store[.appearanceTheme] == "Vela Night")
-        #expect(store[.appearancePreferredDarkTheme] == "Vela Night")
-        #expect(store[.appearancePreferredLightTheme] == "Lighter")
+        #expect(store[.appearanceNightTheme] == "Vela Night")
+        #expect(store[.appearanceDayTheme] == "Vela Day")
+        #expect(store[.appearanceSwitching] == .fixed)
         #expect(store[.chatLayout] == .grouped)
         #expect(store[.chatFontSize] == 13)
         #expect(store[.chatShowJoinPart] == .collapse)
@@ -210,7 +211,7 @@ import VelaFoundation
 @Suite struct SettingsCatalogTests {
     @Test func catalogIsCompleteAndUnique() {
         let keys = SettingKey.allKnownKeys.map(\.key)
-        #expect(keys.count == 126)
+        #expect(keys.count == 131)
         #expect(Set(keys).count == keys.count)
         #expect(keys.allSatisfy { $0.contains(".") })
         #expect(SettingKey.allKnownKeys.allSatisfy { !$0.summary.isEmpty })
@@ -218,7 +219,7 @@ import VelaFoundation
         let theme = SettingsCatalog.descriptor(forKey: "appearance.theme")
         #expect(theme?.defaultValue == .string("Vela Night"))
         #expect(theme?.category == "appearance")
-        #expect(SettingsCatalog.descriptor(forKey: "appearance.preferredLightTheme")?.defaultValue == .string("Lighter"))
+        #expect(SettingsCatalog.descriptor(forKey: "appearance.dayTheme")?.defaultValue == .string("Vela Day"))
         #expect(SettingsCatalog.descriptor(forKey: "chat.layout")?.schema["enum"]
             == .array([.string("classic"), .string("grouped"), .string("columns")]))
         #expect(SettingsCatalog.descriptor(forKey: "history.retentionDays")?.schema["type"] == .string("integer"))

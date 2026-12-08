@@ -46,11 +46,11 @@ struct AppearancePane: View {
 
     var body: some View {
         @Bindable var settings = app.settings
-        let followSystem = settings[.appearanceFollowSystem]
+        let switches = settings[.appearanceSwitching] != .fixed
 
         SettingsPage(
             "Appearance",
-            subtitle: "Every surface in Vela is drawn from a theme. Pick one, follow the system's light and dark mode, or make your own.",
+            subtitle: "Every surface in Vela is drawn from a theme. Pick one, switch between day and night themes, or make your own.",
             pane: .appearance
         ) {
             QuickPresetsStrip(navigate: navigate)
@@ -66,8 +66,8 @@ struct AppearancePane: View {
 
             SettingsSection(
                 "Theme",
-                footer: followSystem
-                    ? "Choosing a theme here turns off Match System Appearance. \(DeviceWords.openMenuCapitalized) a theme to use it for Dark or Light Mode instead."
+                footer: switches
+                    ? "Choosing a theme here makes it the theme for now, by day or at night. \(DeviceWords.openMenuCapitalized) a theme to use it for the other."
                     : nil
             ) {
                 // The accent rows come first so they're visible without
@@ -88,19 +88,8 @@ struct AppearancePane: View {
                 .accessibilityLabel("Show themes")
             }
 
-            SettingsSection("System Appearance") {
-                SettingsToggle(
-                    "Match system appearance",
-                    detail: "Switch between a dark and a light theme when your \(DeviceWords.device) changes between Dark and Light Mode.",
-                    isOn: $settings[.appearanceFollowSystem]
-                )
-                if followSystem {
-                    SettingsRow("Dark Mode theme", labelsControl: true) { themePicker(.appearancePreferredDarkTheme, kind: .dark, label: "Dark Mode theme") }
-                    SettingsRow("Light Mode theme", labelsControl: true) { themePicker(.appearancePreferredLightTheme, kind: .light, label: "Light Mode theme") }
-                } else {
-                    SettingsRow("Theme", labelsControl: true) { themePicker(.appearanceTheme, kind: nil, label: "Theme") }
-                }
-            }
+            DayNightSection()
+            HighContrastSection()
 
             // The theme editor and theme files are Mac-only for 2.0.
             #if os(macOS)
@@ -269,45 +258,56 @@ struct AppearancePane: View {
     /// A theme whose accent row shows under the gallery.
     private struct AccentTarget: Identifiable {
         let info: ThemeInfo
-        /// "Dark Mode" or "Light Mode" when both preferred themes are shown.
+        /// "Day" or "Night" (or "Light Mode" and "Dark Mode") when both
+        /// themes are shown.
         let mode: String?
         var id: String { info.id }
     }
 
+    /// The words for the day and night themes: "Light Mode" and "Dark
+    /// Mode" when they switch with the system, "Day" and "Night" otherwise.
+    private var roleNames: (day: String, night: String) {
+        app.settings[.appearanceSwitching] == .system ? ("Light Mode", "Dark Mode") : ("Day", "Night")
+    }
+
     /// The themes whose accent rows show under the gallery: the theme in use,
-    /// or with Match System Appearance on, the Dark and Light Mode themes.
+    /// or when themes switch, the day and night themes.
     private var accentThemes: [AccentTarget] {
         let settings = app.settings
-        guard settings[.appearanceFollowSystem] else {
+        guard settings[.appearanceSwitching] != .fixed else {
             return themeStore.info(for: settings[.appearanceTheme]).map { [AccentTarget(info: $0, mode: nil)] } ?? []
         }
-        let dark = themeStore.info(for: settings[.appearancePreferredDarkTheme])
-        let light = themeStore.info(for: settings[.appearancePreferredLightTheme])
-        if let dark, let light, dark.id == light.id { return [AccentTarget(info: dark, mode: nil)] }
+        let night = themeStore.info(for: settings[.appearanceNightTheme])
+        let day = themeStore.info(for: settings[.appearanceDayTheme])
+        if let night, let day, night.id == day.id { return [AccentTarget(info: night, mode: nil)] }
+        let names = roleNames
         return [
-            dark.map { AccentTarget(info: $0, mode: "Dark Mode") },
-            light.map { AccentTarget(info: $0, mode: "Light Mode") },
+            day.map { AccentTarget(info: $0, mode: names.day) },
+            night.map { AccentTarget(info: $0, mode: names.night) },
         ].compactMap { $0 }
     }
 
     private func roles(for info: ThemeInfo) -> [String] {
-        guard app.settings[.appearanceFollowSystem] else { return [] }
+        guard app.settings[.appearanceSwitching] != .fixed else { return [] }
+        let names = roleNames
         var roles: [String] = []
-        if info.matches(app.settings[.appearancePreferredDarkTheme]) { roles.append("Dark Mode") }
-        if info.matches(app.settings[.appearancePreferredLightTheme]) { roles.append("Light Mode") }
+        if info.matches(app.settings[.appearanceDayTheme]) { roles.append(names.day) }
+        if info.matches(app.settings[.appearanceNightTheme]) { roles.append(names.night) }
         return roles
     }
 
     @ViewBuilder
     private func contextMenu(for info: ThemeInfo) -> some View {
         Button("Use “\(info.name)”") { select(info) }
-        Button("Use in Dark Mode") {
-            app.settings[.appearancePreferredDarkTheme] = info.name
-            app.settings[.appearanceFollowSystem] = true
+        let names = roleNames
+        let switches = app.settings[.appearanceSwitching] != .fixed
+        Button(switches ? "Use for \(names.day)" : "Use by Day") {
+            app.settings[.appearanceDayTheme] = info.name
+            if !switches { app.settings[.appearanceSwitching] = .system }
         }
-        Button("Use in Light Mode") {
-            app.settings[.appearancePreferredLightTheme] = info.name
-            app.settings[.appearanceFollowSystem] = true
+        Button(switches ? "Use for \(names.night)" : "Use at Night") {
+            app.settings[.appearanceNightTheme] = info.name
+            if !switches { app.settings[.appearanceSwitching] = .system }
         }
         Divider()
         Button("Customize in Theme Editor…") { openEditor(base: info) }
@@ -321,9 +321,9 @@ struct AppearancePane: View {
     }
 
     private func select(_ info: ThemeInfo) {
-        // Same rule as Select Theme (⌃⌘T): with Match System Appearance on,
-        // this sets the theme for the current appearance and keeps matching.
-        ThemeFileActions.select(info, settings: app.settings, systemAppearance: themeStore.systemAppearance)
+        // Same rule as Select Theme (⌃⌘T): when themes switch, this sets the
+        // theme for the part of the day it is now, and switching stays on.
+        ThemeFileActions.select(info, settings: app.settings, systemAppearance: themeStore.systemAppearance, isDaytime: themeStore.isDaytime)
     }
 
     private func delete(_ info: ThemeInfo) {
@@ -338,28 +338,6 @@ struct AppearancePane: View {
     private func openEditor(base: ThemeInfo?) {
         if let base { ThemeEditorHandoff.shared.requestedBase = base }
         openWindow(id: WindowID.themeEditor)
-    }
-
-    // MARK: Pickers
-
-    private func themePicker(_ key: SettingKey<String>, kind: ThemeKind?, label: String) -> some View {
-        let reference = app.settings[key]
-        let resolvedID = themeStore.info(for: reference)?.id
-        let candidates = themeStore.themes.filter { kind == nil || $0.kind == kind || $0.id == resolvedID }
-        return Picker(label, selection: Binding(
-            get: { resolvedID ?? reference },
-            set: { id in app.settings[key] = themeStore.themes.first { $0.id == id }?.name ?? id }
-        )) {
-            if resolvedID == nil {
-                Text("\(reference) (missing)").tag(reference)
-            }
-            ForEach(candidates) { info in
-                Text(info.name).tag(info.id)
-            }
-        }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .fixedSize()
     }
 
     // MARK: Import

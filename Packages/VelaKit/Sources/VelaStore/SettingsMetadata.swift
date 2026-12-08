@@ -272,6 +272,8 @@ public enum SettingsMetadata {
         "logging.maxFileSizeMB": 1...1024,
         "logging.keepFiles": 0...1000,
         "intelligence.catchUpThreshold": 1...1000,
+        "appearance.sunriseOffset": -180...180,
+        "appearance.sunsetOffset": -180...180,
     ]
 
     static let systemFollowingKeys: Set<String> = [
@@ -280,8 +282,8 @@ public enum SettingsMetadata {
 
     static let suggestionSources: [String: SettingSuggestionSource] = [
         "appearance.theme": .themes,
-        "appearance.preferredDarkTheme": .themes,
-        "appearance.preferredLightTheme": .themes,
+        "appearance.dayTheme": .themes,
+        "appearance.nightTheme": .themes,
         "appearance.colorCustomizations": .themeTokens,
         "chat.fontFamily": .fontFamilies,
         "chat.monospaceFontFamily": .monospacedFontFamilies,

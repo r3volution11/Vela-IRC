@@ -102,7 +102,7 @@ enum ScrollBenchmark {
         // Previews come from the stand-ins only; never a web view.
         settings[.mediaBrowserFallback] = false
         if !arguments.contains("--theme") {
-            settings[.appearanceFollowSystem] = false
+            settings[.appearanceSwitching] = .fixed
             settings[.appearanceTheme] = "Palenight"
         }
         let mix = value(after: "--bench-mix").flatMap(ScrollBenchmarkContent.Mix.init(rawValue:)) ?? .full
@@ -721,7 +721,7 @@ final class ScrollBenchmarkRunner: NSObject {
             "config": [
                 "layout": settings[.chatLayout].rawValue,
                 "preset": settings.matchingPreset()?.id ?? "custom",
-                "theme": settings[.appearanceFollowSystem] ? "system" : settings[.appearanceTheme],
+                "theme": settings[.appearanceSwitching] == .fixed ? settings[.appearanceTheme] : settings[.appearanceSwitching].rawValue,
                 "avatars": settings[.chatShowAvatars],
                 "mix": options.mix,
                 "window": "\(Int(window?.frame.width ?? 0))x\(Int(window?.frame.height ?? 0))",

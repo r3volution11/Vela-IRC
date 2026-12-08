@@ -400,7 +400,7 @@ struct CommandPaletteView: View {
             DispatchQueue.main.async { command.perform() }
         case .theme(let info):
             previewTask?.cancel()
-            ThemeFileActions.select(info, settings: app.settings, systemAppearance: themeStore.systemAppearance)
+            ThemeFileActions.select(info, settings: app.settings, systemAppearance: themeStore.systemAppearance, isDaytime: themeStore.isDaytime)
             close()
         case .model(let model):
             close()
@@ -485,7 +485,10 @@ struct CommandPaletteView: View {
             try? await Task.sleep(for: .milliseconds(40))
             guard !Task.isCancelled else { return }
             var preview = ThemeSettings(settings: app.settings)
-            preview.followSystemAppearance = false
+            // The theme itself, as it is: no switching, no high-contrast
+            // stand-in.
+            preview.switching = .fixed
+            preview.highContrast = .never
             preview.themeName = info.id
             isPreviewingTheme = true
             themeStore.settings = preview

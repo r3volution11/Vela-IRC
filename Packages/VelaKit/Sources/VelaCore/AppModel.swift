@@ -35,9 +35,19 @@ public final class AppModel: SessionHost {
     public let chatLogs: ChatLogService
     public let keychain: Keychain
     public let isDemo: Bool
+    private static let demoDefaults: UserDefaults = {
+        let name = "io.github.r3volution11.Vela.demo"
+        let defaults = UserDefaults(suiteName: name) ?? .standard
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }()
     /// iCloud sync (`sync.*`), in the app; nil in demo mode and tests that
     /// don't make one. Started by ``start()``.
     public internal(set) var cloudSync: CloudSyncController?
+    /// Day or night, for themes that switch at sunrise and sunset or at set
+    /// times (`appearance.switching`). The scene layer starts it with the
+    /// theme store and passes `isDaytime` on.
+    public let daylight: DaylightController
 
     public private(set) var sessions: [NetworkSession] = []
     public private(set) var selectedBufferID: BufferID?
@@ -170,6 +180,9 @@ public final class AppModel: SessionHost {
             isDemo: isDemo
         )
         self.activityWriter = isDemo ? nil : database.map(ActivityWriter.init(database:))
+        // Demo runs keep their place in a defaults domain of their own,
+        // so they never change the real one.
+        self.daylight = DaylightController(settings: settings, defaults: isDemo ? Self.demoDefaults : .standard)
         activity.onChange = { [weak self] change in
             self?.saveActivity(change)
             self?.scheduleActivityExpiry()

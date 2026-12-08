@@ -19,11 +19,22 @@ extension ThemeSettings {
     /// Reads the appearance keys from settings.json.
     @MainActor
     init(settings: SettingsStore) {
+        let switching: Switching = switch settings[.appearanceSwitching] {
+        case .fixed: .fixed
+        case .system: .system
+        case .sun, .times: .clock
+        }
+        let highContrast: HighContrast = switch settings[.appearanceIncreaseContrast] {
+        case .system: .system
+        case .always: .always
+        case .never: .never
+        }
         self.init(
             themeName: settings[.appearanceTheme],
-            preferredDarkTheme: settings[.appearancePreferredDarkTheme],
-            preferredLightTheme: settings[.appearancePreferredLightTheme],
-            followSystemAppearance: settings[.appearanceFollowSystem],
+            dayTheme: settings[.appearanceDayTheme],
+            nightTheme: settings[.appearanceNightTheme],
+            switching: switching,
+            highContrast: highContrast,
             colorCustomizations: settings[.appearanceColorCustomizations]
         )
     }

@@ -575,17 +575,18 @@ struct ThemeEditorView: View {
             baseInfo = info
             let settings = app.settings
             let role: String
-            if settings[.appearanceFollowSystem] {
-                if info.kind == .dark {
-                    settings[.appearancePreferredDarkTheme] = info.name
-                    role = "your Dark Mode theme"
-                } else {
-                    settings[.appearancePreferredLightTheme] = info.name
-                    role = "your Light Mode theme"
-                }
-            } else {
+            switch settings[.appearanceSwitching] {
+            case .fixed:
                 settings[.appearanceTheme] = info.name
                 role = "your theme"
+            case .system, .sun, .times:
+                if info.kind == .dark {
+                    settings[.appearanceNightTheme] = info.name
+                    role = "your night theme"
+                } else {
+                    settings[.appearanceDayTheme] = info.name
+                    role = "your day theme"
+                }
             }
             status = .success("Saved “\(info.name)” to your Themes folder and made it \(role).")
             return true

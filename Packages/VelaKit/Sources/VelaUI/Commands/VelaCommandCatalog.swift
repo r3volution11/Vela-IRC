@@ -459,14 +459,44 @@ struct VelaCommandCatalog {
         }
     }
 
-    var toggleFollowSystem: VelaCommand {
-        let follows = settings[.appearanceFollowSystem]
-        let settings = settings
-        return VelaCommand(
-            id: "theme.toggleFollowSystem", category: .theme, title: "Toggle Match System Appearance",
-            menuTitle: "Match System Appearance", keywords: ["dark mode", "light mode", "auto"],
-            isChecked: follows
-        ) { settings[.appearanceFollowSystem].toggle() }
+    /// How themes switch: one theme, with the system, at sunrise and
+    /// sunset, or at set times (`appearance.switching`).
+    var themeSwitchingCommands: [VelaCommand] { Self.themeSwitchingCommands(settings) }
+
+    static func themeSwitchingCommands(_ settings: SettingsStore) -> [VelaCommand] {
+        let current = settings[.appearanceSwitching]
+        func command(_ switching: ThemeSwitching, _ title: String, keywords: [String]) -> VelaCommand {
+            VelaCommand(
+                id: "theme.switching.\(switching.rawValue)", category: .theme, title: "Switch Themes: \(title)",
+                menuTitle: title, keywords: ["day", "night", "dark", "light", "automatic"] + keywords,
+                isChecked: current == switching
+            ) { settings[.appearanceSwitching] = switching }
+        }
+        return [
+            command(.fixed, "One Theme", keywords: ["fixed", "always", "never switch"]),
+            command(.system, "Match System Appearance", keywords: ["dark mode", "light mode", "follow system", "auto"]),
+            command(.sun, "At Sunrise and Sunset", keywords: ["sun", "sunrise", "sunset", "dusk", "dawn"]),
+            command(.times, "At Set Times", keywords: ["schedule", "time", "hours", "clock"]),
+        ]
+    }
+
+    /// When a high-contrast theme stands in (`appearance.increaseContrast`).
+    var highContrastCommands: [VelaCommand] { Self.highContrastCommands(settings) }
+
+    static func highContrastCommands(_ settings: SettingsStore) -> [VelaCommand] {
+        let current = settings[.appearanceIncreaseContrast]
+        func command(_ choice: IncreaseContrast, _ title: String, keywords: [String]) -> VelaCommand {
+            VelaCommand(
+                id: "theme.increaseContrast.\(choice.rawValue)", category: .theme, title: "High Contrast Theme: \(title)",
+                menuTitle: title, keywords: ["accessibility", "increase contrast", "low vision", "high contrast"] + keywords,
+                isChecked: current == choice
+            ) { settings[.appearanceIncreaseContrast] = choice }
+        }
+        return [
+            command(.system, "With Increase Contrast", keywords: ["system", "follow", "automatic"]),
+            command(.always, "Always", keywords: ["on"]),
+            command(.never, "Never", keywords: ["off"]),
+        ]
     }
 
     var themeEditor: VelaCommand {
@@ -1077,7 +1107,7 @@ struct VelaCommandCatalog {
         commands += unreadCommands
         commands += mediaCommands
         commands += [textBigger, textSmaller, textActualSize]
-        commands += [selectTheme, toggleFollowSystem, themeEditor]
+        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands + [themeEditor]
         #if os(macOS)
         commands += [importTheme, revealThemesFolder]
         #endif

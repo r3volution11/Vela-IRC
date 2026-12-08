@@ -434,7 +434,7 @@ final class ScrollBenchmarkRunner: NSObject {
             "config": [
                 "layout": settings[.chatLayout].rawValue,
                 "preset": settings.matchingPreset()?.id ?? "custom",
-                "theme": settings[.appearanceFollowSystem] ? "system" : settings[.appearanceTheme],
+                "theme": settings[.appearanceSwitching] == .fixed ? settings[.appearanceTheme] : settings[.appearanceSwitching].rawValue,
                 "avatars": settings[.chatShowAvatars],
                 "mix": options.mix,
                 "window": "\(Int(size.width))x\(Int(size.height))",

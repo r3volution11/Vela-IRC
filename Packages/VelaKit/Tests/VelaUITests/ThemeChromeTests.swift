@@ -122,7 +122,7 @@ struct DemoThemesDirectoryTests {
         #expect(ThemeLoader.themeFiles(in: directory).map(\.lastPathComponent) == ["glass.json"])
 
         // The store reads the copy, and writing (as the editor would) leaves the source untouched.
-        let store = ThemeStore(userThemesDirectory: directory, settings: ThemeSettings(themeName: "Glass", followSystemAppearance: false))
+        let store = ThemeStore(userThemesDirectory: directory, settings: ThemeSettings(themeName: "Glass"))
         store.reload()
         #expect(store.current.name == "Glass")
         #expect(store.current.vibrancy == .sidebar)
@@ -134,6 +134,6 @@ struct DemoThemesDirectoryTests {
         let settings = AppModel.demo().settings
         DemoArguments.apply(["Vela", "--demo", "--themes-dir", "/somewhere", "--theme", "Nord"], to: settings)
         #expect(settings[.appearanceTheme] == "Nord")
-        #expect(settings[.appearanceFollowSystem] == false)
+        #expect(settings[.appearanceSwitching] == .fixed)
     }
 }

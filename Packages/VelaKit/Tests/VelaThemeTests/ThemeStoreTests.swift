@@ -34,7 +34,7 @@ struct ThemeStoreTests {
 
     /// Following the system with the pre-2.0 pair (new installs keep one
     /// theme now, Vela Night).
-    private let following = ThemeSettings(themeName: "Palenight", preferredDarkTheme: "Palenight", preferredLightTheme: "Lighter", followSystemAppearance: true)
+    private let following = ThemeSettings(themeName: "Palenight", dayTheme: "Lighter", nightTheme: "Palenight", switching: .system)
 
     @Test func followsSystemAppearance() {
         let store = makeStore(settings: following, appearance: .dark)
@@ -44,15 +44,63 @@ struct ThemeStoreTests {
         #expect(store.current.name == "Lighter")
         #expect(store.current.kind == .light)
 
-        store.settings.preferredDarkTheme = "nord"
-        store.settings.preferredLightTheme = "SOLARIZED LIGHT"
+        store.settings.nightTheme = "nord"
+        store.settings.dayTheme = "SOLARIZED LIGHT"
         #expect(store.current.name == "Solarized Light")
         store.updateSystemAppearance(.dark)
         #expect(store.current.name == "Nord")
     }
 
+    @Test func switchesWithTheTimeOfDay() {
+        let store = makeStore(settings: ThemeSettings(dayTheme: "Vela Day", nightTheme: "Vela Midnight", switching: .clock), appearance: .dark)
+        #expect(store.current.name == "Vela Day", "day until told otherwise")
+        store.updateDaytime(false)
+        #expect(store.current.name == "Vela Midnight")
+        store.updateSystemAppearance(.light)
+        #expect(store.current.name == "Vela Midnight", "the system's appearance doesn't matter")
+        store.updateDaytime(true)
+        #expect(store.current.name == "Vela Day")
+    }
+
+    @Test func onlyAutomaticChangesGoThroughTheFade() {
+        let store = makeStore(settings: following, appearance: .dark)
+        var faded = 0
+        store.automaticChange = { apply in
+            faded += 1
+            apply()
+        }
+        store.updateSystemAppearance(.light)
+        #expect(faded == 1)
+        #expect(store.current.name == "Lighter")
+        store.settings.dayTheme = "Vela Day"
+        #expect(faded == 1, "a choice in Settings shows at once")
+        #expect(store.current.name == "Vela Day")
+        store.updateSystemIncreasesContrast(true)
+        #expect(faded == 2)
+        #expect(store.currentInfo?.id == "vela-day-high-contrast")
+    }
+
+    @Test func increaseContrastUsesTheHighContrastPartner() {
+        let store = makeStore(settings: ThemeSettings(themeName: "Vela Twilight", highContrast: .system))
+        #expect(store.current.name == "Vela Twilight")
+        store.updateSystemIncreasesContrast(true)
+        #expect(store.currentInfo?.id == "vela-night-high-contrast")
+        #expect(store.chosenInfo?.id == "vela-twilight")
+        store.settings.themeName = "Vela Noon"
+        #expect(store.currentInfo?.id == "vela-day-high-contrast", "a light theme gets the light partner")
+        store.settings.highContrast = .never
+        #expect(store.current.name == "Vela Noon")
+        #expect(store.chosenInfo == nil)
+        store.updateSystemIncreasesContrast(false)
+        store.settings.highContrast = .always
+        #expect(store.currentInfo?.id == "vela-day-high-contrast")
+        store.settings.themeName = "Vela Night High Contrast"
+        #expect(store.currentInfo?.id == "vela-night-high-contrast")
+        #expect(store.chosenInfo == nil, "already high contrast")
+    }
+
     @Test func fixedThemeIgnoresSystemAppearance() {
-        let settings = ThemeSettings(themeName: "Vela Paper", followSystemAppearance: false)
+        let settings = ThemeSettings(themeName: "Vela Paper")
         let store = makeStore(settings: settings, appearance: .dark)
         #expect(store.current.name == "Vela Paper")
         store.updateSystemAppearance(.light)
@@ -63,8 +111,8 @@ struct ThemeStoreTests {
     }
 
     @Test func unknownThemeFallsBackToDefaultForKind() {
-        let store = makeStore(settings: ThemeSettings(preferredLightTheme: "Does Not Exist", followSystemAppearance: true), appearance: .light)
-        #expect(store.current.name == "Lighter")
+        let store = makeStore(settings: ThemeSettings(dayTheme: "Does Not Exist", switching: .system), appearance: .light)
+        #expect(store.current.name == "Vela Day")
     }
 
     @Test func colorCustomizationsApplyGloballyAndPerTheme() throws {
@@ -127,7 +175,7 @@ struct ThemeStoreTests {
     }
 
     @Test func brokenFilesKeepTheLastGoodVersion() throws {
-        let store = makeStore(settings: ThemeSettings(themeName: "Live", followSystemAppearance: false))
+        let store = makeStore(settings: ThemeSettings(themeName: "Live"))
         let file = try directory.write(##"{"name": "Live", "type": "dark", "colors": {"accent": "#111111"}}"##, to: "live.json")
         store.reloadUserThemes()
         #expect(store.current.name == "Live")
@@ -159,7 +207,7 @@ struct ThemeStoreTests {
     @Test func liveReloadThroughFSEvents() async throws {
         let store = ThemeStore(
             userThemesDirectory: directory.url,
-            settings: ThemeSettings(themeName: "Watched", followSystemAppearance: false),
+            settings: ThemeSettings(themeName: "Watched"),
             systemAppearance: .dark
         )
         store.start()

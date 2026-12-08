@@ -64,6 +64,7 @@ public enum SettingsMigration {
     public static let rules: [Rule] = [
         .mergeDomainListsIntoSiteRules,
         .splitMediaPresentation,
+        .themeSwitchingKeys,
     ]
 
     /// `values` with `rules` applied.
@@ -87,6 +88,13 @@ public enum SettingsMigration {
 
     /// Keys older versions of Vela wrote that no longer exist.
     enum LegacyKey {
+        /// `Bool`: switch between the preferred dark and light themes with
+        /// the system appearance. Now `appearance.switching`.
+        static let followSystem = "appearance.followSystem"
+        /// `String`: the Dark Mode theme. Now `appearance.nightTheme`.
+        static let preferredDarkTheme = "appearance.preferredDarkTheme"
+        /// `String`: the Light Mode theme. Now `appearance.dayTheme`.
+        static let preferredLightTheme = "appearance.preferredLightTheme"
         /// `[String]`: never load media from these domains (and subdomains).
         static let blockedDomains = "media.blockedDomains"
         /// `[String]`: with `media.restrictToAllowed`, the only domains media may load from.
@@ -247,6 +255,38 @@ extension SettingsMigration.Rule {
         SettingsMigration.fill(.mediaImageSize, with: imageSize, in: &values)
         values.removeValue(forKey: Legacy.mediaPresentation)
         values.removeValue(forKey: Legacy.mediaLoadVideoEmbeds)
+    }
+}
+
+extension SettingsMigration.Rule {
+    /// `appearance.followSystem`, `appearance.preferredDarkTheme` and
+    /// `appearance.preferredLightTheme` become `appearance.switching`
+    /// (`true` → `system`, `false` → `fixed`), `appearance.nightTheme` and
+    /// `appearance.dayTheme`, and are removed.
+    ///
+    /// Values are written even when they equal the new defaults, so a
+    /// choice someone made stays a choice (``ThemeDefaultsMigration`` fills
+    /// in only what was never set). A new key that already holds a valid
+    /// value is kept.
+    public static let themeSwitchingKeys = Self(id: "appearance.followSystemToSwitching") { values in
+        typealias Legacy = SettingsMigration.LegacyKey
+        let follow = values[Legacy.followSystem]
+        let dark = values[Legacy.preferredDarkTheme]
+        let light = values[Legacy.preferredLightTheme]
+        guard follow != nil || dark != nil || light != nil else { return }
+
+        func carry(_ value: JSONValue?, to key: String, isValid: (JSONValue) -> Bool) {
+            guard let value, isValid(value) else { return }
+            if let existing = values[key], isValid(existing) { return }
+            values[key] = value
+        }
+        let switching = follow?.boolValue.map { JSONValue.string(($0 ? ThemeSwitching.system : .fixed).rawValue) }
+        carry(switching, to: SettingKey<ThemeSwitching>.appearanceSwitching.key) { ThemeSwitching(settingJSON: $0) != nil }
+        carry(dark, to: SettingKey<String>.appearanceNightTheme.key) { $0.stringValue != nil }
+        carry(light, to: SettingKey<String>.appearanceDayTheme.key) { $0.stringValue != nil }
+        values.removeValue(forKey: Legacy.followSystem)
+        values.removeValue(forKey: Legacy.preferredDarkTheme)
+        values.removeValue(forKey: Legacy.preferredLightTheme)
     }
 }
 

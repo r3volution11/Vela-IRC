@@ -155,8 +155,9 @@ struct BuiltInThemeTests {
         #expect(ResolvedTheme.fallbackDark.kind == .dark)
         #expect(ResolvedTheme.fallbackLight.name == "Lighter")
         #expect(ResolvedTheme.fallbackLight.kind == .light)
-        #expect(ThemeSettings.default.preferredDarkTheme == "Vela Night")
-        #expect(ThemeSettings.default.preferredLightTheme == "Lighter")
+        #expect(ThemeSettings.default.nightTheme == "Vela Night")
+        #expect(ThemeSettings.default.dayTheme == "Vela Day")
+        #expect(ThemeSettings.default.switching == .fixed)
     }
 
     @Test func lookupByIDOrName() throws {

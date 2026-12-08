@@ -377,7 +377,21 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .onChange(of: ThemeSettings(settings: app.settings), initial: true) { _, newValue in
                 themeStore.settings = newValue
             }
+            // Day or night, for themes that switch at sunrise and sunset or
+            // at set times.
+            .onChange(of: app.daylight.isDaytime, initial: true) { _, isDaytime in
+                themeStore.updateDaytime(isDaytime)
+            }
+            .onReceive(SystemContrast.changes) { _ in
+                themeStore.updateSystemIncreasesContrast(SystemContrast.isIncreased)
+            }
             .task {
+                // Day and night start with whichever window opens first
+                // (Settings can open alone); starting again does nothing.
+                themeStore.updateSystemIncreasesContrast(SystemContrast.isIncreased)
+                // Switches nobody made in the moment fade in.
+                themeStore.automaticChange = { apply in ThemeTransition.fade(apply) }
+                app.daylight.start()
                 guard isPrimary else { return }
                 themeStore.start()
                 app.start()

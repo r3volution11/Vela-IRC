@@ -83,40 +83,77 @@ public struct ThemeInfo: Sendable, Identifiable, Hashable {
 /// The theme-related part of settings.json. Themes are referenced by name
 /// (case-insensitive) or id.
 public struct ThemeSettings: Sendable, Equatable {
-    /// The theme used when not following the system appearance.
+    /// How the theme changes over the day.
+    public enum Switching: Sendable, Equatable {
+        /// Always `themeName`.
+        case fixed
+        /// The day theme in Light Mode, the night theme in Dark Mode.
+        case system
+        /// The day theme while ``ThemeStore/isDaytime``, the night theme
+        /// otherwise: sunrise and sunset, or set times, worked out by the app.
+        case clock
+    }
+
+    /// When a high-contrast theme stands in for the chosen one.
+    public enum HighContrast: Sendable, Equatable {
+        /// While Increase Contrast is on in the system's settings.
+        case system
+        case always
+        case never
+    }
+
+    /// The theme when `switching` is `.fixed`.
     public var themeName: String
-    /// Used when following the system appearance and it's dark.
-    public var preferredDarkTheme: String
-    /// Used when following the system appearance and it's light.
-    public var preferredLightTheme: String
-    public var followSystemAppearance: Bool
+    /// By day, or in Light Mode.
+    public var dayTheme: String
+    /// At night, or in Dark Mode.
+    public var nightTheme: String
+    public var switching: Switching
+    public var highContrast: HighContrast
     /// VS Code-style overrides:
     /// `{"chat.background": "#000", "[Palenight]": {"accent": "#FF0"}}`.
     public var colorCustomizations: [String: JSONValue]
 
     /// Vela's own default dark theme since 2.0 (Palenight before).
     public static let defaultDarkTheme = "Vela Night"
-    public static let defaultLightTheme = "Lighter"
+    /// Vela Night's light partner.
+    public static let defaultLightTheme = "Vela Day"
 
     public init(
         themeName: String = ThemeSettings.defaultDarkTheme,
-        preferredDarkTheme: String = ThemeSettings.defaultDarkTheme,
-        preferredLightTheme: String = ThemeSettings.defaultLightTheme,
-        followSystemAppearance: Bool = false,
+        dayTheme: String = ThemeSettings.defaultLightTheme,
+        nightTheme: String = ThemeSettings.defaultDarkTheme,
+        switching: Switching = .fixed,
+        highContrast: HighContrast = .system,
         colorCustomizations: [String: JSONValue] = [:]
     ) {
         self.themeName = themeName
-        self.preferredDarkTheme = preferredDarkTheme
-        self.preferredLightTheme = preferredLightTheme
-        self.followSystemAppearance = followSystemAppearance
+        self.dayTheme = dayTheme
+        self.nightTheme = nightTheme
+        self.switching = switching
+        self.highContrast = highContrast
         self.colorCustomizations = colorCustomizations
     }
 
     public static let `default` = ThemeSettings()
 
-    /// The theme reference to use for a given system appearance.
-    public func themeReference(systemAppearance: ThemeKind) -> String {
-        guard followSystemAppearance else { return themeName }
-        return systemAppearance == .dark ? preferredDarkTheme : preferredLightTheme
+    /// The theme reference to use for the system's appearance and the time
+    /// of day.
+    public func themeReference(systemAppearance: ThemeKind, isDaytime: Bool) -> String {
+        switch switching {
+        case .fixed: themeName
+        case .system: systemAppearance == .dark ? nightTheme : dayTheme
+        case .clock: isDaytime ? dayTheme : nightTheme
+        }
+    }
+
+    /// Whether the theme in use is a day or a night one, for picking a
+    /// fallback when it's missing.
+    public func expectedKind(systemAppearance: ThemeKind, isDaytime: Bool) -> ThemeKind {
+        switch switching {
+        case .fixed: .dark
+        case .system: systemAppearance
+        case .clock: isDaytime ? .light : .dark
+        }
     }
 }

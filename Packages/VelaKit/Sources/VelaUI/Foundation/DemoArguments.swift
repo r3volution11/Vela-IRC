@@ -59,7 +59,7 @@ enum DemoArguments {
             switch argument {
             case "--theme":
                 guard let name = iterator.next() else { continue }
-                settings[.appearanceFollowSystem] = false
+                settings[.appearanceSwitching] = .fixed
                 settings[.appearanceTheme] = name
             case "--preset":
                 // Vela 1.0–1.4's whole setups (classic, modern, tabbed, focus).

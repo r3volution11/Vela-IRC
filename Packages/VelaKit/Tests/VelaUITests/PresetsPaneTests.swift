@@ -35,7 +35,7 @@ final class PresetsPaneHost {
         themesDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("VelaPresets-\(UUID().uuidString)")
         app = AppModel.demo()
         if let theme {
-            app.settings[.appearanceFollowSystem] = false
+            app.settings[.appearanceSwitching] = .fixed
             app.settings[.appearanceTheme] = theme
         }
         configure(app.settings)
@@ -196,7 +196,7 @@ struct PresetsPaneSnapshots {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("VelaPresets-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: root) }
             let store = SettingsStore(fileURL: root.appending(path: "settings.json"), watchForChanges: false)
-            store[.appearanceFollowSystem] = false
+            store[.appearanceSwitching] = .fixed
             store[.appearanceTheme] = themeName
             let themeStore = ThemeStore(userThemesDirectory: root.appending(path: "Themes"), settings: ThemeSettings(settings: store))
             themeStore.reload()

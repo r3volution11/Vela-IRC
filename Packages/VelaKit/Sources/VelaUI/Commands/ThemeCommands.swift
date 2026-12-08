@@ -21,7 +21,12 @@ struct ThemeMenuItems: View {
 
     var body: some View {
         CommandMenuButton(commands.selectTheme)
-        CommandMenuToggle(commands.toggleFollowSystem)
+        Menu("Switch Themes") {
+            ForEach(commands.themeSwitchingCommands) { CommandMenuToggle($0) }
+        }
+        Menu("High Contrast Theme") {
+            ForEach(commands.highContrastCommands) { CommandMenuToggle($0) }
+        }
 
         Divider()
 
@@ -43,17 +48,21 @@ struct ThemeMenuItems: View {
 /// usable from settings).
 @MainActor
 enum ThemeFileActions {
-    /// Makes `info` the active theme. With "Match System Appearance" on, it
-    /// becomes the preferred theme for the current system appearance (so
-    /// matching stays on); otherwise it becomes the fixed theme.
-    static func select(_ info: ThemeInfo, settings: SettingsStore, systemAppearance: ThemeKind) {
-        if settings[.appearanceFollowSystem] {
-            switch systemAppearance {
-            case .dark: settings[.appearancePreferredDarkTheme] = info.name
-            case .light: settings[.appearancePreferredLightTheme] = info.name
-            }
-        } else {
-            settings[.appearanceTheme] = info.name
+    /// Makes `info` the active theme. When themes switch (with the system,
+    /// at sunrise and sunset, or at set times), it becomes the theme for
+    /// the part of the day it is now, the day or the night theme, so
+    /// switching stays on; otherwise it becomes the one theme.
+    static func select(_ info: ThemeInfo, settings: SettingsStore, systemAppearance: ThemeKind, isDaytime: Bool) {
+        settings[roleKey(settings: settings, systemAppearance: systemAppearance, isDaytime: isDaytime)] = info.name
+    }
+
+    /// The setting a theme chosen now goes into: `appearance.theme`, or the
+    /// day or night theme for the part of the day it is.
+    static func roleKey(settings: SettingsStore, systemAppearance: ThemeKind, isDaytime: Bool) -> SettingKey<String> {
+        switch settings[.appearanceSwitching] {
+        case .fixed: .appearanceTheme
+        case .system: systemAppearance == .dark ? .appearanceNightTheme : .appearanceDayTheme
+        case .sun, .times: isDaytime ? .appearanceDayTheme : .appearanceNightTheme
         }
     }
 
@@ -81,7 +90,7 @@ enum ThemeFileActions {
             }
         }
         if let first = imported.first {
-            select(first, settings: settings, systemAppearance: themeStore.systemAppearance)
+            select(first, settings: settings, systemAppearance: themeStore.systemAppearance, isDaytime: themeStore.isDaytime)
         }
         if !failures.isEmpty {
             let alert = NSAlert()

@@ -149,7 +149,7 @@ struct ThemeStoreProblemTests {
           "colors": { "window.background": "#1E2630", "chat.forground": "#FFFFFF" }
         }
         """, to: "harbor.json")
-        let store = ThemeStore(userThemesDirectory: directory.url, settings: ThemeSettings(themeName: "Harbor", followSystemAppearance: false))
+        let store = ThemeStore(userThemesDirectory: directory.url, settings: ThemeSettings(themeName: "Harbor"))
         store.reload()
 
         let info = try #require(store.info(for: "Harbor"))
