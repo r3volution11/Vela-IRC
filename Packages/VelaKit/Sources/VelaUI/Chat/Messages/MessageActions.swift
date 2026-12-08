@@ -50,7 +50,9 @@ struct MessageHoverToolbar: View {
                 Image(systemName: "ellipsis")
                     .font(.ui(size: 13, weight: .medium))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
-                    .frame(width: 28, height: 26)
+                    // At least a pointer's size; bigger with the glyph at
+                    // larger text sizes on iPad (`Font.ui`).
+                    .frame(minWidth: 28, minHeight: 26)
                     .contentShape(Rectangle())
             }
             .menuStyle(.button)
@@ -99,7 +101,7 @@ private struct ToolbarButton<Label: View>: View {
             label()
                 .font(.ui(size: 13, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
-                .frame(width: 28, height: 26)
+                .frame(minWidth: 28, minHeight: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(hovering ? theme[ThemeKey.chatHoverBackground] : .clear)

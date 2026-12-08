@@ -151,7 +151,13 @@ struct ChannelSearchField: View {
             }
         }
         .padding(.horizontal, isLarge ? 20 : 12)
+        #if os(iOS)
+        // Taller with its text at larger text sizes (`Font.ui`).
+        .padding(.vertical, 8)
+        .frame(minHeight: height)
+        #else
         .frame(height: height)
+        #endif
         .background(theme[ThemeKey.inputBackground], in: RoundedRectangle(cornerRadius: isLarge ? height / 2 : 9))
         .overlay {
             RoundedRectangle(cornerRadius: isLarge ? height / 2 : 9)
@@ -268,14 +274,14 @@ struct ChannelRow: View {
         Text(channel.name)
             .font(.ui(size: 14, weight: .semibold))
             .foregroundStyle(theme[ThemeKey.chatForeground])
-            .lineLimit(1)
+            .lineLimit(1, largeText: 2)
     }
 
     private var subtitle: some View {
         Text(channelSubtitle(channel, showsNetwork: showsNetwork))
             .font(.ui(size: 12))
             .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-            .lineLimit(1)
+            .lineLimit(1, largeText: 3)
     }
 }
 
@@ -293,11 +299,11 @@ struct ChannelCard: View {
                     Text(channel.name)
                         .font(.ui(size: 14.5, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.chatForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 2)
                     Text(channelSubtitle(channel))
                         .font(.ui(size: 11.5))
                         .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 3)
                 }
             }
             Text(channel.topic.isEmpty ? "No topic" : channel.topic)

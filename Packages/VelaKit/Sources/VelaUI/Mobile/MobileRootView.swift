@@ -36,6 +36,18 @@ struct MobileRootView: View {
         // A new text size lays the window out again: the interface's text
         // reads its size when drawn (`Font.ui`), not from the environment.
         .id(dynamicTypeSize)
+        // For the menus' Toggle Sidebar and Toggle Member List, ⌥⌘1, ⌥⌘4
+        // and F6, which show the compact layout's panels.
+        .onChange(of: sizeClass, initial: true) { _, size in
+            uiState.isCompactLayout = size == .compact
+            if size != .compact { uiState.compactPanel = nil }
+        }
+        // F6 and ⇧F6 from UIKit's key commands (`AreaCycleKeys`).
+        .onAppear {
+            AreaCycleKeys.perform = { [app, uiState] forward in
+                VelaCommandCatalog.focusAdjacentArea(forward: forward, app: app, uiState: uiState, settings: app.settings)
+            }
+        }
         // ⌘1–⌘9, with a keyboard.
         .background { TabShortcutButtons() }
         // An expanded video fills the window, below the command palette.
@@ -243,6 +255,10 @@ private struct RailAndChannelsSidebar: View {
     @Environment(\.theme) private var theme
     /// The channels' width while their edge is dragged.
     @State private var dragWidth: Double?
+    /// ⌥⌘1 or F6, with a keyboard: the keys go through the channels as in
+    /// the sidebar, network to network.
+    @State private var keyboard = SidebarKeyboardFocus()
+    @State private var hasKeyboardFocus = false
 
     private static let widthRange: ClosedRange<Double> = 180...360
 
@@ -252,7 +268,7 @@ private struct RailAndChannelsSidebar: View {
         HStack(spacing: 0) {
             NetworkRail(placement: .beside)
             if let id = RailChannelPanel.shownNetwork(app: app, uiState: uiState), let session = app.session(for: id) {
-                RailChannelPanel(session: session)
+                RailChannelPanel(session: session, hasKeyboardFocus: hasKeyboardFocus)
                     .frame(width: width)
             }
             PaneDivider(width: width, range: Self.widthRange, edge: .leading, liveWidth: $dragWidth) { newWidth in
@@ -265,10 +281,17 @@ private struct RailAndChannelsSidebar: View {
                     .allowsHitTesting(false)
             }
         }
+        .modifier(SidebarKeyboardArea(keyboard: keyboard, hasKeyboardFocus: $hasKeyboardFocus, folds: false))
+        .environment(\.sidebarKeyboardFocus, keyboard.handle)
         // A conversation picked elsewhere (the palette, a notification)
         // brings its network's channels.
         .onChange(of: app.selectedBufferID?.networkID) {
             uiState.railNetwork = nil
+        }
+        // The keyboard starts on the conversation, among its network's
+        // channels, whichever network was tapped last.
+        .onChange(of: hasKeyboardFocus) { _, focused in
+            if focused { uiState.railNetwork = nil }
         }
     }
 }
@@ -286,6 +309,9 @@ private struct CompactMobileLayout: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
+    /// The sidebar's panel with a keyboard (⌥⌘1, F6, Toggle Sidebar).
+    @State private var keyboard = SidebarKeyboardFocus()
+    @State private var hasKeyboardFocus = false
 
     /// How far a swipe has to go to open or close a panel.
     private static let swipeDistance: CGFloat = 60
@@ -308,6 +334,9 @@ private struct CompactMobileLayout: View {
                         .zIndex(1)
                 }
                 ChatColumnView()
+                    // Under a panel, VoiceOver reads the panel and the
+                    // dimmed Close button, not the conversation it covers.
+                    .accessibilityHidden(panel != nil)
                     .overlay {
                         if panel != nil {
                             Color.black.opacity(0.35)
@@ -315,6 +344,7 @@ private struct CompactMobileLayout: View {
                                 .onTapGesture { close() }
                                 .accessibilityLabel("Close")
                                 .accessibilityAddTraits(.isButton)
+                                .accessibilityAction(.escape) { close() }
                                 .transition(.opacity)
                         }
                     }
@@ -323,6 +353,9 @@ private struct CompactMobileLayout: View {
                             sidebarPanel(usesRail: usesRail)
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
+                                // VoiceOver's two-finger scrub puts it away.
+                                .accessibilityElement(children: .contain)
+                                .accessibilityAction(.escape) { close() }
                                 .transition(reduceMotion ? .opacity : .move(edge: .leading))
                         }
                     }
@@ -332,6 +365,7 @@ private struct CompactMobileLayout: View {
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
                                 .background(theme[ThemeKey.memberListBackground])
+                                .accessibilityAction(.escape) { close() }
                                 .transition(reduceMotion ? .opacity : .move(edge: .trailing))
                         }
                     }
@@ -340,27 +374,65 @@ private struct CompactMobileLayout: View {
             .environment(\.compactShell, CompactShell(
                 showsSidebarButton: usesSidebar && !usesRail && showsButtons,
                 showsMembersButton: showsButtons,
+                hasSidebarPanel: usesSidebar,
                 toggleSidebar: { toggle(.sidebar) },
                 toggleMembers: { toggle(.members) }
             ))
         }
+        // Esc on a keyboard puts a panel away (one with the keyboard in it
+        // goes on to the message box itself).
+        .background {
+            if panel != nil {
+                Button("Close Panel") { close() }
+                    .keyboardShortcut(.escape, modifiers: [])
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
         // With Reduce Motion the panels fade in and out rather than slide.
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.28), value: panel)
+        // ⌥⌘1, ⌥⌘4 and F6 (and Toggle Sidebar, Toggle Member List): the
+        // sidebar and the members are in panels, shown for the keyboard
+        // to go into, and put away for the messages they cover. The area
+        // in the panel takes the request as it appears.
+        .onChange(of: uiState.focusRequest) { _, request in
+            guard let area = request?.area else { return }
+            let next = CompactPanels.panel(
+                focusing: area, current: uiState.compactPanel,
+                hasSidebarPanel: usesSidebar, isChannel: app.selectedBuffer?.kind == .channel
+            )
+            if next != uiState.compactPanel {
+                uiState.showCompactPanel(next, selectedNetwork: app.selectedBufferID?.networkID)
+            }
+        }
         // Picking a conversation in the sidebar, or a person's private
-        // conversation in the members panel, shows it.
-        .onChange(of: app.selectedBufferID) { close() }
+        // conversation in the members panel, shows it. Not as ↑ and ↓ move
+        // through the sidebar's panel, selecting as they go: it stays,
+        // following them from network to network, until Return or Esc.
+        .onChange(of: app.selectedBufferID) { _, id in
+            if keyboard.handle.hasFocus {
+                uiState.railNetwork = id?.networkID
+            } else {
+                close()
+            }
+        }
     }
 
     @ViewBuilder
     private func sidebarPanel(usesRail: Bool) -> some View {
-        if usesRail {
-            if let session = railSession {
-                RailChannelPanel(session: session)
+        Group {
+            if usesRail {
+                if let session = railSession {
+                    RailChannelPanel(session: session, hasKeyboardFocus: hasKeyboardFocus)
+                }
+            } else {
+                SidebarTreeView(hasKeyboardFocus: hasKeyboardFocus)
+                    .background(theme[ThemeKey.sidebarBackground])
             }
-        } else {
-            SidebarTreeView(hasKeyboardFocus: false)
-                .background(theme[ThemeKey.sidebarBackground])
         }
+        .modifier(SidebarKeyboardArea(keyboard: keyboard, hasKeyboardFocus: $hasKeyboardFocus, folds: !usesRail))
+        .environment(\.sidebarKeyboardFocus, keyboard.handle)
     }
 
     /// The network the rail's panel shows.
@@ -369,10 +441,7 @@ private struct CompactMobileLayout: View {
     }
 
     private func toggle(_ panel: CompactPanel) {
-        if panel == .sidebar, uiState.compactPanel != .sidebar {
-            uiState.railNetwork = app.selectedBufferID?.networkID
-        }
-        uiState.compactPanel = uiState.compactPanel == panel ? nil : panel
+        uiState.toggleCompactPanel(panel, selectedNetwork: app.selectedBufferID?.networkID)
     }
 
     private func close() {

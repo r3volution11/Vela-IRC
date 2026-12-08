@@ -103,7 +103,8 @@ struct ActivityBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.ui(size: 9, weight: .bold).monospacedDigit())
+            // On the bell, which keeps its size at every text size.
+            .font(.ui(size: 9, upTo: 15, weight: .bold).monospacedDigit())
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 3.5)

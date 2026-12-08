@@ -179,6 +179,14 @@ struct VelaCommandCatalog {
     // MARK: View
 
     var toggleSidebar: VelaCommand {
+        if uiState.isCompactLayout {
+            return compactPanelCommand(
+                .sidebar, id: "view.toggleSidebar", title: "Toggle Sidebar", name: "Sidebar",
+                summary: "Shows or hides your networks and channels over the conversation",
+                shortcut: Shortcuts.toggleSidebar, keywords: ["rail", "networks", "channels", "drawer", "panel"],
+                isEnabled: settings[.navigationStyle] == .sidebar
+            )
+        }
         let collapsed = settings[.sidebarCollapsed]
         let settings = settings
         return VelaCommand(
@@ -194,6 +202,14 @@ struct VelaCommandCatalog {
     }
 
     var toggleMemberList: VelaCommand {
+        if uiState.isCompactLayout {
+            return compactPanelCommand(
+                .members, id: "view.toggleMemberList", title: "Toggle Member List", name: "Member List",
+                summary: "Shows or hides the people in the channel",
+                shortcut: Shortcuts.toggleMemberList, keywords: ["nick list", "user list", "people", "members"],
+                isEnabled: uiState.compactPanel == .members || app.selectedBuffer?.kind == .channel
+            )
+        }
         let visible = settings[.memberListVisible]
         let settings = settings
         return VelaCommand(
@@ -204,6 +220,30 @@ struct VelaCommandCatalog {
             keywords: ["nick list", "user list", "people", "members"]
         ) {
             settings[.memberListVisible].toggle()
+        }
+    }
+
+    /// Toggle Sidebar and Toggle Member List in a compact layout (iPhone,
+    /// a narrow iPad window), where the sidebar and the members are panels
+    /// over the conversation that a swipe or a button shows: the command
+    /// shows the panel with the keyboard in it, as ⌥⌘1 and ⌥⌘4 do, or puts
+    /// it away and goes back to the message box
+    /// (`UIState.toggleCompactPanelForKeyboard`). The Mac's and the iPad's
+    /// settings (`sidebar.collapsed`, `memberList.visible`), which sync,
+    /// are left alone.
+    private func compactPanelCommand(
+        _ panel: CompactPanel, id: String, title: String, name: String, summary: String,
+        shortcut: KeyboardShortcut, keywords: [String], isEnabled: Bool
+    ) -> VelaCommand {
+        let app = app
+        let uiState = uiState
+        let shown = uiState.compactPanel == panel
+        return VelaCommand(
+            id: id, category: .view, title: title, summary: summary,
+            menuTitle: shown ? "Hide \(name)" : "Show \(name)",
+            shortcut: shortcut, keywords: keywords, isEnabled: isEnabled
+        ) {
+            uiState.toggleCompactPanelForKeyboard(panel, selectedNetwork: app.selectedBufferID?.networkID)
         }
     }
 
@@ -813,7 +853,10 @@ struct VelaCommandCatalog {
             keywords: ["keyboard", "nick list", "user list", "people", "members"],
             isEnabled: app.selectedBuffer?.kind == .channel
         ) {
-            if !settings[.memberListVisible] { settings[.memberListVisible] = true }
+            // In a compact layout the members are a panel, which shows for
+            // the request (`MobileRootView`); the setting is the wide
+            // layouts'.
+            if !uiState.isCompactLayout, !settings[.memberListVisible] { settings[.memberListVisible] = true }
             uiState.focus(.members)
         }
     }
@@ -845,11 +888,12 @@ struct VelaCommandCatalog {
     }
 
     /// Worked out when the key is pressed, from where the focus is then.
-    private static func focusAdjacentArea(forward: Bool, app: AppModel, uiState: UIState, settings: SettingsStore) {
+    static func focusAdjacentArea(forward: Bool, app: AppModel, uiState: UIState, settings: SettingsStore) {
         let buffer = app.selectedBuffer
         let available = FocusAreas.available(
             hasBuffer: buffer != nil,
-            showsMembers: settings[.memberListVisible] && buffer?.kind == .channel,
+            // A compact layout's members panel shows for F6, as ⌥⌘4.
+            showsMembers: (uiState.isCompactLayout || settings[.memberListVisible]) && buffer?.kind == .channel,
             hasNavigation: settings[.navigationStyle] != .focus
         )
         guard let area = FocusAreas.adjacent(to: uiState.focusedArea, forward: forward, in: available) else { return }

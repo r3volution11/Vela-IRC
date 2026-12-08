@@ -53,12 +53,18 @@ struct DiscoverPage: View {
             Label("Discover", systemImage: "safari")
                 .font(.ui(size: 14, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.titleBarForeground])
+                // At the largest text sizes, smaller rather than broken
+                // mid-word between the header's buttons.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             if !app.sessions.isEmpty { ActivityButton() }
         }
         .padding(.horizontal, 12)
-        .frame(height: 52)
+        // Taller with the title at larger text sizes on iPhone and iPad.
+        .padding(.vertical, 6)
+        .frame(minHeight: 52)
         .windowTitleBarArea()
     }
 }
@@ -176,7 +182,7 @@ private struct DiscoverContent: View {
                     Text(detail)
                         .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 3)
                 }
                 if loading { ProgressView().controlSize(.small) }
             }
@@ -233,7 +239,13 @@ nonisolated struct ChipFlowLayout: Layout {
         var lines: [[(Int, CGSize)]] = [[]]
         var lineWidth: CGFloat = 0
         for (index, subview) in subviews.enumerated() {
-            let size = subview.sizeThatFits(.unspecified)
+            var size = subview.sizeThatFits(.unspecified)
+            // Wider than a line by itself (a long topic at the largest text
+            // sizes): as wide as the line, its text wrapping, rather than
+            // running off the screen.
+            if width.isFinite, size.width > width {
+                size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            }
             let needed = lines[lines.count - 1].isEmpty ? size.width : lineWidth + spacing + size.width
             if needed > width, !lines[lines.count - 1].isEmpty {
                 lines.append([(index, size)])

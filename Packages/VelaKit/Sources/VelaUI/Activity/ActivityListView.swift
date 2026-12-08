@@ -38,6 +38,7 @@ struct ActivityListView: View {
     @State private var openedAt = Date()
     @State private var confirmsClear = false
     @State private var contentHeight: CGFloat?
+    @LargeText private var isLargeText
 
     /// Narrower on iPhone, where it's a popover across the screen.
     static let width: CGFloat = {
@@ -49,7 +50,21 @@ struct ActivityListView: View {
     }()
     /// The rows' part of the list's height, at most: about 460 in all.
     nonisolated static let maxListHeight: CGFloat = 380
-    static let messageFontSize: CGFloat = 12.5
+    /// Taller at the accessibility text sizes on iPhone and iPad, where
+    /// 380 points hold only a row or two (the popover stays on screen).
+    nonisolated static let largeTextMaxListHeight: CGFloat = 600
+    /// The messages' size: 12.5 points on the Mac, scaled on iPhone and
+    /// iPad as `Font.ui` is.
+    static var messageFontSize: CGFloat {
+        #if os(macOS)
+        12.5
+        #else
+        12.5 * Platform.textScale
+        #endif
+    }
+
+    /// The most the rows take before they scroll.
+    private var listCap: CGFloat { isLargeText ? Self.largeTextMaxListHeight : Self.maxListHeight }
 
     var body: some View {
         @Bindable var uiState = uiState
@@ -97,26 +112,34 @@ struct ActivityListView: View {
 
     // MARK: Header and footer
 
+    /// Side by side, or, at the accessibility text sizes on iPhone and
+    /// iPad, one above the other: the title and the filter don't both fit
+    /// on a line there, nor do the footer's two buttons.
+    private var barLayout: AnyLayout {
+        isLargeText ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+    }
+
     private func header(filter: Binding<ActivityFilter>) -> some View {
-        HStack(spacing: 8) {
+        barLayout {
             Text("Activity")
                 .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
+            if !isLargeText { Spacer(minLength: 8) }
             ActivityFilterControl(selection: filter)
         }
         .padding(.horizontal, 12)
-        .frame(height: 40)
+        .padding(.vertical, isLargeText ? 8 : 0)
+        .frame(maxWidth: isLargeText ? .infinity : nil, minHeight: 40, alignment: .leading)
     }
 
     private func footer(_ store: ActivityStore) -> some View {
-        HStack(spacing: 8) {
+        barLayout {
             ActivityFooterButton(title: "Mark All Read") {
                 store.markAllRead()
             }
             .disabled(store.unreadCount == 0)
-            Spacer(minLength: 8)
+            if !isLargeText { Spacer(minLength: 8) }
             ActivityFooterButton(title: confirmsClear ? "Clear All?" : "Clear All", isDestructive: confirmsClear) {
                 if confirmsClear {
                     confirmsClear = false
@@ -130,14 +153,16 @@ struct ActivityListView: View {
             .accessibilityHint(confirmsClear ? "Removes every entry from Activity" : "Asks again before removing every entry")
         }
         .padding(.horizontal, 6)
-        .frame(height: 36)
+        .padding(.vertical, isLargeText ? 6 : 0)
+        .frame(maxWidth: isLargeText ? .infinity : nil, minHeight: 36, alignment: .leading)
     }
 
     // MARK: Rows
 
     private func list(_ shown: [ActivityEntry]) -> some View {
         let formatter = rowFormatter()
-        let height = min(Self.maxListHeight, contentHeight ?? Self.estimatedHeight(of: shown))
+        let cap = listCap
+        let height = min(cap, contentHeight ?? Self.estimatedHeight(of: shown))
         return ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(spacing: 1) {
@@ -158,11 +183,18 @@ struct ActivityListView: View {
                 .padding(6)
                 // Clamped here, so a long list's estimate growing as it
                 // scrolls doesn't update the list.
-                .onGeometryChange(for: CGFloat.self, of: { min($0.size.height, Self.maxListHeight) }, action: { contentHeight = $0 })
+                .onGeometryChange(for: CGFloat.self, of: { min($0.size.height, cap) }, action: { contentHeight = $0 })
                 .themedScrollers()
             }
-            .scrollIndicators(height >= Self.maxListHeight ? .automatic : .never)
+            .scrollIndicators(height >= cap ? .automatic : .never)
+            #if os(iOS)
+            // Shorter where the screen is: a popover gets only the room
+            // under the bell, and at the largest text sizes the header and
+            // footer take more of it.
+            .frame(minHeight: min(height, 120), idealHeight: height, maxHeight: height)
+            #else
             .frame(height: height)
+            #endif
             .onChange(of: selection) { _, id in
                 if let id { proxy.scrollTo(id) }
             }
@@ -350,6 +382,7 @@ private struct ActivityRow: View {
 
     /// The row's own, so hovering redraws one row rather than the list.
     @State private var isHovered = false
+    @LargeText private var isLargeText
 
     var body: some View {
         let secondary = theme[ThemeKey.chatSecondaryForeground]
@@ -362,18 +395,23 @@ private struct ActivityRow: View {
                 .padding(.top, 5)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // Who, where and when on a line; at the accessibility text
+                // sizes on iPhone and iPad, a line each.
+                let layout = isLargeText
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+                layout {
                     Text(model.nick)
                         .font(.ui(size: 12.5, weight: .semibold))
                         .foregroundStyle(model.nickColor)
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 2)
                         .layoutPriority(1)
                     Text(model.place)
                         .font(.ui(size: 11))
                         .foregroundStyle(secondary)
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 2)
                         .truncationMode(.middle)
-                    Spacer(minLength: 6)
+                    if !isLargeText { Spacer(minLength: 6) }
                     Text(model.time)
                         .font(.ui(size: 11).monospacedDigit())
                         .foregroundStyle(secondary)
@@ -383,7 +421,7 @@ private struct ActivityRow: View {
                 Text(model.message)
                     .font(.system(size: ActivityListView.messageFontSize))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
-                    .lineLimit(2)
+                    .lineLimit(2, largeText: 4)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

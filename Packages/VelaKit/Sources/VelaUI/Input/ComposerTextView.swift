@@ -1501,6 +1501,12 @@ final class ComposerUITextView: UITextView {
         promptLabel.isHidden = !(text ?? "").isEmpty
     }
 
+    // F6 and ⇧F6 from the message box, which the menus' shortcut doesn't
+    // match on iOS (`AreaCycleKeys`).
+    override var keyCommands: [UIKeyCommand]? {
+        (super.keyCommands ?? []) + AreaCycleKeys.commands
+    }
+
     func takeNewlineRequest() -> Bool {
         defer { newlineRequested = false }
         return newlineRequested

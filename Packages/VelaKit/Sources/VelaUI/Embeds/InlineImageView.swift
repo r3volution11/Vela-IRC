@@ -341,7 +341,7 @@ struct AnimationBadge: View {
                     .font(.ui(size: 8, weight: .bold))
             }
             Text("GIF")
-                .font(.system(size: compact ? 8 : 9, weight: .heavy, design: .rounded))
+                .font(.ui(size: compact ? 8 : 9, weight: .heavy, design: .rounded))
         }
         .foregroundStyle(theme[ThemeKey.chatForeground])
         .padding(.horizontal, compact ? 4 : 6)

@@ -1,0 +1,147 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// The panels over the conversation on iPhone, without a swipe: with the
+/// header's buttons off (`navigation.panelButtons`), ⌃⌘S, ⇧⌘M, ⌥⌘1 and
+/// ⌥⌘4 from a keyboard show the sidebar and the members with the keyboard
+/// in them, and put them away; Esc does too. iPhone only (an iPad is wide
+/// enough for the panes side by side); run it with an iPhone Simulator:
+///
+///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
+///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+///       -only-testing:Vela-iOSUITests/CompactPanelTests
+@MainActor
+final class CompactPanelTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    private func launch(_ settings: [String]) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launch()
+        self.app = app
+        XCTAssertTrue(composer.waitForExistence(timeout: 20), "the message box")
+    }
+
+    private var composer: XCUIElement { app.textViews["composer"] }
+
+    private func shot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// The area with the keyboard focus, when it's `name`: an element only
+    /// while it has the focus, whose value is what's chosen there.
+    private func area(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'keyboard-focus-area' AND label == %@", name)).firstMatch
+    }
+
+    /// The dimmed conversation under a panel: a Close button.
+    private var closeButton: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Close'")).firstMatch
+    }
+
+    private func value(of element: XCUIElement) -> String {
+        (element.value as? String) ?? ""
+    }
+
+    private func waitForValue(of element: XCUIElement, changedFrom previous: String, _ message: String) {
+        let deadline = Date().addingTimeInterval(4)
+        while Date() < deadline {
+            let now = value(of: element)
+            if !now.isEmpty, now != previous { return }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTFail("\(message); still \(previous)")
+    }
+
+    /// Esc: the Simulator's synthesized Esc never reaches the app, so ⌘.,
+    /// which iOS takes as Esc.
+    private func escape() {
+        app.typeKey(".", modifierFlags: .command)
+    }
+
+    /// ⌥⌘1 (Go → Focus Sidebar): networks and channels, the keyboard on the
+    /// conversation you're in, ↓ selecting as it goes; Esc puts the panel
+    /// away and goes back to the message box. (⌃⌘S does the same from a
+    /// keyboard; the Simulator's synthesized ⌃⌘S never reaches the app.)
+    func testTheSidebarsPanelFromTheKeyboard() throws {
+        try launch(["navigation.panelButtons=false"])
+        XCTAssertFalse(app.buttons["Show Networks and Channels"].exists, "no buttons for the panels")
+
+        app.typeKey("1", modifierFlags: [.option, .command])
+        let sidebar = area("Sidebar")
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5), "the sidebar's panel, with the keyboard in it")
+        XCTAssertTrue(closeButton.exists, "over the conversation")
+        let start = value(of: sidebar)
+        XCTAssertTrue(start.hasPrefix("#vela"), start)
+        shot("sidebar panel")
+
+        // ↓ selects as it goes; the panel stays.
+        app.typeKey(.downArrow, modifierFlags: [])
+        waitForValue(of: sidebar, changedFrom: start, "↓ selects the next row")
+        XCTAssertTrue(closeButton.exists, "the panel stays as the keys move")
+        shot("sidebar panel, moved")
+
+        // Esc puts it away, back to the message box.
+        escape()
+        XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "Esc puts the panel away")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 5)
+    }
+
+    /// ⇧⌘M (View → Toggle Member List) and ⌥⌘4: the members, the keyboard
+    /// in them; ⇧⌘M again or Esc put them away.
+    func testTheMembersPanelFromTheKeyboard() throws {
+        try launch(["navigation.panelButtons=false"])
+        app.typeKey("m", modifierFlags: [.shift, .command])
+        let members = area("Members")
+        XCTAssertTrue(members.waitForExistence(timeout: 5), "the members' panel, with the keyboard in it")
+        XCTAssertTrue(closeButton.exists)
+        shot("members panel")
+        app.typeKey("m", modifierFlags: [.shift, .command])
+        XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "⇧⌘M puts it away")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 5)
+
+        app.typeKey("4", modifierFlags: [.option, .command])
+        XCTAssertTrue(members.waitForExistence(timeout: 5), "⌥⌘4 shows the members' panel")
+        escape()
+        XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "Esc puts it away")
+    }
+
+    /// A panel shown by a swipe, with the message box keeping the keyboard:
+    /// Esc puts it away too.
+    func testEscPutsAwayAPanelShownByASwipe() throws {
+        try launch([])
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)))
+        XCTAssertTrue(closeButton.waitForExistence(timeout: 5), "a swipe left shows the members")
+        escape()
+        XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "Esc puts it away")
+    }
+
+    /// Moving the keyboard between areas shows the panel it goes into and
+    /// puts away the one it leaves: the members' for ⌥⌘4, the sidebar's
+    /// for ⌥⌘1, none for the messages (⌥⌘2) they'd cover. F6 goes the same
+    /// way (the Simulator's synthesized F6 never reaches the app).
+    func testTheAreasShowAndPutAwayThePanels() throws {
+        try launch(["navigation.panelButtons=false"])
+        app.typeKey("1", modifierFlags: [.option, .command])
+        XCTAssertTrue(area("Sidebar").waitForExistence(timeout: 5), "⌥⌘1 shows the sidebar's panel")
+        app.typeKey("4", modifierFlags: [.option, .command])
+        XCTAssertTrue(area("Members").waitForExistence(timeout: 5), "⌥⌘4: the members' panel instead")
+        XCTAssertFalse(area("Sidebar").exists)
+        app.typeKey("2", modifierFlags: [.option, .command])
+        XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "⌥⌘2: no panel over the messages")
+        XCTAssertFalse(area("Members").exists)
+    }
+}

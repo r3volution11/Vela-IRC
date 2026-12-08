@@ -119,6 +119,12 @@ struct RecapWindowContent: View {
     /// The sheet was shown for the summary that's waiting, so it isn't
     /// shown again until another one is.
     @State private var hasAskedForConsent = false
+    #if os(iOS)
+    /// A sheet on iPhone and iPad, outside the window `MobileRootView` lays
+    /// out again for a new text size: read here, so the bars and the
+    /// document follow it while the Recap is open.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
 
     var body: some View {
         let title = RecapActions.title(for: session.scope, app: app)
@@ -136,6 +142,7 @@ struct RecapWindowContent: View {
         .background(ThemedWindowConfigurator(theme: theme, backgroundKey: ThemeKey.chatBackground, title: title, tallTitleBar: true))
         .frame(minWidth: 600, idealWidth: 780, minHeight: 440, idealHeight: 820)
         #else
+        .id(dynamicTypeSize)
         .background(theme[ThemeKey.chatBackground])
         #endif
         .environment(\.askForAIConsent, askForConsent)
@@ -202,8 +209,43 @@ private struct RecapTopBar: View {
     #endif
     let session: RecapSession
     let title: String
+    @LargeText private var isLargeText
 
     var body: some View {
+        Group {
+            if isLargeText {
+                // The accessibility text sizes on iPhone and iPad: the
+                // buttons on a row, and the title under them with room to
+                // wrap, rather than squeezed to a word beside them.
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Spacer(minLength: 0)
+                        buttons
+                    }
+                    titleLabel
+                }
+                .padding(.vertical, 6)
+            } else {
+                HStack(spacing: 6) {
+                    titleLabel
+                    Spacer(minLength: 12)
+                    buttons
+                }
+            }
+        }
+        #if os(macOS)
+        .padding(.leading, 86)
+        #else
+        .padding(.leading, 16)
+        #endif
+        .padding(.trailing, 12)
+        .frame(minHeight: 52)
+        .background(theme[ThemeKey.titleBarBackground])
+        .windowTitleBarArea()
+        .allowsWindowActivationEvents(true)
+    }
+
+    private var titleLabel: some View {
         HStack(spacing: 6) {
             Image(systemName: "doc.text")
                 .font(.ui(size: 13, weight: .semibold))
@@ -212,52 +254,50 @@ private struct RecapTopBar: View {
             Text(title)
                 .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.titleBarForeground])
-                .lineLimit(1)
+                .lineLimit(1, largeText: 3)
                 .truncationMode(.middle)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 12)
-            if isRunning {
-                IconButton(systemImage: "stop.circle", help: "Stop") { session.stop() }
-                    .keyboardShortcut(".", modifiers: .command)
-            }
-            IconButton(systemImage: "arrow.clockwise", help: "Regenerate") { session.regenerate() }
-                .keyboardShortcut("r", modifiers: .command)
-                .disabled(session.phase == .gathering)
-            IconButton(systemImage: "doc.on.doc", help: "Copy as Markdown") { RecapActions.copy(markdown()) }
-                .disabled(!hasContent)
-            #if os(macOS)
-            IconButton(systemImage: "square.and.arrow.down", help: "Save as Markdown…") {
-                RecapActions.save(markdown(), suggestedName: title, in: NSApp.keyWindow)
-            }
-            .keyboardShortcut("s", modifiers: .command)
-            .disabled(!hasContent)
-            #else
-            // Save to Files, Notes, Mail and the rest, as Markdown text.
-            ShareLink(item: markdown(), subject: Text(title), preview: SharePreview(title)) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.ui(size: 15))
-                    .foregroundStyle(theme[ThemeKey.titleBarForeground])
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Share as Markdown")
-            .disabled(!hasContent)
-            Button("Done") { dismiss() }
-                .font(.ui(size: 15, weight: .semibold))
-                .foregroundStyle(theme[ThemeKey.accent])
-                .keyboardShortcut(.cancelAction)
-            #endif
         }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if isRunning {
+            IconButton(systemImage: "stop.circle", help: "Stop") { session.stop() }
+                .keyboardShortcut(".", modifiers: .command)
+        }
+        IconButton(systemImage: "arrow.clockwise", help: "Regenerate") { session.regenerate() }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(session.phase == .gathering)
+        IconButton(systemImage: "doc.on.doc", help: "Copy as Markdown") { RecapActions.copy(markdown()) }
+            .disabled(!hasContent)
         #if os(macOS)
-        .padding(.leading, 86)
+        IconButton(systemImage: "square.and.arrow.down", help: "Save as Markdown…") {
+            RecapActions.save(markdown(), suggestedName: title, in: NSApp.keyWindow)
+        }
+        .keyboardShortcut("s", modifiers: .command)
+        .disabled(!hasContent)
         #else
-        .padding(.leading, 16)
+        // Save to Files, Notes, Mail and the rest, as Markdown text.
+        ShareLink(item: markdown(), subject: Text(title), preview: SharePreview(title)) {
+            // A toolbar button's size at every text size, as `IconButton`'s,
+            // with its name large on a touch and hold.
+            Image(systemName: "square.and.arrow.up")
+                .font(.ui(size: 15, upTo: 24))
+                .foregroundStyle(theme[ThemeKey.titleBarForeground])
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityShowsLargeContentViewer {
+            Label("Share as Markdown", systemImage: "square.and.arrow.up")
+        }
+        .accessibilityLabel("Share as Markdown")
+        .disabled(!hasContent)
+        Button("Done") { dismiss() }
+            .font(.ui(size: 15, weight: .semibold))
+            .foregroundStyle(theme[ThemeKey.accent])
+            .keyboardShortcut(.cancelAction)
         #endif
-        .padding(.trailing, 12)
-        .frame(height: 52)
-        .background(theme[ThemeKey.titleBarBackground])
-        .windowTitleBarArea()
-        .allowsWindowActivationEvents(true)
     }
 
     private var isRunning: Bool {
@@ -335,7 +375,7 @@ private struct RecapScopeBar: View {
                     outputPicker(scope)
                 }
                 .padding(.horizontal, 12)
-                .frame(height: 40)
+                .frame(minHeight: 40)
             }
         }
         .background(theme[ThemeKey.titleBarBackground].opacity(reduceTransparency ? 1 : 0.6))
@@ -491,6 +531,7 @@ struct RecapScopeLabel: View {
 /// while Apple Intelligence can't run.
 private struct RecapOutputPicker: View {
     @Environment(\.theme) private var theme
+    @LargeText private var isLargeText
     let output: RecapScope.Output
     let summaryUnavailable: String?
     let choose: (RecapScope.Output) -> Void
@@ -512,14 +553,22 @@ private struct RecapOutputPicker: View {
     private func segment(_ value: RecapScope.Output, _ title: String, systemImage: String) -> some View {
         let isOn = output == value
         return Button { choose(value) } label: {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.titleAndIcon)
-                .font(.ui(size: 12, weight: .medium))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 3)
-                .foregroundStyle(theme[isOn ? ThemeKey.accentForeground : ThemeKey.titleBarForeground])
-                .background(Capsule().fill(isOn ? theme[ThemeKey.accent] : .clear))
-                .contentShape(Capsule())
+            Group {
+                if isLargeText {
+                    // The accessibility text sizes on iPhone and iPad: the
+                    // words alone, so both fit across the screen.
+                    Text(title)
+                } else {
+                    Label(title, systemImage: systemImage)
+                        .labelStyle(.titleAndIcon)
+                }
+            }
+            .font(.ui(size: 12, weight: .medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .foregroundStyle(theme[isOn ? ThemeKey.accentForeground : ThemeKey.titleBarForeground])
+            .background(Capsule().fill(isOn ? theme[ThemeKey.accent] : .clear))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -703,6 +752,11 @@ struct RecapSpanField: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) { fields }
+                recapButton
+            }
+            // At the largest text sizes, the fields wrap as well.
+            VStack(alignment: .leading, spacing: 10) {
+                FlowLayout(spacing: 8, lineSpacing: 10) { fields }
                 recapButton
             }
         }

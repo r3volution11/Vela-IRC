@@ -21,7 +21,6 @@ struct SidebarContainer: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.roundsSidebarPanel) private var roundsPanel
-    @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
 
     @State private var railHovering = false
     @State private var overlayHovering = false
@@ -72,14 +71,7 @@ struct SidebarContainer: View {
         .frame(maxHeight: .infinity)
         // A floating panel on iPad, rounded here, under the floating tree.
         .modifier(FloatingPanelShape(isOn: roundsPanel))
-        .background {
-            KeyboardFocusArea(handle: keyboard.handle, onFocusChange: keyboardFocusChanged, onKey: handleKey)
-        }
-        .onChange(of: uiState.focusRequest, initial: true) { _, request in
-            guard request?.area == .navigation else { return }
-            uiState.takeFocusRequest(for: .navigation)
-            keyboard.handle.focus()
-        }
+        .modifier(SidebarKeyboardArea(keyboard: keyboard, hasKeyboardFocus: $hasKeyboardFocus))
         #if os(iOS)
         .overlay(alignment: .topLeading) {
             // Floated by a swipe: the rest of the window dims, and a tap
@@ -177,63 +169,6 @@ struct SidebarContainer: View {
     }
     #endif
 
-    // MARK: Keyboard
-
-    /// Told at once, before a key can select another channel and bring in
-    /// its message box, which then leaves the focus here.
-    private func keyboardFocusChanged(_ focused: Bool) {
-        uiState.setFocused(.navigation, focused)
-        if focused {
-            keyboard.typeSelect.reset()
-            if let id = app.selectedBufferID { announce(id, prefix: "Sidebar") }
-        }
-        Task { @MainActor in hasKeyboardFocus = focused }
-    }
-
-    private func handleKey(_ key: NavigationKey, at time: TimeInterval) -> Bool {
-        let collapsed = collapsedNetworks
-        let rows = SidebarKeyboard.rows(in: app, collapsed: collapsed)
-        let cursorID = SidebarKeyboard.cursor(selected: app.selectedBufferID, in: app, collapsed: collapsed)
-        let cursor = cursorID.flatMap { id in rows.firstIndex { $0.id == id } }
-        guard let action = SidebarKeyboard.action(
-            for: key, rows: rows, cursor: cursor, collapsed: collapsed, typeSelect: &keyboard.typeSelect, time: time
-        ) else { return false }
-        switch action {
-        case .select(let id):
-            app.select(bufferID: id)
-            announce(id)
-        case .collapse(let id), .expand(let id):
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                collapsedNetworks.toggle(id)
-            }
-            KeyboardAnnouncement.post(collapsedNetworks.contains(id) ? "Collapsed" : "Expanded")
-        case .focusMessageBox:
-            uiState.focusInput()
-        case .nothing:
-            break
-        }
-        return true
-    }
-
-    /// Says the row VoiceOver would: "#vela, 3 unread".
-    private func announce(_ id: BufferID, prefix: String? = nil) {
-        guard let session = app.session(for: id.networkID), let buffer = session.buffer(id: id) else { return }
-        let name: String
-        let activity: BufferActivity
-        switch buffer.kind {
-        case .server:
-            name = session.displayName
-            activity = BufferActivity(headerOf: session, isCollapsed: collapsedNetworks.contains(session.id))
-        case .channel:
-            name = buffer.name
-            activity = BufferActivity(buffer: buffer, session: session)
-        case .query:
-            name = "Conversation with \(buffer.name)"
-            activity = BufferActivity(buffer: buffer, session: session)
-        }
-        KeyboardAnnouncement.post(([prefix, name, activity.accessibilityDescription].compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: ", "))
-    }
-
     private func floatingTree(width: CGFloat) -> some View {
         SidebarTreeView(isFloating: true, hasKeyboardFocus: hasKeyboardFocus, onReorderingChange: { overlayReordering = $0 })
             .frame(width: max(width, 180))
@@ -292,4 +227,108 @@ struct SidebarContainer: View {
 final class SidebarKeyboardFocus {
     let handle = KeyboardFocusHandle()
     var typeSelect = TypeSelect()
+}
+
+/// The sidebar's share of the keyboard (⌥⌘1, F6), behind the sidebar or
+/// its rail, and on iPad and iPhone behind the rail's channels and the
+/// panel of networks and channels over the conversation: ↑ and ↓ select
+/// as they go, ← and → fold a network, typing goes to a name, and Return
+/// or Esc go on to the message box (`SidebarKeyboard`), putting a panel
+/// over the conversation away.
+struct SidebarKeyboardArea: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.reducesMotion) private var reduceMotion
+    @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
+    let keyboard: SidebarKeyboardFocus
+    /// For drawing the ring on the row the keyboard is on.
+    @Binding var hasKeyboardFocus: Bool
+    /// Networks fold in the tree and the rail. The rail's channels show one
+    /// network at a time, never folded: there ← and → do nothing.
+    var folds = true
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                KeyboardFocusArea(
+                    handle: keyboard.handle,
+                    onFocusChange: focusChanged,
+                    onKey: handleKey,
+                    label: String(localized: "Sidebar"),
+                    value: { [app] in app.selectedBufferID.flatMap { describe($0, in: app) } }
+                )
+            }
+            .onChange(of: uiState.focusRequest, initial: true) { _, request in
+                guard request?.area == .navigation else { return }
+                uiState.takeFocusRequest(for: .navigation)
+                keyboard.handle.focus()
+            }
+    }
+
+    private var collapsed: NetworkIDSet {
+        folds ? collapsedNetworks : NetworkIDSet()
+    }
+
+    /// Told at once, before a key can select another channel and bring in
+    /// its message box, which then leaves the focus here.
+    private func focusChanged(_ focused: Bool) {
+        uiState.setFocused(.navigation, focused)
+        if focused {
+            keyboard.typeSelect.reset()
+            if let id = app.selectedBufferID { announce(id, prefix: String(localized: "Sidebar")) }
+        }
+        Task { @MainActor in hasKeyboardFocus = focused }
+    }
+
+    private func handleKey(_ key: NavigationKey, at time: TimeInterval) -> Bool {
+        let collapsed = collapsed
+        let rows = SidebarKeyboard.rows(in: app, collapsed: collapsed)
+        let cursorID = SidebarKeyboard.cursor(selected: app.selectedBufferID, in: app, collapsed: collapsed)
+        let cursor = cursorID.flatMap { id in rows.firstIndex { $0.id == id } }
+        guard let action = SidebarKeyboard.action(
+            for: key, rows: rows, cursor: cursor, collapsed: collapsed, typeSelect: &keyboard.typeSelect, time: time
+        ) else { return false }
+        switch action {
+        case .select(let id):
+            app.select(bufferID: id)
+            announce(id)
+        case .collapse(let id), .expand(let id):
+            guard folds else { break }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                collapsedNetworks.toggle(id)
+            }
+            KeyboardAnnouncement.post(collapsedNetworks.contains(id) ? "Collapsed" : "Expanded")
+        case .focusMessageBox:
+            // Out of the panel over the conversation, in a compact layout.
+            if uiState.isCompactLayout { uiState.showCompactPanel(nil, selectedNetwork: nil) }
+            keyboard.handle.goToMessageBox(uiState)
+        case .nothing:
+            break
+        }
+        return true
+    }
+
+    /// Says the row VoiceOver would: "#vela, 3 unread".
+    private func announce(_ id: BufferID, prefix: String? = nil) {
+        guard let description = describe(id, in: app) else { return }
+        KeyboardAnnouncement.post([prefix, description].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    private func describe(_ id: BufferID, in app: AppModel) -> String? {
+        guard let session = app.session(for: id.networkID), let buffer = session.buffer(id: id) else { return nil }
+        let name: String
+        let activity: BufferActivity
+        switch buffer.kind {
+        case .server:
+            name = session.displayName
+            activity = BufferActivity(headerOf: session, isCollapsed: collapsed.contains(session.id))
+        case .channel:
+            name = buffer.name
+            activity = BufferActivity(buffer: buffer, session: session)
+        case .query:
+            name = "Conversation with \(buffer.name)"
+            activity = BufferActivity(buffer: buffer, session: session)
+        }
+        return [name, activity.accessibilityDescription].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
 }

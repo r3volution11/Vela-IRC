@@ -209,7 +209,7 @@ struct ChatHeaderView: View {
                     Text(BufferTitle.title(for: buffer, in: session))
                         .font(.ui(size: 14, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.titleBarForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 2)
                     if titleOpensSwitcher {
                         Image(systemName: "chevron.down")
                             .font(.ui(size: 11, weight: .bold))
@@ -247,6 +247,18 @@ struct ChatHeaderView: View {
                 // VoiceOver.
                 .accessibilityActions {
                     #if os(iOS)
+                    // The panels over the conversation, on iPhone: here
+                    // too, for when there are no buttons for them
+                    // (`navigation.panelButtons`) and a swipe is hard to
+                    // make with VoiceOver.
+                    if let compactShell {
+                        if compactShell.hasSidebarPanel {
+                            Button("Show Networks and Channels") { compactShell.toggleSidebar() }
+                        }
+                        if buffer.kind == .channel {
+                            Button("Show Members") { compactShell.toggleMembers() }
+                        }
+                    }
                     Button("Commands…") { uiState.commandPalette = .commands }
                     Button("Go to Conversation…") { uiState.commandPalette = .buffers }
                     #endif
@@ -260,7 +272,7 @@ struct ChatHeaderView: View {
                     Text(subtitle)
                         .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 2)
                         .truncationMode(.tail)
                         .help(subtitle)
                         .onTapGesture { if opensTopic { showTopic.toggle() } }
@@ -277,7 +289,15 @@ struct ChatHeaderView: View {
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
+        #if os(iOS)
+        // 52 points, or taller on iPhone and iPad as the title and topic
+        // grow with the text size (a second line each at the accessibility
+        // sizes).
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
+        #else
         .frame(height: 52)
+        #endif
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             foldsExtras = shouldFoldExtras(width: width)
         }

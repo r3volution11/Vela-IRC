@@ -37,7 +37,7 @@ struct MobileSettingsView: View {
                 }
                 Section {
                     NavigationLink {
-                        ScrollView { AboutView() }
+                        ScrollView { AboutView().rebuildsForTextSize() }
                             .background(theme[ThemeKey.settingsBackground])
                             .navigationTitle("About Vela")
                             .navigationBarTitleDisplayMode(.inline)
@@ -57,7 +57,11 @@ struct MobileSettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: SettingsPane.self) { pane in
+                // A sheet, outside the window `MobileRootView` lays out
+                // again for a new text size: the pane follows it here, and
+                // stays open.
                 SettingsPaneView(pane: pane) { path.append($0) }
+                    .rebuildsForTextSize()
                     .background(theme[ThemeKey.settingsBackground])
                     .navigationTitle(pane.title)
                     .navigationBarTitleDisplayMode(.inline)

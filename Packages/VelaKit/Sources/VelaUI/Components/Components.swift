@@ -47,9 +47,14 @@ struct UnreadBadge: View {
     @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     let count: Int
     var isHighlight = false
-    var fontSize: CGFloat = 10
+    /// The count's size, from rows that size their text themselves (the
+    /// sidebar's and the tabs' come from `ChatStyle`, already scaled on
+    /// iPhone and iPad). Nil: 10 points on the Mac, scaled with the text
+    /// size on iPhone and iPad as `Font.ui` is.
+    var fontSize: CGFloat? = nil
 
     var body: some View {
+        let fontSize = fontSize ?? Platform.uiSize(10)
         Text(Self.text(count: count, isHighlight: isHighlight, differentiatesWithoutColor: differentiatesWithoutColor))
             .font(.system(size: fontSize, weight: .semibold).monospacedDigit())
             .padding(.horizontal, 5)
@@ -182,7 +187,11 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.ui(size: 13, weight: .medium))
+                // A toolbar's buttons keep their size at every text size,
+                // as the system's bars do: the glyph grows only so far, and
+                // a touch and hold shows the name large (the Large Content
+                // Viewer, at the accessibility sizes).
+                .font(.ui(size: 13, upTo: 24, weight: .medium))
                 .frame(width: Self.size.width, height: Self.size.height)
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.titleBarSecondaryForeground])
                 .background(
@@ -193,6 +202,11 @@ struct IconButton: View {
         }
         .buttonStyle(.plain)
         .help(help)
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label(accessibilityLabel ?? help, systemImage: systemImage)
+        }
+        #endif
         .accessibilityLabel(accessibilityLabel ?? help)
         .accessibilityAddTraits(toggleTraits)
         .onHover { hovering = $0 }

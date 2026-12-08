@@ -199,7 +199,8 @@ final class MessageKeyView: UIView {
     override var keyCommands: [UIKeyCommand]? {
         let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
         escape.wantsPriorityOverSystemBehavior = true
-        return [escape]
+        // F6 and ⇧F6, which the menus' shortcut doesn't match on iOS.
+        return [escape] + AreaCycleKeys.commands
     }
 
     @objc private func escapePressed() {

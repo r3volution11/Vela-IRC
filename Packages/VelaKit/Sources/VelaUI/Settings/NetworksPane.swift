@@ -334,6 +334,7 @@ private struct DragLift: ViewModifier {
 /// One network: status, name, server and nick.
 private struct NetworkRow: View {
     @Environment(\.theme) private var theme
+    @LargeText private var isLargeText
     let config: NetworkConfig
     let session: NetworkSession?
     let isSelected: Bool
@@ -370,21 +371,14 @@ private struct NetworkRow: View {
                 Text(subtitle)
                     .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                    .lineLimit(1)
+                    .lineLimit(1, largeText: 3)
                     .truncationMode(.middle)
+                // Under the address at the accessibility text sizes on
+                // iPhone and iPad, rather than squeezing it to a few letters.
+                if isLargeText { statusLabel(status) }
             }
             Spacer(minLength: 8)
-            HStack(spacing: 4) {
-                if status.isError {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.ui(size: 10.5, weight: .medium))
-                        .accessibilityHidden(true)
-                }
-                Text(status.text)
-                    .font(.ui(size: 11.5, weight: .medium))
-            }
-            .foregroundStyle(theme[status.colorKey])
-            .help(session?.lastError ?? status.text)
+            if !isLargeText { statusLabel(status) }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -416,6 +410,20 @@ private struct NetworkRow: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { select() }
         .accessibilityAction(named: "Edit", edit)
+    }
+
+    private func statusLabel(_ status: NetworkRowStatus) -> some View {
+        HStack(spacing: 4) {
+            if status.isError {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.ui(size: 10.5, weight: .medium))
+                    .accessibilityHidden(true)
+            }
+            Text(status.text)
+                .font(.ui(size: 11.5, weight: .medium))
+        }
+        .foregroundStyle(theme[status.colorKey])
+        .help(session?.lastError ?? status.text)
     }
 
     private var subtitle: String {

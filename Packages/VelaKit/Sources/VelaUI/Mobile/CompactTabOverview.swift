@@ -40,8 +40,17 @@ struct CompactTabOverview: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    /// A sheet, outside the window `MobileRootView` lays out again for a new
+    /// text size: read here, so the cards follow it while they're open.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// A card's height at the default text size, taller with the text.
+    @ScaledMetric private var cardHeight: CGFloat = 104
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 10)]
+    /// Two cards or more to a row; one, the screen's width, at the
+    /// accessibility text sizes.
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 280 : 150), spacing: 10)]
+    }
 
     var body: some View {
         NavigationStack {
@@ -54,6 +63,7 @@ struct CompactTabOverview: View {
                 }
                 .padding(16)
             }
+            .id(dynamicTypeSize)
             .background(theme[ThemeKey.sidebarBackground])
             .navigationTitle("Conversations")
             .navigationBarTitleDisplayMode(.inline)
@@ -103,7 +113,7 @@ struct CompactTabOverview: View {
                     Text(BufferTitle.title(for: buffer, in: session))
                         .font(.ui(size: 13, weight: .semibold))
                         .foregroundStyle(theme[activity.isInactive ? ThemeKey.sidebarSecondaryForeground : ThemeKey.sidebarForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 2)
                     Spacer(minLength: 0)
                     // The sidebar's badge: an "@" on mentions with
                     // Differentiate Without Color, and VoiceOver says
@@ -128,7 +138,7 @@ struct CompactTabOverview: View {
                 Spacer(minLength: 0)
             }
             .padding(12)
-            .frame(height: 104, alignment: .top)
+            .frame(height: cardHeight, alignment: .top)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme[ThemeKey.chatBackground]))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

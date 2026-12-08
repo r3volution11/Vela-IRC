@@ -142,6 +142,11 @@ struct MessageSearchPanel: View {
 
     static let rowHeight: CGFloat = 44
     static let maxVisibleRows = 8
+    /// A row's height: `rowHeight`, taller with its text on iPhone and iPad.
+    @UIScaledMetric private var scaledRowHeight: CGFloat = MessageSearchPanel.rowHeight
+    /// The tallest the list gets on iPhone and iPad before it scrolls, at
+    /// the larger text sizes, where eight rows would run off the screen.
+    private static let maxTouchListHeight: CGFloat = 520
 
     init(request: MessageSearchRequest) {
         self.request = request
@@ -202,13 +207,13 @@ struct MessageSearchPanel: View {
             Image(systemName: "text.magnifyingglass")
                 .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.inputPlaceholder])
-                .frame(width: 16)
+                .frame(width: Platform.uiSize(16))
                 .accessibilityHidden(true)
             PaletteSearchField(
                 text: $query,
                 placeholder: scopeName.map { "Search messages in \($0)" } ?? "Search messages",
                 accessibilityLabel: "Search Messages",
-                font: .systemFont(ofSize: 14),
+                font: .ui(size: 14),
                 textColor: theme.color(ThemeKey.inputForeground).platformColor,
                 placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
                 caretColor: theme.color(ThemeKey.accent).platformColor,
@@ -216,7 +221,7 @@ struct MessageSearchPanel: View {
                 onTextChange: { _ in selection = 0 },
                 onKey: handle
             )
-            .frame(height: 20)
+            .frame(height: Platform.uiSize(20))
             if let scopeName {
                 Text(scopeName)
                     .font(.ui(size: 11, weight: .medium))
@@ -225,7 +230,9 @@ struct MessageSearchPanel: View {
             }
         }
         .padding(.horizontal, 10)
-        .frame(height: 34)
+        // The field's box and the glyph's column grow with the field's
+        // text on iPhone and iPad (`Font.ui`); the Mac's are as they were.
+        .frame(height: Platform.uiSize(20) + 14)
         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme[ThemeKey.inputBackground]))
         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: 1))
     }
@@ -238,7 +245,7 @@ struct MessageSearchPanel: View {
                 .foregroundStyle(theme[ThemeKey.popoverForeground].opacity(0.6))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .frame(height: 40)
+                .frame(minHeight: 40)
         } else {
             let selectedID = results.indices.contains(selection) ? results[selection].id : nil
             ScrollViewReader { proxy in
@@ -246,7 +253,7 @@ struct MessageSearchPanel: View {
                     LazyVStack(spacing: 0) {
                         ForEach(results) { result in
                             Button { open(result) } label: {
-                                MessageSearchRow(result: result, isSelected: result.id == selectedID, isHovered: result.id == hoveredID)
+                                MessageSearchRow(result: result, isSelected: result.id == selectedID, isHovered: result.id == hoveredID, height: scaledRowHeight)
                             }
                             .buttonStyle(.plain)
                             .onHover { hovering in
@@ -259,11 +266,21 @@ struct MessageSearchPanel: View {
                     }
                     .padding(PaletteMetrics.listPadding)
                 }
-                .scrollIndicators(results.count > Self.maxVisibleRows ? .automatic : .never)
-                .frame(height: CGFloat(min(results.count, Self.maxVisibleRows)) * Self.rowHeight + PaletteMetrics.listPadding * 2)
+                .scrollIndicators(CGFloat(results.count) * scaledRowHeight + PaletteMetrics.listPadding * 2 > listHeight ? .automatic : .never)
+                .frame(height: listHeight)
                 .onChange(of: selectedID) { _, id in if let id { proxy.scrollTo(id) } }
             }
         }
+    }
+
+    /// The rows', up to `maxVisibleRows` of them.
+    private var listHeight: CGFloat {
+        let height = CGFloat(min(results.count, Self.maxVisibleRows)) * scaledRowHeight + PaletteMetrics.listPadding * 2
+        #if os(iOS)
+        return min(height, max(Self.maxTouchListHeight, scaledRowHeight * 2))
+        #else
+        return height
+        #endif
     }
 
     static func accessibilityLabel(for result: MessageSearchResult) -> String {
@@ -342,6 +359,8 @@ private struct MessageSearchRow: View {
     let result: MessageSearchResult
     let isSelected: Bool
     let isHovered: Bool
+    /// `MessageSearchPanel.rowHeight`, or taller with the text size.
+    let height: CGFloat
 
     var body: some View {
         let primary = theme[ThemeKey.popoverForeground]
@@ -367,7 +386,7 @@ private struct MessageSearchRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
-        .frame(height: MessageSearchPanel.rowHeight)
+        .frame(height: height)
         .background(
             RoundedRectangle(cornerRadius: PaletteMetrics.rowCornerRadius, style: .continuous)
                 .fill(isSelected ? theme[ThemeKey.chatSelectionBackground] : isHovered ? theme[ThemeKey.chatHoverBackground] : .clear)

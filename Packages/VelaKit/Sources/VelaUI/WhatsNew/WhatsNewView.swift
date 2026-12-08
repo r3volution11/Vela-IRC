@@ -29,6 +29,15 @@ struct WhatsNewView: View {
     private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
     #endif
     @Environment(\.openURL) private var openURL
+    #if os(iOS)
+    /// A sheet, outside the window `MobileRootView` lays out again for a
+    /// new text size: read here, so the notes follow it while they're open.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
+    /// At the accessibility text sizes on iPhone and iPad the title
+    /// scrolls with the notes, and the footer's link and button stack:
+    /// fixed above the notes, the title alone would take half the screen.
+    @LargeText private var isLargeText
 
     /// Parsed once per window, not on every redraw.
     @State private var content = WhatsNewContent.load()
@@ -41,9 +50,12 @@ struct WhatsNewView: View {
         ))
 
         VStack(spacing: 0) {
-            header
-            SettingsHairline()
+            if !isLargeText {
+                header
+                SettingsHairline()
+            }
             ScrollView {
+                if isLargeText { header }
                 VStack(alignment: .leading, spacing: 20) {
                     if !notices.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
@@ -74,6 +86,7 @@ struct WhatsNewView: View {
         .frame(minWidth: 480, idealWidth: 560, maxWidth: 760, minHeight: 420, idealHeight: 620)
         #else
         // A sheet on iPhone and iPad.
+        .id(dynamicTypeSize)
         .background(theme[ThemeKey.settingsBackground])
         .presentationBackground(theme[ThemeKey.settingsBackground])
         #endif
@@ -123,13 +136,16 @@ struct WhatsNewView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             SettingsLinkButton("Full Changelog", systemImage: "arrow.up.right.square") {
                 openURL(Changelog.fullChangelogURL)
             }
             .help(Changelog.fullChangelogURL.absoluteString)
             .accessibilityHint("Opens velairc.app/changelog in your browser.")
-            Spacer()
+            if !isLargeText { Spacer() }
             Button("Continue", action: close)
                 .buttonStyle(ThemedButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
@@ -244,7 +260,7 @@ private struct ChangelogBlocksView: View {
         switch display.block {
         case .heading(let level, _):
             Text(display.text)
-                .font(.system(size: level <= 3 ? 15 : 13, weight: .semibold))
+                .font(.ui(size: level <= 3 ? 15 : 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .accessibilityAddTraits(.isHeader)
         case .paragraph:

@@ -14,6 +14,8 @@ import SwiftUI
 // area is asked to take the focus (⌥⌘1, ⌥⌘4, F6) and turns the keys it gets
 // into moves. The area draws where the keyboard is from its own state (the
 // selected row, the highlighted member), so no row takes the focus itself.
+// On iPad (and iPhone) with a hardware keyboard it's the same, with a UIKit
+// view (`KeyboardFocusUIView`) that becomes the first responder.
 //
 // AppKit's first responder rather than SwiftUI's focus: SwiftUI documents
 // buttons and other "activate" views as focusable only with Keyboard
@@ -35,6 +37,47 @@ enum NavigationKey: Equatable {
     /// Letters, digits and other printable characters, typed without ⌘, ⌃
     /// or ⌥ (Shift is fine): type-select, or the member list's filter.
     case text(String)
+
+    /// A key from a hardware keyboard on iPad and iPhone, by its USB HID
+    /// usage (`UIKey.keyCode`), the modifiers held and the characters it
+    /// types; nil for one the areas leave alone, as on the Mac. Apart from
+    /// UIKit, so tests on the Mac can check it.
+    init?(hidUsage: Int, modifiers: NavigationModifiers, characters: String) {
+        switch hidUsage {
+        case 0x52: self = .up
+        case 0x51: self = .down
+        case 0x50: self = .left
+        case 0x4F: self = .right
+        case 0x4A: self = .home
+        case 0x4D: self = .end
+        case 0x4B: self = .pageUp
+        case 0x4E: self = .pageDown
+        // Return, Enter on a keypad, and the other Return some keyboards send.
+        case 0x28, 0x58, 0x9E: self = .return
+        case 0x29: self = .escape
+        case 0x2C: self = .space
+        // The context-menu key of a PC keyboard.
+        case 0x65: self = .menu
+        case 0x43 where modifiers == .shift: self = .menu
+        // ⌘. comes as its own key, typing UIKit's name for Esc, which iPadOS
+        // takes it as; other keys without a character of their own type
+        // UIKit's names for them too ("UIKeyInputF6"): not text.
+        default:
+            if characters == Self.uiKitEscape {
+                self = .escape
+                return
+            }
+            guard modifiers.subtracting(.shift).isEmpty, Self.isPrintable(characters),
+                  !characters.hasPrefix(Self.uiKitKeyPrefix) else { return nil }
+            self = .text(characters)
+            return
+        }
+        if self != .menu, !modifiers.isEmpty { return nil }
+    }
+
+    /// `UIKeyCommand.inputEscape`, and what UIKit's names for keys begin with.
+    private static let uiKitEscape = "UIKeyInputEscape"
+    private static let uiKitKeyPrefix = "UIKeyInput"
 
     #if os(macOS)
     /// The key `event` is, or nil for one the areas leave alone (anything
@@ -65,6 +108,16 @@ enum NavigationKey: Equatable {
         // ⇧⌘[…); ⇧F10 has been checked above.
         if self != .menu, !modifiers.isEmpty { return nil }
     }
+    #else
+    /// The key `key` is, or nil for one the areas leave alone.
+    init?(_ key: UIKey) {
+        var modifiers: NavigationModifiers = []
+        if key.modifierFlags.contains(.shift) { modifiers.insert(.shift) }
+        if key.modifierFlags.contains(.command) { modifiers.insert(.command) }
+        if key.modifierFlags.contains(.control) { modifiers.insert(.control) }
+        if key.modifierFlags.contains(.alternate) { modifiers.insert(.option) }
+        self.init(hidUsage: key.keyCode.rawValue, modifiers: modifiers, characters: key.characters)
+    }
     #endif
 
     /// Text without control characters or the function keys' private-use
@@ -77,6 +130,15 @@ enum NavigationKey: Equatable {
                 && !(0xF700...0xF8FF).contains(scalar.value)
         }
     }
+}
+
+/// The modifier keys held with a key, as the areas see them.
+struct NavigationModifiers: OptionSet, Equatable {
+    let rawValue: Int
+    static let shift = NavigationModifiers(rawValue: 1)
+    static let command = NavigationModifiers(rawValue: 2)
+    static let control = NavigationModifiers(rawValue: 4)
+    static let option = NavigationModifiers(rawValue: 8)
 }
 
 #if os(macOS)
@@ -107,6 +169,12 @@ final class KeyboardFocusHandle {
         window.makeFirstResponder(nil)
     }
 
+    /// Return or Esc: on to the message box, which takes the focus from
+    /// here.
+    func goToMessageBox(_ uiState: UIState) {
+        uiState.focusInput()
+    }
+
     /// A row in the area was clicked (or pressed with VoiceOver) to open
     /// it: the focus goes to the message box, as after any click on a
     /// channel, rather than staying with the keyboard here. Call it before
@@ -126,6 +194,11 @@ struct KeyboardFocusArea: NSViewRepresentable {
     /// A key pressed while the area has the focus, and when (the event's
     /// timestamp, for type-select); false passes it on.
     let onKey: (NavigationKey, TimeInterval) -> Bool
+    /// iPad and iPhone only: what VoiceOver calls the area and what's
+    /// chosen in it. On the Mac the view isn't an element; moves are
+    /// announced (`KeyboardAnnouncement`).
+    var label = ""
+    var value: () -> String? = { nil }
 
     func makeNSView(context: Context) -> KeyboardFocusView {
         let view = KeyboardFocusView()
@@ -222,24 +295,265 @@ final class KeyboardFocusView: NSView, KeyboardNavigationView {
 }
 
 #else
-/// iOS has no first responder for these areas yet (iPad keyboard
-/// navigation comes with the iOS app): the handle never has the focus.
+/// Lets an area take the keyboard focus, and tells whether it has it, from
+/// outside SwiftUI's updates (key handlers, `onChange`): on iPad and
+/// iPhone with a hardware keyboard, as on the Mac.
 @MainActor
 final class KeyboardFocusHandle {
-    var hasFocus: Bool { false }
-    func focus() {}
-    func resign() {}
-    func yieldToClick(_ uiState: UIState) {}
+    fileprivate weak var view: KeyboardFocusUIView?
+    /// Asked for the focus before the area's view was made or was in a
+    /// window (the member list or a panel, shown to take it): it takes the
+    /// focus as it arrives.
+    fileprivate var wantsFocus = false
+
+    /// The area's view is the first responder.
+    var hasFocus: Bool { view?.hasFocus ?? false }
+
+    /// Makes the area the first responder, as soon as it's in a window.
+    func focus() {
+        if let view, view.window != nil {
+            view.takeFocus()
+        } else {
+            wantsFocus = true
+        }
+    }
+
+    /// Gives the focus up, so the next message box takes it.
+    func resign() {
+        wantsFocus = false
+        guard let view, view.hasFocus else { return }
+        _ = view.resignFirstResponder()
+    }
+
+    /// Return or Esc: on to the message box. A plain request waits for a
+    /// keyboard to be seen and for no area to have the focus (`InputBar`'s
+    /// `yieldsFocus`, so a channel the keys select doesn't take it from
+    /// here); a key was pressed, so there's a keyboard, and the message box
+    /// takes it as for something to type, as from the messages. With a
+    /// keyboard attached, no on-screen keyboard comes up.
+    func goToMessageBox(_ uiState: UIState) {
+        resign()
+        uiState.focusInput(forTyping: true)
+    }
+
+    /// A row in the area was tapped (or pressed with VoiceOver or Full
+    /// Keyboard Access) to open it: the focus goes to the message box, as
+    /// after any tap on a channel. Call it before selecting.
+    func yieldToClick(_ uiState: UIState) {
+        wantsFocus = false
+        guard hasFocus else { return }
+        resign()
+        uiState.focusInput()
+    }
 }
 
-/// Takes no space and no touches on iOS.
-struct KeyboardFocusArea: View {
+/// The view that has the keyboard focus for an area, placed behind it.
+struct KeyboardFocusArea: UIViewRepresentable {
     let handle: KeyboardFocusHandle
+    /// Called at once when the area gains or loses the focus.
     let onFocusChange: (Bool) -> Void
+    /// A key pressed while the area has the focus, and when (the press's
+    /// timestamp, for type-select); false passes it on.
     let onKey: (NavigationKey, TimeInterval) -> Bool
+    /// What VoiceOver calls the area while it has the focus ("Sidebar").
+    var label = ""
+    /// What's chosen in it ("#vela, 3 unread"), read when VoiceOver asks.
+    var value: () -> String? = { nil }
 
-    var body: some View {
-        Color.clear.allowsHitTesting(false).accessibilityHidden(true)
+    func makeUIView(context: Context) -> KeyboardFocusUIView {
+        let view = KeyboardFocusUIView()
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: KeyboardFocusUIView, context: Context) {
+        handle.view = view
+        view.handle = handle
+        view.onFocusChange = onFocusChange
+        view.onKey = onKey
+        view.label = label
+        view.value = value
+    }
+
+    static func dismantleUIView(_ view: KeyboardFocusUIView, coordinator: ()) {
+        view.onKey = { _, _ in false }
+    }
+}
+
+/// Invisible, and never hit by a touch: taps go to the rows in front of
+/// it, and it only becomes the first responder when asked. The arrows and
+/// the other keys come to it as presses; Esc as a key command, which
+/// something above would otherwise take first (as for the messages'
+/// `MessageKeyView`).
+final class KeyboardFocusUIView: UIView {
+    var onFocusChange: (Bool) -> Void = { _ in }
+    var onKey: (NavigationKey, TimeInterval) -> Bool = { _, _ in false }
+    weak var handle: KeyboardFocusHandle?
+    var label = ""
+    var value: () -> String? = { nil }
+    private(set) var hasFocus = false
+    /// Keys handled here, whose releases UIKit mustn't see either.
+    private var handledPresses: Set<UIKeyboardHIDUsage> = []
+
+    /// What UI tests find the area that has the focus by.
+    static let accessibilityID = "keyboard-focus-area"
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+
+    func takeFocus() {
+        handle?.wantsFocus = false
+        guard window != nil, !isFirstResponder else { return }
+        _ = becomeFirstResponder()
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted {
+            setHasFocus(true)
+            // It's an element now (see Accessibility): VoiceOver goes to it.
+            UIAccessibility.post(notification: .layoutChanged, argument: self)
+        }
+        return accepted
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let accepted = super.resignFirstResponder()
+        if accepted, hasFocus {
+            setHasFocus(false)
+            UIAccessibility.post(notification: .layoutChanged, argument: nil)
+        }
+        return accepted
+    }
+
+    override func willMove(toWindow newWindow: UIWindow?) {
+        // Taken out of the window with the focus (the member list hidden,
+        // a panel closed): the area doesn't have it any more.
+        if newWindow == nil { setHasFocus(false) }
+        super.willMove(toWindow: newWindow)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard let window, handle?.wantsFocus == true else { return }
+        // Asked before it was in a window: once the window has settled.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window === window, self.handle?.wantsFocus == true else { return }
+            self.takeFocus()
+        }
+    }
+
+    // MARK: Keys
+
+    override var keyCommands: [UIKeyCommand]? {
+        let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
+        escape.wantsPriorityOverSystemBehavior = true
+        return [escape] + AreaCycleKeys.commands
+    }
+
+    @objc private func escapePressed() {
+        _ = onKey(.escape, ProcessInfo.processInfo.systemUptime)
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var unhandled: Set<UIPress> = []
+        for press in presses {
+            if let key = press.key, let navigation = NavigationKey(key), onKey(navigation, press.timestamp) {
+                handledPresses.insert(key.keyCode)
+            } else {
+                unhandled.insert(press)
+            }
+        }
+        if !unhandled.isEmpty { super.pressesBegan(unhandled, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = presses.filter { press in
+            guard let code = press.key?.keyCode else { return true }
+            return handledPresses.remove(code) == nil
+        }
+        if !rest.isEmpty { super.pressesEnded(rest, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = presses.filter { press in
+            guard let code = press.key?.keyCode else { return true }
+            return handledPresses.remove(code) == nil
+        }
+        if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
+    }
+
+    // MARK: Accessibility
+
+    // An element only while it has the focus, saying what's chosen there;
+    // otherwise the rows are what there is to read. Moves are announced
+    // too (`KeyboardAnnouncement`).
+    override var isAccessibilityElement: Bool {
+        get { hasFocus }
+        set {}
+    }
+
+    override var accessibilityLabel: String? {
+        get { label }
+        set {}
+    }
+
+    override var accessibilityValue: String? {
+        get { hasFocus ? value() : nil }
+        set {}
+    }
+
+    // Only while it has the focus: UI tests see views with an identifier
+    // whether they're elements or not.
+    override var accessibilityIdentifier: String? {
+        get { hasFocus ? Self.accessibilityID : nil }
+        set {}
+    }
+
+    private func setHasFocus(_ focused: Bool) {
+        guard hasFocus != focused else { return }
+        hasFocus = focused
+        onFocusChange(focused)
+    }
+}
+
+/// F6 and ⇧F6 (Focus Next Area, Focus Previous Area) on iPad and iPhone.
+/// The menus' shortcut for them is the Mac's F6 character, which UIKit
+/// doesn't match to the F6 key, so the views that take the keyboard (the
+/// areas, the messages, the message box) offer UIKit's own, which do what
+/// the menu items do.
+@MainActor
+enum AreaCycleKeys {
+    /// Moves the focus to the next area (true) or the previous one: set
+    /// by the window (`MobileRootView`).
+    static var perform: ((Bool) -> Void)?
+
+    static var commands: [UIKeyCommand] {
+        [
+            UIKeyCommand(input: UIKeyCommand.f6, modifierFlags: [], action: #selector(UIResponder.velaFocusNextArea(_:))),
+            UIKeyCommand(input: UIKeyCommand.f6, modifierFlags: .shift, action: #selector(UIResponder.velaFocusPreviousArea(_:))),
+        ]
+    }
+}
+
+// The key commands' actions, for whichever view has the focus. Prefixed:
+// UIResponder is UIKit's.
+extension UIResponder {
+    @objc(vela_focusNextArea:) func velaFocusNextArea(_ sender: Any?) {
+        AreaCycleKeys.perform?(true)
+    }
+
+    @objc(vela_focusPreviousArea:) func velaFocusPreviousArea(_ sender: Any?) {
+        AreaCycleKeys.perform?(false)
     }
 }
 #endif

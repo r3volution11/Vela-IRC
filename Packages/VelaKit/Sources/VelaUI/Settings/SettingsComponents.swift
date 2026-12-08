@@ -44,10 +44,7 @@ struct SettingsPage<Content: View>: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    SettingsPageHeader(title: title, subtitle: subtitle, pane: pane)
-                    content
-                }
+                sections
                 .padding(.horizontal, isCompactWidth ? 16 : 28)
                 .padding(.top, 14)
                 .padding(.bottom, 32)
@@ -79,24 +76,81 @@ struct SettingsPage<Content: View>: View {
     }
 }
 
+extension SettingsPage {
+    /// The title and the sections, one under the other. On iPhone and iPad
+    /// as wide as the screen even when a row in them can't be: a `VStack`
+    /// takes its widest row's width, and at the largest text sizes one such
+    /// row made every row on the page that wide, its text running off the
+    /// screen and the page's top blank (`SettingsColumnLayout`).
+    @ViewBuilder
+    var sections: some View {
+        #if os(iOS)
+        SettingsColumnLayout(spacing: 26) {
+            SettingsPageHeader(title: title, subtitle: subtitle, pane: pane)
+            content
+        }
+        #else
+        VStack(alignment: .leading, spacing: 26) {
+            SettingsPageHeader(title: title, subtitle: subtitle, pane: pane)
+            content
+        }
+        #endif
+    }
+}
+
+/// Rows one under the other from the leading edge, each offered the width
+/// the column is given and laid out in it, as wide as that width however
+/// wide a row turns out: a row that can't be as narrow runs off the
+/// trailing edge by itself.
+nonisolated struct SettingsColumnLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let row = ProposedViewSize(width: proposal.width, height: nil)
+        let sizes = subviews.map { $0.sizeThatFits(row) }
+        let height = sizes.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, sizes.count - 1))
+        return CGSize(width: proposal.width ?? sizes.map(\.width).max() ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let row = ProposedViewSize(width: bounds.width, height: nil)
+        var y = bounds.minY
+        for subview in subviews {
+            let size = subview.sizeThatFits(row)
+            subview.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading, proposal: row)
+            y += size.height + spacing
+        }
+    }
+}
+
 /// A settings page's large title and subtitle, plus the "Show in settings
 /// editor" link for panes with settings in settings.json.
 struct SettingsPageHeader: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState: UIState?
+    @LargeText private var isLargeText
     let title: String
     var subtitle: String?
     var pane: SettingsPane?
 
     var body: some View {
+        // At the accessibility text sizes on iPhone and iPad the link goes
+        // under the title: side by side they'd be wider than the screen.
+        // The title keeps to a line there, smaller if it has to, rather
+        // than breaking a word ("Appeara / nce").
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            layout {
                 Text(title)
                     .font(.ui(size: 22, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    .lineLimit(isLargeText ? 1 : nil)
+                    .minimumScaleFactor(isLargeText ? 0.4 : 1)
                     .accessibilityAddTraits(.isHeader)
                 if let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty {
-                    Spacer(minLength: 8)
+                    if !isLargeText { Spacer(minLength: 8) }
                     SettingsLinkButton("Show in Settings Editor", systemImage: "slider.horizontal.3") {
                         uiState.settingsEditor.showInEditor("\(SettingsQuery.panePrefix)\(pane.rawValue)")
                     }
@@ -125,6 +179,7 @@ struct SettingsPageHeader: View {
 /// hairlines between rows.
 struct SettingsSection<Content: View, Accessory: View>: View {
     @Environment(\.theme) private var theme
+    @LargeText private var isLargeText
     let title: String?
     let footer: String?
     let content: Content
@@ -145,14 +200,21 @@ struct SettingsSection<Content: View, Accessory: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if title != nil || Accessory.self != EmptyView.self {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // The accessory (a link, a picker) under the title at the
+                // accessibility text sizes on iPhone and iPad: beside it,
+                // the two don't fit, and the title was squeezed to a
+                // letter a line.
+                let layout = isLargeText
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                layout {
                     if let title {
                         Text(title)
                             .font(.ui(size: 13, weight: .semibold))
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                             .accessibilityAddTraits(.isHeader)
                     }
-                    Spacer(minLength: 8)
+                    if !isLargeText { Spacer(minLength: 8) }
                     accessory
                 }
                 .padding(.horizontal, 4)
@@ -839,7 +901,7 @@ struct StringListEditor: View {
             Text(item)
                 .font(monospaced ? .ui(size: 12, design: .monospaced) : .ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
-                .lineLimit(1)
+                .lineLimit(1, largeText: 3)
                 .truncationMode(.middle)
             Spacer(minLength: 8)
             Button {

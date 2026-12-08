@@ -92,10 +92,13 @@ public final class UIState {
     var composerPickerToken = 0
     /// A Settings section to scroll to when its pane shows (Media's GIFs).
     var settingsSectionReveal: SettingsReveal?
-    #if !os(macOS)
-    /// Settings is showing. On iOS it opens in the app's own window, not a
-    /// window of its own.
-    var showsSettings = false
+    /// The window is in a compact layout (iPhone, or a narrow iPad window):
+    /// the sidebar and the member list are panels over the conversation
+    /// (`MobileRootView`), which the menus' Toggle Sidebar and Toggle
+    /// Member List, ⌥⌘1, ⌥⌘4 and F6 show and put away. Never on the Mac;
+    /// here rather than iOS-only so tests on the Mac can check the
+    /// commands.
+    var isCompactLayout = false
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?
@@ -103,6 +106,10 @@ public final class UIState {
     /// compact layout's rail, and `sidebar.wideStyle`'s rail and channels).
     /// Nil: the selected conversation's network.
     var railNetwork: UUID?
+    #if !os(macOS)
+    /// Settings is showing. On iOS it opens in the app's own window, not a
+    /// window of its own.
+    var showsSettings = false
     /// The Mac's rail floated its tree over the conversation for a swipe,
     /// not a pointer: it stays until a tap outside or a pick
     /// (`SidebarContainer`).
@@ -148,6 +155,12 @@ public final class UIState {
 
     /// Moves the keyboard focus to `area`.
     public func focus(_ area: FocusArea) {
+        // In a compact layout, a panel over the conversation goes as the
+        // keyboard goes elsewhere (F6 to the messages it covers); one for
+        // `area` shows for the request (`MobileRootView`).
+        if isCompactLayout, let panel = compactPanel, CompactPanels.area(of: panel) != area {
+            compactPanel = nil
+        }
         if area == .messageBox {
             focusRequest = nil
             focusInput()
@@ -171,6 +184,36 @@ public final class UIState {
             focusedArea = area
         } else if focusedArea == area {
             focusedArea = nil
+        }
+    }
+
+    /// Shows `panel` over the conversation, or nothing (compact layouts).
+    /// The sidebar's panel opens on the conversation's network
+    /// (`selectedNetwork`): with the rail, those are the channels it shows.
+    func showCompactPanel(_ panel: CompactPanel?, selectedNetwork: UUID?) {
+        if panel == .sidebar, compactPanel != .sidebar { railNetwork = selectedNetwork }
+        compactPanel = panel
+    }
+
+    /// Shows `panel`, or puts it away if it's the one showing.
+    func toggleCompactPanel(_ panel: CompactPanel, selectedNetwork: UUID?) {
+        showCompactPanel(CompactPanels.toggled(compactPanel, panel), selectedNetwork: selectedNetwork)
+    }
+
+    /// Toggle Sidebar and Toggle Member List (⌃⌘S, ⇧⌘M) in a compact
+    /// layout: shows the panel with the keyboard in it, as ⌥⌘1 and ⌥⌘4 do,
+    /// or puts it away and goes back to the message box.
+    func toggleCompactPanelForKeyboard(_ panel: CompactPanel, selectedNetwork: UUID?) {
+        if compactPanel == panel {
+            // With the keyboard in the panel, a key was pressed: the
+            // message box takes it straight from there (a plain request
+            // waits for no area to have the focus).
+            let keyboardInPanel = focusedArea == CompactPanels.area(of: panel)
+            showCompactPanel(nil, selectedNetwork: nil)
+            focusInput(forTyping: keyboardInPanel)
+        } else {
+            showCompactPanel(panel, selectedNetwork: selectedNetwork)
+            focus(CompactPanels.area(of: panel))
         }
     }
 }

@@ -57,6 +57,7 @@ struct CommandPaletteView: View {
     @State private var appeared = false
     @State private var previewTask: Task<Void, Never>?
     @State private var isPreviewingTheme = false
+    @LargeText private var isLargeText
 
     init(mode: CommandPaletteMode) {
         self.mode = mode
@@ -117,17 +118,20 @@ struct CommandPaletteView: View {
     }
 
     private var searchBar: some View {
-        HStack(spacing: 8) {
+        // The field, its box and the glyph's column grow with the field's
+        // text on iPhone and iPad (`Font.ui`); the Mac's are as they were.
+        let fieldHeight = Platform.uiSize(20)
+        return HStack(spacing: 8) {
             Image(systemName: glyph)
                 .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.inputPlaceholder])
-                .frame(width: 16)
+                .frame(width: Platform.uiSize(16))
                 .accessibilityHidden(true)
             PaletteSearchField(
                 text: $query,
                 placeholder: placeholder,
                 accessibilityLabel: title,
-                font: .systemFont(ofSize: 14),
+                font: .ui(size: 14),
                 textColor: theme.color(ThemeKey.inputForeground).platformColor,
                 placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
                 caretColor: theme.color(ThemeKey.accent).platformColor,
@@ -136,10 +140,10 @@ struct CommandPaletteView: View {
                 onKey: handle,
                 takesFocus: takesFocus
             )
-            .frame(height: 20)
+            .frame(height: fieldHeight)
         }
         .padding(.horizontal, 10)
-        .frame(height: 34)
+        .frame(height: fieldHeight + 14)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(theme[ThemeKey.inputBackground])
@@ -158,7 +162,7 @@ struct CommandPaletteView: View {
                 .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.6, increasesContrast: increasesContrast))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .frame(height: 40)
+                .frame(minHeight: 40)
         } else {
             let selectedID = rows.indices.contains(selection) ? rows[selection].id : nil
             ScrollViewReader { proxy in
@@ -186,7 +190,7 @@ struct CommandPaletteView: View {
                     .padding(PaletteMetrics.listPadding)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                 }
-                .scrollIndicators(contentHeight > PaletteMetrics.maxListHeight ? .automatic : .never)
+                .scrollIndicators(contentHeight > maxListHeight ? .automatic : .never)
                 .frame(height: listHeight)
                 .onChange(of: selectedID) { _, id in
                     if let id { proxy.scrollTo(id) }
@@ -202,7 +206,11 @@ struct CommandPaletteView: View {
     /// shows before it scrolls. Until the rows are measured, one line each.
     private var listHeight: CGFloat {
         let estimate = CGFloat(rows.count) * PaletteMetrics.rowHeight + PaletteMetrics.listPadding * 2
-        return min(contentHeight > 0 ? contentHeight : estimate, PaletteMetrics.maxListHeight)
+        return min(contentHeight > 0 ? contentHeight : estimate, maxListHeight)
+    }
+
+    private var maxListHeight: CGFloat {
+        isLargeText ? PaletteMetrics.largeTextMaxListHeight : PaletteMetrics.maxListHeight
     }
 
     // MARK: Text

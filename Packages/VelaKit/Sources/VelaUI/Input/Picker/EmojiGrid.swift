@@ -177,13 +177,22 @@ struct EmojiGridView: View {
                     proxy.scrollTo(section.id, anchor: .top)
                 } label: {
                     Image(systemName: section.systemImage)
-                        .font(.ui(size: 12, weight: .medium))
+                        // Nine share the picker's width: on iPhone and
+                        // iPad they grow only so far with the text size,
+                        // like a tab bar's, and show their name large on a
+                        // touch and hold.
+                        .font(.ui(size: 12, upTo: 22, weight: .medium))
                         .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                         .frame(maxWidth: .infinity, minHeight: 24)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help(section.title)
+                #if os(iOS)
+                .accessibilityShowsLargeContentViewer {
+                    Label(section.title, systemImage: section.systemImage)
+                }
+                #endif
                 .accessibilityLabel(section.title)
             }
         }
@@ -285,7 +294,7 @@ struct EmojiFooter: View {
             #endif
         }
         .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 38)
     }
 }
 
@@ -310,7 +319,7 @@ struct PickerSearchBox: View {
                 text: $text,
                 placeholder: placeholder,
                 accessibilityLabel: accessibilityLabel ?? placeholder,
-                font: .systemFont(ofSize: 13),
+                font: .ui(size: 13),
                 textColor: theme.color(ThemeKey.inputForeground).platformColor,
                 placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
                 caretColor: theme.color(ThemeKey.inputForeground).platformColor,
@@ -318,7 +327,8 @@ struct PickerSearchBox: View {
                 onTextChange: onTextChange,
                 onKey: onKey
             )
-            .frame(height: 18)
+            // The field's line, as tall as its text (`PlatformFont.ui`).
+            .frame(height: Platform.uiSize(18))
             if !text.isEmpty {
                 Button {
                     text = ""

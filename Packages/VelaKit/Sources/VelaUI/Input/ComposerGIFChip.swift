@@ -150,13 +150,20 @@ struct ComposerSendButton: View {
         } label: {
             Image(systemName: "arrow.right.circle.fill")
                 .symbolRenderingMode(.monochrome)
-                .font(.ui(size: 19, weight: .regular))
+                // The message box's buttons keep their size at every text
+                // size, with their name large on a touch and hold.
+                .font(.ui(size: 19, upTo: 24, weight: .regular))
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.inputIconForeground])
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help("Send (Return)")
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label("Send Message", systemImage: "arrow.right.circle.fill")
+        }
+        #endif
         .accessibilityLabel("Send message")
         .accessibilityHint(canSend ? "" : "Type a message first")
     }

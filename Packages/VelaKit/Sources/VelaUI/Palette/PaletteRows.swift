@@ -28,6 +28,9 @@ enum PaletteMetrics {
     static let summaryRowPadding: CGFloat = 5
     /// The tallest the list grows before it scrolls.
     static let maxListHeight = CGFloat(maxVisibleRows) * rowHeight + listPadding * 2
+    /// At the accessibility text sizes on iPhone and iPad, where a row can
+    /// take a third of `maxListHeight`, the list may be taller.
+    static let largeTextMaxListHeight: CGFloat = 560
 
     /// How many lines a command's summary may take: one on the Mac and
     /// iPad, two in a narrow window (an iPhone), three at the largest
@@ -114,31 +117,26 @@ private struct PaletteBufferRowContent: View {
     let row: PaletteRow
     let buffer: BufferModel
     let session: NetworkSession
+    /// The icon's column, as wide as its glyph at larger text sizes.
+    @UIScaledMetric private var iconWidth: CGFloat = 16
+    @LargeText private var isLargeText
 
     var body: some View {
         let inactive = !session.isConnected || (buffer.kind == .channel && !buffer.isJoined)
         let primary = theme[ThemeKey.popoverForeground]
         Image(systemName: icon)
             .font(.ui(size: 12, weight: .semibold))
-            .frame(width: 16)
+            .frame(width: iconWidth)
             .foregroundStyle(primary.dimmed(inactive ? 0.4 : 0.65, increasesContrast: increasesContrast))
-        PaletteHighlightedText(
-            text: row.item.label.text,
-            matches: row.labelMatches,
-            font: .system(size: 13, weight: .medium),
-            color: primary.dimmed(inactive ? 0.6 : 1, increasesContrast: increasesContrast)
+        PaletteNameAndDetail(
+            row: row,
+            font: .ui(size: 13, weight: .medium),
+            color: primary.dimmed(inactive ? 0.6 : 1, increasesContrast: increasesContrast),
+            detailColor: primary.dimmed(0.55, increasesContrast: increasesContrast),
+            note: isLargeText && row.item.isCurrent ? "current" : nil
         )
-        if let detail = row.item.detail {
-            PaletteHighlightedText(
-                text: detail,
-                matches: row.detailMatches,
-                font: .system(size: 12),
-                color: primary.dimmed(0.55, increasesContrast: increasesContrast)
-            )
-            .layoutPriority(-1)
-        }
         Spacer(minLength: 8)
-        if row.item.isCurrent {
+        if row.item.isCurrent, !isLargeText {
             Text("current")
                 .font(.ui(size: 11))
                 .foregroundStyle(primary.dimmed(0.55, increasesContrast: increasesContrast))
@@ -164,6 +162,7 @@ private struct PaletteCommandRowContent: View {
     @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @CompactWidth private var isCompactWidth
+    @LargeText private var isLargeText
     let row: PaletteRow
     let command: VelaCommand
 
@@ -184,8 +183,22 @@ private struct PaletteCommandRowContent: View {
                     .lineLimit(PaletteMetrics.summaryLines(dynamicTypeSize, isCompactWidth: isCompactWidth))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // At the accessibility text sizes on iPhone and iPad, the
+            // state and shortcut go under the summary: beside it they'd
+            // leave the name a few letters a line.
+            if isLargeText {
+                HStack(spacing: 6) { trailing(primary) }
+                    .padding(.top, 2)
+            }
         }
         Spacer(minLength: 8)
+        if !isLargeText {
+            trailing(primary)
+        }
+    }
+
+    @ViewBuilder
+    private func trailing(_ primary: Color) -> some View {
         if let detail = command.detail {
             Text(detail)
                 .font(.ui(size: 11))
@@ -216,7 +229,7 @@ private struct PaletteThemeRowContent: View {
         PaletteHighlightedText(
             text: row.item.label.text,
             matches: row.labelMatches,
-            font: .system(size: 13),
+            font: .ui(size: 13),
             color: primary
         )
         .help([info.author.map { "By \($0)" }, info.description].compactMap { $0 }.joined(separator: "\n"))
@@ -240,23 +253,15 @@ private struct PaletteModelRowContent: View {
     @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
     let model: AIModelMenuItem
+    @UIScaledMetric private var iconWidth: CGFloat = 16
 
     var body: some View {
         let primary = theme[ThemeKey.popoverForeground]
         Image(systemName: model.isApple ? "apple.intelligence" : "sparkles")
             .font(.ui(size: 12, weight: .semibold))
-            .frame(width: 16)
+            .frame(width: iconWidth)
             .foregroundStyle(primary.dimmed(0.65, increasesContrast: increasesContrast))
-        PaletteHighlightedText(
-            text: row.item.label.text,
-            matches: row.labelMatches,
-            font: .system(size: 13),
-            color: primary
-        )
-        if let detail = row.item.detail {
-            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.dimmed(0.55, increasesContrast: increasesContrast))
-                .layoutPriority(-1)
-        }
+        PaletteNameAndDetail(row: row, font: .ui(size: 13), color: primary, detailColor: primary.dimmed(0.55, increasesContrast: increasesContrast))
         Spacer(minLength: 8)
         if model.isRecommended {
             Text("recommended")
@@ -277,25 +282,17 @@ private struct PaletteActionRowContent: View {
     @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
     let action: PaletteAction
+    @UIScaledMetric private var iconWidth: CGFloat = 16
 
     var body: some View {
         let primary = action.isDestructive ? theme[ThemeKey.statusError] : theme[ThemeKey.popoverForeground]
         if action.isChecked == nil {
             Image(systemName: action.systemImage ?? "circle.dotted")
                 .font(.ui(size: 12, weight: .semibold))
-                .frame(width: 16)
+                .frame(width: iconWidth)
                 .foregroundStyle(primary.dimmed(0.65, increasesContrast: increasesContrast))
         }
-        PaletteHighlightedText(
-            text: row.item.label.text,
-            matches: row.labelMatches,
-            font: .system(size: 13),
-            color: primary
-        )
-        if let detail = row.item.detail {
-            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .system(size: 12), color: primary.dimmed(0.55, increasesContrast: increasesContrast))
-                .layoutPriority(-1)
-        }
+        PaletteNameAndDetail(row: row, font: .ui(size: 13), color: primary, detailColor: primary.dimmed(0.55, increasesContrast: increasesContrast))
         Spacer(minLength: 8)
         if action.isChecked == true {
             Image(systemName: "checkmark")
@@ -307,6 +304,50 @@ private struct PaletteActionRowContent: View {
 }
 
 // MARK: - Pieces
+
+/// A row's name, with its detail beside it (a channel's network, a model's
+/// provider). At the accessibility text sizes on iPhone and iPad the detail
+/// goes under the name: beside it, both would be squeezed to a letter or
+/// two a line. Two views in the row's stack otherwise, as they always were.
+private struct PaletteNameAndDetail: View {
+    @LargeText private var isLargeText
+    let row: PaletteRow
+    let font: Font
+    let color: Color
+    let detailColor: Color
+    /// Under the detail at the accessibility text sizes: what the row
+    /// shows at its end otherwise ("current").
+    var note: String? = nil
+
+    var body: some View {
+        if isLargeText {
+            VStack(alignment: .leading, spacing: 1) {
+                name
+                detail
+                if let note {
+                    Text(note)
+                        .font(.ui(size: 11))
+                        .foregroundStyle(detailColor)
+                }
+            }
+        } else {
+            name
+            detail
+        }
+    }
+
+    private var name: some View {
+        PaletteHighlightedText(text: row.item.label.text, matches: row.labelMatches, font: font, color: color)
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let detail = row.item.detail {
+            PaletteHighlightedText(text: detail, matches: row.detailMatches, font: .ui(size: 12), color: detailColor)
+                .layoutPriority(-1)
+        }
+    }
+}
 
 /// A label with the query's matched characters emphasized, and optionally
 /// a dimmed prefix (a command's "View: " category).
@@ -321,7 +362,8 @@ struct PaletteHighlightedText: View {
 
     var body: some View {
         Text(attributed)
-            .lineLimit(1)
+            // A name cut to a word or two at the largest text sizes wraps.
+            .lineLimit(1, largeText: 4)
             .truncationMode(.tail)
     }
 

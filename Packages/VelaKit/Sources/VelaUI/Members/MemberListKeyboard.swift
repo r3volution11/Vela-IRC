@@ -218,7 +218,8 @@ struct MemberMenuAnchor: NSViewRepresentable {
     }
 }
 #else
-/// No keyboard highlight to hang a menu from on iOS yet.
+/// Nothing to hang a menu from on iOS: Space lists a member's actions in
+/// the palette instead (`MemberListView.showMenu`).
 struct MemberMenuAnchor: View {
     let keyboard: MemberListKeyboard
 

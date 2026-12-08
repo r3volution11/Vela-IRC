@@ -134,7 +134,9 @@ struct MemberListView: View {
             KeyboardFocusArea(
                 handle: keyboard.handle,
                 onFocusChange: { focused in listFocusChanged(focused, order: order) },
-                onKey: { key, _ in handleKey(key, order: order) }
+                onKey: { key, _ in handleKey(key, order: order) },
+                label: String(localized: "Members"),
+                value: { keyboard.highlighted.flatMap(describe) }
             )
         }
         .onChange(of: uiState.focusRequest, initial: true) { _, request in
@@ -198,7 +200,9 @@ struct MemberListView: View {
             if let member = highlightedMember { showMenu(for: member, in: order) }
         case .escape:
             if filter.isEmpty {
-                uiState.focusInput()
+                // Out of the panel over the conversation, in a compact layout.
+                if uiState.isCompactLayout { uiState.showCompactPanel(nil, selectedNetwork: nil) }
+                keyboard.handle.goToMessageBox(uiState)
             } else {
                 filter = ""
             }
@@ -248,6 +252,14 @@ struct MemberListView: View {
         let row = keyboard.menuAnchor.flatMap { $0.window == nil ? nil : $0 }
         guard let anchor = row ?? keyboard.handle.anchorView else { return }
         MemberListKeyboard.presentMenu(menu, anchor)
+        #else
+        // A touch and hold's menu can't be opened from code, and one opened
+        // from code takes no keys: the same items listed in the palette, as
+        // for a message (Space), with the focus back here after.
+        let actions = UserMenuActions(app: app, uiState: uiState, session: session, buffer: buffer)
+        let items = actions.paletteActions(for: actions.target(nick: member.nick))
+        guard !items.isEmpty else { return }
+        uiState.commandPalette = .actions(PaletteActions(title: member.nick, items: items, returnsFocusTo: .members))
         #endif
     }
 
@@ -276,10 +288,15 @@ struct MemberListView: View {
 
     /// "marisol, operator", for VoiceOver.
     private func announce(_ nick: String, prefix: String? = nil) {
-        guard let member = buffer.member(named: nick, caseMapping: session.isupport.caseMapping) else { return }
+        guard let description = describe(nick) else { return }
+        KeyboardAnnouncement.post([prefix, description].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    private func describe(_ nick: String) -> String? {
+        guard let member = buffer.member(named: nick, caseMapping: session.isupport.caseMapping) else { return nil }
         let prefixes = session.isupport.prefixes
         let rank = MemberGroup.rankName(mode: member.topPrefix.flatMap { symbol in prefixes.first { $0.symbol == symbol }?.mode }, symbol: member.topPrefix)
-        KeyboardAnnouncement.post([prefix, member.nick, rank, member.isAway ? "away" : nil].compactMap { $0 }.joined(separator: ", "))
+        return [member.nick, rank, member.isAway ? "away" : nil].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func header(shown: Int) -> some View {

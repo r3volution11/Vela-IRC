@@ -59,7 +59,10 @@ struct TabStackView: View {
         }
         .environment(interaction)
         .background {
-            KeyboardFocusArea(handle: interaction.keyboardFocus, onFocusChange: keyboardFocusChanged, onKey: handleKey)
+            KeyboardFocusArea(
+                handle: interaction.keyboardFocus, onFocusChange: keyboardFocusChanged, onKey: handleKey,
+                label: String(localized: "Tabs"), value: rowDescription
+            )
         }
         .onChange(of: uiState.focusRequest, initial: true) { _, request in
             guard request?.area == .navigation else { return }
@@ -125,7 +128,7 @@ struct TabStackView: View {
             announceRow()
             return true
         case .return, .escape:
-            uiState.focusInput()
+            interaction.keyboardFocus.goToMessageBox(uiState)
             return true
         case .pageUp, .pageDown, .space, .menu, .text:
             return false
@@ -134,12 +137,17 @@ struct TabStackView: View {
 
     /// "Networks, Libera.Chat" or "Channels, #vela", for VoiceOver.
     private func announceRow() {
+        KeyboardAnnouncement.post(rowDescription())
+    }
+
+    /// The row the keyboard is on and its selected tab: "Channels, #vela".
+    private func rowDescription() -> String {
         switch interaction.activeKeyboardRow {
         case .networks:
-            KeyboardAnnouncement.post(["Networks", app.selectedSession?.displayName].compactMap { $0 }.joined(separator: ", "))
+            return ["Networks", app.selectedSession?.displayName].compactMap { $0 }.joined(separator: ", ")
         case .channels:
             let current = app.selectedBuffer.flatMap { buffer in app.selectedSession.map { TabDescriptions.spoken(buffer, in: $0) } }
-            KeyboardAnnouncement.post(["Channels", current].compactMap { $0 }.joined(separator: ", "))
+            return ["Channels", current].compactMap { $0 }.joined(separator: ", ")
         }
     }
 }

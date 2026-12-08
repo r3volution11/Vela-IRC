@@ -20,6 +20,9 @@ import VelaTheme
 struct PresetsPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    /// One card to a row at the accessibility text sizes on iPhone and
+    /// iPad, room for the names and summaries.
+    @LargeText private var isLargeText
     let navigate: (SettingsPane) -> Void
 
     var body: some View {
@@ -33,7 +36,7 @@ struct PresetsPane: View {
                     PresetChoicePicker(
                         axis: axis,
                         current: current,
-                        arrangement: PresetCardGrid(minimumItemWidth: axis == .windowLayout ? 112 : 140, spacing: 10)
+                        arrangement: PresetCardGrid(minimumItemWidth: isLargeText ? 280 : axis == .windowLayout ? 112 : 140, spacing: 10)
                     ) { choice in
                         settings.choose(choice)
                     } item: { choice, state in
@@ -395,12 +398,12 @@ private struct PresetChoiceCard<Picture: View>: View {
             Text(choice.name)
                 .font(.ui(size: 12.5, weight: .semibold))
                 .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
-                .lineLimit(1)
+                .lineLimit(1, largeText: 3)
                 .minimumScaleFactor(0.8)
             Text(choice.summary)
                 .font(.ui(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                .lineLimit(3)
+                .lineLimit(3, largeText: 6)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

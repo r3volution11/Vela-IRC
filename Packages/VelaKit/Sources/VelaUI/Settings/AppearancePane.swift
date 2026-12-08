@@ -24,6 +24,7 @@ struct AppearancePane: View {
     let navigate: (SettingsPane) -> Void
 
     @State private var filter: KindFilter = .all
+    @LargeText private var isLargeText
     @State private var importResult: ImportResult?
     #if os(iOS)
     @State private var isImportingThemes = false
@@ -84,7 +85,9 @@ struct AppearancePane: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .fixedSize()
+                // As wide as the screen at the largest text sizes, rather
+                // than running off it.
+                .fixedSize(horizontal: !isLargeText, vertical: true)
                 .accessibilityLabel("Show themes")
             }
 
@@ -229,7 +232,11 @@ struct AppearancePane: View {
                 .padding(14)
         } else {
             let config = galleryConfig
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 136, maximum: 190), spacing: 12, alignment: .top)], spacing: 14) {
+            // One card to a row at the accessibility text sizes on iPhone
+            // and iPad, with room for the theme's name.
+            let column = isLargeText ? GridItem(.adaptive(minimum: 280), spacing: 12, alignment: .top)
+                : GridItem(.adaptive(minimum: 136, maximum: 190), spacing: 12, alignment: .top)
+            LazyVGrid(columns: [column], spacing: 14) {
                 ForEach(themes) { info in
                     ThemeCard(
                         info: info,
@@ -523,7 +530,7 @@ private struct ThemeCard: View {
                     Text(info.name)
                         .font(.ui(size: 12, weight: isCurrent ? .semibold : .medium))
                         .foregroundStyle(theme[ThemeKey.settingsForeground])
-                        .lineLimit(1)
+                        .lineLimit(1, largeText: 3)
                         .truncationMode(.tail)
                     Spacer(minLength: 2)
                     if problemCount > 0 {
@@ -550,7 +557,7 @@ private struct ThemeCard: View {
                 }
                 .font(.ui(size: 10.5))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                .lineLimit(1)
+                .lineLimit(1, largeText: 3)
             }
             .padding(7)
             .background(
@@ -803,11 +810,14 @@ private struct QuickPresetRow: View {
     }
 
     /// On an iPhone's width the name goes above the pictures, which scroll
-    /// sideways: four of them are wider than the screen.
+    /// sideways: four of them are wider than the screen. So at the
+    /// accessibility text sizes, where the names under them are wider.
     @CompactWidth private var isCompactWidth
+    @LargeText private var isLargeText
 
     var body: some View {
-        let layout = isCompactWidth
+        let stacks = isCompactWidth || isLargeText
+        let layout = stacks
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
         layout {
@@ -826,7 +836,7 @@ private struct QuickPresetRow: View {
             .accessibilityLabel(current == nil ? "\(axis.title), customized" : axis.title)
             .accessibilityAddTraits(.isHeader)
 
-            if isCompactWidth {
+            if stacks {
                 ScrollView(.horizontal) {
                     pictures
                         .padding(.vertical, 4)
@@ -857,6 +867,7 @@ struct PresetPictureTile: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.reducesMotion) private var reduceMotion
+    @LargeText private var isLargeText
     let choice: PresetChoice
     let state: PresetItemState
 
@@ -886,7 +897,10 @@ struct PresetPictureTile: View {
                 .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(width: Self.width)
+                // At the accessibility text sizes on iPhone and iPad, as
+                // wide as the name, not the picture: the row scrolls.
+                .fixedSize(horizontal: isLargeText, vertical: false)
+                .frame(width: isLargeText ? nil : Self.width)
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }

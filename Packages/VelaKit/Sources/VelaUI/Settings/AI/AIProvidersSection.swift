@@ -194,7 +194,7 @@ private struct AIProviderRow: View {
                         Text(subtitle)
                             .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                            .lineLimit(1)
+                            .lineLimit(1, largeText: 3)
                     }
                 }
                 .contentShape(Rectangle())

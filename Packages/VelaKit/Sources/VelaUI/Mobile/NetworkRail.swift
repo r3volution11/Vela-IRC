@@ -145,6 +145,12 @@ private struct CompactNetworkTile: View {
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: highlighted)
         .contextMenu { ServerContextMenuItems(session: session) }
+        // The tile keeps its size in a rail of fixed width, whatever the
+        // text size: at the accessibility sizes, a touch and hold shows the
+        // network's name large, as tab bar items do.
+        .accessibilityShowsLargeContentViewer {
+            Label(session.displayName, systemImage: "network")
+        }
         .accessibilityLabel(accessibilityLabel(activity, isOffline: isOffline))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
@@ -177,6 +183,9 @@ struct RailChannelPanel: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     let session: NetworkSession
+    /// The keyboard is on the selected row (⌥⌘1, F6): it gets the ring,
+    /// and the list keeps it in view as the arrows move it.
+    var hasKeyboardFocus = false
 
     var body: some View {
         let buffers = session.sidebarBuffers
@@ -187,35 +196,44 @@ struct RailChannelPanel: View {
             HStack(spacing: 8) {
                 ConnectionIndicator(state: session.connectionState, size: 8)
                 Text(session.displayName)
-                    .font(.system(size: 17, weight: .semibold))
+                    // 17 points at the default text size; at the largest
+                    // sizes, smaller rather than a name broken mid-word.
+                    .font(.ui(size: 14, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.sidebarForeground])
                     .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
-            .frame(height: 52)
+            .padding(.vertical, 6)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
             .contextMenu { ServerContextMenuItems(session: session) }
             .overlay(alignment: .bottom) {
                 Rectangle().fill(theme[ThemeKey.sidebarBorder]).frame(height: 1)
             }
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 1) {
-                    row(session.serverBuffer)
-                    if !channels.isEmpty {
-                        sectionTitle("Channels")
-                        ForEach(channels) { row($0) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 1) {
+                        row(session.serverBuffer)
+                        if !channels.isEmpty {
+                            sectionTitle("Channels")
+                            ForEach(channels) { row($0) }
+                        }
+                        if !queries.isEmpty {
+                            sectionTitle("Private Conversations")
+                            ForEach(queries) { row($0) }
+                        }
                     }
-                    if !queries.isEmpty {
-                        sectionTitle("Private Conversations")
-                        ForEach(queries) { row($0) }
-                    }
+                    .padding(.horizontal, SidebarMetrics.outerInset)
+                    .padding(.vertical, 8)
                 }
-                .padding(.horizontal, SidebarMetrics.outerInset)
-                .padding(.vertical, 8)
+                .scrollIndicators(.automatic)
+                .onChange(of: app.selectedBufferID) { _, id in
+                    if hasKeyboardFocus, let id { proxy.scrollTo(id) }
+                }
             }
-            .scrollIndicators(.automatic)
         }
         .background(theme[ThemeKey.sidebarBackground])
     }
@@ -232,15 +250,20 @@ struct RailChannelPanel: View {
             buffer: buffer,
             session: session,
             isSelected: app.selectedBufferID == buffer.id,
-            showsKeyboardFocus: false
+            showsKeyboardFocus: hasKeyboardFocus && app.selectedBufferID == buffer.id
         )
         .contextMenu { BufferContextMenuItems(buffer: buffer, session: session) }
+        .id(buffer.id)
     }
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
             .textCase(.uppercase)
-            .font(.system(size: 12, weight: .semibold))
+            // 12 points at the default text size. Two lines at most at the
+            // largest sizes, smaller if a word won't fit ("CONVERSATIONS").
+            .font(.ui(size: 10, weight: .semibold))
+            .lineLimit(2)
+            .minimumScaleFactor(0.5)
             .tracking(0.6)
             .foregroundStyle(theme[ThemeKey.sidebarHeaderForeground])
             .padding(.horizontal, SidebarMetrics.rowPadding)

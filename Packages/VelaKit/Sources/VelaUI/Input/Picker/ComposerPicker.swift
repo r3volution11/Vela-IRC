@@ -78,6 +78,43 @@ struct ComposerPickerView: View {
     /// The grid area under the search field, the same on both tabs.
     static let gridHeight: CGFloat = 292
 
+    #if os(iOS)
+    /// On iPhone and iPad the emoji grow with the text size, up to
+    /// `maxEmojiCell`, fewer to a row so the picker stays as wide, and the
+    /// grid area grows to show about as many rows (the popover still fits
+    /// the screen: the grid shrinks to the room there is).
+    @ScaledMetric(relativeTo: .body) private var scaledEmojiCell: CGFloat = 36
+    @ScaledMetric(relativeTo: .body) private var scaledGridHeight: CGFloat = 292
+    private static let maxEmojiCell: CGFloat = 60
+    private static let maxGridHeight: CGFloat = 440
+    #endif
+
+    /// An emoji's cell: `emojiCell` on the Mac.
+    private var cellSize: CGFloat {
+        #if os(iOS)
+        min(scaledEmojiCell, Self.maxEmojiCell)
+        #else
+        Self.emojiCell
+        #endif
+    }
+
+    /// Emoji to a row: as many cells as fit the picker's width.
+    private var columns: Int {
+        #if os(iOS)
+        max(4, Int(((Self.width - 24 + 2) / (cellSize + 2)).rounded(.down)))
+        #else
+        Self.emojiColumns
+        #endif
+    }
+
+    private var gridHeight: CGFloat {
+        #if os(iOS)
+        min(scaledGridHeight, Self.maxGridHeight)
+        #else
+        Self.gridHeight
+        #endif
+    }
+
     private var services: GIFSearchServices { injectedServices ?? .shared }
     /// GIF search is on (`gifs.enabled`, ``GIFAvailability``).
     private var gifsEnabled: Bool { GIFAvailability.isOn(in: app.settings) }
@@ -86,7 +123,7 @@ struct ComposerPickerView: View {
 
     var body: some View {
         // Only the Emoji tab needs the emoji.
-        let emoji = shownTab == .emoji ? EmojiGridContent(query: query, frequent: frequent, columns: Self.emojiColumns) : nil
+        let emoji = shownTab == .emoji ? EmojiGridContent(query: query, frequent: frequent, columns: columns) : nil
         VStack(spacing: 0) {
             if gifsEnabled {
                 tabBar
@@ -106,7 +143,7 @@ struct ComposerPickerView: View {
             .padding(.bottom, 8)
             if let emoji {
                 // The category bar (28 pt) and its line are part of the grid area.
-                EmojiGridView(content: emoji, selection: $emojiSelection, hovered: $hovered, cellSize: Self.emojiCell, height: Self.gridHeight - 29) {
+                EmojiGridView(content: emoji, selection: $emojiSelection, hovered: $hovered, cellSize: cellSize, height: gridHeight - 29) {
                     pickEmoji($0)
                 }
                 Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
@@ -118,7 +155,7 @@ struct ComposerPickerView: View {
             } else {
                 Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
                 gifContent
-                    .frame(width: Self.width, height: Self.gridHeight - 1)
+                    .frame(width: Self.width, height: gridHeight - 1)
                 Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
                 if let gifs {
                     GIFAttributionBar(provider: gifs.provider) {
@@ -273,7 +310,7 @@ struct ComposerPickerView: View {
                     services: services,
                     animates: app.settings[.gifsAnimatePreviews],
                     width: Self.width,
-                    height: Self.gridHeight
+                    height: gridHeight
                 ) { result in
                     pick(result, gifs.provider)
                 }
@@ -355,7 +392,7 @@ struct GIFAttributionBar: View {
             .accessibilityAddTraits(.isLink)
         }
         .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(minHeight: 38)
     }
 
     @ViewBuilder
@@ -388,13 +425,20 @@ struct ComposerPickerButton: View {
         } label: {
             Image(systemName: SolidSmiley.name)
                 .symbolRenderingMode(.monochrome)
-                .font(.ui(size: 17, weight: .regular))
+                // The message box's buttons keep their size at every text
+                // size, with their name large on a touch and hold.
+                .font(.ui(size: 17, upTo: 24, weight: .regular))
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.inputIconForeground])
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(labels.help)
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label(labels.label, systemImage: SolidSmiley.name)
+        }
+        #endif
         .accessibilityLabel(labels.label)
         .accessibilityHint(labels.hint)
     }
