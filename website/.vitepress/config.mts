@@ -24,6 +24,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'Using Vela',
     items: [
       { text: 'The Window', link: '/guide/the-window' },
+      { text: 'Accessibility', link: '/guide/accessibility' },
       { text: 'Messages & Layouts', link: '/guide/messages-and-layouts' },
       { text: 'Presets', link: '/guide/presets' },
       { text: 'Tab Stacks', link: '/guide/tab-stacks' },

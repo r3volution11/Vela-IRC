@@ -36,7 +36,7 @@ Picking a GIF adds it to the message field as a small **GIF** chip. Add some wor
 
 **On IRC, a GIF is a link.** Your message goes out as your words followed by the GIF's address. People whose client shows images, Vela included, see the GIF play; everyone else sees the link. In Vela, KLIPY's GIFs have a small **KLIPY** watermark in the corner, and the **via KLIPY · klipy.com** line under a GIF you sent opens the GIF's own page on klipy.com until you quit; under anyone else's KLIPY GIF, it opens klipy.com.
 
-GIF previews play while they're in view. To show still images instead, turn off **Play previews** in **Settings → Media → GIFs**. With **Reduce Motion** on in macOS, they're always still.
+GIF previews play while they're in view. To show still images instead, turn off **Play previews** in **Settings → Media → GIFs**. With **Reduce Motion** on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they're always still.
 
 ### Where GIFs Come From {#services}
 

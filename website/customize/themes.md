@@ -50,7 +50,9 @@ The place stays on your device: it isn't in settings.json and never goes to iClo
 - **Always**.
 - **Never**: your themes as they are.
 
-Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. **Theme → High Contrast Theme** and the palette have the same choices.
+Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. **Theme → High Contrast Theme** and the palette have the same choices, and **Settings → Accessibility** has the same setting.
+
+With Increase Contrast on, or a high-contrast theme in use, Vela also draws its interface more strongly: dimmed text dims less, and borders, focus rings and the edges between panes are stronger. See [Contrast and Color](/guide/accessibility#contrast-and-color), which also covers Differentiate Without Color and color-blind-friendly nick colors.
 
 ## Select Theme: The Quickest Way
 

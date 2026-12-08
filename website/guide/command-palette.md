@@ -69,6 +69,8 @@ Typing also finds commands by their descriptions, listed after the ones whose na
 
 Every setting that's a switch or a choice is in the palette, named by its group in Settings, such as **Messages: Large Emoji** or **Connection: Reconnect Automatically**. A switch is checked while it's on, and choosing it turns it on or off. A choice ends in **…**, such as **Messages: Clock Format…**, and shows what it's set to on the right; choosing it lists its values, with the one in effect checked and highlighted, and **Return** picks one. Settings that already have a command of their own, such as **Chat: Toggle Timestamps**, are listed once, under that command.
 
+**Settings → Accessibility**'s switches and choices are under **Accessibility:**, such as **Accessibility: Reduce Motion…** and **Accessibility: Underline Links**. See [Accessibility](/guide/accessibility#settings).
+
 Settings that only mean something on the Mac, such as the Dock's, aren't listed on iPhone and iPad. For text, numbers and lists, use **Settings: Search…** or [settings.json](/customize/settings-json).
 
 ## Choose a Model

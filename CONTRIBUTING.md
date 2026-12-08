@@ -111,6 +111,26 @@ To check that a run is silent, watch the alert sounds macOS plays while it runs.
 /usr/bin/log stream --style compact --predicate 'process == "systemsoundserverd" AND eventMessage CONTAINS "Incoming Request"'
 ```
 
+## Accessibility
+
+A feature isn't done until it works with:
+
+- **VoiceOver,** on the Mac and on iPhone and iPad: everything has a name, a control says its state, a group that reads as one thing is one element, and what a menu or a gesture does is also an action.
+- **The keyboard alone:** on the Mac (with and without keyboard navigation in System Settings), and on iPad with a keyboard and with Full Keyboard Access.
+- **Large text:** on iPhone and iPad, up to the largest accessibility sizes of Dynamic Type.
+- **Reduce Motion, Reduce Transparency and Differentiate Without Color,** and Increase Contrast.
+
+The user guide's [Accessibility](https://velairc.app/guide/accessibility) page says what people can expect; keep it true.
+
+How the code does it:
+
+- **Views read Vela's answers, never the system's.** Use `\.reducesMotion`, `\.differentiatesWithoutColor`, `\.underlinesLinks` and `\.increasesContrast` (`VelaUI/Foundation/AccessibilityEnvironment.swift`), not `accessibilityReduceMotion`, `accessibilityDifferentiateWithoutColor` or `colorSchemeContrast`: Settings → Accessibility can override the system, and Vela's forced window appearance keeps `colorSchemeContrast` at `.standard`. Code outside a view asks `Platform.accessibility`. Dim and strengthen through `ContrastStrength` (or `Color.dimmed(_:increasesContrast:)`), so Increase Contrast reaches it.
+- **Size text with `.font(.ui(size:))`,** never `.font(.system(size:))`, so it follows Dynamic Type on iPhone and iPad. A glyph that keeps its size at every text size (`.ui(size:upTo:)`, as on toolbar buttons) needs the Large Content Viewer on its button (`.accessibilityShowsLargeContentViewer`).
+- **Never tell a state by color alone.** Add a shape, a symbol or text, at least with Differentiate Without Color on.
+- **Say what changes out of sight** with `StatusAnnouncement` (a network dropping, a search's result count), and where the keyboard went with `KeyboardAnnouncement`. Both speak only while VoiceOver runs; post once per change, never for what's there at launch or loaded from history.
+- **Check themes' contrast** with `swift run --package-path Packages/VelaKit vela-theme-tool check`. It checks every color that carries text or meaning, and holds high-contrast themes to 7:1. A built-in theme that fails it fails `BuiltInThemeTests` too.
+- **The accessibility audit tests** in `Vela-iOSUITests` run in CI.
+
 ## Developer tools (Vela Dev)
 
 Vela Dev has a **Developer** menu, the last of the app's menus, with tools like a browser's devtools. The command palette lists them too, under "Developer:". They're compiled only into Debug builds (`#if DEBUG`): release builds have no menu, no tagging and none of the code.

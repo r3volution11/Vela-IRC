@@ -110,8 +110,20 @@ The checks catch what can be checked. Deciding the version, writing the changelo
    - *Checked:* you're on `main`, nothing is uncommitted, `origin/main` has your commit, and CI passed for exactly that commit. The checks also run the package tests, build and check the website, compare the generated files with the code, check the media sites against the real sites, and check that scrolling costs no more than the [scroll benchmark](#scroll-benchmark)'s baseline allows.
 6. **Check the docs and screenshots.** Every user-facing change is documented on the site. If the UI changed, re-shoot with `website/scripts/screenshots.sh` and commit the images. *Not checked.*
 7. **Try the Release build yourself:** `scripts/run.sh`, then use it for a bit. Release builds are optimized, and occasionally behave differently from the Debug build you develop with. *Not checked.*
-8. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
+8. **Do the [accessibility pass](#accessibility-pass-before-a-release)** on the Mac, an iPhone and an iPad. *Not checked.*
+9. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
    - *Checked:* before it builds anything, `--publish` checks that the changelog section has entries, or that the `--notes` file isn't empty.
+
+## Accessibility pass before a release
+
+The accessibility audit tests run in CI, but they can't tell whether Vela is pleasant to use. Before each release, with the Release build on a Mac and a current build on an iPhone and an iPad:
+
+1. **VoiceOver on the Mac and on an iPhone.** Read a conversation from top to bottom: each message is one item, with who said it, a reply, reactions and the time. Use a message's actions (reply, react, copy, open a link), and the Messages, Mentions and Links rotors. Run a command from the palette, and turn something on and off in Settings → Accessibility.
+2. **Keyboard only, on the Mac and on an iPad.** Without the mouse or a touch: go to every area with ⌥⌘1–⌥⌘4 and F6, pick and act on a message, open a member's actions, switch channels and get back to the message box. On the Mac, once more with keyboard navigation on in System Settings.
+3. **The largest text size on an iPhone** (Settings → Accessibility → Display & Text Size → Larger Text, with Larger Accessibility Sizes on and the slider at the end). Look at a conversation, the palette, Activity, Settings and the emoji picker: nothing cut off or overlapping, and everything still reachable.
+4. **Reduce Motion and Increase Contrast on,** on the Mac and the iPhone. Open and close the panels and the member list, switch themes, and look at a GIF: nothing slides, fades or plays by itself. Check that the high-contrast theme stands in and the interface's borders and focus rings are stronger.
+
+Fix what fails before releasing, as for any other bug.
 
 ## Building and publishing the release
 

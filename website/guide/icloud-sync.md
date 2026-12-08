@@ -73,6 +73,7 @@ All three are on when you turn on sync.
 | **Typing** | Autocorrect, spelling, the send button and typing indicators | Stays on each device |
 | **App Icon** | The app icon in the Dock or on the Home Screen | Stays on each device |
 | **History and Chat Logs** | Saving message history and chat logs | Stays on each device |
+| **Accessibility** | Reduce Motion, Differentiate Without Color, underlined links, color-blind-friendly nick colors and spoken mentions, from [Settings → Accessibility](/guide/accessibility#settings) | Syncs |
 
 Layout, Dock and Badge, Typing, App Icon and History stay on each device to begin with, since they're usually different on a Mac, an iPhone and an iPad.
 

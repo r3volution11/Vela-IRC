@@ -9,7 +9,7 @@ When someone posts a link, Vela can show what's behind it right in the conversat
 
 ## What You'll See
 
-- **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** turned on in macOS, they show the first frame and a play button. Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click to open it in your browser or copy it.
+- **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show the first frame and a play button. Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click to open it in your browser or copy it.
 - **Link previews** show a page's site name and icon, title, description and image, in [three sizes](#link-previews).
 - **GIFs from Tenor, GIPHY, Imgur and KLIPY** play inline too, on Tenor and GIPHY even when the link is to the GIF's page rather than the GIF itself. See [GIFs](#gifs).
 - **YouTube, Vimeo, Twitch, Streamable and Reddit** video links show the video's title, and (except on [Reddit](#reddit)) its thumbnail. Press **▶** to [play it right there](#videos).

@@ -1,0 +1,170 @@
+---
+title: Accessibility
+description: Use Vela with VoiceOver, the keyboard, larger text, Reduce Motion, Increase Contrast and Differentiate Without Color on Mac, iPhone and iPad, and the choices in Settings → Accessibility.
+---
+
+# Accessibility
+
+Vela works with VoiceOver, with the keyboard alone, at large text sizes, and with your system's motion, contrast and color settings, on Mac, iPhone and iPad. It follows your system's accessibility settings, and **Settings → Accessibility** has a few choices of its own, for Vela alone.
+
+This page is organized by need. The settings it names are also in the [command palette](/guide/command-palette#change-a-setting) and in [settings.json](/customize/settings-json); see [Settings → Accessibility](#settings).
+
+## VoiceOver {#voiceover}
+
+### Messages {#voiceover-messages}
+
+**Each message is one item.** VoiceOver reads who said it ("You" for your own), what they said, then what goes with it: that it mentions you, the message it replies to, its translation and its reactions. Last comes the time, while times are shown. For example:
+
+- "alice, the build is green, mentions you, 10:42 AM"
+- "bob, it is now, replying to alice: did the build pass?"
+- "wren, ship it, 2 reactions: 👍 from you and bob"
+
+**Events say what happened first,** without the user@host: "dee joined #vela, 10:42 AM". Link previews are items of their own, after the message.
+
+**A message's actions are what its menu has:**
+
+- **Reply**.
+- **React with** each reaction already on the message and your most used ones, **Remove** for a reaction of yours, and **Add Reaction** for any other emoji.
+- **Show Original Message**, on a reply: the conversation goes to the message it replies to, VoiceOver reads it, and you stay on the reply.
+- **Translate**, **Translate Again** and **Hide Translation**. See [Translate Messages](/guide/apple-intelligence#translate-messages).
+- **Copy Text**, and on iPhone and iPad, **Select Text**.
+- **Open** each link, and **Copy Link** for each web link (**Share Link…** too on iPhone and iPad).
+- **Copy Nick**, **Message**, **Whois** and **Actions for** the sender, which opens their [user menu](/guide/user-menu) (on iPhone and iPad, its items are listed in the palette).
+- **Delete Message**, on your own messages, where the network lets you delete them.
+
+On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
+
+**Rotors.** The **Messages** and **Mentions** rotors go from one message, or one mention of you, to the next, and VoiceOver's own **Links** rotor goes to messages with links. They work while you read the conversation, and with the keyboard in the messages (<kbd>⌥⌘2</kbd>), where they move the selection.
+
+**Hear new mentions.** Turn on **Speak new mentions** in **Settings → Accessibility → VoiceOver**, and while VoiceOver runs it says each new message that mentions you in the conversation you're reading, as it arrives: "alice: hey doug, the build is green". Only new messages from other people are spoken, not history a bouncer plays back, and not mentions in other conversations. It's off by default. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions))
+
+### Around the Window {#voiceover-window}
+
+- **The conversation's title is one item:** "#vela, 42 members, Offline". On iPhone and iPad, its actions include **Commands…** and **Go to Conversation…**, and on iPhone (or in a narrow iPad window) **Show Networks and Channels** and **Show Members**, for when a swipe is hard to make.
+- **The topic is a button** that shows the whole topic, and lets you change it when you may.
+- **The Inline Media and Member List buttons** say whether they're on.
+- **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
+- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name.
+- **iPhone's tab overview** reads each card as one item, with a **Close** action.
+- **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action.
+
+### What VoiceOver Tells You {#announcements}
+
+Some things change on screen away from where VoiceOver is. While VoiceOver runs, and only then, Vela says:
+
+- when the open conversation's network goes offline, and when it's back online;
+- when a [Recap](/guide/recap) is ready, or couldn't be written;
+- how many messages a [message search](/guide/automation#message-search) found;
+- which nick <kbd>Tab</kbd> put in, and where it is among the matches: "wren, 2 of 5";
+- the suggestions over the message box on iPhone and iPad: "3 suggestions, first wren";
+- the suggestions in [settings.json](/customize/settings-json)'s completion list.
+
+### Images {#images}
+
+**VoiceOver reads what an image shows,** when the page it came from says: its description (the page's `og:image:alt` or `twitter:image:alt`), else the preview's title, else the image's file name or its site. For example, "Image: a cat asleep on a keyboard", or "Animated image: earth.gif".
+
+- **GIFs** use the page's description first, then the GIF's title: "GIF, a cat dancing, via Tenor".
+- **Link previews** add "with image: …" when the description says something the title doesn't, or "image blurred" while a [blurred image](/guide/inline-media) is hidden, with a **Show Image** action.
+- **The image viewer** reads the image the same way.
+
+**The image viewer on iPhone and iPad** works without gestures. With VoiceOver, swipe up or down on the image to zoom in or out, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; a two-finger scrub closes it. Its buttons stay on screen while VoiceOver or Switch Control is on. With a keyboard, <kbd>Esc</kbd> closes it and <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> zoom.
+
+## Keyboard {#keyboard}
+
+Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](/reference/keyboard-shortcuts) lists every key.
+
+**On a Mac,** <kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+
+**With keyboard navigation on** (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> also reaches the tabs, the edges of the panes and the rows of lists in Settings. In a list such as highlight words or the ignore list, <kbd>Space</kbd> selects an entry and <kbd>Delete</kbd> removes it.
+
+**On iPad with a keyboard,** the same keys work:
+
+- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, and <kbd>⌥⌘4</kbd> into the member list. <kbd>F6</kbd> goes from area to area.
+- In them, the arrows move, typing a name jumps to it (in the member list, it filters the list), and <kbd>←</kbd> and <kbd>→</kbd> fold a network's channels away and show them again.
+- In the member list, <kbd>Space</kbd> (or <kbd>⇧F10</kbd>) lists the person's actions in the palette.
+- <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box, and <kbd>⌘.</kbd> works as <kbd>Esc</kbd> everywhere.
+
+**On iPhone, and in a narrow iPad window,** the sidebar and the members are panels over the conversation. <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, and <kbd>Esc</kbd> puts them away. With VoiceOver, a two-finger scrub closes a panel.
+
+## Text Size {#text-size}
+
+**On iPhone and iPad,** Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the rail, show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu.
+
+**On a Mac,** chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
+
+## Motion and Transparency {#motion}
+
+**Reduce Motion** follows your system's setting. To calm Vela without changing other apps, or the other way around, set **Settings → Accessibility → Motion → Reduce motion** ([`accessibility.reduceMotion`](/reference/settings#accessibility.reduceMotion)). With it on:
+
+- the member list appears without sliding, and on iPhone the panels fade in;
+- the rail's tiles don't change shape;
+- sections in Settings and the theme editor open in place;
+- counts change without rolling;
+- themes switch at once, without fading;
+- GIFs and animated images show their first frame and wait for you to play them;
+- a connecting network's dot is half filled instead of pulsing.
+
+**Reduce Transparency** (in your system's settings) turns off a theme's [translucency](/customize/themes#translucency), and makes the image viewers, the expanded video, Recap's filter bar and the **GIF** label in the message box solid.
+
+## Contrast and Color {#contrast-and-color}
+
+### High Contrast {#high-contrast}
+
+**Vela Night High Contrast** and **Vela Day High Contrast** hold all their text, and every nick color, at 7:1 or more against what it's drawn on. By default, while **Increase Contrast** is on in your system's settings, Vela uses them in place of your dark and light themes. **Settings → Accessibility → High Contrast → Use a high-contrast theme** (also in **Settings → Appearance**) can make that **Always** or **Never** ([`appearance.increaseContrast`](/reference/settings#appearance.increaseContrast)). See [High Contrast](/customize/themes#high-contrast).
+
+**Increase Contrast also strengthens the interface,** whether it's on in your system's settings or you're using a high-contrast theme:
+
+- dimmed text and states, like placeholders, secondary lines, away people and offline tabs, are dimmed half as much;
+- soft borders draw at full strength;
+- focus rings and the edges between panes are a point thicker.
+
+**Every built-in theme passes Vela's contrast check.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes.
+
+### Not by Color Alone {#differentiate-without-color}
+
+**Differentiate without color** follows your system's setting, or **Settings → Accessibility → Color → Differentiate without color** ([`accessibility.differentiateWithoutColor`](/reference/settings#accessibility.differentiateWithoutColor)). With it on, what color alone used to tell gets a shape or a symbol too:
+
+- **Mention badges** read "@3", beside unread counts that are just "3".
+- **With unread counts hidden,** a mention is an "@" instead of a dot of another color. Tabs with badges off show an "@" for a mention.
+- **A connecting network's dot is half filled,** between the filled dot of a connected network and the ring of an offline one.
+- **Tabs for channels you've left and networks that are offline** are italic, as they always are in the sidebar.
+- **Links are underlined.**
+
+Some marks are there whatever the setting: **Settings → Networks** shows a warning sign beside a network that dropped on an error, and in the theme editor, a nick color with too little contrast has a warning sign and an mIRC color the theme sets has a pencil.
+
+### Underlined Links {#underline-links}
+
+**Settings → Accessibility → Color → Underline links** ([`accessibility.underlineLinks`](/reference/settings#accessibility.underlineLinks)), or **Differentiate without color**, underlines links and channel names in messages, the titles of link previews and videos, GIF captions, the links in a Recap, and the links in **Select Text** on iPhone and iPad.
+
+### Color-Blind-Friendly Nick Colors {#color-blind-nick-colors}
+
+**Settings → Accessibility → Color → Color-blind-friendly nick colors** ([`accessibility.colorBlindNickColors`](/reference/settings#accessibility.colorBlindNickColors)) colors nicks from a palette made for color blindness, in place of your theme's:
+
+- **Seven hues** from Okabe and Ito's palette: orange, sky blue, bluish green, yellow, blue, vermillion and reddish purple.
+- **Tuned for each theme,** so every color reads on its background (at 7:1 in a high-contrast theme), and kept apart from each other and from the message text with protanopia, deuteranopia and tritanopia, as Vela simulates them.
+- **Your own nick keeps its color,** and nobody else gets one like it.
+- **Turning it on changes everyone's colors,** since they come from a different palette. With seven colors rather than a theme's usual twelve, more people share one; **Settings → Messages → Nick colors → Plus shades** tells them apart ([`chat.nickColorSource`](/reference/settings#chat.nickColorSource)). See [Colors and Formatting](/guide/messages-and-layouts#colors-and-formatting).
+
+## Settings → Accessibility {#settings}
+
+<Screenshot src="/screenshots/settings-accessibility.webp" alt="Settings → Accessibility in Vela Night: High Contrast with Use a high-contrast theme set to With Increase Contrast; Color with switches for Differentiate without color (marked Same as macOS), Underline links and Color-blind-friendly nick colors; Motion with Reduce motion (Same as macOS); Text with the chat text size at 13 pt; and VoiceOver with Speak new mentions" caption="Settings → Accessibility on a Mac." />
+
+| Setting | What it does |
+| --- | --- |
+| **Use a high-contrast theme** | **With Increase Contrast** (the default), **Always** or **Never**. See [High Contrast](#high-contrast). ([`appearance.increaseContrast`](/reference/settings#appearance.increaseContrast)) |
+| **Differentiate without color** | Shapes and symbols as well as color, and underlined links. Follows your system to start. ([`accessibility.differentiateWithoutColor`](/reference/settings#accessibility.differentiateWithoutColor)) |
+| **Underline links** | Off by default. ([`accessibility.underlineLinks`](/reference/settings#accessibility.underlineLinks)) |
+| **Color-blind-friendly nick colors** | Off by default. ([`accessibility.colorBlindNickColors`](/reference/settings#accessibility.colorBlindNickColors)) |
+| **Reduce motion** | Calmer motion, and GIFs that wait to be played. Follows your system to start. ([`accessibility.reduceMotion`](/reference/settings#accessibility.reduceMotion)) |
+| **Text → Size** | On a Mac, the size of chat text. iPhone and iPad follow your text size. ([`chat.fontSize`](/reference/settings#chat.fontSize)) |
+| **Speak new mentions** | Off by default. Only while VoiceOver runs. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions)) |
+
+**Same as macOS** under a switch (or **Same as iOS** or **Same as iPadOS**) means it follows your system's setting. Change it, and **Use macOS Setting** appears, to follow the system again. In settings.json, **Differentiate without color** and **Reduce motion** take `true`, `false` or `"system"`.
+
+**In the command palette,** type "accessibility": **Accessibility: Differentiate Without Color…** and **Accessibility: Reduce Motion…** list **Same as macOS** (**Same as iOS** on iPhone and iPad), **On** and **Off**, and **Accessibility: Underline Links**, **Accessibility: Color-Blind-Friendly Nick Colors** and **Accessibility: Speak New Mentions** turn on and off. The high-contrast choice is **Theme: High Contrast Theme**.
+
+**With [iCloud Sync](/guide/icloud-sync),** the `accessibility` settings sync as their own group, **Accessibility**, under **Settings That Sync**; turn it off to keep a device's choices to itself. The high-contrast choice syncs with **Themes**, and the chat text size with **Messages**.
+
+## Reporting a Problem {#reporting-a-problem}
+
+If something in Vela doesn't work with VoiceOver, the keyboard, your text size or another accessibility setting, it's a bug. Please [open an issue on GitHub](https://github.com/r3volution11/Vela-IRC/issues/new/choose) or email [support@velairc.app](mailto:support@velairc.app). Say which device and system version you use, Vela's version, which assistive technology or setting is on, and what you expected to happen. See [Support](/support#report-a-bug).

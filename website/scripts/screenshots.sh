@@ -259,6 +259,8 @@ pane settings-accent       820x952 appearance --accent Cyan
 pane settings-themes       820x725 appearance --settings-scroll 1628
 pane settings-app-icon     820x632 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
 pane settings-dock         820x580 notifications --settings-scroll 262
+# The whole of Settings → Accessibility, in Vela's default theme.
+shot settings-accessibility 820x900 1200 --theme "Vela Night" --preset modern --settings-pane accessibility
 # A theme file with typos (screenshot-themes/harbor.json, copied into the
 # demo's own Themes folder): what Settings → Appearance says about it.
 pane settings-theme-problems 820x580 appearance --themes-dir "$root/website/scripts/screenshot-themes" \

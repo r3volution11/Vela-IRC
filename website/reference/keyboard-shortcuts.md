@@ -5,7 +5,7 @@ description: "Every keyboard shortcut in Vela, the native macOS IRC client: the 
 
 # Keyboard Shortcuts
 
-Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>).
+Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>). For using Vela from the keyboard alone, and with VoiceOver, see [Accessibility](/guide/accessibility#keyboard). For a keyboard on iPad or iPhone, see [iPhone and iPad](#iphone-and-ipad).
 
 ## The Essentials
 
@@ -247,6 +247,41 @@ In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 | Close the image viewer | <kbd>Esc</kbd> |
 | Save the theme (theme editor) | <kbd>⌘S</kbd> |
 | Close the theme editor | <kbd>⌘W</kbd> |
+
+## iPhone and iPad {#iphone-and-ipad}
+
+Most shortcuts on this page work on iPad and iPhone with a keyboard too, and iPad lists them in its menu bar's menus. These are different or only there.
+
+With the sidebar, the tabs or the member list:
+
+| Action | Shortcut |
+| --- | --- |
+| Move into the sidebar (the tree, or **Rail and Channels**) or the tabs | <kbd>⌥⌘1</kbd> |
+| Move into the member list | <kbd>⌥⌘4</kbd> |
+| Next area | <kbd>F6</kbd> |
+| Move through the networks, channels, tabs or people | the arrow keys |
+| Fold a network's channels away, or show them again | <kbd>←</kbd> / <kbd>→</kbd> on the network |
+| Go to a network, channel or conversation by name (in the member list, filter it) | type its first letters |
+| List a member's actions in the palette | <kbd>Space</kbd> or <kbd>⇧F10</kbd> |
+| Back to the message box | <kbd>Return</kbd> or <kbd>Esc</kbd> |
+| Works as <kbd>Esc</kbd>, everywhere | <kbd>⌘.</kbd> |
+
+On iPhone, and in an iPad window too narrow for the side panes, the sidebar and the members are panels over the conversation:
+
+| Action | Shortcut |
+| --- | --- |
+| Show or hide the sidebar's panel, with the keyboard in it | <kbd>⌃⌘S</kbd> |
+| Show or hide the members panel, with the keyboard in it | <kbd>⇧⌘M</kbd> |
+| Open a panel and move into it | <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> or <kbd>F6</kbd> |
+| Put the panel away | <kbd>Esc</kbd> |
+
+In the full-screen image viewer:
+
+| Action | Shortcut |
+| --- | --- |
+| Zoom in / out | <kbd>⌘+</kbd> / <kbd>⌘−</kbd> |
+| Actual size | <kbd>⌘0</kbd> |
+| Close | <kbd>Esc</kbd> |
 
 ## Standard macOS Shortcuts
 
