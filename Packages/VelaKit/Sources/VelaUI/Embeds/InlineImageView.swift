@@ -20,6 +20,11 @@ import VelaTheme
 ///
 /// While the link is blurred (`\.embedBlur`) only the image's size is read,
 /// for its frame; it is decoded (and animated) once the user reveals it.
+///
+/// VoiceOver reads what the image shows when Vela knows (`description`: its
+/// page's alt text or title), else its file name or its site
+/// (`accessibilityLabel(description:linkURL:isAnimated:)`); the viewer it
+/// opens reads the same.
 struct InlineImageView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -35,6 +40,9 @@ struct InlineImageView: View {
     let policy: MediaPolicy
     let compact: Bool
     let maxImageHeight: CGFloat
+    /// What the image shows, in words, when its preview said
+    /// (`LinkPreview.mediaDescription`): read by VoiceOver.
+    var description: String?
     /// Called instead of showing an error when the URL turns out not to be an
     /// image (e.g. an image host's HTML viewer page).
     var onUnsupported: (() -> Void)?
@@ -68,6 +76,7 @@ struct InlineImageView: View {
         policy: MediaPolicy,
         compact: Bool,
         maxImageHeight: CGFloat,
+        description: String? = nil,
         onUnsupported: (() -> Void)? = nil,
         onBlocked: ((SiteBlock) -> Void)? = nil,
         watermark: Bool = false,
@@ -78,6 +87,7 @@ struct InlineImageView: View {
         self.policy = policy
         self.compact = compact
         self.maxImageHeight = maxImageHeight
+        self.description = description
         self.onUnsupported = onUnsupported
         self.onBlocked = onBlocked
         self.watermark = watermark
@@ -227,8 +237,21 @@ struct InlineImageView: View {
     }
 
     private var accessibilityLabel: String {
+        Self.accessibilityLabel(description: description, linkURL: linkURL, isAnimated: isAnimated)
+    }
+
+    /// What VoiceOver calls an image: what it shows, else its file name,
+    /// else where it's from. "Image: a cat asleep on a keyboard",
+    /// "Animated image: earth.gif", "Image from imgur.com".
+    static func accessibilityLabel(description: String?, linkURL: URL, isAnimated: Bool) -> String {
         let kind = isAnimated ? "Animated image" : "Image"
-        return "\(kind), \(EmbedActions.displayName(linkURL))"
+        if let description = description?.trimmingCharacters(in: .whitespacesAndNewlines), !description.isEmpty {
+            return "\(kind): \(description)"
+        }
+        // `displayName` is the file name when the link has one, else the host.
+        let host = EmbedActions.displayHost(linkURL)
+        let name = EmbedActions.displayName(linkURL)
+        return name == host ? "\(kind) from \(host)" : "\(kind): \(name)"
     }
 
     private func togglePlayback() {
@@ -286,7 +309,7 @@ struct InlineImageView: View {
         Task {
             guard let loaded = try? await ImageLoader.shared.load(imageURL, policy: policy) else { return }
             ImageViewer.present(
-                ImageViewerItem(linkURL: linkURL, imageURL: imageURL, image: loaded),
+                ImageViewerItem(linkURL: linkURL, imageURL: imageURL, image: loaded, description: description),
                 theme: theme,
                 reduceMotion: reduceMotion
             )

@@ -23,17 +23,26 @@ struct ImageViewerItem {
     /// The image or video file's own URL.
     let mediaURL: URL
     let media: Media
+    /// What VoiceOver calls the picture: what the chat called it, so it's
+    /// the same thing in both ("Image: a cat asleep on a keyboard",
+    /// "GIF, dancing cat, via Tenor").
+    let accessibilityLabel: String
 
-    init(linkURL: URL, imageURL: URL, image: LoadedImage) {
+    /// An image; `description` says what it shows, when its preview said.
+    init(linkURL: URL, imageURL: URL, image: LoadedImage, description: String? = nil) {
         self.linkURL = linkURL
         self.mediaURL = imageURL
         self.media = .image(image)
+        self.accessibilityLabel = InlineImageView.accessibilityLabel(
+            description: description, linkURL: linkURL, isAnimated: image.isAnimated
+        )
     }
 
-    init(linkURL: URL, videoURL: URL, video: LoadedLoopingVideo, poster: CGImage?) {
+    init(linkURL: URL, videoURL: URL, video: LoadedLoopingVideo, poster: CGImage?, accessibilityLabel: String) {
         self.linkURL = linkURL
         self.mediaURL = videoURL
         self.media = .loopingVideo(video, poster: poster)
+        self.accessibilityLabel = accessibilityLabel
     }
 
     var pixelSize: CGSize {
@@ -60,8 +69,10 @@ struct ImageViewerItem {
 
 #if os(macOS)
 /// Full-size image viewer: a borderless panel laid over the window it was
-/// opened from, dimming it, with the image fitted in the middle.
-/// Escape or a click outside the buttons closes it.
+/// opened from, dimming it (covering it, with Reduce Transparency), with
+/// the image fitted in the middle. Escape or a click outside the buttons
+/// closes it. VoiceOver reads the image as the chat did
+/// (`ImageViewerItem.accessibilityLabel`).
 enum ImageViewer {
     private static var panel: ImageViewerPanel?
     private static var observers: [NSObjectProtocol] = []
@@ -172,6 +183,8 @@ final class ImageViewerPanel: NSPanel {
 private struct ImageViewerView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    /// The system's setting: this panel doesn't get `VelaEnvironmentModifier`.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let item: ImageViewerItem
     let onClose: () -> Void
 
@@ -183,7 +196,8 @@ private struct ImageViewerView: View {
 
     var body: some View {
         ZStack {
-            theme[ThemeKey.windowBackground].opacity(0.92)
+            // The chat shows through, dimmed, unless Reduce Transparency is on.
+            theme[ThemeKey.windowBackground].opacity(reduceTransparency ? 1 : 0.92)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onClose)
                 .accessibilityHidden(true)
@@ -195,6 +209,9 @@ private struct ImageViewerView: View {
                         .frame(width: size.width, height: size.height)
                         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .shadow(color: theme[ThemeKey.windowBackground].opacity(0.6), radius: 24, y: 8)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(item.accessibilityLabel)
+                        .accessibilityAddTraits(.isImage)
                         .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                         .onTapGesture(perform: onClose)
                 }

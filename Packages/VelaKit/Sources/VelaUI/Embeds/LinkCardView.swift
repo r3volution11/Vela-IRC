@@ -22,6 +22,8 @@ import VelaTheme
 /// The whole card is a link (`linkClickArea`): a click anywhere opens the
 /// page, and the site name, title and description can be selected and
 /// copied like message text. A blurred image's Click to show stays a button.
+/// VoiceOver reads the card as one link, its image included
+/// (`accessibilitySummary(_:showsImage:imageBlurred:)`).
 struct LinkCardView: View {
     @Environment(\.theme) private var theme
     @Environment(\.underlinesLinks) private var underlinesLinks
@@ -328,10 +330,39 @@ struct LinkCardView: View {
     }
 
     private var accessibilitySummary: String {
+        Self.accessibilitySummary(preview, showsImage: showsImageForAccessibility, imageBlurred: blur.isBlurred)
+    }
+
+    /// Whether this size of card draws its image: Standard drops a
+    /// thumbnail that failed, Large waits for the image's shape.
+    private var showsImageForAccessibility: Bool {
+        switch size {
+        case .minimal: imageURL != nil
+        case .standard: standardThumbnailURL != nil
+        case .large: imageURL != nil && imagePixelSize != nil
+        }
+    }
+
+    /// What VoiceOver reads for a card: "Link preview, <site>, <title>,
+    /// <description>", then, when the card draws an image, "image blurred"
+    /// while it is, or "with image: <what it shows>" when the page says and
+    /// that adds something (it isn't the title again). The card's pictures
+    /// are hidden inside this one element, so this is where they're named.
+    static func accessibilitySummary(_ preview: LinkPreview, showsImage: Bool, imageBlurred: Bool) -> String {
         var parts = ["Link preview", preview.displaySiteName]
-        if let title = preview.displayTitle { parts.append(title) }
-        if let summary = preview.displaySummary { parts.append(summary) }
-        if blur.isBlurred, imageURL != nil { parts.append("image blurred") }
+        let title = preview.displayTitle
+        let summary = preview.displaySummary
+        if let title { parts.append(title) }
+        if let summary { parts.append(summary) }
+        if showsImage {
+            if imageBlurred {
+                // What a blurred picture shows stays hidden until it's revealed.
+                parts.append("image blurred")
+            } else if let alt = preview.imageDescription, !alt.isEmpty {
+                let said = [title, summary, preview.displaySiteName].compactMap { $0?.lowercased() }
+                if !said.contains(alt.lowercased()) { parts.append("with image: \(alt)") }
+            }
+        }
         return parts.joined(separator: ", ")
     }
 

@@ -44,6 +44,20 @@ import Testing
         let request = try #require(server.requests(to: tenorPage).first)
         #expect(request.value(forHTTPHeaderField: "User-Agent") == LinkPreviewService.defaultUserAgent)
         #expect(request.value(forHTTPHeaderField: "Cookie") == nil)
+        // The fixture's page gives no alt text.
+        #expect(preview.imageDescription == nil)
+    }
+
+    /// A GIF page's alt text comes with its preview, for VoiceOver.
+    @Test func aGIFPagesAltTextIsKept() async throws {
+        let size = #"<meta class="dynamic" property="og:image:height" content="270">"#
+        let page = try Fixtures.string("tenor-view.html").replacingOccurrences(
+            of: size, with: size + #"<meta property="og:image:alt" content="Daniel LaRusso laughing">"#
+        )
+        server.route(tenorPage, .html(page))
+        let preview = try await makeService().preview(for: url(tenorPage), policy: policy)
+        #expect(preview.kind == .gif)
+        #expect(preview.imageDescription == "Daniel LaRusso laughing")
     }
 
     @Test func giphyShortLinkIsResolvedFromWhereItLeads() async throws {

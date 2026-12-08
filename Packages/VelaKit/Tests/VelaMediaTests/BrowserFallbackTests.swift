@@ -56,6 +56,7 @@ final class StubBrowser: BrowserMetadataLoading, @unchecked Sendable {
         siteName: "IMDb",
         type: "video.tv_show",
         imageURL: URL(string: "https://m.media-amazon.com/images/M/poster.jpg"),
+        imageDescription: "Heléne Yorke and Drew Tarver in The Other Two",
         faviconURL: URL(string: "https://m.media-amazon.com/images/G/favicon.ico"),
         imageWidth: 1000,
         imageHeight: 1481
@@ -95,6 +96,7 @@ final class StubBrowser: BrowserMetadataLoading, @unchecked Sendable {
         #expect(preview.siteName == "IMDb")
         #expect(preview.imageURL == url("https://m.media-amazon.com/images/M/poster.jpg"))
         #expect(preview.imageSize == CGSize(width: 1000, height: 1481))
+        #expect(preview.imageDescription == "Heléne Yorke and Drew Tarver in The Other Two")
         #expect(preview.faviconURL == url("https://m.media-amazon.com/images/G/favicon.ico"))
         #expect(preview.loadedWithBrowserEngine == true)
         // Cached like any preview: the page is loaded once.

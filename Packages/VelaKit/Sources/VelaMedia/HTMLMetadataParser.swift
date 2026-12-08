@@ -15,6 +15,12 @@ public struct HTMLMetadata: Sendable, Hashable {
     /// `og:type`, e.g. `website`, `article`, `video.other`.
     public var type: String?
     public var imageURL: URL?
+    /// What `imageURL` shows, in the page's own words: `og:image:alt` (of
+    /// the first `og:image`), or `twitter:image:alt` when the Twitter
+    /// card's image is the one used. VoiceOver reads it for the picture.
+    /// Nil when there is no image, or the text only says it's a picture
+    /// ("image", "thumbnail").
+    public var imageDescription: String?
     public var faviconURL: URL?
     /// From `<link rel="alternate" type="application/json+oembed">`.
     public var oEmbedURL: URL?
@@ -39,6 +45,7 @@ public struct HTMLMetadata: Sendable, Hashable {
         themeColor: String? = nil,
         type: String? = nil,
         imageURL: URL? = nil,
+        imageDescription: String? = nil,
         faviconURL: URL? = nil,
         oEmbedURL: URL? = nil,
         videoURL: URL? = nil,
@@ -55,6 +62,7 @@ public struct HTMLMetadata: Sendable, Hashable {
         self.themeColor = themeColor
         self.type = type
         self.imageURL = imageURL
+        self.imageDescription = imageDescription
         self.faviconURL = faviconURL
         self.oEmbedURL = oEmbedURL
         self.videoURL = videoURL
@@ -75,6 +83,7 @@ public struct HTMLMetadata: Sendable, Hashable {
 /// - site name: `og:site_name`, `application-name`
 /// - image: `og:image:secure_url`/`og:image`/`og:image:url`, `twitter:image(:src)`,
 ///   `<link rel=image_src>`, `itemprop=image`
+/// - image description: the chosen image's `og:image:alt` or `twitter:image:alt`
 /// - video: `og:video:secure_url`/`og:video:url`/`og:video`, with the first
 ///   video's `og:video:type`, `:width` and `:height`
 /// - favicon: `<link rel=icon|shortcut icon|apple-touch-icon>`, preferring
@@ -92,6 +101,28 @@ public enum HTMLMetadataParser {
     public static func isAdultRating(_ value: String) -> Bool {
         let folded = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return folded == "adult" || folded == "mature" || folded.contains(rtaLabel)
+    }
+
+    /// The longest image description kept. Alt text is meant to be short;
+    /// a page that puts an essay there keeps its start, so link card labels
+    /// (and the cached preview) stay small.
+    static let maxImageDescriptionLength = 300
+
+    /// Alt text that names no content, compared lowercased.
+    static let emptyImageDescriptions: Set<String> = [
+        "image", "img", "photo", "picture", "thumbnail", "preview", "preview image",
+        "og image", "og:image", "social image", "share image", "banner", "cover", "cover image",
+    ]
+
+    /// `text`, at most `limit` characters: cut at the last space before the
+    /// limit (or at the limit, without one) and ended with "…".
+    static func truncated(_ text: String, to limit: Int) -> String {
+        guard text.count > limit else { return text }
+        let head = text.prefix(limit - 1)
+        var cut = head.lastIndex(of: " ").map { head[..<$0] } ?? head
+        // No stray comma or space before the ellipsis.
+        while let last = cut.last, last.isWhitespace || last.isPunctuation { cut = cut.dropLast() }
+        return String(cut) + "…"
     }
 
     public static func parse(html: String, baseURL: URL) -> HTMLMetadata {
@@ -147,6 +178,7 @@ public enum HTMLMetadataParser {
         var ogImageSecure: String?
         var ogImageWidth: String?
         var ogImageHeight: String?
+        var ogImageAlt: String?
         var ogVideoCount = 0
         var ogVideoType: String?
         var ogVideoWidth: String?
@@ -206,6 +238,8 @@ public enum HTMLMetadataParser {
                 if ogImageCount <= 1, ogImageWidth == nil { ogImageWidth = content }
             case "og:image:height":
                 if ogImageCount <= 1, ogImageHeight == nil { ogImageHeight = content }
+            case "og:image:alt":
+                if ogImageCount <= 1, ogImageAlt == nil, Self.cleanText(content) != nil { ogImageAlt = content }
             case "og:video", "og:video:url":
                 // Like og:image: the type and size describe the first video only.
                 if key == "og:video" || values["og:video"] == nil { ogVideoCount += 1 }
@@ -285,12 +319,22 @@ public enum HTMLMetadataParser {
             meta.type = text("og:type")?.lowercased()
 
             let ogImage = url(ogImageSecure) ?? url(values["og:image"])
+            let twitterImage = url(values["twitter:image"])
+            // twitter:image:alt describes the Twitter card's image, which is
+            // og:image unless the page names another.
+            let twitterAlt = values["twitter:image:alt"]
             if let ogImage {
                 meta.imageURL = ogImage
                 meta.imageWidth = ogImageWidth.flatMap(Self.positiveInt)
                 meta.imageHeight = ogImageHeight.flatMap(Self.positiveInt)
+                let sameImage = twitterImage == nil || twitterImage == ogImage || twitterImage == url(values["og:image"])
+                meta.imageDescription = Self.imageDescription(ogImageAlt)
+                    ?? (sameImage ? Self.imageDescription(twitterAlt) : nil)
+            } else if let twitterImage {
+                meta.imageURL = twitterImage
+                meta.imageDescription = Self.imageDescription(twitterAlt)
             } else {
-                meta.imageURL = url(values["twitter:image"]) ?? url(imageSrc) ?? url(values["itemprop:image"])
+                meta.imageURL = url(imageSrc) ?? url(values["itemprop:image"])
             }
             meta.videoURL = url(values["og:video:secure_url"]) ?? url(values["og:video:url"])
                 ?? url(values["og:video"])
@@ -342,6 +386,16 @@ public enum HTMLMetadataParser {
         private static func cleanText(_ raw: String) -> String? {
             let collapsed = raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             return collapsed.isEmpty ? nil : collapsed
+        }
+
+        /// Alt text that says what's in the picture, cut to
+        /// `maxImageDescriptionLength` at a word. Text that only says it's a
+        /// picture ("image", "thumbnail") is dropped: VoiceOver says that.
+        private static func imageDescription(_ raw: String?) -> String? {
+            guard let text = raw.flatMap(cleanText) else { return nil }
+            let folded = text.lowercased().trimmingCharacters(in: .punctuationCharacters)
+            guard !folded.isEmpty, !HTMLMetadataParser.emptyImageDescriptions.contains(folded) else { return nil }
+            return HTMLMetadataParser.truncated(text, to: HTMLMetadataParser.maxImageDescriptionLength)
         }
 
         private static func positiveInt(_ raw: String) -> Int? {

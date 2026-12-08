@@ -13,8 +13,9 @@ import VelaTheme
 /// video only streamed) when the user clicks play. Never autoplays. The
 /// player lives in `EmbedPlayerStore` like the provider players: one plays
 /// at a time, it pauses when scrolled out of view, and it can be expanded.
-/// The file name and site under it (or on the compact row, where a click
-/// plays) can be selected and copied.
+/// The file name (or the title its preview found) and site under it (or on
+/// the compact row, where a click plays) can be selected and copied;
+/// VoiceOver reads "Play video: <name>".
 struct DirectVideoView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -25,6 +26,9 @@ struct DirectVideoView: View {
     let linkURL: URL
     /// The file after policy-checked redirects.
     let videoURL: URL
+    /// The video's title, when its preview had one; else it goes by its
+    /// file name (`name`).
+    var title: String?
     /// The link's policy: no poster is made (and nothing played) unless it
     /// lets the file load like an image.
     let policy: MediaPolicy
@@ -41,6 +45,7 @@ struct DirectVideoView: View {
         playerKey: EmbedPlayerKey,
         linkURL: URL,
         videoURL: URL,
+        title: String? = nil,
         policy: MediaPolicy,
         compact: Bool,
         animateAppearance: Bool = false,
@@ -49,6 +54,7 @@ struct DirectVideoView: View {
         self.playerKey = playerKey
         self.linkURL = linkURL
         self.videoURL = videoURL
+        self.title = title
         self.policy = policy
         self.compact = compact
         self.animateAppearance = animateAppearance
@@ -57,6 +63,17 @@ struct DirectVideoView: View {
     }
 
     private var isAllowed: Bool { policy.allowsImage(videoURL) }
+
+    /// What the video goes by, on screen and to VoiceOver: its title, else
+    /// its file name (or the link's host).
+    private var name: String {
+        Self.name(title: title, linkURL: linkURL)
+    }
+
+    static func name(title: String?, linkURL: URL) -> String {
+        if let title = title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty { return title }
+        return EmbedActions.displayName(linkURL)
+    }
 
     private var aspectRatio: CGFloat {
         guard let poster, poster.height > 0 else { return 16.0 / 9.0 }
@@ -104,7 +121,7 @@ struct DirectVideoView: View {
     private var caption: some View {
         HStack(spacing: 5) {
             Image(systemName: "film")
-            Text(EmbedActions.displayName(linkURL)).lineLimit(1).truncationMode(.middle)
+            Text(name).lineLimit(1).truncationMode(.middle)
             Text("· \(EmbedActions.displayHost(linkURL))").lineLimit(1)
         }
         .font(style.font(size: max(9, style.fontSize - 2)))
@@ -168,8 +185,8 @@ struct DirectVideoView: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.12), value: hovering)
-        .help("Play \(EmbedActions.displayName(linkURL))")
-        .accessibilityLabel("Play video: \(EmbedActions.displayName(linkURL))")
+        .help("Play \(name)")
+        .accessibilityLabel("Play video: \(name)")
     }
 
     private var compactBody: some View {
@@ -182,7 +199,7 @@ struct DirectVideoView: View {
                 }
                 .buttonStyle(.plain)
                 .outsideLinkClickArea()
-                Text(EmbedActions.displayName(linkURL))
+                Text(name)
                     .font(style.font(size: max(10, style.fontSize - 1), weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.embedTitle])
                     .lineLimit(1)
@@ -201,7 +218,7 @@ struct DirectVideoView: View {
             // A click anywhere plays (or closes) the video; a drag selects.
             .linkClickArea(linkURL, perform: toggleCompactPlayer)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(isPlaying ? "Close video" : "Show video"): \(EmbedActions.displayName(linkURL))")
+            .accessibilityLabel("\(isPlaying ? "Close video" : "Show video"): \(name)")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { toggleCompactPlayer() }
 
@@ -229,7 +246,7 @@ struct DirectVideoView: View {
             source: .file(videoURL),
             info: EmbedPlayerInfo(
                 linkURL: linkURL,
-                title: EmbedActions.displayName(linkURL),
+                title: name,
                 provider: nil,
                 siteName: EmbedActions.displayHost(linkURL),
                 aspectRatio: aspectRatio

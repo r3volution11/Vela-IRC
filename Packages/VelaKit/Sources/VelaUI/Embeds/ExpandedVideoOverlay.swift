@@ -12,8 +12,9 @@ import VelaMedia
 import VelaTheme
 
 /// The expanded player: the window's background at 92% over everything
-/// (the command palette still opens above it), with the player as large as
-/// its aspect ratio allows and a small toolbar.
+/// (solid with Reduce Transparency; the command palette still opens above
+/// it), with the player as large as its aspect ratio allows and a small
+/// toolbar.
 ///
 /// The player keeps playing as it moves here: `EmbedPlayerStore` moves the
 /// same view into this overlay's `EmbedPlayerHost`. It returns to its line
@@ -86,6 +87,7 @@ struct ExpandedVideoOverlay: View {
 /// The backdrop, the toolbar and the player.
 private struct ExpandedVideoContent: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let key: EmbedPlayerKey
     let info: EmbedPlayerInfo
     let onClose: () -> Void
@@ -101,8 +103,9 @@ private struct ExpandedVideoContent: View {
         GeometryReader { proxy in
             let playerSize = Self.playerSize(in: proxy.size, aspectRatio: info.aspectRatio)
             ZStack(alignment: .top) {
-                // Click outside the player to return it.
-                theme[ThemeKey.windowBackground].opacity(0.92)
+                // Click outside the player to return it. The chat shows
+                // through, dimmed, unless Reduce Transparency is on.
+                theme[ThemeKey.windowBackground].opacity(reduceTransparency ? 1 : 0.92)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onClose)
                     .accessibilityHidden(true)

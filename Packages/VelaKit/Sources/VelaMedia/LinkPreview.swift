@@ -34,6 +34,11 @@ public struct LinkPreview: Sendable, Codable, Hashable, Identifiable {
     public var imageURL: URL?
     /// Size of `imageURL` in pixels, when the page declared it.
     public var imageSize: CGSize?
+    /// What the page says its image shows (`HTMLMetadata.imageDescription`,
+    /// from `og:image:alt` or `twitter:image:alt`), for VoiceOver. Kept with
+    /// the preview, so it's read once per fetch. Nil when the image came
+    /// from elsewhere (an oEmbed thumbnail) or the page didn't say.
+    public var imageDescription: String?
     public var faviconURL: URL?
     /// Accent color as `#RRGGBB`, from `<meta name="theme-color">`
     /// (or the provider's brand color for embeds).
@@ -63,7 +68,8 @@ public struct LinkPreview: Sendable, Codable, Hashable, Identifiable {
     /// 2: every image URL is kept (policy applies at load time) and `declaresAdult`.
     /// 3: links to GIF sites (Tenor, GIPHY, Imgur `.gifv`) are `.gif`, not page cards.
     /// 4: pages behind bot checks are read with the browser engine.
-    public static let currentFormatVersion = 4
+    /// 5: `imageDescription`, the page's alt text for its image.
+    public static let currentFormatVersion = 5
 
     /// Whether this preview was built in the current format.
     public var isCurrentFormat: Bool {
@@ -79,6 +85,7 @@ public struct LinkPreview: Sendable, Codable, Hashable, Identifiable {
         siteName: String? = nil,
         imageURL: URL? = nil,
         imageSize: CGSize? = nil,
+        imageDescription: String? = nil,
         faviconURL: URL? = nil,
         themeColor: String? = nil,
         mediaURL: URL? = nil,
@@ -98,6 +105,7 @@ public struct LinkPreview: Sendable, Codable, Hashable, Identifiable {
         self.siteName = siteName
         self.imageURL = imageURL
         self.imageSize = imageSize
+        self.imageDescription = imageDescription
         self.faviconURL = faviconURL
         self.themeColor = themeColor
         self.mediaURL = mediaURL
@@ -135,6 +143,17 @@ extension LinkPreview {
 
     public var displaySummary: String? {
         summary.map(Self.cleaned).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// What a direct image, video or GIF shows, in words, for VoiceOver: the
+    /// page's alt text for its image, else the title (an embed's or a GIF's
+    /// counts). Nil without either, unlike `displayTitle`: the views fall
+    /// back to the file name or the site themselves.
+    public var mediaDescription: String? {
+        for text in [imageDescription, title, embed?.title, gif?.title] {
+            if let text = text.map(Self.cleaned), !text.isEmpty { return text }
+        }
+        return nil
     }
 
     /// The site name, or the host without a leading `www.`.

@@ -80,6 +80,7 @@ import WebKit
         <meta property="og:image" content="/poster.jpg">
         <meta property="og:image:width" content="1000">
         <meta property="og:image:height" content="1500">
+        <meta property="og:image:alt" content="A poster: two people &amp; a dog">
         <meta property="og:site_name" content="Page Example">
         <meta name="theme-color" content="#123456">
         <link rel="icon" href="/favicon-32.png" sizes="32x32">
@@ -92,6 +93,7 @@ import WebKit
         #expect(page.metadata.title == "The & Real Title")
         #expect(page.metadata.summary == "What it's about.")
         #expect(page.metadata.imageURL == URL(string: "https://page.example/poster.jpg"))
+        #expect(page.metadata.imageDescription == "A poster: two people & a dog")
         #expect(page.metadata.imageWidth == 1000)
         #expect(page.metadata.imageHeight == 1500)
         #expect(page.metadata.siteName == "Page Example")
@@ -99,6 +101,21 @@ import WebKit
         #expect(page.metadata.faviconURL == URL(string: "https://page.example/favicon-32.png"))
         #expect(page.metadata.declaresAdult == false)
         #expect(fetcher.isIdle)
+    }
+
+    /// Some pages put their card's tags in the body, Twitter's as `property`.
+    /// (No title, and the alt text first: the page counts as loaded once its
+    /// image shows up, and by then the alt text has too.)
+    @Test func readsImageAltTextInTheBody() async throws {
+        let html = """
+        <!DOCTYPE html><html><head></head><body>
+        <meta property="twitter:image:alt" content="A cat asleep on a keyboard">
+        <meta property="og:image" content="/cat.jpg">
+        <p>Hello</p></body></html>
+        """
+        let page = try await fetcher().load(html: html, baseURL: base, policy: policy)
+        #expect(page.metadata.imageURL == URL(string: "https://page.example/cat.jpg"))
+        #expect(page.metadata.imageDescription == "A cat asleep on a keyboard")
     }
 
     @Test func readsAdultRating() async throws {

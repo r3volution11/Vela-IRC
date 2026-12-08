@@ -452,7 +452,10 @@ public final class BrowserMetadataFetcher: BrowserMetadataLoading {
     /// see it or post to its handler. It reports the document's metadata
     /// (only `<title>`, `<meta>`, `<link>` and `<base>`) as soon as the head
     /// is parsed, at DOMContentLoaded, at load, and when a script changes
-    /// the head; with `collectsStats`, Resource Timing totals too.
+    /// the head; with `collectsStats`, Resource Timing totals too. In the
+    /// body it takes only the OpenGraph and Twitter tags some pages put
+    /// there (`property` or `name`, so image alt text comes too), the
+    /// description and the rating.
     nonisolated static func reportingScript(collectsStats: Bool) -> String {
         """
         (() => {
@@ -478,7 +481,7 @@ public final class BrowserMetadataFetcher: BrowserMetadataLoading {
               }
             };
             if (document.head) add(document.head.querySelectorAll('meta, link, base'), 400);
-            if (document.body) add(document.body.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"], meta[name="description"], meta[name="rating"]'), 50);
+            if (document.body) add(document.body.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"], meta[property^="twitter:"], meta[name="description"], meta[name="rating"]'), 50);
             return '<html><head>' + parts.join('') + '</head></html>';
           };
           const stats = () => {

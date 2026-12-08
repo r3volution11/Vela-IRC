@@ -330,6 +330,9 @@ private struct LinkEmbedView: View {
                 policy: decision.policy,
                 compact: size == .thumbnail,
                 maxImageHeight: style.maxImageHeight,
+                // A direct image link is shown without fetching anything, so
+                // only an image a fetched preview found says more.
+                description: preview?.mediaDescription,
                 onUnsupported: onUnsupportedImage,
                 onBlocked: { block in
                     fetchBlock = block
@@ -345,6 +348,7 @@ private struct LinkEmbedView: View {
                 policy: decision.policy,
                 compact: size == .thumbnail,
                 maxImageHeight: style.maxImageHeight,
+                description: preview?.imageDescription,
                 onBlocked: { block in
                     fetchBlock = block
                     EmbedMemory.shared.fetchBlocks.insert(block, for: link.url)
@@ -357,6 +361,7 @@ private struct LinkEmbedView: View {
                 playerKey: EmbedPlayerKey(lineID: lineID, linkID: link.id),
                 linkURL: link.url,
                 videoURL: videoURL,
+                title: preview?.mediaDescription,
                 policy: decision.policy,
                 compact: videoStyle == .compact,
                 animateAppearance: arrivedAsync,

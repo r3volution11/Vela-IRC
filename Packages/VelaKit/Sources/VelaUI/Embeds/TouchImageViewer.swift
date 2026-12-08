@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreGraphics
 #if os(iOS)
 import SwiftUI
 import UIKit
@@ -16,6 +17,13 @@ import VelaTheme
 /// around a zoomed image, and swipe up or down to close. A tap shows or
 /// hides the buttons: Close, and Play or Pause for an animation, Copy,
 /// Open in Safari and Share, whose sheet saves an image to Photos.
+///
+/// Without gestures: VoiceOver reads the image as the chat did, swipes up
+/// or down on it zoom (it's adjustable), and its actions are Zoom In, Zoom
+/// Out and Actual Size; the escape gesture closes. With VoiceOver or Switch
+/// Control on, the buttons stay. A keyboard has Esc to close and ⌘+, ⌘−
+/// and ⌘0 to zoom. With Reduce Transparency the backdrop and the button
+/// panel are solid.
 @MainActor
 enum ImageViewer {
     private static weak var controller: UIViewController?
@@ -107,6 +115,10 @@ private struct TouchImageViewerView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
+    // The system's settings: this window doesn't get `VelaEnvironmentModifier`.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
     let item: ImageViewerItem
     let onClose: () -> Void
 
@@ -126,7 +138,7 @@ private struct TouchImageViewerView: View {
     /// A drag up or down that closes the viewer, at full size.
     @State private var closeDrag: CGFloat = 0
 
-    private static let maxZoom: CGFloat = 4
+    private static let maxZoom = ViewerZoom.maxZoom
     private static let doubleTapZoom: CGFloat = 2.5
 
     var body: some View {
@@ -142,23 +154,43 @@ private struct TouchImageViewerView: View {
                     .scaleEffect(scale)
                     .offset(x: pan.width + panDrag.width, y: pan.height + panDrag.height + closeDrag)
                     .accessibilityElement()
-                    .accessibilityLabel(EmbedActions.displayName(item.linkURL))
+                    .accessibilityLabel(item.accessibilityLabel)
                     .accessibilityAddTraits(.isImage)
+                    .accessibilityValue(ViewerZoom.valueDescription(zoom))
+                    // Pinching and double-tapping, for VoiceOver (swipe up or
+                    // down) and Switch Control or Voice Control (actions).
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: setZoom(ViewerZoom.zoomedIn(from: zoom), fitted: fitted, in: size)
+                        case .decrement: setZoom(ViewerZoom.zoomedOut(from: zoom), fitted: fitted, in: size)
+                        @unknown default: break
+                        }
+                    }
+                    .accessibilityAction(named: "Zoom In") {
+                        setZoom(ViewerZoom.zoomedIn(from: zoom), fitted: fitted, in: size, announce: true)
+                    }
+                    .accessibilityAction(named: "Zoom Out") {
+                        setZoom(ViewerZoom.zoomedOut(from: zoom), fitted: fitted, in: size, announce: true)
+                    }
+                    .accessibilityAction(named: "Actual Size") {
+                        setZoom(actualSizeZoom(fitted: fitted), fitted: fitted, in: size, announce: true)
+                    }
             }
             .frame(width: size.width, height: size.height)
             .contentShape(Rectangle())
             .gesture(taps(fitted: fitted, in: size))
             .simultaneousGesture(magnify(fitted: fitted, in: size))
             .simultaneousGesture(drag(fitted: fitted, in: size))
+            .background { keyboardCommands(fitted: fitted, in: size) }
         }
         .ignoresSafeArea()
         .overlay {
-            if showsChrome {
+            if chromeShown {
                 chrome
                     .transition(.opacity)
             }
         }
-        .statusBarHidden(!showsChrome)
+        .statusBarHidden(!chromeShown)
         .onAppear(perform: start)
         .onDisappear { player.pause() }
         .accessibilityElement(children: .contain)
@@ -171,9 +203,65 @@ private struct TouchImageViewerView: View {
 
     private var isZoomed: Bool { scale > 1.01 }
 
-    /// Fades as the image is dragged away to close.
+    /// The buttons show unless a tap hid them. With VoiceOver or Switch
+    /// Control they always do: activating the image is a tap, and Close
+    /// must stay within reach.
+    private var chromeShown: Bool {
+        showsChrome || voiceOverEnabled || switchControlEnabled
+    }
+
+    /// Fades as the image is dragged away to close; solid with Reduce
+    /// Transparency, so nothing shows through.
     private var backdropOpacity: Double {
-        0.97 * (1 - min(abs(closeDrag) / 500, 0.7))
+        reduceTransparency ? 1 : 0.97 * (1 - min(abs(closeDrag) / 500, 0.7))
+    }
+
+    /// Zooms to `target` about the middle of what's showing, for VoiceOver
+    /// and the keyboard (a pinch or a double tap zooms where it is).
+    /// `announce` says the new zoom, for actions VoiceOver doesn't read
+    /// back by itself (an adjustable value it does).
+    private func setZoom(_ target: CGFloat, fitted: CGSize, in size: CGSize, announce: Bool = false) {
+        let settled = min(max(target, 1), Self.maxZoom)
+        if abs(settled - zoom) > 0.001 {
+            let ratio = settled / max(zoom, 1)
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
+                pan = settled <= 1.01 ? .zero : ViewerPan.clamped(
+                    CGSize(width: pan.width * ratio, height: pan.height * ratio),
+                    scale: settled, fitted: fitted, in: size
+                )
+                zoom = settled
+            }
+        }
+        if announce {
+            AccessibilityNotification.Announcement(ViewerZoom.valueDescription(settled)).post()
+        }
+    }
+
+    /// The zoom that shows the image at its own size.
+    private func actualSizeZoom(fitted: CGSize) -> CGFloat {
+        ViewerZoom.actualSize(natural: item.pixelSize, fitted: fitted)
+    }
+
+    /// Esc to close and ⌘+, ⌘− and ⌘0 to zoom, for a keyboard. They're on
+    /// buttons nobody sees (and VoiceOver skips): the visible ones come and
+    /// go with a tap, and there are none for zooming.
+    private func keyboardCommands(fitted: CGSize, in size: CGSize) -> some View {
+        ZStack {
+            Button("Close", action: onClose)
+                .keyboardShortcut(.cancelAction)
+            Button("Zoom In") { setZoom(ViewerZoom.zoomedIn(from: zoom), fitted: fitted, in: size) }
+                .keyboardShortcut("=", modifiers: .command)
+            Button("Zoom In") { setZoom(ViewerZoom.zoomedIn(from: zoom), fitted: fitted, in: size) }
+                .keyboardShortcut("+", modifiers: .command)
+            Button("Zoom Out") { setZoom(ViewerZoom.zoomedOut(from: zoom), fitted: fitted, in: size) }
+                .keyboardShortcut("-", modifiers: .command)
+            Button("Actual Size") { setZoom(actualSizeZoom(fitted: fitted), fitted: fitted, in: size) }
+                .keyboardShortcut("0", modifiers: .command)
+        }
+        .opacity(0)
+        .frame(width: 0, height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func start() {
@@ -358,7 +446,7 @@ private struct TouchImageViewerView: View {
             }
             .padding(16)
             .background(
-                theme[ThemeKey.windowBackground].opacity(0.88),
+                theme[ThemeKey.windowBackground].opacity(reduceTransparency ? 1 : 0.88),
                 in: RoundedRectangle(cornerRadius: 22, style: .continuous)
             )
             .padding(.horizontal, 12)
@@ -421,3 +509,36 @@ nonisolated enum ViewerPan {
     }
 }
 #endif
+
+/// The touch viewer's zoom without gestures: the steps VoiceOver's swipes,
+/// its Zoom In and Zoom Out actions and the keyboard go through, "Actual
+/// Size", and how VoiceOver says the zoom. Outside the iOS-only code so the
+/// Mac's tests cover it too.
+nonisolated enum ViewerZoom {
+    /// As far as pinching goes.
+    static let maxZoom: CGFloat = 4
+    static let steps: [CGFloat] = [1, 1.5, 2, 3, 4]
+
+    /// The next step in from `zoom` (a pinch may have left it between steps).
+    static func zoomedIn(from zoom: CGFloat) -> CGFloat {
+        steps.first { $0 > zoom + 0.01 } ?? maxZoom
+    }
+
+    /// The next step out from `zoom`, down to fitting the screen.
+    static func zoomedOut(from zoom: CGFloat) -> CGFloat {
+        steps.last { $0 < zoom - 0.01 } ?? 1
+    }
+
+    /// The zoom at which an image of `natural` pixels, fitted to the screen
+    /// at `fitted` points, shows a point per pixel, as the viewer measures
+    /// it: 1 when it already fits, at most `maxZoom`.
+    static func actualSize(natural: CGSize, fitted: CGSize) -> CGFloat {
+        guard fitted.width > 0, natural.width > 0 else { return 1 }
+        return min(max(natural.width / fitted.width, 1), maxZoom)
+    }
+
+    /// "Fit to screen", or "Zoom 250%" (of the fitted size).
+    static func valueDescription(_ zoom: CGFloat) -> String {
+        zoom <= 1.01 ? "Fit to screen" : "Zoom \(Int((zoom * 100).rounded()))%"
+    }
+}

@@ -297,4 +297,101 @@ import Testing
         #expect(HTMLTextDecoder.encoding(forLabel: "utf-8") == .utf8)
         #expect(HTMLTextDecoder.encoding(forLabel: "no-such-charset") == nil)
     }
+
+    // MARK: Image descriptions
+
+    private func meta(_ head: String) -> HTMLMetadata {
+        HTMLMetadataParser.parse(html: "<head>\(head)</head>", baseURL: URL(string: "https://example.com/post")!)
+    }
+
+    @Test func imageDescriptionIsTheFirstImagesAltText() {
+        let parsed = meta("""
+        <meta property="og:image" content="https://cdn.example.com/cat.jpg">
+        <meta property="og:image:alt" content="  A cat   asleep on a &amp; keyboard ">
+        <meta property="og:image" content="https://cdn.example.com/dog.jpg">
+        <meta property="og:image:alt" content="A dog">
+        """)
+        #expect(parsed.imageURL == URL(string: "https://cdn.example.com/cat.jpg"))
+        // Entity-decoded and whitespace-collapsed; the second image's is ignored.
+        #expect(parsed.imageDescription == "A cat asleep on a & keyboard")
+    }
+
+    @Test func twitterAltDescribesTheTwitterImage() {
+        // The Twitter card's image is the one used.
+        let twitterOnly = meta("""
+        <meta name="twitter:image:src" content="https://pbs.example.com/abc.png">
+        <meta name="twitter:image:alt" content="A chart of rising prices">
+        """)
+        #expect(twitterOnly.imageURL == URL(string: "https://pbs.example.com/abc.png"))
+        #expect(twitterOnly.imageDescription == "A chart of rising prices")
+
+        // With og:image and no other Twitter image, the card's image is og:image.
+        let shared = meta("""
+        <meta property="og:image" content="https://cdn.example.com/card.jpg">
+        <meta name="twitter:image:alt" content="A sunset over the bay">
+        """)
+        #expect(shared.imageDescription == "A sunset over the bay")
+        let same = meta("""
+        <meta property="og:image" content="https://cdn.example.com/card.jpg">
+        <meta name="twitter:image" content="https://cdn.example.com/card.jpg">
+        <meta property="twitter:image:alt" content="A sunset over the bay">
+        """)
+        #expect(same.imageDescription == "A sunset over the bay")
+
+        // og:image:alt wins over it.
+        let both = meta("""
+        <meta property="og:image" content="https://cdn.example.com/card.jpg">
+        <meta property="og:image:alt" content="OpenGraph's words">
+        <meta name="twitter:image:alt" content="Twitter's words">
+        """)
+        #expect(both.imageDescription == "OpenGraph's words")
+
+        // A different Twitter image's alt text isn't og:image's.
+        let other = meta("""
+        <meta property="og:image" content="https://cdn.example.com/card.jpg">
+        <meta name="twitter:image" content="https://cdn.example.com/other.jpg">
+        <meta name="twitter:image:alt" content="Something else">
+        """)
+        #expect(other.imageURL == URL(string: "https://cdn.example.com/card.jpg"))
+        #expect(other.imageDescription == nil)
+    }
+
+    @Test func imageDescriptionNeedsAnImageAndWords() {
+        // Alt text with no image to go with it.
+        #expect(meta(#"<meta property="og:image:alt" content="A cat">"#).imageDescription == nil)
+        // An image from <link rel=image_src> has no alt text of its own.
+        let linked = meta("""
+        <link rel="image_src" href="/cat.jpg">
+        <meta name="twitter:image:alt" content="A cat">
+        """)
+        #expect(linked.imageURL == URL(string: "https://example.com/cat.jpg"))
+        #expect(linked.imageDescription == nil)
+        // Text that only says it's a picture, or nothing.
+        for empty in ["Image", " thumbnail. ", "OG Image", "   ", ""] {
+            let parsed = meta("""
+            <meta property="og:image" content="/cat.jpg">
+            <meta property="og:image:alt" content="\(empty)">
+            """)
+            #expect(parsed.imageURL != nil)
+            #expect(parsed.imageDescription == nil, "\(empty)")
+        }
+        // No alt text at all.
+        #expect(meta(#"<meta property="og:image" content="/cat.jpg">"#).imageDescription == nil)
+    }
+
+    @Test func aLongImageDescriptionIsCutAtAWord() {
+        let words = Array(repeating: "keyboard,", count: 60).joined(separator: " ")
+        let parsed = meta("""
+        <meta property="og:image" content="/cat.jpg">
+        <meta property="og:image:alt" content="\(words)">
+        """)
+        let description = parsed.imageDescription ?? ""
+        #expect(description.count <= HTMLMetadataParser.maxImageDescriptionLength)
+        #expect(description.count > HTMLMetadataParser.maxImageDescriptionLength - 12)
+        #expect(description.hasSuffix("keyboard…"))
+
+        #expect(HTMLMetadataParser.truncated("short", to: 10) == "short")
+        #expect(HTMLMetadataParser.truncated("one two three four", to: 12) == "one two…")
+        #expect(HTMLMetadataParser.truncated("abcdefghijklmnop", to: 6) == "abcde…")
+    }
 }

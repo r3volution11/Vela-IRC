@@ -660,6 +660,56 @@ import Testing
         #expect(server.requests(to: "https://example.com/current").isEmpty)
     }
 
+    /// Previews from before image descriptions (format 4) are fetched again
+    /// once, gain the page's alt text, and replace the stored one.
+    @Test func previewsWithoutImageDescriptionsAreRefetched() async throws {
+        #expect(LinkPreview.currentFormatVersion == 5)
+        let address = "https://example.com/photo"
+        server.route(address, .html("""
+        <head><title>Fresh</title>
+        <meta property="og:image" content="https://cdn.example.com/cat.jpg">
+        <meta property="og:image:alt" content="A cat asleep on a keyboard">
+        </head>
+        """))
+        let cache = MemoryPreviewCache()
+        await cache.storePreview(LinkPreview(
+            url: url(address), kind: .page, title: "Old", imageURL: url("https://cdn.example.com/cat.jpg"), formatVersion: 4
+        ))
+        let preview = try await makeService(cache: cache).preview(for: url(address), policy: policy)
+        #expect(preview.title == "Fresh")
+        #expect(preview.imageDescription == "A cat asleep on a keyboard")
+        #expect(server.requests(to: address).count == 1)
+        // The refetched preview took the old one's place, so a relaunch uses it.
+        let stored = try #require(await cache.cachedPreview(for: url(address)))
+        #expect(stored.isCurrentFormat)
+        #expect(stored.imageDescription == "A cat asleep on a keyboard")
+        _ = try await makeService(cache: cache).preview(for: url(address), policy: policy)
+        #expect(server.requests(to: address).count == 1)
+    }
+
+    @Test func pagePreviewsCarryTheImageDescription() async throws {
+        server.route("https://example.com/with-alt", .html("""
+        <head><title>Bay</title>
+        <meta property="og:image" content="/sunset.jpg">
+        <meta name="twitter:image:alt" content="A sunset over the bay">
+        </head>
+        """))
+        let preview = try await makeService().preview(for: url("https://example.com/with-alt"), policy: policy)
+        #expect(preview.imageURL == url("https://example.com/sunset.jpg"))
+        #expect(preview.imageDescription == "A sunset over the bay")
+
+        // An oEmbed thumbnail standing in for a missing image has no alt text.
+        server.route("https://example.com/no-image", .html("""
+        <head><title>Clip</title>
+        <link rel="alternate" type="application/json+oembed" href="https://example.com/oembed.json">
+        </head>
+        """))
+        server.route("https://example.com/oembed.json", .json(["type": "video", "thumbnail_url": "https://example.com/thumb.jpg"]))
+        let fromOEmbed = try await makeService().preview(for: url("https://example.com/no-image"), policy: policy)
+        #expect(fromOEmbed.imageURL == url("https://example.com/thumb.jpg"))
+        #expect(fromOEmbed.imageDescription == nil)
+    }
+
     @Test func oldPreviewJSONStillDecodes() throws {
         let json = """
         {"url":"https://example.com/a","finalURL":"https://example.com/a","kind":"page","title":"Old",
@@ -672,6 +722,17 @@ import Testing
         #expect(preview.formatVersion == nil)
         #expect(!preview.isCurrentFormat)
         #expect(LinkPreview(url: url("https://example.com/a"), kind: .page).isCurrentFormat)
+
+        // Format 4, as 1.6 stored it: no image description, so it's refetched.
+        let stored = """
+        {"url":"https://example.com/b","finalURL":"https://example.com/b","kind":"page","title":"Old",
+         "imageURL":"https://example.com/i.png","fetchedAt":700000000,"declaresAdult":false,"formatVersion":4}
+        """
+        let four = try JSONDecoder().decode(LinkPreview.self, from: Data(stored.utf8))
+        #expect(four.title == "Old")
+        #expect(four.imageDescription == nil)
+        #expect(four.formatVersion == 4)
+        #expect(!four.isCurrentFormat)
     }
 
     @Test func previewIsCodable() async throws {
@@ -682,9 +743,14 @@ import Testing
 
         var labelled = preview
         labelled.declaresAdult = true
-        let decoded = try JSONDecoder().decode(LinkPreview.self, from: try JSONEncoder().encode(labelled))
+        labelled.imageDescription = "A cat asleep on a keyboard"
+        let encoded = try JSONEncoder().encode(labelled)
+        let decoded = try JSONDecoder().decode(LinkPreview.self, from: encoded)
         #expect(decoded.declaresAdult == true)
+        #expect(decoded.imageDescription == "A cat asleep on a keyboard")
         #expect(decoded.formatVersion == LinkPreview.currentFormatVersion)
+        #expect(decoded == labelled)
+        #expect(String(decoding: encoded, as: UTF8.self).contains(#""imageDescription":"A cat asleep on a keyboard""#))
     }
 
     // MARK: Display helpers
@@ -717,5 +783,23 @@ import Testing
         )
         #expect(embed.displayTitle == nil)
         #expect(embed.displaySiteName == "YouTube")
+    }
+
+    @Test func mediaDescriptionIsAltTextThenTitle() {
+        let image = LinkPreview(url: url("https://example.com/cat.jpg"), kind: .image, mediaURL: url("https://example.com/cat.jpg"))
+        // No file-name fallback: the views add their own.
+        #expect(image.mediaDescription == nil)
+        #expect(image.displayTitle == "cat.jpg")
+
+        var described = image
+        described.title = "  Cat \n photo "
+        #expect(described.mediaDescription == "Cat photo")
+        described.imageDescription = "A cat asleep on a keyboard"
+        #expect(described.mediaDescription == "A cat asleep on a keyboard")
+        described.imageDescription = "   "
+        #expect(described.mediaDescription == "Cat photo")
+
+        let gif = LinkPreview(url: url("https://tenor.com/view/x"), kind: .gif, gif: GIFInfo(provider: .tenor, title: "Dancing cat"))
+        #expect(gif.mediaDescription == "Dancing cat")
     }
 }

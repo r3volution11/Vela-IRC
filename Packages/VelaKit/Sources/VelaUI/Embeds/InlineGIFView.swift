@@ -39,6 +39,9 @@ struct InlineGIFView: View {
     let policy: MediaPolicy
     let compact: Bool
     let maxImageHeight: CGFloat
+    /// What the GIF shows in its page's words (`LinkPreview.imageDescription`),
+    /// read by VoiceOver before the site's title for it.
+    var description: String?
     /// Called instead of showing an error when a rendition redirects into a
     /// blocked site, so the link can show why (and offer "Show Once").
     var onBlocked: ((SiteBlock) -> Void)?
@@ -56,6 +59,7 @@ struct InlineGIFView: View {
         policy: MediaPolicy,
         compact: Bool,
         maxImageHeight: CGFloat,
+        description: String? = nil,
         onBlocked: ((SiteBlock) -> Void)? = nil,
         onHide: @escaping () -> Void
     ) {
@@ -64,6 +68,7 @@ struct InlineGIFView: View {
         self.policy = policy
         self.compact = compact
         self.maxImageHeight = maxImageHeight
+        self.description = description
         self.onBlocked = onBlocked
         self.onHide = onHide
         // A re-created row starts where the last one ended: on the image
@@ -81,6 +86,22 @@ struct InlineGIFView: View {
         gif.imageURL.flatMap { policy.allowsImage($0) ? $0 : nil }
     }
 
+    /// What the GIF shows: its page's alt text, else the site's title for
+    /// it. Nil without either.
+    static func shownDescription(_ description: String?, gif: GIFInfo) -> String? {
+        for text in [description, gif.title] {
+            if let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty { return text }
+        }
+        return nil
+    }
+
+    /// What VoiceOver calls a GIF: "GIF, a cat dancing, via Tenor", with
+    /// the file name or the link's host when nothing says what it shows.
+    static func accessibilityLabel(description: String?, gif: GIFInfo, linkURL: URL) -> String {
+        let name = shownDescription(description, gif: gif) ?? EmbedActions.displayName(linkURL)
+        return "GIF, \(name), via \(gif.provider.displayName)"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let videoURL = gif.videoURL, !fellBack {
@@ -91,6 +112,7 @@ struct InlineGIFView: View {
                     policy: policy,
                     compact: compact,
                     maxImageHeight: maxImageHeight,
+                    accessibilityLabel: Self.accessibilityLabel(description: description, gif: gif, linkURL: linkURL),
                     failure: $videoFailure,
                     onFallBack: Self.fallbackImageURL(gif, policy: policy).map { _ in { fellBack = true } },
                     onBlocked: onBlocked,
@@ -103,6 +125,7 @@ struct InlineGIFView: View {
                     policy: policy,
                     compact: compact,
                     maxImageHeight: maxImageHeight,
+                    description: Self.shownDescription(description, gif: gif),
                     onBlocked: onBlocked,
                     watermark: gif.provider.showsWatermark,
                     onHide: onHide
@@ -209,6 +232,9 @@ private struct LoopingGIFView: View {
     let policy: MediaPolicy
     let compact: Bool
     let maxImageHeight: CGFloat
+    /// `InlineGIFView.accessibilityLabel(description:gif:linkURL:)`, here
+    /// and in the viewer.
+    let accessibilityLabel: String
     @Binding var failure: ImageLoadFailure?
     /// Switches to the image rendition; nil when there is none.
     let onFallBack: (() -> Void)?
@@ -236,6 +262,7 @@ private struct LoopingGIFView: View {
         policy: MediaPolicy,
         compact: Bool,
         maxImageHeight: CGFloat,
+        accessibilityLabel: String,
         failure: Binding<ImageLoadFailure?>,
         onFallBack: (() -> Void)?,
         onBlocked: ((SiteBlock) -> Void)?,
@@ -247,6 +274,7 @@ private struct LoopingGIFView: View {
         self.policy = policy
         self.compact = compact
         self.maxImageHeight = maxImageHeight
+        self.accessibilityLabel = accessibilityLabel
         _failure = failure
         self.onFallBack = onFallBack
         self.onBlocked = onBlocked
@@ -401,11 +429,6 @@ private struct LoopingGIFView: View {
         .accessibilityAction(named: shouldAnimate ? "Pause animation" : "Play animation") { togglePlayback() }
     }
 
-    private var accessibilityLabel: String {
-        let name = gif.title.flatMap { $0.isEmpty ? nil : $0 } ?? EmbedActions.displayName(linkURL)
-        return "GIF, \(name), via \(gif.provider.displayName)"
-    }
-
     private func togglePlayback() {
         userPlayback = !shouldAnimate
     }
@@ -447,7 +470,9 @@ private struct LoopingGIFView: View {
     private func openViewer() {
         guard let video else { return }
         ImageViewer.present(
-            ImageViewerItem(linkURL: linkURL, videoURL: videoURL, video: video, poster: poster),
+            ImageViewerItem(
+                linkURL: linkURL, videoURL: videoURL, video: video, poster: poster, accessibilityLabel: accessibilityLabel
+            ),
             theme: theme,
             reduceMotion: reduceMotion
         )

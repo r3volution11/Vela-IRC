@@ -274,6 +274,7 @@ struct PreviewFetcher: Sendable {
                 siteName: metadata.siteName ?? info.provider.displayName,
                 imageURL: metadata.imageURL,
                 imageSize: imageSize,
+                imageDescription: metadata.imageDescription,
                 faviconURL: metadata.faviconURL ?? URL(string: "/favicon.ico", relativeTo: finalURL)?.absoluteURL,
                 themeColor: metadata.themeColor,
                 mediaURL: gif.primaryURL,
@@ -345,6 +346,8 @@ struct PreviewFetcher: Sendable {
         var summary: String?
         var siteName = info.provider.displayName
         var imageSize: CGSize?
+        // The page's words for its image, when that image is the thumbnail.
+        var imageDescription: String?
         var degraded = false
         var declaresAdult = pageMetadata?.declaresAdult
 
@@ -394,6 +397,7 @@ struct PreviewFetcher: Sendable {
                 summary = metadata.summary
                 if let image = metadata.imageURL {
                     embed.thumbnailURL = image
+                    imageDescription = metadata.imageDescription
                     if let width = metadata.imageWidth, let height = metadata.imageHeight {
                         imageSize = CGSize(width: width, height: height)
                     }
@@ -411,6 +415,7 @@ struct PreviewFetcher: Sendable {
             siteName: siteName,
             imageURL: embed.thumbnailURL,
             imageSize: imageSize,
+            imageDescription: imageDescription,
             themeColor: info.provider.brandColor,
             embed: embed,
             declaresAdult: declaresAdult
@@ -511,6 +516,8 @@ struct PreviewFetcher: Sendable {
                         metadata.imageURL = thumbnail
                         metadata.imageWidth = oEmbed.thumbnailWidth.map { Int($0) }
                         metadata.imageHeight = oEmbed.thumbnailHeight.map { Int($0) }
+                        // The page's alt text was for no image of its own.
+                        metadata.imageDescription = nil
                     }
                 }
             }
@@ -529,6 +536,7 @@ struct PreviewFetcher: Sendable {
                 siteName: metadata.siteName,
                 imageURL: metadata.imageURL,
                 imageSize: imageSize,
+                imageDescription: metadata.imageURL == nil ? nil : metadata.imageDescription,
                 faviconURL: favicon,
                 themeColor: metadata.themeColor,
                 contentType: contentType,
