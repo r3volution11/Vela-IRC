@@ -67,6 +67,9 @@ struct ModerationSessionTests {
         let connected = try await connect { line in
             line == "USERHOST wren" ? [":irc.test 302 doug :wren=+~wren@cloak/wren"] : []
         }
+        // Time for the answer on a busy runner: after a timeout it's shown
+        // as an ordinary reply (CI's iOS simulator took longer than 300 ms).
+        connected.session.userHostTimeout = .seconds(5)
         connected.session.submit("/kb wren spamming links", in: connected.vela)
         try await waitUntil { !connected.sent("KICK").isEmpty }
         let lines = connected.transport.sentLines
