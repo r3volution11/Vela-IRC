@@ -242,7 +242,10 @@ struct ProviderSetupTests {
         let found = await detector.detect()
         #expect(found[.ollama] == .running(models: [AIModelInfo(id: "gemma3:4b")]))
         #expect(found[.lmStudio] == .notRunning)
-        #expect(ContinuousClock.now - started < .seconds(3))
+        // A closed port answers at once, so this never waits out the
+        // system's 60-second default. Room for a busy runner: CI's iOS
+        // simulator took nearly 5 seconds.
+        #expect(ContinuousClock.now - started < .seconds(15))
         #expect(server.requestLine.hasPrefix("GET /v1/models HTTP/1.1"))
     }
 
