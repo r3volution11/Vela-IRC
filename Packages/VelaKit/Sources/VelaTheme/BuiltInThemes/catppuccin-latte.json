@@ -31,7 +31,7 @@
     "sidebar.badgeForeground": "#4C4F69",
     "sidebar.highlightBadgeBackground": "#8839EF",
     "sidebar.highlightBadgeForeground": "#EFF1F5",
-    "sidebar.disconnectedForeground": "#9CA0B0",
+    "sidebar.disconnectedForeground": "#898C9C",
     "sidebar.border": "#CCD0DA",
 
     // Rail
@@ -116,8 +116,8 @@
     "popover.border": "#CCD0DA",
 
     // Status
-    "status.success": "#40A02B",
-    "status.warning": "#DF8E1D",
+    "status.success": "#399923",
+    "status.warning": "#BE7500",
     "status.error": "#D20F39",
 
     // Settings window

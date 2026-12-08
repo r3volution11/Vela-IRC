@@ -31,7 +31,7 @@
     "sidebar.badgeForeground": "#DEDAD4",
     "sidebar.highlightBadgeBackground": "#F0705F",
     "sidebar.highlightBadgeForeground": "#2A1310",
-    "sidebar.disconnectedForeground": "#5F5A54",
+    "sidebar.disconnectedForeground": "#66615A",
     "sidebar.border": "#1C1B1A",
 
     // Rail

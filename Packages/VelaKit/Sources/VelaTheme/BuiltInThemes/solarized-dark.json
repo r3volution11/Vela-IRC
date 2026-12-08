@@ -31,13 +31,18 @@
     "sidebar.badgeForeground": "#93A1A1",
     "sidebar.highlightBadgeBackground": "#2AA198",
     "sidebar.highlightBadgeForeground": "#002B36",
-    "sidebar.disconnectedForeground": "#4A5F66",
+    "sidebar.disconnectedForeground": "#52686F",
     "sidebar.border": "#00212B",
 
     // Rail
     "rail.background": "#003847",
     "rail.foreground": "#93A1A1",
+    "rail.activeBackground": "#00586D",
+    "rail.inactiveForeground": "#5C727A",
     "rail.activeIndicator": "#2AA198",
+
+    // Tabs
+    "tab.serverBackground": "#002F3D",
 
     // Chat
     "chat.background": "#002B36",
@@ -72,7 +77,7 @@
     "input.placeholder": "#657B83",
     "input.border": "#004454",
     "input.focusBorder": "#2AA198",
-    "input.iconForeground": "#657B83",
+    "input.iconForeground": "#687F87",
 
     // Member list
     "memberList.background": "#00212B",

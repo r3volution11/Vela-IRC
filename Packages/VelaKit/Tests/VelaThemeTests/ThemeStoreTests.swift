@@ -99,6 +99,34 @@ struct ThemeStoreTests {
         #expect(store.chosenInfo == nil, "already high contrast")
     }
 
+    /// `accessibility.colorBlindNickColors` reaches the theme through
+    /// `ThemeSettings`: the current theme, previews and the editor's draft
+    /// all switch palettes, and switching back restores the theme's own.
+    @Test func colorBlindNickColorsFollowTheSetting() {
+        let store = makeStore(settings: ThemeSettings(themeName: "Vela Night"))
+        let own = store.current.nickPalette
+        #expect(!store.current.usesColorBlindNickPalette)
+
+        store.settings.colorBlindNickColors = true
+        #expect(store.current.usesColorBlindNickPalette)
+        #expect(store.current.nickPalette.count == ColorBlindNickPalette.baseHex.count)
+        #expect(store.current.nickColors == ResolvedTheme.fallbackDark.nickColors, "the theme's own palette is kept")
+        let preview = store.info(for: "Lighter").flatMap(store.resolvedTheme(for:))
+        #expect(preview?.usesColorBlindNickPalette == true, "previews follow")
+
+        store.settings.themeName = "Dracula"
+        #expect(store.current.usesColorBlindNickPalette, "every theme")
+
+        store.draft = ThemeDefinition(name: "Draft", type: .light)
+        #expect(store.current.usesColorBlindNickPalette, "the editor's draft too")
+        store.draft = nil
+
+        store.settings.themeName = "Vela Night"
+        store.settings.colorBlindNickColors = false
+        #expect(!store.current.usesColorBlindNickPalette)
+        #expect(store.current.nickPalette == own)
+    }
+
     @Test func fixedThemeIgnoresSystemAppearance() {
         let settings = ThemeSettings(themeName: "Vela Paper")
         let store = makeStore(settings: settings, appearance: .dark)

@@ -18,19 +18,29 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     public let vibrancy: ThemeVibrancy
     /// Every registry token, plus any extra keys the theme defined.
     public let colors: [String: ThemeColor]
+    /// A high-contrast theme (its file's `highContrast`), for people with
+    /// low vision: its nick colors (and their shades) keep 7:1 on the chat
+    /// background, and `ThemeAudit` holds it to its high-contrast level.
+    public let isHighContrast: Bool
     /// Palette for nickname colors, as the theme defines it (never empty).
     public let nickColors: [ThemeColor]
     /// The nick colors handed out: `nickColors` minus any that would read
     /// as plain text (see `isDistinctNickColor`), with look-alikes moved a
-    /// little apart (`NickPaletteSpread`). Never empty.
-    public let nickPalette: [ThemeColor]
+    /// little apart (`NickPaletteSpread`); or, with
+    /// `usesColorBlindNickPalette`, the color-blind-friendly palette tuned
+    /// to this theme (`ColorBlindNickPalette`). Never empty.
+    public private(set) var nickPalette: [ThemeColor]
     /// How different each pair of `nickPalette` colors looks, and which
     /// look like your own nick's color (`NickColors`).
-    public let nickPaletteGeometry: NickPaletteGeometry
+    public private(set) var nickPaletteGeometry: NickPaletteGeometry
     /// Lighter and darker shades of each `nickPalette` color, for people in
     /// one channel whose names land on the same color (`NickShades`). Used
     /// only with `usesNickShades`.
-    public let nickShades: [[ThemeColor]]
+    public private(set) var nickShades: [[ThemeColor]]
+    /// Whether `nickPalette` is the color-blind-friendly palette in place of
+    /// the theme's own (`accessibility.colorBlindNickColors`; see
+    /// `withColorBlindNickPalette(_:)`).
+    public private(set) var usesColorBlindNickPalette = false
     /// Whether people sharing a nick color in a channel are told apart with
     /// `nickShades` (`chat.nickColorSource`). Off, a nick always has the
     /// theme's own color. The app sets it from the setting.
@@ -45,21 +55,28 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
         vibrancy: ThemeVibrancy,
         colors: [String: ThemeColor],
         nickColors: [ThemeColor],
-        ircColors: [ThemeColor]
+        ircColors: [ThemeColor],
+        isHighContrast: Bool = false
     ) {
         self.id = id
         self.name = name
         self.kind = kind
         self.vibrancy = vibrancy
         self.colors = colors
+        self.isHighContrast = isHighContrast
         self.nickColors = nickColors.isEmpty ? NickPalette.defaultPalette(for: kind) : nickColors
-        let palette = NickPaletteSpread.spread(Self.usableNickPalette(self.nickColors, colors: colors), colors: colors)
+        let minimum = ThemeAudit.nickMinimum(highContrast: isHighContrast)
+        let palette = NickPaletteSpread.spread(
+            Self.usableNickPalette(self.nickColors, colors: colors, minimum: minimum),
+            colors: colors,
+            minimum: minimum
+        )
         self.nickPalette = palette
         self.nickPaletteGeometry = NickPaletteGeometry(
             distances: palette.map { a in palette.map { a.distance(to: $0) } },
             reserved: Self.selfLikeNickColors(palette, selfNick: colors[ThemeKey.chatSelfNick])
         )
-        self.nickShades = NickShades.make(for: palette, colors: colors)
+        self.nickShades = NickShades.make(for: palette, colors: colors, minimum: minimum)
         var irc = Array(ircColors.prefix(IRCPalette.count))
         if irc.count < IRCPalette.count {
             irc += IRCPalette.standard[irc.count...]
@@ -125,12 +142,70 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
 
     // MARK: Nick palette
 
+    /// The contrast nick colors keep on the chat background: the audit's
+    /// 3:1, or 7:1 in a high-contrast theme.
+    public var nickMinimum: Double { ThemeAudit.nickMinimum(highContrast: isHighContrast) }
+
+    /// This theme with the color-blind-friendly nick palette in place of
+    /// its own when `on` (`accessibility.colorBlindNickColors`): Okabe and
+    /// Ito's seven hues, tuned to this theme's chat background so each
+    /// reads at `nickMinimum` and every pair stays apart with each kind of
+    /// color blindness (`ColorBlindNickPalette`). `nickColors`, the
+    /// theme's own palette, is kept for the theme editor and the audit.
+    ///
+    /// The palette is a different size from the theme's, so a nick lands
+    /// on a different color: turning the option on gives everyone new
+    /// colors (the same ones on every device with the option on).
+    /// `nickShades` are made for the new palette. A color that, for some
+    /// vision, comes closer to your own nick's color than the palette
+    /// aims to keep (it couldn't, on this theme) is kept for you. How alike
+    /// two colors are (the geometry) is judged for whichever vision tells
+    /// them apart least.
+    public func withColorBlindNickPalette(_ on: Bool = true) -> ResolvedTheme {
+        guard on != usesColorBlindNickPalette else { return self }
+        guard on else {
+            // Back to the theme's own palette, as resolved.
+            var theme = ResolvedTheme(id: id, name: name, kind: kind, vibrancy: vibrancy, colors: colors,
+                                      nickColors: nickColors, ircColors: ircColors, isHighContrast: isHighContrast)
+            theme.usesNickShades = usesNickShades
+            return theme
+        }
+        var theme = self
+        let selfNick = colors[ThemeKey.chatSelfNick]
+        let palette = ColorBlindNickPalette.make(
+            background: ThemeAudit.surface(ThemeKey.chatBackground, in: self),
+            text: colors[ThemeKey.chatForeground],
+            selfNick: selfNick,
+            minimum: nickMinimum
+        )
+        theme.nickPalette = palette
+        theme.nickPaletteGeometry = NickPaletteGeometry(
+            distances: palette.map { a in palette.map { ColorVision.leastDistance(a, $0) } },
+            reserved: Self.selfLikeNickColors(
+                palette,
+                selfNick: selfNick,
+                within: ColorBlindNickPalette.goal(minimum: nickMinimum).you,
+                distance: ColorVision.leastDistance,
+                keeping: palette.count - 1
+            )
+        )
+        theme.nickShades = NickShades.make(for: palette, colors: colors, minimum: nickMinimum)
+        theme.usesColorBlindNickPalette = true
+        return theme
+    }
+
     /// Whether `color` can be a nick color on this theme: it must stand out
     /// from the message text, or a colored nick reads as an uncolored one
     /// (a pale grey-blue beside pale grey-blue text), and it must be
-    /// readable on the chat background (the audit's 3:1).
-    static func isDistinctNickColor(_ color: ThemeColor, text: ThemeColor?, background: ThemeColor?) -> Bool {
-        if let background, color.contrastRatio(against: background) < ThemeAudit.nickMinimum { return false }
+    /// readable on the chat background (`minimum`: the audit's 3:1, or 7:1
+    /// in a high-contrast theme).
+    static func isDistinctNickColor(
+        _ color: ThemeColor,
+        text: ThemeColor?,
+        background: ThemeColor?,
+        minimum: Double = ThemeAudit.nickMinimum
+    ) -> Bool {
+        if let background, color.contrastRatio(against: background) < minimum { return false }
         guard let text else { return true }
         return readsApartFromText(distance: color.distance(to: text), chroma: color.chroma)
     }
@@ -144,10 +219,14 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
 
     /// `palette` minus the colors that aren't distinct. Keeps the theme's
     /// palette when too few would be left to tell people apart.
-    static func usableNickPalette(_ palette: [ThemeColor], colors: [String: ThemeColor]) -> [ThemeColor] {
+    static func usableNickPalette(
+        _ palette: [ThemeColor],
+        colors: [String: ThemeColor],
+        minimum: Double = ThemeAudit.nickMinimum
+    ) -> [ThemeColor] {
         let text = colors[ThemeKey.chatForeground]
         let background = colors[ThemeKey.chatBackground]
-        let usable = palette.filter { isDistinctNickColor($0, text: text, background: background) }
+        let usable = palette.filter { isDistinctNickColor($0, text: text, background: background, minimum: minimum) }
         return usable.count >= min(4, palette.count) ? usable : palette
     }
 
@@ -161,13 +240,25 @@ public struct ResolvedTheme: Sendable, Identifiable, Hashable {
     /// purple self color reads as the same person at a glance. Closest
     /// first, and never so many that fewer than four colors (or the whole
     /// palette, when it's smaller) are left to hand out.
-    static func selfLikeNickColors(_ palette: [ThemeColor], selfNick: ThemeColor?) -> Set<Int> {
+    ///
+    /// The color-blind-friendly palette passes its own measure: the least
+    /// difference over every vision (`ColorVision.leastDistance`), under
+    /// the distance that palette keeps from your color
+    /// (`ColorBlindNickPalette.Goal.you`), and keeps six of its seven
+    /// colors to hand out: with so few, every one counts more.
+    static func selfLikeNickColors(
+        _ palette: [ThemeColor],
+        selfNick: ThemeColor?,
+        within threshold: Double = NickPaletteGeometry.oklabSimilar,
+        distance: (ThemeColor, ThemeColor) -> Double = { $0.distance(to: $1) },
+        keeping kept: Int = 4
+    ) -> Set<Int> {
         guard let selfNick else { return [] }
         let alike = palette.indices
-            .map { (index: $0, distance: palette[$0].distance(to: selfNick)) }
-            .filter { $0.distance < NickPaletteGeometry.oklabSimilar }
+            .map { (index: $0, distance: distance(palette[$0], selfNick)) }
+            .filter { $0.distance < threshold }
             .sorted { $0.distance < $1.distance }
-        let room = max(0, palette.count - min(4, palette.count))
+        let room = max(0, palette.count - min(kept, palette.count))
         return Set(alike.prefix(room).map(\.index))
     }
 

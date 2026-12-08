@@ -31,13 +31,16 @@
     "sidebar.badgeForeground": "#433D36",
     "sidebar.highlightBadgeBackground": "#1A7FA0",
     "sidebar.highlightBadgeForeground": "#FFFFFF",
-    "sidebar.disconnectedForeground": "#B3A796",
+    "sidebar.disconnectedForeground": "#A09484",
     "sidebar.border": "#EADFCB",
 
     // Rail
     "rail.background": "#EDE1CC",
     "rail.foreground": "#5E564C",
     "rail.activeIndicator": "#1A7FA0",
+
+    // Tabs
+    "tab.serverBackground": "#F1E5CF",
 
     // Chat
     "chat.background": "#FFF8ED",
@@ -58,7 +61,7 @@
     "chat.serverMessage": "#7A7064",
     "chat.dayDivider": "#EDE2CF",
     "chat.dayDividerForeground": "#7A7064",
-    "chat.unreadMarker": "#E2725B",
+    "chat.unreadMarker": "#E07059",
     "chat.hoverBackground": "#433D360A",
     "chat.selectionBackground": "#1A7FA033",
     "chat.findMatchBackground": "#F2B13A55",
@@ -117,7 +120,7 @@
 
     // Status
     "status.success": "#4E8A3A",
-    "status.warning": "#C98A1B",
+    "status.warning": "#B87C00",
     "status.error": "#D64541",
 
     // Settings window

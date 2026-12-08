@@ -31,13 +31,17 @@
     "sidebar.badgeForeground": "#ECEFF4",
     "sidebar.highlightBadgeBackground": "#88C0D0",
     "sidebar.highlightBadgeForeground": "#2E3440",
-    "sidebar.disconnectedForeground": "#616E88",
+    "sidebar.disconnectedForeground": "#62708A",
     "sidebar.border": "#3B4252",
 
     // Rail
     "rail.background": "#2E3440",
     "rail.foreground": "#D8DEE9",
+    "rail.activeBackground": "#4F8695",
     "rail.activeIndicator": "#88C0D0",
+
+    // Tabs
+    "tab.serverActiveBackground": "#88C0D0",
 
     // Chat
     "chat.background": "#2E3440",

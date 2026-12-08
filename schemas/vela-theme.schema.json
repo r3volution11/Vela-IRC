@@ -17,7 +17,7 @@
       "description" : "Token colors. Anything left out is derived from the other tokens.",
       "properties" : {
         "accent" : {
-          "description" : "The theme's accent: selection, badges, buttons, focus rings.\n\nDefault: #C792EA (dark), #39ADB5 (light)",
+          "description" : "The theme's accent: selection, badges, buttons, focus rings.\n\nDefault: #C792EA (dark), #2A7F85 (light)",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
@@ -682,7 +682,7 @@
           "type" : "string"
         },
         "sidebar.disconnectedForeground" : {
-          "description" : "Networks and channels while disconnected.\n\nDefault: mix(sidebar.foreground, sidebar.background, 50%)",
+          "description" : "Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too).\n\nDefault: mix(sidebar.foreground, sidebar.background, 42%) (dark), mix(sidebar.foreground, sidebar.background, 36%) (light)",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",

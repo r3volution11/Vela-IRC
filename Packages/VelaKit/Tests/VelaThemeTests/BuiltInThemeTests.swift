@@ -86,25 +86,31 @@ struct BuiltInThemeTests {
         }
         let body = theme.color(ThemeKey.chatForeground).contrastRatio(against: theme.color(ThemeKey.chatBackground))
         #expect(body >= 4.5, "\(id): body text contrast \(body)")
+        // The whole audit, at the theme's own level: high-contrast themes
+        // at theirs (text 7:1, secondary and dim text 4.5:1, nick colors
+        // 7:1), the rest at the standard one.
+        #expect(theme.isHighContrast == (definition.highContrast == true))
+        #expect(ThemeAudit.Level(theme) == (theme.isHighContrast ? .highContrast : .standard))
         let failures = ThemeAudit.audit(theme).filter { !$0.passes }
         #expect(failures.isEmpty, "\(id): \(failures)")
+        let link = ThemeAudit.linkFinding(theme)
+        #expect(link.passes, "\(id): links look too much like the text: \(link)")
 
         // Light themes put light text on their accent: a deep enough accent
-        // for white, not dark text on a pale one. The primary button's text
-        // stays readable under the pointer too.
+        // for white, not dark text on a pale one. (The primary button's text
+        // under the pointer is in the audit.)
         if expected.kind == .light {
             for key in [ThemeKey.accentForeground, ThemeKey.buttonForeground, ThemeKey.sidebarHighlightBadgeForeground] {
                 #expect(!theme.color(key).isDark, "\(id): \(key) should be light text")
             }
-            let hover = theme.color(ThemeKey.buttonForeground)
-                .contrastRatio(against: ThemeAudit.surface(ThemeKey.buttonHoverBackground, in: theme))
-            #expect(hover >= 4.5, "\(id): button.foreground on button.hoverBackground \(hover)")
         }
     }
 
-    /// The high-contrast themes, for people with low vision: every text
-    /// color at 7:1 against what it's drawn on (WCAG AAA), every nick color
-    /// at 7:1 too, borders that stand out, and "High Contrast" in the name.
+    /// The high-contrast themes, for people with low vision, past what the
+    /// audit's high-contrast level asks: the main text colors, secondary
+    /// and dim ones included, at 7:1 against what they're drawn on (WCAG
+    /// AAA), every nick color at 7:1, borders that stand out, and "High
+    /// Contrast" in the name.
     @Test func highContrastThemesHoldSevenToOne() throws {
         var found = 0
         for url in Self.files {

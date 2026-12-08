@@ -113,6 +113,10 @@ public struct ThemeSettings: Sendable, Equatable {
     /// VS Code-style overrides:
     /// `{"chat.background": "#000", "[Palenight]": {"accent": "#FF0"}}`.
     public var colorCustomizations: [String: JSONValue]
+    /// Nicks are colored from the color-blind-friendly palette in place of
+    /// the theme's own (`accessibility.colorBlindNickColors`; see
+    /// `ResolvedTheme.withColorBlindNickPalette(_:)`), with every theme.
+    public var colorBlindNickColors: Bool
 
     /// Vela's own default dark theme since 2.0 (Palenight before).
     public static let defaultDarkTheme = "Vela Night"
@@ -125,7 +129,8 @@ public struct ThemeSettings: Sendable, Equatable {
         nightTheme: String = ThemeSettings.defaultDarkTheme,
         switching: Switching = .fixed,
         highContrast: HighContrast = .system,
-        colorCustomizations: [String: JSONValue] = [:]
+        colorCustomizations: [String: JSONValue] = [:],
+        colorBlindNickColors: Bool = false
     ) {
         self.themeName = themeName
         self.dayTheme = dayTheme
@@ -133,6 +138,7 @@ public struct ThemeSettings: Sendable, Equatable {
         self.switching = switching
         self.highContrast = highContrast
         self.colorCustomizations = colorCustomizations
+        self.colorBlindNickColors = colorBlindNickColors
     }
 
     public static let `default` = ThemeSettings()

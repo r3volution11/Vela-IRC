@@ -31,13 +31,16 @@
     "sidebar.badgeForeground": "#D7DAE0",
     "sidebar.highlightBadgeBackground": "#4D78CC",
     "sidebar.highlightBadgeForeground": "#F8FAFD",
-    "sidebar.disconnectedForeground": "#5C6370",
+    "sidebar.disconnectedForeground": "#616976",
     "sidebar.border": "#181A1F",
 
     // Rail
     "rail.background": "#282C34",
     "rail.foreground": "#D7DAE0",
     "rail.activeIndicator": "#4D78CC",
+
+    // Tabs
+    "tab.activeIndicator": "#4372CB",
 
     // Chat
     "chat.background": "#282C34",
@@ -106,7 +109,7 @@
     "focusBorder": "#4D78CC",
     "button.background": "#4170C8",
     "button.foreground": "#FFFFFF",
-    "button.hoverBackground": "#4D78CC",
+    "button.hoverBackground": "#4A74C8",
     "button.secondaryBackground": "#404754",
     "button.secondaryForeground": "#D7DAE0",
     "scrollbar.thumb": "#4E566660",

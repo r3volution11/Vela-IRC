@@ -47,7 +47,9 @@ public enum AccentChoice: Sendable, Hashable {
 ///
 /// A candidate must have a clear hue (not a grey), stand apart from the
 /// text color, reach 3:1 against the window and sidebar backgrounds, and
-/// look different from the swatches before it (OKLab distance).
+/// look different from the swatches before it (OKLab distance). In a
+/// high-contrast theme it must also take text at 7:1 (white or black on
+/// it), so its buttons and badges keep the theme's level.
 public struct AccentPalette: Sendable {
     public let themeName: String
     public let themeID: String
@@ -110,6 +112,11 @@ public struct AccentPalette: Sendable {
         let texts = [ThemeKey.windowForeground, ThemeKey.chatForeground].map { base.color($0).withAlpha(1) }
         let backgrounds = [ThemeKey.windowBackground, ThemeKey.sidebarBackground].map { ThemeAudit.surface($0, in: base) }
         let minimumChroma = max(0.03, min(0.06, accent.chroma * 0.6))
+        // Text on the accent (buttons, badges) keeps the theme's level: in a
+        // high-contrast theme, 7:1, which a mid-tone can't give either white
+        // or black text. (At 4.5:1 every color can, so this only ever
+        // narrows a high-contrast theme's swatches.)
+        let textMinimum = AccentRecolor.textContrast(in: base)
 
         var result: [ThemeColor] = []
         for raw in ownNick + irc {
@@ -117,6 +124,7 @@ public struct AccentPalette: Sendable {
             guard color.chroma >= minimumChroma,
                   !texts.contains(where: { looksLikeText(color, text: $0) }),
                   backgrounds.allSatisfy({ color.contrastRatio(against: $0) >= minimumContrast }),
+                  max(ThemeColor.white.contrastRatio(against: color), ThemeColor.black.contrastRatio(against: color)) >= textMinimum,
                   color.distance(to: accent) >= similarDistance,
                   !result.contains(where: { $0.distance(to: color) < similarDistance })
             else { continue }

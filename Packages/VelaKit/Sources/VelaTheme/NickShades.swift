@@ -13,7 +13,8 @@ import VelaFoundation
 /// A shade is one of the theme's nick colors made lighter or darker, with
 /// at most a small turn of hue (24°) or change of chroma, so it still
 /// reads as that color, and as the theme. It's kept only when it's
-/// readable (the 3:1 nick colors need against the background), stands out
+/// readable (the 3:1 nick colors need against the background, 7:1 in a
+/// high-contrast theme), stands out
 /// from the message text, and is clearly different (an OKLab distance of
 /// at least `NickPaletteGeometry.oklabSimilar`) from every palette color,
 /// from your own nick's color and from the other shades. Each color takes
@@ -24,12 +25,20 @@ enum NickShades {
     /// How many shades of one color are made, at most.
     static let perColor = 3
 
-    static func make(for palette: [ThemeColor], colors: [String: ThemeColor]) -> [[ThemeColor]] {
+    /// Shades of each of `palette`'s colors. `minimum` is the contrast they
+    /// keep on the chat background (`ResolvedTheme.nickMinimum`: 7:1 in a
+    /// high-contrast theme).
+    static func make(
+        for palette: [ThemeColor],
+        colors: [String: ThemeColor],
+        minimum: Double = ThemeAudit.nickMinimum
+    ) -> [[ThemeColor]] {
         let key = Key(
             palette: palette,
             text: colors[ThemeKey.chatForeground],
             background: colors[ThemeKey.chatBackground],
-            selfNick: colors[ThemeKey.chatSelfNick]
+            selfNick: colors[ThemeKey.chatSelfNick],
+            minimum: minimum
         )
         if let known = memory.withLock({ $0[key] }) { return known }
         let result = make(key)
@@ -46,6 +55,7 @@ enum NickShades {
         var text: ThemeColor?
         var background: ThemeColor?
         var selfNick: ThemeColor?
+        var minimum: Double
     }
 
     private static let memory = Mutex<[Key: [[ThemeColor]]]>([:])
@@ -91,7 +101,7 @@ enum NickShades {
             for index in key.palette.indices {
                 while let shade = candidates[index].popFirst() {
                     let lab = Lab(shade)
-                    guard ResolvedTheme.isDistinctNickColor(shade, text: key.text, background: key.background),
+                    guard ResolvedTheme.isDistinctNickColor(shade, text: key.text, background: key.background, minimum: key.minimum),
                           taken.allSatisfy({ lab.distance(to: $0) >= NickPaletteGeometry.oklabSimilar })
                     else { continue }
                     shades[index].append(shade)

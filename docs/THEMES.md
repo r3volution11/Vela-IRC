@@ -24,7 +24,7 @@ the reference that lives with the source.
 - [Building on another theme with `include`](#building-on-another-theme-with-include)
 - [Nick colors and IRC colors](#nick-colors-and-irc-colors)
 - [Tweaking a theme without writing one](#tweaking-a-theme-without-writing-one)
-- [Choosing themes and following the system](#choosing-themes-and-following-the-system)
+- [Choosing themes, day and night](#choosing-themes-day-and-night)
 - [Importing VS Code themes](#importing-vs-code-themes)
 - [Checking your theme](#checking-your-theme)
 - [Limits](#limits)
@@ -99,7 +99,8 @@ commas are allowed.
 | `colors` | no | Token → color. Anything you leave out is derived. |
 | `nickColors` | no | Array of colors used for nicknames. |
 | `ircColors` | no | mIRC color index (`"0"`–`"98"`) → color. |
-| `vibrancy` | no | `"none"` (default), `"sidebar"` or `"window"`: whether the sidebar (or the tab bars) or the whole main window use macOS's translucent materials, tinted by the theme's colors. See [Translucency](#translucency). The only key that isn't a color. |
+| `vibrancy` | no | `"none"` (default), `"sidebar"` or `"window"`: whether the sidebar (or the tab bars) or the whole main window use macOS's translucent materials, tinted by the theme's colors. See [Translucency](#translucency). |
+| `highContrast` | no | `true` for a theme made for low vision. Settings says so under its name, **Increase Contrast** can pick it, and `vela-theme-tool check` holds it to the higher level (see [Checking your theme](#checking-your-theme)): text at 7:1, and nick colors and their shades at 7:1 too. Only the file itself counts, not a theme it includes. |
 
 Any other key is ignored and reported (see
 [Typos and skipped values](#typos-and-skipped-values)).
@@ -252,9 +253,17 @@ with the same theme. The more clearly different entries a palette has, the
 less often two people share one; with **Settings → Messages → Nick colors**
 set to **Plus shades** (`chat.nickColorSource`), Vela tells such people apart
 with lighter or darker shades of their entry. Aim for 8–12 clearly different hues with at least 3:1
-contrast — ideally 4.5:1 — against `chat.background`. Entries that would read
-as plain text (a grey close to `chat.foreground`) or fall under 3:1 aren't
-used.
+contrast — ideally 4.5:1 — against `chat.background` (7:1 in a
+`highContrast` theme). Entries that would read as plain text (a grey close to
+`chat.foreground`) or fall under 3:1 (7:1) aren't used.
+
+With **Settings → Accessibility → Color-Blind-Friendly Nick Colors**
+(`accessibility.colorBlindNickColors`), Vela uses its own palette in place of
+`nickColors`, with every theme: Okabe and Ito's seven hues (orange, sky blue,
+bluish green, yellow, blue, vermillion, reddish purple), made lighter or
+darker for `chat.background` so each reads at the theme's nick contrast and
+every pair stays apart with protanopia, deuteranopia and tritanopia. Your
+theme's `nickColors` are still what the theme editor and `check` show.
 
 When the theme loads, palette colors that look alike (an OKLab distance under
 0.11, about the gap between a blue and a lavender) are moved a little apart:
@@ -410,10 +419,28 @@ swift run vela-theme-tool schema                        # regenerate schemas/vel
 swift run vela-theme-tool tokens                        # regenerate the token table below
 ```
 
-`check` uses WCAG contrast ratios: 4.5:1 for message text and other body text,
-3:1 for secondary text, events, badges and nick colors, and 2.5:1 for
-timestamps, placeholders and away members. Every built-in theme passes all of
-them. It also lists the file's [typos and skipped values](#typos-and-skipped-values):
+`check` measures every token that carries text against what it's drawn on
+(a tab's name on the tab strip, the server row and the title bar; your nick
+on your own messages; a form's error in Settings…), and the graphics that
+carry meaning, with WCAG contrast ratios:
+
+| What | Standard | `highContrast` theme |
+| --- | --- | --- |
+| Message text and other text people read | 4.5:1 | 7:1 |
+| Secondary text, events, headers, badge counts | 3:1 | 4.5:1 |
+| Timestamps, placeholders, away members, offline networks and muted tabs | 2.5:1 | 4.5:1 |
+| Focus rings, the mention bar, selected-item indicators, status dots, the composer's icons | 3:1 | 3:1 |
+| The message field's border | not checked | 3:1 |
+| Nick colors | 3:1 | 7:1 |
+
+Lines between panes, tabs and days, outlines of cards, pills and popovers,
+the bars beside previews and quotes, hover and selection washes and
+scrollbars aren't checked: they carry nothing you need to read or find.
+Links are checked against the text around them by color instead (an OKLab
+distance of at least 0.08): WCAG's 3:1 between a link and its text can't
+be had with both readable on most backgrounds, and **Settings →
+Accessibility** can underline links for anyone who needs more than color.
+Every built-in theme passes all of it. `check` also lists the file's [typos and skipped values](#typos-and-skipped-values):
 ⚠ for unknown keys and tokens, ✗ for a value it can't use (which counts as a
 failure). Themes with `vibrancy` are measured as described under
 [Translucency](#translucency).
@@ -518,7 +545,7 @@ The network and channel list.
 | `sidebar.badgeForeground` | Text of the unread-count badge. | `sidebar.unreadForeground` | `sidebar.unreadForeground` |
 | `sidebar.highlightBadgeBackground` | Badge counting unread mentions of you. | `accent` | `accent` |
 | `sidebar.highlightBadgeForeground` | Text of the mention badge. | `accentForeground` | `accentForeground` |
-| `sidebar.disconnectedForeground` | Networks and channels while disconnected. | `mix(sidebar.foreground, sidebar.background, 50%)` | `mix(sidebar.foreground, sidebar.background, 50%)` |
+| `sidebar.disconnectedForeground` | Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too). | `mix(sidebar.foreground, sidebar.background, 42%)` | `mix(sidebar.foreground, sidebar.background, 36%)` |
 | `sidebar.border` | Edge between the sidebar and the conversation. | `pane.divider` | `pane.divider` |
 
 ### Rail
@@ -659,7 +686,7 @@ Accent, buttons, scrollbars and popovers.
 
 | Token | Description | Dark default | Light default |
 | --- | --- | --- | --- |
-| `accent` | The theme's accent: selection, badges, buttons, focus rings. | `#C792EA` | `#39ADB5` |
+| `accent` | The theme's accent: selection, badges, buttons, focus rings. | `#C792EA` | `#2A7F85` |
 | `accentText` | The accent when used as text or thin lines on chat.background (links, your nick, mentions). Set it when accent is too light or dark to read. | `accent` | `mix(accent, #000000, 36%)` |
 | `accentForeground` | Text and icons drawn on accent-colored fills. | `contrast(accent)` | `contrast(accent)` |
 | `focusBorder` | Focus ring of focused controls. | `accent` | `accent` |

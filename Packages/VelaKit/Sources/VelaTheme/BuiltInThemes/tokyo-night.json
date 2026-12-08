@@ -31,13 +31,16 @@
     "sidebar.badgeForeground": "#ACB0D0",
     "sidebar.highlightBadgeBackground": "#3D59A1",
     "sidebar.highlightBadgeForeground": "#FFFFFF",
-    "sidebar.disconnectedForeground": "#3B3E52",
+    "sidebar.disconnectedForeground": "#53576C",
     "sidebar.border": "#101014",
 
     // Rail
     "rail.background": "#16161E",
     "rail.foreground": "#787C99",
     "rail.activeIndicator": "#7AA2F7",
+
+    // Tabs
+    "tab.activeIndicator": "#4764AD",
 
     // Chat
     "chat.background": "#1A1B26",
@@ -71,7 +74,7 @@
     "input.foreground": "#A9B1D6",
     "input.placeholder": "#565F89",
     "input.border": "#232433",
-    "input.focusBorder": "#3D59A1",
+    "input.focusBorder": "#4764AD",
     "input.iconForeground": "#787C99",
 
     // Member list
@@ -103,7 +106,7 @@
     "accent": "#3D59A1",
     "accentText": "#7AA2F7",
     "accentForeground": "#FFFFFF",
-    "focusBorder": "#3D59A1",
+    "focusBorder": "#4764AD",
     "button.background": "#3D59A1",
     "button.foreground": "#FFFFFF",
     "button.hoverBackground": "#546DAC",

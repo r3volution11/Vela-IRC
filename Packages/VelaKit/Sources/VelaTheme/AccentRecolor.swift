@@ -21,10 +21,11 @@ import Foundation
 /// `accentForeground` is re-chosen to read at 4.5:1 on the new accent (in a
 /// light theme, white whenever white reads) and
 /// `accentText` is lightened or darkened to 4.5:1 on the window, chat and
-/// settings backgrounds. Finally every contrast pair the theme audit checks
-/// is kept at least as readable as the theme had it (or at the audit's
-/// minimum, when the theme met it). Tokens the theme leaves to their
-/// defaults follow the new accent through the registry on their own.
+/// settings backgrounds; both at 7:1 in a high-contrast theme. Finally every
+/// contrast pair the theme audit checks (at the theme's level) is kept at
+/// least as readable as the theme had it (or at the audit's minimum, when
+/// the theme met it). Tokens the theme leaves to their defaults follow the
+/// new accent through the registry on their own.
 public enum AccentRecolor {
     /// Colors closer than this (OKLab ΔE) are the same color.
     static let sameColor = 0.02
@@ -33,6 +34,13 @@ public enum AccentRecolor {
     static let mixTolerance = 0.02
     /// Text drawn in the accent (links, your nick, mentions).
     public static let textContrast = 4.5
+
+    /// The contrast accent text and text on the accent keep in `theme`:
+    /// `textContrast`, or 7:1 in a high-contrast theme (the audit's text
+    /// minimum at its level).
+    static func textContrast(in theme: ResolvedTheme) -> Double {
+        theme.isHighContrast ? 7 : textContrast
+    }
 
     /// Tokens whose color means something. They keep it even when it
     /// happens to equal the accent.
@@ -55,7 +63,7 @@ public enum AccentRecolor {
         let oldForeground = base.color(ThemeKey.accentForeground).withAlpha(1)
         let accent = color.withAlpha(1)
         let text = accentText(for: accent, in: base)
-        let foreground = accentForeground(on: accent, like: oldForeground, in: base.kind)
+        let foreground = accentForeground(on: accent, like: oldForeground, in: base.kind, minimum: textContrast(in: base))
 
         var result: [String: ThemeColor] = [
             ThemeKey.accent: accent,
@@ -97,31 +105,38 @@ public enum AccentRecolor {
 
     // MARK: Accent text and foreground
 
-    /// `accent` with its lightness moved just far enough to read at 4.5:1 on
-    /// the window, chat and settings backgrounds.
+    /// `accent` with its lightness moved just far enough to read at 4.5:1
+    /// (7:1 in a high-contrast theme) on the window, chat and settings
+    /// backgrounds.
     static func accentText(for accent: ThemeColor, in base: ResolvedTheme) -> ThemeColor {
         let backgrounds = [ThemeKey.windowBackground, ThemeKey.chatBackground, ThemeKey.settingsBackground]
             .map { ThemeAudit.surface($0, in: base) }
-        return accent.adjustingLightness(toReach: textContrast, against: backgrounds)
+        return accent.adjustingLightness(toReach: textContrast(in: base), against: backgrounds)
     }
 
-    /// Text for accent-colored fills. A light theme gets white whenever it
-    /// reads at 4.5:1 on the new accent, as on the built-in light themes'
-    /// buttons. Otherwise (and always in a dark theme) it's the theme's own
-    /// choice (a dark one re-tinted to the new hue) when that still reads at
-    /// 4.5:1, then white, then a dark shade of the accent.
-    static func accentForeground(on fill: ThemeColor, like original: ThemeColor, in kind: ThemeKind) -> ThemeColor {
-        if kind == .light, ThemeColor.white.contrastRatio(against: fill) >= textContrast {
+    /// Text for accent-colored fills, at `minimum` contrast (4.5:1, or 7:1
+    /// in a high-contrast theme). A light theme gets white whenever it
+    /// reads on the new accent, as on the built-in light themes' buttons.
+    /// Otherwise (and always in a dark theme) it's the theme's own choice
+    /// (a dark one re-tinted to the new hue) when that still reads, then
+    /// white, then a dark shade of the accent.
+    static func accentForeground(
+        on fill: ThemeColor,
+        like original: ThemeColor,
+        in kind: ThemeKind,
+        minimum: Double = textContrast
+    ) -> ThemeColor {
+        if kind == .light, ThemeColor.white.contrastRatio(against: fill) >= minimum {
             return .white
         }
         let tinted = original.isDark && original.chroma > 0.005 ? original.withHue(of: fill) : original
-        for candidate in [tinted, original, .white] where candidate.contrastRatio(against: fill) >= textContrast {
+        for candidate in [tinted, original, .white] where candidate.contrastRatio(against: fill) >= minimum {
             return candidate
         }
         var amount = 0.82
         while amount < 1 {
             let dark = fill.mixed(with: .black, amount: amount)
-            if dark.contrastRatio(against: fill) >= textContrast { return dark }
+            if dark.contrastRatio(against: fill) >= minimum { return dark }
             amount += 0.02
         }
         return ThemeColor.white.contrastRatio(against: fill) >= ThemeColor.black.contrastRatio(against: fill) ? .white : .black
@@ -216,9 +231,13 @@ public enum AccentRecolor {
     // MARK: Contrast
 
     /// Keeps every pair `ThemeAudit` checks at least as readable as the
-    /// theme had it (capped at the check's minimum). A recolored foreground
-    /// is adjusted (accent-colored text first tries `accentText`); a
-    /// recolored background under the theme's own text is adjusted instead.
+    /// theme had it (capped at the check's minimum, at the theme's level).
+    /// A recolored foreground is adjusted (accent-colored text first tries
+    /// `accentText`); a recolored background under the theme's own text is
+    /// adjusted instead. When both were recolored, the background moves
+    /// unless it's the accent itself: the text was chosen for the accent
+    /// fill (a button's label), and a tint or shade of it (the button under
+    /// the pointer) can move without fighting that choice.
     static func repairContrast(
         definition: ThemeDefinition,
         base: ResolvedTheme,
@@ -226,28 +245,38 @@ public enum AccentRecolor {
         accent: ThemeColor,
         text: ThemeColor
     ) {
-        let baseRatios = ThemeAudit.checks.map { check in
+        // At the theme's own level: 7:1 text in a high-contrast theme.
+        let checks = ThemeAudit.checks(at: ThemeAudit.Level(base))
+        let baseRatios = checks.map { check, _ in
             base.color(check.foreground).contrastRatio(against: ThemeAudit.surface(check.background, in: base))
         }
+        // Fills the theme paints in its own accent (the accent, a button):
+        // they take the picked accent as it is.
+        let oldAccent = base.color(ThemeKey.accent).withAlpha(1)
+        let accentFills = Set(checks.map(\.check.background).filter {
+            base.color($0).withAlpha(1).distance(to: oldAccent) < sameColor
+        })
         for _ in 0..<6 {
             let overrideHex = ThemeOverrides(colors: overrides.mapValues(\.hex))
             guard let resolved = try? ThemeResolver.resolve(definition, id: base.id, includeLoader: { _ in nil }, overrides: overrideHex) else { return }
             var changed = false
-            for (index, check) in ThemeAudit.checks.enumerated() {
+            for (index, (check, minimum)) in checks.enumerated() {
                 // The audit's minimum, or what the theme had when it fell short.
-                let target = baseRatios[index] >= check.minimum ? check.minimum : baseRatios[index] - 0.01
+                let target = baseRatios[index] >= minimum ? minimum : baseRatios[index] - 0.01
                 let background = ThemeAudit.surface(check.background, in: resolved)
                 let foreground = resolved.color(check.foreground)
                 guard foreground.contrastRatio(against: background) < target else { continue }
                 let foregroundChanged = foreground.hex != base.color(check.foreground).hex
                 let backgroundChanged = resolved.color(check.background).hex != base.color(check.background).hex
-                if foregroundChanged || !backgroundChanged {
+                if !backgroundChanged || (foregroundChanged && accentFills.contains(check.background)) {
                     let isAccent = foreground.withAlpha(1).distance(to: accent) < sameColor
+                    let adjusted: ThemeColor
                     if isAccent, text.withAlpha(foreground.alpha).contrastRatio(against: background) >= target {
-                        overrides[check.foreground] = text.withAlpha(foreground.alpha)
+                        adjusted = text.withAlpha(foreground.alpha)
                     } else {
-                        overrides[check.foreground] = foreground.adjustingLightness(toReach: target, against: [background])
+                        adjusted = foreground.adjustingLightness(toReach: target, against: [background])
                     }
+                    overrides[check.foreground] = adjusted
                 } else {
                     let token = resolved.color(check.background)
                     let opaqueForeground = foreground.composited(over: background)

@@ -16,7 +16,9 @@ extension EnvironmentValues {
 }
 
 extension ThemeSettings {
-    /// Reads the appearance keys from settings.json.
+    /// Reads the appearance keys from settings.json, and the one
+    /// accessibility key the theme carries: color-blind-friendly nick
+    /// colors, which `ThemeStore` builds into the theme it resolves.
     @MainActor
     init(settings: SettingsStore) {
         let switching: Switching = switch settings[.appearanceSwitching] {
@@ -35,7 +37,8 @@ extension ThemeSettings {
             nightTheme: settings[.appearanceNightTheme],
             switching: switching,
             highContrast: highContrast,
-            colorCustomizations: settings[.appearanceColorCustomizations]
+            colorCustomizations: settings[.appearanceColorCustomizations],
+            colorBlindNickColors: settings[.accessibilityColorBlindNickColors]
         )
     }
 }

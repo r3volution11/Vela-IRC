@@ -59,13 +59,20 @@ enum NickPaletteSpread {
     static let anchorDistance = 0.02
 
     /// `palette` with its look-alikes moved apart (same order, same count).
-    static func spread(_ palette: [ThemeColor], colors: [String: ThemeColor]) -> [ThemeColor] {
+    /// `minimum` is the contrast nick colors keep (`ResolvedTheme.nickMinimum`:
+    /// 7:1 in a high-contrast theme).
+    static func spread(
+        _ palette: [ThemeColor],
+        colors: [String: ThemeColor],
+        minimum: Double = ThemeAudit.nickMinimum
+    ) -> [ThemeColor] {
         spread(
             palette,
             text: colors[ThemeKey.chatForeground],
             background: colors[ThemeKey.chatBackground],
             selfNick: colors[ThemeKey.chatSelfNick],
-            accent: colors[ThemeKey.accent]
+            accent: colors[ThemeKey.accent],
+            minimum: minimum
         )
     }
 
@@ -74,12 +81,15 @@ enum NickPaletteSpread {
         text: ThemeColor?,
         background: ThemeColor?,
         selfNick: ThemeColor?,
-        accent: ThemeColor?
+        accent: ThemeColor?,
+        minimum: Double = ThemeAudit.nickMinimum
     ) -> [ThemeColor] {
         guard palette.count > 1 else { return palette }
-        let key = Key(palette: palette, text: text, background: background, selfNick: selfNick, accent: accent)
+        let key = Key(palette: palette, text: text, background: background, selfNick: selfNick, accent: accent, minimum: minimum)
         if let known = memory.withLock({ $0[key] }) { return known }
-        var spreader = Spreader(palette: palette, text: text, background: background, selfNick: selfNick, accent: accent)
+        var spreader = Spreader(
+            palette: palette, text: text, background: background, selfNick: selfNick, accent: accent, minimum: minimum
+        )
         let result = spreader.run()
         memory.withLock { known in
             // A handful of themes and accents in use; start over past that.
@@ -95,6 +105,7 @@ enum NickPaletteSpread {
         var background: ThemeColor?
         var selfNick: ThemeColor?
         var accent: ThemeColor?
+        var minimum: Double
     }
 
     private static let memory = Mutex<[Key: [ThemeColor]]>([:])
@@ -176,7 +187,14 @@ private struct Spreader {
     /// Candidates worked out so far, per color (`candidates(for:combined:)`).
     private let memo = CandidateMemo()
 
-    init(palette: [ThemeColor], text: ThemeColor?, background: ThemeColor?, selfNick: ThemeColor?, accent: ThemeColor?) {
+    init(
+        palette: [ThemeColor],
+        text: ThemeColor?,
+        background: ThemeColor?,
+        selfNick: ThemeColor?,
+        accent: ThemeColor?,
+        minimum: Double = ThemeAudit.nickMinimum
+    ) {
         colors = palette
         labs = palette.map(Lab.init)
         original = labs
@@ -186,9 +204,10 @@ private struct Spreader {
         self.selfNick = selfNick
         me = selfNick.map(Lab.init)
         minimumContrast = palette.map { color in
-            // What the audit asks, or what the theme had when it's less (a
-            // palette kept whole because too few colors passed).
-            background.map { min(ThemeAudit.nickMinimum, color.contrastRatio(against: $0)) } ?? 0
+            // What the audit asks (7:1 in a high-contrast theme), or what
+            // the theme had when it's less (a palette kept whole because
+            // too few colors passed).
+            background.map { min(minimum, color.contrastRatio(against: $0)) } ?? 0
         }
         keepsApartFromText = palette.map { ResolvedTheme.isDistinctNickColor($0, text: text, background: nil) }
         let anchors = [selfNick, accent].compactMap { $0 }.map(Lab.init)

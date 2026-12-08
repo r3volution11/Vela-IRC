@@ -80,6 +80,9 @@ public final class ThemeStore {
                 customizationProblems = ThemeOverrides.problems(in: settings.colorCustomizations)
                 resolvedCache.removeAll()
             }
+            if settings.colorBlindNickColors != oldValue.colorBlindNickColors {
+                resolvedCache.removeAll()
+            }
             refresh()
         }
     }
@@ -127,7 +130,7 @@ public final class ThemeStore {
         self.settings = settings
         self.systemAppearance = systemAppearance
         let kind = settings.expectedKind(systemAppearance: systemAppearance, isDaytime: true)
-        self.current = ResolvedTheme.fallback(for: kind)
+        self.current = ResolvedTheme.fallback(for: kind).withColorBlindNickPalette(settings.colorBlindNickColors)
         self.customizationProblems = ThemeOverrides.problems(in: settings.colorCustomizations)
     }
 
@@ -223,9 +226,11 @@ public final class ThemeStore {
         return try ThemeLoader.load(contentsOf: info.url)
     }
 
-    /// A theme resolved with the user's color customizations, e.g. for
-    /// previews in a theme picker. `nil` if it can't be resolved (see
-    /// `loadErrors`). Cached until themes or settings change.
+    /// A theme resolved with the user's color customizations (and nick
+    /// colors from the color-blind-friendly palette when
+    /// `settings.colorBlindNickColors` is on), e.g. for previews in a theme
+    /// picker. `nil` if it can't be resolved (see `loadErrors`). Cached
+    /// until themes or settings change.
     public func resolvedTheme(for info: ThemeInfo) -> ResolvedTheme? {
         if let cached = resolvedCache[info.id] { return cached }
         guard let entry = entries[info.id] else { return nil }
@@ -240,8 +245,9 @@ public final class ThemeStore {
             includeLoader: includeLoader(for: info),
             overrides: overrides
         ) else { return nil }
-        resolvedCache[info.id] = theme
-        return theme
+        let result = theme.withColorBlindNickPalette(settings.colorBlindNickColors)
+        resolvedCache[info.id] = result
+        return result
     }
 
     /// A definition with its `include` chain merged in, e.g. to start a new
@@ -438,7 +444,7 @@ public final class ThemeStore {
                     overrides: .none
                 )
                 if draftError != nil { draftError = nil }
-                setCurrent(theme, info: nil)
+                setCurrent(theme.withColorBlindNickPalette(settings.colorBlindNickColors), info: nil)
             } catch {
                 draftError = error.localizedDescription
             }
@@ -460,7 +466,7 @@ public final class ThemeStore {
                 return
             }
         }
-        setCurrent(.fallback(for: kind), info: nil, chosen: wanted)
+        setCurrent(ResolvedTheme.fallback(for: kind).withColorBlindNickPalette(settings.colorBlindNickColors), info: nil, chosen: wanted)
     }
 
     private func setCurrent(_ theme: ResolvedTheme, info: ThemeInfo?, chosen: ThemeInfo? = nil) {

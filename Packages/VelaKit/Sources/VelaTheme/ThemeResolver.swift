@@ -246,7 +246,10 @@ public enum ThemeResolver {
             vibrancy: overrides.vibrancy ?? flat.vibrancy ?? .none,
             colors: colors,
             nickColors: nickColors,
-            ircColors: ircColors
+            ircColors: ircColors,
+            // The theme's own file says, never one it includes: a theme
+            // built on a high-contrast one is held to the level it claims.
+            isHighContrast: flat.highContrast == true
         )
     }
 

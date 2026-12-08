@@ -32,13 +32,16 @@
     "sidebar.badgeForeground": "#354251",
     "sidebar.highlightBadgeBackground": "#005B8F",
     "sidebar.highlightBadgeForeground": "#FFFFFF",
-    "sidebar.disconnectedForeground": "#A1AEBC",
+    "sidebar.disconnectedForeground": "#626F7B",
     "sidebar.border": "#5F6F82",
 
     // Rail
     "rail.background": "#E7EBEF",
     "rail.foreground": "#485B70",
     "rail.activeIndicator": "#005B8F",
+
+    // Tabs
+    "tab.serverBackground": "#E9EEF2",
 
     // Chat
     "chat.background": "#FFFFFF",
@@ -49,22 +52,22 @@
     "chat.selfNick": "#005382",
     "chat.highlightBackground": "#E6F1F8",
     "chat.highlightBorder": "#005B8F",
-    "chat.notice": "#B5522B",
-    "chat.action": "#6B45D0",
+    "chat.notice": "#9A3A0E",
+    "chat.action": "#643BC6",
     "chat.event": "#48586A",
-    "chat.event.join": "#5A8A2E",
-    "chat.event.part": "#C0605A",
-    "chat.event.quit": "#C0605A",
-    "chat.error": "#D32F2F",
+    "chat.event.join": "#548327",
+    "chat.event.part": "#B95A55",
+    "chat.event.quit": "#B95A55",
+    "chat.error": "#B60015",
     "chat.serverMessage": "#46586D",
     "chat.dayDivider": "#E4E8EC",
     "chat.dayDividerForeground": "#4A596A",
-    "chat.unreadMarker": "#E53935",
+    "chat.unreadMarker": "#DF3330",
     "chat.hoverBackground": "#50657E0D",
     "chat.selectionBackground": "#80CBC466",
     "chat.findMatchBackground": "#FFB62C55",
     "chat.codeBackground": "#EEF0F2",
-    "chat.codeForeground": "#7E4BA5",
+    "chat.codeForeground": "#6C3891",
 
     // Input
     "input.containerBackground": "#FFFFFF",
@@ -86,9 +89,9 @@
     "embed.background": "#FFFFFF",
     "embed.border": "#5F6F82",
     "embed.accent": "#005B8F",
-    "embed.title": "#3F6AA6",
+    "embed.title": "#2F5994",
     "embed.description": "#46586D",
-    "embed.siteName": "#6A7F96",
+    "embed.siteName": "#64788F",
     "embed.placeholderBackground": "#EEF0F2",
 
     // Reactions, replies, typing
@@ -118,8 +121,8 @@
 
     // Status
     "status.success": "#558B2F",
-    "status.warning": "#E09B12",
-    "status.error": "#E53935",
+    "status.warning": "#BA7F00",
+    "status.error": "#DF3330",
 
     // Settings window
     "settings.background": "#FFFFFF",

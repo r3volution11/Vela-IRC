@@ -5,13 +5,86 @@
 import Foundation
 
 /// Contrast checks for a resolved theme, used by `vela-theme-tool check`,
-/// the tests, and (later) the theme editor.
+/// the tests, the theme editor and the accent picker.
+///
+/// Every token that carries text is checked against what it's drawn on,
+/// and so are the graphics that carry meaning (focus rings, the mention
+/// bar, status dots), each at the contrast its `Role` needs. A
+/// high-contrast theme (`ResolvedTheme.isHighContrast`) is held to the
+/// higher `Level.highContrast`: WCAG AAA's 7:1 for text.
+///
+/// Left out on purpose, as decoration that carries nothing a person needs
+/// to read or find: the `decorative` tokens. The message field's border is
+/// checked only in a high-contrast theme: a field is told by its fill, its
+/// placeholder and its place, so its border may be as soft as a theme
+/// likes. Text over a hover wash isn't checked apart from the surface
+/// under it, nor are a mention's links and timestamp on its tinted band.
+///
+/// Links get a check of their own (`linkFinding(_:)`): they're told from
+/// the text around them by color, not contrast.
 public enum ThemeAudit {
+    /// What a pair carries, which sets the contrast it needs (see
+    /// `Check.minimum(at:)`).
+    public enum Role: String, Sendable, Hashable, CaseIterable {
+        /// Text people read: messages, names, labels. WCAG AA's 4.5:1;
+        /// AAA's 7:1 in a high-contrast theme.
+        case text
+        /// Secondary text (hostnames, events, headers, the topic) and the
+        /// counts on badges: 3:1, or 4.5:1 in a high-contrast theme.
+        case secondaryText
+        /// Text that's dim on purpose: timestamps, the placeholder, away
+        /// members, offline networks and parted channels. 2.5:1, or 4.5:1
+        /// in a high-contrast theme.
+        case dimText
+        /// Graphics that carry meaning: focus rings, the mention bar, the
+        /// selected item's indicator, status dots, the composer's icons.
+        /// WCAG's 3:1 for non-text contrast at both levels.
+        case graphic
+        /// The edge that marks out a control, checked only in a
+        /// high-contrast theme (3:1): elsewhere a control is told by its
+        /// fill and place.
+        case boundary
+    }
+
+    /// How much contrast a theme is held to.
+    public enum Level: String, Sendable, Hashable {
+        case standard
+        /// For high-contrast themes, made for people with low vision.
+        case highContrast
+
+        /// The level `theme` is held to: `highContrast` for a theme whose
+        /// file says it's high-contrast.
+        public init(_ theme: ResolvedTheme) {
+            self = theme.isHighContrast ? .highContrast : .standard
+        }
+    }
+
     public struct Check: Sendable, Hashable {
         public let foreground: String
         public let background: String
-        /// Minimum contrast ratio to pass.
-        public let minimum: Double
+        public let role: Role
+
+        public init(foreground: String, background: String, role: Role) {
+            self.foreground = foreground
+            self.background = background
+            self.role = role
+        }
+
+        /// The contrast this pair needs at `level`; `nil` when it isn't
+        /// checked at that level.
+        public func minimum(at level: Level) -> Double? {
+            switch (role, level) {
+            case (.text, .standard): 4.5
+            case (.text, .highContrast): 7
+            case (.secondaryText, .standard): 3
+            case (.secondaryText, .highContrast): 4.5
+            case (.dimText, .standard): 2.5
+            case (.dimText, .highContrast): 4.5
+            case (.graphic, _): 3
+            case (.boundary, .standard): nil
+            case (.boundary, .highContrast): 3
+            }
+        }
     }
 
     public struct Finding: Sendable, Hashable, CustomStringConvertible {
@@ -21,77 +94,183 @@ public enum ThemeAudit {
         public let minimum: Double
         public var passes: Bool { ratio >= minimum }
 
+        public init(foreground: String, background: String, ratio: Double, minimum: Double) {
+            self.foreground = foreground
+            self.background = background
+            self.ratio = ratio
+            self.minimum = minimum
+        }
+
         public var description: String {
             String(format: "%@ on %@: %.2f:1 (needs %.1f)", foreground, background, ratio, minimum)
         }
     }
 
-    /// Text-on-surface pairs and the contrast each needs. Body and UI text
-    /// aim for WCAG AA (4.5:1); secondary text, events and badges for 3:1;
-    /// timestamps, placeholders and away members may be dimmer.
+    /// Every pair, with what it carries. Backgrounds are where the
+    /// foreground is drawn in the app (a tab's text on the tab strip and
+    /// on the title bar, where tabs can sit; a focus ring on the sidebar
+    /// and in Settings).
     public static let checks: [Check] = [
-        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatHighlightBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatSelfMessageBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatSecondaryForeground, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatTimestamp, background: ThemeKey.chatBackground, minimum: 2.5),
-        .init(foreground: ThemeKey.chatLink, background: ThemeKey.chatBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatSelfNick, background: ThemeKey.chatBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatMention, background: ThemeKey.chatHighlightBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatNotice, background: ThemeKey.chatBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatAction, background: ThemeKey.chatBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatError, background: ThemeKey.chatBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.chatEvent, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatEventJoin, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatEventPart, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatEventQuit, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatServerMessage, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatDayDividerForeground, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.chatCodeForeground, background: ThemeKey.chatCodeBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.titleBarForeground, background: ThemeKey.titleBarBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.titleBarBackground, minimum: 3),
-        .init(foreground: ThemeKey.sidebarForeground, background: ThemeKey.sidebarBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.sidebarUnreadForeground, background: ThemeKey.sidebarBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.sidebarSecondaryForeground, background: ThemeKey.sidebarBackground, minimum: 3),
-        .init(foreground: ThemeKey.sidebarHeaderForeground, background: ThemeKey.sidebarBackground, minimum: 3),
-        .init(foreground: ThemeKey.sidebarHighlightForeground, background: ThemeKey.sidebarBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.sidebarActiveForeground, background: ThemeKey.sidebarActiveBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.sidebarBadgeForeground, background: ThemeKey.sidebarBadgeBackground, minimum: 3),
-        .init(foreground: ThemeKey.sidebarHighlightBadgeForeground, background: ThemeKey.sidebarHighlightBadgeBackground, minimum: 3),
-        .init(foreground: ThemeKey.railForeground, background: ThemeKey.railBackground, minimum: 3),
-        .init(foreground: ThemeKey.inputForeground, background: ThemeKey.inputBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.inputPlaceholder, background: ThemeKey.inputBackground, minimum: 2.5),
-        .init(foreground: ThemeKey.memberListForeground, background: ThemeKey.memberListBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.memberListHeaderForeground, background: ThemeKey.memberListBackground, minimum: 3),
-        .init(foreground: ThemeKey.memberListAwayForeground, background: ThemeKey.memberListBackground, minimum: 2.5),
-        .init(foreground: ThemeKey.embedTitle, background: ThemeKey.embedBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.embedDescription, background: ThemeKey.embedBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.embedSiteName, background: ThemeKey.embedBackground, minimum: 3),
-        .init(foreground: ThemeKey.reactionForeground, background: ThemeKey.reactionBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.reactionForeground, background: ThemeKey.reactionSelfBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.replyForeground, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.typingForeground, background: ThemeKey.chatBackground, minimum: 3),
-        .init(foreground: ThemeKey.accentForeground, background: ThemeKey.accent, minimum: 4.5),
-        .init(foreground: ThemeKey.buttonForeground, background: ThemeKey.buttonBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.buttonSecondaryForeground, background: ThemeKey.buttonSecondaryBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.popoverForeground, background: ThemeKey.popoverBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.activityBadgeForeground, background: ThemeKey.activityBadgeBackground, minimum: 3),
-        .init(foreground: ThemeKey.settingsForeground, background: ThemeKey.settingsBackground, minimum: 4.5),
-        .init(foreground: ThemeKey.settingsSecondaryForeground, background: ThemeKey.settingsBackground, minimum: 3),
+        // Window
+        .init(foreground: ThemeKey.windowForeground, background: ThemeKey.windowBackground, role: .text),
+
+        // Conversation
+        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatBackground, role: .text),
+        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatHighlightBackground, role: .text),
+        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatSelfMessageBackground, role: .text),
+        .init(foreground: ThemeKey.chatSecondaryForeground, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatTimestamp, background: ThemeKey.chatBackground, role: .dimText),
+        .init(foreground: ThemeKey.chatLink, background: ThemeKey.chatBackground, role: .text),
+        .init(foreground: ThemeKey.chatSelfNick, background: ThemeKey.chatBackground, role: .text),
+        .init(foreground: ThemeKey.chatSelfNick, background: ThemeKey.chatSelfMessageBackground, role: .text),
+        .init(foreground: ThemeKey.chatMention, background: ThemeKey.chatHighlightBackground, role: .text),
+        .init(foreground: ThemeKey.chatNotice, background: ThemeKey.chatBackground, role: .text),
+        .init(foreground: ThemeKey.chatAction, background: ThemeKey.chatBackground, role: .text),
+        .init(foreground: ThemeKey.chatError, background: ThemeKey.chatBackground, role: .text),
+        .init(foreground: ThemeKey.chatEvent, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatEventJoin, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatEventPart, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatEventQuit, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatEventNick, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatEventMode, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatEventTopic, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatServerMessage, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatDayDividerForeground, background: ThemeKey.chatBackground, role: .secondaryText),
+        // The line and its "New" label.
+        .init(foreground: ThemeKey.chatUnreadMarker, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.chatCodeForeground, background: ThemeKey.chatCodeBackground, role: .text),
+        .init(foreground: ThemeKey.chatHighlightBorder, background: ThemeKey.chatHighlightBackground, role: .graphic),
+        .init(foreground: ThemeKey.accentText, background: ThemeKey.chatBackground, role: .text),
+
+        // Title bar
+        .init(foreground: ThemeKey.titleBarForeground, background: ThemeKey.titleBarBackground, role: .text),
+        .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.titleBarBackground, role: .secondaryText),
+
+        // Sidebar and rail
+        .init(foreground: ThemeKey.sidebarForeground, background: ThemeKey.sidebarBackground, role: .text),
+        .init(foreground: ThemeKey.sidebarUnreadForeground, background: ThemeKey.sidebarBackground, role: .text),
+        .init(foreground: ThemeKey.sidebarSecondaryForeground, background: ThemeKey.sidebarBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.sidebarHeaderForeground, background: ThemeKey.sidebarBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.sidebarHighlightForeground, background: ThemeKey.sidebarBackground, role: .text),
+        .init(foreground: ThemeKey.sidebarDisconnectedForeground, background: ThemeKey.sidebarBackground, role: .dimText),
+        .init(foreground: ThemeKey.sidebarActiveForeground, background: ThemeKey.sidebarActiveBackground, role: .text),
+        .init(foreground: ThemeKey.sidebarBadgeForeground, background: ThemeKey.sidebarBadgeBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.sidebarHighlightBadgeForeground, background: ThemeKey.sidebarHighlightBadgeBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.railForeground, background: ThemeKey.railBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.railForeground, background: ThemeKey.railActiveBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.railInactiveForeground, background: ThemeKey.railBackground, role: .dimText),
+        .init(foreground: ThemeKey.railBadgeForeground, background: ThemeKey.railBadgeBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.railActiveIndicator, background: ThemeKey.railBackground, role: .graphic),
+        // Connection dots beside networks, in the sidebar and on tabs.
+        .init(foreground: ThemeKey.statusSuccess, background: ThemeKey.sidebarBackground, role: .graphic),
+        .init(foreground: ThemeKey.statusWarning, background: ThemeKey.sidebarBackground, role: .graphic),
+        .init(foreground: ThemeKey.statusError, background: ThemeKey.sidebarBackground, role: .graphic),
+        .init(foreground: ThemeKey.focusBorder, background: ThemeKey.sidebarBackground, role: .graphic),
+
+        // Tabs, on the strip, in the server row and on the title bar
+        .init(foreground: ThemeKey.tabForeground, background: ThemeKey.tabBarBackground, role: .text),
+        .init(foreground: ThemeKey.tabUnreadForeground, background: ThemeKey.tabBarBackground, role: .text),
+        .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.tabBarBackground, role: .text),
+        .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabBarBackground, role: .dimText),
+        .init(foreground: ThemeKey.tabActiveForeground, background: ThemeKey.tabActiveBackground, role: .text),
+        .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabPillBackground, role: .text),
+        .init(foreground: ThemeKey.tabForeground, background: ThemeKey.tabServerBackground, role: .text),
+        .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.tabServerBackground, role: .text),
+        .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabServerActiveBackground, role: .text),
+        .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.titleBarBackground, role: .text),
+        .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.titleBarBackground, role: .dimText),
+        // Networks in the title bar's segmented group.
+        .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.tabGroupBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.tabActiveIndicator, background: ThemeKey.tabActiveBackground, role: .graphic),
+
+        // Composer
+        .init(foreground: ThemeKey.inputForeground, background: ThemeKey.inputBackground, role: .text),
+        .init(foreground: ThemeKey.inputPlaceholder, background: ThemeKey.inputBackground, role: .dimText),
+        .init(foreground: ThemeKey.inputIconForeground, background: ThemeKey.inputBackground, role: .graphic),
+        .init(foreground: ThemeKey.inputFocusBorder, background: ThemeKey.inputContainerBackground, role: .graphic),
+        .init(foreground: ThemeKey.inputBorder, background: ThemeKey.inputBackground, role: .boundary),
+
+        // Member list
+        .init(foreground: ThemeKey.memberListForeground, background: ThemeKey.memberListBackground, role: .text),
+        .init(foreground: ThemeKey.memberListHeaderForeground, background: ThemeKey.memberListBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.memberListPrefixForeground, background: ThemeKey.memberListBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.memberListAwayForeground, background: ThemeKey.memberListBackground, role: .dimText),
+
+        // Embeds, reactions, replies, typing
+        .init(foreground: ThemeKey.embedTitle, background: ThemeKey.embedBackground, role: .text),
+        .init(foreground: ThemeKey.embedDescription, background: ThemeKey.embedBackground, role: .text),
+        .init(foreground: ThemeKey.embedSiteName, background: ThemeKey.embedBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.reactionForeground, background: ThemeKey.reactionBackground, role: .text),
+        .init(foreground: ThemeKey.reactionForeground, background: ThemeKey.reactionSelfBackground, role: .text),
+        .init(foreground: ThemeKey.replyForeground, background: ThemeKey.chatBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.replyForeground, background: ThemeKey.replyBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.typingForeground, background: ThemeKey.chatBackground, role: .secondaryText),
+
+        // Controls
+        .init(foreground: ThemeKey.accentForeground, background: ThemeKey.accent, role: .text),
+        .init(foreground: ThemeKey.buttonForeground, background: ThemeKey.buttonBackground, role: .text),
+        .init(foreground: ThemeKey.buttonForeground, background: ThemeKey.buttonHoverBackground, role: .text),
+        .init(foreground: ThemeKey.buttonSecondaryForeground, background: ThemeKey.buttonSecondaryBackground, role: .text),
+        .init(foreground: ThemeKey.popoverForeground, background: ThemeKey.popoverBackground, role: .text),
+        .init(foreground: ThemeKey.activityBadgeForeground, background: ThemeKey.activityBadgeBackground, role: .secondaryText),
+
+        // Settings
+        .init(foreground: ThemeKey.settingsForeground, background: ThemeKey.settingsBackground, role: .text),
+        .init(foreground: ThemeKey.settingsForeground, background: ThemeKey.settingsSidebarBackground, role: .text),
+        .init(foreground: ThemeKey.settingsForeground, background: ThemeKey.settingsControlBackground, role: .text),
+        .init(foreground: ThemeKey.settingsSecondaryForeground, background: ThemeKey.settingsBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.accentText, background: ThemeKey.settingsBackground, role: .text),
+        .init(foreground: ThemeKey.focusBorder, background: ThemeKey.settingsBackground, role: .graphic),
+        // A form's problems are written in the error color, short and
+        // beside the field and an icon: secondary text. Warnings get an
+        // icon in the warning color.
+        .init(foreground: ThemeKey.statusError, background: ThemeKey.settingsBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.statusWarning, background: ThemeKey.settingsBackground, role: .graphic),
     ]
+
+    /// The tokens no check reads, because they carry nothing a person
+    /// needs to read or find: lines between panes, tabs and days, outlines
+    /// of cards, pills and popovers, the bars beside previews and quotes,
+    /// hover and selection washes, scrollbars (drawn only while
+    /// scrolling), and the find-match fill (not drawn yet). Every other
+    /// token is in `checks`, as text, graphic or surface; a test keeps it
+    /// so as tokens are added.
+    public static let decorative: Set<String> = [
+        ThemeKey.windowBorder, ThemeKey.paneDivider, ThemeKey.titleBarBorder, ThemeKey.sidebarBorder,
+        ThemeKey.railBorder, ThemeKey.memberListBorder, ThemeKey.tabBorder, ThemeKey.tabSeparator,
+        ThemeKey.chatDayDivider, ThemeKey.embedBorder, ThemeKey.embedAccent, ThemeKey.embedPlaceholderBackground,
+        ThemeKey.reactionBorder, ThemeKey.reactionSelfBorder, ThemeKey.replyQuoteBar, ThemeKey.popoverBorder,
+        ThemeKey.settingsBorder, ThemeKey.sidebarHoverBackground, ThemeKey.tabHoverBackground,
+        ThemeKey.memberListHoverBackground, ThemeKey.chatHoverBackground, ThemeKey.chatSelectionBackground,
+        ThemeKey.chatFindMatchBackground, ThemeKey.scrollbarThumb, ThemeKey.scrollbarThumbHover,
+    ]
+
+    /// The checks made at `level`, with the contrast each needs there.
+    public static func checks(at level: Level) -> [(check: Check, minimum: Double)] {
+        checks.compactMap { check in check.minimum(at: level).map { (check, $0) } }
+    }
 
     /// Minimum contrast for nick colors on `chat.background`.
     public static let nickMinimum = 3.0
+    /// Minimum contrast for nick colors in a high-contrast theme: they're
+    /// names people read, so text's 7:1.
+    public static let highContrastNickMinimum = 7.0
 
-    /// Runs every check. Translucent backgrounds are composited over the
-    /// surface they're drawn on (chat, sidebar or member list). With
-    /// vibrancy, a surface on a material is measured as its tint over
+    public static func nickMinimum(highContrast: Bool) -> Double {
+        highContrast ? highContrastNickMinimum : nickMinimum
+    }
+
+    /// Runs every check at `level` (by default the theme's own:
+    /// `Level(theme)`). Translucent backgrounds are composited over the
+    /// surface they're drawn on (chat, sidebar, member list, tab strip…).
+    /// With vibrancy, a surface on a material is measured as its tint over
     /// `ThemeVibrancy.materialStandIn(for:)`, the least favorable desktop.
-    public static func audit(_ theme: ResolvedTheme) -> [Finding] {
-        var findings = checks.map { check in
+    public static func audit(_ theme: ResolvedTheme, level: Level? = nil) -> [Finding] {
+        let level = level ?? Level(theme)
+        var findings = checks(at: level).map { check, minimum in
             let background = surface(check.background, in: theme)
             let ratio = theme.color(check.foreground).contrastRatio(against: background)
-            return Finding(foreground: check.foreground, background: check.background, ratio: ratio, minimum: check.minimum)
+            return Finding(foreground: check.foreground, background: check.background, ratio: ratio, minimum: minimum)
         }
         let chat = surface(ThemeKey.chatBackground, in: theme)
         for (index, color) in theme.nickColors.enumerated() {
@@ -99,10 +278,40 @@ public enum ThemeAudit {
                 foreground: "nickColors[\(index)]",
                 background: ThemeKey.chatBackground,
                 ratio: color.contrastRatio(against: chat),
-                minimum: nickMinimum
+                minimum: nickMinimum(highContrast: level == .highContrast)
             ))
         }
         return findings
+    }
+
+    // MARK: Links
+
+    /// How different links must look from the message text around them
+    /// (OKLab ΔE): plainly another color at a glance, about four times the
+    /// smallest difference people notice side by side.
+    ///
+    /// WCAG asks a link told only by its color to have 3:1 contrast against
+    /// the text around it. That can't be had with both at their own
+    /// minimums: on a dark theme, body text at 4.5:1 or more leaves no
+    /// room for a link 3:1 darker that still reads at 4.5:1 itself, and a
+    /// light or high-contrast theme runs out of room the same way. So Vela
+    /// tells links by color, which this checks, and by an underline for
+    /// whoever turns on `accessibility.underlineLinks`: WCAG's sufficient
+    /// technique for links, which needs no contrast between the two.
+    public static let linkMinimumDifference = 0.08
+
+    /// The difference between `chat.link` and `chat.foreground`, as a
+    /// finding whose "ratio" is the OKLab ΔE and whose minimum is
+    /// `linkMinimumDifference`.
+    public static func linkFinding(_ theme: ResolvedTheme) -> Finding {
+        let text = theme.color(ThemeKey.chatForeground).composited(over: surface(ThemeKey.chatBackground, in: theme))
+        let link = theme.color(ThemeKey.chatLink).composited(over: surface(ThemeKey.chatBackground, in: theme))
+        return Finding(
+            foreground: ThemeKey.chatLink,
+            background: ThemeKey.chatForeground,
+            ratio: link.distance(to: text),
+            minimum: linkMinimumDifference
+        )
     }
 
     /// The opaque color a (possibly translucent) background token produces.
@@ -121,6 +330,10 @@ public enum ThemeAudit {
         case _ where key.hasPrefix("rail."): ThemeKey.railBackground
         case _ where key.hasPrefix("input."): ThemeKey.inputContainerBackground
         case _ where key.hasPrefix("settings."): ThemeKey.settingsBackground
+        // The title bar's segmented network group sits on the title bar;
+        // other tab fills on the tab strip.
+        case ThemeKey.tabGroupBackground: ThemeKey.titleBarBackground
+        case _ where key.hasPrefix("tab."): ThemeKey.tabBarBackground
         default: ThemeKey.chatBackground
         }
         if let material = materialSurface(base, in: theme) {

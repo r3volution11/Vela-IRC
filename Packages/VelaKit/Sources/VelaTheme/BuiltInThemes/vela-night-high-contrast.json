@@ -32,7 +32,7 @@
     "sidebar.badgeForeground": "#D4DEEF",
     "sidebar.highlightBadgeBackground": "#3FD0FF",
     "sidebar.highlightBadgeForeground": "#000000",
-    "sidebar.disconnectedForeground": "#556683",
+    "sidebar.disconnectedForeground": "#6A7C9A",
     "sidebar.border": "#7A8CA5",
 
     // Rail
@@ -55,7 +55,7 @@
     "chat.event.join": "#899AB8",
     "chat.event.part": "#829BC6",
     "chat.event.quit": "#829BC6",
-    "chat.error": "#F07178",
+    "chat.error": "#F5757C",
     "chat.serverMessage": "#91A0BA",
     "chat.dayDivider": "#353F51",
     "chat.dayDividerForeground": "#91A0BA",

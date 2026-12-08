@@ -17,8 +17,10 @@ let usage = """
       check [theme ...]          Resolve themes (built-in ids/names or file paths;
                                  default: all built-ins) and report typos in the
                                  file (unknown keys and tokens, bad values) and
-                                 contrast. Exits 1 if a contrast check fails or a
-                                 value is unusable. Add --verbose to list passes.
+                                 contrast (high-contrast themes at their own,
+                                 higher level), and that links read apart from
+                                 the text. Exits 1 if a check fails or a value
+                                 is unusable. Add --verbose to list passes.
       import <file>              Convert a VS Code theme (.json) or extension (.vsix)
                                  to Vela theme JSON on stdout.
       preview <theme> <out.png>  Render a mock Vela window using the theme.
@@ -88,13 +90,16 @@ case "check":
     for reference in references {
         do {
             let (theme, problems) = try loadCheckedTheme(reference)
+            // At the theme's own level: a high-contrast theme's file says so.
             let findings = ThemeAudit.audit(theme)
-            let failed = findings.filter { !$0.passes }
+            let link = ThemeAudit.linkFinding(theme)
+            let failed = findings.filter { !$0.passes } + (link.passes ? [] : [link])
             let errors = problems.filter { $0.severity == .error }
             failures += failed.count + errors.count
             let body = theme.color(ThemeKey.chatForeground).contrastRatio(against: theme.color(ThemeKey.chatBackground))
             let mark = !failed.isEmpty || !errors.isEmpty ? "✗" : (problems.isEmpty ? "✓" : "⚠")
             var summary = String(format: "%@ %@ (%@, body %.2f:1", mark, theme.name, theme.kind.rawValue, body)
+            if theme.isHighContrast { summary += ", high contrast: text 7:1" }
             if theme.vibrancy != .none { summary += ", vibrancy \(theme.vibrancy.rawValue)" }
             print(summary + ")")
             for problem in problems {
@@ -102,6 +107,12 @@ case "check":
             }
             for finding in findings where verbose || !finding.passes {
                 print("    \(finding.passes ? " " : "!") \(finding)")
+            }
+            if verbose || !link.passes {
+                print(String(
+                    format: "    %@ chat.link vs chat.foreground: %.3f apart (OKLab; needs %.2f)",
+                    link.passes ? " " : "!", link.ratio, link.minimum
+                ))
             }
         } catch {
             failures += 1

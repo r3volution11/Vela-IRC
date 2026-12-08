@@ -31,13 +31,16 @@
     "sidebar.badgeForeground": "#3C434A",
     "sidebar.highlightBadgeBackground": "#0079A4",
     "sidebar.highlightBadgeForeground": "#FFFFFF",
-    "sidebar.disconnectedForeground": "#A8AEB5",
+    "sidebar.disconnectedForeground": "#9499A0",
     "sidebar.border": "#E4E6E8",
 
     // Rail
     "rail.background": "#E9EBED",
     "rail.foreground": "#525C66",
     "rail.activeIndicator": "#0079A4",
+
+    // Tabs
+    "tab.serverBackground": "#E9ECEE",
 
     // Chat
     "chat.background": "#FFFFFF",
@@ -117,7 +120,7 @@
 
     // Status
     "status.success": "#558B2F",
-    "status.warning": "#E09B12",
+    "status.warning": "#BA7F00",
     "status.error": "#E53935",
 
     // Settings window

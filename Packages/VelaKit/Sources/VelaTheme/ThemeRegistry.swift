@@ -135,8 +135,9 @@ public enum ThemeRegistry {
           "Text of the mention badge.",
           .ref(ThemeKey.accentForeground)),
         t(ThemeKey.sidebarDisconnectedForeground, "sidebar",
-          "Networks and channels while disconnected.",
-          .mix(ThemeKey.sidebarForeground, ThemeKey.sidebarBackground, 0.5)),
+          "Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too).",
+          dark: .mix(ThemeKey.sidebarForeground, ThemeKey.sidebarBackground, 0.42),
+          light: .mix(ThemeKey.sidebarForeground, ThemeKey.sidebarBackground, 0.36)),
         t(ThemeKey.sidebarBorder, "sidebar",
           "Edge between the sidebar and the conversation.",
           .ref(ThemeKey.paneDivider)),
@@ -392,7 +393,9 @@ public enum ThemeRegistry {
     private static let controls: [ThemeToken] = [
         t(ThemeKey.accent, "controls",
           "The theme's accent: selection, badges, buttons, focus rings.",
-          dark: .hex("#C792EA"), light: .hex("#39ADB5")),
+          // Lighter's accent: deep enough for the focus ring, the unread
+          // marker and the selected tab's line to stand out at 3:1.
+          dark: .hex("#C792EA"), light: .hex("#2A7F85")),
         t(ThemeKey.accentText, "controls",
           "The accent when used as text or thin lines on chat.background (links, your nick, mentions). Set it when accent is too light or dark to read.",
           dark: .ref(ThemeKey.accent), light: .mix(ThemeKey.accent, "#000000", 0.36)),
