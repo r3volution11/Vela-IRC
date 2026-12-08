@@ -38,6 +38,7 @@ struct RecapTypography {
 /// log. A readable column, centered, drawn lazily.
 struct RecapDocumentView: View {
     @Environment(AppModel.self) private var app
+    @CompactWidth private var isCompactWidth
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     let session: RecapSession
@@ -68,7 +69,8 @@ struct RecapDocumentView: View {
                 }
             }
             .frame(maxWidth: Self.columnWidth, alignment: .leading)
-            .padding(.horizontal, 40)
+            // An iPhone's margins, not a document window's.
+            .padding(.horizontal, isCompactWidth ? 16 : 40)
             .padding(.top, 28)
             .padding(.bottom, 48)
             .frame(maxWidth: .infinity)

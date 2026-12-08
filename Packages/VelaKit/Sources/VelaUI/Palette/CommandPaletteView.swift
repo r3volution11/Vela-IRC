@@ -456,7 +456,7 @@ struct CommandPaletteView: View {
         case .recap(let scope):
             var scope = scope
             scope.output = .summary
-            openWindow(value: RecapWindowValue(scope: scope, model: choice))
+            RecapActions.open(RecapWindowValue(scope: scope, model: choice), openWindow: openWindow)
         case nil:
             break
         }

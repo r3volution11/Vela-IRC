@@ -37,7 +37,9 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .intelligence: "Intelligence"
         case .aiProviders: "AI Providers"
         case .aiPrivacy: "AI Privacy"
-        case .integrations: "Integrations"
+        // iPhone and iPad have only Siri, Shortcuts and Spotlight of the
+        // Mac's integrations.
+        case .integrations: Platform.isMac ? "Integrations" : "Siri & Spotlight"
         case .sync: "iCloud Sync"
         case .updates: "Updates"
         case .advanced: "Advanced"
@@ -56,7 +58,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .intelligence: "apple.intelligence"
         case .aiProviders: "cpu"
         case .aiPrivacy: "hand.raised"
-        case .integrations: "puzzlepiece.extension"
+        case .integrations: Platform.isMac ? "puzzlepiece.extension" : "waveform"
         case .sync: "icloud"
         case .updates: "arrow.down.circle"
         case .advanced: "gearshape.2"
@@ -141,9 +143,10 @@ struct SettingsPaneView: View {
         case .aiProviders: AIProvidersPane(navigate: navigate)
         case .aiPrivacy: AIPrivacyPane(navigate: navigate)
         case .integrations:
-            // Mac-only; the iOS Settings screen leaves this pane out.
             #if os(macOS)
             IntegrationsPane()
+            #else
+            SiriSpotlightPane()
             #endif
         case .sync: SyncPane()
         case .updates: UpdatesPane()

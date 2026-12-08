@@ -69,7 +69,7 @@ let package = Package(
             swiftSettings: mainActorByDefault
         ),
 
-        // Apple Intelligence on this Mac: Catch Me Up summaries and Recaps
+        // Apple Intelligence on the device: Catch Me Up summaries and Recaps
         // (Foundation Models), message translation (Translation,
         // NaturalLanguage). VelaMedia finds and sorts a Recap's links.
         .target(

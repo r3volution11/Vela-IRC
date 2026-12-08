@@ -205,9 +205,13 @@ enum RaycastExtension {
     }
 }
 
+#endif
+
 // MARK: - Shortcuts and Siri
 
-/// Siri and the Shortcuts app: Vela's App Intents and App Shortcuts.
+/// Siri and the Shortcuts app: Vela's App Intents and App Shortcuts. On
+/// every platform: Settings → Integrations on the Mac, Settings → Siri &
+/// Spotlight on iPhone and iPad.
 enum ShortcutsIntegration {
     static let bundleID = "com.apple.shortcuts"
     static let guideURL = URL(string: "https://velairc.app/guide/siri-shortcuts")!
@@ -237,10 +241,15 @@ enum ShortcutsIntegration {
         actionTypes.map { String(localized: $0.title) }
     }
 
+    #if os(macOS)
     static func openShortcuts() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
+    #else
+    /// Opens the Shortcuts app.
+    static let appURL = URL(string: "shortcuts://")!
+    #endif
 }
 
 // MARK: - Spotlight
@@ -258,6 +267,8 @@ enum SpotlightIntegration {
             : "Needs Save message history, in Settings → Messages → History."
     }
 }
+
+#if os(macOS)
 
 // MARK: - AppleScript and links
 

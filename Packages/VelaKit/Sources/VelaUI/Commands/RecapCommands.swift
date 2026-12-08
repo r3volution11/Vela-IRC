@@ -15,7 +15,7 @@ extension VelaCommandCatalog {
     /// need it.
     var recap: VelaCommand {
         let openWindow = context.openWindow
-        return Self.recap(app: context.app, intelligence: context.intelligence) { openWindow(value: $0) }
+        return Self.recap(app: context.app, intelligence: context.intelligence) { RecapActions.open($0, openWindow: openWindow) }
     }
 
     /// Static, opening windows through `open`, so tests can build it.
@@ -38,7 +38,7 @@ extension VelaCommandCatalog {
     /// who), the selected network, and every network.
     var recapCommands: [VelaCommand] {
         let openWindow = context.openWindow
-        return Self.recapCommands(app: context.app, intelligence: context.intelligence) { openWindow(value: $0) }
+        return Self.recapCommands(app: context.app, intelligence: context.intelligence) { RecapActions.open($0, openWindow: openWindow) }
     }
 
     static func recapCommands(app: AppModel, intelligence: IntelligenceServices?, open: @escaping (RecapWindowValue) -> Void) -> [VelaCommand] {

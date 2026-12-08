@@ -15,10 +15,10 @@ struct MobileSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var path: [SettingsPane] = []
 
-    /// The Mac's groups, less what iOS doesn't have: Integrations (Alfred
-    /// and Raycast) and Updates (the App Store updates Vela).
+    /// The Mac's groups, less Updates (the App Store updates Vela).
+    /// Integrations is Siri & Spotlight here.
     static let groups: [[SettingsPane]] = SettingsPane.groups
-        .map { $0.filter { $0 != .integrations && $0 != .updates } }
+        .map { $0.filter { $0 != .updates } }
         .filter { !$0.isEmpty }
 
     var body: some View {

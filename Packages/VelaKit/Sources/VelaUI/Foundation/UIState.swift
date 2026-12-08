@@ -107,6 +107,9 @@ public final class UIState {
     var showsTabOverview = false
     /// What's New, as a sheet (`WhatsNewPresenter`).
     var showsWhatsNew = false
+    /// A Recap, as a sheet: the Mac opens Recaps in windows of their own
+    /// (`RecapWindowRouter`).
+    var recap: RecapPresentation?
     #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.

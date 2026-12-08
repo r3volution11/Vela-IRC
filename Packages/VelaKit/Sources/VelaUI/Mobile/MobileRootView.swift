@@ -89,6 +89,22 @@ struct MobileRootView: View {
         )) {
             WhatsNewView()
         }
+        // A Recap over the conversation, from its buttons, the palette or
+        // Siri. Another sheet in the way closes first.
+        .sheet(item: Binding(
+            get: { uiState.showsSettings || uiState.showsTabOverview ? nil : uiState.recap },
+            set: { uiState.recap = $0 }
+        )) { presentation in
+            RecapWindowView(value: .constant(presentation.value))
+                .presentationDetents([.large])
+        }
+        .onAppear {
+            RecapWindowRouter.shared?.installPresenter { [uiState] value in
+                uiState.showsSettings = false
+                uiState.showsTabOverview = false
+                uiState.recap = RecapPresentation(value: value)
+            }
+        }
     }
 }
 

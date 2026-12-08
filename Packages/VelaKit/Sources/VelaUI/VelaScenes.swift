@@ -224,6 +224,11 @@ final class AppInstances {
             uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
             uiState.showsTabOverview = arguments.contains("--tab-overview")
             if arguments.contains("--add-network") { uiState.networkEditor = .new }
+            // --recap: the open conversation's Recap, as its log (no Apple
+            // Intelligence needed), in its sheet.
+            if arguments.contains("--recap"), let buffer = app.selectedBufferID {
+                uiState.recap = RecapPresentation(value: RecapWindowValue(scope: RecapScope(place: .buffer(buffer), output: .log)))
+            }
             if arguments.contains("--add-bouncer") { uiState.networkEditor = .newBouncer }
             if let pane = DemoArguments.settingsPane(from: arguments) {
                 uiState.settingsEditor.requestedPane = pane
@@ -502,7 +507,10 @@ final class ShowRequestRouter {
     /// it's open.
     func bringForward() {
         AppActivation.activate()
+        // iPhone and iPad have the one window, already in front.
+        #if os(macOS)
         openWindow?(id: WindowID.main)
+        #endif
     }
 }
 

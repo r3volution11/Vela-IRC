@@ -23,6 +23,12 @@ struct RecapWindowValue: Codable, Hashable {
     var model: AIModelChoice?
 }
 
+/// A Recap shown as a sheet on iPhone and iPad.
+struct RecapPresentation: Identifiable {
+    let id = UUID()
+    var value: RecapWindowValue
+}
+
 /// Opening Recaps, naming them, jumping from them to a message, and Copy
 /// and Save as Markdown…. Shared by the menus, the palette, the Catch me
 /// up card and the window.
@@ -48,12 +54,18 @@ enum RecapActions {
         return intelligence.status(for: .recap).isAvailable ? .summary : .log
     }
 
+    /// A Recap window on the Mac; a sheet over the conversation on iPhone
+    /// and iPad, which have one window.
     static func open(_ value: RecapWindowValue, openWindow: OpenWindowAction) {
+        #if os(macOS)
         openWindow(value: value)
+        #else
+        RecapWindowRouter.shared?.open(value)
+        #endif
     }
 
     static func open(_ scope: RecapScope, openWindow: OpenWindowAction) {
-        openWindow(value: RecapWindowValue(scope: scope))
+        open(RecapWindowValue(scope: scope), openWindow: openWindow)
     }
 
     // MARK: Names
@@ -191,11 +203,15 @@ enum RecapActions {
 
 /// Opens Recap windows asked for where there's no window to ask from: a
 /// user menu built by AppKit, and Siri and Shortcuts
-/// (``RecapRequests``). Lives as long as the app.
+/// (``RecapRequests``). On iPhone and iPad, which have one window, it
+/// shows them as a sheet instead (``installPresenter(_:)``). Lives as long
+/// as the app.
 @MainActor
 final class RecapWindowRouter {
     private let intelligence: IntelligenceServices
     private var openWindow: OpenWindowAction?
+    /// iOS: shows a Recap as a sheet.
+    private var present: ((RecapWindowValue) -> Void)?
     private var handled: UUID?
 
     /// The router of the running app.
@@ -215,8 +231,20 @@ final class RecapWindowRouter {
         if first { Task { @MainActor in self.handle() } }
     }
 
+    /// iOS: how to show a Recap, from the root view. A request that came
+    /// first (Siri launching Vela) shows once it's installed.
+    func installPresenter(_ present: @escaping (RecapWindowValue) -> Void) {
+        let first = self.present == nil
+        self.present = present
+        if first { Task { @MainActor in self.handle() } }
+    }
+
     func open(_ value: RecapWindowValue) {
-        openWindow?(value: value)
+        if let openWindow {
+            openWindow(value: value)
+        } else {
+            present?(value)
+        }
     }
 
     private func observe() {
@@ -231,9 +259,9 @@ final class RecapWindowRouter {
     }
 
     private func handle() {
-        guard let request = intelligence.recaps.latest, request.id != handled, let openWindow else { return }
+        guard let request = intelligence.recaps.latest, request.id != handled, openWindow != nil || present != nil else { return }
         handled = request.id
         AppActivation.activate()
-        openWindow(value: RecapWindowValue(scope: request.scope))
+        open(RecapWindowValue(scope: request.scope))
     }
 }

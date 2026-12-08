@@ -5,7 +5,7 @@ description: A report of what was said in an IRC channel, on a network or everyw
 
 # Recap
 
-A **Recap** is a report of what was said while you were away, in a window of its own. It covers a channel, a whole network or every network, for anyone or one person, since your first unread message or over a span you pick. Apple Intelligence writes it on your Mac (or [a model of your own](/guide/ai-models)), as short as it can be: an overview, the topics, what was for you, what was decided and who said they'd do what, and the links people shared. Each item links to its message, and **More Detail** looks closer at any of them.
+A **Recap** is a report of what was said while you were away, in a window of its own on a Mac, or over the conversation on iPhone and iPad. It covers a channel, a whole network or every network, for anyone or one person, since your first unread message or over a span you pick. Apple Intelligence writes it on your device (or [a model of your own](/guide/ai-models)), as short as it can be: an overview, the topics, what was for you, what was decided and who said they'd do what, and the links people shared. Each item links to its message, and **More Detail** looks closer at any of them.
 
 [Catch Me Up](/guide/apple-intelligence#catch-me-up) is the quick version: a small card for one channel's unread messages. A Recap is for when there's more to catch up on, or you want to look back on purpose.
 
@@ -20,7 +20,9 @@ A **Recap** is a report of what was said while you were away, in a window of its
 - On a [Catch Me Up card](/guide/apple-intelligence#catch-me-up), click **Open Full Recap**.
 - Ask Siri: "Recap #vela in Vela", "Recap today in Vela" or "Open a recap in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
-You can have several Recaps open at once. Opening the same Recap again brings its window to the front.
+You can have several Recaps open at once on a Mac. Opening the same Recap again brings its window to the front.
+
+**On iPhone and iPad,** a Recap opens as a sheet over the conversation, from the same places: the channel's menu, Catch Me Up's **Open Full Recap**, the command palette, ⇧⌘R with a keyboard, and Siri. **Done** closes it, and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else, in place of the Mac's **Save as Markdown…**. On iPhone, **Who**, **Where** and **When** scroll sideways when they don't fit, with **Summary** and **Log** under them.
 
 ## What It Covers {#scope}
 

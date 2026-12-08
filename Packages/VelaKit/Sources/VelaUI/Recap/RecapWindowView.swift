@@ -129,13 +129,15 @@ struct RecapWindowContent: View {
             Rectangle().fill(theme[ThemeKey.titleBarBorder]).frame(height: 1)
             RecapDocumentView(session: session, title: title)
         }
+        #if os(macOS)
         .ignoresSafeArea(.container, edges: .top)
         .themedWindowBorder()
         .background(theme[ThemeKey.chatBackground])
-        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, backgroundKey: ThemeKey.chatBackground, title: title, tallTitleBar: true))
-        #endif
         .frame(minWidth: 600, idealWidth: 780, minHeight: 440, idealHeight: 820)
+        #else
+        .background(theme[ThemeKey.chatBackground])
+        #endif
         .environment(\.askForAIConsent, askForConsent)
         .sheet(item: $consent) { request in
             AIConsentSheet(request: request)
@@ -175,6 +177,9 @@ extension EnvironmentValues {
 private struct RecapTopBar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    #if !os(macOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
     let session: RecapSession
     let title: String
 
@@ -206,9 +211,28 @@ private struct RecapTopBar: View {
             }
             .keyboardShortcut("s", modifiers: .command)
             .disabled(!hasContent)
+            #else
+            // Save to Files, Notes, Mail and the rest, as Markdown text.
+            ShareLink(item: markdown(), subject: Text(title), preview: SharePreview(title)) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.ui(size: 15))
+                    .foregroundStyle(theme[ThemeKey.titleBarForeground])
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Share as Markdown")
+            .disabled(!hasContent)
+            Button("Done") { dismiss() }
+                .font(.ui(size: 15, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.accent])
+                .keyboardShortcut(.cancelAction)
             #endif
         }
+        #if os(macOS)
         .padding(.leading, 86)
+        #else
+        .padding(.leading, 16)
+        #endif
         .padding(.trailing, 12)
         .frame(height: 52)
         .background(theme[ThemeKey.titleBarBackground])
@@ -265,28 +289,55 @@ private struct RecapScopeBar: View {
     @State private var origin: BufferID?
     @State private var showsCustomSpan = false
 
+    @CompactWidth private var isCompactWidth
+
     var body: some View {
         let scope = session.scope
-        HStack(spacing: 4) {
-            RecapPersonButton(session: session, isPresented: $choosesPerson, origin: origin)
-            whereMenu(scope)
-            whenMenu(scope)
-            Spacer(minLength: 8)
-            RecapOutputPicker(
-                output: scope.output,
-                summaryUnavailable: summaryUnavailableReason
-            ) { output in
-                var copy = session.scope
-                copy.output = output
-                session.update(copy)
+        Group {
+            if isCompactWidth {
+                // An iPhone: the menus on a row of their own, scrolling
+                // sideways if they don't fit, and Summary or Log under them.
+                VStack(alignment: .leading, spacing: 6) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) { menus(scope) }
+                            .padding(.horizontal, 12)
+                    }
+                    outputPicker(scope)
+                        .padding(.horizontal, 12)
+                }
+                .padding(.vertical, 6)
+            } else {
+                HStack(spacing: 4) {
+                    menus(scope)
+                    Spacer(minLength: 8)
+                    outputPicker(scope)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 40)
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 40)
         .background(theme[ThemeKey.titleBarBackground].opacity(0.6))
         .onAppear {
             if origin == nil, case .buffer(let id) = scope.place { origin = id }
             if origin == nil { origin = app.selectedBufferID.flatMap { app.lookup($0)?.buffer.kind == .server ? nil : $0 } }
+        }
+    }
+
+    @ViewBuilder
+    private func menus(_ scope: RecapScope) -> some View {
+        RecapPersonButton(session: session, isPresented: $choosesPerson, origin: origin)
+        whereMenu(scope)
+        whenMenu(scope)
+    }
+
+    private func outputPicker(_ scope: RecapScope) -> some View {
+        RecapOutputPicker(
+            output: scope.output,
+            summaryUnavailable: summaryUnavailableReason
+        ) { output in
+            var copy = session.scope
+            copy.output = output
+            session.update(copy)
         }
     }
 
@@ -622,28 +673,16 @@ struct RecapSpanField: View {
     @State private var unit = RecapScope.Span.Unit.hours
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text("The last")
-                .font(.ui(size: 13))
-                .foregroundStyle(theme[ThemeKey.settingsForeground])
-            TextField("Number", value: $count, format: .number)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 56)
-                .multilineTextAlignment(.trailing)
-                .onSubmit { choose(.last(max(1, count), unit)) }
-                .accessibilityLabel("How many")
-            Stepper("How many", value: $count, in: 1...999)
-                .labelsHidden()
-            Picker("Unit", selection: $unit) {
-                Text("minutes").tag(RecapScope.Span.Unit.minutes)
-                Text("hours").tag(RecapScope.Span.Unit.hours)
-                Text("days").tag(RecapScope.Span.Unit.days)
+        // One row where it fits; on an iPhone, Recap goes under the rest.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                fields
+                recapButton
             }
-            .labelsHidden()
-            .fixedSize()
-            Button("Recap") { choose(.last(max(1, count), unit)) }
-                .buttonStyle(ThemedButtonStyle(prominent: true))
-                .keyboardShortcut(.defaultAction)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) { fields }
+                recapButton
+            }
         }
         .onAppear {
             guard case .last(let minutes) = initial else { return }
@@ -651,5 +690,36 @@ struct RecapSpanField: View {
             else if minutes % 60 == 0 { count = minutes / 60; unit = .hours }
             else { count = minutes; unit = .minutes }
         }
+    }
+
+    @ViewBuilder
+    private var fields: some View {
+        Text("The last")
+            .font(.ui(size: 13))
+            .foregroundStyle(theme[ThemeKey.settingsForeground])
+            .fixedSize()
+        TextField("Number", value: $count, format: .number)
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 56)
+            .multilineTextAlignment(.trailing)
+            .onSubmit { choose(.last(max(1, count), unit)) }
+            .accessibilityLabel("How many")
+        Stepper("How many", value: $count, in: 1...999)
+            .labelsHidden()
+            .fixedSize()
+        Picker("Unit", selection: $unit) {
+            Text("minutes").tag(RecapScope.Span.Unit.minutes)
+            Text("hours").tag(RecapScope.Span.Unit.hours)
+            Text("days").tag(RecapScope.Span.Unit.days)
+        }
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    private var recapButton: some View {
+        Button("Recap") { choose(.last(max(1, count), unit)) }
+            .buttonStyle(ThemedButtonStyle(prominent: true))
+            .keyboardShortcut(.defaultAction)
+            .fixedSize()
     }
 }
