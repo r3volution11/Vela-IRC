@@ -13,7 +13,9 @@ import XCTest
 final class PadFocusTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(_ settings: [String] = []) throws {
+    /// - Parameter keyboard: The test types shortcuts
+    ///   (`prepareForKeyboardShortcuts`).
+    private func launch(_ settings: [String] = [], keyboard: Bool = true) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -21,6 +23,7 @@ final class PadFocusTests: XCTestCase {
         app.launch()
         self.app = app
         XCTAssertTrue(composer.waitForExistence(timeout: 20), "the message box")
+        if keyboard { app.prepareForKeyboardShortcuts() }
     }
 
     private var composer: XCUIElement { app.textViews["composer"] }
@@ -33,7 +36,7 @@ final class PadFocusTests: XCTestCase {
     }
 
     func testTheTitleOpensGoToConversation() throws {
-        try launch(["navigation.style=focus"])
+        try launch(["navigation.style=focus"], keyboard: false)
 
         // A button only in Focus (on the Mac it's text).
         let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela'")).firstMatch

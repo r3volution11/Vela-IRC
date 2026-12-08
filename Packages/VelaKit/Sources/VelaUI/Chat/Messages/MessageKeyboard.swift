@@ -122,6 +122,93 @@ nonisolated enum MessageKeyCommand: Equatable, Sendable {
         }
     }
     #endif
+
+    // MARK: iPad and iPhone
+
+    /// The command for a key from a hardware keyboard on iPad and iPhone,
+    /// by its USB HID usage (`UIKey.keyCode`), the modifiers held and the
+    /// characters it types; nil for a key the messages leave alone (Tab,
+    /// ←, →, ⌃ and ⌘ shortcuts…). Apart from UIKit, so tests on the Mac
+    /// can check it (`MessageKeyCommand.command(for:)` passes a `UIKey`).
+    static func command(
+        hidUsage: Int,
+        modifiers: NavigationModifiers,
+        characters: String,
+        charactersIgnoringModifiers: String
+    ) -> MessageKeyCommand? {
+        // ⌘., which iPadOS takes as Esc, comes as the "." key typing
+        // UIKit's name for Esc, not as Esc: back to the message box, never
+        // "UIKeyInputEscape" typed there. (The Esc key itself is below.)
+        if hidUsage != HIDUsage.escape,
+           characters == NavigationKey.uiKitEscape || charactersIgnoringModifiers == NavigationKey.uiKitEscape {
+            return .leave
+        }
+        if modifiers.contains(.command) {
+            // ⌘C, when Edit → Copy doesn't take it first.
+            return modifiers == .command && charactersIgnoringModifiers.lowercased() == "c" ? .copy : nil
+        }
+        if modifiers.contains(.control) { return nil }
+        let plain = modifiers.isEmpty
+        switch hidUsage {
+        case HIDUsage.escape: return plain ? .leave : nil
+        case HIDUsage.application: return .showMenu
+        case HIDUsage.upArrow: return plain ? .previous : nil
+        case HIDUsage.downArrow: return plain ? .next : nil
+        case HIDUsage.pageUp: return plain ? .pageUp : nil
+        case HIDUsage.pageDown: return plain ? .pageDown : nil
+        case HIDUsage.home: return plain ? .first : nil
+        case HIDUsage.end: return plain ? .last : nil
+        case HIDUsage.f10: return modifiers == .shift ? .showMenu : nil
+        case HIDUsage.returnOrEnter, HIDUsage.return, HIDUsage.keypadEnter: return plain ? .activate : nil
+        case HIDUsage.space: return plain ? .showMenu : nil
+        case HIDUsage.tab, HIDUsage.deleteBackward, HIDUsage.deleteForward, HIDUsage.leftArrow, HIDUsage.rightArrow:
+            return nil
+        default: break
+        }
+        if plain {
+            switch charactersIgnoringModifiers.lowercased() {
+            case "r": return .reply
+            case "e": return .react
+            case "c": return .copy
+            case "u": return .userMenu
+            case "t": return .translate
+            default: break
+            }
+        }
+        // Anything else that types something goes to the message box: not
+        // control characters or the function keys' private-use ones, and
+        // not UIKit's names for keys with no character of their own
+        // ("UIKeyInputF6"), which they type instead.
+        guard !characters.isEmpty, !characters.hasPrefix(NavigationKey.uiKitKeyPrefix) else { return nil }
+        let types = !characters.unicodeScalars.contains { scalar in
+            scalar.properties.generalCategory == .control || (0xF700...0xF8FF).contains(scalar.value)
+        }
+        return types ? .type : nil
+    }
+
+    /// The keys above by their USB HID usage (`UIKeyboardHIDUsage`).
+    private nonisolated enum HIDUsage {
+        static let returnOrEnter = 0x28
+        static let escape = 0x29
+        static let deleteBackward = 0x2A
+        static let tab = 0x2B
+        static let space = 0x2C
+        static let f10 = 0x43
+        static let home = 0x4A
+        static let pageUp = 0x4B
+        static let deleteForward = 0x4C
+        static let end = 0x4D
+        static let pageDown = 0x4E
+        static let rightArrow = 0x4F
+        static let leftArrow = 0x50
+        static let downArrow = 0x51
+        static let upArrow = 0x52
+        static let keypadEnter = 0x58
+        /// The context-menu (application) key of PC keyboards.
+        static let application = 0x65
+        /// The other Return some keyboards send.
+        static let `return` = 0x9E
+    }
 }
 
 // MARK: Selection

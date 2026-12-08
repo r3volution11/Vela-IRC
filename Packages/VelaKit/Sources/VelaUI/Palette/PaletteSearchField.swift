@@ -340,8 +340,10 @@ final class PaletteUITextField: UITextField {
         return [escape]
     }
 
+    // A turn later (`KeyCommandActions`): on iOS 26 the palette stayed on
+    // screen when Esc closed it from here.
     @objc private func escapePressed() {
-        _ = onKey?(.cancel)
+        KeyCommandActions.run { [weak self] in _ = self?.onKey?(.cancel) }
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {

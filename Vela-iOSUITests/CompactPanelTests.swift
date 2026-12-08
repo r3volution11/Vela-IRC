@@ -25,6 +25,8 @@ final class CompactPanelTests: XCTestCase {
         app.launch()
         self.app = app
         XCTAssertTrue(composer.waitForExistence(timeout: 20), "the message box")
+        // Every test here types shortcuts (⌘. for Esc too).
+        app.prepareForKeyboardShortcuts()
     }
 
     private var composer: XCUIElement { app.textViews["composer"] }

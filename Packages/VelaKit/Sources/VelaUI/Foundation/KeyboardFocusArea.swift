@@ -75,9 +75,10 @@ enum NavigationKey: Equatable {
         if self != .menu, !modifiers.isEmpty { return nil }
     }
 
-    /// `UIKeyCommand.inputEscape`, and what UIKit's names for keys begin with.
-    private static let uiKitEscape = "UIKeyInputEscape"
-    private static let uiKitKeyPrefix = "UIKeyInput"
+    /// `UIKeyCommand.inputEscape`, and what UIKit's names for keys begin
+    /// with (the messages' keys check them too, `MessageKeyCommand`).
+    nonisolated static let uiKitEscape = "UIKeyInputEscape"
+    nonisolated static let uiKitKeyPrefix = "UIKeyInput"
 
     #if os(macOS)
     /// The key `event` is, or nil for one the areas leave alone (anything
@@ -111,12 +112,7 @@ enum NavigationKey: Equatable {
     #else
     /// The key `key` is, or nil for one the areas leave alone.
     init?(_ key: UIKey) {
-        var modifiers: NavigationModifiers = []
-        if key.modifierFlags.contains(.shift) { modifiers.insert(.shift) }
-        if key.modifierFlags.contains(.command) { modifiers.insert(.command) }
-        if key.modifierFlags.contains(.control) { modifiers.insert(.control) }
-        if key.modifierFlags.contains(.alternate) { modifiers.insert(.option) }
-        self.init(hidUsage: key.keyCode.rawValue, modifiers: modifiers, characters: key.characters)
+        self.init(hidUsage: key.keyCode.rawValue, modifiers: NavigationModifiers(key.modifierFlags), characters: key.characters)
     }
     #endif
 
@@ -132,14 +128,31 @@ enum NavigationKey: Equatable {
     }
 }
 
-/// The modifier keys held with a key, as the areas see them.
-struct NavigationModifiers: OptionSet, Equatable {
+/// The modifier keys held with a key, as the areas and the messages
+/// (`MessageKeyCommand`) see them on iPad and iPhone. Nonisolated: it's
+/// only a value, and `MessageKeyCommand`, which reads it, is nonisolated.
+nonisolated struct NavigationModifiers: OptionSet, Equatable {
     let rawValue: Int
     static let shift = NavigationModifiers(rawValue: 1)
     static let command = NavigationModifiers(rawValue: 2)
     static let control = NavigationModifiers(rawValue: 4)
     static let option = NavigationModifiers(rawValue: 8)
 }
+
+#if os(iOS)
+extension NavigationModifiers {
+    /// ⇧, ⌘, ⌃ and ⌥ among a UIKit key's flags (Caps Lock and the others
+    /// aren't modifiers here).
+    nonisolated init(_ flags: UIKeyModifierFlags) {
+        var modifiers: NavigationModifiers = []
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.alternate) { modifiers.insert(.option) }
+        self = modifiers
+    }
+}
+#endif
 
 #if os(macOS)
 /// Lets an area take the keyboard focus, and tells whether it has it, from
@@ -461,7 +474,8 @@ final class KeyboardFocusUIView: UIView {
     }
 
     @objc private func escapePressed() {
-        _ = onKey(.escape, ProcessInfo.processInfo.systemUptime)
+        let time = ProcessInfo.processInfo.systemUptime
+        KeyCommandActions.run { [weak self] in _ = self?.onKey(.escape, time) }
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -549,11 +563,30 @@ enum AreaCycleKeys {
 // UIResponder is UIKit's.
 extension UIResponder {
     @objc(vela_focusNextArea:) func velaFocusNextArea(_ sender: Any?) {
-        AreaCycleKeys.perform?(true)
+        KeyCommandActions.run { AreaCycleKeys.perform?(true) }
     }
 
     @objc(vela_focusPreviousArea:) func velaFocusPreviousArea(_ sender: Any?) {
-        AreaCycleKeys.perform?(false)
+        KeyCommandActions.run { AreaCycleKeys.perform?(false) }
+    }
+}
+
+/// Runs the action of a key command one of Vela's views adds itself (Esc in
+/// the areas, the messages and the palette's field; F6) on the next turn
+/// of the main queue, rather than while UIKit is still handing out the key.
+///
+/// Why: on iOS 26, SwiftUI updates the views in the middle of such an
+/// action, as soon as an observed value is about to change and while it
+/// still holds the old one, and then doesn't update them again for the
+/// change itself. Esc in the palette's list of a member's actions set the
+/// palette to nil and the palette stayed on screen. iOS 27 updates the
+/// views after the change. A turn later, SwiftUI sees the change as it
+/// sees any other. The menus' shortcuts, which SwiftUI runs itself, and
+/// keys the views handle as presses (`pressesBegan`) aren't affected.
+@MainActor
+enum KeyCommandActions {
+    static func run(_ action: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.async { action() }
     }
 }
 #endif

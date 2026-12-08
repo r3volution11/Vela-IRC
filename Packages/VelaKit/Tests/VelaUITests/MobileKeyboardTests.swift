@@ -64,6 +64,64 @@ struct MobileKeyboardTests {
         #expect(key(0x3F, "UIKeyInputF6", .shift) == nil)
     }
 
+    // MARK: The messages' keys
+
+    private func messageKey(
+        _ usage: Int, _ characters: String, _ modifiers: NavigationModifiers = [], ignoring: String? = nil
+    ) -> MessageKeyCommand? {
+        MessageKeyCommand.command(
+            hidUsage: usage, modifiers: modifiers, characters: characters,
+            charactersIgnoringModifiers: ignoring ?? characters
+        )
+    }
+
+    /// The messages' keys (⌥⌘2) as UIKit sends them.
+    @Test func messageKeysAsUIKitSendsThem() {
+        #expect(messageKey(0x52, "UIKeyInputUpArrow") == .previous)
+        #expect(messageKey(0x51, "UIKeyInputDownArrow") == .next)
+        #expect(messageKey(0x4B, "UIKeyInputPageUp") == .pageUp)
+        #expect(messageKey(0x4E, "UIKeyInputPageDown") == .pageDown)
+        #expect(messageKey(0x4A, "UIKeyInputHome") == .first)
+        #expect(messageKey(0x4D, "UIKeyInputEnd") == .last)
+        #expect(messageKey(0x28, "\r") == .activate)
+        #expect(messageKey(0x58, "\r") == .activate)
+        #expect(messageKey(0x2C, " ") == .showMenu)
+        #expect(messageKey(0x65, "") == .showMenu)
+        #expect(messageKey(0x43, "UIKeyInputF10", .shift) == .showMenu)
+        #expect(messageKey(0x29, "UIKeyInputEscape") == .leave)
+        #expect(messageKey(0x15, "r") == .reply)
+        #expect(messageKey(0x08, "e") == .react)
+        #expect(messageKey(0x06, "c") == .copy)
+        #expect(messageKey(0x06, "c", .command) == .copy)
+        #expect(messageKey(0x18, "u") == .userMenu)
+        #expect(messageKey(0x17, "t") == .translate)
+        // Other characters go to the message box; shortcuts and the keys
+        // that move the caret aren't the messages'.
+        #expect(messageKey(0x1B, "x") == .type)
+        #expect(messageKey(0x15, "R", .shift) == .type)
+        #expect(messageKey(0x2B, "\t") == nil)
+        #expect(messageKey(0x2A, "\u{8}") == nil)
+        #expect(messageKey(0x50, "UIKeyInputLeftArrow") == nil)
+        #expect(messageKey(0x52, "UIKeyInputUpArrow", .option) == nil)
+        #expect(messageKey(0x1F, "2", [.option, .command]) == nil)
+        #expect(messageKey(0x15, "r", .control) == nil)
+        #expect(messageKey(0x29, "UIKeyInputEscape", .shift) == nil)
+    }
+
+    /// ⌘., which iPadOS takes as Esc, comes as the "." key typing UIKit's
+    /// name for Esc: in the messages it's Esc (back to the message box),
+    /// where it used to be typed there as "UIKeyInputEscape". Keys with no
+    /// character of their own type their names too: nothing to type.
+    @Test func messagesTakeCommandPeriodAsEscape() {
+        #expect(messageKey(0x37, "UIKeyInputEscape") == .leave)
+        #expect(messageKey(0x37, "UIKeyInputEscape", .command, ignoring: ".") == .leave)
+        #expect(messageKey(0x3F, "UIKeyInputF6") == nil)
+        #expect(messageKey(0x3F, "UIKeyInputF6", .shift) == nil)
+        #expect(messageKey(0x45, "UIKeyInputF12") == nil)
+        // A "." is still typed.
+        #expect(messageKey(0x37, ".") == .type)
+    }
+
     // MARK: Compact panels
 
     @Test func thePanelForEachArea() {

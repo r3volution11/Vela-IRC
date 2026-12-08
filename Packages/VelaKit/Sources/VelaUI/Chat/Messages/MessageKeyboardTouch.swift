@@ -28,49 +28,16 @@ import VelaTheme
 
 extension MessageKeyCommand {
     /// The command for a key on a hardware keyboard, or nil for a key the
-    /// messages leave alone (Tab, ←, →, ⌃ and ⌘ shortcuts…).
+    /// messages leave alone (Tab, ←, →, ⌃ and ⌘ shortcuts…). The mapping
+    /// is UIKit-free, so the Mac's tests check it
+    /// (`command(hidUsage:modifiers:characters:charactersIgnoringModifiers:)`).
     static func command(for key: UIKey) -> MessageKeyCommand? {
-        let flags = key.modifierFlags.intersection([.command, .control, .alternate, .shift])
-        let characters = key.charactersIgnoringModifiers
-        if flags.contains(.command) {
-            // ⌘C, when Edit → Copy doesn't take it first.
-            return flags == .command && characters.lowercased() == "c" ? .copy : nil
-        }
-        if flags.contains(.control) { return nil }
-        switch key.keyCode {
-        case .keyboardEscape: return flags.isEmpty ? .leave : nil
-        case .keyboardApplication: return .showMenu
-        case .keyboardUpArrow: return flags.isEmpty ? .previous : nil
-        case .keyboardDownArrow: return flags.isEmpty ? .next : nil
-        case .keyboardPageUp: return flags.isEmpty ? .pageUp : nil
-        case .keyboardPageDown: return flags.isEmpty ? .pageDown : nil
-        case .keyboardHome: return flags.isEmpty ? .first : nil
-        case .keyboardEnd: return flags.isEmpty ? .last : nil
-        case .keyboardF10: return flags == .shift ? .showMenu : nil
-        case .keyboardReturnOrEnter, .keyboardReturn, .keypadEnter: return flags.isEmpty ? .activate : nil
-        case .keyboardSpacebar: return flags.isEmpty ? .showMenu : nil
-        case .keyboardTab, .keyboardDeleteOrBackspace, .keyboardDeleteForward,
-             .keyboardLeftArrow, .keyboardRightArrow:
-            return nil
-        default: break
-        }
-        if flags.isEmpty {
-            switch characters.lowercased() {
-            case "r": return .reply
-            case "e": return .react
-            case "c": return .copy
-            case "u": return .userMenu
-            case "t": return .translate
-            default: break
-            }
-        }
-        // Anything else that types something goes to the message box.
-        let text = key.characters
-        guard !text.isEmpty else { return nil }
-        let types = !text.unicodeScalars.contains { scalar in
-            scalar.properties.generalCategory == .control || (0xF700...0xF8FF).contains(scalar.value)
-        }
-        return types ? .type : nil
+        command(
+            hidUsage: key.keyCode.rawValue,
+            modifiers: NavigationModifiers(key.modifierFlags),
+            characters: key.characters,
+            charactersIgnoringModifiers: key.charactersIgnoringModifiers
+        )
     }
 }
 
@@ -203,8 +170,13 @@ final class MessageKeyView: UIView {
         return [escape] + AreaCycleKeys.commands
     }
 
+    // A turn later, as SwiftUI misses changes made right in a key
+    // command's action on iOS 26 (`KeyCommandActions`).
     @objc private func escapePressed() {
-        handler?.perform(.leave, key: nil, in: self)
+        KeyCommandActions.run { [weak self] in
+            guard let self else { return }
+            self.handler?.perform(.leave, key: nil, in: self)
+        }
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {

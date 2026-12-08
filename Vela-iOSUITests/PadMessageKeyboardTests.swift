@@ -20,6 +20,7 @@ final class PadMessageKeyboardTests: XCTestCase {
         app.launch()
         self.app = app
         XCTAssertTrue(composer.waitForExistence(timeout: 20), "the message box")
+        app.prepareForKeyboardShortcuts()
     }
 
     private var composer: XCUIElement { app.textViews["composer"] }
@@ -103,7 +104,10 @@ final class PadMessageKeyboardTests: XCTestCase {
         // Return runs it; the Simulator's synthesized Return, like its Esc,
         // never reaches the app (a keyboard's does), so the row is tapped,
         // which runs it the same way.
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reply'")).firstMatch.tap()
+        // The list's button: a quoted reply's arrow in the messages, an
+        // image also called Reply, can come first among all elements (it
+        // did on iOS 26, scrolled out of view).
+        app.buttons.matching(NSPredicate(format: "label == 'Reply'")).firstMatch.tap()
         let replying = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Replying to'")).firstMatch
         XCTAssertTrue(replying.waitForExistence(timeout: 5), "Reply from the list")
         shot("replying from the list")
@@ -127,10 +131,15 @@ final class PadMessageKeyboardTests: XCTestCase {
         // Esc: back to the message box, the selection gone.
         app.typeKey("2", modifierFlags: [.option, .command])
         XCTAssertTrue(messages.waitForExistence(timeout: 5))
+        let typedBefore = (composer.value as? String) ?? ""
         escape()
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
         expectation(for: focused, evaluatedWith: composer)
         waitForExpectations(timeout: 5)
+        // ⌘. comes as "." typing UIKit's name for Esc: nothing typed.
+        let typedAfter = (composer.value as? String) ?? ""
+        XCTAssertFalse(typedAfter.contains("UIKeyInput"), "Esc typed nothing: \(typedAfter)")
+        XCTAssertEqual(typedAfter, typedBefore, "the message box as it was")
         shot("back in the message box")
     }
 }
