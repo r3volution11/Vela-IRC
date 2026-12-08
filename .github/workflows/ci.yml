@@ -13,7 +13,8 @@ jobs:
   build-and-test:
     name: Build & test
     runs-on: xcode-27
-    timeout-minutes: 30
+    # About 20 minutes by 2.0; room for a slow runner.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
 
@@ -54,7 +55,9 @@ jobs:
   ios-core:
     name: iOS core
     runs-on: xcode-27
-    timeout-minutes: 30
+    # Builds everything from scratch on a 3-core VM: about 30 minutes by
+    # 2.0, up from 15 in 1.6.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
