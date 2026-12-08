@@ -95,7 +95,7 @@ struct GIFSettingsSection: View {
                 detail: saved
                     ? "Saved in your Keychain. GIF search uses it\(service == .klipy ? " instead of Vela's" : "")."
                     : (service == .klipy
-                        ? "Optional. With your own free key, your searches don't count against the limit everyone using Vela's key shares."
+                        ? "Optional: Vela's own key works for everyone. A free key of your own keeps GIFs working if Vela's ever stops."
                         : "Required for GIPHY.")
             ) {
                 if saved {

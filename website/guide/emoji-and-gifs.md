@@ -56,7 +56,7 @@ Even with it on, nothing is sent until you open the **GIFs** tab: opening Vela, 
 
 ### Your Own Key {#own-key}
 
-Vela has a KLIPY key built in, shared by everyone using Vela. When it's busy, the GIFs tab says **GIF search is busy right now**. **Try Again** works again after a minute, or you can use a free key of your own:
+Vela has a KLIPY key built in, which everyone using Vela shares, and you don't need anything else. A free key of your own is optional. Vela then searches with your key instead of its own, which keeps GIFs working if Vela's key ever stops, or if the GIFs tab says **GIF search is busy right now**:
 
 1. Sign in at [partner.klipy.com](https://partner.klipy.com).
 2. Choose **Add Platform**.
