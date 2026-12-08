@@ -85,6 +85,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac have stood still.
 - **29 built-in themes:**
   - Vela originals: Vela Night (the default), Vela Midnight and Vela Twilight, their light partners Vela Day, Vela Noon and Vela Dawn, Vela Night High Contrast and Vela Day High Contrast for low vision, and Vela Graphite, Vela Paper and Vela Mist.
   - Material-inspired: Palenight, Lighter (the default light theme), Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach.
+  - Thank you to [Mattia Astorino](https://github.com/equinusocio), whose Material Theme, Palenight above all, is where Vela's look began. It lives on as [Vira Theme](https://www.vira.build).
   - Ports of popular editor themes: [Dracula](https://draculatheme.com), [Nord](https://www.nordtheme.com), [Catppuccin](https://catppuccin.com) Latte and Mocha, [Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme), [One Dark](https://binaryify.github.io/OneDark-Pro/), [Gruvbox](https://github.com/morhetz/gruvbox) Dark, [Solarized](https://ethanschoonover.com/solarized/) Dark and Light, and [Rosé Pine](https://rosepinetheme.com).
 - **Select Theme** in the command palette previews each theme live as you move through the list.
 - **Accent colors:** switch a theme's accent to one of its own colors in Settings → Appearance. Each theme keeps its own choice, and text stays readable.
@@ -335,7 +336,7 @@ Vela builds on a lot of other people's work. Thank you to:
 - **Libraries:** [GRDB.swift](https://github.com/groue/GRDB.swift) (MIT) on macOS's [SQLite](https://www.sqlite.org) for the message database, [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) (MIT) for `.vsix` theme import, [Sparkle](https://sparkle-project.org) (MIT) for updates, and [Savage](https://github.com/r3volution11/Savage) (MIT) for the welcome screen's picture, on screen and as SVG.
 - **Data:** [Sinfonietta/hostfiles](https://github.com/Sinfonietta/hostfiles) (MIT) for the adult-site filter's domain list.
 - **IRC documentation:** the [Modern IRC Client Protocol](https://modern.ircdocs.horse/) and its formatting and CTCP specs, the [IRCv3 specifications](https://ircv3.net/irc/), and RFC 1459 and 2812.
-- **Theme palettes:** Dracula, Nord, Catppuccin, Tokyo Night, One Dark Pro, Gruvbox, Solarized and Rosé Pine, with the Material Theme and [Bear](https://bear.app) as inspiration ([details](docs/THEME-CREDITS.md)).
+- **Theme palettes:** Dracula, Nord, Catppuccin, Tokyo Night, One Dark Pro, Gruvbox, Solarized and Rosé Pine, with [Mattia Astorino](https://github.com/equinusocio)'s Material Theme (now [Vira Theme](https://www.vira.build)) and [Bear](https://bear.app) as inspiration ([details](docs/THEME-CREDITS.md)).
 - **The website:** [VitePress](https://vitepress.dev), Vue, Vite, Shiki and MiniSearch.
 - **Screenshot media:** *Big Buck Bunny* (© 2008 Blender Foundation, CC BY 3.0), an ESO image (ESO/VVVX survey, CC BY 4.0), and public-domain images and animations from NASA, ESA and the U.S. Air Force, via Wikimedia Commons, GIPHY and Tenor.
 
