@@ -8,6 +8,7 @@ import AppKit
 import UIKit
 #endif
 import SwiftUI
+import VelaStore
 import VelaTheme
 
 // The few platform types and actions shared views need, named once so the
@@ -163,12 +164,41 @@ enum Platform {
         #endif
     }
 
-    /// Whether Reduce Motion is on.
-    static var reducesMotion: Bool {
+    /// Whether Vela reduces motion: the system's Reduce Motion, unless
+    /// Settings → Accessibility says otherwise. For code outside a view;
+    /// views read `\.reducesMotion`.
+    static var reducesMotion: Bool { accessibility.reducesMotion }
+
+    /// Vela's accessibility preferences, for code outside a view (views
+    /// read them from the environment): the settings that
+    /// `VelaEnvironmentModifier` keeps here, over the system's.
+    @MainActor
+    static var accessibility: AccessibilityPreferences {
+        guard let settings = accessibilitySettings else {
+            return AccessibilityPreferences(reducesMotion: systemReducesMotion, differentiatesWithoutColor: systemDifferentiatesWithoutColor)
+        }
+        return AccessibilityPreferences(settings: settings, systemReducesMotion: systemReducesMotion, systemDifferentiatesWithoutColor: systemDifferentiatesWithoutColor)
+    }
+
+    /// The app's settings, for `accessibility`.
+    @MainActor static weak var accessibilitySettings: SettingsStore?
+
+    /// Whether Reduce Motion is on in the system's accessibility settings.
+    static var systemReducesMotion: Bool {
         #if os(macOS)
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         #else
         UIAccessibility.isReduceMotionEnabled
+        #endif
+    }
+
+    /// Whether Differentiate Without Color is on in the system's
+    /// accessibility settings.
+    static var systemDifferentiatesWithoutColor: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor
+        #else
+        UIAccessibility.shouldDifferentiateWithoutColor
         #endif
     }
 

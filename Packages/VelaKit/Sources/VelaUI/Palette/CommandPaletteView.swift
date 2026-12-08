@@ -40,7 +40,7 @@ struct CommandPaletteView: View {
     #else
     private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
     #endif
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     let mode: CommandPaletteMode
 

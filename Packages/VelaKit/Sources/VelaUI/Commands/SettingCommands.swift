@@ -206,6 +206,11 @@ enum SettingCommands {
     /// `VelaCommand.summary`). A switch or choice without one isn't
     /// offered, and `CommandSummaryTests` lists it.
     static let summaries: [String: String] = [
+        "accessibility.reduceMotion": "Calms Vela's motion: no slides or fades, and GIFs wait to be played",
+        "accessibility.differentiateWithoutColor": "Shows unread, mentions and status with shapes as well as color",
+        "accessibility.underlineLinks": "Underlines links in messages so they don't rely on color alone",
+        "accessibility.colorBlindNickColors": "Colors nicks from a palette made for color blindness",
+        "accessibility.announceMentions": "Has VoiceOver speak new mentions in the conversation you're reading",
         "chat.clock": "Chooses a 12-hour or 24-hour clock for message times",
         "chat.timestampSeconds": "Adds seconds to the time next to each message",
         "chat.nickColorSource": "Chooses whether people who share a name color get shades of it",

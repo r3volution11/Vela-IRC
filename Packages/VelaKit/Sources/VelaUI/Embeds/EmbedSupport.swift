@@ -454,7 +454,7 @@ extension View {
 }
 
 private struct EmbedFadeIn: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let enabled: Bool
     @State private var visible = false
 
@@ -478,7 +478,7 @@ private struct EmbedFadeIn: ViewModifier {
 /// unless Reduce Motion is on.
 struct MediaPlaceholder: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     var systemImage = "photo"
     var cornerRadius: CGFloat = 8
 

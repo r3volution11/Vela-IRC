@@ -845,7 +845,7 @@ private struct QuickPresetRow: View {
 struct PresetPictureTile: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let choice: PresetChoice
     let state: PresetItemState
 

@@ -86,6 +86,7 @@ enum ImageViewer {
 
         let root = ImageViewerView(item: item, onClose: { dismiss() })
             .environment(\.theme, theme)
+            .accessibilityPreferences()
             .preferredColorScheme(theme.colorScheme)
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = []
@@ -123,7 +124,7 @@ enum ImageViewer {
         guard let panel else { return }
         self.panel = nil
         closing.append(panel)
-        if animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if animated && !Platform.reducesMotion {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.12
                 panel.animator().alphaValue = 0
@@ -170,7 +171,7 @@ final class ImageViewerPanel: NSPanel {
 
 private struct ImageViewerView: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let item: ImageViewerItem
     let onClose: () -> Void
 

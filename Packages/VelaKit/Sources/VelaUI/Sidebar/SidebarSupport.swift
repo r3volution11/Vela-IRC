@@ -220,7 +220,7 @@ enum RailLabel {
 /// A dot (or ring) showing a network's connection state with `status.*` colors.
 struct ConnectionIndicator: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let state: IRCConnectionState
     var size: CGFloat = 6
 

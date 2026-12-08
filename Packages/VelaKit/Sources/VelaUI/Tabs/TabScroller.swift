@@ -13,7 +13,7 @@ import SwiftUI
 /// With the row's `reorder` controller, a tab dragged against either edge
 /// scrolls the row, and the selection doesn't scroll it mid-drag.
 struct TabScroller<ID: Hashable, Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     let target: ID?
     let dragsWindow: Bool

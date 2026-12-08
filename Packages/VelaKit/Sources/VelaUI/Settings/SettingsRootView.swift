@@ -13,6 +13,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     case layout
     case messages
     case media
+    case accessibility
     case networks
     case notifications
     case intelligence
@@ -32,6 +33,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .layout: "Layout"
         case .messages: "Messages"
         case .media: "Media"
+        case .accessibility: "Accessibility"
         case .networks: "Networks"
         case .notifications: "Notifications"
         case .intelligence: "Intelligence"
@@ -53,6 +55,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         case .layout: "rectangle.split.3x1"
         case .messages: "text.bubble"
         case .media: "photo.on.rectangle.angled"
+        case .accessibility: "accessibility"
         case .networks: "network"
         case .notifications: "bell.badge"
         case .intelligence: "apple.intelligence"
@@ -68,7 +71,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
     /// Sidebar groups; a gap is drawn between them.
     static let groups: [[SettingsPane]] = [
         [.presets],
-        [.appearance, .layout, .messages, .media],
+        [.appearance, .layout, .messages, .media, .accessibility],
         [.networks, .notifications],
         [.intelligence, .aiProviders, .aiPrivacy, .integrations],
         [.sync, .updates, .advanced],
@@ -137,6 +140,7 @@ struct SettingsPaneView: View {
         case .layout: LayoutPane()
         case .messages: MessagesPane()
         case .media: MediaPane()
+        case .accessibility: AccessibilityPane()
         case .networks: NetworksPane()
         case .notifications: NotificationsPane()
         case .intelligence: IntelligencePane(navigate: navigate)

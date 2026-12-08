@@ -389,7 +389,7 @@ struct MessageKeyboard: View {
     @Environment(TranslationStore.self) private var translations
     @Environment(\.translationContext) private var translationContext
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let controller: MessageListController
     let scrolling: MessageListScrolling
 

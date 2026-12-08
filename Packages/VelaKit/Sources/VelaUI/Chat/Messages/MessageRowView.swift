@@ -61,7 +61,7 @@ struct MessageRow: View {
     @Environment(\.effectiveVibrancy) private var vibrancy
     @Environment(\.chatStyle) private var style
     @Environment(MessageListController.self) private var controller
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let item: LineItem
     /// Not read: a new one makes the row run again and fetch its text anew.
     var textGeneration = 0

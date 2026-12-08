@@ -12,7 +12,7 @@ import VelaTheme
 struct MessageSamplePreview: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     private enum Kind {
         case message, mention, link, join, quit, formatted, emoji

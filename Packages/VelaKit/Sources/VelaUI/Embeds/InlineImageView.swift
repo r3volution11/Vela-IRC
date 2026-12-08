@@ -23,7 +23,7 @@ import VelaTheme
 struct InlineImageView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.embedBlur) private var blur
     @Environment(\.displayScale) private var displayScale
 

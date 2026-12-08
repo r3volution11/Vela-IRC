@@ -283,7 +283,7 @@ private struct CompactMobileLayout: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     /// How far a swipe has to go to open or close a panel.
     private static let swipeDistance: CGFloat = 60

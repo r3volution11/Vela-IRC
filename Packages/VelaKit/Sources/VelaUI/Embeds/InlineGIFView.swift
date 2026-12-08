@@ -200,7 +200,7 @@ struct GIFCaption: Equatable {
 /// so it shows before playback starts, with Reduce Motion, and in snapshots.
 private struct LoopingGIFView: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.embedBlur) private var blur
     let linkURL: URL
     let videoURL: URL

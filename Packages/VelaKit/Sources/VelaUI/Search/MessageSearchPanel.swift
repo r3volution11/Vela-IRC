@@ -118,7 +118,7 @@ struct MessageSearchPanel: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     let request: MessageSearchRequest
 

@@ -13,7 +13,7 @@ struct ChannelTabRow: View {
     @Environment(TabInteraction.self) private var interaction
     @Environment(\.chatStyle) private var style
     @Environment(\.compactShell) private var compactShell
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.tabStripProbe) private var probe
 
     let session: NetworkSession
@@ -283,7 +283,7 @@ struct ServerTabRow: View {
     @Environment(TabInteraction.self) private var interaction
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.tabStripProbe) private var probe
 
     let surface: TabSurface

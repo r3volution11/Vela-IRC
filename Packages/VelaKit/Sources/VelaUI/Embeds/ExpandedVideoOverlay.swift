@@ -23,7 +23,7 @@ import VelaTheme
 /// top strip still moves the window.
 struct ExpandedVideoOverlay: View {
     @Environment(UIState.self) private var uiState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     #if os(macOS)
     @State private var escapeMonitor = ExpandedVideoEscapeMonitor()

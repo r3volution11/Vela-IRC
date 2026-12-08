@@ -43,7 +43,7 @@ struct MessageListView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(IntelligenceServices.self) private var intelligence
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.messageListLink) private var messageListLink
     let buffer: BufferModel
     let session: NetworkSession

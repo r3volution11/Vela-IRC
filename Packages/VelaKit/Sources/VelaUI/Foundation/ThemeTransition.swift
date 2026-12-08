@@ -49,11 +49,6 @@ enum ThemeTransition {
         #endif
     }
 
-    private static var reducesMotion: Bool {
-        #if os(macOS)
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        #else
-        UIAccessibility.isReduceMotionEnabled
-        #endif
-    }
+    /// Vela's Reduce Motion (Settings → Accessibility, or the system's).
+    private static var reducesMotion: Bool { Platform.reducesMotion }
 }

@@ -19,7 +19,7 @@ import VelaTheme
 struct TypingIndicatorView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let buffer: BufferModel
     let isShown: Bool
     let onActiveChange: (_ active: Bool, _ animated: Bool) -> Void

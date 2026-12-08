@@ -48,7 +48,7 @@ struct CatchUpCardRow: View {
 struct CatchUpCardView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
     @Environment(IntelligenceServices.self) private var intelligence
     @Environment(MessageListController.self) private var controller

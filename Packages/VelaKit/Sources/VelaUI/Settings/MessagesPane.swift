@@ -392,13 +392,16 @@ struct MessagesPane: View {
 /// A switch for a setting that follows macOS until it's changed in Vela.
 /// It shows the effective value, with "Same as macOS" under it while it
 /// follows, or a "Use macOS Setting" button once it's been changed.
-private struct SystemFollowingToggleRow<Links: View>: View {
+struct SystemFollowingToggleRow<Links: View>: View {
     @Environment(\.theme) private var theme
     let title: String
     let detail: String
     @Binding var value: SystemFollowingBool
     /// What macOS says.
     let system: Bool
+    /// Where the system's setting is, for the button's help: "your
+    /// keyboard settings".
+    let systemPlace: String
     let reset: () -> Void
     let links: Links
 
@@ -407,6 +410,7 @@ private struct SystemFollowingToggleRow<Links: View>: View {
         detail: String,
         value: Binding<SystemFollowingBool>,
         system: Bool,
+        systemPlace: String = DeviceWords.keyboardSettings,
         reset: @escaping () -> Void,
         @ViewBuilder links: () -> Links = { EmptyView() }
     ) {
@@ -414,6 +418,7 @@ private struct SystemFollowingToggleRow<Links: View>: View {
         self.detail = detail
         _value = value
         self.system = system
+        self.systemPlace = systemPlace
         self.reset = reset
         self.links = links()
     }
@@ -440,7 +445,7 @@ private struct SystemFollowingToggleRow<Links: View>: View {
                             .accessibilityHidden(true)
                     } else {
                         SettingsLinkButton("Use \(DeviceWords.system) Setting", action: reset)
-                            .help("Follow \(DeviceWords.keyboardSettings) (\(system ? "on" : "off") there)")
+                            .help("Follow \(systemPlace) (\(system ? "on" : "off") there)")
                             .accessibilityLabel("Use \(DeviceWords.system) Setting for \(title)")
                             .accessibilityHint("\(DeviceWords.system) has it \(system ? "on" : "off").")
                     }
@@ -465,7 +470,7 @@ private struct SystemFollowingToggleRow<Links: View>: View {
 }
 
 /// Font size with a slider and a stepper, 9–28 pt.
-private struct FontSizeRow: View {
+struct FontSizeRow: View {
     @Environment(\.theme) private var theme
     @Binding var size: Double
 

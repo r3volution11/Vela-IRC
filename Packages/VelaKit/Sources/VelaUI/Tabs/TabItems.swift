@@ -389,7 +389,7 @@ struct ServerTab: View {
 /// a hollow ring when offline.
 struct ConnectionDot: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let state: IRCConnectionState
     let size: CGFloat
     let offlineKey: String

@@ -26,7 +26,7 @@ struct LinkCardView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.embedBlur) private var blur
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let preview: LinkPreview
     /// The link's policy; every image goes through it.
     let policy: MediaPolicy

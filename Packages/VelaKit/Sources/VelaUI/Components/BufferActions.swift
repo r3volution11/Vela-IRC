@@ -65,7 +65,7 @@ struct ServerContextMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let session: NetworkSession
 
     var body: some View {
@@ -115,7 +115,7 @@ struct ServerContextMenuItems: View {
 /// channel or conversation moves from its menu.
 private struct BufferMoveMenuItems: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -141,7 +141,7 @@ private struct BufferMoveMenuItems: View {
 /// Move Network Up and Down (Left and Right with tabs), as for channels.
 private struct NetworkMoveMenuItems: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let session: NetworkSession
 
     var body: some View {

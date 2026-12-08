@@ -119,7 +119,7 @@ struct GIFGridView: View {
 struct GIFResultCell: View {
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let result: GIFSearchResult
     let size: CGSize
     let animates: Bool

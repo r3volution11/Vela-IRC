@@ -19,6 +19,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
     case history
     case media
     case gifs
+    case accessibility
     case notifications
     case connection
     case moderation
@@ -38,6 +39,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .history: "History"
         case .media: "Media"
         case .gifs: "GIFs"
+        case .accessibility: "Accessibility"
         case .notifications: "Notifications"
         case .connection: "Connection"
         case .moderation: "Moderation"
@@ -59,6 +61,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .history: ["history", "logging"]
         case .media: ["media"]
         case .gifs: ["gifs"]
+        case .accessibility: ["accessibility"]
         case .notifications: ["notifications", "dock", "highlight", "activity"]
         case .connection: ["connection", "channels", "discover"]
         case .moderation: ["moderation"]
@@ -87,6 +90,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .layout: "layout"
         case .chat, .typing, .history: "messages"
         case .media, .gifs: "media"
+        case .accessibility: "accessibility"
         case .notifications: "notifications"
         case .connection, .moderation: "networks"
         case .intelligence: "intelligence"
@@ -201,6 +205,8 @@ public enum SettingsMetadata {
     /// Names for keys that don't humanize well.
     static let nameOverrides: [String: String] = [
         "chat.nickColorSource": "Nick Colors",
+        "accessibility.colorBlindNickColors": "Color-Blind-Friendly Nick Colors",
+        "accessibility.announceMentions": "Speak New Mentions",
         "sidebar.compactStyle": "Sidebar on iPhone",
         "sidebar.wideStyle": "Sidebar on iPad",
         "navigation.panes": "Panes on iPad",
@@ -279,6 +285,7 @@ public enum SettingsMetadata {
 
     static let systemFollowingKeys: Set<String> = [
         "input.autocorrect", "input.textReplacements", "input.smartPunctuation",
+        "accessibility.reduceMotion", "accessibility.differentiateWithoutColor",
     ]
 
     static let suggestionSources: [String: SettingSuggestionSource] = [

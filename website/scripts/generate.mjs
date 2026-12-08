@@ -204,6 +204,7 @@ const settingKeys = new Set(settings.map((s) => s.key))
 
 const categoryNames = {
   appearance: 'Appearance',
+  accessibility: 'Accessibility',
   chat: 'Chat',
   sidebar: 'Sidebar',
   memberList: 'Member list',

@@ -280,7 +280,7 @@ struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
 
 /// A pressed card or picture dips slightly, unless Reduce Motion is on.
 private struct PresetPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -366,7 +366,7 @@ struct PresetCardGrid: Layout {
 private struct PresetChoiceCard<Picture: View>: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let choice: PresetChoice
     let state: PresetItemState
     @ViewBuilder let picture: () -> Picture

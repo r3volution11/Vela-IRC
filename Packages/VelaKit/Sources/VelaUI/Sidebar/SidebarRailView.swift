@@ -17,7 +17,7 @@ struct SidebarRailView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
 
     /// The sidebar has the keyboard focus: the tile the keyboard is on
@@ -231,7 +231,7 @@ private struct RailSeparator: View {
 /// selected buffer) and the mention badge.
 private struct RailItem<Tile: View>: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.isSidebarReordering) private var isReordering
     let isSelected: Bool
     let activity: BufferActivity

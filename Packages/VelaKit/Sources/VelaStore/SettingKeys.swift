@@ -370,6 +370,34 @@ extension SettingKey where Value == Int {
     }
 }
 
+// MARK: Accessibility (Settings → Accessibility)
+
+extension SettingKey where Value == SystemFollowingBool {
+    public static var accessibilityReduceMotion: SettingKey<SystemFollowingBool> {
+        .init("accessibility.reduceMotion", default: .system,
+              summary: "Calm Vela's motion: panels, lists and themes change without sliding or fading, and GIFs wait for a click before they play. true or false, or \"system\" to follow Reduce Motion in the system's accessibility settings.")
+    }
+    public static var accessibilityDifferentiateWithoutColor: SettingKey<SystemFollowingBool> {
+        .init("accessibility.differentiateWithoutColor", default: .system,
+              summary: "Show what's new, what mentions you and what's connected with shapes and symbols as well as color, and underline links. true or false, or \"system\" to follow Differentiate Without Color in the system's accessibility settings.")
+    }
+}
+
+extension SettingKey where Value == Bool {
+    public static var accessibilityUnderlineLinks: SettingKey<Bool> {
+        .init("accessibility.underlineLinks", default: false,
+              summary: "Underline links in messages. They're underlined with accessibility.differentiateWithoutColor too.")
+    }
+    public static var accessibilityColorBlindNickColors: SettingKey<Bool> {
+        .init("accessibility.colorBlindNickColors", default: false,
+              summary: "Color nicks from a palette made for color blindness, in place of the theme's nick colors: its colors stay apart with red-green and blue-yellow color blindness. Works with every theme.")
+    }
+    public static var accessibilityAnnounceMentions: SettingKey<Bool> {
+        .init("accessibility.announceMentions", default: false,
+              summary: "While VoiceOver is running, speak each new mention in the conversation you're reading as it arrives.")
+    }
+}
+
 extension SettingKey where Value == IncreaseContrast {
     public static var appearanceIncreaseContrast: SettingKey<IncreaseContrast> {
         .init("appearance.increaseContrast", default: .system,
@@ -977,6 +1005,12 @@ public enum SettingsCatalog {
             SettingKey.appearanceColorCustomizations.descriptor,
             SettingKey.appearanceMessageBoxBorder.descriptor,
             SettingKey.appearanceAppIcon.descriptor,
+
+            SettingKey.accessibilityReduceMotion.descriptor,
+            SettingKey.accessibilityDifferentiateWithoutColor.descriptor,
+            SettingKey.accessibilityUnderlineLinks.descriptor,
+            SettingKey.accessibilityColorBlindNickColors.descriptor,
+            SettingKey.accessibilityAnnounceMentions.descriptor,
 
             SettingKey.chatLayout.descriptor,
             SettingKey.chatFontFamily.descriptor,

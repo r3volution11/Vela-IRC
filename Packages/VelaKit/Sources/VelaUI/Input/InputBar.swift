@@ -31,7 +31,7 @@ struct InputBar: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.messageListLink) private var messageListLink
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings

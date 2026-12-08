@@ -16,7 +16,7 @@ struct NetworksPane: View {
     /// line rather than widen the page.
     @CompactWidth private var isCompactWidth
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     @State private var selection: UUID?
     @State private var editorTarget: NetworkEditorTarget?

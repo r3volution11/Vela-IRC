@@ -85,7 +85,7 @@ struct MessageKeyboard: View {
     @Environment(UIState.self) private var uiState
     @Environment(TranslationStore.self) private var translations
     @Environment(\.translationContext) private var translationContext
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let controller: MessageListController
     let scrolling: MessageListScrolling
 

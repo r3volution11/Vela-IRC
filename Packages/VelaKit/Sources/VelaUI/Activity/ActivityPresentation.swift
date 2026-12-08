@@ -52,7 +52,7 @@ private struct ActivityPanelHost: View {
 /// outside it closes it, and the message box gets the focus back.
 private struct ActivityPanel: View {
     @Environment(UIState.self) private var uiState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @State private var appeared = false
 
     var body: some View {

@@ -265,7 +265,7 @@ nonisolated enum BlurredMedia {
 private struct BlurredMediaStandIn: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.embedBlur) private var blur
     let source: BlurredMediaSource
     let policy: MediaPolicy

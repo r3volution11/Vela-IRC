@@ -184,7 +184,7 @@ struct MembershipRunRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(MessageListController.self) private var controller
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let run: MembershipRun
     /// Selected with the keyboard (Return shows or hides the events).
     var isSelected = false

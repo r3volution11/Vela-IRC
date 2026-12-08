@@ -25,6 +25,7 @@ enum ImageViewer {
         guard let presenter = topViewController() else { return }
         let root = TouchImageViewerView(item: item, onClose: { dismiss() })
             .environment(\.theme, theme)
+            .accessibilityPreferences()
         let host = UIHostingController(rootView: root)
         host.view.backgroundColor = .clear
         host.modalPresentationStyle = .overFullScreen
@@ -39,7 +40,7 @@ enum ImageViewer {
     static func dismiss(animated: Bool = true) {
         guard let controller else { return }
         self.controller = nil
-        controller.dismiss(animated: animated && !UIAccessibility.isReduceMotionEnabled)
+        controller.dismiss(animated: animated && !Platform.reducesMotion)
     }
 
     /// The share sheet for what's showing: an image as its file (so it
@@ -104,7 +105,7 @@ enum SharedImageFile {
 
 private struct TouchImageViewerView: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
     let item: ImageViewerItem
     let onClose: () -> Void

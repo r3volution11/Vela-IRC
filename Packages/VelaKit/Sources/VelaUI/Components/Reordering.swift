@@ -386,7 +386,7 @@ extension View {
 }
 
 private struct ReorderHandleModifier<ID: Hashable>: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
     let id: ID
     let siblings: [ID]
     let controller: ReorderController<ID>

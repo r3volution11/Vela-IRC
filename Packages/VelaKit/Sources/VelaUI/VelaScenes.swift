@@ -360,6 +360,19 @@ private struct VelaEnvironmentModifier: ViewModifier {
     @Environment(\.openWindow) private var openWindow
     /// iOS's text size (Dynamic Type), which sizes chat there.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The system's accessibility settings, which Settings → Accessibility
+    /// can override (`AccessibilityPreferences`). The only reads of these:
+    /// views read `\.reducesMotion` and `\.differentiatesWithoutColor`.
+    @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var systemDifferentiatesWithoutColor
+
+    private var accessibility: AccessibilityPreferences {
+        AccessibilityPreferences(
+            settings: app.settings,
+            systemReducesMotion: systemReducesMotion,
+            systemDifferentiatesWithoutColor: systemDifferentiatesWithoutColor
+        )
+    }
 
     private var chatStyle: ChatStyle {
         #if os(macOS)
@@ -393,6 +406,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .environment(services.updates)
             .environment(\.theme, theme)
             .environment(\.chatStyle, chatStyle)
+            .accessibilityPreferences(accessibility)
             .onReceive(
                 NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)
                     .receive(on: DispatchQueue.main)
@@ -420,6 +434,8 @@ private struct VelaEnvironmentModifier: ViewModifier {
                 themeStore.updateSystemIncreasesContrast(SystemContrast.isIncreased)
             }
             .task {
+                // For code outside a view (`Platform.accessibility`).
+                Platform.accessibilitySettings = app.settings
                 // Day and night start with whichever window opens first
                 // (Settings can open alone); starting again does nothing.
                 themeStore.updateSystemIncreasesContrast(SystemContrast.isIncreased)

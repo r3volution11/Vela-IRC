@@ -204,6 +204,7 @@ extension SyncGroup {
         case .typing: "Autocorrect, spelling, the send button and typing indicators."
         case .appIcon: "The app icon in the Dock or on the Home Screen."
         case .history: "Saving message history and chat logs."
+        case .accessibility: "Reduce Motion, Differentiate Without Color, underlined links, nick colors and spoken mentions."
         }
     }
 }

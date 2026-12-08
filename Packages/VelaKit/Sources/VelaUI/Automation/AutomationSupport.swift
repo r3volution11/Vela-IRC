@@ -202,7 +202,7 @@ enum MessageJump {
 struct AutomationNoticeOverlay: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reducesMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .top) {

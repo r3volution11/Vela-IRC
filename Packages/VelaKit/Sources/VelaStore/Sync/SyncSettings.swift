@@ -40,6 +40,9 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
     case appIcon
     /// Saving message history and chat logs.
     case history
+    /// Settings → Accessibility: motion, color, links, nick colors and
+    /// VoiceOver.
+    case accessibility
 
     public var title: String {
         switch self {
@@ -54,6 +57,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
         case .typing: "Typing"
         case .appIcon: "App Icon"
         case .history: "History and Chat Logs"
+        case .accessibility: "Accessibility"
         }
     }
 
@@ -84,6 +88,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
         case .typing: ["input"]
         case .appIcon: []
         case .history: ["history", "logging"]
+        case .accessibility: ["accessibility"]
         }
     }
 
@@ -118,7 +123,7 @@ extension SettingKey where Value == Bool {
 extension SettingKey where Value == [SyncGroup] {
     public static var syncDeviceOnly: SettingKey<[SyncGroup]> {
         .init("sync.deviceOnly", default: SyncGroup.deviceOnlyByDefault,
-              summary: "With sync on, the groups of settings that stay on this device instead of syncing: themes, messages, media, notifications, connections, intelligence, layout, badge, typing, appIcon or history. Everything else in settings.json syncs.")
+              summary: "With sync on, the groups of settings that stay on this device instead of syncing: themes, messages, media, notifications, connections, intelligence, layout, badge, typing, appIcon, history or accessibility. Everything else in settings.json syncs.")
     }
 }
 
