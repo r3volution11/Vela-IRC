@@ -27,6 +27,10 @@ private struct MainWindowSupport: ViewModifier {
         content
             // Switching conversations pauses (and un-expands) videos; closing
             // the window stops them.
+            // Choosing a conversation leaves Discover.
+            .onChange(of: app.selectedBufferID) { _, selected in
+                if selected != nil { uiState.showsDiscover = false }
+            }
             .onChange(of: app.selectedBufferID) { _, _ in
                 // The expanded player had the keyboard focus.
                 if EmbedPlayerStore.shared.selectedBufferChanged() { uiState.focusInput() }
@@ -73,7 +77,7 @@ private struct MainWindowSupport: ViewModifier {
                 #endif
             }
             .sheet(item: $uiState.joinChannelNetwork) { networkID in
-                JoinChannelSheet(networkID: networkID)
+                FindChannelsSheet(networkID: networkID)
             }
             .sheet(item: $uiState.kickRequest) { request in
                 KickReasonSheet(request: request)

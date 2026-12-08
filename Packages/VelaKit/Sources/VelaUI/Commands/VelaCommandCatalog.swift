@@ -916,15 +916,25 @@ struct VelaCommandCatalog {
         ) { [context] in context.uiState.networkEditor = .new }
     }
 
+    /// Find Channels (⌘J): search your networks and IRC, or join by name.
+    /// It starts on the selected network, or the first that can join.
     var joinChannel: VelaCommand {
-        let target = app.selectedSession.flatMap { session in
-            session.isConnected && !session.isBouncerControl ? session : nil
-        }
+        let target = SidebarAddMenu.joinTarget(in: app)
         return VelaCommand(
-            id: "channel.join", category: .channel, title: "Join…", menuTitle: "Join Channel…",
-            shortcut: Shortcuts.joinChannel, keywords: ["enter", "channel"], isEnabled: target != nil
+            id: "channel.join", category: .channel, title: "Find Channels…", menuTitle: "Find Channels…",
+            shortcut: Shortcuts.joinChannel, keywords: ["join", "enter", "channel", "search", "list", "browse"], isEnabled: target != nil
         ) { [context] in
             if let target { context.uiState.joinChannelNetwork = target.id }
+        }
+    }
+
+    /// Discover: channels about what you're into, across IRC.
+    var discover: VelaCommand {
+        VelaCommand(
+            id: "channel.discover", category: .channel, title: "Discover",
+            keywords: ["find", "browse", "explore", "search", "topics", "popular", "channels", "erkstats"]
+        ) { [context] in
+            DiscoverActions.show(app: context.app, uiState: context.uiState)
         }
     }
 
@@ -1076,6 +1086,11 @@ struct VelaCommandCatalog {
                 menuTitle: "Reconnect", keywords: ["restart"]
             ) { session.reconnect() },
             VelaCommand(
+                id: "network.channels.\(suffix)", category: .network, title: "All Channels on \(name)…",
+                menuTitle: "All Channels…", keywords: ["list", "browse", "find", "join"],
+                isEnabled: session.isConnected && !session.isBouncerControl
+            ) { [context] in ChannelListActions.open(session.id, uiState: context.uiState, openWindow: context.openWindow) },
+            VelaCommand(
                 id: "network.edit.\(suffix)", category: .network, title: "Edit \(name)…",
                 menuTitle: "Edit Network…", keywords: ["settings", "configure", "server"]
             ) { uiState.networkEditor = .existing(networkID) },
@@ -1087,7 +1102,7 @@ struct VelaCommandCatalog {
     }
 
     /// The Network menu's items when no network is selected: all disabled.
-    static let placeholderNetworkTitles = ["Connect", "Disconnect", "Reconnect", "Edit Network…", "Remove Network…"]
+    static let placeholderNetworkTitles = ["Connect", "Disconnect", "Reconnect", "All Channels…", "Edit Network…", "Remove Network…"]
 
     // MARK: All
 
@@ -1140,7 +1155,7 @@ struct VelaCommandCatalog {
         commands += appIconCommands
         #endif
         commands += dockCommands
-        commands += [addNetwork, joinChannel, sortChannels]
+        commands += [addNetwork, joinChannel, discover, sortChannels]
         commands += [moveSelectedBuffer(forward: false), moveSelectedBuffer(forward: true)]
         commands += [moveSelectedNetwork(forward: false), moveSelectedNetwork(forward: true)]
         for session in app.sessions {

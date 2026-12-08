@@ -49,6 +49,9 @@ struct NetworkRail: View {
             .scrollIndicators(.never)
 
             VStack(spacing: 2) {
+                SidebarIconButton(systemImage: "safari", help: "Discover") {
+                    DiscoverActions.show(app: app, uiState: uiState)
+                }
                 SidebarAddMenu()
                 SidebarIconButton(systemImage: "gearshape", help: "Settings") {
                     uiState.showsSettings = true

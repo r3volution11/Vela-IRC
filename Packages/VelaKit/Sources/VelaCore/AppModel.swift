@@ -525,6 +525,14 @@ public final class AppModel: SessionHost {
         if remembers { UserDefaults.standard.set(buffer.id.description, forKey: "Vela.lastSelectedBuffer") }
     }
 
+    /// Selects nothing, for a page that isn't a conversation (Discover).
+    /// The conversation being left is read to its newest line.
+    public func clearSelection() {
+        guard let previous = selectedBuffer else { return }
+        if isWindowActive { selectedSession?.markRead(previous) }
+        selectedBufferID = nil
+    }
+
     public func select(bufferID: BufferID) {
         guard let buffer = session(for: bufferID.networkID)?.buffer(id: bufferID) else { return }
         select(buffer)

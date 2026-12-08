@@ -64,6 +64,7 @@ struct BufferContextMenuItems: View {
 struct ServerContextMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let session: NetworkSession
 
@@ -74,8 +75,12 @@ struct ServerContextMenuItems: View {
             Button("Disconnect") { session.disconnect() }
             Button("Reconnect") { session.reconnect() }
         }
-        Button("Join Channel…") { uiState.joinChannelNetwork = session.id }
+        Button("Find Channels…") { uiState.joinChannelNetwork = session.id }
             .disabled(!session.isConnected || session.isBouncerControl)
+        Button("All Channels on \(session.displayName)…") {
+            ChannelListActions.open(session.id, uiState: uiState, openWindow: openWindow)
+        }
+        .disabled(!session.isConnected || session.isBouncerControl)
         // Channels and conversations you've dragged around, back in order.
         Button("Sort Channels A–Z") {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
@@ -159,62 +164,3 @@ private struct NetworkMoveMenuItems: View {
 }
 #endif
 
-/// Small sheet asking for a channel name (and optional key) to join.
-struct JoinChannelSheet: View {
-    @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
-    @Environment(\.theme) private var theme
-    @Environment(\.dismiss) private var dismiss
-    let networkID: UUID
-
-    @State private var channel = "#"
-    @State private var key = ""
-
-    var body: some View {
-        let session = app.session(for: networkID)
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Join a Channel on \(session?.displayName ?? "network")")
-                .font(.ui(size: 15, weight: .semibold))
-                .foregroundStyle(theme[ThemeKey.popoverForeground])
-            TextField("Channel", text: $channel)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit(join)
-            SecureField("Key (optional)", text: $key)
-                .textFieldStyle(.roundedBorder)
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }
-                    .buttonStyle(ThemedButtonStyle())
-                    .keyboardShortcut(.cancelAction)
-                Button("Join", action: join)
-                    .buttonStyle(ThemedButtonStyle(prominent: true))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(normalized.count < 2)
-            }
-        }
-        .padding(20)
-        .presentationWidth(380)
-        .background(theme[ThemeKey.popoverBackground])
-        // Filled in by a vela://join link: you still press Join.
-        .onAppear {
-            if let prefill = uiState.joinChannelPrefill {
-                channel = prefill
-                uiState.joinChannelPrefill = nil
-            }
-        }
-    }
-
-    private var normalized: String {
-        let trimmed = channel.trimmingCharacters(in: .whitespaces)
-        guard let session = app.session(for: networkID) else { return trimmed }
-        if let first = trimmed.first, session.isupport.channelTypes.contains(first) { return trimmed }
-        return "#" + trimmed
-    }
-
-    private func join() {
-        guard normalized.count >= 2, let session = app.session(for: networkID) else { return }
-        let command = key.isEmpty ? "/join \(normalized)" : "/join \(normalized) \(key)"
-        session.submit(command, in: session.serverBuffer)
-        dismiss()
-    }
-}

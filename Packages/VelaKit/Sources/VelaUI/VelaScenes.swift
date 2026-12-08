@@ -122,6 +122,21 @@ public struct VelaScenes: Scene {
         // one, with no Recap); links go to LinkEventHandler.
         .handlesExternalEvents(matching: [])
 
+        // A network's channels (All Channels on …): one window per network.
+        WindowGroup("Channels", id: WindowID.channelList, for: UUID.self) { $networkID in
+            if let networkID {
+                NetworkChannelsView(networkID: networkID)
+                    .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
+            }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .defaultSize(width: 1000, height: 700)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+        .handlesExternalEvents(matching: [])
+
         // Vela → About Vela, in place of the standard About panel.
         Window("About Vela", id: WindowID.about) {
             AboutView()
@@ -142,6 +157,7 @@ public enum WindowID {
     public static let whatsNew = "whats-new"
     public static let about = "about"
     public static let recap = "recap"
+    public static let channelList = "channel-list"
 }
 
 extension View {
@@ -218,8 +234,20 @@ final class AppInstances {
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
         let uiState = UIState()
+        if demo {
+            // --discover: Discover in place of the conversation;
+            // --find-channels: the Find Channels sheet (an iPhone or iPad
+            // window; the Mac's snapshot draws the sheet on its own).
+            if arguments.contains("--discover") { DiscoverActions.show(app: app, uiState: uiState) }
+            if arguments.contains("--find-channels"), let first = app.discovery.searchableSessions.first {
+                uiState.joinChannelNetwork = first.id
+            }
+        }
         #if os(iOS)
         if demo {
+            if let network = DemoArguments.channelListNetwork(from: arguments, in: app) {
+                uiState.channelList = ChannelListPresentation(networkID: network)
+            }
             uiState.compactPanel = DemoArguments.compactPanel(from: arguments)
             uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
             uiState.showsTabOverview = arguments.contains("--tab-overview")

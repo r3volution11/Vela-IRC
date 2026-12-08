@@ -966,10 +966,6 @@ public enum SettingsCatalog {
         let privateCloudComputeKey = SettingKey.intelligencePrivateCloudCompute.key
         return ([
             SettingKey.appearanceTheme.descriptor,
-            SettingKey.discoverOtherNetworks.descriptor,
-            SettingKey.discoverShowAdultChannels.descriptor,
-            SettingKey.discoverMinimumPeople.descriptor,
-            SettingKey.discoverHiddenChannels.descriptor,
             SettingKey.appearanceSwitching.descriptor,
             SettingKey.appearanceDayTheme.descriptor,
             SettingKey.appearanceNightTheme.descriptor,
@@ -1062,6 +1058,10 @@ public enum SettingsCatalog {
             SettingKey.channelsConfirmLeave.descriptor,
             SettingKey.channelsConfirmRemove.descriptor,
             SettingKey.channelsBouncerCloseRemoves.descriptor,
+            SettingKey.discoverOtherNetworks.descriptor,
+            SettingKey.discoverShowAdultChannels.descriptor,
+            SettingKey.discoverMinimumPeople.descriptor,
+            SettingKey.discoverHiddenChannels.descriptor,
             SettingKey.moderationBanMask.descriptor,
             SettingKey.moderationKickReason.descriptor,
             SettingKey.historySave.descriptor,

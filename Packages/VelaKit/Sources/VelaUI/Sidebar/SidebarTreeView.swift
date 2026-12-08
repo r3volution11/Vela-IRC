@@ -65,9 +65,11 @@ struct SidebarTreeView: View {
                     nudge: { networkReorder.nudge(by: $0) ?? bufferReorder.nudge(by: $0) }
                 ) {
                     VStack(alignment: .leading, spacing: 1) {
+                        SidebarDiscoverRow()
+                            .padding(.top, 2)
                         ForEach(groups) { group in
                             groupView(group, siblings: group.isOrphan ? [] : topLevel, cursor: cursor)
-                                .padding(.top, group.id == groups.first?.id ? 2 : 10)
+                                .padding(.top, 10)
                                 .zIndex(holdsDrag(group) ? 1 : 0)
                         }
                     }

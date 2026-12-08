@@ -74,7 +74,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--settings-pane", "--palette":
+            case "--select", "--themes-dir", "--panel", "--settings-pane", "--palette", "--channel-list":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)` and by `compactPanel(from:)`.
                 _ = iterator.next()
@@ -99,6 +99,15 @@ enum DemoArguments {
         case "members": .members
         default: nil
         }
+    }
+
+    /// `--channel-list Libera.Chat`: that network's channels (a sheet on
+    /// iPhone and iPad; on the Mac, snapshots read it, `SnapshotSupport`).
+    static func channelListNetwork(from arguments: [String], in app: AppModel) -> UUID? {
+        guard let index = arguments.firstIndex(of: "--channel-list"), arguments.indices.contains(index + 1) else { return nil }
+        let name = arguments[index + 1]
+        return app.sessions.first { $0.displayName.caseInsensitiveCompare(name) == .orderedSame || $0.config.name.caseInsensitiveCompare(name) == .orderedSame }?.id
+            ?? app.sessions.first?.id
     }
 
     /// `--settings-pane layout` opens Settings on that pane (iPhone and

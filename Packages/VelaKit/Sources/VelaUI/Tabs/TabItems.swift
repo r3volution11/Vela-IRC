@@ -487,6 +487,7 @@ struct TabCloseSlot<Glyph: View>: View {
 
 /// The "+" at the end of the channel row.
 struct TabAddMenu: View {
+    @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     let session: NetworkSession?
     let height: CGFloat
@@ -496,10 +497,11 @@ struct TabAddMenu: View {
 
     var body: some View {
         Menu {
-            Button("Join Channel…") {
+            Button("Find Channels…") {
                 if let session { uiState.joinChannelNetwork = session.id }
             }
             .disabled(session.map { !$0.isConnected || $0.isBouncerControl } ?? true)
+            Button("Discover") { DiscoverActions.show(app: app, uiState: uiState) }
             Button("Add Network…") { uiState.networkEditor = .new }
         } label: {
             TabToolLabel(

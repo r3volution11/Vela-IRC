@@ -15,6 +15,7 @@ import VelaTheme
 /// own group. The line between networks belongs to the network below it.
 struct SidebarRailView: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
@@ -64,6 +65,9 @@ struct SidebarRailView: View {
             }
 
             VStack(spacing: 4) {
+                SidebarIconButton(systemImage: "safari", help: "Discover") {
+                    DiscoverActions.show(app: app, uiState: uiState)
+                }
                 SidebarAddMenu()
                 SidebarIconButton(systemImage: "sidebar.left", help: "Expand Sidebar") {
                     app.settings[.sidebarCollapsed] = false

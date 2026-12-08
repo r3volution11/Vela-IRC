@@ -14,13 +14,16 @@ nonisolated public struct DiscoveryNetwork: Codable, Sendable, Hashable {
     /// The network's website, where its staff and rules are: Report sends
     /// people there.
     public var website: URL?
+    /// erkstats.info's name for the network ("libera"), for its pages.
+    public var slug: String?
 
-    public init(name: String, host: String, port: UInt16 = 6697, tls: Bool = true, website: URL? = nil) {
+    public init(name: String, host: String, port: UInt16 = 6697, tls: Bool = true, website: URL? = nil, slug: String? = nil) {
         self.name = name
         self.host = host
         self.port = port
         self.tls = tls
         self.website = website
+        self.slug = slug
     }
 
     /// The network's address in lowercase: how hidden channels are keyed.

@@ -15,6 +15,9 @@ import VelaStore
 public final class ChannelDiscovery {
     /// Each network's channel list, by network id.
     public private(set) var lists: [UUID: NetworkChannelList] = [:]
+    /// Goes up each time a network's list arrives, for searches to run
+    /// again.
+    public private(set) var listRevision = 0
 
     /// Set by the app model that owns it.
     @ObservationIgnored weak var app: AppModel?
@@ -42,6 +45,13 @@ public final class ChannelDiscovery {
         let list = lists[session.id] ?? NetworkChannelList(networkID: session.id)
         lists[session.id] = list
         guard !list.isLoading, force || list.isStale else { return list }
+        // Demo networks have no server to ask.
+        if app?.isDemo == true {
+            list.channels = DemoChannelSearch.list(forNetwork: session.displayName).sorted { $0.users > $1.users }
+            list.fetchedAt = Date()
+            listRevision += 1
+            return list
+        }
         guard session.isConnected, !session.isBouncerControl else {
             list.problem = session.isBouncerControl ? nil : "\(session.displayName) isn't connected."
             return list
@@ -56,6 +66,7 @@ public final class ChannelDiscovery {
             list.problem = result.problem
             list.fetchedAt = Date()
             list.isLoading = false
+            self.listRevision += 1
         }
         return list
     }
@@ -68,7 +79,8 @@ public final class ChannelDiscovery {
     /// Networks whose lists can be searched: connected, and not a bouncer's
     /// control connection.
     public var searchableSessions: [NetworkSession] {
-        (app?.sessions ?? []).filter { $0.isConnected && !$0.isBouncerControl }
+        let demo = app?.isDemo == true
+        return (app?.sessions ?? []).filter { (demo || $0.isConnected) && !$0.isBouncerControl }
     }
 
     /// Your networks' channels whose names or topics contain `query`,
@@ -194,11 +206,11 @@ public final class ChannelDiscovery {
     }
 
     /// "Libera.Chat" and "libera chat" are the same network.
-    static func normalized(_ name: String) -> String {
+    nonisolated static func normalized(_ name: String) -> String {
         name.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    func discoveryNetwork(for session: NetworkSession) -> DiscoveryNetwork {
+    public func discoveryNetwork(for session: NetworkSession) -> DiscoveryNetwork {
         DiscoveryNetwork(name: session.displayName, host: session.config.host, port: session.config.port, tls: session.config.useTLS)
     }
 

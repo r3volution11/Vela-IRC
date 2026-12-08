@@ -115,7 +115,7 @@ nonisolated public struct ErkstatsClient: ChannelSearchService {
         var website: String?
 
         var discoveryNetwork: DiscoveryNetwork {
-            DiscoveryNetwork(name: name, host: server, port: UInt16(clamping: port ?? 6697), tls: tls ?? true, website: website.flatMap(URL.init(string:)))
+            DiscoveryNetwork(name: name, host: server, port: UInt16(clamping: port ?? 6697), tls: tls ?? true, website: website.flatMap(URL.init(string:)), slug: slug)
         }
     }
 

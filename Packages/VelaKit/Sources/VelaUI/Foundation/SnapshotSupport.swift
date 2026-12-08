@@ -102,6 +102,18 @@ enum SnapshotSupport {
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             )
             defaultSize = CGSize(width: 780, height: 1000)
+        } else if arguments.contains("--find-channels"), let network = app.discovery.searchableSessions.first {
+            content = AnyView(
+                FindChannelsSheet(networkID: network.id)
+                    .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
+            )
+            defaultSize = CGSize(width: 700, height: 640)
+        } else if let network = DemoArguments.channelListNetwork(from: arguments, in: app) {
+            content = AnyView(
+                NetworkChannelsView(networkID: network)
+                    .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
+            )
+            defaultSize = CGSize(width: 1000, height: 700)
         } else if arguments.contains("--about") {
             content = AnyView(
                 AboutView()

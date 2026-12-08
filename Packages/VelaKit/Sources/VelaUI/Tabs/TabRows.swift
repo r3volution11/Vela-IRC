@@ -241,7 +241,7 @@ struct ChannelTabRow: View {
             }
         }
         Divider()
-        Button("Join Channel…") { uiState.joinChannelNetwork = session.id }
+        Button("Find Channels…") { uiState.joinChannelNetwork = session.id }
             .disabled(!session.isConnected || session.isBouncerControl)
     }
 

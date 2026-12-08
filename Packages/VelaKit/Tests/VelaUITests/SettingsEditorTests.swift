@@ -77,6 +77,7 @@ struct SettingsEditorSearchTests {
         #expect(!messages.contains("media.autoLoad"))
         #expect(keys("@pane:networks") == [
             "connection.autoReconnect", "channels.confirmLeave", "channels.confirmRemove", "channels.bouncerCloseRemoves",
+            "discover.otherNetworks", "discover.showAdultChannels", "discover.minimumPeople", "discover.hiddenChannels",
             "moderation.banMask", "moderation.kickReason",
         ])
         #expect(keys("@pane:presets").isEmpty)

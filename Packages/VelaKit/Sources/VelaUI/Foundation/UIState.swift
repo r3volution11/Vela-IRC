@@ -20,6 +20,10 @@ public final class UIState {
     public var networkEditor: NetworkEditorTarget?
     /// Network whose "Join Channel…" sheet is showing.
     public var joinChannelNetwork: UUID?
+    /// Discover shows in place of a conversation (nothing is selected
+    /// while it does; selecting a conversation leaves it).
+    public var showsDiscover = false
+
     /// The channel name the next Join Channel sheet starts with (a
     /// `vela://join` link), taken when the sheet appears.
     var joinChannelPrefill: String?
@@ -110,6 +114,9 @@ public final class UIState {
     /// A Recap, as a sheet: the Mac opens Recaps in windows of their own
     /// (`RecapWindowRouter`).
     var recap: RecapPresentation?
+    /// A network's channel list, as a sheet: the Mac opens it in a window
+    /// of its own.
+    var channelList: ChannelListPresentation?
     #endif
     /// One of your AI providers waiting for your OK before Vela sends it
     /// messages: the main window's consent sheet.

@@ -355,7 +355,7 @@ struct SidebarIconButton: View {
     }
 }
 
-/// The "+" menu: Add Network… and Join Channel….
+/// The "+" menu: Add Network…, Find Channels… and Discover.
 struct SidebarAddMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -367,10 +367,11 @@ struct SidebarAddMenu: View {
         let joinTarget = Self.joinTarget(in: app)
         Menu {
             Button("Add Network…") { uiState.networkEditor = .new }
-            Button(joinTarget.map { "Join Channel on \($0.displayName)…" } ?? "Join Channel…") {
+            Button("Find Channels…") {
                 if let joinTarget { uiState.joinChannelNetwork = joinTarget.id }
             }
             .disabled(joinTarget == nil)
+            Button("Discover") { DiscoverActions.show(app: app, uiState: uiState) }
         } label: {
             Image(systemName: "plus")
                 .font(.ui(size: 13, weight: .medium))
@@ -387,7 +388,7 @@ struct SidebarAddMenu: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .onHover { hovering = $0 }
-        .help("Add a network or join a channel")
+        .help("Add a network or find channels")
         .accessibilityLabel("Add")
     }
 

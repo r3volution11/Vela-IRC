@@ -70,6 +70,8 @@ struct NetworksPane: View {
                 )
             }
 
+            FindingChannelsSection()
+
             SettingsSection(
                 "Moderation",
                 footer: "Used by Kick, Ban and Quiet in the user menu, and by /kick, /ban, /kickban and /quiet. Kick with Reason… lets you change the reason each time."

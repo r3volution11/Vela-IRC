@@ -15,6 +15,7 @@ import VelaTheme
 /// while switching buffers.
 struct ChatColumnView: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
@@ -30,6 +31,16 @@ struct ChatColumnView: View {
         // too (which would tint those twice).
         let onMaterial = vibrancy.material(for: .content) != nil
 
+        if buffer == nil, uiState.showsDiscover {
+            DiscoverPage()
+                .background { theme[ThemeKey.chatBackground] }
+        } else {
+            conversation(buffer: buffer, session: session, usesTabs: usesTabs, onMaterial: onMaterial)
+        }
+    }
+
+    @ViewBuilder
+    private func conversation(buffer: BufferModel?, session: NetworkSession?, usesTabs: Bool, onMaterial: Bool) -> some View {
         VStack(spacing: 0) {
             if usesTabs && style.tabPlacement == .titleBar {
                 TabStackView(placement: .titleBar)

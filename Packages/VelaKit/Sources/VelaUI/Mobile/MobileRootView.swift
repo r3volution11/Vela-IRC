@@ -98,6 +98,14 @@ struct MobileRootView: View {
             RecapWindowView(value: .constant(presentation.value))
                 .presentationDetents([.large])
         }
+        // A network's channels (All Channels on …).
+        .sheet(item: Binding(
+            get: { uiState.showsSettings || uiState.showsTabOverview || uiState.recap != nil ? nil : uiState.channelList },
+            set: { uiState.channelList = $0 }
+        )) { presentation in
+            NetworkChannelsView(networkID: presentation.networkID)
+                .presentationDetents([.large])
+        }
         .onAppear {
             RecapWindowRouter.shared?.installPresenter { [uiState] value in
                 uiState.showsSettings = false

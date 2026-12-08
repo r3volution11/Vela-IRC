@@ -34,6 +34,7 @@ struct VelaCommands: Commands {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in
                 CommandMenuButton(commands.addNetwork)
                 CommandMenuButton(commands.joinChannel)
+                CommandMenuButton(commands.discover)
                 Divider()
                 CommandMenuButton(commands.reopenClosed)
                 RecentlyClosedMenu(commands: commands)

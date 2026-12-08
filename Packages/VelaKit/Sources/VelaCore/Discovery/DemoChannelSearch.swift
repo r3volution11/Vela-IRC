@@ -40,4 +40,11 @@ nonisolated struct DemoChannelSearch: ChannelSearchService {
     func largestChannels(limit: Int) async throws -> [DiscoveredChannel] {
         Array(Self.sample.prefix(limit))
     }
+
+    /// A demo network's channel list: the sample's channels on a network of
+    /// that name (none for one the sample doesn't have).
+    static func list(forNetwork name: String) -> [ListedChannel] {
+        sample.filter { ChannelDiscovery.normalized($0.network.name) == ChannelDiscovery.normalized(name) }
+            .map { ListedChannel(name: $0.name, users: $0.users ?? 0, topic: $0.topic) }
+    }
 }

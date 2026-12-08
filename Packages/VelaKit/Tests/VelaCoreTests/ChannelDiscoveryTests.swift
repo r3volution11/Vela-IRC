@@ -91,7 +91,7 @@ struct ChannelDiscoveryTests {
         #expect(channels.count == 1, "a result without its network is dropped")
         #expect(channels[0].name == "#swift-lang")
         #expect(channels[0].topic == "The Swift language")
-        #expect(channels[0].network == DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", port: 6697, tls: true, website: URL(string: "https://libera.chat")))
+        #expect(channels[0].network == DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", port: 6697, tls: true, website: URL(string: "https://libera.chat"), slug: "libera"))
         #expect(channels[0].link?.absoluteString == "ircs://irc.libera.chat:6697/%23swift-lang")
     }
 
