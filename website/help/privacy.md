@@ -165,3 +165,7 @@ The site's search runs in your browser; only the words you search for are counte
 ## Open Source
 
 You don't have to take our word for any of this: Vela's [source code](https://github.com/r3volution11/Vela-IRC) is public.
+
+## Contact {#contact}
+
+Questions about privacy go to [privacy@velairc.app](mailto:privacy@velairc.app). For anything else, see [Support](/support).
