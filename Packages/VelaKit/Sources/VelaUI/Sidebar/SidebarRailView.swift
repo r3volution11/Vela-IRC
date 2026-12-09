@@ -37,8 +37,7 @@ struct SidebarRailView: View {
         let cursor = hasKeyboardFocus ? SidebarKeyboard.cursor(selected: app.selectedBufferID, in: app, collapsed: collapsedNetworks) : nil
 
         VStack(spacing: 0) {
-            // Tall enough for the traffic lights, which stack vertically here.
-            SidebarTitleStrip(height: SidebarMetrics.railTopHeight) { EmptyView() }
+            top
 
             ScrollViewReader { proxy in
                 SidebarReorderScrollView(
@@ -65,13 +64,14 @@ struct SidebarRailView: View {
             }
 
             VStack(spacing: 4) {
-                SidebarIconButton(systemImage: "safari", help: "Discover") {
-                    DiscoverActions.show(app: app, uiState: uiState)
-                }
                 SidebarAddMenu()
-                SidebarIconButton(systemImage: "sidebar.left", help: "Expand Sidebar") {
-                    app.settings[.sidebarCollapsed] = false
+                #if !os(macOS)
+                // The Mac has the Vela menu and ⌘, for Settings; iPad
+                // without a keyboard has this, as the tree does.
+                SidebarIconButton(systemImage: "gearshape", help: "Settings") {
+                    uiState.showsSettings = true
                 }
+                #endif
             }
             .padding(.top, 6)
             .padding(.bottom, 10)
@@ -94,6 +94,35 @@ struct SidebarRailView: View {
             bufferReorder.end { _, _ in }
             onReorderingChange?(false)
         }
+    }
+
+    /// The sidebar's toggle, at the top as in the tree, with Discover under
+    /// it: on the Mac below the traffic lights, which stack vertically
+    /// here; on iPad in the title bar's height, level with the
+    /// conversation's buttons.
+    @ViewBuilder
+    private var top: some View {
+        let expand = SidebarIconButton(systemImage: "sidebar.left", help: "Expand Sidebar") {
+            app.settings[.sidebarCollapsed] = false
+        }
+        #if os(macOS)
+        SidebarTitleStrip(height: SidebarMetrics.railTopHeight) { EmptyView() }
+        VStack(spacing: 4) {
+            expand
+            SidebarDiscoverButton()
+        }
+        // Set apart from the window buttons, so they don't read as a
+        // fourth one.
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+        #else
+        VStack(spacing: 0) {
+            expand
+                .frame(height: SidebarMetrics.railTopHeight)
+            SidebarDiscoverButton()
+        }
+        .padding(.bottom, 6)
+        #endif
     }
 
     /// A top-level network with its bouncer networks, if any, after the

@@ -119,6 +119,30 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "Esc puts it away")
     }
 
+    /// With nothing open, the empty title bar has the sidebar's button
+    /// too, and the sidebar has Discover beside its own and Settings at
+    /// the bottom.
+    func testTheSidebarsButtonWithNothingOpen() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--no-selection"]
+        app.launch()
+        self.app = app
+        let show = app.buttons["Show Networks and Channels"]
+        XCTAssertTrue(show.waitForExistence(timeout: 20), "the sidebar's button, with nothing open")
+        show.tap()
+        let hide = app.buttons["Hide Networks and Channels"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5), "the sidebar's panel")
+        let discover = app.buttons["Discover"]
+        XCTAssertTrue(discover.exists)
+        XCTAssertEqual(discover.frame.midY, hide.frame.midY, accuracy: 1, "Discover beside the toggle")
+        XCTAssertTrue(app.buttons["Settings"].exists, "Settings at the bottom")
+        shot("sidebar panel, nothing open")
+        discover.tap()
+        XCTAssertTrue(app.staticTexts["What are you into?"].waitForExistence(timeout: 5), "Discover")
+    }
+
     /// A panel shown by a swipe, with the message box keeping the keyboard:
     /// Esc puts it away too.
     func testEscPutsAwayAPanelShownByASwipe() throws {

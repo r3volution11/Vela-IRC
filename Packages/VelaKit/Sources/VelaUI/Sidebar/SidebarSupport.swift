@@ -30,6 +30,9 @@ enum SidebarMetrics {
     /// iPhone and iPad.
     #if os(macOS)
     static var railTopHeight: CGFloat { TrafficLightLayout.verticalStackHeight }
+    /// How far into the tree's title strip the traffic lights reach, side
+    /// by side, with a little room after them.
+    static let trafficLightsWidth: CGFloat = 80
     #else
     static let railTopHeight: CGFloat = 52
     #endif
@@ -444,6 +447,10 @@ struct SidebarIconButton: View {
     @Environment(\.theme) private var theme
     let systemImage: String
     let help: String
+    /// For a button that shows a place (Discover): whether it's showing.
+    /// It's then filled in on the selected row's background, and VoiceOver
+    /// hears it selected.
+    var isSelected = false
     let action: () -> Void
 
     @State private var hovering = false
@@ -451,19 +458,58 @@ struct SidebarIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.ui(size: 13, weight: .medium))
+                // Keeps its size at every text size, as the title bar's
+                // buttons do: the glyph grows only so far, and a touch and
+                // hold shows the name large (the Large Content Viewer).
+                .font(.ui(size: 13, upTo: 24, weight: .medium))
+                // Not by color alone: a selected glyph is filled in.
+                .symbolVariant(isSelected ? .fill : .none)
                 .frame(width: SidebarMetrics.iconButtonSize.width, height: SidebarMetrics.iconButtonSize.height)
-                .foregroundStyle(theme[hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground])
+                .foregroundStyle(theme[foregroundKey])
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(hovering ? theme[ThemeKey.sidebarHoverBackground] : .clear)
+                        .fill(backgroundKey.map { theme[$0] } ?? .clear)
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(help)
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label(help, systemImage: systemImage)
+        }
+        #endif
         .accessibilityLabel(help)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering = $0 }
+    }
+
+    private var foregroundKey: String {
+        if isSelected { return ThemeKey.sidebarActiveForeground }
+        return hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground
+    }
+
+    private var backgroundKey: String? {
+        if isSelected { return ThemeKey.sidebarActiveBackground }
+        return hovering ? ThemeKey.sidebarHoverBackground : nil
+    }
+}
+
+/// Discover, beside the sidebar's toggle (under it on the rail): selected
+/// while Discover is in the conversation's place.
+struct SidebarDiscoverButton: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+
+    var body: some View {
+        SidebarIconButton(
+            systemImage: "safari",
+            help: "Discover",
+            isSelected: DiscoverActions.isShowing(app: app, uiState: uiState)
+        ) {
+            DiscoverActions.show(app: app, uiState: uiState)
+        }
+        .accessibilityHint("Find channels about what you're into, on your networks and across IRC.")
     }
 }
 
@@ -486,7 +532,7 @@ struct SidebarAddMenu: View {
             Button("Discover") { DiscoverActions.show(app: app, uiState: uiState) }
         } label: {
             Image(systemName: "plus")
-                .font(.ui(size: 13, weight: .medium))
+                .font(.ui(size: 13, upTo: 24, weight: .medium))
                 .frame(width: SidebarMetrics.iconButtonSize.width, height: SidebarMetrics.iconButtonSize.height)
                 .foregroundStyle(theme[hovering ? ThemeKey.sidebarForeground : ThemeKey.sidebarSecondaryForeground])
                 .background(
@@ -501,6 +547,11 @@ struct SidebarAddMenu: View {
         .fixedSize()
         .onHover { hovering = $0 }
         .help("Add a network or find channels")
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label("Add", systemImage: "plus")
+        }
+        #endif
         .accessibilityLabel("Add")
     }
 
@@ -512,14 +563,18 @@ struct SidebarAddMenu: View {
     }
 }
 
-/// The empty top strip that keeps the traffic lights clear and drags the window.
+/// The top strip that keeps the traffic lights clear and drags the window,
+/// with buttons at its trailing end.
 struct SidebarTitleStrip<Accessory: View>: View {
     var height: CGFloat = SidebarMetrics.titleStripHeight
+    /// Room kept free before the buttons: the traffic lights' on the Mac,
+    /// so a strip too narrow for both doesn't fit (see `SidebarTreeView`).
+    var leadingClearance: CGFloat = 0
     @ViewBuilder var accessory: Accessory
 
     var body: some View {
         HStack(spacing: 0) {
-            Spacer(minLength: 0)
+            Spacer(minLength: leadingClearance)
             accessory
         }
         .padding(.horizontal, SidebarMetrics.outerInset)

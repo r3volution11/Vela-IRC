@@ -42,21 +42,7 @@ struct SidebarTreeView: View {
         let cursor = hasKeyboardFocus ? SidebarKeyboard.cursor(selected: app.selectedBufferID, in: app, collapsed: collapsedNetworks) : nil
 
         VStack(spacing: 0) {
-            SidebarTitleStrip {
-                if let compactShell {
-                    // Over the conversation, on iPhone: it closes.
-                    SidebarIconButton(systemImage: "sidebar.leading", help: "Hide Networks and Channels") {
-                        compactShell.toggleSidebar()
-                    }
-                } else {
-                    SidebarIconButton(
-                        systemImage: "sidebar.left",
-                        help: isFloating ? "Keep Sidebar Open" : "Collapse Sidebar"
-                    ) {
-                        toggleRail()
-                    }
-                }
-            }
+            titleStrip
 
             ScrollViewReader { proxy in
                 SidebarReorderScrollView(
@@ -65,8 +51,6 @@ struct SidebarTreeView: View {
                     nudge: { networkReorder.nudge(by: $0) ?? bufferReorder.nudge(by: $0) }
                 ) {
                     VStack(alignment: .leading, spacing: 1) {
-                        SidebarDiscoverRow()
-                            .padding(.top, 2)
                         ForEach(groups) { group in
                             groupView(group, siblings: group.isOrphan ? [] : topLevel, cursor: cursor)
                                 .padding(.top, 10)
@@ -229,6 +213,48 @@ struct SidebarTreeView: View {
     /// Move Up/Down from VoiceOver or Full Keyboard Access.
     private var moveAnimation: Animation? {
         reduceMotion ? nil : .snappy(duration: 0.22)
+    }
+
+    /// The sidebar's toggle with Discover beside it. On the Mac they share
+    /// the strip with the traffic lights; in a sidebar too narrow for all
+    /// of them, they go on a row of their own under it.
+    @ViewBuilder
+    private var titleStrip: some View {
+        #if os(macOS)
+        ViewThatFits(in: .horizontal) {
+            SidebarTitleStrip(leadingClearance: SidebarMetrics.trafficLightsWidth) { titleButtons }
+            VStack(spacing: 0) {
+                SidebarTitleStrip { EmptyView() }
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    titleButtons
+                }
+                .padding(.horizontal, SidebarMetrics.outerInset)
+                .padding(.bottom, 4)
+            }
+        }
+        #else
+        SidebarTitleStrip { titleButtons }
+        #endif
+    }
+
+    private var titleButtons: some View {
+        HStack(spacing: 2) {
+            if let compactShell {
+                // Over the conversation, on iPhone: it closes.
+                SidebarIconButton(systemImage: "sidebar.leading", help: "Hide Networks and Channels") {
+                    compactShell.toggleSidebar()
+                }
+            } else {
+                SidebarIconButton(
+                    systemImage: "sidebar.left",
+                    help: isFloating ? "Keep Sidebar Open" : "Collapse Sidebar"
+                ) {
+                    toggleRail()
+                }
+            }
+            SidebarDiscoverButton()
+        }
     }
 
     private var footer: some View {

@@ -104,6 +104,47 @@ final class PadSidebarTests: XCTestCase {
         waitForTree(false, row: "#macdev")
     }
 
+    /// The Tree style's buttons: collapsed, the rail keeps the toggle at the
+    /// top with Discover under it, and Settings at the bottom with +, so
+    /// Settings is one tap away without opening the sidebar. Open, Discover
+    /// sits beside the toggle rather than in a row of its own.
+    func testTheRailAndTheTreeKeepTheirButtonsInPlace() throws {
+        try launch(["sidebar.collapsed=true"])
+        let window = app.windows.firstMatch.frame
+        let expand = app.buttons["Expand Sidebar"]
+        let discover = app.buttons["Discover"]
+        let settings = app.buttons["Settings"]
+        let add = app.buttons["Add"]
+        XCTAssertTrue(expand.waitForExistence(timeout: 5), "the rail's toggle")
+        for button in [discover, settings, add] {
+            XCTAssertTrue(button.exists, "\(button)")
+            XCTAssertLessThan(button.frame.maxX, 100, "in the rail: \(button.frame)")
+        }
+        XCTAssertLessThan(expand.frame.minY, window.height * 0.2, "the toggle at the top: \(expand.frame)")
+        XCTAssertLessThanOrEqual(expand.frame.maxY, discover.frame.minY + 1, "Discover under it: \(expand.frame), \(discover.frame)")
+        XCTAssertGreaterThan(settings.frame.minY, window.height * 0.8, "Settings at the bottom: \(settings.frame)")
+        XCTAssertLessThanOrEqual(add.frame.maxY, settings.frame.minY + 1, "+ over it: \(add.frame), \(settings.frame)")
+        shot("collapsed rail")
+
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings, from the rail")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), "closed")
+
+        expand.tap()
+        let collapse = app.buttons["Collapse Sidebar"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 5), "the tree's toggle")
+        waitForTree(true)
+        let discoverButtons = app.buttons.matching(NSPredicate(format: "label == 'Discover'")).allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertEqual(discoverButtons.count, 1, "one Discover, and no row for it")
+        let besideIt = try XCTUnwrap(discoverButtons.first).frame
+        XCTAssertEqual(besideIt.midY, collapse.frame.midY, accuracy: 1, "beside the toggle: \(besideIt), \(collapse.frame)")
+        XCTAssertGreaterThanOrEqual(besideIt.minX, collapse.frame.maxX - 1, "after it: \(besideIt), \(collapse.frame)")
+        XCTAssertLessThan(besideIt.width, 80, "a button, not a row: \(besideIt)")
+        XCTAssertGreaterThan(app.buttons["Settings"].frame.minY, window.height * 0.8, "Settings still at the bottom")
+        shot("tree")
+    }
+
     /// With floating panels the rail's panel is rounded, but the tree a
     /// swipe floats out of it isn't cut to the rail's shape.
     func testFloatingPanelsLeaveTheSwipedTreeWhole() throws {

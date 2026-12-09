@@ -19,6 +19,7 @@ struct ChatColumnView: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
+    @Environment(\.compactShell) private var compactShell
     /// For the message box to scroll the message list (Page Up, Home…).
     @State private var messageListLink = MessageListLink()
 
@@ -47,8 +48,17 @@ struct ChatColumnView: View {
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
             } else {
-                // Nothing selected: the bell stays where the header has it.
+                // Nothing selected: the bell stays where the header has it,
+                // and on iPhone, so does the sidebar's button.
                 Color.clear.frame(height: 52)
+                    .overlay(alignment: .leading) {
+                        if let compactShell, compactShell.showsSidebarButton {
+                            IconButton(systemImage: "sidebar.leading", help: "Show Networks and Channels") {
+                                compactShell.toggleSidebar()
+                            }
+                            .padding(.leading, 4)
+                        }
+                    }
                     .overlay(alignment: .trailing) {
                         if !app.sessions.isEmpty {
                             ActivityButton().padding(.trailing, 12)

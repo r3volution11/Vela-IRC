@@ -23,7 +23,7 @@ Click **Add Network…** (or press <kbd>⇧⌘N</kbd>). Choose a well-known netw
 
 ## 2. Join Some Channels
 
-Press <kbd>⌘J</kbd> for **Find Channels** and type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel). **Discover**, at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
+Press <kbd>⌘J</kbd> for **Find Channels** and type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel). **Discover**, the compass at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
 
 ## 3. Make It Yours (Optional)
 

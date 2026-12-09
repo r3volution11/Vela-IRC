@@ -7,7 +7,7 @@ description: Join IRC channels in Vela with Find Channels (⌘J) or /join, use c
 
 ## Join a Channel
 
-- **Find Channels…** (<kbd>⌘J</kbd>, or **File → Find Channels…**) searches your networks and channels across IRC, and **Join by Name…** in it asks for a channel's name and an optional key. It's also in the sidebar's **+** menu and a network's right-click menu. To browse by what you're into, use **Discover** at the top of the sidebar. See [Finding channels](/guide/finding-channels).
+- **Find Channels…** (<kbd>⌘J</kbd>, or **File → Find Channels…**) searches your networks and channels across IRC, and **Join by Name…** in it asks for a channel's name and an optional key. It's also in the sidebar's **+** menu and a network's right-click menu. To browse by what you're into, use **Discover**, the compass at the top of the sidebar. See [Finding channels](/guide/finding-channels).
 - **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`.
 
 Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in Join by Name if you leave it out.

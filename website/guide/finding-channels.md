@@ -7,11 +7,11 @@ description: Find IRC channels about what you're into with Discover, search with
 
 Vela helps you find channels to join in three ways: **Discover** for browsing, **Find Channels** (<kbd>⌘J</kbd>) for a quick search, and **All Channels** for everything a network lists. They use only public information: your networks' own channel lists, and [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC. Vela keeps no list of its own and doesn't pick or promote channels.
 
-<Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people, topic and a Join button" caption="Discover, at the top of the sidebar." />
+<Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people, topic and a Join button" caption="Discover, from the compass beside the sidebar button." />
 
 ## Discover {#discover}
 
-**Discover** is at the top of the sidebar (on the rail, it's the compass button at the bottom). It shows in place of the conversation, and choosing any conversation leaves it. It's also in the **+** menu, **File → Discover** and the command palette.
+**Discover** is the compass at the top of the sidebar, beside the button that collapses it (on the rail, it's under that button). It shows in place of the conversation, the compass stays highlighted while it does, and choosing any conversation leaves it. It's also in the **+** menu, **File → Discover** and the command palette.
 
 - **What are you into?** Type anything: a language, a distribution, a hobby, a band. Vela searches the names and topics of your networks' channels on your device, and channels across IRC through erkstats.info.
 - **Topics** such as Programming, Linux and Unix, Security, Music or Anime and Manga each search erkstats.info for their words, so what shows is what networks themselves say about their channels.

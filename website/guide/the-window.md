@@ -28,19 +28,20 @@ Under each network are its channels (`#`) and private conversations. A channel's
 - A **bell with a slash** means the channel is muted.
 - **Dimmed** names are channels you've left (or left on a [bouncer](/guide/bouncers), detached) and networks that are offline.
 
-Drag the sidebar's edge to resize it, and drag networks and channels to [rearrange them](#arranging-networks-and-channels). The **+** at the bottom adds a network or joins a channel. Right-click anything for more: mark as read, mute, inline media, [automatic translation](/guide/apple-intelligence#automatic), [Catch Me Up](/guide/apple-intelligence#catch-me-up), leave, hide or remove a channel (see [Leave or remove](/guide/joining-channels#leave-or-remove)), close a conversation, and network actions. <kbd>⌘W</kbd> closes the selected channel or conversation as a tab's **×** would, and the **File** menu item says what it will do (**Remove Channel…**, for example). <kbd>⇧⌘W</kbd> closes the window.
+Drag the sidebar's edge to resize it, and drag networks and channels to [rearrange them](#arranging-networks-and-channels). At the top, the compass beside the button that collapses the sidebar opens [Discover](/guide/finding-channels#discover). The **+** at the bottom adds a network or joins a channel, and on iPhone and iPad the gear across from it opens Settings (a Mac has **Vela → Settings…**, <kbd>⌘,</kbd>). Right-click anything for more: mark as read, mute, inline media, [automatic translation](/guide/apple-intelligence#automatic), [Catch Me Up](/guide/apple-intelligence#catch-me-up), leave, hide or remove a channel (see [Leave or remove](/guide/joining-channels#leave-or-remove)), close a conversation, and network actions. <kbd>⌘W</kbd> closes the selected channel or conversation as a tab's **×** would, and the **File** menu item says what it will do (**Remove Channel…**, for example). <kbd>⇧⌘W</kbd> closes the window.
 
 ## The Rail
 
-<Screenshot src="/screenshots/sidebar-rail.webp" alt="The collapsed sidebar: a thin rail with network initials, channel tiles and the window buttons stacked vertically" caption="Collapsed to a rail. The window buttons stack vertically to fit." />
+<Screenshot src="/screenshots/sidebar-rail.webp" alt="The collapsed sidebar: a thin rail with the window buttons stacked vertically, the sidebar and Discover buttons under them, then network initials and channel tiles, and + at the bottom" caption="Collapsed to a rail. The window buttons stack vertically to fit." />
 
-Collapse the sidebar with <kbd>⌃⌘S</kbd>, **View → Collapse Sidebar** or the sidebar button at its top-right corner, and it becomes a thin rail:
+Collapse the sidebar with <kbd>⌃⌘S</kbd>, **View → Collapse Sidebar** or the sidebar button at its top, and it becomes a thin rail:
 
 - Each network is a **circle with its initial** and a status dot.
 - Each channel is a **tile with its initials** (`#swift-lang` becomes **SL**), and conversations show the person's initial.
 - A short **pip** on the left edge marks unread activity, a tall **bar** marks the selected channel, and a badge counts mentions.
+- The **sidebar button** stays at the top (under the window buttons on a Mac), with **Discover** under it. **+** stays at the bottom, and on iPad so does the gear for Settings, so Settings is a tap away without opening the sidebar.
 
-**Hover the rail** for a moment and the full sidebar floats over the conversation without changing the layout. Move away and it tucks back in. Click the sidebar button at the bottom of the rail to expand it for good.
+**Hover the rail** for a moment and the full sidebar floats over the conversation without changing the layout. Move away and it tucks back in. Click the sidebar button at the top of the rail to expand it for good.
 
 The red, yellow and green window buttons stack vertically when the rail is showing and sit side by side otherwise. Double-clicking an empty part of the title strip zooms or minimizes the window, following your setting in **System Settings → Desktop & Dock**.
 

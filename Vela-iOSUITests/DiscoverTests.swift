@@ -24,7 +24,7 @@ final class DiscoverTests: XCTestCase {
 
         app.buttons["Show Networks and Channels"].tap()
         let discover = app.buttons["Discover"].firstMatch
-        XCTAssertTrue(discover.waitForExistence(timeout: 5), "Discover at the top of the sidebar")
+        XCTAssertTrue(discover.waitForExistence(timeout: 5), "Discover beside the sidebar's toggle")
         discover.tap()
 
         XCTAssertTrue(app.staticTexts["What are you into?"].waitForExistence(timeout: 5), "Discover in place of the conversation")
