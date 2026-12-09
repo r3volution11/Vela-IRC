@@ -57,6 +57,11 @@ final class AutomationPresenterBridge: AutomationPresenter {
         activate()
     }
 
+    func offerQuickConnect(_ channel: DiscoveredChannel) {
+        uiState.showLinkQuickConnect(channel)
+        activate()
+    }
+
     func notice(_ message: String) {
         uiState.automationNotice = AutomationNotice(message: message)
     }
@@ -81,6 +86,10 @@ struct AutomationNotice: Equatable, Identifiable {
 /// back once launching is done, so links never open a stray Recap window.
 /// A link that launched Vela may reach SwiftUI's first: the main window's
 /// `onOpenURL` passes it on, and the router ignores the same link twice.
+///
+/// Channel links on velairc.app (universal links) come to the main window
+/// instead (``SwiftUI/View/receivesLinks()``), as do all links on iPhone
+/// and iPad. Every way in ends at ``open(_:)``.
 @MainActor
 final class LinkEventHandler: NSObject {
     let router: VelaLinkRouter
@@ -91,6 +100,39 @@ final class LinkEventHandler: NSObject {
 
     init(router: VelaLinkRouter) {
         self.router = router
+    }
+
+    /// Follows `url`: from the Apple event, the window (a universal link or
+    /// a `vela://` link), a link in a message, or `--open-url`.
+    @discardableResult
+    func open(_ url: URL) -> VelaLinkRouter.Outcome {
+        router.open(url)
+    }
+
+    #if DEBUG
+    /// The ways links came in, in order ("onOpenURL", "web activity"), for
+    /// Vela Dev's link self-test (`AutomationSelfTest`).
+    var receivedWays: [String] = []
+    #endif
+
+    /// Opens what's clicked or tapped in the main window: channel links
+    /// (velairc.app's, `vela://join?server=`) in Vela, the rest as the
+    /// system does. On iPhone and iPad the system would open a velairc.app
+    /// link in Safari. (The message list has its own, which also follows
+    /// the `vela://join/<channel>` links on channel names.) One for the
+    /// app's life, so the views that read it never update for a new one.
+    static let openURLAction = OpenURLAction { url in
+        guard case .joinServer = VelaLink.parse(url), let shared else { return .systemAction }
+        shared.open(url)
+        return .handled
+    }
+
+    /// `--open-url <url>`: a link to follow as Vela starts, as if it had
+    /// been opened (UI tests, screenshots). It goes the way every link
+    /// goes, waiting for Vela to be ready.
+    static func launchURL(from arguments: [String]) -> URL? {
+        guard let index = arguments.firstIndex(of: "--open-url"), arguments.indices.contains(index + 1) else { return nil }
+        return URL(string: arguments[index + 1])
     }
 
     /// Takes vela:// links as Apple Events on the Mac. iOS hands them to
@@ -122,9 +164,38 @@ final class LinkEventHandler: NSObject {
         guard let string = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
               let url = URL(string: string)
         else { return }
-        router.open(url)
+        open(url)
     }
     #endif
+}
+
+extension View {
+    /// Links that come to the main window: as a URL (`onOpenURL`, how
+    /// SwiftUI hands over `vela://` links on iPhone and iPad, and usually
+    /// universal links), or as a web page's activity (a universal link, as
+    /// macOS and some of iOS hand it over). Both go to
+    /// ``LinkEventHandler/open(_:)``, which ignores the same link twice.
+    ///
+    /// On the scene's root, outside the Community Terms: a link that
+    /// launched Vela waits for them, and for Vela to be ready, rather than
+    /// being lost. Channel links clicked or tapped in the window open in
+    /// Vela too (``LinkEventHandler/openURLAction``).
+    func receivesLinks() -> some View {
+        self
+            .environment(\.openURL, LinkEventHandler.openURLAction)
+            .onOpenURL { url in
+                #if DEBUG
+                LinkEventHandler.shared?.receivedWays.append("onOpenURL")
+                #endif
+                LinkEventHandler.shared?.open(url)
+            }
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                #if DEBUG
+                LinkEventHandler.shared?.receivedWays.append("web activity")
+                #endif
+                if let url = activity.webpageURL { LinkEventHandler.shared?.open(url) }
+            }
+    }
 }
 
 // MARK: - Spotlight results

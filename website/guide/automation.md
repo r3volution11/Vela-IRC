@@ -1,6 +1,6 @@
 ---
 title: Links & AppleScript
-description: Open channels, drafts, Catch Me Up, Recap and message search with vela:// links, and script Vela from Alfred, Raycast or the terminal with its AppleScript dictionary.
+description: Open channels, drafts, Catch Me Up, Recap and search with vela:// links, share channel links that open Vela, and script Vela from Alfred, Raycast or the terminal with AppleScript.
 ---
 
 # Links & AppleScript
@@ -32,6 +32,8 @@ A link that opens Vela waits until your networks and conversations are back, the
 | `vela://open?id=…` | Shows a conversation by its id (the `id` AppleScript gives it). |
 | `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it. Otherwise it opens **Find Channels** on **Join by Name**, with the channel filled in, and you click **Join**. |
 | `vela://join/%23vela` | The same, on the network you're looking at. Channel names in messages are links like this. |
+| `vela://join?server=irc.libera.chat&channel=%23vela` | A [channel link](#channel-links): on a network you've added, the same as `join` above; on one you haven't, [Quick Connect](/guide/finding-channels#joining) for the channel. |
+| `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela` | The same, as a web link: the one **Copy Link** gives, to share. |
 | `vela://catchup?network=Libera.Chat&channel=%23vela` | Opens the conversation with its [Catch Me Up](/guide/apple-intelligence#catch-me-up) card. Without a conversation, the unmuted one with the most unread messages; with nothing unread, Vela says you're all caught up. If Catch Me Up is turned off or can't run, it shows the conversation with a note saying why. |
 | `vela://recap?network=Libera.Chat&channel=%23vela&span=today` | Opens a [Recap](/guide/recap). Every parameter is optional: `vela://recap` is every network since your first unread message. |
 | `vela://draft?network=Libera.Chat&channel=%23vela&text=Hello%20all` | Puts the text in the conversation's message box. You press <kbd>Return</kbd> to send it. |
@@ -41,6 +43,7 @@ A link that opens Vela waits until your networks and conversations are back, the
 
 - **`network`**: the network's name as Vela shows it (`Libera.Chat`; capitals don't matter) or its id. Leave it out and Vela looks on the network you're looking at first, then on the others. If the name is on more than one of the others, the link says so and does nothing.
 - **`channel`**: `#vela`. Written without its `#`, Vela adds one.
+- **`server`** (channel links): a server's address, as a host name (`irc.libera.chat`) or an IPv4 address, with its port after a colon when it isn't 6697 (`irc.example.org:7000`). A channel link has `server` and `channel` and nothing else.
 - **`nick`**: someone's nick, for a private conversation. `open` and `draft` start one if there isn't one yet; the others need one that's open.
 - **`id`**: a conversation's id, `<network id>/<name in lowercase>`, as AppleScript's `id of conversation` gives it.
 - **`span`** (Recap): `unread` (the default), `30m`, `1h`, `4h`, `today`, `1d`, `3d` or `1w`.
@@ -52,12 +55,31 @@ Give each conversation one way only: `channel`, `nick` or `id`. Names, nicks and
 
 Encode what a URL can't hold as it is: `#` as `%23`, a space as `%20`, `&` as `%26`. A `+` is a plus sign, not a space. If you type `#` as it is (`vela://join/#vela`), Vela understands that too.
 
+### Channel Links {#channel-links}
+
+A channel link names a channel and the server it's on, for anyone, whatever networks they've added:
+
+```text
+https://velairc.app/join/?server=irc.libera.chat&channel=%23vela
+vela://join?server=irc.libera.chat&channel=%23vela
+```
+
+The first is the one to share: **Copy Link** and **Share…** give it (see [Share a Channel](/guide/joining-channels#share)). With Vela on the Mac, iPhone or iPad, opening it opens Vela; without, velairc.app's page says what the channel is and how to get Vela, and its **Open in Vela** button opens the second.
+
+- **The network's name is never in the link.** Vela works out which network it is from the server: on one you've added (the same server, or the same network Vela knows at another of its addresses, such as `irc.eu.libera.chat` for Libera.Chat), it does what `vela://join` does. On one you haven't, it opens Quick Connect, with Vela's own address for a network it knows, or the link's server for one it doesn't.
+- **Always TLS.** Vela connects with TLS, on port 6697 unless the link gives another. No link makes an unencrypted connection.
+- **`channel=vela` works.** A name without `#`, `&`, `+` or `!` gets a `#`. Vela writes `##programming` as `%23%23programming`.
+- **Only `velairc.app/join/`.** Other pages on velairc.app, other sites and `http://` links aren't channel links, and a server written with a user (`velairc.app@…`), spaces or anything but letters, digits, `-` and `.` makes the link mean nothing. So does `server=` or `channel=` given twice.
+- **Anything else in the link is left alone,** such as the `fbclid` or `utm_` tags sites add to links you follow from them, so the link still opens. It changes nothing: not the network's name, not TLS, and no channel key.
+- **Links in messages** open in Vela, not your browser.
+
 ### What Links Can't Do {#link-safety}
 
 Any web page can open a `vela://` link, so links are limited to showing things:
 
 - **A link never sends a message.** `draft` only fills the message box. It goes after anything you'd already typed there (it never replaces it), and text that starts with `/` is put in as `//…`, so pressing <kbd>Return</kbd> sends it as text rather than running a command. If you're in the middle of typing a command, the text isn't added at all.
 - **A link never joins a channel by itself.** `join` opens **Join by Name**, filled in, for you to confirm. (A channel name you click in a message, inside Vela, still joins straight away.)
+- **A link never connects by itself.** A channel link to a network you haven't added opens Quick Connect, which connects only when you click **Connect and Join**, and always with TLS. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it, so a link can't pass one server off as a network you trust.
 - **A link never hands anything back** to the page or app that opened it.
 - **A link Vela can't follow does nothing** but bring Vela forward with a short note saying why: an unknown channel, a name on several networks, a parameter it doesn't know (such as a tracking tag a site added) or one given twice, or a value that's too long or has control characters in it.
 - **The same link opened again within a second is ignored,** so a page can't pile up windows by opening it over and over.
@@ -65,8 +87,10 @@ Any web page can open a `vela://` link, so links are limited to showing things:
 Text from a link loses anything that could hide what you'd be sending: IRC formatting codes, other control characters and direction overrides.
 
 ::: tip Vela Dev
-Development builds of Vela answer `vela-dev://` links instead, so a `vela://` link always opens the Vela you use every day.
+Development builds of Vela answer `vela-dev://` links instead, so a `vela://` link always opens the Vela you use every day. On a Mac, only one app opens `https://velairc.app/join/` links; see [Troubleshooting](/help/troubleshooting#channel-links-open-the-browser).
 :::
+
+You can try a link as Vela starts with `--open-url`, the way every link goes (for tests and screenshots): `open -a Vela --args --demo --open-url "https://velairc.app/join/?server=irc.libera.chat&channel=%23vela"`.
 
 ## AppleScript {#applescript}
 
@@ -224,3 +248,4 @@ Network consoles and deleted messages aren't searched. A message whose conversat
 
 - Links and scripts run inside Vela, on your Mac. Nothing goes anywhere but the IRC networks you send messages to.
 - Links can't send, join, run commands or read anything back. Only apps you've allowed in **Privacy & Security → Automation** can script Vela.
+- Opening a channel link sends nothing anywhere: Vela reads it on your device. Nothing connects until you click **Connect and Join** in Quick Connect, and then only to the server it shows. (Opening one from a browser loads velairc.app's page first; see [Privacy](/help/privacy#channel-links).)

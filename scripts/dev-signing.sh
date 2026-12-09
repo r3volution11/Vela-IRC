@@ -25,17 +25,24 @@
 # certificate's name, its SHA-1, your team ID and a profile's name, nothing
 # secret. Without it, Vela Dev is signed ad hoc, as on CI and in the test VMs.
 #
-# iCloud sync needs more: entitlements only a provisioning profile allows.
-# How Vela Dev gets one depends on the certificate:
+# iCloud sync and channel links need more: entitlements only a provisioning
+# profile allows (the iCloud container, and the associated domain
+# applinks:velairc.app that lets https://velairc.app/join/ links open Vela
+# Dev). How Vela Dev gets one depends on the certificate:
 # - Apple Development: Xcode signs automatically and keeps the profile up to
-#   date (--make-profile has it make the first one). Your Mac must be
-#   registered in your developer account and the account signed in to Xcode.
+#   date (--make-profile has it make the first one, turning on iCloud and
+#   Associated Domains for the App ID). Your Mac must be registered in your
+#   developer account and the account signed in to Xcode.
 # - Developer ID: Xcode only manages Developer ID profiles for exports, so
 #   make one yourself in your developer account (Profiles → + → Developer ID,
-#   App ID io.github.r3volution11.Vela.dev with its iCloud container),
-#   download it and double-click it, then run this again.
+#   App ID io.github.r3volution11.Vela.dev with its iCloud container and
+#   Associated Domains), download it and double-click it, then run this
+#   again. A profile made before channel links has no Associated Domains:
+#   edit it there (with Associated Domains on for the App ID), download it
+#   again and run this again.
 # With a profile, Vela Dev is built with Vela/Vela-Dev.entitlements;
-# without one, iCloud sync says it isn't available in Vela Dev.
+# without one, iCloud sync says it isn't available in Vela Dev, and channel
+# links open the browser (vela-dev:// links still work).
 set -euo pipefail
 cd "${0:A:h}/.."
 file=Config/Signing.xcconfig
@@ -78,16 +85,26 @@ bundle_id=io.github.r3volution11.Vela.dev
 style=Manual
 identity=$sha1
 profile=""
+# Vela/Vela-Dev.entitlements needs a profile that allows both.
+allows_dev_entitlements() {
+  print -r -- "$1" | grep -q "iCloud.$bundle_id" && print -r -- "$1" | grep -q "com.apple.developer.associated-domains"
+}
+outdated=""
 if [[ $name == "Developer ID Application: "* ]]; then
   # A Developer ID profile you made (not one of Xcode's: manual signing
-  # can't use those) that allows Vela Dev's iCloud container.
+  # can't use those) that allows Vela Dev's iCloud container and
+  # associated domain.
   dir="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
   for f in "$dir"/*.provisionprofile(N) "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile(N); do
     plist=$(security cms -D -i "$f" 2>/dev/null) || continue
     [[ $(print -r -- "$plist" | plutil -extract IsXcodeManaged raw - 2>/dev/null) == true ]] && continue
     [[ $(print -r -- "$plist" | plutil -extract ProvisionsAllDevices raw - 2>/dev/null) == true ]] || continue
     print -r -- "$plist" | grep -q "<string>$team.$bundle_id</string>" || continue
-    print -r -- "$plist" | grep -q "iCloud.$bundle_id" || continue
+    if ! allows_dev_entitlements "$plist"; then
+      # One from before channel links: iCloud, but no Associated Domains.
+      print -r -- "$plist" | grep -q "iCloud.$bundle_id" && outdated=$(print -r -- "$plist" | plutil -extract Name raw -)
+      continue
+    fi
     profile=$(print -r -- "$plist" | plutil -extract Name raw -)
     break
   done
@@ -102,11 +119,12 @@ else
       CODE_SIGN_IDENTITY="Apple Development" VELA_ENTITLEMENTS=Vela/Vela-Dev.entitlements \
       -allowProvisioningUpdates -quiet build 2>&1 | grep -E "error:" || true
   fi
-  # Xcode's profile for Vela Dev, once it has made one with iCloud.
+  # Xcode's profile for Vela Dev, once it has made one with iCloud and
+  # Associated Domains.
   for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile(N); do
     plist=$(security cms -D -i "$f" 2>/dev/null) || continue
     [[ $(print -r -- "$plist" | plutil -extract Name raw - 2>/dev/null) == "Mac Team Provisioning Profile: $bundle_id" ]] || continue
-    print -r -- "$plist" | grep -q "iCloud.$bundle_id" && profile=automatic && break
+    allows_dev_entitlements "$plist" && profile=automatic && break
   done
 fi
 
@@ -128,12 +146,17 @@ fi
 
 print -P "%F{green}✓%f Wrote $file: Vela Dev is signed with \"$name\"."
 if [[ $profile == automatic ]]; then
-  print "  Signed automatically with its provisioning profile: iCloud sync works in Vela Dev."
+  print "  Signed automatically with its provisioning profile: iCloud sync and channel links work in Vela Dev."
 elif [[ -n $profile ]]; then
-  print "  With \"$profile\": iCloud sync works in Vela Dev."
+  print "  With \"$profile\": iCloud sync and channel links work in Vela Dev."
 elif [[ $style == Automatic ]]; then
-  print "  iCloud sync needs a provisioning profile: scripts/dev-signing.sh --make-profile"
-  print "  has Xcode make one."
+  print "  iCloud sync and channel links need a provisioning profile: scripts/dev-signing.sh"
+  print "  --make-profile has Xcode make one."
+elif [[ -n $outdated ]]; then
+  print "  \"$outdated\" has no Associated Domains (it's from before channel links), so Vela Dev"
+  print "  is built without it for now: no iCloud sync. In your developer account, turn on"
+  print "  Associated Domains for $bundle_id, edit the profile and save it, download it,"
+  print "  double-click it, and run this again."
 else
   print "  iCloud sync needs a Developer ID provisioning profile for $bundle_id,"
   print "  which you make in your developer account (see the top of this script)."

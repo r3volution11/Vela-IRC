@@ -366,7 +366,8 @@ struct ChannelCard: View {
     }
 }
 
-/// Copy Link, Hide and Report…, for a channel's menu.
+/// Join, Copy Link (and Share… on iPhone and iPad), Hide and Report…,
+/// for a channel's menu.
 struct ChannelMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -381,9 +382,7 @@ struct ChannelMenuItems: View {
             }
             Divider()
         }
-        if let link = channel.link {
-            Button("Copy Link") { Platform.copy(link.absoluteString) }
-        }
+        ChannelLinkMenuItems(channel: channel)
         if channel.source == .erkstats, let page = ChannelJoining.erkstatsPage(for: channel) {
             Button("Show on erkstats.info") { openURL(page) }
         }
@@ -462,12 +461,27 @@ struct QuickConnectRequest: Identifiable, Equatable {
 /// own around its sheet's content (`MainWindowSupport`). Quick Connect's
 /// own content is built again (it follows the size itself) and keeps its
 /// state in the request's model.
+///
+/// The window's own (`takesLinks`: `MobileRootView`'s, and on the Mac
+/// `MainWindowView`'s) also opens Quick Connect for channel links
+/// (``UIState/linkQuickConnect``), in place of one it has open. A sheet
+/// with something typed in it keeps it waiting until it's closed
+/// (``UIState/isShowingSheetWithWork``): only one sheet shows at a time.
 struct ChannelBrowserDialogs: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.openURL) private var openURL
+    var takesLinks = false
     @State private var quickConnect: QuickConnectRequest?
     @State private var reporting: DiscoveredChannel?
+
+    /// Quick Connect, while nothing else the window shows is in its way.
+    private var shownQuickConnect: Binding<QuickConnectRequest?> {
+        Binding(
+            get: { takesLinks && uiState.isShowingSheetWithWork ? nil : quickConnect },
+            set: { quickConnect = $0 }
+        )
+    }
 
     func body(content: Content) -> some View {
         content
@@ -475,7 +489,7 @@ struct ChannelBrowserDialogs: ViewModifier {
                 report: { reporting = $0 },
                 quickConnect: { quickConnect = QuickConnectRequest(channel: $0) }
             ))
-            .sheet(item: $quickConnect) { request in
+            .sheet(item: shownQuickConnect) { request in
                 // A sheet is outside the window `MobileRootView` lays out
                 // again for a new text size: it follows the size itself.
                 QuickConnectSheet(model: request.model)
@@ -493,6 +507,13 @@ struct ChannelBrowserDialogs: ViewModifier {
                     uiState.demoQuickConnect = nil
                     quickConnect = QuickConnectRequest(channel: channel, showsLogin: uiState.demoQuickConnectShowsLogin)
                 }
+            }
+            // A channel link's, for the window's (one that launched Vela
+            // is waiting as the window appears).
+            .onChange(of: uiState.linkQuickConnect, initial: true) { _, channel in
+                guard takesLinks, let channel else { return }
+                uiState.linkQuickConnect = nil
+                quickConnect = QuickConnectRequest(channel: channel)
             }
             .confirmationDialog(
                 "Report \(reporting?.name ?? "this channel")?",
@@ -515,7 +536,9 @@ struct ChannelBrowserDialogs: ViewModifier {
 }
 
 extension View {
-    func channelBrowserDialogs() -> some View {
-        modifier(ChannelBrowserDialogs())
+    /// Quick Connect and Report for a screen's channels; with `takesLinks`,
+    /// for channel links too (the window's own).
+    func channelBrowserDialogs(takesLinks: Bool = false) -> some View {
+        modifier(ChannelBrowserDialogs(takesLinks: takesLinks))
     }
 }

@@ -21,6 +21,10 @@ public protocol AutomationPresenter: AnyObject {
     /// Opens Join Channel for a network with `channel` filled in. You
     /// press Join.
     func offerToJoin(_ channel: String, networkID: UUID)
+    /// Opens Quick Connect for a channel on a network you haven't added
+    /// (a channel link's). It says where it connects; you press Connect
+    /// and Join.
+    func offerQuickConnect(_ channel: DiscoveredChannel)
     /// A short notice in the main window, such as why a link did nothing.
     func notice(_ message: String)
 }
@@ -246,6 +250,20 @@ public final class VelaAutomation {
             return
         }
         presenter?.offerToJoin(name, networkID: session.id)
+    }
+
+    /// Follows a channel link: on a network you've added (the same
+    /// server, or the same network Vela knows, as `ChannelDiscovery`'s
+    /// `session(for:)` finds it), as
+    /// ``offerToJoin(_:on:)``; on one you haven't, Quick Connect for the
+    /// channel, which shows the address and connects only when you press
+    /// Connect and Join (in demo mode, never).
+    public func offerToJoin(_ link: JoinLink) throws {
+        if let session = app.discovery.session(for: link) {
+            try offerToJoin(link.channel, on: session)
+            return
+        }
+        presenter?.offerQuickConnect(app.discovery.channel(for: link))
     }
 
     // MARK: Acting (AppleScript)

@@ -288,6 +288,16 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("quick connect, login open, largest text", front: app.otherElements["quickConnect"])
     }
 
+    /// Quick Connect from a channel link to a server Vela doesn't know: it
+    /// says so, with the address, a line the other Quick Connects don't
+    /// have. Opened the way a link is (`--open-url`).
+    func testQuickConnectFromALinkToAnUnknownServer() {
+        launch(["--no-networks", "--open-url", "https://velairc.app/join/?server=irc.example.org:7000&channel=%23vela"], waitForComposer: false)
+        XCTAssertTrue(element(beginningWith: "Join #vela on irc.example.org").waitForExistence(timeout: 20), "Quick Connect")
+        XCTAssertTrue(app.descendants(matching: .any)["quickConnectUnknownServer"].waitForExistence(timeout: 5), "the unknown server, said")
+        audit("quick connect, unknown server", front: app.otherElements["quickConnect"])
+    }
+
     func testFindChannels() {
         launch(["--find-channels"], waitForComposer: false)
         XCTAssertTrue(app.staticTexts["Find Channels"].waitForExistence(timeout: 20), "Find Channels")

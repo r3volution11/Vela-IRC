@@ -5,16 +5,19 @@
 import Foundation
 import VelaCore
 
-/// A `vela://` link, parsed. Every link goes through ``parse(_:)``: links
-/// opened from outside Vela (a web page, Alfred, Raycast, a shortcut) and
-/// the `vela://join/<channel>` links Vela puts on channel names in messages.
+/// A `vela://` link, or a channel link on velairc.app, parsed. Every link
+/// goes through ``parse(_:)``: links opened from outside Vela (a web page,
+/// Alfred, Raycast, a shortcut, a universal link), the
+/// `vela://join/<channel>` links Vela puts on channel names in messages,
+/// and channel links people post in them.
 ///
 /// Any web page can open a `vela://` link, so a link only ever shows
 /// things: it never sends a message, never joins a channel without asking
-/// (``join(channel:network:)`` opens the Join Channel sheet, filled in),
-/// never runs a command, and never hands anything back. What does those
-/// things is the AppleScript dictionary, which macOS lets an app use only
-/// once you've allowed it.
+/// (``join(channel:network:)`` opens the Join Channel sheet, filled in;
+/// ``joinServer(_:)`` opens it, or Quick Connect, which connects only when
+/// you press Connect and Join), never runs a command, and never hands
+/// anything back. What does those things is the AppleScript dictionary,
+/// which macOS lets an app use only once you've allowed it.
 ///
 /// The routes (`vela-dev://` works the same, for Vela Dev):
 ///
@@ -24,6 +27,8 @@ import VelaCore
 /// | `vela://open?network=Libera.Chat&channel=%23vela` | Shows a channel (`nick=` for a private conversation, `id=` for a conversation id). |
 /// | `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it; otherwise opens Join Channel, filled in. |
 /// | `vela://join/%23vela` | The same, on the network you're looking at (the form Vela uses in messages). |
+/// | `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela` | A channel link, to share (``JoinLink``): on a network you've added, as `join` does; on one you haven't, Quick Connect. |
+/// | `vela://join?server=irc.libera.chat&channel=%23vela` | The same (what velairc.app's Open in Vela button opens). |
 /// | `vela://catchup?network=…&channel=…` | Opens the conversation with its Catch Me Up card. |
 /// | `vela://recap?network=…&channel=…&person=…&span=today` | Opens a Recap, filled in. Every parameter is optional. |
 /// | `vela://draft?network=…&channel=…&text=…` | Puts the text in the conversation's message box. You press Return. |
@@ -34,6 +39,12 @@ import VelaCore
 /// network you're looking at first, then on the others. A parameter given
 /// twice makes the link mean nothing (it might mean either), and so does
 /// a value that's too long or has control characters in it.
+///
+/// A channel link takes `server=` (a host name or IPv4 address, maybe
+/// with a port: ``JoinLink/server(_:)``) and `channel=`, and nothing
+/// else: never a network's name, which Vela works out from the server.
+/// On velairc.app it's only `https://velairc.app/join/` (or `/join`), with
+/// no user, password or port in the address.
 nonisolated public enum VelaLink: Equatable, Sendable {
     /// Bring Vela to the front.
     case show
@@ -41,6 +52,9 @@ nonisolated public enum VelaLink: Equatable, Sendable {
     case open(ConversationReference)
     /// Show a channel you're in, or offer to join it.
     case join(channel: String, network: String?)
+    /// A channel link: show the channel or offer to join it on a network
+    /// you've added, else Quick Connect.
+    case joinServer(JoinLink)
     /// Open Catch Me Up for a conversation (the busiest unread one if nil).
     case catchUp(ConversationReference?)
     /// Open a Recap.
@@ -63,9 +77,16 @@ nonisolated public enum VelaLink: Equatable, Sendable {
 
     /// Parses `url`, or nil if it isn't a Vela link that means something.
     public static func parse(_ url: URL) -> VelaLink? {
-        guard let scheme = url.scheme?.lowercased(), schemes.contains(scheme),
+        guard let scheme = url.scheme?.lowercased(), schemes.contains(scheme) || scheme == "https",
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
+        if scheme == "https" {
+            // velairc.app itself: no "user@" in front of it to make
+            // another host look like it, and no port.
+            guard components.host?.lowercased() == JoinLink.website, components.user == nil,
+                  components.password == nil, components.port == nil
+            else { return nil }
+        }
         // A "#" left unencoded, as in vela://join/#vela or channel=#vela,
         // starts the URL's fragment: put it back where it was written.
         if let fragment = components.percentEncodedFragment {
@@ -78,6 +99,11 @@ nonisolated public enum VelaLink: Equatable, Sendable {
             }
         }
         guard let query = LinkQuery(components.queryItems ?? []) else { return nil }
+        if scheme == "https" {
+            // Only the join page's links are channel links.
+            guard components.path == "/join" || components.path == JoinLink.path else { return nil }
+            return channelLink(query)
+        }
         let action = (components.host ?? "").lowercased()
         // What follows the action: "#vela" in vela://join/%23vela.
         let path = String(components.path.drop { $0 == "/" })
@@ -87,6 +113,8 @@ nonisolated public enum VelaLink: Equatable, Sendable {
             return path.isEmpty && query.isEmpty ? .show : nil
         case "open":
             return query.conversation().map { .open($0) }
+        case "join" where query["server"] != nil:
+            return path.isEmpty ? channelLink(query) : nil
         case "join":
             let named = path.isEmpty ? nil : path
             guard named == nil || query["channel"] == nil,
@@ -122,6 +150,21 @@ nonisolated public enum VelaLink: Equatable, Sendable {
         default:
             return nil
         }
+    }
+
+    /// A channel link's `server=` and `channel=`, both given. Anything
+    /// else is left alone: sites add their own parameters to links people
+    /// follow from them (Facebook's `fbclid`, `utm_source`), and a
+    /// `network=` is never trusted, since Vela names the network from its
+    /// server. Given twice, `server=` or `channel=` (like any parameter)
+    /// still makes the link mean nothing.
+    private static func channelLink(_ query: LinkQuery) -> VelaLink? {
+        guard let server = query["server"], let channel = query["channel"],
+              let address = JoinLink.server(server.trimmingCharacters(in: .whitespaces)),
+              let name = cleanName(channel),
+              let link = JoinLink(channel: name, host: address.host, port: address.port)
+        else { return nil }
+        return .joinServer(link)
     }
 
     // MARK: Values
@@ -379,6 +422,8 @@ nonisolated extension VelaLink {
             components.host = "join"
             items.append(URLQueryItem(name: "channel", value: channel))
             if let network { items.append(URLQueryItem(name: "network", value: network)) }
+        case .joinServer(let link):
+            return link.appURL(scheme: scheme)
         case .catchUp(let reference):
             components.host = "catchup"
             if let reference { add(reference) }

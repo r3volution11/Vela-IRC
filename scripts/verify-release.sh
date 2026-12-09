@@ -17,6 +17,8 @@
 #     "Beta <N>" for a beta;
 #   • it runs on Apple silicon and Intel (arm64 and x86_64);
 #   • the App Sandbox entitlement is on;
+#   • channel links open Vela: its associated domain is applinks:velairc.app
+#     (not in ad hoc builds, which can't have one);
 #   • the updater (Sparkle) can work and is safe (check_update_support in
 #     scripts/lib/sparkle.zsh): the mach-lookup exception for its installer
 #     and no local-build exceptions; its Info.plist keys (the velairc.app
@@ -335,6 +337,22 @@ else
   fi
 fi
 unset container keychain_group plist_container profile_plist profile_all profile_expires
+
+# Channel links: https://velairc.app/join/ links open Vela, as velairc.app's
+# apple-app-site-association file says. Like iCloud sync's entitlements,
+# Developer ID allows it only with the embedded profile; ad hoc builds go
+# without (the links open the browser, whose page offers the vela:// link).
+domains=$(/usr/libexec/PlistBuddy -c "Print :com.apple.developer.associated-domains" "$entitlements" 2>/dev/null \
+  | sed -n 's/^[[:space:]]*\(applinks:[^[:space:]]*\)$/\1/p' | tr '\n' ' ' || true)
+if (( adhoc )); then
+  check_pass "Channel links" "not in ad hoc builds (links open the browser)"
+elif [[ "$domains" == "applinks:velairc.app " ]]; then
+  check_pass "Channel links" "associated domain applinks:velairc.app"
+else
+  check_fail "Channel links" "the associated domains are ${domains:-missing}, expected applinks:velairc.app" \
+    "Check that scripts/release.sh passes VELA_ENTITLEMENTS=Vela/Vela.entitlements, and that the App ID has Associated Domains (automatic signing turns it on)."
+fi
+unset domains
 
 # Updates: entitlements, Info.plist keys, the public key and Sparkle's
 # signatures (lib/sparkle.zsh). Sparkle's code must be signed by the app's

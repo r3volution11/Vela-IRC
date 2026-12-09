@@ -9,9 +9,18 @@
   for Mac. Both need a paid developer team: with a free one, build with
   VELA_IOS_ENTITLEMENTS set empty in Local.xcconfig, and sync says it isn't
   available in that build.
+
+  Channel links: https://velairc.app/join/ links open Vela, as
+  velairc.app's apple-app-site-association file says (a paid team too;
+  without it they open in Safari, whose page offers the vela:// link).
+  The same file signs Vela Dev (Debug) and the App Store's Vela (Release).
 -->
 <plist version="1.0">
 <dict>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:velairc.app</string>
+	</array>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>$(VELA_ICLOUD_CONTAINER)</string>

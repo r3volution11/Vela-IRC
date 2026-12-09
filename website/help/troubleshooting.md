@@ -141,6 +141,16 @@ Open Vela once, so macOS registers its actions. If Vela's actions still don't ap
 - **Alfred, Raycast or a script isn't allowed to control Vela.** Turn on **Vela** under that app in **System Settings → Privacy & Security → Automation**. See [Alfred & Raycast](/guide/alfred-and-raycast#troubleshooting).
 - **A script's error** has a number and says what's wrong. See [Errors](/guide/automation#errors).
 
+## A Channel Link Opens the Browser Instead of Vela {#channel-links-open-the-browser}
+
+A [channel link](/guide/joining-channels#share) (`https://velairc.app/join/?server=…&channel=…`) opens Vela when Vela is installed, and velairc.app's page otherwise. If it opens the page anyway, its **Open in Vela** button still works. To have links open Vela straight away:
+
+- **Open Vela once** after installing it. Your Mac, iPhone or iPad learns which links Vela opens from velairc.app as Vela is installed and first opened, which can take a minute or two, and needs an internet connection.
+- **On a Mac, keep one copy of Vela.** Only one app opens these links: with Vela from this site and from the Mac App Store, an old copy in Downloads, or one you built yourself, macOS picks one, maybe not the one you use. Delete the others and open Vela from Applications. A build you make yourself without a developer team never opens them; `vela://` links still work there.
+- **On iPhone and iPad, touch and hold the link** and choose **Open in “Vela”**. If you once chose **Open in Safari**, iOS keeps opening those links in Safari until you do.
+- **A link on velairc.app itself,** or typed in the address bar, opens the page: browsers open links to the site you're on as pages. Use **Open in Vela**.
+- **Some apps open links in a browser of their own.** Use **Open in Vela** on the page, or open the link in Safari.
+
 ## macOS Asks About the Keychain
 
 Vela keeps passwords, channel keys and API keys in the keychain iCloud Keychain uses, where only Vela can read them, and client certificates in your login keychain, where macOS lets only the copy of Vela that saved them read them. Every release is signed by the same developer, so updating Vela never asks.

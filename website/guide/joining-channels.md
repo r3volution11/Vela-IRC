@@ -1,6 +1,6 @@
 ---
 title: Joining Channels
-description: Join IRC channels in Vela with Find Channels (⌘J) or /join, use channel keys, auto-join channels on connect, start private conversations, leave, remove, detach or hide channels, and reopen them.
+description: Join IRC channels with Find Channels (⌘J) or /join, share a channel's link, use keys, auto-join on connect, start private conversations, and leave, remove, detach, hide or reopen channels.
 ---
 
 # Joining Channels
@@ -11,6 +11,26 @@ description: Join IRC channels in Vela with Find Channels (⌘J) or /join, use c
 - **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`.
 
 Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in Join by Name if you leave it out.
+
+## Share a Channel {#share}
+
+Right-click a channel in the sidebar, the tabs or the channel's title bar (on iPhone and iPad, touch and hold it) and choose **Copy Link**. On iPhone and iPad, **Share…** beside it sends the link with Messages, Mail or any app that shares. Discover and Find Channels have the same in their channels' menus.
+
+The link looks like this:
+
+```text
+https://velairc.app/join/?server=irc.libera.chat&channel=%23vela
+```
+
+- **With Vela,** the link opens it. On a network you've added, it shows the channel, or offers to join it with **Join by Name** filled in. On a network you haven't, it opens [Quick Connect](/guide/finding-channels#joining), which connects only when you click **Connect and Join**.
+- **Without Vela,** the page says what the channel is and how to get Vela, with an **Open in Vela** button.
+- **A link in a message** opens in Vela too, not in your browser.
+
+The link names the network's server, not its name: Vela works out which network it is. For a network Vela doesn't know, Quick Connect shows the server's address, so you can check it's the one you expect. Vela always connects with TLS.
+
+A link never gives your bouncer's address: through soju, it's the network the bouncer connects to; through ZNC, which doesn't say, it's the network Vela knows by its name. Where there's no address to give (ZNC on a network Vela doesn't know, or a network you connect to without TLS that Vela doesn't know), there's no **Copy Link**. Private conversations and server consoles have no link either.
+
+For the link format, see [Channel Links](/guide/automation#channel-links).
 
 ## Join Automatically
 

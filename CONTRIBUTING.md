@@ -173,6 +173,15 @@ cat ~/Library/Containers/io.github.r3volution11.Vela.dev/Data/tmp/AutomationSelf
 
 `--no-activate` keeps it from taking the focus. The code is `AutomationSelfTest` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, Debug builds only.
 
+Channel links (`https://velairc.app/join/…`) open Vela as universal links, which macOS hands a running app as a web page's activity. `--link-self-test` hands Vela Dev one the same way, through the app's delegate, and reports which of the window's handlers got it (`receivesLinks()`), without Launch Services, so no other copy of Vela Dev sees it:
+
+```sh
+open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-activate --link-self-test
+cat ~/Library/Containers/io.github.r3volution11.Vela.dev/Data/tmp/LinkSelfTest.txt
+```
+
+To see what a link opens, start Vela with `--open-url <link>`: it goes the way every link goes, as Vela starts.
+
 ### Tagging views
 
 Inspect Element and Layout Outlines see the views tagged with `devTag`:

@@ -31,6 +31,12 @@ enum QuickConnectText {
         return "Vela connects to it directly: to \(network.host), on port \(network.port). This network doesn't offer encryption, so what you send can be read on the way."
     }
 
+    /// For a channel link to a server Vela doesn't know: anyone can make a
+    /// link to any server, so the address is said plainly, to check.
+    static func unknownServer(_ network: DiscoveryNetwork) -> String {
+        "Vela doesn't know this network. Anyone can make a link to any server: connect only if \(network.host) is the one you expect."
+    }
+
     static func nickExplanation(_ network: DiscoveryNetwork) -> String {
         "What people on \(network.name) see you as. You can change it later in Settings → Networks."
     }
@@ -90,11 +96,13 @@ enum QuickConnectText {
 }
 
 /// Quick Connect: joining a channel on a network you haven't added, from
-/// the welcome screen, Discover, Find Channels or a channel's menu. It
-/// says what the network is and how Vela connects, asks for a nickname,
-/// offers a login to your account there (folded, unless the network needs
-/// it) and a bouncer instead. Connect and Join adds the network and
-/// shows each step here; once you're in, the channel opens and this goes.
+/// the welcome screen, Discover, Find Channels, a channel's menu or a
+/// channel link (where, for a server Vela doesn't know, it says so, with
+/// the address). It says what the network is and how Vela connects, asks
+/// for a nickname, offers a login to your account there (folded, unless
+/// the network needs it) and a bouncer instead. Connect and Join adds the
+/// network and shows each step here; once you're in, the channel opens
+/// and this goes.
 /// When it doesn't work, it says why and how to fix it, and the network
 /// stays added.
 ///
@@ -286,6 +294,22 @@ struct QuickConnectSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
+            // A link to a server Vela doesn't know: its address, to check
+            // (the title has it too, as the network's name).
+            if channel.source == .link, known == nil {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "exclamationmark.shield")
+                        .font(.ui(size: 12))
+                        .foregroundStyle(theme[ThemeKey.accentText])
+                        .accessibilityHidden(true)
+                    Text(QuickConnectText.unknownServer(network))
+                        .font(.ui(size: 12.5))
+                        .foregroundStyle(theme[ThemeKey.popoverForeground])
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("quickConnectUnknownServer")
+            }
             if let website = network.website {
                 websiteLink(website, network: network)
             }

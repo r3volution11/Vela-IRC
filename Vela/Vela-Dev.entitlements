@@ -2,16 +2,23 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   Vela Dev signed with your team (scripts/dev-signing.sh): Vela-Local.entitlements
-  plus iCloud sync's, which need a provisioning profile, so only a build
-  with one uses this file. The iCloud Drive container holds the shared
-  settings.json, networks.json and themes (VELA_ICLOUD_CONTAINER), and the
-  keychain group is where passwords sync through iCloud Keychain, shared
-  with Vela for iPhone and iPad. Ad hoc builds (CI, the test VMs,
-  contributors without a team) use Vela-Local.entitlements, and iCloud
-  sync says it isn't available in them.
+  plus iCloud sync's and channel links', which need a provisioning
+  profile, so only a build with one uses this file. The iCloud Drive
+  container holds the shared settings.json, networks.json and themes
+  (VELA_ICLOUD_CONTAINER), and the keychain group is where passwords sync
+  through iCloud Keychain, shared with Vela for iPhone and iPad. The
+  associated domain lets https://velairc.app/join/ links open Vela Dev
+  (when velairc.app's apple-app-site-association file lists it). Ad hoc
+  builds (CI, the test VMs, contributors without a team) use
+  Vela-Local.entitlements: iCloud sync says it isn't available in them,
+  and channel links open the browser (vela://join links still work).
 -->
 <plist version="1.0">
 <dict>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:velairc.app</string>
+	</array>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.network.client</key>

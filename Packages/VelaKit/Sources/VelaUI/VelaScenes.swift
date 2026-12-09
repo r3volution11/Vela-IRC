@@ -62,6 +62,9 @@ public struct VelaScenes: Scene {
         Window("Vela", id: WindowID.main) {
             MainWindowView()
                 .communityTermsGate()
+                // Universal links (channel links on velairc.app), outside
+                // the Community Terms.
+                .receivesLinks()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
         }
         .windowStyle(.hiddenTitleBar)
@@ -343,10 +346,13 @@ final class AppInstances {
         links.install()
         LinkEventHandler.shared = links
         self.links = links
+        // --open-url <url>: a link followed as Vela starts, the way every
+        // link goes (UI tests and screenshots of what a link opens).
+        if let url = LinkEventHandler.launchURL(from: arguments) { links.open(url) }
         self.automation = automation
         #if DEBUG && os(macOS)
-        // Vela Dev, demo mode: --automation-self-test (DevTools).
-        AutomationSelfTest.scheduleIfAsked(app: app)
+        // Vela Dev, demo mode: --automation-self-test and --link-self-test (DevTools).
+        AutomationSelfTest.scheduleIfAsked(app: app, uiState: uiState)
         #endif
         // Applies updates.checkAutomatically and updates.installAutomatically,
         // then starts the updater (nothing for Vela Dev or a stand-in).

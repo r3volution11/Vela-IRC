@@ -7,7 +7,10 @@
   disable-library-validation: with the hardened runtime, macOS loads only
   frameworks signed by the app's own team, and an ad hoc build has none, so
   it couldn't load Sparkle.framework. Keep the rest identical to
-  Vela.entitlements.
+  Vela.entitlements, except that this leaves out what needs a provisioning
+  profile, which ad hoc builds have none of: iCloud sync's container and
+  keychain group, and channel links' associated domain (macOS won't open
+  an app that claims one without a profile).
 
   Releases are signed with Vela.entitlements instead (scripts/release.sh
   passes CODE_SIGN_ENTITLEMENTS), where Developer ID signs Vela and Sparkle

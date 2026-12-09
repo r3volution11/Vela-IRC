@@ -248,9 +248,14 @@ private struct ChannelDetailPanel: View {
                 }
                 .frame(maxHeight: 220)
                 ChannelJoinButton(channel: channel)
-                if let link = channel.link {
-                    Button("Copy Link") { Platform.copy(link.absoluteString) }
+                if let link = app.discovery.joinLink(for: channel) {
+                    Button("Copy Link") { Platform.copy(link.url.absoluteString) }
                         .buttonStyle(ThemedButtonStyle())
+                        .help(link.url.absoluteString)
+                    #if os(iOS)
+                    ShareLink("Share…", item: link.url, preview: SharePreview("\(channel.name) on \(channel.network.name)"))
+                        .buttonStyle(ThemedButtonStyle())
+                    #endif
                 }
                 Spacer()
                 HStack(spacing: 16) {

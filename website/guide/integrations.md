@@ -48,6 +48,8 @@ See [Spotlight](/guide/siri-shortcuts#spotlight) and [Messages in Spotlight](/gu
 
 Scripts can read your networks and conversations and act on them, and `vela://` links open things in Vela. Links only show things; a script can send messages once you allow its app. See [Links & AppleScript](/guide/automation).
 
+Channel links open Vela too: `vela://join?server=irc.libera.chat&channel=%23vela`, or the web link **Copy Link** gives, `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela`. On a network you've added, they show the channel or offer to join it; on one you haven't, they open Quick Connect. See [Channel Links](/guide/automation#channel-links).
+
 - **Open Dictionary** opens Vela's AppleScript dictionary in Script Editor, where you can browse every term. It's dimmed if Script Editor isn't on your Mac.
 - The status line, such as "Scripting version 1", is the dictionary's version, which scripts can read as `scripting version`. It only goes up when a change could break scripts, the Alfred workflow or the Raycast extension.
 - **Links to Try** shows a few `vela://` links, with a button to copy each: show #vela on Libera.Chat, put text in its message box, open a Recap of today and search your messages. Paste one in your browser's address bar, or run `open` with it in Terminal. [Vela Dev](/guide/automation#links) shows its own `vela-dev://` links.

@@ -11,6 +11,7 @@ import Observation
 import SwiftUI
 import VelaCore
 import VelaFoundation
+import VelaIntents
 import VelaIRC
 import VelaStore
 import VelaTheme
@@ -789,8 +790,15 @@ final class MessageListController {
     }
 
     /// Shows or joins the channel a channel link names; false for any other
-    /// link, which the system opens.
+    /// link, which the system opens. A link to a channel on a server
+    /// (velairc.app's, or `vela://join?server=`) goes the way it would from
+    /// outside Vela (``LinkEventHandler``): on iPhone and iPad, the system
+    /// would open a velairc.app link in Safari, not in Vela.
     private func openInVela(_ url: URL, app: AppModel) -> Bool {
+        if case .joinServer = VelaLink.parse(url), let links = LinkEventHandler.shared {
+            links.open(url)
+            return true
+        }
         guard let channel = ChannelLink.channel(from: url) else { return false }
         if let existing = session.buffer(named: channel), existing.isJoined || !session.isConnected {
             app.select(existing)

@@ -358,6 +358,65 @@ extension LinkSelectionTests {
             #expect(isEnabled(element(labeled: "Connect and Join", in: hosted.window)))
         }
 
+        // MARK: From a channel link
+
+        /// A link to a server Vela doesn't know: the address is the
+        /// network's name, and Vela says it doesn't know it, in VoiceOver's
+        /// order, before the nickname.
+        @Test func aLinkToAServerVelaDoesntKnowShowsItsAddress() async throws {
+            let app = await demoApp()
+            let link = try #require(JoinLink(channel: "#x", host: "irc.example.org", port: 7000))
+            let hosted = try await host(QuickConnectSheet(channel: app.discovery.channel(for: link), nick: "visitor"), app: app, size: CGSize(width: 480, height: 640))
+            defer { hosted.close() }
+            let all = texts(in: hosted.window)
+            let order = [
+                "Join #x on irc.example.org",
+                "to irc.example.org, on port 7000, encrypted with TLS",
+                "Vela doesn't know this network. Anyone can make a link to any server: connect only if irc.example.org is the one you expect.",
+                "Nickname",
+                "Connect and Join",
+            ]
+            let found = order.map { index(of: $0, in: all) }
+            #expect(found.allSatisfy { $0 != nil }, "\(all)")
+            let indices = found.compactMap { $0 }
+            #expect(indices == indices.sorted(), "\(all)")
+        }
+
+        /// A link to a network Vela knows: its name and its own address,
+        /// and nothing about not knowing it.
+        @Test func aLinkToAKnownNetworkIsQuickConnectAsEver() async throws {
+            let app = await demoApp()
+            let link = try #require(JoinLink(channel: "#vela", host: "irc.eu.libera.chat"))
+            let hosted = try await host(QuickConnectSheet(channel: app.discovery.channel(for: link), nick: "visitor"), app: app, size: CGSize(width: 480, height: 640))
+            defer { hosted.close() }
+            let all = texts(in: hosted.window)
+            #expect(index(of: "Join #vela on Libera.Chat", in: all) != nil, "\(all)")
+            #expect(index(of: "to irc.libera.chat, on port 6697", in: all) != nil, "\(all)")
+            #expect(index(of: "Vela doesn't know this network", in: all) == nil)
+        }
+
+        /// The window's Quick Connect takes a link's channel; a sheet with
+        /// something typed in it keeps it waiting until it's closed.
+        @Test func theWindowsQuickConnectTakesALinksChannel() async throws {
+            let app = await demoApp()
+            let uiState = UIState()
+            let link = try #require(JoinLink(channel: "#x", host: "irc.example.org"))
+            uiState.networkEditor = .new
+            uiState.showLinkQuickConnect(app.discovery.channel(for: link))
+            let hosted = try await host(Color.clear.channelBrowserDialogs(takesLinks: true), app: app, size: CGSize(width: 900, height: 700), uiState: uiState)
+            defer { hosted.close() }
+            // On screen (offscreen, never activated): a sheet needs a window that shows.
+            hosted.window.orderFrontRegardless()
+            #expect(uiState.linkQuickConnect == nil, "taken")
+            try await settle(hosted.window)
+            #expect(hosted.window.attachedSheet == nil, "waiting for the network editor")
+            uiState.networkEditor = nil
+            try await waitUntil { hosted.window.attachedSheet != nil }
+            let sheet = try #require(hosted.window.attachedSheet)
+            #expect(texts(in: sheet).contains { $0.contains("Join #x on irc.example.org") })
+            hosted.window.endSheet(sheet)
+        }
+
         @Test func theLoginIsFoldedUntilOpened() async throws {
             let app = await demoApp()
             let hosted = try await host(QuickConnectSheet(channel: programming, nick: "visitor"), app: app, size: CGSize(width: 480, height: 760))

@@ -161,6 +161,7 @@ extension LinkSelectionTests {
     struct ChannelTitleBarHostedTests {
         private static let hide = "Hide Channel Title Bar"
         private static let show = "Show Channel Title Bar"
+        private static let copyLink = "Copy Link"
 
         private func host(_ placement: TabStackPlacement, style: NavigationStyle = .tabs, reduceMotion: Bool? = nil, reduceTransparency: Bool? = nil) async throws -> KeyboardHostedWindow {
             // Wide enough for room after the tabs in the title bar.
@@ -292,7 +293,7 @@ extension LinkSelectionTests {
             defer { hosted.close() }
 
             let titleBarMenu = menu(at: onTitleBar(hosted), in: hosted)
-            #expect(titles(titleBarMenu) == [Self.hide], "\(titles(titleBarMenu))")
+            #expect(titles(titleBarMenu) == [Self.copyLink, Self.hide], "\(titles(titleBarMenu))")
             try await choose(Self.hide, in: titleBarMenu, hosted)
             #expect(hosted.app.settings[.tabsPlacement] == .titleBar)
             #expect(hosted.app.settings[.navigationStyle] == .tabs)
@@ -316,13 +317,21 @@ extension LinkSelectionTests {
                 let items = titles(menu(at: CGPoint(x: tab.midX + tab.width / 6, y: tab.midY), in: hosted))
                 #expect(items.contains(item), "\(label): \(items)")
                 #expect(!items.contains(Self.show), "\(label): \(items)")
+                // A channel's link; a console has none.
+                #expect(items.contains(Self.copyLink) == (label == "#vela"), "\(label): \(items)")
             }
         }
 
-        @Test func theSidebarsTitleBarOffersNothingNew() async throws {
+        /// With the sidebar, the title bar offers only a channel's link: a
+        /// private conversation has none, and no menu at all, not even an
+        /// empty one. (Never chosen here: it would copy to your clipboard.)
+        @Test func theSidebarsTitleBarOffersOnlyAChannelsLink() async throws {
             let hosted = try await host(.top, style: .sidebar)
             defer { hosted.close() }
-            // No menu at all, as before: not even an empty one.
+            #expect(titles(menu(at: onTitleBar(hosted), in: hosted)) == [Self.copyLink])
+            let libera = try #require(hosted.app.sessions.first { $0.displayName == "Libera.Chat" })
+            hosted.app.select(try #require(libera.buffer(named: "marisol")))
+            try await hosted.settle()
             let shown = menu(at: onTitleBar(hosted), in: hosted)
             #expect(shown == nil, "\(titles(shown))")
         }

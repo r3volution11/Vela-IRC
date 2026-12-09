@@ -33,6 +33,9 @@ struct BufferContextMenuItems: View {
             ChatLogBufferMenuItems(buffer: buffer)
             CatchUpBufferMenuItems(buffer: buffer, session: session)
             RecapBufferMenuItems(buffer: buffer)
+            if buffer.kind == .channel {
+                ChannelLinkMenuItems(buffer: buffer, session: session)
+            }
             #if os(iOS)
             BufferMoveMenuItems(buffer: buffer, session: session)
             #endif
@@ -56,6 +59,41 @@ struct BufferContextMenuItems: View {
                     .disabled(!session.isConnected)
                 Button("Close Conversation") { app.close(buffer) }
             }
+        }
+    }
+}
+
+/// Copy Link, and Share… on iPhone and iPad, for a channel's link
+/// (`https://velairc.app/join/?server=…&channel=…`, ``JoinLink``), in a
+/// channel's menus: the sidebar's, the tabs', the title bar's, and
+/// Discover's and Find Channels'. Nothing where there's no link to give
+/// (``JoinLink/link(for:on:app:)``: never a bouncer's address, never
+/// without TLS). The link is made as the menu opens, not for every row.
+struct ChannelLinkMenuItems: View {
+    @Environment(AppModel.self) private var app
+    private let link: @MainActor (AppModel) -> JoinLink?
+    /// "#vela on Libera.Chat", for the share sheet.
+    private let title: String
+
+    /// One of your channels.
+    init(buffer: BufferModel, session: NetworkSession) {
+        let name = buffer.name
+        link = { app in JoinLink.link(for: name, on: session, app: app) }
+        title = "\(name) on \(session.displayName)"
+    }
+
+    /// A channel Discover or Find Channels found.
+    init(channel: DiscoveredChannel) {
+        link = { app in app.discovery.joinLink(for: channel) }
+        title = "\(channel.name) on \(channel.network.name)"
+    }
+
+    var body: some View {
+        if let url = link(app)?.url {
+            Button("Copy Link") { Platform.copy(url.absoluteString) }
+            #if os(iOS)
+            ShareLink("Share…", item: url, preview: SharePreview(title))
+            #endif
         }
     }
 }

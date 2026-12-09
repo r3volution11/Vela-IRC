@@ -93,7 +93,7 @@ struct ChannelDiscoveryTests {
         #expect(channels[0].name == "#swift-lang")
         #expect(channels[0].topic == "The Swift language")
         #expect(channels[0].network == DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", port: 6697, tls: true, website: URL(string: "https://libera.chat"), slug: "libera"))
-        #expect(channels[0].link?.absoluteString == "ircs://irc.libera.chat:6697/%23swift-lang")
+        #expect(channels[0].joinLink?.url.absoluteString == "https://velairc.app/join/?server=irc.libera.chat&channel=%23swift-lang")
     }
 
     @Test func otherNetworksLeaveOutYoursAndFollowTheSetting() async throws {

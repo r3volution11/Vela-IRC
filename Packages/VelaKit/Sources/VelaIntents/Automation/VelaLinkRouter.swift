@@ -5,11 +5,13 @@
 import Foundation
 import VelaCore
 
-/// Follows `vela://` links (see ``VelaLink``). It only ever shows things:
-/// it has no way to send a message, run a command or answer the page that
-/// opened the link. A link Vela can't follow (malformed, an unknown
-/// channel, a name on several networks) brings Vela forward with a short
-/// notice saying why, and does nothing else.
+/// Follows `vela://` links and velairc.app's channel links (see
+/// ``VelaLink``). It only ever shows things: it has no way to send a
+/// message, run a command or answer the page that opened the link, and a
+/// channel link on a server you haven't added opens Quick Connect, which
+/// connects only when you ask. A link Vela can't follow (malformed, an
+/// unknown channel, a name on several networks) brings Vela forward with
+/// a short notice saying why, and does nothing else.
 @MainActor
 public final class VelaLinkRouter {
     /// What following a link did, for tests and the notice.
@@ -37,7 +39,8 @@ public final class VelaLinkRouter {
         self.now = now
     }
 
-    /// Follows `url`, if it's a Vela link (`vela://` or `vela-dev://`).
+    /// Follows `url`, if it's a Vela link (`vela://` or `vela-dev://`) or
+    /// a channel link on velairc.app.
     @discardableResult
     public func open(_ url: URL) -> Outcome {
         let time = now()
@@ -82,6 +85,8 @@ public final class VelaLinkRouter {
         case .join(let channel, let network):
             let session = try joinNetwork(network)
             try automation.offerToJoin(channel, on: session)
+        case .joinServer(let link):
+            try automation.offerToJoin(link)
         case .catchUp(let reference):
             let target: (session: NetworkSession, buffer: BufferModel)
             if let reference {

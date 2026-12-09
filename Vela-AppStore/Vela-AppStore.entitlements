@@ -8,10 +8,16 @@
   build.
 
   iCloud sync's container and keychain group are the ones the direct
-  download, iPhone and iPad use, so the editions share them.
+  download, iPhone and iPad use, so the editions share them. So is the
+  associated domain that lets https://velairc.app/join/ channel links open
+  Vela.
 -->
 <plist version="1.0">
 <dict>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:velairc.app</string>
+	</array>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.network.client</key>

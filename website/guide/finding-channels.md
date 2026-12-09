@@ -1,6 +1,6 @@
 ---
 title: Finding Channels
-description: Find IRC channels about what you're into with Discover, search with Find Channels (⌘J), see every channel on a network, and join, hide or report them, from public information only.
+description: Find IRC channels about what you're into with Discover, search with Find Channels (⌘J), see every channel on a network, and join, share, hide or report them, from public information only.
 ---
 
 # Finding Channels
@@ -46,14 +46,17 @@ Vela asks the network for its list once and keeps it for 15 minutes; **Refresh**
 - It tips you off about registering your nickname, with the network's guide and help channel when Vela knows them.
 - **Connect and Join** adds the network, connects, joins the channel and opens it, saying **Connecting…** and **Joining…** as it goes. **Use a Bouncer Instead…** opens the bouncer form.
 
+A [channel link](/guide/joining-channels#share) to a network you haven't added opens Quick Connect too. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it: anyone can make a link to any server, so check the address is the one you expect before you click **Connect and Join**.
+
 If it can't join (your nickname is taken, the network didn't accept your account and password, the channel wants a registered nickname, you're banned, it's invite-only, the network can't be reached, or it doesn't answer in 20 seconds), it says why and what to do: choose another nickname and **Try Again**, **Edit Network…**, **Open Website** or **Close**. The network stays in your networks either way. See [Join with Quick Connect](/guide/first-launch#quick-connect), where the welcome screen uses it too.
 
 You can change the network afterwards in **Settings → Networks**.
 
-## Hide and Report {#hide-and-report}
+## Share, Hide and Report {#hide-and-report}
 
-Right-click a channel (or touch and hold it) for **Copy Link**, **Show on erkstats.info**, **Hide This Channel** and **Report…**.
+Right-click a channel (or touch and hold it) for **Copy Link**, **Show on erkstats.info**, **Hide This Channel** and **Report…**. On iPhone and iPad, **Share…** is beside **Copy Link**.
 
+- **Copy Link** copies the channel's link, such as `https://velairc.app/join/?server=irc.libera.chat&channel=%23python`. With Vela, it opens the channel (or Quick Connect for it); without, the page says how to get Vela. See [Share a Channel](/guide/joining-channels#share).
 - **Hide This Channel** takes it out of Discover and Find Channels on every device that [syncs](/guide/icloud-sync). **Settings → Networks → Finding Channels** lists what you've hidden, with **Show Again**.
 - **Report…** hides the channel and offers the network's website. Vela doesn't run IRC networks: each network's staff look after its channels, and its website or help channel says how to reach them.
 

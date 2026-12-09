@@ -30,6 +30,10 @@ public final class UIState {
     /// Demo mode's `--quick-connect <channel>`: Quick Connect for it, opened
     /// by the first screen with channels to show (`ChannelBrowserDialogs`).
     var demoQuickConnect: DiscoveredChannel?
+    /// Quick Connect a channel link asked for (a server you haven't
+    /// added), until the window's Quick Connect takes it
+    /// (`channelBrowserDialogs(takesLinks: true)`).
+    var linkQuickConnect: DiscoveredChannel?
     /// Demo mode's `--quick-connect-login`: that Quick Connect with its
     /// login open.
     var demoQuickConnectShowsLogin: Bool?
@@ -159,6 +163,38 @@ public final class UIState {
     /// The tabs are showing at `placement` (`TabStackView`, on appear).
     func noteStripTabPlacement(_ placement: TabStackPlacement) {
         if placement != .titleBar { stripTabPlacement = placement }
+    }
+
+    /// Quick Connect for a channel link's channel, over the main window.
+    /// What has nothing to lose closes first (Find Channels, the palette,
+    /// message search; on iPhone and iPad the tabs' overview, a channel
+    /// list, What's New). A sheet with something typed in it or under way
+    /// stays, and Quick Connect comes once it's closed
+    /// (``isShowingSheetWithWork``).
+    func showLinkQuickConnect(_ channel: DiscoveredChannel) {
+        joinChannelNetwork = nil
+        joinChannelPrefill = nil
+        commandPalette = nil
+        messageSearch = nil
+        #if !os(macOS)
+        showsTabOverview = false
+        channelList = nil
+        showsWhatsNew = false
+        #endif
+        linkQuickConnect = channel
+    }
+
+    /// A sheet over the main window with something typed in it or under
+    /// way, which a link's Quick Connect waits for rather than closing:
+    /// a network's settings, a kick's reason, a report, words to hide, an
+    /// AI provider's consent; on iPhone and iPad, Settings and a Recap.
+    var isShowingSheetWithWork: Bool {
+        #if os(macOS)
+        networkEditor != nil || kickRequest != nil || reportRequest != nil || hideWordsRequest != nil || aiConsent != nil
+        #else
+        networkEditor != nil || kickRequest != nil || reportRequest != nil || hideWordsRequest != nil || aiConsent != nil
+            || showsSettings || recap != nil
+        #endif
     }
 
     /// The message box takes the focus. `forTyping`: you asked to write

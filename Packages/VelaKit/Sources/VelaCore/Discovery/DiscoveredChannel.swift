@@ -43,6 +43,9 @@ nonisolated public struct DiscoveredChannel: Sendable, Hashable, Identifiable {
         case network(UUID)
         /// erkstats.info, for networks you haven't added too.
         case erkstats
+        /// A channel link (``JoinLink``), which gives only the channel's
+        /// name and its server.
+        case link
     }
 
     public var name: String
@@ -65,13 +68,5 @@ nonisolated public struct DiscoveredChannel: Sendable, Hashable, Identifiable {
 
     static func key(_ name: String, on networkKey: String) -> String {
         "\(networkKey)/\(name.lowercased())"
-    }
-
-    /// `ircs://irc.libera.chat:6697/%23python`, to share: the channel's
-    /// "#" written as %23, as IRC links do.
-    public var link: URL? {
-        let scheme = network.tls ? "ircs" : "irc"
-        let channel = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_.~"))) ?? name
-        return URL(string: "\(scheme)://\(network.host):\(network.port)/\(channel)")
     }
 }

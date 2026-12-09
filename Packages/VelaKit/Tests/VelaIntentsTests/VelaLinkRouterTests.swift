@@ -16,6 +16,7 @@ final class FakeAutomationPresenter: AutomationPresenter {
         case activate
         case search(String, BufferID?, UUID?)
         case offerToJoin(String, UUID)
+        case quickConnect(DiscoveredChannel)
         case notice(String)
     }
 
@@ -28,6 +29,7 @@ final class FakeAutomationPresenter: AutomationPresenter {
     func activate() { calls.append(.activate) }
     func openSearch(_ request: MessageSearchRequest) { calls.append(.search(request.query, request.bufferID, request.networkID)) }
     func offerToJoin(_ channel: String, networkID: UUID) { calls.append(.offerToJoin(channel, networkID)) }
+    func offerQuickConnect(_ channel: DiscoveredChannel) { calls.append(.quickConnect(channel)) }
     func notice(_ message: String) { calls.append(.notice(message)) }
 }
 
@@ -216,6 +218,65 @@ struct VelaLinkRouterTests {
         #expect(fixture.presenter.calls.last == .offerToJoin("#debian", fixture.oftc.id))
     }
 
+    // MARK: Channel links
+
+    /// On a network you've added (the same address, or the same network
+    /// at another of its addresses): as `vela://join` does. The demo has
+    /// Libera.Chat (#vela joined), OFTC and the Ergo Testnet.
+    @Test func aChannelLinkOnYourNetworkShowsOrOffersTheChannel() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        let vela = try fixture.buffer("#vela", on: fixture.libera)
+        #expect(open("https://velairc.app/join/?server=irc.libera.chat&channel=%23vela", router) == .shown)
+        #expect(fixture.app.showRequest?.bufferID == vela.id)
+        #expect(fixture.presenter.calls.isEmpty)
+        #expect(open("https://velairc.app/join/?server=irc.eu.libera.chat:7000&channel=newchan", router) == .shown)
+        #expect(fixture.presenter.calls == [.offerToJoin("#newchan", fixture.libera.id)])
+        #expect(open("vela://join?server=irc.oftc.net&channel=%23debian", router) == .shown)
+        #expect(fixture.presenter.calls.last == .offerToJoin("#debian", fixture.oftc.id))
+        #expect(fixture.libera.buffer(named: "#newchan") == nil)
+    }
+
+    /// On a network you haven't added: Quick Connect, on the network Vela
+    /// knows at that address (with its own values), or on the address
+    /// itself. Nothing is added or connected until you ask.
+    @Test func aChannelLinkElsewhereOpensQuickConnect() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        let networks = fixture.app.sessions.count
+        #expect(open("https://velairc.app/join/?server=irc.hackint.org&channel=%23hackint", router) == .shown)
+        #expect(open("https://velairc.app/join/?server=irc.example.org:7000&channel=x", router) == .shown)
+        let hackint = try #require(KnownNetworks.all.first { $0.name == "hackint" }).discoveryNetwork
+        #expect(fixture.presenter.calls == [
+            .quickConnect(DiscoveredChannel(name: "#hackint", network: hackint, topic: "", source: .link)),
+            .quickConnect(DiscoveredChannel(
+                name: "#x",
+                network: DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 7000, tls: true),
+                topic: "",
+                source: .link
+            )),
+        ])
+        #expect(fixture.app.sessions.count == networks, "nothing added")
+    }
+
+    /// A link a page made to mislead goes nowhere: a notice, nothing else.
+    @Test func aMisleadingChannelLinkIsRefused() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        for link in [
+            "https://velairc.app@evil.example/join/?server=irc.libera.chat&channel=%23vela",
+            "https://velairc.app/join/?server=irc.libera.chat&server=evil.example&channel=%23vela",
+            "https://velairc.app/join/?server=velairc.app@evil.example&channel=%23vela",
+        ] {
+            guard case .refused = open(link, router) else {
+                Issue.record("Expected \(link) to be refused")
+                continue
+            }
+        }
+        #expect(fixture.presenter.notices == Array(repeating: "Vela doesn't know what to do with that link.", count: 3))
+        #expect(!fixture.presenter.calls.contains { if case .quickConnect = $0 { true } else { false } })
+    }
+
     // MARK: Catch Me Up, Recap, drafts, search
 
     @Test func catchUpOpensTheCard() async throws {
@@ -321,6 +382,7 @@ struct VelaLinkRouterTests {
             return result
         }
         let before = state()
+        let networks = fixture.app.sessions.count
         let links = [
             "vela://show",
             "vela://open?channel=%23vela",
@@ -329,6 +391,9 @@ struct VelaLinkRouterTests {
             "vela://join/%23vela",
             "vela://join/%23brandnew",
             "vela://join?channel=%23debian&network=OFTC",
+            "vela://join?server=irc.oftc.net&channel=%23debian",
+            "https://velairc.app/join/?server=irc.libera.chat&channel=%23brandnew",
+            "https://velairc.app/join/?server=irc.example.org&channel=%23elsewhere",
             "vela://catchup",
             "vela://catchup?channel=%23swift",
             "vela://recap?channel=%23vela&person=wren&span=1w",
@@ -353,5 +418,6 @@ struct VelaLinkRouterTests {
         }
         #expect(debian.isJoined == false)
         #expect(fixture.libera.buffer(named: "#brandnew") == nil)
+        #expect(fixture.app.sessions.count == networks, "no network added, so none connected")
     }
 }

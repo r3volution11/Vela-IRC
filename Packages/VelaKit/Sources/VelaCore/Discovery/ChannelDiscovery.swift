@@ -232,6 +232,76 @@ public final class ChannelDiscovery {
         DiscoveryNetwork(name: session.displayName, host: session.config.host, port: session.config.port, tls: session.config.useTLS)
     }
 
+    // MARK: Channel links
+
+    /// The link Copy Link and Share… give for `channel`: for one from a
+    /// network you've added's own list, as the sidebar makes it (never a
+    /// bouncer's address, ``JoinLink/link(for:on:app:)``); otherwise from
+    /// the address erkstats.info gave (``DiscoveredChannel/joinLink``).
+    public func joinLink(for channel: DiscoveredChannel) -> JoinLink? {
+        if case .network(let id) = channel.source, let session = app?.session(for: id) {
+            return JoinLink.link(for: channel.name, on: session, app: app)
+        }
+        return channel.joinLink
+    }
+
+    /// The network you've added that a channel link's server is, if any:
+    ///
+    /// 1. One that connects to that address (through soju, the address
+    ///    the bouncer connects to).
+    /// 2. For a network Vela knows, one that's that network: by its
+    ///    address or its server's name (Libera.Chat at
+    ///    irc.eu.libera.chat), or the name it gives itself (through a
+    ///    bouncer).
+    /// 3. One ``session(for:)`` finds by name: a network a link added
+    ///    before, named after its address.
+    ///
+    /// Of several, the one you're looking at, else a connected one. Never
+    /// a bouncer's control connection, which has no channels.
+    public func session(for link: JoinLink) -> NetworkSession? {
+        guard let app else { return nil }
+        let sessions = app.automationSessions.filter { !$0.isBouncerControl }
+        func preferred(_ matches: [NetworkSession]) -> NetworkSession? {
+            if let selected = app.selectedSession, matches.contains(where: { $0 === selected }) { return selected }
+            return matches.first(where: \.isConnected) ?? matches.first
+        }
+        if let session = preferred(sessions.filter({ addresses(of: $0).contains(link.host) })) {
+            return session
+        }
+        if let known = KnownNetworks.network(matching: DiscoveryNetwork(name: link.host, host: link.host)),
+           let session = preferred(sessions.filter({ knownNetwork(of: $0)?.id == known.id })) {
+            return session
+        }
+        return session(for: link.network).flatMap { found in sessions.contains { $0 === found } ? found : nil }
+    }
+
+    /// The channel a link names, for Quick Connect: on the network Vela
+    /// knows at its address, or on the address itself.
+    public func channel(for link: JoinLink) -> DiscoveredChannel {
+        DiscoveredChannel(name: link.channel, network: link.network, topic: "", source: .link)
+    }
+
+    /// The addresses `session` connects to, in lowercase: its own when it
+    /// connects directly, the one its soju bouncer connects to (as the
+    /// bouncer says). None through ZNC, which doesn't say.
+    private func addresses(of session: NetworkSession) -> [String] {
+        switch session.config.bouncerKind {
+        case .none: [session.config.host.lowercased()]
+        case .soju: JoinLink.bouncerNetwork(of: session, app: app)?.attributes["host"].map { [$0.lowercased()] } ?? []
+        case .znc: []
+        }
+    }
+
+    /// The network Vela knows `session` to be: by the address it connects
+    /// to or its server's name (directly), else by the name it gives
+    /// itself (NETWORK=) or you gave it.
+    private func knownNetwork(of session: NetworkSession) -> KnownNetwork? {
+        var hosts = addresses(of: session)
+        if session.config.bouncerKind == .none, let server = session.serverName { hosts.append(server) }
+        return KnownNetworks.network(forHosts: hosts)
+            ?? JoinLink.known(names: [session.isupport.network, session.config.name].compactMap { $0 })
+    }
+
     /// Whether you're in `channel` now.
     public func isJoined(_ channel: DiscoveredChannel) -> Bool {
         guard let session = session(for: channel.network) else { return false }

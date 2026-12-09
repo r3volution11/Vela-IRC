@@ -30,7 +30,8 @@
 #   • Info.plist has the location and local network usage descriptions, and
 #     iCloud sync's container (VelaICloudContainer);
 #   • the entitlements: the App Sandbox, outgoing connections, location,
-#     user-selected files, iCloud's container and the keychain group; none
+#     user-selected files, iCloud's container, the keychain group and
+#     channel links' associated domain (applinks:velairc.app); none
 #     of Sparkle's mach-lookup exceptions, and none of the local builds'
 #     (disable-library-validation, get-task-allow). From the signature, or,
 #     for an unsigned build, from Vela-AppStore/Vela-AppStore.entitlements,
@@ -259,6 +260,10 @@ else
     [[ "$container" == '$(VELA_ICLOUD_CONTAINER)' ]] || entitlement_problems+=("the iCloud container is ${container:-missing}")
     [[ "$keychain_group" == '$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared' ]] || entitlement_problems+=("the keychain group is ${keychain_group:-missing}")
   fi
+  # Channel links: https://velairc.app/join/ opens Vela (and only that domain).
+  domains=$(/usr/libexec/PlistBuddy -c "Print :com.apple.developer.associated-domains" "$entitlements" 2>/dev/null \
+    | sed -n 's/^[[:space:]]*\(applinks:[^[:space:]]*\)$/\1/p' | tr '\n' ' ' || true)
+  [[ "$domains" == "applinks:velairc.app " ]] || entitlement_problems+=("the associated domains are ${domains:-missing}, expected applinks:velairc.app")
   [[ -z "$(entitlement com.apple.security.temporary-exception.mach-lookup.global-name)" ]] \
     || entitlement_problems+=("it has Sparkle's mach-lookup exception")
   [[ -z "$(entitlement com.apple.security.cs.disable-library-validation)" ]] \
@@ -270,9 +275,9 @@ if (( ${#entitlement_problems} )); then
   check_fail "Entitlements" "${(j:; :)entitlement_problems} (from $entitlements_source)" \
     "The Release configuration signs with $source_entitlements: Vela/Vela.entitlements without Sparkle's exception."
 else
-  check_pass "Entitlements" "sandbox, network, location, files, iCloud and keychain group; no Sparkle or local-build exceptions (from $entitlements_source)"
+  check_pass "Entitlements" "sandbox, network, location, files, iCloud, keychain group and applinks:velairc.app; no Sparkle or local-build exceptions (from $entitlements_source)"
 fi
-unset entitlement_problems container keychain_group key
+unset entitlement_problems container keychain_group key domains
 
 # GIF search: the KLIPY key (lib/klipy.zsh says what a good one looks
 # like). Only what's wrong with it is printed, never the key.

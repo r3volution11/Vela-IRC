@@ -21,13 +21,52 @@ import VelaIntents
 /// Not in release builds.
 @MainActor
 enum AutomationSelfTest {
-    static func scheduleIfAsked(app: AppModel) {
-        guard app.isDemo, ProcessInfo.processInfo.arguments.contains("--automation-self-test") else { return }
-        Task { @MainActor in
-            // Let the window and the scripting dictionary load first.
-            try? await Task.sleep(for: .seconds(3))
-            await run(app: app)
+    static func scheduleIfAsked(app: AppModel, uiState: UIState) {
+        guard app.isDemo else { return }
+        if ProcessInfo.processInfo.arguments.contains("--automation-self-test") {
+            Task { @MainActor in
+                // Let the window and the scripting dictionary load first.
+                try? await Task.sleep(for: .seconds(3))
+                await run(app: app)
+            }
         }
+        if ProcessInfo.processInfo.arguments.contains("--link-self-test") {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                await runLinks(uiState: uiState)
+            }
+        }
+    }
+
+    static var linkReportURL: URL { FileManager.default.temporaryDirectory.appending(path: "LinkSelfTest.txt") }
+
+    /// `--link-self-test`: a universal link as macOS hands one to a running
+    /// app (a web page's activity, through the app's delegate, which is
+    /// SwiftUI's), and which way it reached Vela's handlers
+    /// (`receivesLinks()`). Nothing goes through Launch Services, so no
+    /// other copy of Vela gets it, and nothing takes the focus with
+    /// `--no-activate`. Writes `tmp/LinkSelfTest.txt` in Vela Dev's
+    /// container:
+    ///
+    ///     open -g -n "build/DerivedData/Build/Products/Debug/Vela.app" --args --demo --no-activate --link-self-test
+    ///     cat ~/Library/Containers/io.github.r3volution11.Vela.dev/Data/tmp/LinkSelfTest.txt
+    private static func runLinks(uiState: UIState) async {
+        var report = ["Link self-test, \(Date().formatted(date: .numeric, time: .standard))", ""]
+        let handler = LinkEventHandler.shared
+        let activity = NSUserActivity(activityType: NSUserActivityTypeBrowsingWeb)
+        activity.webpageURL = URL(string: "https://velairc.app/join/?server=irc.example.org&channel=%23selftest")
+        let delegate = NSApplication.shared.delegate
+        report.append("app delegate: \(delegate.map { String(describing: type(of: $0)) } ?? "none")")
+        let taken = delegate?.application?(NSApplication.shared, continue: activity, restorationHandler: { _ in }) ?? false
+        report.append("delegate took the activity: \(taken)")
+        try? await Task.sleep(for: .seconds(2))
+        let ways = handler?.receivedWays ?? []
+        report.append("reached Vela by: \(ways.isEmpty ? "nothing" : ways.joined(separator: ", "))")
+        report.append("windows: \(NSApplication.shared.windows.filter(\.isVisible).map { $0.title.isEmpty ? String(describing: type(of: $0)) : $0.title })")
+        let quickConnect = uiState.linkQuickConnect.map { "\($0.name) on \($0.network.name), waiting" }
+        report.append("Quick Connect: \(quickConnect ?? "taken by the window, or not asked for")")
+        report += ["", "done"]
+        try? report.joined(separator: "\n").write(to: linkReportURL, atomically: true, encoding: .utf8)
     }
 
     static var reportURL: URL { FileManager.default.temporaryDirectory.appending(path: "AutomationSelfTest.txt") }

@@ -45,6 +45,9 @@ public struct VelaScenes: Scene {
             MobileRootView()
                 .communityTermsGate()
                 .reportsSystemEvents()
+                // vela:// links and universal links (channel links on
+                // velairc.app), outside the Community Terms.
+                .receivesLinks()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
         }
         // The Mac's menus: iPadOS's menu bar, and the same keyboard

@@ -107,6 +107,9 @@ struct MainWindowView: View {
         .onChange(of: appearsActive, initial: true) { _, active in
             app.isWindowActive = active
         }
+        // Quick Connect for channel links, whatever the window shows (the
+        // welcome screen and Discover have their own for their channels).
+        .channelBrowserDialogs(takesLinks: true)
         // Sheets, dialogs, links, Spotlight and what switching
         // conversations does (shared with iOS).
         .mainWindowSupport()

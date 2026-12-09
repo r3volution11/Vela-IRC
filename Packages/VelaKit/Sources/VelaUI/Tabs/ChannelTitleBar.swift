@@ -84,10 +84,11 @@ enum ChannelTitleBar {
 // MARK: - Menus
 
 extension View {
-    /// The channel title bar's right-click menu: **Hide Channel Title Bar**
-    /// with tabs at the top or the bottom, nothing with the sidebar. On
-    /// iPhone and iPad, a long press also offers **Commands…** and **Go to
-    /// Conversation…**, the palette without a keyboard.
+    /// The channel title bar's right-click menu: **Copy Link** for a
+    /// channel (and **Share…** on iPhone and iPad), and **Hide Channel
+    /// Title Bar** with tabs at the top or the bottom. On iPhone and iPad,
+    /// a long press also offers **Commands…** and **Go to Conversation…**,
+    /// the palette without a keyboard.
     func channelTitleBarMenu() -> some View {
         modifier(ChannelTitleBarMenu())
     }
@@ -112,11 +113,24 @@ private struct ChannelTitleBarMenu: ViewModifier {
             Button("Commands…", systemImage: "command") { uiState.commandPalette = .commands }
             Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
             #endif
+            SelectedChannelLinkMenuItems()
             if ChannelTitleBar.canHide(app.settings) {
                 Button(ChannelTitleBar.hideTitle) {
                     ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
                 }
             }
+        }
+    }
+}
+
+/// The open channel's Copy Link and Share… (not a private conversation's
+/// or a console's), worked out as the menu opens.
+private struct SelectedChannelLinkMenuItems: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let buffer = app.selectedBuffer, buffer.kind == .channel, let session = app.selectedSession {
+            ChannelLinkMenuItems(buffer: buffer, session: session)
         }
     }
 }

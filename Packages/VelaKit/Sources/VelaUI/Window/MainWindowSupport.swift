@@ -10,7 +10,7 @@ import VelaIntelligence
 extension View {
     /// What the main window does whatever its layout, on the Mac
     /// (`MainWindowView`) and on iPhone and iPad (`MobileRootView`) alike:
-    /// its sheets and dialogs, incoming links and Spotlight results, and
+    /// its sheets and dialogs, Spotlight results, and
     /// what switching conversations does to videos and Catch Me Up.
     func mainWindowSupport() -> some View {
         modifier(MainWindowSupport())
@@ -51,12 +51,8 @@ private struct MainWindowSupport: ViewModifier {
                 EmbedPlayerStore.shared.stopAll()
             }
             .background { ChannelConfirmationDialog() }
-            // vela:// links normally arrive through LinkEventHandler; one that
-            // launched Vela may come this way first (the router ignores the
-            // same link twice).
-            .onOpenURL { url in
-                LinkEventHandler.shared?.router.open(url)
-            }
+            // Links come in at the scene's root (`receivesLinks()`), outside
+            // the Community Terms.
             // A message chosen in Spotlight, or "Search in Vela".
             .onContinueUserActivity(CSSearchableItemActionType) { activity in
                 SpotlightActivity.open(activity, app: app, uiState: uiState)
