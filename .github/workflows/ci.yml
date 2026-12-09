@@ -116,7 +116,11 @@ jobs:
           devices = json.load(sys.stdin)["devices"]
           # The newest plain iOS runtime (not a device-specific one).
           runtimes = sorted((r for r in devices if re.search(r"\.iOS-\d+-\d+$", r)), reverse=True)
-          print(next(d["udid"] for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")))
+          # The iPhone the audit was tuned on (a Pro, not a Pro Max: a
+          # bigger screen has more to audit on a slow runner), else any.
+          phones = [d for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")]
+          pro = [d for d in phones if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
+          print((pro or phones)[0]["udid"])
           ')
           echo "SIMULATOR=$UDID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$UDID" -b

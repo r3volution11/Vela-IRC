@@ -97,11 +97,22 @@ final class AccessibilityAuditTests: XCTestCase {
             .contrast,
             .dynamicType,
         ]
+        // A busy machine (CI's runner has 3 cores) can take longer than the
+        // audit allows on a long screen, like Advanced or the palette: it
+        // then throws "Audit failed to complete in time" (-56) without
+        // checking anything, so that pass is tried again.
         for types in passes {
-            do {
-                try app.performAccessibilityAudit(for: types, handler)
-            } catch {
-                XCTFail("The audit of \(name) didn't run: \(error)", file: file, line: line)
+            for attempt in 1...3 {
+                do {
+                    try app.performAccessibilityAudit(for: types, handler)
+                    break
+                } catch let error as NSError where error.code == -56 && attempt < 3 {
+                    print("Accessibility audit, \(name): timed out (attempt \(attempt)), trying again: \(error)")
+                    settle()
+                } catch {
+                    XCTFail("The audit of \(name) didn't run: \(error)", file: file, line: line)
+                    break
+                }
             }
         }
     }
@@ -249,6 +260,8 @@ struct AuditFinding {
     /// The app's navigation bars: their titles and where they were (read
     /// only for a text, which an exemption may place in one).
     let navigationBars: [(title: String, frame: CGRect)]
+    /// The app's frame: the screen.
+    let screenFrame: CGRect
 
     init(_ issue: XCUIAccessibilityAuditIssue, screen: String, front: FrontSurface?, in app: XCUIApplication) {
         type = issue.auditType
@@ -261,6 +274,7 @@ struct AuditFinding {
         navigationBars = element?.elementType == .staticText
             ? app.navigationBars.allElementsBoundByIndex.map { ($0.identifier, $0.frame) }
             : []
+        screenFrame = app.frame
     }
 
     var label: String { element?.label ?? "" }
@@ -278,6 +292,16 @@ struct AuditFinding {
     var isOutsideTheFront: Bool {
         guard let front, element != nil else { return false }
         return !front.frame.contains(frame) || !front.holds(label: label, frame: frame)
+    }
+
+    /// A text partly hidden: running off the top or bottom of the screen
+    /// (a message scrolled under the status bar), or across the bottom
+    /// edge of a navigation bar (scrolled under it). Text wholly inside a
+    /// bar, like the conversation's own title, doesn't count.
+    var isPartlyHidden: Bool {
+        guard element != nil, elementType == .staticText, !frame.isNull else { return false }
+        if !screenFrame.isEmpty && (frame.minY < screenFrame.minY || frame.maxY > screenFrame.maxY) { return true }
+        return navigationBars.contains { bar in frame.minY < bar.frame.maxY && frame.maxY > bar.frame.maxY }
     }
 
     /// The label is emoji only: color pictures drawn as text.
@@ -388,6 +412,10 @@ struct AuditExemption {
             reason: "A preset's card in Appearance, its picture and name one element: the audit measures the picture's pale bars on its dark ground as the name's colors"
         ) { $0.screen.hasPrefix("settings appearance") && presetNames.contains($0.label) && $0.frame.height >= 40 },
         // After the ones above, which name what they excuse more closely.
+        AuditExemption(
+            type: .contrast,
+            reason: "A message scrolled partly under the status bar or a navigation bar, or off the screen: the audit measures it against the bar's glass (or nothing) over it; whole on screen, the same text is checked"
+        ) { $0.isPartlyHidden },
         AuditExemption(
             type: .contrast,
             reason: "Behind the panel, palette or popover in front (the conversation, dimmed and hidden from VoiceOver under a panel), or scrolled out of its view: the audit measures it against what covers it; the conversation's own audit checks it uncovered"
