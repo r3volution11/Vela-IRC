@@ -48,6 +48,23 @@ final class PaletteTouchTests: XCTestCase {
         shot("palette search")
     }
 
+    /// While the palette is open, VoiceOver stays in it: the conversation
+    /// behind is hidden, and comes back when the palette closes.
+    func testTheConversationIsHiddenBehindThePalette() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--palette", "commands"]
+        app.launch()
+        XCTAssertTrue(app.textFields["Type a command"].waitForExistence(timeout: 20))
+        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'reads the release notes'")).firstMatch
+        XCTAssertFalse(message.exists, "a message behind the palette")
+
+        // A tap outside the palette closes it.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)).tap()
+        XCTAssertTrue(app.textFields["Type a command"].waitForNonExistence(timeout: 5), "the palette, closed")
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "the message, back")
+    }
+
     func testASettingsChoiceListsItsValues() {
         continueAfterFailure = false
         let app = XCUIApplication()

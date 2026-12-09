@@ -48,7 +48,7 @@ On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
 - **The topic is a button** that shows the whole topic, and lets you change it when you may.
 - **The Inline Media and Member List buttons** say whether they're on.
 - **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
-- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off.
+- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. On iPhone and iPad, VoiceOver stays in the palette and in message search while they're open, and a two-finger scrub closes them.
 - **iPhone's tab overview** reads each card as one item, with a **Close** action.
 - **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
 

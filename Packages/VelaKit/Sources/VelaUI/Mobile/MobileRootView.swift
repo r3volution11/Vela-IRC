@@ -60,6 +60,11 @@ struct MobileRootView: View {
             ExpandedVideoOverlay()
         }
         .activityOverlays()
+        // While the palette or message search is open, VoiceOver stays in
+        // it: the window behind is hidden. Their isModal trait alone left
+        // the conversation's messages in the accessibility tree beside
+        // them. VoiceOver's Esc gesture closes them (`.escape`).
+        .accessibilityHidden(uiState.commandPalette != nil || uiState.messageSearch != nil)
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
                 CommandPaletteView(mode: mode)

@@ -47,6 +47,9 @@ final class AccessibilityAuditTests: XCTestCase {
         app.launchArguments = ["--demo"] + Self.increaseContrast + arguments + (largestText ? Self.largestText : [])
         app.launch()
         self.app = app
+        // What the Simulator has on, which the audit's findings can depend
+        // on (CI's has Reduce Motion and Reduce Transparency on).
+        print("Accessibility audit: Reduce Transparency \(UIAccessibility.isReduceTransparencyEnabled ? "on" : "off"), Reduce Motion \(UIAccessibility.isReduceMotionEnabled ? "on" : "off")")
         if waitForComposer {
             XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
         }
@@ -64,17 +67,17 @@ final class AccessibilityAuditTests: XCTestCase {
             .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
     }
 
+    /// Screens with so much to check (the palette over a conversation,
+    /// the longest Settings panes) that CI's runner runs out of the audit's
+    /// time with more than one check a pass.
+    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced"]
+
     /// Audits what's on screen now, with a screenshot to go with what it
     /// finds. Issues `AuditExemption.all` excuses are logged, not failed.
     ///
     /// - Parameter front: A panel, the palette or a popover over the
     ///   conversation, or a sheet over a screen: what's on screen to audit,
     ///   with what's behind it dimmed or covered.
-    /// Screens with so much to check (the palette over a conversation,
-    /// the longest Settings panes) that CI's runner runs out of the audit's
-    /// time with more than one check a pass.
-    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced"]
-
     private func audit(_ name: String, front: XCUIElement? = nil, file: StaticString = #filePath, line: UInt = #line) {
         settle()
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -113,28 +116,57 @@ final class AccessibilityAuditTests: XCTestCase {
             .dynamicType,
         ]
         // A busy machine (CI's runner has 3 cores) can take longer than the
-        // audit allows on a long screen, like Advanced or the palette: it
-        // then throws "Audit failed to complete in time" (-56) without
-        // checking anything, so that pass is tried again.
+        // audit allows on a long screen: it then throws "Audit failed to
+        // complete in time" (-56) without checking anything, so that pass
+        // is tried again. Each pass's time is logged, to see which one
+        // runs short on CI.
         for types in passes {
             // A pass can change what's drawn (the clipped-text and Dynamic
             // Type checks try other text sizes, and the screen lays itself
             // out again): the next pass waits for it to settle, or it can
             // measure a sheet mid-redraw (Quick Connect's header, on 26.5).
             if types != passes.first { settle() }
+            let checks = AuditFinding.names(of: types)
             for attempt in 1...3 {
+                let start = Date()
                 do {
                     try app.performAccessibilityAudit(for: types, handler)
+                    print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
                     break
-                } catch let error as NSError where error.code == -56 && attempt < 3 {
-                    print("Accessibility audit, \(name): timed out (attempt \(attempt)), trying again: \(error)")
-                    settle()
+                } catch let error as NSError where error.code == -56 {
+                    if attempt < 3 {
+                        print("Accessibility audit, \(name): \(checks) timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again: \(error)")
+                    } else {
+                        XCTFail("The audit of \(name) didn't run (\(checks), timed out after \(Self.seconds(since: start)), three times): \(error)", file: file, line: line)
+                    }
+                    waitForTheTimedOutAudit(name)
                 } catch {
-                    XCTFail("The audit of \(name) didn't run: \(error)", file: file, line: line)
+                    XCTFail("The audit of \(name) didn't run (\(checks), after \(Self.seconds(since: start))): \(error)", file: file, line: line)
                     break
                 }
             }
         }
+    }
+
+    private static func seconds(since start: Date) -> String {
+        String(format: "%.1f s", Date().timeIntervalSince(start))
+    }
+
+    /// An audit that times out carries on in Vela: the clipped-text and
+    /// Dynamic Type checks go on through every text size, long after the
+    /// test gave up on them. A pass started then measures a screen still
+    /// changing size (on CI, the contrast check failed the palette's rows,
+    /// measured mid-change). Vela answers nothing else until the audit is
+    /// done, so a snapshot of it waits for that.
+    private func waitForTheTimedOutAudit(_ name: String) {
+        let start = Date()
+        for _ in 1...4 {
+            let asked = Date()
+            _ = try? app.snapshot()
+            if Date().timeIntervalSince(asked) < 2 { break }
+        }
+        print("Accessibility audit, \(name): waited \(Self.seconds(since: start)) for the timed-out audit to finish")
+        settle()
     }
 
     /// Waits out an animation (a sheet coming up, a panel sliding in): the
@@ -150,8 +182,15 @@ final class AccessibilityAuditTests: XCTestCase {
     /// scrolled further down and audited again: the audit then reads its
     /// elements where they were before the scroll, measuring the wrong part
     /// of the screen, and reports them again.)
+    ///
+    /// Over Libera.Chat's console, not #vela: the clipped-text and Dynamic
+    /// Type checks lay out the window behind the sheet again at each of the
+    /// 12 text sizes they try, and #vela's previews and media made that a
+    /// third of Settings → Messages' time, past what CI's runner allows.
+    /// Behind the sheet, nothing of it is audited here; the conversation's
+    /// own audits check it.
     private func auditSettingsPane(_ id: String, title: String, largestText: Bool = false) {
-        launch(["--settings-pane", id], largestText: largestText, waitForComposer: false)
+        launch(["--select", "Libera.Chat/*", "--settings-pane", id], largestText: largestText, waitForComposer: false)
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "Settings → \(title)")
         audit("settings \(id)")
     }
@@ -409,6 +448,15 @@ struct AuditFinding {
             text += " — no element"
         }
         return text
+    }
+
+    /// The checks in a pass, by name: "contrast", "element detection, hit
+    /// region"; "others" for the rest of `.all`.
+    static func names(of types: XCUIAccessibilityAuditType) -> String {
+        let each: [XCUIAccessibilityAuditType] = [.elementDetection, .hitRegion, .sufficientElementDescription, .trait, .textClipped, .contrast, .dynamicType]
+        var names = each.filter { types.contains($0) }.map { name(of: $0) }
+        if !types.subtracting(XCUIAccessibilityAuditType(each)).isEmpty { names.append("others") }
+        return names.joined(separator: ", ")
     }
 
     static func name(of type: XCUIAccessibilityAuditType) -> String {

@@ -47,7 +47,8 @@ struct CommandPaletteView: View {
     let mode: CommandPaletteMode
 
     @State private var list: PaletteList
-    /// The rows' measured height, for `listHeight`.
+    /// The rows' measured height, for `listHeight`, up to
+    /// `contentHeightCap`.
     @State private var contentHeight: CGFloat = 0
     @State private var query = ""
     @State private var items: [PaletteItem] = []
@@ -109,6 +110,8 @@ struct CommandPaletteView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isModal)
+        // VoiceOver's two-finger scrub closes it, as Esc does.
+        .accessibilityAction(.escape) { close() }
     }
 
     private var shadowColor: Color {
@@ -188,7 +191,12 @@ struct CommandPaletteView: View {
                         }
                     }
                     .padding(PaletteMetrics.listPadding)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                    // Clamped here, as the Activity list's is: a long
+                    // list's estimate changes as rows are measured (as it
+                    // scrolls, at each text size), and each change drew
+                    // the whole palette again. Past the tallest the list
+                    // gets, its height doesn't matter.
+                    .onGeometryChange(for: CGFloat.self) { min($0.size.height, Self.contentHeightCap) } action: { contentHeight = $0 }
                 }
                 .scrollIndicators(contentHeight > maxListHeight ? .automatic : .never)
                 .frame(height: listHeight)
@@ -212,6 +220,10 @@ struct CommandPaletteView: View {
     private var maxListHeight: CGFloat {
         isLargeText ? PaletteMetrics.largeTextMaxListHeight : PaletteMetrics.maxListHeight
     }
+
+    /// The most of the rows' height `contentHeight` keeps: a point past the
+    /// tallest the list gets at any text size.
+    private static let contentHeightCap = max(PaletteMetrics.maxListHeight, PaletteMetrics.largeTextMaxListHeight) + 1
 
     // MARK: Text
 

@@ -200,6 +200,8 @@ struct MessageSearchPanel: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Search Messages")
         .accessibilityAddTraits(.isModal)
+        // VoiceOver's two-finger scrub closes it, as Esc does.
+        .accessibilityAction(.escape) { close() }
     }
 
     private var searchBar: some View {
