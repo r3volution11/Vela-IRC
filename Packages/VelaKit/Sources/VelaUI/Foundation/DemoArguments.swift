@@ -81,7 +81,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--settings-pane", "--palette", "--channel-list", AppEdition.demoArgument:
+            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--palette", "--channel-list", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)` and
                 // by `AppEdition.current`.
@@ -106,6 +106,21 @@ enum DemoArguments {
         case "sidebar": .sidebar
         case "members": .members
         default: nil
+        }
+    }
+
+    /// `--panel-drag members:120` (or `sidebar:120`) holds that open panel
+    /// part way through a drag that puts it away, the finger 120 points
+    /// along: for checking that the whole panel moves with the finger.
+    /// With `--panel` for the same panel.
+    static func panelDrag(from arguments: [String]) -> (panel: CompactPanel, distance: CGFloat)? {
+        guard let index = arguments.firstIndex(of: "--panel-drag"), arguments.indices.contains(index + 1) else { return nil }
+        let parts = arguments[index + 1].split(separator: ":")
+        guard parts.count == 2, let distance = Double(parts[1]) else { return nil }
+        switch parts[0] {
+        case "sidebar": return (.sidebar, CGFloat(distance))
+        case "members": return (.members, CGFloat(distance))
+        default: return nil
         }
     }
 

@@ -364,10 +364,12 @@ private struct CompactMobileLayout: View {
                             sidebarPanel(usesRail: usesRail)
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
-                                .offset(x: sidebarOffset(width: panelWidth))
                                 // VoiceOver's two-finger scrub puts it away.
                                 .accessibilityElement(children: .contain)
                                 .accessibilityAction(.escape) { close() }
+                                // Last, so the whole panel moves with the
+                                // finger, background and all.
+                                .offset(x: sidebarOffset(width: panelWidth))
                                 .transition(reduceMotion ? .opacity : .move(edge: .leading))
                         }
                     }
@@ -376,14 +378,21 @@ private struct CompactMobileLayout: View {
                             MemberListView(buffer: buffer, session: session)
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
-                                .offset(x: membersOffset(width: panelWidth))
                                 .background(theme[ThemeKey.memberListBackground])
                                 .accessibilityAction(.escape) { close() }
+                                // Last, so the whole panel moves with the
+                                // finger, background and all.
+                                .offset(x: membersOffset(width: panelWidth))
                                 .transition(reduceMotion ? .opacity : .move(edge: .trailing))
                         }
                     }
             }
             .simultaneousGesture(panelGesture(width: panelWidth, usesSidebar: usesSidebar, hasMembers: buffer?.kind == .channel))
+            // Demo mode's --panel-drag: a panel held part way out.
+            .onAppear {
+                guard app.isDemo, let held = DemoArguments.panelDrag(from: ProcessInfo.processInfo.arguments) else { return }
+                panelDrag = PanelDrag(panel: held.panel, opening: false, dx: held.panel == .sidebar ? -held.distance : held.distance)
+            }
             .environment(\.compactShell, CompactShell(
                 showsSidebarButton: usesSidebar && !usesRail && showsButtons,
                 showsMembersButton: showsButtons,
