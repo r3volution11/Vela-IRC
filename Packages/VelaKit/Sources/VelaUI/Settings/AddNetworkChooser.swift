@@ -96,7 +96,7 @@ struct AddNetworkChooser: View {
             .background(theme[ThemeKey.settingsSidebarBackground])
         }
         .presentationWidth(560)
-        .background(theme[ThemeKey.settingsBackground])
+        .sheetBackground(theme[ThemeKey.settingsBackground])
     }
 
     private var header: some View {

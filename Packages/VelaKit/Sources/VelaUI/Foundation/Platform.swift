@@ -243,6 +243,22 @@ extension View {
         frame(idealWidth: width, maxWidth: .infinity)
         #endif
     }
+
+    /// A sheet's own color, under all of it. On the Mac it's the content's
+    /// background, as the sheet is the content's size. On iPhone and iPad
+    /// the sheet is bigger than what's in it (iPad's are wide, iPhone's
+    /// tall), so the color fills the whole sheet and is the sheet's
+    /// presentation background: otherwise the system's gray shows beside
+    /// and below the content.
+    func sheetBackground(_ color: Color) -> some View {
+        #if os(macOS)
+        background(color)
+        #else
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(color)
+            .presentationBackground(color)
+        #endif
+    }
 }
 
 extension Font {

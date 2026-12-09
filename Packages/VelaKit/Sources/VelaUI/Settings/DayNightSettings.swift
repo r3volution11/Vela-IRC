@@ -307,8 +307,10 @@ struct PlaceSearchView: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(minWidth: 360, idealWidth: 420)
-        .background(theme[ThemeKey.settingsBackground])
+        #endif
+        .sheetBackground(theme[ThemeKey.settingsBackground])
         .onDisappear { search?.cancel() }
     }
 

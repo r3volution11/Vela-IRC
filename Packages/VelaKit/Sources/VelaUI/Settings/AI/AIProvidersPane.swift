@@ -20,7 +20,23 @@ import VelaFoundation
 /// LM Studio on this Mac, found when the pane appears and connected in one
 /// click. Each feature's own model is in Intelligence; what each provider
 /// is sent, and whether it may be, is in AI Privacy.
+/// Demo mode's `--add-provider` opens the setup sheet as AI Providers
+/// first appears, for screenshots and the App Store's videos:
+/// `scripts/run-ios.sh --demo -- --settings-pane aiProviders --add-provider`.
+@MainActor
+enum AIProviderSetupDemo {
+    private static var pending = ProcessInfo.processInfo.arguments.contains("--add-provider")
+
+    /// True once, in demo mode with `--add-provider`.
+    static func takeLaunchRequest(isDemo: Bool) -> Bool {
+        guard isDemo, pending else { return false }
+        pending = false
+        return true
+    }
+}
+
 struct AIProvidersPane: View {
+    @Environment(AppModel.self) private var app
     @Environment(IntelligenceServices.self) private var intelligence
     let navigate: (SettingsPane) -> Void
 
@@ -58,6 +74,11 @@ struct AIProvidersPane: View {
             finder.look(with: models)
         }
         #endif
+        .onAppear {
+            if AIProviderSetupDemo.takeLaunchRequest(isDemo: app.isDemo) {
+                setup = AIProviderSetupRequest(start: .choose)
+            }
+        }
         .sheet(item: $setup) { request in
             AIProviderSetupSheet(request: request, defaultIsApple: models.modelSettings.defaultModel.isApple)
         }

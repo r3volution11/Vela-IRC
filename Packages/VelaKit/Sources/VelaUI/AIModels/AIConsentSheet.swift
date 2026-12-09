@@ -85,7 +85,7 @@ struct AIConsentSheet: View {
                 Color.clear.frame(width: 1, height: 1).onAppear { dismiss() }
             }
         }
-        .background(theme[ThemeKey.popoverBackground])
+        .sheetBackground(theme[ThemeKey.popoverBackground])
     }
 
     private func content(_ entry: AIProviderEntry) -> some View {

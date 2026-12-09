@@ -106,8 +106,10 @@ struct NetworkEditorView: View {
             footer(problems: draft.problems)
         }
         .presentationWidth(560)
+        #if os(macOS)
         .frame(minHeight: 480, idealHeight: 640, maxHeight: 1000)
-        .background(theme[ThemeKey.settingsBackground])
+        #endif
+        .sheetBackground(theme[ThemeKey.settingsBackground])
         .onAppear(perform: load)
         // The port keeps digits only, whatever's typed or pasted. (After the
         // change, not in the binding: a text field keeps showing what was

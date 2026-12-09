@@ -25,7 +25,8 @@ import VelaTheme
 /// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
 /// panel over the conversation, `--settings-pane <id>` opens Settings,
 /// `--tab-overview` the tabs' overview and `--add-network` the network
-/// editor.
+/// editor. With `--settings-pane aiProviders`, `--add-provider` opens the
+/// sheet that adds an AI provider (on the Mac too).
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's

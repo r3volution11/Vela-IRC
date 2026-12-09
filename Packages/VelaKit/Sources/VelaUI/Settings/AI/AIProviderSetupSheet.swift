@@ -169,9 +169,14 @@ struct AIProviderSetupSheet: View {
             SettingsHairline()
             footer
         }
-        .frame(width: 520)
+        // On iPhone and iPad, the sheet's own size: a fixed 520 points left
+        // the sheet's gray showing at the sides on iPad and was wider than
+        // an iPhone.
+        .presentationWidth(520)
+        #if os(macOS)
         .frame(minHeight: 380, idealHeight: 520, maxHeight: 760)
-        .background(theme[ThemeKey.settingsBackground])
+        #endif
+        .sheetBackground(theme[ThemeKey.settingsBackground])
         .onChange(of: keyDraft) { _, _ in resetCheck() }
         .onChange(of: kind) { _, _ in resetCheck() }
         .onDisappear { checkTask?.cancel() }
