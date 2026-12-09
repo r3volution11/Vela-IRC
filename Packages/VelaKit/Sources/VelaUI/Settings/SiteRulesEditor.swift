@@ -150,7 +150,8 @@ struct SiteRulesEditor: View {
         .controlSize(.small)
         .frame(width: 104)
         .help("Everything: previews, images and players. Text only: titles and descriptions. Nothing: Vela never contacts the site.")
-        .accessibilityLabel(label)
+        // The Picker's title is its VoiceOver label; another
+        // .accessibilityLabel would be read twice on the Mac.
     }
 
     // MARK: Actions

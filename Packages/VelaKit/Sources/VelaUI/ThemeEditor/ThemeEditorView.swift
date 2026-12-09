@@ -190,7 +190,8 @@ struct ThemeEditorView: View {
                     accessibilityName: "Theme name"
                 )
                 .frame(maxWidth: 240)
-                Picker("Type", selection: Binding(get: { draft.type }, set: { kind in update { $0.type = kind } })) {
+                // Its hidden title is what VoiceOver reads ("Theme type").
+                Picker("Theme type", selection: Binding(get: { draft.type }, set: { kind in update { $0.type = kind } })) {
                     Text("Dark").tag(ThemeKind.dark)
                     Text("Light").tag(ThemeKind.light)
                 }
@@ -198,7 +199,6 @@ struct ThemeEditorView: View {
                 .labelsHidden()
                 .fixedSize()
                 .help("Dark or light: picks the defaults for colors you don't set and the look of system controls")
-                .accessibilityLabel("Theme type")
                 Spacer(minLength: 12)
                 detailLabel("Start from")
                 baseMenu

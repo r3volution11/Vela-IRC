@@ -97,7 +97,9 @@ struct EnumSettingControl: View {
         .pickerStyle(.menu)
         .fixedSize()
         .help("settings.json value: \"\(current)\"")
-        .accessibilityLabel(title)
+        // No .accessibilityLabel: the Picker's own title is its label, and
+        // setting it again made VoiceOver on the Mac read it twice
+        // ("Appearance: Switching, Appearance: Switching").
     }
 }
 
