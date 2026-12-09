@@ -7,6 +7,8 @@ description: Vela's channel member list, grouped by rank, with filtering, away s
 
 The member list on the right shows everyone in the current channel. Show or hide it with <kbd>⇧⌘M</kbd>, **View → Show Member List**, or the **people** icon in the channel header. Drag its edge to make it wider or narrower.
 
+On iPhone (and in a narrow iPad window), the member list slides over the conversation. Tap the **people** icon or swipe left to show it. To put it away, tap **Hide Members** at its top left, swipe right, or tap the dimmed conversation.
+
 ## Reading the List
 
 - People are grouped by rank, using the prefixes your server defines: **Owners** (`~`), **Admins** (`&`), **Operators** (`@`), **Half-ops** (`%`), **Voiced** (`+`) and **Members**. Each group's header shows how many people are in it and stays pinned while you scroll.

@@ -33,6 +33,9 @@ struct MemberListView: View {
     @Environment(\.chatStyle) private var style
     /// With Reduce Motion the count changes without its digits rolling.
     @Environment(\.reducesMotion) private var reduceMotion
+    /// Set when the list is a panel over the conversation (iPhone, a
+    /// narrow iPad window).
+    @Environment(\.compactShell) private var compactShell
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -301,17 +304,31 @@ struct MemberListView: View {
 
     private func header(shown: Int) -> some View {
         let total = buffer.memberCount
-        return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("Members")
-                .font(.ui(size: 13, weight: .semibold))
-                .foregroundStyle(theme[ThemeKey.memberListForeground])
-            Spacer(minLength: 4)
-            Text(filter.isEmpty ? "\(total)" : "\(shown) of \(total)")
-                .font(.ui(size: 11, weight: .medium).monospacedDigit())
-                .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
-                .contentTransition(reduceMotion ? .opacity : .numericText())
+        return HStack(spacing: 4) {
+            // Over the conversation, a button on the edge that faces it
+            // puts the panel away, as the sidebar's does on its side: a
+            // swipe or a tap on the dimmed conversation works too, but
+            // neither shows.
+            if let compactShell {
+                IconButton(systemImage: "sidebar.trailing", help: "Hide Members") {
+                    compactShell.toggleMembers()
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("Members")
+                    .font(.ui(size: 13, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.memberListForeground])
+                Spacer(minLength: 4)
+                Text(filter.isEmpty ? "\(total)" : "\(shown) of \(total)")
+                    .font(.ui(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
+                    .contentTransition(reduceMotion ? .opacity : .numericText())
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, compactShell == nil ? 14 : 4)
+        .padding(.trailing, 14)
         .frame(height: SidebarMetrics.titleStripHeight)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
@@ -325,8 +342,7 @@ struct MemberListView: View {
         )
         .contentShape(Rectangle())
         .windowTitleBarArea()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .accessibilityElement(children: .contain)
     }
 
     private func filterField(_ order: MemberListOrder) -> some View {

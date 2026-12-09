@@ -146,4 +146,28 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(closeButton.waitForNonExistence(timeout: 5), "⌥⌘2: no panel over the messages")
         XCTAssertFalse(area("Members").exists)
     }
+
+    /// The members panel shows a way to put it away: Hide Members, on its
+    /// edge facing the conversation (as the sidebar's button is on its
+    /// side). A swipe or a tap on the dimmed conversation works too, but
+    /// nothing shows them.
+    func testHideMembersPutsThePanelAway() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--panel", "members"]
+        app.launch()
+        self.app = app
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Members of'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 20), "the members' panel")
+        let hide = app.buttons["Hide Members"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5), "the panel's Hide Members button")
+        XCTAssertGreaterThanOrEqual(hide.frame.width, 44, "a finger's width")
+        XCTAssertGreaterThanOrEqual(hide.frame.height, 44, "a finger's height")
+        shot("members panel")
+        hide.tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "the panel went away")
+        XCTAssertTrue(composer.waitForExistence(timeout: 5), "the conversation is back")
+    }
 }
