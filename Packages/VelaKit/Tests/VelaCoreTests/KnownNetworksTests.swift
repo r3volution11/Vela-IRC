@@ -64,6 +64,15 @@ struct KnownNetworksTests {
         #expect(contacts.website?.absoluteString == "https://rizon.net")
         #expect(contacts.helpChannel == "#help")
     }
+
+    /// EFnet's certificates are self-signed: accepted for it (Doug's
+    /// choice), and for no other network.
+    @Test func onlyEFnetsCertificatesAreAcceptedUnverified() {
+        #expect(KnownNetworks.all.filter(\.allowsInvalidCertificates).map(\.name) == ["EFnet"])
+        let efnet = KnownNetworks.network(forHosts: ["irc.efnet.org"])
+        #expect(efnet?.allowsInvalidCertificates == true)
+        #expect(efnet?.tls == true)
+    }
 }
 
 /// What every network refuses as a nickname.

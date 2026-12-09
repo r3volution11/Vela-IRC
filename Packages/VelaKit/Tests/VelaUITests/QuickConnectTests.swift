@@ -48,6 +48,21 @@ final class CountingChannelSearch: ChannelSearchService {
 @MainActor
 @Suite("Quick Connect and the welcome screen's search")
 struct QuickConnectTextTests {
+    /// EFnet: encrypted, but its certificate can't be verified, and the
+    /// sheet says so; the network editor's preset accepts it too.
+    @Test func efnetSaysItsCertificateCantBeVerified() throws {
+        let efnet = try #require(KnownNetworks.network(forHosts: ["irc.efnet.org"]))
+        let text = QuickConnectText.connection(efnet.discoveryNetwork)
+        #expect(text.contains("encrypted with TLS"))
+        #expect(text.contains("can't verify"))
+        #expect(!text.contains("securely"))
+        var draft = NetworkDraft()
+        draft.apply(NetworkDraft.presets.first { $0.name == "EFnet" })
+        #expect(draft.allowInvalidCertificates)
+        draft.apply(NetworkDraft.presets.first { $0.name == "Libera.Chat" })
+        #expect(!draft.allowInvalidCertificates)
+    }
+
     static let libera = DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", website: URL(string: "https://libera.chat"), people: 30_388)
 
     @Test func whatQuickConnectSays() {

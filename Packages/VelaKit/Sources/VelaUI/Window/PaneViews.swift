@@ -249,6 +249,25 @@ private struct WelcomeView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, margin)
+                    // On iPhone the topics and cards push the button below
+                    // the screen: a way to your own network stays in view.
+                    if isCompactWidth {
+                        Button {
+                            uiState.networkEditor = .new
+                        } label: {
+                            Text("Have a network or bouncer? Add it…")
+                                .font(style.bodyFont.weight(.medium))
+                                .foregroundStyle(theme[ThemeKey.accentText])
+                                .multilineTextAlignment(.center)
+                                .touchTargetInset(10)
+                        }
+                        .buttonStyle(.plain)
+                        .touchTargetOutset(10)
+                        .padding(.top, 6)
+                        .padding(.horizontal, margin)
+                        .accessibilityLabel("Add a Network or Bouncer")
+                        .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
+                    }
                     if let model {
                         VStack(spacing: 18) {
                             DiscoverSearchBox(model: model)

@@ -312,7 +312,7 @@ public final class ChannelDiscovery {
         if app.isDemo {
             return await DemoContent.quickConnect(channel, network: network, nick: nick, app: app, progress: progress)
         }
-        let config = NetworkConfig(
+        var config = NetworkConfig(
             name: network.name,
             host: network.host,
             port: network.port,
@@ -320,6 +320,7 @@ public final class ChannelDiscovery {
             nick: nick,
             autoJoin: [AutoJoinChannel(name: channel.name)]
         )
+        config.allowInvalidCertificates = network.tls && (KnownNetworks.network(matching: network)?.allowsInvalidCertificates ?? false)
         app.addNetwork(config, secrets: NetworkSecrets(), selectsConsole: false)
         guard let session = app.session(for: config.id) else { throw AppActionError.unknownNetwork }
         return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)

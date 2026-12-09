@@ -127,17 +127,21 @@ struct NetworkDraft: Equatable {
         let host: String
         var port = 6697
         var useTLS = true
+        /// Its certificates are self-signed and accepted (EFnet).
+        var allowsInvalidCertificates = false
         var id: String { host }
 
-        init(name: String, host: String, port: Int = 6697, useTLS: Bool = true) {
+        init(name: String, host: String, port: Int = 6697, useTLS: Bool = true, allowsInvalidCertificates: Bool = false) {
             self.name = name
             self.host = host
             self.port = port
             self.useTLS = useTLS
+            self.allowsInvalidCertificates = allowsInvalidCertificates
         }
 
         init(_ network: KnownNetwork) {
-            self.init(name: network.name, host: network.host, port: Int(network.port), useTLS: network.tls)
+            self.init(name: network.name, host: network.host, port: Int(network.port), useTLS: network.tls,
+                      allowsInvalidCertificates: network.allowsInvalidCertificates)
         }
     }
 
@@ -148,7 +152,7 @@ struct NetworkDraft: Equatable {
         host = preset?.host ?? ""
         port = String(preset?.port ?? 6697)
         useTLS = preset?.useTLS ?? true
-        allowInvalidCertificates = false
+        allowInvalidCertificates = preset?.allowsInvalidCertificates ?? false
     }
 
     /// Switches between the conventional TLS and plain-text ports when the

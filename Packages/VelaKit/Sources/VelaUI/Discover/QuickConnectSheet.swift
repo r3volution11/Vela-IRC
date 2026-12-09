@@ -22,6 +22,9 @@ enum QuickConnectText {
 
     /// How Vela connects: directly, and how securely.
     static func connection(_ network: DiscoveryNetwork) -> String {
+        if network.tls, KnownNetworks.network(matching: network)?.allowsInvalidCertificates == true {
+            return "Vela connects to it directly: to \(network.host), on port \(network.port), encrypted with TLS. \(network.name)'s certificate is self-signed, so Vela can't verify it's really \(network.name)."
+        }
         if network.tls {
             return "Vela connects to it directly and securely: to \(network.host), on port \(network.port), encrypted with TLS."
         }

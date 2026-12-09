@@ -42,6 +42,10 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
     /// irc.libera.chat and irc.eu.libera.chat, and the name a server
     /// gives itself (tantalum.libera.chat).
     public var domain: String
+    /// The network's certificates can't be verified (self-signed), and
+    /// Vela accepts them anyway: still encrypted, but not proven to be the
+    /// network (Doug's choice for EFnet, 2026-12-09).
+    public var allowsInvalidCertificates: Bool
     /// Offered when adding a network (Settings → Networks' presets).
     public var isOffered: Bool
 
@@ -50,7 +54,7 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
     public init(
         name: String, host: String, port: UInt16 = 6697, tls: Bool = true, website: URL,
         helpChannel: String?, registration: NickRegistration?, noRegistration: String? = nil,
-        domain: String, isOffered: Bool = true
+        domain: String, isOffered: Bool = true, allowsInvalidCertificates: Bool = false
     ) {
         self.name = name
         self.host = host
@@ -62,6 +66,7 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
         self.noRegistration = noRegistration
         self.domain = domain
         self.isOffered = isOffered
+        self.allowsInvalidCertificates = allowsInvalidCertificates
     }
 
     /// The network as Find Channels and Discover know one.
@@ -133,13 +138,15 @@ nonisolated public enum KnownNetworks {
         ),
         // https://www.efnet.org/ (irc.efnet.org, "6697 (SSL)"; its FAQ:
         // "Try joining #help for assistance", and no nickname registration).
-        // Its servers' certificates are self-signed.
+        // Its servers' certificates are self-signed (checked with openssl,
+        // verify code 18), so they're accepted: encrypted, not verified.
         KnownNetwork(
             name: "EFnet", host: "irc.efnet.org", website: url("https://www.efnet.org"),
             helpChannel: "#help",
             registration: nil,
             noRegistration: "EFnet has no nickname registration: nicknames are first come, first served.",
-            domain: "efnet.org"
+            domain: "efnet.org",
+            allowsInvalidCertificates: true
         ),
         // https://hackint.org/connect (irc.hackint.org, TLS on 6697
         // required), https://hackint.org/support (#hackint),

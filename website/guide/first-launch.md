@@ -55,7 +55,7 @@ Quick Connect connects only to the network you chose, and only when you click **
 
 ## 3. Or Add a Network or Bouncer {#add-a-network}
 
-Already have a network, or a bouncer? Click **Add a Network or Bouncer…** (or press <kbd>⇧⌘N</kbd> on a Mac). On a Mac, choose a well-known network such as Libera.Chat or OFTC from the **Presets** menu, check the nickname, and click **Add Network**. On iPhone and iPad, Vela asks first whether to connect **Through a Bouncer** (recommended there, because Vela leaves IRC while it's in the background) or **Directly to a Network**. Vela connects right away.
+Already have a network, or a bouncer? Click **Add a Network or Bouncer…** (or press <kbd>⇧⌘N</kbd> on a Mac). On iPhone, where it's below the topics, **Have a network or bouncer? Add it…** under the welcome's first line does the same, without scrolling. On a Mac, choose a well-known network such as Libera.Chat or OFTC from the **Presets** menu, check the nickname, and click **Add Network**. On iPhone and iPad, Vela asks first whether to connect **Through a Bouncer** (recommended there, because Vela leaves IRC while it's in the background) or **Directly to a Network**. Vela connects right away.
 
 [Adding a network](/guide/adding-a-network) explains every field, and [Connecting through a bouncer](/guide/bouncers) covers [ZNC](https://znc.in) and [soju](https://soju.im).
 
