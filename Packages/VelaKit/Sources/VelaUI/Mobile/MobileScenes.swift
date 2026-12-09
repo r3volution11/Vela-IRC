@@ -39,7 +39,12 @@ public struct VelaScenes: Scene {
 
     public var body: some Scene {
         WindowGroup {
+            // The Community Terms first, on a fresh install (App Store
+            // builds). The scene's phase and appearance are reported either
+            // way.
             MobileRootView()
+                .communityTermsGate()
+                .reportsSystemEvents()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
         }
         // The Mac's menus: iPadOS's menu bar, and the same keyboard

@@ -9,6 +9,7 @@ import UIKit
 #endif
 import SwiftUI
 import VelaCore
+import VelaFoundation
 import VelaStore
 import VelaTheme
 
@@ -31,12 +32,15 @@ struct AboutView: View {
                 .padding(.top, Platform.isMac ? 40 : 24)
                 .padding(.bottom, 18)
             SettingsHairline()
-            // The App Store updates Vela on iPhone and iPad.
+            // The App Store updates Vela on iPhone and iPad, and the Mac
+            // App Store edition.
             #if os(macOS)
-            UpdateStatusPanel()
-                .padding(.horizontal, 28)
-                .padding(.vertical, 18)
-            SettingsHairline()
+            if updates.isOffered {
+                UpdateStatusPanel()
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 18)
+                SettingsHairline()
+            }
             #endif
             links
                 .padding(.horizontal, 28)
@@ -109,6 +113,11 @@ struct AboutView: View {
             .help(AboutInfo.supportURL.absoluteString)
         SettingsLinkButton("Privacy Policy") { openURL(AboutInfo.privacyURL) }
             .help(AboutInfo.privacyURL.absoluteString)
+        // What App Store builds ask everyone to agree to at first launch.
+        if AppEdition.current == .appStore {
+            SettingsLinkButton(CommunityTerms.title) { openURL(CommunityTerms.url) }
+                .help(CommunityTerms.url.absoluteString)
+        }
         SettingsLinkButton("License") { openURL(AboutInfo.licenseURL) }
             .help(AboutInfo.licenseURL.absoluteString)
         SettingsLinkButton("Acknowledgements") { openURL(AboutInfo.acknowledgementsURL) }
@@ -119,7 +128,7 @@ struct AboutView: View {
 
     private var credits: some View {
         VStack(spacing: 4) {
-            ForEach(AboutInfo.credits, id: \.self) { line in
+            ForEach(AboutInfo.credits(), id: \.self) { line in
                 Text(line)
             }
             if let copyright = AboutInfo.copyright {
@@ -248,16 +257,19 @@ enum AboutInfo {
     }
 
     /// What the standard About panel's credits said, plus Sparkle (the
-    /// Mac's updater; the App Store updates Vela on iPhone and iPad) and the
+    /// direct download's updater; the App Store updates Vela on iPhone,
+    /// iPad and the Mac App Store edition, which don't have it) and the
     /// note about AI.
-    static let credits = [
-        "Free and open source under the Mozilla Public License 2.0.",
-        Platform.isMac
-            ? "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation, Sparkle and Savage."
-            : "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation and Savage.",
-        "With thanks to ircdocs, IRCv3 and the authors of the themes Vela ports.",
-        "Vela was made with the help of AI.",
-    ]
+    static func credits(edition: AppEdition = .current) -> [String] {
+        [
+            "Free and open source under the Mozilla Public License 2.0.",
+            edition.updatesItself
+                ? "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation, Sparkle and Savage."
+                : "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation and Savage.",
+            "With thanks to ircdocs, IRCv3 and the authors of the themes Vela ports.",
+            "Vela was made with the help of AI.",
+        ]
+    }
 
     /// The app's copyright line (`NSHumanReadableCopyright`).
     static var copyright: String? {

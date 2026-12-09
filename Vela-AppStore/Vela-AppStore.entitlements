@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The Mac App Store edition's entitlements (the Vela-AppStore target's
+  Release configuration). They're Vela/Vela.entitlements without Sparkle's
+  mach-lookup exception: this edition has no updater. Keep the rest in step
+  with Vela/Vela.entitlements; scripts/verify-appstore.sh checks a signed
+  build.
+
+  iCloud sync's container and keychain group are the ones the direct
+  download, iPhone and iPad use, so the editions share them.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<!-- Your location, at reduced accuracy, only if you choose it for
+	     sunrise and sunset (appearance.switching sun); it stays on the device. -->
+	<key>com.apple.security.personal-information.location</key>
+	<true/>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>$(VELA_ICLOUD_CONTAINER)</string>
+	</array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>$(VELA_ICLOUD_CONTAINER)</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared</string>
+	</array>
+</dict>
+</plist>

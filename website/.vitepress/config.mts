@@ -79,6 +79,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Support', link: '/support' },
       { text: 'Troubleshooting & FAQ', link: '/help/troubleshooting' },
       { text: 'Privacy', link: '/help/privacy' },
+      { text: 'Community Terms', link: '/terms' },
       { text: 'Changelog', link: '/changelog' },
       { text: 'License & Credits', link: '/help/license' },
     ],
@@ -145,7 +146,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/install', activeMatch: '^/guide/' },
       { text: 'Customize', link: '/customize/themes', activeMatch: '^/customize/' },
       { text: 'Reference', link: '/reference/keyboard-shortcuts', activeMatch: '^/reference/' },
-      { text: 'Help', link: '/help/troubleshooting', activeMatch: '^/(help/|support)' },
+      { text: 'Help', link: '/help/troubleshooting', activeMatch: '^/(help/|support|terms)' },
       { text: 'Changelog', link: '/changelog' },
     ],
 
@@ -168,7 +169,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: `Free and open source under the <a href="/help/license">Mozilla Public License 2.0</a>. <a href="${DOWNLOAD_URL}">Download Vela</a>. <a href="/help/privacy#this-website">Privacy</a>. Questions? See <a href="/support">Support</a>.`,
+      message: `Free and open source under the <a href="/help/license">Mozilla Public License 2.0</a>. <a href="${DOWNLOAD_URL}">Download Vela</a>. <a href="/help/privacy#this-website">Privacy</a>. <a href="/terms">Community Terms</a>. Questions? See <a href="/support">Support</a>.`,
       copyright: `Copyright © ${new Date().getFullYear()} Doug C. Hardester`,
     },
 

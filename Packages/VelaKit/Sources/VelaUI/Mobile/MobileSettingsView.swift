@@ -5,6 +5,7 @@
 #if os(iOS)
 import SwiftUI
 import VelaCore
+import VelaFoundation
 import VelaTheme
 
 /// Settings on iPhone and iPad: a list of the panes, each opening the
@@ -15,11 +16,9 @@ struct MobileSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var path: [SettingsPane] = []
 
-    /// The Mac's groups, less Updates (the App Store updates Vela).
-    /// Integrations is Siri & Spotlight here.
-    static let groups: [[SettingsPane]] = SettingsPane.groups
-        .map { $0.filter { $0 != .updates } }
-        .filter { !$0.isEmpty }
+    /// The Mac's groups, less Updates (the App Store updates Vela), as in
+    /// the Mac App Store edition. Integrations is Siri & Spotlight here.
+    static let groups: [[SettingsPane]] = SettingsPane.groups(for: .appStore)
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -83,7 +82,8 @@ struct MobileSettingsView: View {
         // a pane through shared state, as on the Mac.
         .onChange(of: uiState.settingsEditor.requestedPane, initial: true) { _, pane in
             guard let pane else { return }
-            path = [pane]
+            // Never Updates, which isn't here.
+            if pane.isOffered(showsUpdates: false) { path = [pane] }
             uiState.settingsEditor.requestedPane = nil
         }
     }

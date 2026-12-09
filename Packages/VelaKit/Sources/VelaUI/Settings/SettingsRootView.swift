@@ -4,6 +4,7 @@
 
 import SwiftUI
 import VelaCore
+import VelaFoundation
 import VelaTheme
 
 /// The panes of the Settings window, in sidebar order.
@@ -76,6 +77,26 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
         [.intelligence, .aiProviders, .aiPrivacy, .integrations],
         [.sync, .updates, .advanced],
     ]
+
+    /// Whether this build's Settings has the pane: all of them, but Updates
+    /// only where Vela offers its own updates (`AppUpdates.isOffered`), not
+    /// in App Store builds, which the App Store updates.
+    func isOffered(showsUpdates: Bool) -> Bool {
+        self != .updates || showsUpdates
+    }
+
+    /// ``groups`` without the panes this build leaves out.
+    static func groups(showsUpdates: Bool) -> [[SettingsPane]] {
+        groups
+            .map { $0.filter { $0.isOffered(showsUpdates: showsUpdates) } }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The panes of `edition`'s Settings, in sidebar order: no Updates in
+    /// App Store builds (iPhone, iPad and the Mac App Store edition).
+    static func groups(for edition: AppEdition) -> [[SettingsPane]] {
+        groups(showsUpdates: edition.updatesItself)
+    }
 }
 
 /// The Settings window: a themed pane list on the left and a scrolling,
@@ -84,6 +105,7 @@ enum SettingsPane: String, CaseIterable, Identifiable, Hashable {
 struct SettingsRootView: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState
+    @Environment(AppUpdates.self) private var updates
     @State private var selection: SettingsPane
 
     private static let paneDefaultsKey = "Vela.settingsPane"
@@ -93,20 +115,28 @@ struct SettingsRootView: View {
         _selection = State(initialValue: initialPane ?? saved ?? .presets)
     }
 
+    /// The pane showing: the selection, unless this build leaves it out
+    /// (Updates, saved by the direct download, in the Mac App Store
+    /// edition: they share their preferences).
+    private var shownPane: SettingsPane {
+        selection.isOffered(showsUpdates: updates.isOffered) ? selection : .presets
+    }
+
     var body: some View {
+        let pane = shownPane
         HStack(spacing: 0) {
-            SettingsSidebar(selection: $selection)
+            SettingsSidebar(selection: Binding(get: { shownPane }, set: { selection = $0 }), showsUpdates: updates.isOffered)
                 .frame(width: 200)
             SettingsHairline(vertical: true)
                 .ignoresSafeArea()
-            content
+            content(pane)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(selection)
+                .id(pane)
         }
         .themedWindowBorder()
         .background(theme[ThemeKey.settingsBackground])
         #if os(macOS)
-        .background(ThemedWindowConfigurator(theme: theme, title: "\(selection.title) — Vela Settings"))
+        .background(ThemedWindowConfigurator(theme: theme, title: "\(pane.title) — Vela Settings"))
         #endif
         .frame(minWidth: 720, idealWidth: 820, maxWidth: .infinity, minHeight: 480, idealHeight: 600, maxHeight: .infinity)
         .onChange(of: selection) { _, pane in
@@ -114,15 +144,16 @@ struct SettingsRootView: View {
         }
         // The palette's "Settings: Search…", the sidebar search and "Show
         // in settings editor" links ask for a pane through shared state.
+        // One this build leaves out is ignored.
         .onChange(of: uiState.settingsEditor.requestedPane, initial: true) { _, pane in
             guard let pane else { return }
-            selection = pane
+            if pane.isOffered(showsUpdates: updates.isOffered) { selection = pane }
             uiState.settingsEditor.requestedPane = nil
         }
     }
 
-    private var content: some View {
-        SettingsPaneView(pane: selection) { pane in selection = pane }
+    private func content(_ pane: SettingsPane) -> some View {
+        SettingsPaneView(pane: pane) { pane in selection = pane }
     }
 }
 
@@ -165,6 +196,8 @@ private struct SettingsSidebar: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState
     @Binding var selection: SettingsPane
+    /// Whether the list has Updates (not in App Store builds).
+    let showsUpdates: Bool
 
     var body: some View {
         let editor = uiState.settingsEditor
@@ -190,7 +223,7 @@ private struct SettingsSidebar: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(SettingsPane.groups.enumerated()), id: \.offset) { index, group in
+                        ForEach(Array(SettingsPane.groups(showsUpdates: showsUpdates).enumerated()), id: \.offset) { index, group in
                             if index > 0 {
                                 Spacer().frame(height: 12)
                             }
@@ -243,7 +276,7 @@ private struct SettingsSidebar: View {
     }
 
     private func move(by offset: Int) -> KeyPress.Result {
-        let panes = SettingsPane.allCases
+        let panes = SettingsPane.groups(showsUpdates: showsUpdates).flatMap { $0 }
         guard let index = panes.firstIndex(of: selection) else { return .ignored }
         let next = min(panes.count - 1, max(0, index + offset))
         selection = panes[next]

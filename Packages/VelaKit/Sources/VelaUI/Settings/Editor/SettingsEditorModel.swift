@@ -176,6 +176,24 @@ nonisolated struct SettingsEditorEntry: Identifiable, Hashable, Sendable {
             .map { SettingsEditorEntry(key: $0, descriptor: nil, value: values[$0]) }
         return entries + unknown
     }
+
+    /// ``all(catalog:values:)`` without the settings of `hidden`
+    /// categories, set or not: Updates in App Store builds, which have no
+    /// Updates pane either (``SettingsCategory/hidden(showsUpdates:)``).
+    static func all(catalog: [SettingDescriptor], values: [String: JSONValue], hiding hidden: Set<SettingsCategory>) -> [SettingsEditorEntry] {
+        let entries = all(catalog: catalog, values: values)
+        guard !hidden.isEmpty else { return entries }
+        return entries.filter { entry in entry.category.map { !hidden.contains($0) } ?? true }
+    }
+}
+
+extension SettingsCategory {
+    /// The categories the settings editor leaves out: Updates where Vela
+    /// doesn't offer its own updates (App Store builds, `AppUpdates.isOffered`).
+    /// settings.json keeps them as they are.
+    nonisolated static func hidden(showsUpdates: Bool) -> Set<SettingsCategory> {
+        showsUpdates ? [] : [.updates]
+    }
 }
 
 /// A run of entries under one header: a category, or the unknown keys.

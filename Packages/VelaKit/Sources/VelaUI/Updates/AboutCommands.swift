@@ -23,9 +23,12 @@ private struct AboutMenuItems: View {
     var body: some View {
         Button(AboutCommandTitles.about) { openWindow(id: WindowID.about) }
         // Disabled in Vela Dev, and while an update downloads in the
-        // background.
-        Button(AboutCommandTitles.checkForUpdates) { updates.checkForUpdates() }
-            .disabled(!updates.canCheck)
+        // background. Not in the Mac App Store edition: the App Store
+        // updates it.
+        if updates.isOffered {
+            Button(AboutCommandTitles.checkForUpdates) { updates.checkForUpdates() }
+                .disabled(!updates.canCheck)
+        }
     }
 }
 
@@ -36,7 +39,9 @@ enum AboutCommandTitles {
 }
 
 extension VelaCommandCatalog {
-    /// "Help: About Vela" and "Help: Check for Updates…" for the palette.
+    /// "Help: About Vela" and "Help: Check for Updates…" for the palette
+    /// (the second only where Vela offers its own updates, not in App Store
+    /// builds).
     var aboutCommands: [VelaCommand] {
         let openWindow = context.openWindow
         var commands = [
@@ -46,7 +51,7 @@ extension VelaCommandCatalog {
                 keywords: ["version", "build", "credits", "license", "acknowledgements", "info"]
             ) { openWindow(id: WindowID.about) },
         ]
-        if let updates = context.updates {
+        if let updates = context.updates, updates.isOffered {
             commands.append(VelaCommand(
                 id: "help.checkForUpdates", category: .help, title: AboutCommandTitles.checkForUpdates,
                 summary: "Looks for a newer version of Vela and offers to install it",

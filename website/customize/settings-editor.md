@@ -35,6 +35,8 @@ Type `@` for filters, which you can combine with words and with each other:
 
 The chips under the field do the same for categories: **All**, **Appearance**, **Layout**, **Messages**, **Typing**, **History**, **Media**, **GIFs**, **Notifications**, **Connection**, **Moderation**, **Intelligence**, **AI Providers**, **Updates** and **iCloud Sync**. An **Unknown** chip, with a warning sign, appears when settings.json has keys Vela doesn't know.
 
+Vela from the App Store (the Mac App Store, iPhone and iPad) has no **Updates** pane, and the settings editor leaves out the `updates` settings too: the App Store updates Vela. settings.json keeps them as they are, for the [direct download](/guide/install#editions) on the same Mac.
+
 <Screenshot src="/screenshots/settings-editor-modified.webp" alt="The settings editor filtered with @modified: the Modified button is on, with a count of 22, and the list shows only the Appearance and Layout settings that are set in settings.json, each with an accent bar on its left" caption="@modified: only what's set in settings.json." />
 
 ## The List {#list}

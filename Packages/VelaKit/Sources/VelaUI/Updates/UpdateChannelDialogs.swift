@@ -42,15 +42,21 @@ private struct UpdateChannelDialogs: ViewModifier {
             } message: {
                 Text(UpdateChannelText.stableQuestion)
             }
-            .alert(NewerHistoryText.title, isPresented: newerHistory) {
-                Button("Switch to Beta") {
-                    Task { await updates.switchToBetaAndCheck(in: app.settings) }
+            // App Store builds have no Beta channel: the App Store's next
+            // update is the way out.
+            .alert(NewerHistoryText.title(offersBeta: updates.isOffered), isPresented: newerHistory) {
+                if updates.isOffered {
+                    Button("Switch to Beta") {
+                        Task { await updates.switchToBetaAndCheck(in: app.settings) }
+                    }
+                } else {
+                    Button("OK", role: .cancel) {}
                 }
                 #if os(macOS)
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                 #endif
             } message: {
-                Text(NewerHistoryText.message)
+                Text(NewerHistoryText.message(offersBeta: updates.isOffered))
             }
     }
 
@@ -84,6 +90,14 @@ enum UpdateChannelSwitch {
 enum NewerHistoryText {
     static let title = "A beta changed your message history"
     static let message = "A beta version of Vela changed your message history in a way this version can't read. To keep it safe, Vela leaves it untouched: until you use a version that can read it, saved messages don't show and new ones aren't saved.\n\nSwitch to Beta to get the newest beta, which can read it, or quit Vela."
+
+    /// App Store builds (no Beta channel): a newer version, such as a beta
+    /// of the direct download on the same Mac, changed it.
+    static let appStoreTitle = "A newer Vela changed your message history"
+    static let appStoreMessage = "A newer version of Vela changed your message history in a way this version can't read. To keep it safe, Vela leaves it untouched: until you use a version that can read it, saved messages don't show and new ones aren't saved.\n\nUpdate Vela from the App Store when a newer version is out."
+
+    static func title(offersBeta: Bool) -> String { offersBeta ? title : appStoreTitle }
+    static func message(offersBeta: Bool) -> String { offersBeta ? message : appStoreMessage }
 }
 
 extension UpdateChannelText {

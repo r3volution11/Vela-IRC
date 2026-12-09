@@ -77,7 +77,8 @@ struct MobileRootView: View {
             .ignoresSafeArea()
         }
         .mainWindowSupport()
-        .reportsSystemEvents()
+        // `reportsSystemEvents()` is on the scene's root (MobileScenes), so
+        // it reports while the Community Terms show too.
         // The Home Screen icon follows appearance.appIcon, chosen here or
         // (with sync) on another device: as it changes, and as Vela becomes
         // active (iOS cancels a change asked for while it launches).

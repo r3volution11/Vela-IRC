@@ -256,8 +256,8 @@ struct UpdatesTests {
     }
 
     @Test func aboutFacts() {
-        #expect(AboutInfo.credits.contains("Vela was made with the help of AI."))
-        #expect(AboutInfo.credits.contains { $0.contains("Sparkle") })
+        #expect(AboutInfo.credits().contains("Vela was made with the help of AI."))
+        #expect(AboutInfo.credits(edition: .direct).contains { $0.contains("Sparkle") })
         #expect(AboutInfo.versionLine(channel: .stable).hasPrefix("Version "))
         #expect(AboutInfo.licenseURL.absoluteString == "https://velairc.app/help/license")
         #expect(AboutInfo.acknowledgementsURL.absoluteString == "https://velairc.app/help/license#built-with")

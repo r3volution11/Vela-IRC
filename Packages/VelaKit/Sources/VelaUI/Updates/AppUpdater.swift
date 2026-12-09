@@ -54,6 +54,11 @@ public enum UpdatesUnavailableReason: Equatable, Sendable {
     case developmentBuild
     /// A build without an update feed or signing key.
     case notConfigured
+    /// The App Store's (iPhone, iPad and the Mac App Store edition,
+    /// `AppEdition.appStore`): the App Store updates it, so Vela shows
+    /// nothing of its own updates: no Settings → Updates, Check for
+    /// Updates…, update status in About, Beta channel or update commands.
+    case appStore
 }
 
 /// What the updater did last.
@@ -74,7 +79,8 @@ public enum UpdateStatus: Equatable, Sendable {
 }
 
 /// An updater that never updates: Vela Dev, and builds without a feed or
-/// signing key. Its controls show, disabled, with the reason.
+/// signing key, whose controls show, disabled, with the reason; and App
+/// Store builds, which show none (``UpdatesUnavailableReason/appStore``).
 @MainActor
 @Observable
 public final class DisabledUpdater: AppUpdater {

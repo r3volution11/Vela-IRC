@@ -22,6 +22,7 @@ struct SettingsEditorView: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(UIState.self) private var uiState
     @Environment(TranslationStore.self) private var translations
+    @Environment(AppUpdates.self) private var updates
     @Environment(\.theme) private var theme
     /// With Reduce Motion the reset confirmation comes and goes in place.
     @Environment(\.reducesMotion) private var reduceMotion
@@ -185,9 +186,9 @@ struct SettingsEditorView: View {
         let lastWord = query.last?.isWhitespace == false ? String(query.split(whereSeparator: \.isWhitespace).last ?? "") : ""
         let completions = SettingsQuery.filterCompletions(
             for: lastWord,
-            categories: SettingsCategory.allCases,
+            categories: SettingsCategory.allCases.filter { !hiddenCategories.contains($0) },
             panes: SettingsPane.allCases
-                .filter { !SettingsCategory.categories(forPane: $0.rawValue).isEmpty }
+                .filter { $0.isOffered(showsUpdates: updates.isOffered) && !SettingsCategory.categories(forPane: $0.rawValue).isEmpty }
                 .map { ($0.rawValue, $0.title) }
         )
         let count = filteredEntries(query: query).count
@@ -262,8 +263,14 @@ struct SettingsEditorView: View {
 
     // MARK: List
 
+    /// Every setting, less those this build leaves out (Updates, in App
+    /// Store builds).
     private var allEntries: [SettingsEditorEntry] {
-        SettingsEditorEntry.all(catalog: Self.catalog, values: app.settings.values)
+        SettingsEditorEntry.all(catalog: Self.catalog, values: app.settings.values, hiding: hiddenCategories)
+    }
+
+    private var hiddenCategories: Set<SettingsCategory> {
+        SettingsCategory.hidden(showsUpdates: updates.isOffered)
     }
 
     private func filteredEntries(query text: String) -> [SettingsEditorEntry] {
@@ -337,7 +344,10 @@ struct SettingsEditorView: View {
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .accessibilityHidden(true)
             Spacer(minLength: 8)
-            if let category = group.category, let pane = SettingsPane(rawValue: category.paneID) {
+            // Not to a pane this build leaves out (Updates, in App Store
+            // builds), though its settings are listed.
+            if let category = group.category, let pane = SettingsPane(rawValue: category.paneID),
+               pane.isOffered(showsUpdates: updates.isOffered) {
                 SettingsLinkButton("\(pane.title) Pane", systemImage: "arrow.up.forward.square") {
                     uiState.settingsEditor.requestedPane = pane
                 }

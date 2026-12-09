@@ -15,7 +15,7 @@ Both need Vela 1.5 or later. They talk to Vela through its [AppleScript dictiona
 
 ### Install the Workflow {#alfred-install}
 
-You need **Alfred 5 or later** with the Powerpack, which workflows need. The workflow comes with Vela.
+You need **Alfred 5 or later** with the Powerpack, which workflows need. The workflow comes with Vela, except in Vela from the Mac App Store, which downloads it instead: see [From the Mac App Store](#alfred-app-store).
 
 1. Open **Settings → Integrations** (<kbd>⌘,</kbd>) and click **Install Workflow…** under **Alfred**. (Or run **Integrations: Install Alfred Workflow…** from the [command palette](/guide/command-palette).)
 2. Alfred shows the workflow, **Vela IRC**, and its settings. The defaults are fine: the keywords `vela` and `vsearch`. Click **Import**.
@@ -24,6 +24,16 @@ You need **Alfred 5 or later** with the Powerpack, which workflows need. The wor
 To change a keyword later, open **Alfred Preferences → Workflows**, select **Vela IRC** and click **Configure Workflow…**.
 
 You can also download **Vela.alfredworkflow** from the workflow's [latest release](https://github.com/r3volution11/vela-alfred-workflow/releases/latest) and double-click it. Its releases can be newer than the copy that comes with Vela. Installing either one again updates the workflow and keeps your settings.
+
+### From the Mac App Store {#alfred-app-store}
+
+Vela from the Mac App Store doesn't come with the workflow. Under **Alfred** in **Settings → Integrations**, it has **Download Workflow** in place of **Install Workflow…**:
+
+1. Click **Download Workflow** (or run **Integrations: Download Alfred Workflow** from the command palette). Your browser downloads **Vela.alfredworkflow** from the workflow's [latest release](https://github.com/r3volution11/vela-alfred-workflow/releases/latest).
+2. Open the downloaded file. Alfred shows the workflow, **Vela IRC**, and its settings: click **Import**.
+3. Type `vela` in Alfred, and click **Allow** when macOS asks whether Alfred may control Vela (see [Permissions](#permissions)).
+
+To update the workflow later, download and open it again. It keeps your settings.
 
 ### Keywords {#alfred-keywords}
 
@@ -121,7 +131,7 @@ On Vela Dev, they use its bundle id (`io.github.r3volution11.Vela.dev`) and its 
 - **"Alfred isn't allowed to control Vela"** (or Raycast). See [Permissions](#permissions).
 - **"Vela didn't answer."** macOS may be waiting for you to answer its permission question, sometimes behind other windows. Click **Allow**, then try again.
 - **"Vela is still starting."** Vela was just opened and is restoring your networks. Alfred asks again every second; in Raycast, press <kbd>⌘R</kbd> in a moment.
-- **"This workflow needs Vela 1.5 or later"** (or **"This extension needs Vela 1.5 or later"** in Raycast). The workflow and the extension need Vela 1.5 or later. Choose **Vela → Check for Updates…**.
+- **"This workflow needs Vela 1.5 or later"** (or **"This extension needs Vela 1.5 or later"** in Raycast). The workflow and the extension need Vela 1.5 or later. Choose **Vela → Check for Updates…**, or, in Vela from the Mac App Store, update it in the App Store.
 - **"You're not in #vela" or "You're not connected."** Messages go only to channels you're in and networks you're connected to. Join or reconnect in Vela, or put the text in the message box instead (<kbd>⌘↩</kbd> in Alfred, **Draft in Vela** in Raycast).
 - **Catch Me Up or Recap says it's turned off, or that Apple Intelligence isn't available.** Turn it on in **Settings → Intelligence**. Without Apple Intelligence, set it to [one of your own AI models](/guide/ai-models) there, and it works from Alfred and Raycast too; see [Apple Intelligence](/guide/apple-intelligence#requirements).
 - **Counts look out of date.** Alfred shows the list it saw last at once, then reads it again if it's more than 5 seconds old. In Raycast, press <kbd>⌘R</kbd>.

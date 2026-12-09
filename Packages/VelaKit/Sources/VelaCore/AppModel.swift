@@ -258,7 +258,18 @@ public final class AppModel: SessionHost {
     }
 
     /// What Settings' startup problem says when ``historyIsFromNewerVersion``.
-    public static let newerHistoryExplanation = "A beta version of Vela changed your message history in a way this version can't read. Vela leaves it as it is: saved messages don't show, and new ones aren't saved, until you use a version that can read it, such as the newest beta (Settings → Updates)."
+    public static var newerHistoryExplanation: String { newerHistoryExplanation(for: .current) }
+
+    /// The direct download offers the newest beta (Settings → Updates);
+    /// the App Store, which has no betas, offers its next update.
+    public static func newerHistoryExplanation(for edition: AppEdition) -> String {
+        switch edition {
+        case .direct:
+            "A beta version of Vela changed your message history in a way this version can't read. Vela leaves it as it is: saved messages don't show, and new ones aren't saved, until you use a version that can read it, such as the newest beta (Settings → Updates)."
+        case .appStore:
+            "A newer version of Vela changed your message history in a way this version can't read. Vela leaves it as it is: saved messages don't show, and new ones aren't saved, until you use a version that can read it. Update Vela from the App Store when a newer version is out."
+        }
+    }
 
     /// Offline sample content for screenshots, SwiftUI previews and UI work.
     ///

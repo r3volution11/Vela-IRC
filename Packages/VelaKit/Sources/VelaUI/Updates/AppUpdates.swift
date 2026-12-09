@@ -24,6 +24,12 @@ public final class AppUpdates {
     /// Whether this build updates itself (not Vela Dev).
     var isAvailable: Bool { updater.unavailableReason == nil }
 
+    /// Whether Vela shows its own updates at all: Settings → Updates, Check
+    /// for Updates…, the About window's status and switch, the Beta
+    /// channel and the palette's update commands. Not in App Store builds,
+    /// which the App Store updates. Vela Dev shows them, disabled.
+    var isOffered: Bool { updater.unavailableReason != .appStore }
+
     /// Whether Check for Updates can run now.
     var canCheck: Bool { isAvailable && updater.canCheckForUpdates }
 
@@ -253,11 +259,15 @@ final class UpdateSettingsSync {
 enum UpdateStatusText {
     static let developmentBuild = "Updates are turned off in development builds."
     static let notConfigured = "Updates aren't set up in this build."
+    /// Never shown in Vela's own interface (App Store builds have none of
+    /// it), but a line all the same.
+    static let appStore = "The App Store updates Vela."
 
     static func line(for updater: any AppUpdater, now: Date = Date()) -> String {
         switch updater.unavailableReason {
         case .developmentBuild: return developmentBuild
         case .notConfigured: return notConfigured
+        case .appStore: return appStore
         case nil: break
         }
         switch updater.status {

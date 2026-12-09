@@ -21,6 +21,7 @@ Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred), **Vela IRC** in Alfr
 - The status line says which Alfred you have ("Alfred 5 is installed") and which version of the workflow comes with this Vela ("Workflow 1.0.0 included"). With two versions of Alfred installed, Vela uses the one that's running.
 - **Get Alfred** opens [alfredapp.com](https://www.alfredapp.com) when Alfred isn't installed, or is older than Alfred 5 (the status line then says the workflow needs Alfred 5 or later). Vela can't tell whether you have the Powerpack.
 - **Source Code** opens the workflow's repository, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow), where every release of it is published too.
+- **From the Mac App Store,** Vela doesn't come with the workflow. The card has **Download Workflow** instead, which downloads the newest release in your browser; open the download, and Alfred asks to import it. The status line says "Download the workflow from GitHub", and the palette's command is **Integrations: Download Alfred Workflow**. See [From the Mac App Store](/guide/alfred-and-raycast#alfred-app-store).
 
 ## Raycast {#raycast}
 

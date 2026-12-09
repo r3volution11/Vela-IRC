@@ -34,6 +34,8 @@ Vela has two identities, so a release never collides with your own testing.
 
 macOS keys an app's sandbox, preferences, notification settings and Siri & Shortcuts registration to its bundle id. Vela Dev therefore has its own settings, networks, history and Keychain items, and runs side by side with Vela.
 
+The Mac App Store edition, built by the **Vela-AppStore** scheme, has the release's identity: the same bundle id and container. See [The Mac App Store Edition](#the-mac-app-store-edition).
+
 The release build you ship uses the same identity as the `build/Vela.app` that `scripts/run.sh` makes. Installing a release over it keeps your settings and history. See [Upgrading from your local build](#upgrading-from-your-local-build).
 
 ## One-time setup
@@ -649,6 +651,62 @@ It builds five versions: 1.0.0 (1), 99.0.0 (99), 100.0.0 Beta 1 (100) and Beta 2
 1. Pick a version that has been out for at least two weeks, from [Sparkle's releases](https://github.com/sparkle-project/Sparkle/releases), and read its release notes.
 2. In Xcode → the Vela project → **Package Dependencies**, set Sparkle to that exact version. This updates `Vela.xcodeproj/project.pbxproj` and `Package.resolved`.
 3. Build, run `scripts/test-update.sh`, then commit. The **Sparkle** post-build check compares the framework's version with `Package.resolved`.
+
+## The Mac App Store Edition
+
+From 2.0, Vela for Mac comes two ways: the direct download (`Vela.dmg`, everything above) and the Mac App Store edition. 2.0 comes out the same day on Mac, iPhone and iPad, and the store edition shares one App Store Connect record, "Vela IRC", with the iPhone and iPad app. The store edition is the same app with the same bundle id, `io.github.r3volution11.Vela`, so it uses the same container, settings, networks, history and Keychain items, and people can switch between the two by deleting one and installing the other. Users' side of it is on the website: [Install](https://velairc.app/guide/install#editions).
+
+### The Vela-AppStore Target
+
+The **Vela-AppStore** target and shared scheme build it: product `Vela.app`, bundle id `io.github.r3volution11.Vela`. It compiles the same sources as the Vela target, with these differences:
+
+| | Vela (direct download) | Vela-AppStore |
+| --- | --- | --- |
+| Updates | Sparkle: links the Sparkle package and has `Vela/SparkleUpdater.swift` | The App Store: doesn't link Sparkle and leaves out `Vela/SparkleUpdater.swift`; `Vela-AppStore/AppStoreUpdater.swift` is its "no updater" |
+| Info.plist | `Vela/Info.plist` | `Vela-AppStore/Info.plist`: the Mac one without Sparkle's `SU*` keys, plus `VelaEdition` = `appStore` |
+| Entitlements | `Vela/Vela.entitlements` | `Vela-AppStore/Vela-AppStore.entitlements`: `Vela.entitlements` without Sparkle's mach-lookup exception |
+| Alfred workflow | Bundles `Vela.alfredworkflow` for **Install Workflow…** | Doesn't bundle it: **Download Workflow** opens the workflow's latest GitHub release in the browser |
+| Privacy manifest | `Vela/PrivacyInfo.xcprivacy` | The same file |
+| Community Terms | Never shown | Shown once per device, at first launch |
+
+- **Keep the copies in step.** `Vela-AppStore/Info.plist` and `Vela-AppStore/Vela-AppStore.entitlements` are the Mac app's files with those differences, so a new key or entitlement for the app goes in both. So do `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`: bump them in both Mac targets (`verify-appstore.sh` fails when they differ).
+- **The edition at runtime:** VelaKit reads `VelaEdition` from Info.plist into `AppEdition` (VelaFoundation), `.direct` or `.appStore`. A Mac build without the key is `.direct`; iPhone and iPad are always `.appStore`. In `.appStore`, there's no **Settings → Updates** pane, no **Check for Updates…** menu item, no update controls in the About window, no Beta channel and no update commands in the command palette, the settings editor leaves out the `updates.*` settings (settings.json keeps them), and Vela never checks velairc.app for updates. Settings → Integrations has **Download Workflow** for Alfred, and the palette **Integrations: Download Alfred Workflow**. The About window links to the Community Terms. `DisabledUpdater(reason: .appStore)` and `AppUpdates.isOffered` decide all of it in VelaUI.
+- **Community Terms:** only App Store builds (iPhone, iPad and Vela-AppStore) show them, once per device, before anything else on a fresh install, and Vela connects to no network until they're agreed to. The agreement isn't synced. The direct download never shows them, so nobody updating it is stopped. The page they link to is `website/terms.md` (`https://velairc.app/terms`).
+- **Signing:** its Release configuration uses automatic signing, with the team from `Config/Signing.xcconfig` (`VELA_DEV_TEAM`, which `scripts/dev-signing.sh` writes). Automatic signing can create App IDs and provisioning profiles in the developer account: never let a script do that without the account holder there to approve it. Its Debug configuration is the same as Vela Dev's, except that its product is `Vela-AppStore.app`, so it never replaces Vela Dev's `Vela.app` in the same derived data (a Debug build has Vela Dev's Info.plist, without `VelaEdition`: to try the store edition's behavior, use `--demo --edition app-store`, below).
+- **CI:** the **Build & test** job also builds the Vela-AppStore scheme (Debug, unsigned), so it keeps compiling without Sparkle.
+- **Trying it:** `--demo --edition app-store` runs the demo as the store edition on any Mac build (no Updates, Alfred's download link), and `--edition direct` the other way. Demo mode skips the Community Terms; `--demo --community-terms` shows them, and **Agree** isn't saved.
+
+### Checking a Store Build
+
+`scripts/verify-appstore.sh` checks a built store edition. To try it unsigned:
+
+```sh
+xcodebuild build -project Vela.xcodeproj -scheme Vela-AppStore -configuration Release \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath build/DerivedData-appstore
+scripts/verify-appstore.sh --adhoc build/DerivedData-appstore/Build/Products/Release/Vela.app
+```
+
+Like the post-build checks, it prints PASS, FAIL or SKIP for each check, in this order, and a summary:
+
+| Check | Passes when | If it fails |
+| --- | --- | --- |
+| Bundle id | It's exactly `io.github.r3volution11.Vela`, never the `.dev` one. | The app came from the Debug configuration; build the Release configuration of the Vela-AppStore scheme. |
+| Version | `CFBundleShortVersionString` and `CFBundleVersion` are the **Vela** target's Release `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (or `--version` and `--build`). | The two Mac targets each have their own version and build number: bump both, in both configurations. |
+| Edition | `Info.plist`'s `VelaEdition` is `appStore`, and there's no `VelaVersionLabel` (the store edition has no betas). | Check `Vela-AppStore/Info.plist`, and that the Release configuration's `INFOPLIST_FILE` is that file. Without the key, the app runs as the direct download. |
+| No Sparkle | There's no `Contents/Frameworks/Sparkle.framework`, the executable doesn't link Sparkle or carry its code (`SparkleUpdater.swift`), and `Info.plist` has no `SU*` keys. | You built the Vela scheme, or the Vela-AppStore target links Sparkle or compiles `Vela/SparkleUpdater.swift`: check its package dependencies and its membership exceptions for the `Vela` folder. |
+| No Alfred workflow | There's no `Contents/Resources/Vela.alfredworkflow`. | List `Integrations/Vela.alfredworkflow` in the target's membership exceptions for the `Vela` folder. |
+| Architectures | The app has both `arm64` and `x86_64`, like the DMG. | Build or archive for `generic/platform=macOS` with `ONLY_ACTIVE_ARCH=NO`. |
+| Privacy manifest | `Resources/PrivacyInfo.xcprivacy` is there, is a valid plist and says `NSPrivacyTracking` is false, and `Info.plist` has `ITSAppUsesNonExemptEncryption` = false. | Check that `Vela/PrivacyInfo.xcprivacy` is in the shared `Vela` folder and `plutil -lint` passes, and that `Vela-AppStore/Info.plist` has the encryption key. |
+| Info.plist | It has `NSLocationUsageDescription` and `NSLocalNetworkUsageDescription`, `VelaICloudContainer` is `iCloud.io.github.r3volution11.Vela`, and the AppleScript dictionary (`Vela.sdef`) is there. | Keep `Vela-AppStore/Info.plist` in step with `Vela/Info.plist`, less the `SU*` keys. |
+| Entitlements | The App Sandbox, outgoing connections, location, user-selected files, iCloud's container and the keychain group are there; Sparkle's mach-lookup exception, `disable-library-validation` and `get-task-allow` aren't. Read from the signature, or, for an unsigned build with `--adhoc`, from `Vela-AppStore/Vela-AppStore.entitlements`. | The Release configuration signs with `Vela-AppStore/Vela-AppStore.entitlements`: `Vela/Vela.entitlements` without Sparkle's exception. |
+| GIF key | `Info.plist` has `VelaKLIPYAPIKey`, 64 letters and digits; the key is never printed. | As for the release's **GIF key** [post-build check](#post-build-checks). `--adhoc` only notes it. |
+| Private Cloud Compute | The app doesn't offer it (its switch, Siri's description of Catch Me Up, or the entitlement). | See [Private Cloud Compute](#private-cloud-compute). |
+| App Shortcuts, App Intents actions, App Intents package | The App Intents metadata has every App Shortcut in `Vela/VelaShortcuts.swift`, Catch Me Up and Open Channel, and the VelaIntents package. | As for the release's checks of the same names. |
+| Signature | A signed build: `codesign --verify --deep --strict` passes, with a certificate of `--team` (or `VELA_TEAM_ID`) if given, and a provisioning profile is embedded. `--adhoc` skips it for an unsigned or ad hoc build. | Check an archived or exported build; the App Store needs the profile, which Xcode embeds with automatic signing. |
+
+`--results <file>` appends each result to a file and leaves the summary to the caller, as `verify-release.sh` does for `release.sh`.
+
+Uploading to App Store Connect comes later, with a store release script that will run `verify-appstore.sh` before it uploads anything.
 
 ## The GIF key
 

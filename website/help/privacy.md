@@ -150,6 +150,7 @@ Everything stays on your Mac, iPhone or iPad, inside Vela's own container, apart
 - **The place for sunrise and sunset,** if themes switch with the sun: your time zone (the default), your location's last fix, or a city you chose. It's in Vela's preferences, never in settings.json or iCloud. See [Your location](#location).
 - **The messages you hid** with **Hide This Message** (the last 1,000, by their IDs, not their text), in Vela's preferences, never in settings.json or iCloud. Your **Hidden Words** are in settings.json, and your ignore lists in networks.json.
 - **The last version Vela showed What's New for,** in Vela's preferences. Vela for Mac downloaded from this site also keeps when it last checked for updates, and a version it found while you were busy, so it can offer it when you next open Vela.
+- **That you agreed to the [Community Terms](/terms),** in Vela from the App Store, on that device only. It doesn't sync with iCloud.
 
 Outside Vela's container, your Mac, iPhone or iPad keeps your channel and conversation names in Spotlight's index (as search results unless you turn off **Show channels in Spotlight**, and on macOS 27 and iOS 27 or later also hidden from results, for Siri), your saved messages there too if you turn on **Search messages in Spotlight**, the translation languages you've downloaded, and the notifications you allow until you clear them from Notification Center.
 

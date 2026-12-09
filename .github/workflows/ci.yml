@@ -48,6 +48,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      # The Mac App Store edition (Vela-AppStore) keeps building without
+      # Sparkle. Debug, in the same derived data, so it reuses the package
+      # the step above built: only the app target compiles, in about a
+      # minute. Its Debug product is Vela-AppStore.app, beside Vela.app.
+      # scripts/verify-appstore.sh checks a Release build (docs/RELEASING.md).
+      - name: Build the Mac App Store edition
+        run: |
+          xcodebuild \
+            -project Vela.xcodeproj \
+            -scheme Vela-AppStore \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
   # The modules that also run on iOS (the VelaKit-Core scheme), built and
   # tested on an iPhone Simulator. The simulator is booted first, so its
   # start-up (several seconds on a 3-core runner) doesn't eat into the

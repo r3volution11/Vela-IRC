@@ -27,23 +27,21 @@ extension VelaCommandCatalog {
 
     /// Static, so tests can build them. "Install Alfred Workflow…" opens the
     /// workflow in Alfred when Alfred 5 or later is installed, and shows
-    /// Settings → Integrations (with Get Alfred) otherwise.
+    /// Settings → Integrations (with Get Alfred) otherwise. The Mac App
+    /// Store edition, which doesn't carry the workflow, has "Download Alfred
+    /// Workflow" instead (``AlfredWorkflow/Offer``).
     static func integrationCommands(
+        workflowOffer: AlfredWorkflow.Offer = AlfredWorkflow.offer(),
         isWorkflowBundled: Bool = AlfredWorkflow.bundledURL != nil,
         isRaycastInStore: Bool = RaycastExtension.isInStore,
         findAlfred: @escaping @MainActor () -> InstalledApp? = { InstalledApp.find(AlfredWorkflow.bundleID) },
         showPane: @escaping @MainActor () -> Void,
         installWorkflow: @escaping @MainActor (InstalledApp) -> Void,
+        downloadWorkflow: @escaping @MainActor () -> Void = { Platform.open(AlfredWorkflow.downloadURL) },
         openRaycastStore: @escaping @MainActor () -> Void
     ) -> [VelaCommand] {
-        var commands = [
-            VelaCommand(
-                id: "settings.integrations", category: .settings, title: "Integrations",
-                summary: "Sets up Alfred, Raycast, Siri, Shortcuts and Spotlight",
-                keywords: ["alfred", "raycast", "shortcuts", "siri", "spotlight", "applescript", "links", "vela://", "extensions", "workflow", "automation"]
-            ) {
-                showPane()
-            },
+        let workflow: VelaCommand = switch workflowOffer {
+        case .install:
             VelaCommand(
                 id: "integrations.installAlfredWorkflow", category: .integrations, title: "Install Alfred Workflow…",
                 summary: "Adds Vela's workflow to Alfred, or shows how to get Alfred",
@@ -55,7 +53,25 @@ extension VelaCommandCatalog {
                 } else {
                     showPane()
                 }
+            }
+        case .download:
+            VelaCommand(
+                id: "integrations.downloadAlfredWorkflow", category: .integrations, title: "Download Alfred Workflow",
+                summary: "Downloads Vela's Alfred workflow; open the download to add it",
+                keywords: ["alfred", "workflow", "powerpack", "launcher", "import", "install", "download"]
+            ) {
+                downloadWorkflow()
+            }
+        }
+        var commands = [
+            VelaCommand(
+                id: "settings.integrations", category: .settings, title: "Integrations",
+                summary: "Sets up Alfred, Raycast, Siri, Shortcuts and Spotlight",
+                keywords: ["alfred", "raycast", "shortcuts", "siri", "spotlight", "applescript", "links", "vela://", "extensions", "workflow", "automation"]
+            ) {
+                showPane()
             },
+            workflow,
         ]
         if isRaycastInStore {
             commands.append(VelaCommand(

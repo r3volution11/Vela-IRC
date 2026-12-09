@@ -214,6 +214,8 @@ Yes. Vela is free and open source under the [Mozilla Public License 2.0](/help/l
 
 Yes, from version 1.1. It checks once a day and offers a new version when you open Vela; **Vela → Check for Updates…** checks right away, and **Settings → Updates** turns the checks off, installs updates automatically or gets betas too. Vela 1.0 has no updater, so it never offers 1.1: download the new version from the [Install](/guide/install#from-1-0) page and replace the old one, once. After that, updates come to you. See [Updates](/guide/updates).
 
+That's the download from velairc.app. Vela from the App Store (the Mac App Store, iPhone and iPad) has no updater of its own: the App Store updates it, and it has no **Settings → Updates** or Beta channel. See [Mac App Store or Direct Download](/guide/install#editions).
+
 ### An Update Won't Install
 
 Make sure Vela is in your **Applications** folder and you opened it from there. An app running from the disk image or from **Downloads** can't replace itself. See [Updates](/guide/updates#troubleshooting).
@@ -221,6 +223,8 @@ Make sure Vela is in your **Applications** folder and you opened it from there. 
 ### Vela Says a Beta Changed My Message History {#beta-history}
 
 A beta used your message history, and the version you opened is older than it. To keep the history safe, Vela doesn't open it: saved messages don't show and new ones aren't saved, and nothing is deleted. Choose **Switch to Beta** to get the newest beta, which can read it, or wait for a stable version newer than the beta. See [Stable and Beta Versions](/guide/updates#channels).
+
+Vela from the Mac App Store has no betas, so it says "A newer Vela changed your message history", with **OK**: this can happen after you used a beta of the direct download on the same Mac. Update Vela from the App Store once a version newer than that beta is out, or use the direct download until then.
 
 ### Can I Search My Messages?
 

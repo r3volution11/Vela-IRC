@@ -53,14 +53,28 @@ struct IntegrationsPane: View {
     private var alfred: some View {
         let alfred = apps.alfred
         let isBundled = AlfredWorkflow.bundledURL != nil
+        let offer = AlfredWorkflow.offer()
         return IntegrationCard(
             "Alfred",
             icon: .of(alfred, or: "hat.widebrim"),
-            summary: "Type “vela” in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. The workflow comes with Vela, and needs Alfred 5 or later with the Powerpack.",
-            status: AlfredWorkflow.status(alfred: alfred, workflowVersion: workflowVersion, isBundled: isBundled),
+            summary: offer == .install
+                ? "Type “vela” in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. The workflow comes with Vela, and needs Alfred 5 or later with the Powerpack."
+                : "Type “vela” in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. Download the workflow, then open the download to add it to Alfred. It needs Alfred 5 or later with the Powerpack.",
+            status: AlfredWorkflow.status(alfred: alfred, workflowVersion: workflowVersion, isBundled: isBundled, offer: offer),
             learnMore: AlfredWorkflow.guideURL
         ) {
-            if let alfred, AlfredWorkflow.supports(alfred) {
+            // The Mac App Store edition doesn't carry the workflow: it's a
+            // download, whether or not Alfred is installed yet.
+            if offer == .download {
+                Button("Download Workflow") { openURL(AlfredWorkflow.downloadURL) }
+                    .buttonStyle(ThemedButtonStyle(prominent: alfred != nil))
+                    .accessibilityHint("Downloads Vela's workflow in your browser. Open the download to add it to Alfred.")
+                if alfred == nil {
+                    Button("Get Alfred") { openURL(AlfredWorkflow.getAlfredURL) }
+                        .buttonStyle(ThemedButtonStyle())
+                        .accessibilityHint("Opens alfredapp.com in your browser.")
+                }
+            } else if let alfred, AlfredWorkflow.supports(alfred) {
                 Button("Install Workflow…") {
                     alfredProblem = nil
                     AlfredWorkflow.install(with: alfred) { alfredProblem = $0 }

@@ -21,7 +21,7 @@ Open an issue on [GitHub](https://github.com/r3volution11/Vela-IRC/issues/new/ch
 
 ## Abuse, Spam and Unwanted Messages {#abuse}
 
-Vela runs no chat servers. Every channel and conversation is on an IRC network that you choose, such as Libera.Chat or OFTC, and each network has its own rules and its own staff, who handle abuse.
+Vela runs no chat servers. Every channel and conversation is on an IRC network that you choose, such as Libera.Chat or OFTC, and each network has its own rules and its own staff, who handle abuse. Vela's [Community Terms](/terms) say what's not allowed: harassment, threats, hate, anything illegal and spam.
 
 - **Stop seeing someone** with **Ignore**: choose **Ignore** in a message's menu or in their menu (in the member list too), or type `/ignore nick`. Everything they say on that network is hidden until you choose **Unignore**. See [Ignore](/guide/report-and-hide#ignore).
 - **Report someone** to the network's staff and the channel's operators: choose **Report Message…** on a message, or **Report nick…** in their menu. Vela finds who to reach (the channel's operators, the network staff's email, its website and its help channel, such as `#libera` on Libera.Chat) and fills in an email for you to send from your own email app. See [Report](/guide/report-and-hide#report).

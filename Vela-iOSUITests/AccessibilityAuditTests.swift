@@ -148,6 +148,22 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("conversation, largest text")
     }
 
+    // MARK: Community Terms
+
+    /// The first thing on a fresh install of an App Store build. Demo runs
+    /// skip it; `--community-terms` shows it.
+    func testTheCommunityTerms() {
+        launch(["--community-terms"], waitForComposer: false)
+        XCTAssertTrue(app.buttons["communityTermsAgree"].waitForExistence(timeout: 20), "the Community Terms")
+        audit("community terms")
+    }
+
+    func testTheCommunityTermsAtTheLargestTextSize() {
+        launch(["--community-terms"], largestText: true, waitForComposer: false)
+        XCTAssertTrue(app.buttons["communityTermsAgree"].waitForExistence(timeout: 20), "the Community Terms")
+        audit("community terms, largest text")
+    }
+
     // MARK: Settings
 
     func testSettingsPresets() { auditSettingsPane("presets", title: "Presets") }

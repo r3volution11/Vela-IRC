@@ -9,6 +9,7 @@ import AppKit
 import UIKit
 #endif
 import Observation
+import VelaFoundation
 import VelaIntents
 import ZIPFoundation
 
@@ -87,9 +88,13 @@ final class IntegrationApps {
 // MARK: - Alfred
 
 /// The Alfred workflow, from github.com/r3volution11/vela-alfred-workflow.
-/// The app carries a built copy (Vela/Integrations/Vela.alfredworkflow,
-/// refreshed with scripts/update-alfred-workflow.sh), which Install
-/// Workflow opens in Alfred; Alfred then shows its own import sheet.
+/// The direct download carries a built copy
+/// (Vela/Integrations/Vela.alfredworkflow, refreshed with
+/// scripts/update-alfred-workflow.sh), which Install Workflow opens in
+/// Alfred; Alfred then shows its own import sheet. The Mac App Store
+/// edition doesn't carry it, and can't install into Alfred from its
+/// sandbox: Download Workflow downloads the newest release in the browser,
+/// and opening the download adds it to Alfred.
 enum AlfredWorkflow {
     /// Alfred 4, 5 and 6 share it.
     static let bundleID = "com.runningwithcrayons.Alfred"
@@ -99,6 +104,23 @@ enum AlfredWorkflow {
     static let getAlfredURL = URL(string: "https://www.alfredapp.com")!
     static let repositoryURL = URL(string: "https://github.com/r3volution11/vela-alfred-workflow")!
     static let guideURL = URL(string: "https://velairc.app/guide/alfred-and-raycast#alfred")!
+    /// The newest release's workflow: every release of the workflow has
+    /// exactly one `Vela.alfredworkflow` (its release.yml).
+    static let downloadURL = URL(string: "https://github.com/r3volution11/vela-alfred-workflow/releases/latest/download/Vela.alfredworkflow")!
+
+    /// How a build offers the workflow.
+    enum Offer: Equatable {
+        /// Install Workflow…: opens the copy the app carries in Alfred.
+        case install
+        /// Download Workflow: the newest release, in the browser.
+        case download
+    }
+
+    /// The direct download installs the copy it carries; App Store builds
+    /// link to the download.
+    static func offer(for edition: AppEdition = .current) -> Offer {
+        edition == .direct ? .install : .download
+    }
 
     /// The workflow in the app's Resources, if this build has it.
     static var bundledURL: URL? {
@@ -160,8 +182,11 @@ enum AlfredWorkflow {
     }
 
     /// What the card's status line says.
-    static func status(alfred: InstalledApp?, workflowVersion: String?, isBundled: Bool) -> IntegrationStatus {
-        let workflow = isBundled ? workflowVersion.map { "Workflow \($0) included" } : "The workflow isn't in this build"
+    static func status(alfred: InstalledApp?, workflowVersion: String?, isBundled: Bool, offer: Offer = .install) -> IntegrationStatus {
+        let workflow: String? = switch offer {
+        case .install: isBundled ? workflowVersion.map { "Workflow \($0) included" } : "The workflow isn't in this build"
+        case .download: "Download the workflow from GitHub"
+        }
         guard let alfred else { return IntegrationStatus(.missing, "Alfred isn't installed", detail: workflow) }
         guard supports(alfred) else {
             return IntegrationStatus(.attention, "\(name(of: alfred)) is installed; the workflow needs Alfred \(minimumMajorVersion) or later", detail: workflow)

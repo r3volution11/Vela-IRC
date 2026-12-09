@@ -28,6 +28,12 @@ import VelaTheme
 /// editor. With `--settings-pane aiProviders`, `--add-provider` opens the
 /// sheet that adds an AI provider (on the Mac too).
 ///
+/// Demo mode skips the Community Terms of App Store builds;
+/// `--community-terms` shows them (Agree isn't remembered). On the Mac,
+/// `--edition app-store` runs the demo as the Mac App Store edition (no
+/// Updates, the Alfred workflow as a download), and `--edition direct` as
+/// the direct download (`AppEdition.demoOverride(in:)`).
+///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
@@ -75,9 +81,10 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--settings-pane", "--palette", "--channel-list":
+            case "--select", "--themes-dir", "--panel", "--settings-pane", "--palette", "--channel-list", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
-                // by `themesDirectory(for:)` and by `compactPanel(from:)`.
+                // by `themesDirectory(for:)`, by `compactPanel(from:)` and
+                // by `AppEdition.current`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

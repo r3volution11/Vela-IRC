@@ -10,6 +10,7 @@ import UIKit
 #endif
 import SwiftUI
 import VelaCore
+import VelaFoundation
 import VelaIntelligence
 import VelaIntents
 import VelaStore
@@ -60,6 +61,7 @@ public struct VelaScenes: Scene {
     public var body: some Scene {
         Window("Vela", id: WindowID.main) {
             MainWindowView()
+                .communityTermsGate()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
         }
         .windowStyle(.hiddenTitleBar)
@@ -79,6 +81,7 @@ public struct VelaScenes: Scene {
 
         Settings {
             SettingsRootView()
+                .communityTermsGate()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
         }
         .defaultSize(width: 820, height: 600)
@@ -86,6 +89,7 @@ public struct VelaScenes: Scene {
 
         Window("Theme Editor", id: WindowID.themeEditor) {
             ThemeEditorView()
+                .communityTermsGate()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
         }
         .windowStyle(.hiddenTitleBar)
@@ -110,6 +114,7 @@ public struct VelaScenes: Scene {
         // up card and Siri (`RecapActions`, `RecapWindowRouter`).
         WindowGroup("Recap", id: WindowID.recap, for: RecapWindowValue.self) { $value in
             RecapWindowView(value: $value)
+                .communityTermsGate()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
         }
         .windowStyle(.hiddenTitleBar)
@@ -126,6 +131,7 @@ public struct VelaScenes: Scene {
         WindowGroup("Channels", id: WindowID.channelList, for: UUID.self) { $networkID in
             if let networkID {
                 NetworkChannelsView(networkID: networkID)
+                    .communityTermsGate()
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             }
         }
@@ -267,9 +273,31 @@ final class AppInstances {
         #endif
         // Demo runs, the scroll benchmark and snapshots never go online
         // for updates: they get a stand-in that says Vela is up to date.
+        // App Store builds (iPhone, iPad and the Mac App Store edition)
+        // have no updater at all, whatever the app target passed: the App
+        // Store updates them.
+        let edition = AppEdition.current
         let automated = demo || SnapshotSupport.isActive || ScrollBenchmark.isActive
-        let updates = AppUpdates(updater: automated ? DemoUpdater() : updater ?? DisabledUpdater(reason: .notConfigured))
-        let services = SceneServices(intelligence: demo ? .demo() : .live(settings: app.settings), updates: updates)
+        let appUpdater: any AppUpdater = if !edition.updatesItself {
+            DisabledUpdater(reason: .appStore)
+        } else if automated {
+            DemoUpdater()
+        } else {
+            updater ?? DisabledUpdater(reason: .notConfigured)
+        }
+        let updates = AppUpdates(updater: appUpdater)
+        // App Store builds show the Community Terms first, once per device;
+        // demo, screenshot and test runs only with --community-terms.
+        let communityTerms = CommunityTermsGate.launch(
+            edition: edition,
+            arguments: arguments,
+            isAutomated: WhatsNewLaunch.isSuppressed(isDemo: automated, arguments: arguments)
+        )
+        let services = SceneServices(
+            intelligence: demo ? .demo() : .live(settings: app.settings),
+            updates: updates,
+            communityTerms: communityTerms
+        )
         // Siri, Shortcuts and Spotlight run App Intents in this process;
         // they reach the same model and services through dependencies,
         // registered here once, from the app's init (`VelaScenes.prepare`).
@@ -340,10 +368,19 @@ final class SceneServices {
     /// The updater, for the About window, Settings → Updates, the Vela
     /// menu and the palette.
     let updates: AppUpdates
+    /// The Community Terms at first launch (App Store builds): the windows
+    /// show them in place of their content, and Vela starts once they're
+    /// agreed to. Never showing, unless given.
+    let communityTerms: CommunityTermsGate
 
-    init(intelligence: IntelligenceServices, updates: AppUpdates = AppUpdates(updater: DemoUpdater())) {
+    init(
+        intelligence: IntelligenceServices,
+        updates: AppUpdates = AppUpdates(updater: DemoUpdater()),
+        communityTerms: CommunityTermsGate = CommunityTermsGate(isShowing: false, savesAgreement: false)
+    ) {
         self.intelligence = intelligence
         self.updates = updates
+        self.communityTerms = communityTerms
     }
 }
 
@@ -408,6 +445,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .environment(services.intelligence)
             .environment(services.translations)
             .environment(services.updates)
+            .environment(services.communityTerms)
             .environment(\.theme, theme)
             .environment(\.chatStyle, chatStyle)
             .accessibilityPreferences(accessibility)
@@ -449,6 +487,9 @@ private struct VelaEnvironmentModifier: ViewModifier {
                 app.daylight.start()
                 guard isPrimary else { return }
                 themeStore.start()
+                // App Store builds start (restore networks and connect) only
+                // once the Community Terms are agreed to; at once otherwise.
+                guard await services.communityTerms.waitUntilAgreed() else { return }
                 app.start()
                 ShowRequestRouter.shared?.installIfNeeded(openWindow)
                 await WhatsNewLaunch.openIfNeeded(app: app) { [openWindow, uiState] in

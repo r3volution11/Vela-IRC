@@ -7,6 +7,8 @@ description: Try the next version of Vela early. What a beta is, the risk to you
 
 Before a new version of Vela is released, it comes out as betas: early builds of that version, so you can try what's new and help find problems before everyone gets it. Betas are for people who don't mind the odd bug. Everyone else is best on the stable version, which is what Vela gets unless you choose otherwise.
 
+Betas are only for Vela for Mac downloaded from this site. Vela from the Mac App Store, and on iPhone and iPad, updates through the App Store and has no Beta channel. Switching from a beta to the Mac App Store edition is like going back to a stable version: the App Store's version can be older than your beta, so the warning below applies. See [Switching Between Them](/guide/install#switching).
+
 A beta reads like "1.7.0 Beta 2" in **Vela → About Vela**, which also says "Beta channel" while you get betas or use one. It's signed, notarized and checked like any release, and it updates itself the same way, as [Updates](/guide/updates) explains. **What's New in Vela** opens the first time each beta does, with everything that changed since the last stable version, and again when the finished version replaces the beta.
 
 ::: warning A beta can change your saved data

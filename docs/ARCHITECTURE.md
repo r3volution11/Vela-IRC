@@ -8,11 +8,12 @@ For setup, code style, tests and developer tools, read [`CONTRIBUTING.md`](../CO
 
 - [`Vela/`](../Vela/) is the macOS app target, and it stays small. [`Vela/VelaApp.swift`](../Vela/VelaApp.swift) creates one `VelaScenes` and nothing else. The target also holds the Sparkle updater, the App Shortcuts phrases and the AppleScript dictionary.
 - [`Vela-iOS/`](../Vela-iOS/) is the iPhone and iPad app target, smaller still: [`Vela-iOS/VelaMobileApp.swift`](../Vela-iOS/VelaMobileApp.swift) creates the iOS `VelaScenes`. It also takes the files both apps share from `Vela/` (the App Shortcuts phrases, the icons and the asset catalog). Its target lists the Mac-only files there as exceptions, so a new file in `Vela/` goes into both apps unless you add it to that list.
+- [`Vela-AppStore/`](../Vela-AppStore/) is what the Mac App Store edition's target, **Vela-AppStore**, has of its own: its `Info.plist` (no Sparkle keys, and `VelaEdition` = `appStore`), its entitlements, and `AppStoreUpdater.swift`, its "no updater". It builds the same sources as `Vela/`, without Sparkle, `SparkleUpdater.swift` or the bundled Alfred workflow. See [`docs/RELEASING.md`](RELEASING.md#the-mac-app-store-edition).
 - [`Packages/VelaKit/`](../Packages/VelaKit/) is a Swift package with almost all of the code. [`Packages/VelaKit/Package.swift`](../Packages/VelaKit/Package.swift) is the source of truth for modules and dependencies.
 - [`website/`](../website/) is velairc.app. [`website/scripts/generate.mjs`](../website/scripts/generate.mjs) builds parts of its reference from the Swift sources.
 - [`scripts/`](../scripts/) holds the run, test, benchmark and release tools.
 
-Only the app target links Sparkle. VelaUI reaches it through the `AppUpdater` protocol in [`Packages/VelaKit/Sources/VelaUI/Updates/AppUpdater.swift`](../Packages/VelaKit/Sources/VelaUI/Updates/AppUpdater.swift).
+Only the Vela app target links Sparkle. VelaUI reaches it through the `AppUpdater` protocol in [`Packages/VelaKit/Sources/VelaUI/Updates/AppUpdater.swift`](../Packages/VelaKit/Sources/VelaUI/Updates/AppUpdater.swift).
 
 ## Module Map
 
@@ -234,6 +235,7 @@ Vela ships for macOS 26 and later. The iPhone and iPad app, for iOS 26 and later
 - **Sleep, wake and activation come from `AppLifecycle`** ([`Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift`](../Packages/VelaKit/Sources/VelaCore/AppLifecycle.swift)), never from `NSApp` or `NSWorkspace` directly. On the Mac it reads AppKit; on iOS, `MobileRootView` reports its scene phase (`reportsSystemEvents()`).
 - **The system light or dark setting comes from `SystemAppearance`.** On iOS, `MobileRootView` reports it from its window scene. That's why the theme's light or dark goes on the window (`windowInterfaceStyle(_:)`) rather than through `preferredColorScheme(_:)`, which SwiftUI applies to the whole scene and would hide the system's setting.
 - **`FileWatcher` uses FSEvents on the Mac** and a directory source on iOS, where only the Files app and iCloud change Vela's files from outside.
+- **Which edition is running comes from `AppEdition`** in VelaFoundation: `.direct` (the download, with Sparkle) or `.appStore`, read from the `VelaEdition` Info.plist key. iPhone and iPad are always `.appStore`, and a Mac build without the key is `.direct`. App Store builds show the Community Terms before anything else: `CommunityTerms` in VelaCore has their text and decides when they show, and `CommunityTermsView` in [`Packages/VelaKit/Sources/VelaUI/Welcome/`](../Packages/VelaKit/Sources/VelaUI/Welcome/) draws them.
 - **Availability checks name both platforms:** `#available(macOS 27, iOS 27, *)`. With only `macOS 27`, the check passes on every iOS version.
 
 ## Where Do I Find…
