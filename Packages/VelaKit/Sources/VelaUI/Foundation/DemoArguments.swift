@@ -22,6 +22,17 @@ import VelaTheme
 /// arrays), otherwise used as strings.
 ///
 /// `--palette buffers` or `--palette commands` opens the command palette.
+///
+/// `--topic <id>` starts the welcome screen (`--no-networks`) or Discover
+/// (`--discover`) on one of Discover's topics (`programming`, `linux`…,
+/// `DiscoveryTopic.all`). `--quick-connect <channel>` opens Quick Connect
+/// for one of the demo's channels across IRC ("##programming", or
+/// "OFTC/#tor"; `DemoChannelSearch`), over the welcome screen or Discover;
+/// in a Mac snapshot it's drawn on its own, and `--quick-connect-phase
+/// connecting|joining|nick-in-use|registered-only|cannot-connect` shows
+/// it at that step. Connect and Join never connects in demo mode: it adds
+/// the demo's network and opens the channel.
+///
 /// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
 /// panel over the conversation, `--settings-pane <id>` opens Settings,
 /// `--tab-overview` the tabs' overview and `--add-network` the network
@@ -81,7 +92,8 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--palette", "--channel-list", AppEdition.demoArgument:
+            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--palette", "--channel-list",
+                 "--topic", "--quick-connect", "--quick-connect-phase", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)` and
                 // by `AppEdition.current`.
@@ -131,6 +143,37 @@ enum DemoArguments {
         let name = arguments[index + 1]
         return app.sessions.first { $0.displayName.caseInsensitiveCompare(name) == .orderedSame || $0.config.name.caseInsensitiveCompare(name) == .orderedSame }?.id
             ?? app.sessions.first?.id
+    }
+
+    /// `--topic programming`: the topic the welcome screen or Discover
+    /// starts on.
+    static func topic(from arguments: [String]) -> DiscoveryTopic? {
+        guard let index = arguments.firstIndex(of: "--topic"), arguments.indices.contains(index + 1) else { return nil }
+        let id = arguments[index + 1]
+        return DiscoveryTopic.all.first { $0.id == id || $0.title.caseInsensitiveCompare(id) == .orderedSame }
+    }
+
+    /// `--quick-connect "##programming"`: the demo channel Quick Connect
+    /// opens for.
+    static func quickConnectChannel(from arguments: [String]) -> DiscoveredChannel? {
+        guard let index = arguments.firstIndex(of: "--quick-connect"), arguments.indices.contains(index + 1) else { return nil }
+        return ChannelDiscovery.demoChannel(arguments[index + 1])
+    }
+
+    /// `--quick-connect-phase nick-in-use`: the step a Mac snapshot shows
+    /// Quick Connect at.
+    @MainActor
+    static func quickConnectPhase(from arguments: [String], channel: DiscoveredChannel) -> QuickConnectSheet.Phase {
+        guard let index = arguments.firstIndex(of: "--quick-connect-phase"), arguments.indices.contains(index + 1) else { return .ready }
+        let network = KnownNetworks.network(matching: channel.network)?.name ?? channel.network.name
+        return switch arguments[index + 1] {
+        case "connecting": .working(.connecting)
+        case "joining": .working(.joining)
+        case "nick-in-use": .failed(.nickInUse(nick: "doug", network: network))
+        case "registered-only": .failed(.needsRegisteredNick(channel: channel.name, network: network))
+        case "cannot-connect": .failed(.cannotConnect(network: network, reason: "Host not found"))
+        default: .ready
+        }
     }
 
     /// `--settings-pane layout` opens Settings on that pane (iPhone and

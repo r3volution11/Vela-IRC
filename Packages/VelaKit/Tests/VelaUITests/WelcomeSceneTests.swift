@@ -309,21 +309,30 @@ struct WelcomeLayoutTests {
         #expect(WelcomeLayout.titleSize(sceneWidth: nil) == 22)
     }
 
-    private func emptyApp() -> AppModel {
-        let root = FileManager.default.temporaryDirectory.appending(path: "VelaWelcome-\(UUID().uuidString)")
-        return AppModel(
-            settings: SettingsStore(fileURL: root.appending(path: "settings.json"), watchForChanges: false),
-            networkStore: NetworkConfigStore(fileURL: root.appending(path: "networks.json")),
-            database: nil,
-            isDemo: true
-        )
+    @Test func theWelcomeScreensSceneIsShorter() throws {
+        // A Mac window: at most 460 wide, and a little over a third of the
+        // pane's height.
+        let mac = try #require(WelcomeLayout.welcomeSceneSize(in: CGSize(width: 1000, height: 760), compact: false))
+        #expect(mac.height <= 760 * WelcomeLayout.welcomeSceneShare + 1)
+        #expect(abs(mac.width / mac.height - WelcomeScene.aspectRatio) < 0.01)
+        #expect(WelcomeLayout.welcomeSceneSize(in: CGSize(width: 3000, height: 2000), compact: false)?.width == WelcomeLayout.maxWelcomeSceneWidth)
+        // An iPhone: edge to edge.
+        let phone = try #require(WelcomeLayout.welcomeSceneSize(in: CGSize(width: 402, height: 780), compact: true))
+        #expect(phone.width == 402)
+        // Short of room (an iPhone on its side, a small window): none.
+        #expect(WelcomeLayout.welcomeSceneSize(in: CGSize(width: 874, height: 330), compact: true) == nil)
+        #expect(WelcomeLayout.welcomeSceneSize(in: CGSize(width: 260, height: 220), compact: false) == nil)
     }
 
+    /// "Pick a Conversation" (networks, nothing open). The welcome screen
+    /// scrolls, which `ImageRenderer` can't draw: it's checked in a window
+    /// (`QuickConnectHostedTests`).
     @Test(arguments: [CGSize(width: 260, height: 220), CGSize(width: 480, height: 420), CGSize(width: 1100, height: 760), CGSize(width: 3200, height: 2000)])
     func emptyStateRendersAtAnySize(_ size: CGSize) throws {
+        let app = AppModel.demo(networks: true, selectsChannel: false)
         for theme in [ResolvedTheme.fallbackDark, .fallbackLight] {
             let view = EmptyStateView()
-                .environment(emptyApp())
+                .environment(app)
                 .environment(UIState())
                 .environment(\.theme, theme)
                 .frame(width: size.width, height: size.height)
@@ -335,8 +344,8 @@ struct WelcomeLayoutTests {
             let bitmap = WelcomeSceneRendering.bitmap(image)
             // With room for it, the scene shows above the middle: the moon
             // or the sun lights its upper right.
-            if let scene = WelcomeLayout.sceneSize(in: size, textHeight: 80) {
-                let top = (size.height - scene.height - 80) / 2
+            if let scene = WelcomeLayout.sceneSize(in: size, textHeight: 36) {
+                let top = (size.height - scene.height - 36) / 2
                 let light = CGPoint(x: (size.width - scene.width) / 2 + scene.width * 0.74, y: top + scene.height * 0.24)
                 let p = bitmap.pixel(Int(light.x), Int(light.y))
                 let background = PaintColor(theme.color(ThemeKey.chatBackground))

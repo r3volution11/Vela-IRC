@@ -120,27 +120,34 @@ struct NetworkDraft: Equatable {
 
     // MARK: Presets
 
+    /// A network offered when adding one: from Vela's known networks
+    /// (`KnownNetworks`), so the editor, Quick Connect and Report agree.
     struct Preset: Identifiable {
         let name: String
         let host: String
         var port = 6697
+        var useTLS = true
         var id: String { host }
+
+        init(name: String, host: String, port: Int = 6697, useTLS: Bool = true) {
+            self.name = name
+            self.host = host
+            self.port = port
+            self.useTLS = useTLS
+        }
+
+        init(_ network: KnownNetwork) {
+            self.init(name: network.name, host: network.host, port: Int(network.port), useTLS: network.tls)
+        }
     }
 
-    static let presets: [Preset] = [
-        Preset(name: "Libera.Chat", host: "irc.libera.chat"),
-        Preset(name: "OFTC", host: "irc.oftc.net"),
-        Preset(name: "Ergo testnet", host: "testnet.ergo.chat"),
-        Preset(name: "Rizon", host: "irc.rizon.net"),
-        Preset(name: "EFnet", host: "irc.efnet.org"),
-        Preset(name: "hackint", host: "irc.hackint.org"),
-    ]
+    static let presets: [Preset] = KnownNetworks.offered.map { Preset($0) }
 
     mutating func apply(_ preset: Preset?) {
         name = preset?.name ?? ""
         host = preset?.host ?? ""
         port = String(preset?.port ?? 6697)
-        useTLS = true
+        useTLS = preset?.useTLS ?? true
         allowInvalidCertificates = false
     }
 
@@ -183,15 +190,7 @@ struct NetworkDraft: Equatable {
     }
 
     static func nickProblem(_ nick: String) -> String? {
-        let nick = nick.trimmingCharacters(in: .whitespaces)
-        guard let first = nick.first else { return "Choose a nickname." }
-        if nick.contains(where: { $0.isWhitespace || ",*?!@".contains($0) }) {
-            return "Nicknames can't contain spaces or , * ? ! @"
-        }
-        if first.isNumber || "-#&:$".contains(first) {
-            return "Nicknames can't start with a digit or - # & : $"
-        }
-        return nil
+        Nickname.problem(nick)
     }
 
     // MARK: Output

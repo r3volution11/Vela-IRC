@@ -16,14 +16,17 @@ nonisolated public struct DiscoveryNetwork: Codable, Sendable, Hashable {
     public var website: URL?
     /// erkstats.info's name for the network ("libera"), for its pages.
     public var slug: String?
+    /// People on the whole network, when erkstats.info counted them.
+    public var people: Int?
 
-    public init(name: String, host: String, port: UInt16 = 6697, tls: Bool = true, website: URL? = nil, slug: String? = nil) {
+    public init(name: String, host: String, port: UInt16 = 6697, tls: Bool = true, website: URL? = nil, slug: String? = nil, people: Int? = nil) {
         self.name = name
         self.host = host
         self.port = port
         self.tls = tls
         self.website = website
         self.slug = slug
+        self.people = people
     }
 
     /// The network's address in lowercase: how hidden channels are keyed.

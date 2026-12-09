@@ -126,6 +126,9 @@ public final class AppModel: SessionHost {
     /// What Siri and Shortcuts actions wait with while networks connect.
     /// Tests swap in a clock they move themselves.
     @ObservationIgnored var actionClock = ActionClock.continuous
+    /// Where new sessions' connections come from: the network, or a test's
+    /// scripted server (`MockTransportFactory`).
+    @ObservationIgnored var transportFactory: (@Sendable (IRCClientConfig) -> any IRCTransport)?
     /// Whether Vela had run on this Mac before this launch (its database
     /// was already there). What's New isn't shown to a new install.
     public internal(set) var isExistingInstall = false
@@ -630,7 +633,10 @@ public final class AppModel: SessionHost {
 
     // MARK: Networks
 
-    public func addNetwork(_ config: NetworkConfig, secrets: NetworkSecrets) {
+    /// Saves and adds a network, and connects it if it auto-connects. With
+    /// `selectsConsole`, its console is selected (the network editor);
+    /// Quick Connect selects the channel once it's joined instead.
+    public func addNetwork(_ config: NetworkConfig, secrets: NetworkSecrets, selectsConsole: Bool = true) {
         var config = config
         config.sortOrder = (networkStore.networks.map(\.sortOrder).max() ?? 0) + 1
         storeSecrets(secrets, for: &config)
@@ -638,7 +644,7 @@ public final class AppModel: SessionHost {
         let session = makeSession(for: config)
         sessions.append(session)
         sortSessions()
-        select(session.serverBuffer)
+        if selectsConsole { select(session.serverBuffer) }
         if config.autoConnect { session.connect() }
     }
 
@@ -752,7 +758,7 @@ public final class AppModel: SessionHost {
     }
 
     private func makeSession(for config: NetworkConfig) -> NetworkSession {
-        let session = NetworkSession(config: config, database: database)
+        let session = NetworkSession(config: config, database: database, transportFactory: transportFactory)
         wire(session)
         return session
     }
@@ -1108,6 +1114,13 @@ public final class AppModel: SessionHost {
         sessions = demoSessions
         guard selectsChannel else { return }
         if let buffer = demoSessions.first?.buffer(named: "#vela") ?? demoSessions.first?.channels.first { select(buffer) }
+    }
+
+    /// Adds one more demo network (Quick Connect in demo mode), after the
+    /// others. Like the rest, it's never saved and never connects.
+    func addDemoSession(_ session: NetworkSession) {
+        wire(session)
+        sessions.append(session)
     }
 
     #if DEBUG

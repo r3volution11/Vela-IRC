@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import Synchronization
 import Testing
 @testable import VelaCore
 import VelaIRC
@@ -153,26 +154,245 @@ struct ChannelDiscoveryTests {
         #expect(session.channelListRequests.isEmpty, "a fresh list isn't asked for again")
     }
 
-    // MARK: Joining
+    // MARK: Joining a network you don't have (Quick Connect)
 
-    @Test func joiningANetworkYouDontHaveAddsIt() async throws {
+    static let swift = DiscoveredChannel(name: "#swift", network: hackint, users: 41, topic: "", source: .erkstats)
+
+    /// An app whose new networks connect to `server` instead of the
+    /// network, with Libera.Chat already added (offline) for its nick.
+    private func joiningApp(_ server: ScriptedServer) async throws -> AppModel {
         let app = try app(networks: [NetworkConfig(name: "Libera.Chat", host: "irc.libera.chat", nick: "dougH", autoConnect: false)])
         app.start()
         await app.ready()
-        let channel = DiscoveredChannel(name: "#swift", network: Self.hackint, users: 41, topic: "", source: .erkstats)
+        app.transportFactory = server.factory.makeTransport
+        return app
+    }
+
+    @Test func joiningANetworkYouDontHaveAddsItWaitsAndOpensTheChannel() async throws {
+        let server = ScriptedServer()
+        let app = try await joiningApp(server)
         #expect(app.discovery.preferredNick == "dougH")
-        let id = try await app.discovery.join(channel)
-        let added = try #require(app.networkStore.networks.first { $0.id == id })
+        var steps: [ChannelDiscovery.JoinStep] = []
+        let buffer = try await app.discovery.join(Self.swift) { steps.append($0) }
+        #expect(buffer.name == "#swift")
+        #expect(buffer.isJoined)
+        #expect(app.selectedBufferID == buffer.id, "the channel opens, not the network's console")
+        #expect(steps == [.connecting, .joining])
+        let added = try #require(app.networkStore.networks.first { $0.id == buffer.id.networkID })
+        // Vela's own values for a network it knows.
+        #expect(added.name == "hackint")
         #expect(added.host == "irc.hackint.org")
+        #expect(added.port == 6697)
+        #expect(added.useTLS)
         #expect(added.nick == "dougH")
         #expect(added.autoJoin.map(\.name) == ["#swift"])
-        #expect(added.useTLS)
-        app.session(for: id)?.disconnect()
+        #expect(server.sent.contains("JOIN #swift"))
+        app.session(for: added.id)?.disconnect()
+    }
+
+    @Test func aChannelOnANetworkYouHaveIsJoinedAndOpened() async throws {
+        let app = try app(networks: [NetworkConfig(name: "Libera.Chat", host: "irc.libera.chat", nick: "dougH", autoConnect: false)])
+        app.start()
+        await app.ready()
+        let session = try #require(app.sessions.first)
+        session.connectionState = .connected
+        let python = DiscoveredChannel(name: "#python", network: Self.libera, users: 1317, topic: "", source: .erkstats)
+        let buffer = try await app.discovery.join(python)
+        #expect(app.selectedBufferID == buffer.id)
+        #expect(app.sessions.count == 1, "no network added")
+        session.connectionState = .disconnected
     }
 
     @Test func aFirstNetworkNeedsANick() async throws {
         let app = try app()
-        let channel = DiscoveredChannel(name: "#swift", network: Self.hackint, users: 41, topic: "", source: .erkstats)
-        await #expect(throws: DiscoveryError.needsNick) { try await app.discovery.join(channel) }
+        await #expect(throws: DiscoveryError.needsNick) { try await app.discovery.join(Self.swift) }
+        await #expect(throws: DiscoveryError.invalidNick("Nicknames can't start with a digit or - # & : $")) {
+            try await app.discovery.join(Self.swift, nick: "9lives")
+        }
+        #expect(app.sessions.isEmpty, "nothing added")
     }
+
+    @Test func aNickInUseSaysSoAndTryAgainTakesAnother() async throws {
+        let server = ScriptedServer(nicksInUse: ["dougH"])
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.nickInUse(nick: "dougH", network: "hackint")) {
+            try await app.discovery.join(Self.swift)
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        #expect(app.networkStore.networks.contains { $0.id == session.id }, "the network stays")
+        try await waitUntil { session.connectionState == .disconnected }
+        #expect(app.selectedBufferID?.networkID != session.id, "nothing of it opened")
+
+        let buffer = try await app.discovery.retryJoin(Self.swift, on: session.id, nick: "dougH2")
+        #expect(buffer.isJoined)
+        #expect(session.config.nick == "dougH2")
+        #expect(app.networkStore.networks.first { $0.id == session.id }?.nick == "dougH2", "saved")
+        #expect(app.selectedBufferID == buffer.id)
+        session.disconnect()
+    }
+
+    @Test func aNickTheNetworkDoesntAllow() async throws {
+        let server = ScriptedServer(nicksInUse: [], nicksNotAllowed: ["dougH"])
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.nickNotAllowed(nick: "dougH", network: "hackint")) {
+            try await app.discovery.join(Self.swift)
+        }
+    }
+
+    @Test(arguments: [
+        ("477", DiscoveryError.needsRegisteredNick(channel: "#swift", network: "hackint"), DiscoveryError.Fix.registerNick),
+        ("474", .banned(channel: "#swift", network: "hackint"), .askTheChannel),
+        ("473", .inviteOnly(channel: "#swift", network: "hackint"), .askTheChannel),
+        ("475", .needsKey(channel: "#swift", network: "hackint"), .askTheChannel),
+        ("471", .channelFull(channel: "#swift", network: "hackint"), .tryAgain),
+    ])
+    func aChannelThatTurnsYouAwaySaysWhy(_ numeric: String, _ expected: DiscoveryError, _ fix: DiscoveryError.Fix) async throws {
+        let server = ScriptedServer(joinReply: { channel in [":irc.test \(numeric) dougH \(channel) :Cannot join channel"] })
+        let app = try await joiningApp(server)
+        await #expect(throws: expected) { try await app.discovery.join(Self.swift) }
+        #expect(expected.fix == fix)
+        #expect(expected.errorDescription?.isEmpty == false)
+        #expect(expected.recoverySuggestion?.isEmpty == false)
+        // Still connected: registering a nick, say, happens there.
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        #expect(session.isConnected)
+        session.disconnect()
+    }
+
+    @Test func aForwardOpensTheChannelTheServerSentYouTo() async throws {
+        let server = ScriptedServer(joinReply: { channel in
+            [":irc.test 470 dougH \(channel) ##swift-overflow :Forwarding to another channel",
+             ":dougH!d@host JOIN ##swift-overflow", ":irc.test 366 dougH ##swift-overflow :End"]
+        })
+        let app = try await joiningApp(server)
+        let buffer = try await app.discovery.join(Self.swift)
+        #expect(buffer.name == "##swift-overflow")
+        #expect(app.selectedBufferID == buffer.id)
+        app.session(for: buffer.id.networkID)?.disconnect()
+    }
+
+    @Test func noAnswerTimesOut() async throws {
+        let server = ScriptedServer(registers: false)
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.timedOut(network: "hackint")) {
+            try await app.discovery.join(Self.swift, timeout: .milliseconds(400))
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        try await waitUntil { session.connectionState == .disconnected }
+        #expect(app.networkStore.networks.contains { $0.id == session.id }, "the network stays")
+    }
+
+    @Test(arguments: [
+        (IRCTransportError.connectionFailed("Host not found"), DiscoveryError.cannotConnect(network: "hackint", reason: "Host not found")),
+        (.connectionFailed("TLS error: bad record"), .secureConnectionFailed(network: "hackint", reason: "TLS error: bad record")),
+        (.certificateRejected("self-signed certificate"),
+         .secureConnectionFailed(network: "hackint", reason: "The server's TLS certificate was rejected: self-signed certificate")),
+    ])
+    func aConnectionThatFailsSaysWhy(_ failure: IRCTransportError, _ expected: DiscoveryError) async throws {
+        let app = try app(networks: [NetworkConfig(name: "Libera.Chat", host: "irc.libera.chat", nick: "dougH", autoConnect: false)])
+        app.start()
+        await app.ready()
+        app.transportFactory = { _ in MockTransport(openError: failure) }
+        await #expect(throws: expected) { try await app.discovery.join(Self.swift) }
+        #expect(expected.fix == .editNetwork)
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        // It stopped trying on its own: Try Again connects.
+        #expect(session.connectionState == .disconnected)
+        #expect(!session.isAwaitingConnection)
+    }
+
+    @Test func demoModeAddsTheDemoNetworkAndNeverConnects() async throws {
+        let app = AppModel.demo(networks: false)
+        await app.ready()
+        app.actionClock = ActionClock(now: { .zero }, sleep: { _ in })
+        #expect(app.discovery.preferredNick == "doug", "the demo's nick, never the account's name")
+        let python = try #require(ChannelDiscovery.demoChannel("#python"))
+        var steps: [ChannelDiscovery.JoinStep] = []
+        let buffer = try await app.discovery.join(python, nick: "visitor") { steps.append($0) }
+        #expect(steps == [.connecting, .joining])
+        #expect(buffer.name == "#python")
+        #expect(buffer.isJoined)
+        #expect(buffer.memberCount > 3)
+        #expect(app.selectedBufferID == buffer.id)
+        let session = try #require(app.session(for: buffer.id.networkID))
+        #expect(session.displayName == "Libera.Chat")
+        #expect(session.buffer(named: "#vela") != nil, "with the demo's content")
+        #expect(app.networkStore.networks.isEmpty, "never saved")
+        // Another channel there: joined on the network now added.
+        let linux = try #require(ChannelDiscovery.demoChannel("Libera.Chat/#linux"))
+        #expect(try await app.discovery.join(linux).name == "#linux")
+        #expect(app.sessions.count == 1)
+    }
+
+    // MARK: Known networks
+
+    @Test func aKnownNetworkIsAddedWithVelasValues() {
+        let app = AppModel.demo(networks: false)
+        // erkstats.info gave another port and no TLS: Vela's own win, its
+        // count of people stays.
+        let fromErkstats = DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", port: 6667, tls: false, slug: "libera", people: 30_000)
+        let channel = DiscoveredChannel(name: "#python", network: fromErkstats, topic: "", source: .erkstats)
+        let added = app.discovery.networkToAdd(for: channel)
+        #expect(added.port == 6697)
+        #expect(added.tls)
+        #expect(added.website?.absoluteString == "https://libera.chat")
+        #expect(added.slug == "libera")
+        #expect(added.people == 30_000)
+        // One Vela doesn't know: as erkstats.info gave it.
+        let other = DiscoveryNetwork(name: "SmallNet", host: "irc.small.example", port: 6697, tls: true, website: URL(string: "https://small.example"))
+        #expect(app.discovery.networkToAdd(for: DiscoveredChannel(name: "#a", network: other, topic: "", source: .erkstats)) == other)
+    }
+}
+
+/// A server for joining tests, over `MockTransport`: registers (unless
+/// told not to), answers NICK for nicks in use or not allowed, and JOIN
+/// as `joinReply` says (by default, it lets you in).
+final class ScriptedServer: Sendable {
+    private final class State: Sendable {
+        /// The nick the server accepted last.
+        let nick = Mutex("*")
+        let log = Mutex<[String]>([])
+    }
+
+    let factory: MockTransportFactory
+    private let state: State
+
+    init(
+        nicksInUse: Set<String> = [],
+        nicksNotAllowed: Set<String> = [],
+        registers: Bool = true,
+        joinReply: (@Sendable (String) -> [String])? = nil
+    ) {
+        let state = State()
+        self.state = state
+        let nick: @Sendable () -> String = { state.nick.withLock { $0 } }
+        factory = MockTransportFactory { transport, _ in
+            transport.setResponder { line in
+                state.log.withLock { $0.append(line) }
+                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time"] }
+                if line.hasPrefix("CAP REQ") { return [":irc.test CAP * ACK :\(line.components(separatedBy: ":").last ?? "")"] }
+                if line.hasPrefix("NICK ") {
+                    let wanted = String(line.dropFirst(5))
+                    if nicksInUse.contains(wanted) { return [":irc.test 433 * \(wanted) :Nickname is already in use"] }
+                    if nicksNotAllowed.contains(wanted) { return [":irc.test 432 * \(wanted) :Erroneous Nickname"] }
+                    state.nick.withLock { $0 = wanted }
+                    return []
+                }
+                if line == "CAP END", registers {
+                    let current = nick()
+                    return [":irc.test 001 \(current) :Welcome", ":irc.test 005 \(current) CHANTYPES=# PREFIX=(ov)@+ :are supported"]
+                }
+                if line.hasPrefix("JOIN ") {
+                    let channel = String(line.dropFirst(5).split(separator: " ").first ?? "")
+                    if let joinReply { return joinReply(channel) }
+                    let current = nick()
+                    return [":\(current)!d@host JOIN \(channel)", ":irc.test 353 \(current) = \(channel) :\(current) @alice", ":irc.test 366 \(current) \(channel) :End"]
+                }
+                return []
+            }
+        }
+    }
+
+    /// Every line Vela sent, across connections.
+    var sent: [String] { state.log.withLock { $0 } }
 }

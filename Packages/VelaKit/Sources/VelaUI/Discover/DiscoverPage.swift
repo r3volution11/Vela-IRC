@@ -7,8 +7,8 @@ import VelaCore
 import VelaStore
 import VelaTheme
 
-/// Discover, in place of a conversation (the Discover row at the top of
-/// the sidebar): "What are you into?", a search across IRC, topics, and
+/// Discover, in place of a conversation (the compass beside the sidebar's
+/// toggle, or under it on the rail): "What are you into?", a search across IRC, topics, and
 /// the largest channels on IRC and your networks. Public information
 /// only: erkstats.info and your networks' own lists.
 struct DiscoverPage: View {
@@ -34,7 +34,9 @@ struct DiscoverPage: View {
         }
         .onAppear {
             if model == nil {
+                // Opening Discover asks for it: it loads at once.
                 let model = ChannelSearchModel(discovery: app.discovery)
+                if let topic = uiState.takeDemoTopic() { model.topic = topic }
                 self.model = model
                 model.start()
             }
@@ -77,10 +79,6 @@ private struct DiscoverContent: View {
     let isCompact: Bool
     let showAllChannels: (NetworkSession) -> Void
 
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: isCompact ? 280 : 220), spacing: 12)]
-    }
-
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -102,47 +100,13 @@ private struct DiscoverContent: View {
                 .foregroundStyle(theme[ThemeKey.chatForeground])
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
-            ChannelSearchField(text: $model.query, placeholder: "Rust, retro computing, jazz, Debian, chess…", isLarge: true)
-                .frame(maxWidth: 600)
-                .onChange(of: model.query) { _, query in if !query.isEmpty { model.topic = nil } }
-            Group {
-                if app.discovery.searchesOtherNetworks {
-                    Text("Channels across IRC, counted by [erkstats.info](https://erkstats.info), which gets only what you type, and your networks' own lists.")
-                } else {
-                    Text("Searching your networks only. Settings → Networks can add channels across IRC, through erkstats.info.")
-                }
-            }
-            .font(.ui(size: 12))
-            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-            .tint(theme[ThemeKey.accentText])
-            .multilineTextAlignment(.center)
+            DiscoverSearchBox(model: model)
         }
         .padding(.top, isCompact ? 4 : 12)
     }
 
     private var topics: some View {
-        ChipFlowLayout(spacing: 8, lineSpacing: 8) {
-            ForEach(DiscoveryTopic.all) { topic in
-                let selected = model.topic == topic && model.trimmedQuery.isEmpty
-                Button {
-                    model.query = ""
-                    model.topic = selected ? nil : topic
-                } label: {
-                    Label(topic.title, systemImage: topic.symbol)
-                        .font(.ui(size: 13, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? theme[ThemeKey.buttonForeground] : theme[ThemeKey.chatForeground])
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 7)
-                        .background(selected ? theme[ThemeKey.buttonBackground] : theme[ThemeKey.popoverBackground], in: Capsule())
-                        .overlay(Capsule().strokeBorder(selected ? .clear : theme[ThemeKey.popoverBorder], lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .disabled(!app.discovery.searchesOtherNetworks)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Topics")
+        DiscoverTopicChips(model: model)
     }
 
     @ViewBuilder
@@ -191,11 +155,7 @@ private struct DiscoverContent: View {
                     .font(.ui(size: 12.5))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
             } else {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                    ForEach(channels) { channel in
-                        ChannelCard(channel: channel)
-                    }
-                }
+                ChannelCardGrid(channels: channels, isCompact: isCompact)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,6 +174,88 @@ private struct DiscoverContent: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+// MARK: - Shared with the welcome screen
+
+/// "What are you into?"'s search field, and what it searches: Discover's,
+/// and the welcome screen's (Find Your People).
+struct DiscoverSearchBox: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Bindable var model: ChannelSearchModel
+
+    /// The field's placeholder, which is also its name to VoiceOver.
+    static let placeholder = "Rust, retro computing, jazz, Debian, chess…"
+    /// What it shows on an iPhone's width, where the whole one won't fit.
+    static let shortPlaceholder = "Rust, jazz, Debian, chess…"
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ChannelSearchField(text: $model.query, placeholder: Self.placeholder, shortPlaceholder: Self.shortPlaceholder, isLarge: true)
+                .frame(maxWidth: 600)
+                .onChange(of: model.query) { _, query in if !query.isEmpty { model.topic = nil } }
+            Group {
+                if app.discovery.searchesOtherNetworks {
+                    Text("Channels across IRC, counted by [erkstats.info](https://erkstats.info), which gets only what you type, and your networks' own lists.")
+                } else {
+                    Text("Searching your networks only. Settings → Networks can add channels across IRC, through erkstats.info.")
+                }
+            }
+            .font(.ui(size: 12))
+            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+            .tint(theme[ThemeKey.accentText])
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Discover's topics as chips, each a search of erkstats.info for its
+/// words; choosing one again clears it.
+struct DiscoverTopicChips: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Bindable var model: ChannelSearchModel
+
+    var body: some View {
+        ChipFlowLayout(spacing: 8, lineSpacing: 8) {
+            ForEach(DiscoveryTopic.all) { topic in
+                let selected = model.topic == topic && model.trimmedQuery.isEmpty
+                Button {
+                    model.query = ""
+                    model.topic = selected ? nil : topic
+                } label: {
+                    Label(topic.title, systemImage: topic.symbol)
+                        .font(.ui(size: 13, weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? theme[ThemeKey.buttonForeground] : theme[ThemeKey.chatForeground])
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 7)
+                        .background(selected ? theme[ThemeKey.buttonBackground] : theme[ThemeKey.popoverBackground], in: Capsule())
+                        .overlay(Capsule().strokeBorder(selected ? .clear : theme[ThemeKey.popoverBorder], lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .disabled(!app.discovery.searchesOtherNetworks)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Topics")
+    }
+}
+
+/// Channels as cards, in as many columns as fit.
+struct ChannelCardGrid: View {
+    let channels: [DiscoveredChannel]
+    let isCompact: Bool
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: isCompact ? 280 : 220), spacing: 12)], alignment: .leading, spacing: 12) {
+            ForEach(channels) { channel in
+                ChannelCard(channel: channel)
+            }
         }
     }
 }

@@ -64,10 +64,14 @@ shot() {
 shot home-palenight 1400x900 1600 --theme Palenight --preset modern
 shot home-lighter   1400x900 1600 --theme Lighter   --preset modern
 
-# First launch: the welcome screen before any network is added, at night
-# in the default dark theme and by day in the light one.
+# First launch: the welcome screen (Find Your People) before any network is
+# added, at night in the default dark theme and by day in the light one;
+# with a topic's channels; and Quick Connect, drawn on its own (a sheet
+# isn't in the window's view tree).
 shot welcome-palenight 1280x800 1400 --theme Palenight --preset modern --no-networks
 shot welcome-lighter   1280x800 1400 --theme Lighter   --preset modern --no-networks
+shot welcome-topic     1280x800 1400 --theme "Vela Night" --preset modern --no-networks --topic programming
+shot quick-connect     480x580  960  --theme "Vela Night" --preset modern --quick-connect "##programming"
 
 # Whole setups, all in Palenight so they compare at a glance: Vela 1.0–1.4's
 # presets (--preset), still used across the guide for a sidebar with Modern

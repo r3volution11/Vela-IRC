@@ -27,6 +27,19 @@ public final class UIState {
     /// The channel name the next Join Channel sheet starts with (a
     /// `vela://join` link), taken when the sheet appears.
     var joinChannelPrefill: String?
+    /// Demo mode's `--quick-connect <channel>`: Quick Connect for it, opened
+    /// by the first screen with channels to show (`ChannelBrowserDialogs`).
+    var demoQuickConnect: DiscoveredChannel?
+    /// Demo mode's `--topic <id>`: the topic the welcome screen or Discover
+    /// starts on, taken by the first to appear (`takeDemoTopic()`).
+    var demoTopic: DiscoveryTopic?
+
+    /// The topic demo mode starts on, once.
+    func takeDemoTopic() -> DiscoveryTopic? {
+        guard let topic = demoTopic else { return nil }
+        demoTopic = nil
+        return topic
+    }
     /// Message search, while it's open, and what it opened with.
     var messageSearch: MessageSearchRequest?
     /// The Activity list, while it's open: the bell's popover, or a panel

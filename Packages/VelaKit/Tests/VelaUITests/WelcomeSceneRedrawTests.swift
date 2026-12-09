@@ -61,7 +61,9 @@ extension LinkSelectionTests {
             let knobs = Knobs()
             let host = NSHostingView(rootView: Host(knobs: knobs, app: app, uiState: UIState()))
             host.sizingOptions = []
-            let window = NSWindow(contentRect: CGRect(x: -9000, y: -9000, width: 900, height: 640), styleMask: [.borderless], backing: .buffered, defer: false)
+            // Tall enough for the welcome screen's scene to be at its widest
+            // (`WelcomeLayout.welcomeSceneSize`).
+            let window = NSWindow(contentRect: CGRect(x: -9000, y: -9000, width: 1000, height: 860), styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.contentView = host
             window.orderFrontRegardless()
@@ -98,7 +100,7 @@ extension LinkSelectionTests {
 
             // A bigger window with the scene already at its widest: nothing
             // to redraw. A smaller one shrinks it: redraws.
-            window.setContentSize(CGSize(width: 1100, height: 760))
+            window.setContentSize(CGSize(width: 1200, height: 940))
             try await settle()
             #expect(WelcomeSceneView.drawCount == rethemed, "redrew at the same size")
             window.setContentSize(CGSize(width: 600, height: 520))

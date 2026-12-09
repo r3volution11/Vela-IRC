@@ -1,31 +1,73 @@
 ---
 title: First Launch
-description: What you see the first time you open Vela, how to add your first IRC network, and how to pick a layout, message style and theme that suit you.
+description: Find Your People, Vela's welcome screen. Search channels by what you're into, join one with Quick Connect, or add your own network or bouncer; plus iCloud, and picking a layout and theme.
 ---
 
 # First Launch
 
-The first time you open Vela, the window says **Welcome to Vela** and offers one button: **Add Network…**. Vela doesn't connect anywhere until you add a network.
+The first time you open Vela (on a Mac, an iPhone or an iPad), it says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
 
 ::: info From the App Store, the Community Terms come first
 On iPhone and iPad, and in Vela from the Mac App Store, the first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Click or tap **Agree**, or press <kbd>Return</kbd>, to go on to the welcome; **Read the Community Terms** opens them on this site. On a Mac, if you open Settings first, it shows them there instead. Vela doesn't connect to any network until you agree, and it asks once on each device. Later, **About Vela** links to them. Vela downloaded from this site doesn't show them.
 :::
 
-<Screenshot src="/screenshots/welcome-palenight.webp" light="/screenshots/welcome-lighter.webp" alt="Vela's window on first launch: an empty sidebar, and a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun, clouds, birds and a kayaker in a light theme, above “Welcome to Vela”, “Add an IRC network or bouncer to get started.” and an Add Network… button" caption="The welcome screen in Palenight, or in Lighter while this site is light." />
+<Screenshot src="/screenshots/welcome-palenight.webp" light="/screenshots/welcome-lighter.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…" caption="The welcome screen in Palenight, or in Lighter while this site is light." />
 
-Above the welcome is a picture of a river winding through a mountain valley, drawn in your theme's colors. With a dark theme it's night, with a full moon, Vela's stars and a stargazer at a telescope. With a light theme it's day, with a kayaker paddling toward the sun. Later, when no conversation is open, the same picture says **Pick a Conversation**.
+At the top is a picture of a river winding through a mountain valley, drawn in your theme's colors. With a dark theme it's night, with a full moon, Vela's stars and a stargazer at a telescope. With a light theme it's day, with a kayaker paddling toward the sun. Later, when no conversation is open, the same picture says **Pick a Conversation**.
 
-## 1. Add a Network
+## 1. Find Your People {#find-your-people}
 
-Click **Add Network…** (or press <kbd>⇧⌘N</kbd>). Choose a well-known network such as Libera.Chat or OFTC from the **Presets** menu, check the nickname (Vela suggests one from your Mac user name), and click **Add Network**. Vela connects right away.
+Under the picture are [Discover](/guide/finding-channels#discover)'s search and topics:
+
+- **Type what you're into** in the search field: a language, a distribution, a hobby, a band.
+- **Or choose a topic,** such as Programming, Linux and Unix, Security or Music.
+- **Or click Show Popular Channels** for the busiest channels across IRC right now.
+
+Channels show as cards, with their network, how many people are in them and their topic. **Show More** shows the rest. Nothing is looked up until you do one of these: opening Vela contacts no one. The channels come from [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC, and it gets only what you type or the topic's words (see [Privacy](/help/privacy)).
+
+<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: cards for ##programming and #swift-lang on Libera.Chat, each with its people, topic and a Join… button, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
+
+## 2. Join With Quick Connect {#quick-connect}
+
+Click a channel's **Join…** and **Quick Connect** asks how to join, before Vela connects to anything:
+
+- **What the network is:** how many people are on it, its website, and how Vela connects: directly to the network, and securely, encrypted with TLS, on the port it names.
+- **Nickname:** what people on that network see you as. Vela suggests the one your other networks use, or one from your user name, and says at once if a network wouldn't take it (no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`). You can change it later in **Settings → Networks**.
+- **A tip** about registering your nickname, for the networks Vela knows: who to register with (usually NickServ), the command, a link to the network's own guide, and its help channel.
+
+<Screenshot src="/screenshots/quick-connect.webp" alt="Quick Connect: “Join ##programming on Libera.Chat”, a line saying Libera.Chat is an IRC network and how many people are on it, that Vela connects to irc.libera.chat directly and securely on port 6697 with TLS, a link to its website, a Nickname field, a tip about registering with NickServ with the command and a link to Libera.Chat's guide, and the buttons Use a Bouncer Instead…, Cancel and Connect and Join" caption="Quick Connect, before it connects." />
+
+**Connect and Join** (or Return) adds the network, shows **Connecting…** and then **Joining #channel…**, and opens the channel. **Cancel** (or Esc) closes Quick Connect; while it's connecting, it stops, and the network isn't kept. **Use a Bouncer Instead…** opens the bouncer form instead (see [Connecting through a bouncer](/guide/bouncers)). With VoiceOver, each step and the outcome are read out.
+
+When it doesn't work, Quick Connect says why, in plain words, and what to do:
+
+| What happened | What to do |
+| --- | --- |
+| Someone on the network already uses your nickname, or the network doesn't allow it | Choose another nickname and **Try Again**. |
+| The channel lets in only registered nicknames | Register your nickname (the tip says how), log in, and **Try Again**. **Close** opens the network's console, where you can talk to NickServ. |
+| You're banned, the channel is invite-only or needs a key, or it's full | The channel's operators decide; **Open Website** shows the network's. A channel with a key can be joined with **Join by Name…** in [Find Channels](/guide/finding-channels#find-channels). |
+| Vela couldn't connect, or the secure connection didn't work | Check your connection and **Try Again**, or **Edit Network…** to check its address and security. |
+| The network didn't answer in 20 seconds | **Try Again**, or **Edit Network…**. |
+
+Either way, the network stays in your networks, to try again or to change in **Settings → Networks**. **Close** leaves it there.
+
+Quick Connect connects only to the network you chose, and only when you click **Connect and Join**. It also opens for a channel on a network you haven't added from [Discover](/guide/finding-channels#discover), [Find Channels](/guide/finding-channels#find-channels) and a channel's menu.
+
+## 3. Or Add a Network or Bouncer {#add-a-network}
+
+Already have a network, or a bouncer? Click **Add a Network or Bouncer…** (or press <kbd>⇧⌘N</kbd> on a Mac). On a Mac, choose a well-known network such as Libera.Chat or OFTC from the **Presets** menu, check the nickname, and click **Add Network**. On iPhone and iPad, Vela asks first whether to connect **Through a Bouncer** (recommended there, because Vela leaves IRC while it's in the background) or **Directly to a Network**. Vela connects right away.
 
 [Adding a network](/guide/adding-a-network) explains every field, and [Connecting through a bouncer](/guide/bouncers) covers [ZNC](https://znc.in) and [soju](https://soju.im).
 
-## 2. Join Some Channels
+## 4. Already Use Vela Elsewhere? {#icloud}
+
+Where iCloud is available, the welcome screen also offers **Sync with iCloud**: turn it on, and the networks, passwords, themes and settings from your other Macs, iPhones and iPads come over, and the welcome screen gives way to them. It says so when another device has already shared networks. See [iCloud Sync](/guide/icloud-sync).
+
+## 5. Join More Channels {#join-more}
 
 Press <kbd>⌘J</kbd> for **Find Channels** and type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel). **Discover**, the compass at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
 
-## 3. Make It Yours (Optional)
+## 6. Make It Yours (Optional) {#make-it-yours}
 
 Out of the box, Vela uses **Vela Night**, its own dark theme (Settings → Appearance can follow your Mac's light or dark appearance instead), uses a sidebar for navigation and groups messages under each sender's name. If that's not you:
 

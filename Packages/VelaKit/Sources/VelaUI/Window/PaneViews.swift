@@ -130,23 +130,38 @@ struct PaneDivider: View {
     }
 }
 
-/// Shown when no buffer is selected (first launch).
+/// Shown when no buffer is selected: the welcome screen (Find Your People)
+/// before any network is added, and "Pick a Conversation" once one is.
 struct EmptyStateView: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Group {
+            if app.sessions.isEmpty {
+                WelcomeView()
+            } else {
+                PickAConversationView()
+            }
+        }
+        // Quick Connect for the welcome screen's channels. Here rather than
+        // on the welcome screen: joining adds a network, which ends the
+        // welcome screen, and Quick Connect stays open through it.
+        .channelBrowserDialogs()
+    }
+}
+
+/// "Pick a Conversation": the scene, scaled to the pane, with the title
+/// rising over its faded bottom edge.
+private struct PickAConversationView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
-    @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
     /// On an iPhone the scene runs edge to edge, and past the edges.
     @CompactWidth private var isCompactWidth
 
     var body: some View {
-        let welcome = app.sessions.isEmpty
         let scene = WelcomeScene(theme: theme)
-        let offersSync = welcome && WelcomeSyncOffer.shows(app)
         GeometryReader { proxy in
-            // The scene scales with the pane, keeping its shape; the title
-            // rises over its faded bottom edge.
-            let textHeight: CGFloat = (welcome ? 80 : 36) + (offersSync ? 64 : 0)
+            let textHeight: CGFloat = 36
             let sceneSize = isCompactWidth
                 ? WelcomeLayout.compactSceneSize(in: proxy.size, textHeight: textHeight)
                 : WelcomeLayout.sceneSize(in: proxy.size, textHeight: textHeight)
@@ -164,31 +179,186 @@ struct EmptyStateView: View {
                         .padding(.horizontal, isCompactWidth ? -WelcomeLayout.horizontalMargin : 0)
                 }
                 GlassTitle(
-                    title: welcome ? "Welcome to Vela" : "Pick a Conversation",
+                    title: "Pick a Conversation",
                     scene: scene,
                     font: style.font(size: titleSize, weight: .bold),
                     size: titleSize
                 )
                 .offset(y: -lift)
                 .padding(.bottom, 6 - lift)
-                Text(welcome
-                     ? "Add an IRC network or bouncer to get started."
-                     : "Choose a channel or conversation from the sidebar.")
+                Text("Choose a channel or conversation from the sidebar.")
                     .font(style.bodyFont)
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .multilineTextAlignment(.center)
-                if welcome {
-                    Button("Add Network…") { uiState.networkEditor = .new }
-                        .buttonStyle(ThemedButtonStyle(prominent: true))
-                        .padding(.top, 20)
-                    WelcomeSyncOffer()
-                        .padding(.top, 16)
-                }
             }
             .padding(.horizontal, WelcomeLayout.horizontalMargin)
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .windowTitleBarArea()
+    }
+}
+
+/// The welcome screen, before any network is added: Find Your People.
+/// Discover's search and topics lead, then channels as cards, then Add a
+/// Network or Bouncer… and iCloud. Nothing reaches erkstats.info until
+/// you search, choose a topic or ask for popular channels: opening Vela
+/// contacts no one.
+private struct WelcomeView: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.chatStyle) private var style
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    /// On an iPhone the scene runs edge to edge.
+    @CompactWidth private var isCompactWidth
+    /// Made as the screen shows, asking nothing.
+    @State private var model: ChannelSearchModel?
+
+    var body: some View {
+        let scene = WelcomeScene(theme: theme)
+        let margin = isCompactWidth ? 16 : WelcomeLayout.horizontalMargin
+        GeometryReader { proxy in
+            let sceneSize = WelcomeLayout.welcomeSceneSize(in: proxy.size, compact: isCompactWidth)
+            let titleSize = WelcomeLayout.titleSize(sceneWidth: sceneSize?.width, maximum: isCompactWidth ? (proxy.size.width / 12).rounded() : .infinity)
+            let lift = WelcomeLayout.titleLift(sceneHeight: sceneSize?.height)
+            ScrollView {
+                VStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        if let sceneSize {
+                            WelcomeSceneView(scene: scene)
+                                .equatable()
+                                .frame(width: sceneSize.width, height: sceneSize.height)
+                                .frame(width: min(sceneSize.width, proxy.size.width))
+                                .clipped()
+                        }
+                        GlassTitle(
+                            title: "Welcome to Vela",
+                            scene: scene,
+                            font: style.font(size: titleSize, weight: .bold),
+                            size: titleSize
+                        )
+                        .offset(y: -lift)
+                        .padding(.bottom, 6 - lift)
+                        .padding(.horizontal, margin)
+                    }
+                    // The scene moves the window, as the title bar does; the
+                    // search below it doesn't.
+                    .windowTitleBarArea()
+                    Text("Find a channel to start, or bring your own network.")
+                        .font(style.bodyFont)
+                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, margin)
+                    if let model {
+                        VStack(spacing: 18) {
+                            DiscoverSearchBox(model: model)
+                            DiscoverTopicChips(model: model)
+                            WelcomeChannels(model: model, isCompact: isCompactWidth)
+                        }
+                        .padding(.horizontal, margin)
+                        .padding(.top, 22)
+                    }
+                    VStack(spacing: 14) {
+                        Button("Add a Network or Bouncer…") { uiState.networkEditor = .new }
+                            .buttonStyle(ThemedButtonStyle(prominent: model?.hasRequest != true))
+                            .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
+                        WelcomeSyncOffer()
+                    }
+                    .padding(.horizontal, margin)
+                    .padding(.top, 30)
+                }
+                .padding(.bottom, 32)
+                .frame(maxWidth: 1080)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .onAppear {
+            guard model == nil else { return }
+            let model = ChannelSearchModel(discovery: app.discovery, waitsToBeAsked: true)
+            if let topic = uiState.takeDemoTopic() { model.topic = topic }
+            self.model = model
+        }
+    }
+}
+
+/// The welcome screen's channels, once you've asked for some: a few rows
+/// of cards (more on request), or Show Popular Channels until then.
+private struct WelcomeChannels: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Bindable var model: ChannelSearchModel
+    let isCompact: Bool
+    @State private var showsAll = false
+
+    /// "A few rows' worth".
+    private var firstCount: Int { isCompact ? 4 : 6 }
+
+    private var title: String {
+        if !model.trimmedQuery.isEmpty { return "Channels About “\(model.trimmedQuery)”" }
+        if let topic = model.topic { return topic.title }
+        return "Popular on IRC"
+    }
+
+    private var channels: [DiscoveredChannel] {
+        guard !model.trimmedQuery.isEmpty else { return model.others }
+        let yours = Set(model.yours.map(\.id))
+        return model.yours + model.others.filter { !yours.contains($0.id) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !model.hasRequest {
+                Button("Show Popular Channels") { model.showsPopular = true }
+                    .buttonStyle(ThemedButtonStyle())
+                    .disabled(!app.discovery.searchesOtherNetworks)
+                    .accessibilityHint("Asks erkstats.info for the busiest channels across IRC.")
+                    .frame(maxWidth: .infinity)
+            } else {
+                results
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: model.hasRequest) { showsAll = false }
+        .onChange(of: model.isSearchingOthers) { was, now in
+            guard was, !now else { return }
+            StatusAnnouncement.post(channels.isEmpty ? "No channels found" : StatusAnnouncement.count(channels.count, "channel", "channels") + " found")
+        }
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        let channels = channels
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(title)
+                .font(.ui(size: 16, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.chatForeground])
+                .accessibilityAddTraits(.isHeader)
+            if model.isSearchingOthers {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Searching")
+            }
+        }
+        if !channels.isEmpty {
+            ChannelCardGrid(channels: showsAll ? channels : Array(channels.prefix(firstCount)), isCompact: isCompact)
+            if channels.count > firstCount {
+                Button(showsAll ? "Show Fewer" : "Show More") { showsAll.toggle() }
+                    .buttonStyle(ThemedButtonStyle())
+                    .frame(maxWidth: .infinity)
+            }
+        } else if let problem = model.othersProblem {
+            Text(problem)
+                .font(.ui(size: 12.5))
+                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                .fixedSize(horizontal: false, vertical: true)
+        } else if !model.isSearchingOthers {
+            Text(model.trimmedQuery.count == 1 ? "Keep typing…" : "No channels found. Try another word or topic.")
+                .font(.ui(size: 12.5))
+                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

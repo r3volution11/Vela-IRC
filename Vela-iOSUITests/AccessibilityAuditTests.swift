@@ -6,8 +6,9 @@ import XCTest
 
 /// Apple's accessibility audit (`performAccessibilityAudit`) over Vela on
 /// iPhone: the conversation, every Settings pane, the palette, the
-/// sidebar's and the members' panels, Discover, Find Channels, a Recap and
-/// the emoji picker, and some of them again at the largest text size. The
+/// sidebar's and the members' panels, the welcome screen, Quick Connect,
+/// Discover, Find Channels, a Recap and the emoji picker, and some of them
+/// again at the largest text size. The
 /// audit finds what VoiceOver, Switch Control and large text trip over:
 /// elements with no label, text too faint to read, tap targets too small,
 /// text cut off, text that doesn't follow the text size. CI runs these on
@@ -223,6 +224,33 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["#linux"].waitForExistence(timeout: 5), "Largest on IRC")
         // As it opens, as Settings' panes are (`auditSettingsPane`).
         audit("discover")
+    }
+
+    // MARK: A first launch: the welcome screen and Quick Connect
+
+    func testTheWelcomeScreen() {
+        launch(["--no-networks", "--topic", "programming"], waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["Welcome to Vela"].waitForExistence(timeout: 20), "the welcome screen")
+        XCTAssertTrue(app.staticTexts["##programming"].waitForExistence(timeout: 5), "a topic's channels")
+        audit("welcome")
+    }
+
+    func testTheWelcomeScreenAtTheLargestTextSize() {
+        launch(["--no-networks"], largestText: true, waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["Welcome to Vela"].waitForExistence(timeout: 20), "the welcome screen")
+        audit("welcome, largest text")
+    }
+
+    func testQuickConnect() {
+        launch(["--no-networks", "--quick-connect", "##programming"], waitForComposer: false)
+        XCTAssertTrue(element(beginningWith: "Join ##programming on Libera.Chat").waitForExistence(timeout: 20), "Quick Connect")
+        audit("quick connect")
+    }
+
+    func testQuickConnectAtTheLargestTextSize() {
+        launch(["--no-networks", "--quick-connect", "##programming"], largestText: true, waitForComposer: false)
+        XCTAssertTrue(element(beginningWith: "Join ##programming on Libera.Chat").waitForExistence(timeout: 20), "Quick Connect")
+        audit("quick connect, largest text")
     }
 
     func testFindChannels() {

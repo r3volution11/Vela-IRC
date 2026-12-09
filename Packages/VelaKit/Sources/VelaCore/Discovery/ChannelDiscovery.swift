@@ -238,49 +238,313 @@ public final class ChannelDiscovery {
         return session.buffer(named: channel.name)?.isJoined ?? false
     }
 
+    /// One of demo mode's channels across IRC ("#python", "OFTC/#tor"),
+    /// for its launch arguments.
+    public static func demoChannel(_ spec: String) -> DiscoveredChannel? {
+        DemoChannelSearch.channel(spec)
+    }
+
     /// The nick to join a new network with: the one your networks use most.
+    /// In demo mode, the demo's own (never your account's name, in a
+    /// screenshot or a video).
     public var preferredNick: String? {
+        if app?.isDemo == true { return DemoContent.nick }
         let nicks = (app?.networkStore.networks ?? []).filter { $0.parentNetworkID == nil && $0.bouncerKind == .none }.map(\.nick)
         let counts = Dictionary(nicks.map { ($0, 1) }, uniquingKeysWith: +)
         return counts.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }?.key
     }
 
-    /// Joins `channel`: on the network you've added, or by adding its
-    /// network with `nick` (``preferredNick`` by default) and joining once
-    /// connected. Returns the network's id.
+    // MARK: Joining
+
+    /// How far joining a channel on a new network has got (Quick Connect).
+    public enum JoinStep: Sendable, Equatable {
+        /// Connecting to the network and registering.
+        case connecting
+        /// Connected; waiting for the server to let you into the channel.
+        case joining
+    }
+
+    /// How long joining on a new network waits for the network and the
+    /// channel before giving up.
+    public static let joinTimeout: Duration = .seconds(20)
+
+    /// The network `channel` is on, as Vela would add it: Vela's own
+    /// values for a network it knows (``KnownNetworks``), erkstats.info's
+    /// otherwise.
+    public func networkToAdd(for channel: DiscoveredChannel) -> DiscoveryNetwork {
+        guard let known = KnownNetworks.network(matching: channel.network) else { return channel.network }
+        var network = known.discoveryNetwork
+        network.slug = channel.network.slug
+        network.people = channel.network.people
+        return network
+    }
+
+    /// Joins `channel` and selects it.
+    ///
+    /// - On a network you've added, as `/join` does.
+    /// - On one you haven't (Quick Connect): adds it with `nick`
+    ///   (``preferredNick`` by default), waits up to `timeout` for it to
+    ///   connect and for the server to let you in, reporting each `step`,
+    ///   then selects the channel. When that doesn't work, it throws a
+    ///   ``DiscoveryError`` that says why; the network stays added (and
+    ///   stops trying to connect), for ``retryJoin(_:on:nick:timeout:progress:)``
+    ///   or to fix in Settings.
+    ///
+    /// In demo mode nothing connects: the demo's network for it is added.
     @discardableResult
-    public func join(_ channel: DiscoveredChannel, nick: String? = nil) async throws -> UUID {
+    public func join(
+        _ channel: DiscoveredChannel,
+        nick: String? = nil,
+        timeout: Duration = ChannelDiscovery.joinTimeout,
+        progress: (JoinStep) -> Void = { _ in }
+    ) async throws -> BufferModel {
         guard let app else { throw AppActionError.unknownNetwork }
         if let session = session(for: channel.network) {
             let buffer = try await app.join(channel.name, on: session.id, key: nil)
             app.select(buffer)
-            return session.id
+            return buffer
         }
         guard let nick = (nick ?? preferredNick)?.trimmingCharacters(in: .whitespaces), !nick.isEmpty else {
             throw DiscoveryError.needsNick
         }
+        if let problem = Nickname.problem(nick) { throw DiscoveryError.invalidNick(problem) }
+        let network = networkToAdd(for: channel)
+        if app.isDemo {
+            return await DemoContent.quickConnect(channel, network: network, nick: nick, app: app, progress: progress)
+        }
         let config = NetworkConfig(
-            name: channel.network.name,
-            host: channel.network.host,
-            port: channel.network.port,
-            useTLS: channel.network.tls,
+            name: network.name,
+            host: network.host,
+            port: network.port,
+            useTLS: network.tls,
             nick: nick,
             autoJoin: [AutoJoinChannel(name: channel.name)]
         )
-        app.addNetwork(config, secrets: NetworkSecrets())
-        return config.id
+        app.addNetwork(config, secrets: NetworkSecrets(), selectsConsole: false)
+        guard let session = app.session(for: config.id) else { throw AppActionError.unknownNetwork }
+        return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
+    }
+
+    /// Try Again, after joining on a new network didn't work: with `nick`
+    /// if it's another one, connects `networkID` again (or, still
+    /// connected, asks for the channel again) and waits as
+    /// ``join(_:nick:timeout:progress:)`` does.
+    @discardableResult
+    public func retryJoin(
+        _ channel: DiscoveredChannel,
+        on networkID: UUID,
+        nick: String,
+        timeout: Duration = ChannelDiscovery.joinTimeout,
+        progress: (JoinStep) -> Void = { _ in }
+    ) async throws -> BufferModel {
+        guard let app, let session = app.session(for: networkID) else { throw AppActionError.unknownNetwork }
+        let nick = nick.trimmingCharacters(in: .whitespaces)
+        if let problem = Nickname.problem(nick) { throw DiscoveryError.invalidNick(problem) }
+        session.forgetJoinRefusal(channel.name)
+        if app.isDemo {
+            let buffer = try await app.join(channel.name, on: session.id, key: nil)
+            app.select(buffer)
+            return buffer
+        }
+        if nick != session.config.nick {
+            var config = session.config
+            if config.username == config.nick { config.username = nick }
+            if config.realname == config.nick { config.realname = nick }
+            config.nick = nick
+            // Reconnects a connected network with the new nick.
+            app.updateNetwork(config, secrets: nil)
+        }
+        if session.connectionState == .disconnected {
+            session.connect()
+        } else if session.isConnected, session.buffer(named: channel.name)?.isJoined != true {
+            _ = try await app.join(channel.name, on: session.id, key: nil)
+        }
+        return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
+    }
+
+    /// Waits for `session` to connect and the server to let you into
+    /// `name` (or the channel it sends you to), then selects it; or throws
+    /// why not.
+    private func finishJoining(
+        _ name: String,
+        on session: NetworkSession,
+        timeout: Duration,
+        progress: (JoinStep) -> Void
+    ) async throws -> BufferModel {
+        guard let app else { throw AppActionError.unknownNetwork }
+        let clock = app.actionClock
+        let deadline = clock.now() + timeout
+        var target = name
+        var followed: Set<String> = [session.fold(name)]
+        var step: JoinStep?
+        while true {
+            let now: JoinStep = session.isConnected ? .joining : .connecting
+            if now != step {
+                step = now
+                progress(now)
+            }
+            if let refusal = session.registrationNickRefusal {
+                session.disconnect()
+                throw DiscoveryError(refusal, network: session.displayName)
+            }
+            if let refusal = session.joinRefusals[session.fold(target)] {
+                // The server sent you on: wait for that channel instead.
+                if case .forwarded(let other) = refusal, followed.insert(session.fold(other)).inserted {
+                    target = other
+                    continue
+                }
+                throw DiscoveryError(refusal, channel: target, network: session.displayName)
+            }
+            if let buffer = session.buffer(named: target), buffer.isJoined {
+                app.select(buffer)
+                return buffer
+            }
+            if session.connectionState == .disconnected, let reason = session.lastError {
+                // It would keep trying on its own; Try Again connects.
+                session.disconnect()
+                throw DiscoveryError.connectionFailed(reason: reason, network: session.displayName)
+            }
+            if clock.now() >= deadline {
+                if !session.isConnected { session.disconnect() }
+                throw DiscoveryError.timedOut(network: session.displayName)
+            }
+            try await clock.sleep(.milliseconds(100))
+        }
     }
 }
 
-/// Why joining from Find Channels or Discover needs you first.
+/// Why joining from Find Channels, Discover or the welcome screen didn't
+/// work, in plain words (``errorDescription``), with what to do about it
+/// (``recoverySuggestion``, and ``fix`` for the buttons to offer).
 nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
+    /// What would put it right.
+    public enum Fix: Sendable, Equatable {
+        /// Choose another nickname and try again.
+        case chooseNick
+        /// Check the network's address or security in its settings.
+        case editNetwork
+        /// Register the nickname (the network's guide says how), log in,
+        /// then try again.
+        case registerNick
+        /// Nothing Vela can change: the channel's operators decide (the
+        /// network's website or help channel reaches them).
+        case askTheChannel
+        /// Try again, maybe later.
+        case tryAgain
+    }
+
     /// There's no nick to use for a new network yet.
     case needsNick
+    /// The nickname isn't one IRC allows (``Nickname/problem(_:)``).
+    case invalidNick(String)
+    /// Someone on the network is using the nickname (433).
+    case nickInUse(nick: String, network: String)
+    /// The network doesn't allow the nickname (432).
+    case nickNotAllowed(nick: String, network: String)
+    /// Couldn't reach the network: no such address, refused, dropped.
+    case cannotConnect(network: String, reason: String)
+    /// The secure (TLS) connection didn't work: the certificate was
+    /// rejected, or the handshake failed.
+    case secureConnectionFailed(network: String, reason: String)
+    /// Only registered (logged-in) nicknames may join (477, +r).
+    case needsRegisteredNick(channel: String, network: String)
+    /// You're banned from the channel (474).
+    case banned(channel: String, network: String)
+    /// The channel is invite-only (473).
+    case inviteOnly(channel: String, network: String)
+    /// The channel needs a key (475).
+    case needsKey(channel: String, network: String)
+    /// The channel is full (471).
+    case channelFull(channel: String, network: String)
+    /// The server turned the JOIN away for another reason, in its words.
+    case refused(channel: String, network: String, reason: String)
+    /// No answer in time (``ChannelDiscovery/joinTimeout``).
+    case timedOut(network: String)
+
+    init(_ refusal: NickRefusal, network: String) {
+        self = refusal.isInUse ? .nickInUse(nick: refusal.nick, network: network) : .nickNotAllowed(nick: refusal.nick, network: network)
+    }
+
+    init(_ refusal: JoinRefusal, channel: String, network: String) {
+        switch refusal {
+        case .needsRegisteredNick: self = .needsRegisteredNick(channel: channel, network: network)
+        case .banned: self = .banned(channel: channel, network: network)
+        case .inviteOnly: self = .inviteOnly(channel: channel, network: network)
+        case .needsKey: self = .needsKey(channel: channel, network: network)
+        case .full: self = .channelFull(channel: channel, network: network)
+        case .forwarded(let other): self = .refused(channel: channel, network: network, reason: "It sends visitors on to \(other).")
+        case .other(_, let reason): self = .refused(channel: channel, network: network, reason: reason)
+        }
+    }
+
+    /// A connection that ended before the channel was joined, from the
+    /// reason it ended with: the secure connection's fault, or not.
+    static func connectionFailed(reason: String, network: String) -> DiscoveryError {
+        let secure = reason.localizedCaseInsensitiveContains("certificate") || reason.hasPrefix("TLS error")
+        return secure ? .secureConnectionFailed(network: network, reason: reason) : .cannotConnect(network: network, reason: reason)
+    }
 
     public var errorDescription: String? {
         switch self {
         case .needsNick: "Choose a nickname to use on this network."
+        case .invalidNick(let problem): problem
+        case .nickInUse(let nick, let network): "Someone on \(network) is already using the nickname \(nick)."
+        case .nickNotAllowed(let nick, let network): "\(network) doesn't allow the nickname \(nick)."
+        case .cannotConnect(let network, let reason): "Vela couldn't connect to \(network): \(Self.sentence(reason))"
+        case .secureConnectionFailed(let network, let reason): "Vela couldn't make a secure connection to \(network): \(Self.sentence(reason))"
+        case .needsRegisteredNick(let channel, let network): "\(channel) on \(network) lets in only registered nicknames."
+        case .banned(let channel, let network): "You're banned from \(channel) on \(network)."
+        case .inviteOnly(let channel, let network): "\(channel) on \(network) is invite-only."
+        case .needsKey(let channel, let network): "\(channel) on \(network) needs a key, a password for the channel."
+        case .channelFull(let channel, let network): "\(channel) on \(network) is full."
+        case .refused(let channel, let network, let reason): "\(network) didn't let you into \(channel): \(Self.sentence(reason))"
+        case .timedOut(let network): "\(network) didn't answer in time."
         }
+    }
+
+    public var recoverySuggestion: String? {
+        switch self {
+        case .needsNick, .invalidNick:
+            "Choose a nickname."
+        case .nickInUse, .nickNotAllowed:
+            "Choose another nickname and try again."
+        case .cannotConnect:
+            "Check your internet connection and try again. If it still doesn't connect, check the network's address in Edit Network…"
+        case .secureConnectionFailed:
+            "The network's certificate or encryption wasn't accepted. Check its address and security in Edit Network…"
+        case .needsRegisteredNick:
+            "Register your nickname and log in, then try again."
+        case .banned:
+            "The channel's operators decide who's banned. The network's website or help channel says how to reach them."
+        case .inviteOnly:
+            "Someone in the channel has to invite you first."
+        case .needsKey:
+            "Ask its members for the key, then join it by name with Join by Name…"
+        case .channelFull:
+            "Try again later."
+        case .refused:
+            "The network's website or help channel can say more."
+        case .timedOut:
+            "Try again. If it still doesn't answer, check the network's address in Edit Network…"
+        }
+    }
+
+    /// What would put it right, for the buttons to offer.
+    public var fix: Fix {
+        switch self {
+        case .needsNick, .invalidNick, .nickInUse, .nickNotAllowed: .chooseNick
+        case .cannotConnect, .secureConnectionFailed, .timedOut: .editNetwork
+        case .needsRegisteredNick: .registerNick
+        case .banned, .inviteOnly, .needsKey, .refused: .askTheChannel
+        case .channelFull: .tryAgain
+        }
+    }
+
+    /// `text` ending in a full stop.
+    private static func sentence(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let last = trimmed.last else { return "no reason given." }
+        return ".!?".contains(last) ? trimmed : trimmed + "."
     }
 }
 

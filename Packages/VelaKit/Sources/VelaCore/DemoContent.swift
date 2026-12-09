@@ -10,6 +10,9 @@ import VelaStore
 /// Sample networks, channels and conversations shown in demo mode
 /// (`-VelaDemoMode YES`) and SwiftUI previews. Nothing connects.
 enum DemoContent {
+    /// Your nick in the demo.
+    static let nick = "doug"
+
     /// Adds the sample networks, selecting #vela unless `selectsChannel` is false.
     static func populate(_ app: AppModel, selectsChannel: Bool = true) {
         let libera = makeSession(name: "Libera.Chat", host: "irc.libera.chat", nick: "doug")
@@ -25,6 +28,58 @@ enum DemoContent {
 
         app.installDemoSessions([libera, oftc, soju], selectsChannel: selectsChannel)
         applyDemoMediaSettings(app, libera: libera)
+    }
+
+    /// Quick Connect in demo mode (tests, screenshots, the App Store's
+    /// videos): nothing connects. Adds the demo's own network of that name
+    /// with its sample content (a bare one for a network the demo doesn't
+    /// have), "connects" and "joins" at a pace a video can follow, and
+    /// selects the channel, with sample people and lines in it.
+    static func quickConnect(
+        _ channel: DiscoveredChannel,
+        network: DiscoveryNetwork,
+        nick: String,
+        app: AppModel,
+        progress: (ChannelDiscovery.JoinStep) -> Void
+    ) async -> BufferModel {
+        progress(.connecting)
+        let session = makeSession(name: network.name, host: network.host, nick: nick)
+        session.connectionState = .connecting
+        app.addDemoSession(session)
+        try? await app.actionClock.sleep(.milliseconds(900))
+        switch ChannelDiscovery.normalized(network.name) {
+        case "liberachat": populateLibera(session)
+        case "oftc": populateOFTC(session)
+        case "ergotestnet": populateErgo(session)
+        default:
+            session.info("Connected as \(nick)", in: session.serverBuffer)
+            session.info("Welcome to the \(network.name) IRC network, \(nick)", in: session.serverBuffer)
+        }
+        session.connectionState = .connected
+        progress(.joining)
+        try? await app.actionClock.sleep(.milliseconds(600))
+        let buffer = session.buffer(named: channel.name) ?? joinedChannel(channel, in: session, nick: nick)
+        buffer.isJoined = true
+        app.select(buffer)
+        return buffer
+    }
+
+    /// A channel just joined in demo mode: its topic, a few people, and a
+    /// welcome.
+    private static func joinedChannel(_ channel: DiscoveredChannel, in session: NetworkSession, nick: String) -> BufferModel {
+        let buffer = session.ensureBuffer(name: channel.name, kind: .channel, persist: false)
+        buffer.topic = channel.topic.isEmpty ? nil : channel.topic
+        members([
+            ("@", "ChanServ"), ("@", "marisol"), ("+", "kenji"), ("", "ada"), ("", "priya"),
+            ("", "theo"), ("", "wren"), ("", nick),
+        ], in: buffer, session: session)
+        buffer.insertSorted([
+            say("ada", "morning, everyone", 6),
+            say("kenji", "morning ada", 5),
+            event(.join, nick, "\(nick) (\(nick)@user/\(nick)) joined \(channel.name)", 0.2),
+            say("priya", "welcome, \(nick)! ask away, someone's usually around", 0.1),
+        ])
+        return buffer
     }
 
     /// Activity (the bell): the demo's mentions, which never went through

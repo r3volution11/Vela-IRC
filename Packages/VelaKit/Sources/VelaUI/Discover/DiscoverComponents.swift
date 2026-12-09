@@ -14,9 +14,13 @@ import VelaTheme
 
 // MARK: - Search
 
-/// What Find Channels and Discover are showing: your networks' channels,
-/// searched on the device as you type, and channels across IRC from
-/// erkstats.info, asked for once typing pauses.
+/// What Find Channels, Discover and the welcome screen are showing: your
+/// networks' channels, searched on the device as you type, and channels
+/// across IRC from erkstats.info, asked for once typing pauses.
+///
+/// Find Channels and Discover load as they open (``start()``): opening
+/// them asks. The welcome screen asks nothing until you do: a search, a
+/// topic, or Show Popular Channels (``showsPopular``).
 @MainActor
 @Observable
 final class ChannelSearchModel {
@@ -37,6 +41,12 @@ final class ChannelSearchModel {
     var topic: DiscoveryTopic? {
         didSet { if topic != oldValue { search(waits: false) } }
     }
+    /// Whether the busiest channels across IRC show when nothing is typed
+    /// and no topic is chosen. On from the start for Find Channels and
+    /// Discover; the welcome screen turns it on with Show Popular Channels.
+    var showsPopular: Bool {
+        didSet { if showsPopular != oldValue { search(waits: false) } }
+    }
 
     private(set) var yours: [DiscoveredChannel] = []
     private(set) var others: [DiscoveredChannel] = []
@@ -46,11 +56,19 @@ final class ChannelSearchModel {
     @ObservationIgnored let discovery: ChannelDiscovery
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    init(discovery: ChannelDiscovery) {
+    /// - Parameter waitsToBeAsked: Nothing loads until you search, choose
+    ///   a topic or ask for popular channels (the welcome screen, where
+    ///   opening Vela mustn't reach erkstats.info).
+    init(discovery: ChannelDiscovery, waitsToBeAsked: Bool = false) {
         self.discovery = discovery
+        self.showsPopular = !waitsToBeAsked
     }
 
     var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Whether something was asked for: a search, a topic, or popular
+    /// channels. Until then the welcome screen shows no results.
+    var hasRequest: Bool { !trimmedQuery.isEmpty || topic != nil || showsPopular }
 
     /// Asks your networks for their lists (once each) and shows what's
     /// there.
@@ -85,6 +103,13 @@ final class ChannelSearchModel {
         }
         let text = trimmedQuery
         let topic = topic
+        // Nothing to search for, and popular channels weren't asked for.
+        guard text.count >= 2 || topic != nil || showsPopular else {
+            others = []
+            othersProblem = nil
+            isSearchingOthers = false
+            return
+        }
         task = Task { [weak self] in
             if waits { try? await Task.sleep(for: .milliseconds(350)) }
             guard let self, !Task.isCancelled else { return }
@@ -112,23 +137,37 @@ final class ChannelSearchModel {
 }
 
 /// A search field for channels: a magnifying glass and a field, in the
-/// message box's colors. `isLarge` is Discover's.
+/// message box's colors. `isLarge` is Discover's and the welcome screen's.
 struct ChannelSearchField: View {
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @CompactWidth private var isCompactWidth
     @Binding var text: String
+    /// The field's name, to VoiceOver too, and what it shows empty.
     var placeholder: String
+    /// What it shows empty where `placeholder` wouldn't fit: an iPhone's
+    /// width. At the largest text sizes it says just "Search".
+    var shortPlaceholder: String?
     var isLarge = false
     var takesFocus = false
     @FocusState private var focused: Bool
 
+    /// The placeholder that fits: cut off, it would read as broken.
+    private var shownPlaceholder: String {
+        if dynamicTypeSize.isAccessibilitySize, shortPlaceholder != nil { return "Search" }
+        return isCompactWidth ? shortPlaceholder ?? placeholder : placeholder
+    }
+
     var body: some View {
         let height: CGFloat = isLarge ? 50 : (Platform.isMac ? 34 : 40)
         HStack(spacing: 10) {
+            // Decoration, hidden from VoiceOver: it keeps a size that leaves
+            // the field room at the largest text sizes.
             Image(systemName: "magnifyingglass")
-                .font(.ui(size: isLarge ? 18 : 14, weight: .medium))
+                .font(.ui(size: isLarge ? 18 : 14, upTo: isLarge ? 26 : 20, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.inputIconForeground])
                 .accessibilityHidden(true)
-            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+            TextField(placeholder, text: $text, prompt: Text(shownPlaceholder).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
                 .textFieldStyle(.plain)
                 .font(.ui(size: isLarge ? 17 : 14))
                 .foregroundStyle(theme[ThemeKey.inputForeground])
@@ -215,8 +254,9 @@ struct ChannelJoinButton: View {
                 .labelStyle(.titleAndIcon)
         } else {
             let isNew = app.discovery.session(for: channel.network) == nil
-            Button(isNew && !compact ? "Add \(channel.network.name) and Join" : "Join") {
-                ChannelJoining.join(channel, app: app, uiState: uiState, askForNick: actions?.askForNick)
+            // A new network opens Quick Connect first, hence the "…".
+            Button(isNew ? (compact ? "Join…" : "Add \(channel.network.name) and Join…") : "Join") {
+                ChannelJoining.join(channel, app: app, uiState: uiState, actions: actions)
             }
             .buttonStyle(ThemedButtonStyle(prominent: !isNew))
             .help(isNew ? "Adds \(channel.network.name) (\(channel.network.host)) to your networks and joins \(channel.name)" : "Joins \(channel.name) on \(channel.network.name)")
@@ -336,8 +376,8 @@ struct ChannelMenuItems: View {
 
     var body: some View {
         if !app.discovery.isJoined(channel) {
-            Button(app.discovery.session(for: channel.network) == nil ? "Add \(channel.network.name) and Join" : "Join \(channel.name)") {
-                ChannelJoining.join(channel, app: app, uiState: uiState, askForNick: actions?.askForNick)
+            Button(app.discovery.session(for: channel.network) == nil ? "Add \(channel.network.name) and Join…" : "Join \(channel.name)") {
+                ChannelJoining.join(channel, app: app, uiState: uiState, actions: actions)
             }
             Divider()
         }
@@ -357,15 +397,18 @@ struct ChannelMenuItems: View {
 
 @MainActor
 enum ChannelJoining {
-    /// Joins `channel`, or asks for a nickname first when its network is
-    /// new and you have none to borrow.
-    static func join(_ channel: DiscoveredChannel, app: AppModel, uiState: UIState, nick: String? = nil, askForNick: (@MainActor (DiscoveredChannel) -> Void)?) {
+    /// Joins `channel` on a network you've added, and opens it. On a
+    /// network you haven't, Quick Connect asks how to join first (the
+    /// screen's `actions`).
+    static func join(_ channel: DiscoveredChannel, app: AppModel, uiState: UIState, actions: ChannelBrowserActions?) {
+        if app.discovery.session(for: channel.network) == nil, let actions {
+            actions.quickConnect(channel)
+            return
+        }
         Task {
             do {
-                try await app.discovery.join(channel, nick: nick)
+                try await app.discovery.join(channel)
                 uiState.showsDiscover = false
-            } catch DiscoveryError.needsNick {
-                askForNick?(channel)
             } catch {
                 uiState.automationNotice = AutomationNotice(message: "Couldn't join \(channel.name): \(error.localizedDescription)")
             }
@@ -383,49 +426,51 @@ enum ChannelJoining {
 }
 
 /// What a channel's buttons and menus ask of the screen they're on: the
-/// report dialog and the nickname prompt. Each screen (Discover, Find
-/// Channels, a network's channels) shows its own, so a dialog never has
-/// to come from under a sheet.
+/// report dialog and Quick Connect. Each screen (the welcome screen,
+/// Discover, Find Channels, a network's channels) shows its own, so a
+/// dialog never has to come from under a sheet.
 struct ChannelBrowserActions {
     var report: @MainActor (DiscoveredChannel) -> Void
-    var askForNick: @MainActor (DiscoveredChannel) -> Void
+    /// Joining a channel on a network you haven't added.
+    var quickConnect: @MainActor (DiscoveredChannel) -> Void
 }
 
 extension EnvironmentValues {
     @Entry var channelBrowserActions: ChannelBrowserActions? = nil
 }
 
-/// The nickname prompt and the report dialog, for one screen.
+/// A channel Quick Connect is open for.
+struct QuickConnectRequest: Identifiable {
+    let id = UUID()
+    let channel: DiscoveredChannel
+}
+
+/// Quick Connect and the report dialog, for one screen.
 struct ChannelBrowserDialogs: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.openURL) private var openURL
-    @State private var nick = ""
-    @State private var needingNick: DiscoveredChannel?
+    @State private var quickConnect: QuickConnectRequest?
     @State private var reporting: DiscoveredChannel?
 
     func body(content: Content) -> some View {
         content
             .environment(\.channelBrowserActions, ChannelBrowserActions(
                 report: { reporting = $0 },
-                askForNick: { needingNick = $0 }
+                quickConnect: { quickConnect = QuickConnectRequest(channel: $0) }
             ))
-            .alert(
-                "Choose a Nickname",
-                isPresented: Binding(get: { needingNick != nil }, set: { if !$0 { needingNick = nil } })
-            ) {
-                TextField("Nickname", text: $nick)
-                    .autocorrectionDisabled()
-                Button("Add and Join") {
-                    if let channel = needingNick {
-                        ChannelJoining.join(channel, app: app, uiState: uiState, nick: nick, askForNick: nil)
-                    }
-                    needingNick = nil
+            .sheet(item: $quickConnect) { request in
+                // A sheet is outside the window `MobileRootView` lays out
+                // again for a new text size: it follows the size itself.
+                QuickConnectSheet(channel: request.channel)
+                    .rebuildsForTextSize()
+            }
+            // Demo mode's --quick-connect: the first screen to show takes it.
+            .onAppear {
+                if let channel = uiState.demoQuickConnect {
+                    uiState.demoQuickConnect = nil
+                    quickConnect = QuickConnectRequest(channel: channel)
                 }
-                .disabled(nick.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button("Cancel", role: .cancel) { needingNick = nil }
-            } message: {
-                Text("What people on \(needingNick?.network.name ?? "the network") see you as. You can change it later in Settings → Networks.")
             }
             .confirmationDialog(
                 "Report \(reporting?.name ?? "this channel")?",

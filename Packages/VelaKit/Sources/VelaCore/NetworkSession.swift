@@ -208,6 +208,12 @@ public final class NetworkSession: Identifiable {
     @ObservationIgnored var userHostQueue: [String] = []
     /// How long a USERHOST lookup waits for its answer.
     @ObservationIgnored var userHostTimeout: Duration = .seconds(4)
+    /// Why the server last turned away a JOIN, by folded channel name, for
+    /// Quick Connect to explain (NetworkSession+JoinOutcome.swift).
+    @ObservationIgnored public internal(set) var joinRefusals: [String: JoinRefusal] = [:]
+    /// The nickname the server turned down while connecting (taken, or
+    /// not allowed), for Quick Connect. Cleared when connecting again.
+    @ObservationIgnored public internal(set) var registrationNickRefusal: NickRefusal?
 
     public init(
         config: NetworkConfig,
@@ -382,6 +388,7 @@ public final class NetworkSession: Identifiable {
         guard connectionState == .disconnected, let host else { return }
         let clientConfig = host.clientConfig(for: self)
         lastError = nil
+        registrationNickRefusal = nil
         if let client {
             Task {
                 await client.updateConfig(clientConfig)
@@ -1051,6 +1058,8 @@ public final class NetworkSession: Identifiable {
         // the ADMIN replies Report asked for.
         if handleChannelListReply(message.command, params) { return }
         if handleAdminReply(message.command, params) { return }
+        // Shown as before; Quick Connect also reads why.
+        noteJoinOutcome(message.command, params)
 
         switch message.command {
         case "001", "002", "003", "004", "251", "252", "253", "254", "255", "265", "266", "250", "042", "396":

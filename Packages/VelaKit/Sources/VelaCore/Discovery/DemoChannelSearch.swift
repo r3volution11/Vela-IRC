@@ -7,9 +7,10 @@ import Foundation
 /// erkstats.info's stand-in in demo mode (screenshots, UI work): the same
 /// shape of answers, offline, from a fixed sample.
 nonisolated struct DemoChannelSearch: ChannelSearchService {
-    static let libera = DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", website: URL(string: "https://libera.chat"))
-    static let oftc = DiscoveryNetwork(name: "OFTC", host: "irc.oftc.net", website: URL(string: "https://www.oftc.net"))
-    static let hackint = DiscoveryNetwork(name: "hackint", host: "irc.hackint.org", website: URL(string: "https://hackint.org"))
+    // People on each network, as erkstats.info counts them (sample figures).
+    static let libera = DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat", website: URL(string: "https://libera.chat"), people: 30_388)
+    static let oftc = DiscoveryNetwork(name: "OFTC", host: "irc.oftc.net", website: URL(string: "https://www.oftc.net"), people: 14_052)
+    static let hackint = DiscoveryNetwork(name: "hackint", host: "irc.hackint.org", website: URL(string: "https://hackint.org"), people: 3_871)
 
     static let sample: [DiscoveredChannel] = [
         DiscoveredChannel(name: "#linux", network: libera, users: 2374, topic: "Welcome to #linux! Any distribution", source: .erkstats),
@@ -39,6 +40,16 @@ nonisolated struct DemoChannelSearch: ChannelSearchService {
 
     func largestChannels(limit: Int) async throws -> [DiscoveredChannel] {
         Array(Self.sample.prefix(limit))
+    }
+
+    /// The sample's channel called `spec`: "#python", or "OFTC/#tor".
+    static func channel(_ spec: String) -> DiscoveredChannel? {
+        let parts = spec.split(separator: "/", maxSplits: 1).map(String.init)
+        let (network, name) = parts.count == 2 ? (parts[0], parts[1]) : (nil, parts[0])
+        return sample.first { channel in
+            channel.name.caseInsensitiveCompare(name) == .orderedSame
+                && network.map { ChannelDiscovery.normalized($0) == ChannelDiscovery.normalized(channel.network.name) } ?? true
+        }
     }
 
     /// A demo network's channel list: the sample's channels on a network of

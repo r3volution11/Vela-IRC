@@ -68,6 +68,25 @@ enum WelcomeLayout {
         return CGSize(width: width, height: (width / WelcomeScene.aspectRatio).rounded())
     }
 
+    /// The welcome screen's scene is shorter than "Pick a Conversation"'s:
+    /// what's under it, the search, the topics and the channels, matters
+    /// more. At most this wide…
+    static let maxWelcomeSceneWidth: CGFloat = 460
+    /// …and at most this much of the pane's height.
+    static let welcomeSceneShare: CGFloat = 0.36
+
+    /// The welcome screen's scene in a pane of `available` points: as wide
+    /// as fits (edge to edge on an iPhone's width) up to
+    /// ``maxWelcomeSceneWidth``, and no taller than ``welcomeSceneShare``
+    /// of the pane. `nil` when it would be too small to be worth it.
+    static func welcomeSceneSize(in available: CGSize, compact: Bool) -> CGSize? {
+        let byWidth = compact ? available.width : available.width - 2 * horizontalMargin
+        let byHeight = available.height * welcomeSceneShare * WelcomeScene.aspectRatio
+        let width = min(maxWelcomeSceneWidth, byWidth, byHeight).rounded(.down)
+        guard width >= min(240, available.width) else { return nil }
+        return CGSize(width: width, height: (width / WelcomeScene.aspectRatio).rounded())
+    }
+
     /// The title's point size: in proportion to the scene, never smaller
     /// than the old 22 pt title.
     static func titleSize(sceneWidth: CGFloat?, maximum: CGFloat = .infinity) -> CGFloat {

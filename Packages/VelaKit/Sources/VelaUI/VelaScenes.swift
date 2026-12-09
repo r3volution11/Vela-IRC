@@ -248,6 +248,10 @@ final class AppInstances {
             if arguments.contains("--find-channels"), let first = app.discovery.searchableSessions.first {
                 uiState.joinChannelNetwork = first.id
             }
+            // --topic <id>: the welcome screen or Discover starts on that
+            // topic; --quick-connect <channel>: Quick Connect over them.
+            uiState.demoTopic = DemoArguments.topic(from: arguments)
+            uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             // --palette commands|buffers: the palette open over the window.
             uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
         }

@@ -17,6 +17,12 @@
 #            --activity (the Activity list open under the bell),
 #            --palette commands|buffers (the command palette open),
 #            --no-networks (no networks: the first launch's welcome screen),
+#            --topic <id> (the welcome screen or Discover on a topic, e.g.
+#              programming, with its channels),
+#            --quick-connect <channel> (Quick Connect for a demo channel, e.g.
+#              "##programming", drawn on its own, 480x600 unless --size is
+#              given; --quick-connect-phase connecting|joining|nick-in-use|
+#              registered-only|cannot-connect shows it at that step),
 #            --no-selection (the demo's networks with no conversation open),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --settings-pane <pane> (presets, appearance, layout, messages,

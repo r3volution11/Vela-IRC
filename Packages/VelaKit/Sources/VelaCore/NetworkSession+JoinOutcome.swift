@@ -1,0 +1,83 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Foundation
+import VelaIRC
+
+// What became of a JOIN, and of the nickname Vela connected with, as the
+// server said: for Quick Connect (`ChannelDiscovery.join`) to say why in
+// plain words. The server console still shows the server's own words.
+
+/// Why a server didn't let you into a channel, or sent you to another.
+nonisolated public enum JoinRefusal: Sendable, Equatable {
+    /// 477: only registered (logged-in) nicknames may join (+r).
+    case needsRegisteredNick(reason: String)
+    /// 474: you're banned from it.
+    case banned(reason: String)
+    /// 473: it's invite-only (+i).
+    case inviteOnly(reason: String)
+    /// 475: it needs a key (+k).
+    case needsKey(reason: String)
+    /// 471: it's full (+l).
+    case full(reason: String)
+    /// 470: the server sent you to another channel instead (Libera.Chat
+    /// forwards some channels' visitors).
+    case forwarded(to: String)
+    /// Any other refusal: no such channel (403), too many channels (405),
+    /// a TLS-only channel (489), and the like.
+    case other(code: String, reason: String)
+}
+
+/// The nickname a server turned down while connecting.
+nonisolated public struct NickRefusal: Sendable, Equatable {
+    public var nick: String
+    /// 433 (in use), 432 (not allowed), 436 or 437 (unavailable for now).
+    public var code: String
+    /// The server's words.
+    public var reason: String
+
+    public var isInUse: Bool { code == IRCNumeric.nicknameInUse || code == IRCNumeric.nickCollision || code == IRCNumeric.unavailableResource }
+}
+
+extension NetworkSession {
+    /// Notes a numeric that answers a JOIN, or turns down the nickname
+    /// while connecting. `params` are without your own nick.
+    func noteJoinOutcome(_ command: String, _ params: [String]) {
+        switch command {
+        case IRCNumeric.nicknameInUse, IRCNumeric.erroneousNickname, IRCNumeric.nickCollision, IRCNumeric.unavailableResource:
+            // Only the nick Vela asked for, while connecting: the client
+            // tries the alternates itself, and later a /nick says so in
+            // the conversation.
+            guard connectionState != .connected, let nick = params.first,
+                  isupport.caseMapping.equal(nick, config.nick), !isupport.isChannel(nick)
+            else { return }
+            if registrationNickRefusal == nil {
+                registrationNickRefusal = NickRefusal(nick: nick, code: command, reason: params.last ?? "")
+            }
+        case "470":   // ERR_LINKCHANNEL: <from> <to> :Forwarding to another channel
+            guard params.count >= 2 else { return }
+            joinRefusals[fold(params[0])] = .forwarded(to: params[1])
+        case IRCNumeric.needReggedNick, IRCNumeric.bannedFromChan, IRCNumeric.inviteOnlyChan,
+             IRCNumeric.badChannelKey, IRCNumeric.channelIsFull, IRCNumeric.noSuchChannel,
+             IRCNumeric.tooManyChannels, "479", "489", "520":
+            guard let channel = params.first, isupport.isChannel(channel) else { return }
+            let reason = params.count >= 2 ? params[params.count - 1] : ""
+            joinRefusals[fold(channel)] = switch command {
+            case IRCNumeric.needReggedNick: .needsRegisteredNick(reason: reason)
+            case IRCNumeric.bannedFromChan: .banned(reason: reason)
+            case IRCNumeric.inviteOnlyChan: .inviteOnly(reason: reason)
+            case IRCNumeric.badChannelKey: .needsKey(reason: reason)
+            case IRCNumeric.channelIsFull: .full(reason: reason)
+            default: .other(code: command, reason: reason)
+            }
+        default:
+            break
+        }
+    }
+
+    /// Forgets why `channel` was turned away, before asking again.
+    func forgetJoinRefusal(_ channel: String) {
+        joinRefusals[fold(channel)] = nil
+    }
+}

@@ -10,7 +10,8 @@ import VelaMedia
 // the channel's operators from its member list, and the network's staff
 // from what its server says about itself (the ADMIN command's replies,
 // asked for then, and the MOTD Vela already has), what Vela knows about
-// the networks it offers, and what Discover heard from erkstats.info.
+// the networks it offers (KnownNetworks.swift), and what Discover heard
+// from erkstats.info.
 // Nothing is made up: what isn't found isn't shown.
 
 /// Emails, links and help channels found in a server's ADMIN replies and
@@ -159,32 +160,6 @@ nonisolated public struct NetworkContacts: Sendable, Equatable {
     }
 }
 
-// MARK: Networks Vela offers
-
-/// What the networks Vela offers when adding one publish about reaching
-/// their staff, on their own websites.
-nonisolated enum KnownNetworks {
-    static let all: [(hostSuffix: String, website: String, helpChannel: String?)] = [
-        ("libera.chat", "https://libera.chat", "#libera"),
-        ("oftc.net", "https://www.oftc.net", "#oftc"),
-        ("hackint.org", "https://hackint.org", "#hackint"),
-        ("rizon.net", "https://rizon.net", nil),
-        ("efnet.org", "https://www.efnet.org", nil),
-        ("ergo.chat", "https://ergo.chat", nil),
-    ]
-
-    /// The entry for any of `hosts` (the address Vela connects to, or the
-    /// server's own name).
-    static func entry(for hosts: [String]) -> (website: URL?, helpChannel: String?)? {
-        for host in hosts.map({ $0.lowercased() }) {
-            if let entry = all.first(where: { host == $0.hostSuffix || host.hasSuffix(".\($0.hostSuffix)") }) {
-                return (URL(string: entry.website), entry.helpChannel)
-            }
-        }
-        return nil
-    }
-}
-
 // MARK: What Report shows
 
 /// Who Report offers to reach, in the order it shows them.
@@ -316,11 +291,11 @@ extension AppModel {
     /// Who Report offers to reach for `buffer` on `session`, from what's
     /// known now: the channel's operators; the staff's addresses and the
     /// links and help channels in the ADMIN replies and MOTD; the website
-    /// and help channel of a network Vela offers; a website erkstats.info
+    /// and help channel of a network Vela knows (``KnownNetworks``); a website erkstats.info
     /// gave Discover. Asks nothing itself (``NetworkSession/askForAdminInfo(timeout:)``).
     public func reportContacts(for session: NetworkSession, in buffer: BufferModel) -> ReportContacts {
         let found = NetworkContacts.parse(admin: session.adminInfo, motd: session.motdLines, channelTypes: session.isupport.channelTypes)
-        let known = KnownNetworks.entry(for: [session.config.host, session.serverName].compactMap { $0 })
+        let known = KnownNetworks.network(forHosts: [session.config.host, session.serverName].compactMap { $0 })
         return ReportContacts(
             networkName: session.displayName,
             operators: session.channelOperators(in: buffer),

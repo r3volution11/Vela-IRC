@@ -38,7 +38,16 @@ Vela asks the network for its list once and keeps it for 15 minutes; **Refresh**
 
 ## Joining {#joining}
 
-**Join** joins a channel on a network you've added and shows it. A channel on a network you haven't added says **Add network and Join**: Vela adds the network (its address comes from erkstats.info, with TLS when the network offers it) using the nickname your networks use most, connects, and joins the channel. With no network yet, it asks for a nickname first. You can change the network afterwards in **Settings → Networks**.
+**Join** joins a channel on a network you've added and opens it. A channel on a network you haven't added says **Join…** (on a card) or **Add *network* and Join…**, and opens **Quick Connect** first:
+
+- It says what the network is (how many people are on it, and its website) and how Vela connects: directly, and securely, with TLS on the port it names. For the networks Vela knows (Libera.Chat, OFTC, the Ergo testnet, Rizon, EFnet and hackint), the address, port and website are Vela's own, checked against the network's site; for others, they come from erkstats.info.
+- It asks for your nickname, suggesting the one your networks use most (or one from your user name), and checks it as you type.
+- It tips you off about registering your nickname, with the network's guide and help channel when Vela knows them.
+- **Connect and Join** adds the network, connects, joins the channel and opens it, saying **Connecting…** and **Joining…** as it goes. **Use a Bouncer Instead…** opens the bouncer form.
+
+If it can't join (your nickname is taken, the channel wants a registered nickname, you're banned, it's invite-only, the network can't be reached, or it doesn't answer in 20 seconds), it says why and what to do: choose another nickname and **Try Again**, **Edit Network…**, **Open Website** or **Close**. The network stays in your networks either way. See [Join with Quick Connect](/guide/first-launch#quick-connect), where the welcome screen uses it too.
+
+You can change the network afterwards in **Settings → Networks**.
 
 ## Hide and Report {#hide-and-report}
 
@@ -62,5 +71,7 @@ Discover and Find Channels hide channels for adults (by the words in their names
 
 - **Your networks' lists** come from the networks you're connected to, as `/list` would. Nothing goes anywhere else.
 - **erkstats.info** gets only what you type in the search field (and the words of a topic you choose), with no cookies: never your nick, your networks or your messages. Like any website, it sees your IP address; its [privacy policy](https://erkstats.info/privacy) says it keeps searches without it. Turn **Search other networks through erkstats.info** off to stop using it.
+- **When it's asked:** Discover and Find Channels ask erkstats.info for the largest channels as you open them. The welcome screen asks nothing until you search, choose a topic or click **Show Popular Channels**.
+- **Quick Connect** connects only to the network you chose, and only when you click **Connect and Join**.
 
 See also [Privacy](/help/privacy).

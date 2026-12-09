@@ -11,7 +11,7 @@ Choose **File → Add Network…** (<kbd>⇧⌘N</kbd>), click **+** at the bott
 Click **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. Check the nickname (Vela suggests one from your Mac user name) and click **Add Network**.
 :::
 
-Presets are included for **Libera.Chat**, **OFTC**, **Ergo testnet**, **Rizon**, **EFnet** and **hackint**. For anything else, fill in the fields yourself.
+Presets are included for **Libera.Chat**, **OFTC**, **Ergo Testnet**, **Rizon**, **EFnet** and **hackint**, with the addresses and ports each network gives on its own website. For anything else, fill in the fields yourself. To join a channel you've found on a network you haven't added, [Quick Connect](/guide/first-launch#quick-connect) fills all this in for you.
 
 ## Server
 

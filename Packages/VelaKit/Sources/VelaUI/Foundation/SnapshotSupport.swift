@@ -22,6 +22,8 @@ import VelaTheme
 ///     Vela --demo --snapshot /tmp/editor.png --theme-editor "Palenight"
 ///     Vela --demo --snapshot /tmp/about.png --about [--size 440x560]
 ///     Vela --demo --snapshot /tmp/welcome.png --no-networks --theme Lighter
+///     Vela --demo --snapshot /tmp/welcome.png --no-networks --topic programming
+///     Vela --demo --snapshot /tmp/quick.png --quick-connect "##programming" [--quick-connect-phase nick-in-use]
 ///     Vela --demo --snapshot /tmp/recap.png --recap [--recap-place network] [--recap-span 240]
 ///         [--recap-output log] [--recap-person wren] [--recap-detail] [--size 780x1000]
 ///
@@ -38,8 +40,11 @@ import VelaTheme
 /// scrolls the pane down before the capture, and `--accent <name>` picks
 /// one of the theme's accent swatches, as Settings → Appearance would.
 /// `--no-networks` starts the demo without networks, so the main window
-/// shows the welcome screen of a first launch, and `--no-selection` keeps
-/// the networks but opens no conversation ("Pick a conversation").
+/// shows the welcome screen of a first launch (`--topic <id>` starts it on
+/// a topic, with its channels), and `--no-selection` keeps the networks
+/// but opens no conversation ("Pick a conversation"). `--quick-connect
+/// <channel>` draws Quick Connect for one of the demo's channels on its
+/// own, at the step `--quick-connect-phase` names (see `DemoArguments`).
 /// `--icloud` makes iCloud sync available, with a temporary folder in place
 /// of iCloud Drive: the welcome screen's Sync with iCloud, and Settings →
 /// iCloud Sync working (`--set sync.enabled=true` turns it on).
@@ -102,6 +107,14 @@ enum SnapshotSupport {
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             )
             defaultSize = CGSize(width: 780, height: 1000)
+        } else if let channel = DemoArguments.quickConnectChannel(from: arguments) {
+            // A sheet isn't in the window's view tree: drawn on its own.
+            uiState.demoQuickConnect = nil
+            content = AnyView(
+                SheetSnapshot(content: QuickConnectSheet(channel: channel, phase: DemoArguments.quickConnectPhase(from: arguments, channel: channel)))
+                    .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
+            )
+            defaultSize = CGSize(width: 480, height: 600)
         } else if arguments.contains("--find-channels"), let network = app.discovery.searchableSessions.first {
             content = AnyView(
                 FindChannelsSheet(networkID: network.id)
@@ -271,5 +284,20 @@ enum SnapshotSupport {
         let parts = text.lowercased().split(separator: "x").compactMap { Double($0) }
         guard parts.count == 2 else { return nil }
         return CGSize(width: parts[0], height: parts[1])
+    }
+}
+
+/// A sheet drawn on its own for a snapshot: its own height, at the top,
+/// below the window's buttons, on the sheet's color.
+private struct SheetSnapshot<Content: View>: View {
+    @Environment(\.theme) private var theme
+    let content: Content
+
+    var body: some View {
+        content
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 28)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(theme[ThemeKey.popoverBackground])
     }
 }
