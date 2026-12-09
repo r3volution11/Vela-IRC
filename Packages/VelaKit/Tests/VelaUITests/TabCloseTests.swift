@@ -407,9 +407,8 @@ extension LinkSelectionTests {
         /// The tab VoiceOver reads as `label`, with SwiftUI's accessibility on
         /// as an assistive app turns it on. (SwiftUI only builds it for one.)
         private func tabElement(labeled label: String, in hosted: Hosted) async throws -> (tab: Element, all: [Element]) {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var elements: [Element] = []
             for _ in 0..<20 {
                 elements = Element(object: hosted.window).all

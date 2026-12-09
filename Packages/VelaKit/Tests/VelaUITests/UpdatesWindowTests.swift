@@ -61,9 +61,8 @@ extension LinkSelectionTests {
         /// Every accessibility element under `window`, with VoiceOver's
         /// view of SwiftUI turned on while it looks.
         private func elements(in window: NSWindow) -> [AnyObject] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApplication.shared.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApplication.shared.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var found: [AnyObject] = []
             func walk(_ object: AnyObject, depth: Int) {
                 guard depth < 40 else { return }

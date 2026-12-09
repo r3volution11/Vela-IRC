@@ -29,9 +29,8 @@ extension LinkSelectionTests {
         /// The elements in the sidebar (or the rail), `width` wide, that
         /// `matches` picks.
         private func elements(in hosted: KeyboardHostedWindow, width: CGFloat, where matches: (AnyObject) -> Bool) -> [Element] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var found: [Element] = []
             func visit(_ object: AnyObject) {
                 if matches(object) {

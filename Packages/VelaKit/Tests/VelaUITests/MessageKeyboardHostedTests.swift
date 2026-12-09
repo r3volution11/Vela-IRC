@@ -625,9 +625,8 @@ extension LinkSelectionTests {
         @Test func aMessageOffersAddReactionToVoiceOver() async throws {
             let hosted = try await host()
             defer { hosted.close() }
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             try await settle(hosted, for: 300)
             let element = try #require(
                 Self.accessibilityElement(in: hosted.window) { $0.hasPrefix("wren, ") && $0.contains("the newest message") },
@@ -761,9 +760,8 @@ extension LinkSelectionTests {
         /// Turns SwiftUI's accessibility on, as a client asking for the
         /// window's elements does, while `body` runs.
         private static func withAccessibility(_ hosted: Hosted, _ body: () async throws -> Void) async throws {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             try await Task.sleep(for: .milliseconds(150))
             hosted.host.layoutSubtreeIfNeeded()
             try await Task.sleep(for: .milliseconds(150))

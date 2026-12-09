@@ -92,8 +92,12 @@ final class AccessibilityAuditTests: XCTestCase {
         // how the screen is drawn (the text size, for one, and Vela lays
         // the window out again for a new size), and an element drawn again
         // is a new one, which an issue found before it can no longer name.
-        let passes: [XCUIAccessibilityAuditType] = [
-            XCUIAccessibilityAuditType.all.subtracting([.textClipped, .contrast, .dynamicType]),
+        // One check a pass, too: a long screen (Advanced, the palette)
+        // audited for several at once ran out of the audit's time on CI's
+        // runner, three tries running.
+        let separate: [XCUIAccessibilityAuditType] = [.elementDetection, .hitRegion, .sufficientElementDescription, .trait]
+        let rest = XCUIAccessibilityAuditType.all.subtracting([.textClipped, .contrast, .dynamicType]).subtracting(XCUIAccessibilityAuditType(separate))
+        let passes: [XCUIAccessibilityAuditType] = separate + (rest.isEmpty ? [] : [rest]) + [
             .textClipped,
             .contrast,
             .dynamicType,

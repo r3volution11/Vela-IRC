@@ -207,9 +207,8 @@ final class KeyboardHostedWindow {
     /// Each element's frame in the window, by its VoiceOver label (the
     /// first one with it).
     func accessibilityFrames() -> [String: CGRect] {
-        let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-        NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-        defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
         var frames: [String: CGRect] = [:]
         func visit(_ object: AnyObject) {
             if let label = object.accessibilityLabel?() ?? nil, frames[label] == nil {

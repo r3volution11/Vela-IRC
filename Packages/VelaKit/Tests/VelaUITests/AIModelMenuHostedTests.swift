@@ -38,9 +38,8 @@ extension LinkSelectionTests {
                 .environment(intelligence)
                 .environment(\.theme, ResolvedTheme.fallbackLight)
             // SwiftUI builds its accessibility for an assistive app.
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApplication.shared.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApplication.shared.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             let hosting = NSHostingView(rootView: view)
             let window = NSWindow(
                 contentRect: CGRect(origin: CGPoint(x: -8000, y: -8000), size: CGSize(width: 520, height: 80)),

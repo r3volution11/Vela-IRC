@@ -667,10 +667,9 @@ struct ComposerPickerPieceTests {
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFrontRegardless()
-        let enhanced = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-        NSApp.perform(enhanced, with: NSNumber(value: true))
+        EnhancedAccessibility.begin()
         defer {
-            NSApp.perform(enhanced, with: NSNumber(value: false))
+            EnhancedAccessibility.end()
             window.orderOut(nil)
             window.contentView = nil
         }

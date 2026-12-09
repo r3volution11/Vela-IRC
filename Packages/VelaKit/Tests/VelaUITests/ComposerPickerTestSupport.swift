@@ -287,8 +287,9 @@ final class PickerHost {
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFrontRegardless()
-        // SwiftUI's accessibility elements, which the tests press.
-        NSApp.perform(Self.enhancedInterface, with: NSNumber(value: true))
+        // SwiftUI's accessibility elements, which the tests press. Held
+        // for the rest of the run (see `close()`).
+        EnhancedAccessibility.begin()
         self.app = app
         self.uiState = uiState
         self.buffer = buffer

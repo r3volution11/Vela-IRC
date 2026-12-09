@@ -100,9 +100,8 @@ extension LinkSelectionTests {
         /// The tabs as drawn, console first, with the number their tooltip
         /// shows. Read from the tabs' help, as VoiceOver reads it.
         private func tooltipNumbers(in hosted: Hosted) -> [String: Int] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var numbers: [String: Int] = [:]
             func visit(_ object: AnyObject) {
                 if let label = object.accessibilityLabel?() ?? nil,

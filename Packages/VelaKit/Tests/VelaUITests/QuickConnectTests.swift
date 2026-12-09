@@ -183,9 +183,8 @@ extension LinkSelectionTests {
         /// Every accessibility element under `window`, in VoiceOver's
         /// order, with VoiceOver's view of SwiftUI turned on while it looks.
         private func elements(in window: NSWindow) -> [AnyObject] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApplication.shared.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApplication.shared.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var found: [AnyObject] = []
             func walk(_ object: AnyObject, depth: Int) {
                 guard depth < 40 else { return }
@@ -346,6 +345,10 @@ extension LinkSelectionTests {
 
         @Test(arguments: [CGSize(width: 600, height: 560), CGSize(width: 1000, height: 760), CGSize(width: 1600, height: 1000)])
         func theWelcomeScreenAsksNothingUntilATopic(_ size: CGSize) async throws {
+            // On through the waits, not just each look: SwiftUI builds its
+            // elements while it's on.
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             let app = await demoApp()
             let erkstats = CountingChannelSearch()
             app.discovery.service = erkstats

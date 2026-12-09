@@ -30,9 +30,8 @@ struct SettingControlAccessibilityTests {
         window.contentView = NSHostingView(rootView: view.frame(width: 360, height: 160))
         window.orderBack(nil)
         defer { window.close() }
-        let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-        NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-        defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
         var all: [Element] = []
         for _ in 0..<40 {
             all = Element(object: window).all

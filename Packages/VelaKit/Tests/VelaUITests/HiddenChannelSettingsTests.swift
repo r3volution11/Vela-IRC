@@ -22,9 +22,8 @@ extension LinkSelectionTests {
     struct HiddenChannelSettingsTests {
         /// A button in `window`, found and pressed as VoiceOver would.
         private func button(labeled label: String, in window: NSWindow) -> AnyObject? {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             func find(_ object: AnyObject) -> AnyObject? {
                 if (object.accessibilityLabel?() ?? nil) == label { return object }
                 for child in (object.accessibilityChildren?() ?? nil) ?? [] {

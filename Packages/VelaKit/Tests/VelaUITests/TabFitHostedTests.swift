@@ -126,9 +126,8 @@ extension LinkSelectionTests {
         /// What VoiceOver finds: each element's frame on screen, by label,
         /// with SwiftUI's accessibility on.
         private func accessibilityElements(in hosted: Hosted) -> [String: CGRect] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var elements: [String: CGRect] = [:]
             func visit(_ object: AnyObject) {
                 if let label = object.accessibilityLabel?() ?? nil, elements[label] == nil {

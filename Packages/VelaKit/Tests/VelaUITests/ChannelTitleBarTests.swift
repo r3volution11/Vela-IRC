@@ -253,9 +253,8 @@ extension LinkSelectionTests {
         /// (or, for text, that reads `label`), or that starts with it: the
         /// title is one element with what's beside it, "#vela, 42 members".
         private func customActions(of label: String, in hosted: KeyboardHostedWindow) -> [NSAccessibilityCustomAction] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var actions: [NSAccessibilityCustomAction] = []
             // Text's words are its value. (By selector: looked up on
             // AnyObject, `accessibilityValue` is ambiguous.)

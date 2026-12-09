@@ -83,9 +83,8 @@ extension LinkSelectionTests {
 
         /// Each tab's frame in window coordinates, by its VoiceOver label.
         private func tabFrames(in hosted: Hosted) -> [String: CGRect] {
-            let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-            NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-            defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
             var elements: [String: CGRect] = [:]
             func visit(_ object: AnyObject) {
                 if let label = object.accessibilityLabel?() ?? nil, elements[label] == nil {

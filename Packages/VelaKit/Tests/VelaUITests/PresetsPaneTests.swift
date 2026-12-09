@@ -93,9 +93,8 @@ final class PresetsPaneHost {
 
     /// Every accessibility element under the window, depth first.
     func elements() -> [AnyObject] {
-        let enhancedInterface = NSSelectorFromString("accessibilitySetEnhancedUserInterfaceAttribute:")
-        NSApp.perform(enhancedInterface, with: NSNumber(value: true))
-        defer { NSApp.perform(enhancedInterface, with: NSNumber(value: false)) }
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
         var found: [AnyObject] = []
         func walk(_ object: AnyObject) {
             found.append(object)
