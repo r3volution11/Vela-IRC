@@ -220,6 +220,99 @@ struct LoginRefusalTests {
         parentSession.disconnect()
     }
 
+    // MARK: A password this device doesn't have
+
+    /// A login whose password isn't in the keychain (never entered, or not
+    /// here yet from another device) doesn't connect at all, rather than
+    /// connect without logging in.
+    @Test func aLoginWithoutItsPasswordDoesntConnect() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"])
+        let app = try await app(server)
+        let config = libera()
+        app.addNetwork(config, secrets: NetworkSecrets())
+        let session = try #require(app.session(for: config.id))
+
+        #expect(session.stoppedAtLogin == .passwordMissing)
+        #expect(server.factory.transports.isEmpty, "never connected")
+        expectStopped(session, server: server, transports: 0)
+        #expect(session.lastError == "Libera.Chat needs your password")
+        let said = console(session).filter { $0.hasPrefix("Vela doesn't have your password for Libera.Chat") }
+        #expect(said.count == 1, "\(console(session))")
+
+        // Reconnect with it still missing: stopped again.
+        session.reconnect()
+        #expect(session.stoppedAtLogin == .passwordMissing)
+        #expect(server.factory.transports.isEmpty)
+
+        // Entered in the network editor: it connects and logs in.
+        let saved = try #require(app.networkStore.network(id: config.id))
+        app.updateNetwork(saved, secrets: NetworkSecrets(saslPassword: "hunter2"))
+        try await waitUntil { session.isConnected && session.buffer(named: "#vela")?.isJoined == true }
+        #expect(session.account == "doug")
+        #expect(session.stoppedAtLogin == nil)
+        session.disconnect()
+    }
+
+    /// The password arrives later through iCloud Keychain: Vela connects
+    /// as it comes back to the front, once it's there, and not before.
+    @Test func aPasswordThatArrivesLaterConnectsWhenVelaComesBack() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"])
+        let app = try await app(server)
+        let config = libera()
+        app.addNetwork(config, secrets: NetworkSecrets())
+        let session = try #require(app.session(for: config.id))
+        #expect(session.stoppedAtLogin == .passwordMissing)
+
+        // Still missing: nothing happens, and nothing more is said.
+        let before = console(session).count
+        app.connectNetworksWhosePasswordArrived()
+        #expect(server.factory.transports.isEmpty)
+        #expect(console(session).count == before)
+
+        try app.keychain.setSecret("hunter2", account: Keychain.account(networkID: config.id, purpose: .saslPassword))
+        app.connectNetworksWhosePasswordArrived()
+        try await waitUntil { session.isConnected && session.buffer(named: "#vela")?.isJoined == true }
+        #expect(session.account == "doug")
+        session.disconnect()
+        try await waitUntil { session.connectionState == .disconnected }
+
+        // Disconnected by you, it stays disconnected.
+        app.keychain.deleteSecret(account: Keychain.account(networkID: config.id, purpose: .saslPassword))
+        session.connect()
+        #expect(session.stoppedAtLogin == .passwordMissing)
+        session.disconnect()
+        try app.keychain.setSecret("hunter2", account: Keychain.account(networkID: config.id, purpose: .saslPassword))
+        app.connectNetworksWhosePasswordArrived()
+        #expect(session.connectionState == .disconnected)
+        #expect(server.factory.transports.count == 1)
+    }
+
+    /// A server password (a bouncer's, say) that isn't here stops it too,
+    /// and a bouncer's networks, which log in with it.
+    @Test func aMissingServerPasswordStopsABouncerAndItsNetworks() async throws {
+        let server = ScriptedServer()
+        let app = try await app(server)
+        var bouncer = libera(.none, bouncer: .soju)
+        bouncer.autoConnect = false
+        app.addNetwork(bouncer, secrets: NetworkSecrets(serverPassword: "doug:hunter2"))
+        var child = NetworkConfig(name: "Libera.Chat", host: "", nick: "doug", bouncerKind: .soju, parentNetworkID: bouncer.id, bouncerNetworkID: "1")
+        child.autoConnect = false
+        app.addNetwork(child, secrets: NetworkSecrets())
+        #expect(app.networkStore.network(id: bouncer.id)?.hasServerPassword == true)
+        // On a device the password hasn't reached.
+        app.keychain.deleteSecret(account: Keychain.account(networkID: bouncer.id, purpose: .serverPassword))
+
+        let parentSession = try #require(app.session(for: bouncer.id))
+        let childSession = try #require(app.session(for: child.id))
+        parentSession.connect()
+        childSession.connect()
+        #expect(parentSession.stoppedAtLogin == .passwordMissing)
+        #expect(childSession.stoppedAtLogin == .passwordMissing)
+        #expect(server.factory.transports.isEmpty)
+        parentSession.disconnect()
+        childSession.disconnect()
+    }
+
     @Test func whatTheBubbleAndConsoleSay() {
         let refused = LoginRefusal(reason: "Invalid credentials", isOffered: true)
         #expect(refused.summary(network: "Libera.Chat") == "Libera.Chat didn't accept your login")
@@ -230,5 +323,12 @@ struct LoginRefusalTests {
         let none = LoginRefusal(reason: "The server does not support SASL", isOffered: false)
         #expect(none.summary(network: "SmallNet") == "SmallNet doesn't offer logging in")
         #expect(none.explanation(network: "SmallNet").contains("Turn the login off in Edit Network…"))
+        let missing = LoginRefusal.passwordMissing
+        #expect(missing.summary(network: "Libera.Chat") == "Libera.Chat needs your password")
+        #expect(missing.explanation(network: "Libera.Chat").contains("Enter it in Edit Network…"))
+        // Quick Connect, should the keychain not keep a password just typed.
+        let error = DiscoveryError(missing, network: "Libera.Chat")
+        #expect(error == .passwordNotSaved(network: "Libera.Chat"))
+        #expect(error.fix == .logIn, "shows the login to enter it again")
     }
 }

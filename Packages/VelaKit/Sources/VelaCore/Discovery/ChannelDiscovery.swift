@@ -528,6 +528,9 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
     case loginFailed(network: String)
     /// The network has no logging in as Vela connects (no SASL).
     case loginUnavailable(network: String)
+    /// The keychain didn't keep the password just entered, so Vela didn't
+    /// connect without it (``LoginRefusal/passwordMissing``).
+    case passwordNotSaved(network: String)
     /// Couldn't reach the network: no such address, refused, dropped.
     case cannotConnect(network: String, reason: String)
     /// The secure (TLS) connection didn't work: the certificate was
@@ -553,7 +556,11 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
     }
 
     init(_ refusal: LoginRefusal, network: String) {
-        self = refusal.isOffered ? .loginFailed(network: network) : .loginUnavailable(network: network)
+        self = if refusal.isPasswordMissing {
+            .passwordNotSaved(network: network)
+        } else {
+            refusal.isOffered ? .loginFailed(network: network) : .loginUnavailable(network: network)
+        }
     }
 
     init(_ refusal: JoinRefusal, channel: String, network: String) {
@@ -583,6 +590,7 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case .nickNotAllowed(let nick, let network): "\(network) doesn't allow the nickname \(nick)."
         case .loginFailed(let network): "\(network) didn't accept that account and password."
         case .loginUnavailable(let network): "\(network) doesn't offer logging in as you connect."
+        case .passwordNotSaved(let network): "Vela couldn't keep your password for \(network) in the keychain."
         case .cannotConnect(let network, let reason): "Vela couldn't connect to \(network): \(Self.sentence(reason))"
         case .secureConnectionFailed(let network, let reason): "Vela couldn't make a secure connection to \(network): \(Self.sentence(reason))"
         case .needsRegisteredNick(let channel, let network): "\(channel) on \(network) lets in only registered nicknames."
@@ -605,6 +613,8 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
             "Check your account name and password, then try again."
         case .loginUnavailable(let network):
             "Clear the password to join without logging in, then log in the way \(network)'s website says."
+        case .passwordNotSaved:
+            "Enter it again, then try again."
         case .cannotConnect:
             "Check your internet connection and try again. If it still doesn't connect, check the network's address in Edit Network…"
         case .secureConnectionFailed:
@@ -634,7 +644,7 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case .needsRegisteredNick: .registerNick
         case .banned, .inviteOnly, .needsKey, .refused: .askTheChannel
         case .channelFull: .tryAgain
-        case .loginFailed, .loginUnavailable: .logIn
+        case .loginFailed, .loginUnavailable, .passwordNotSaved: .logIn
         }
     }
 

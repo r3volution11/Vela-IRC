@@ -453,6 +453,31 @@ public final class AppModel: SessionHost {
         return config
     }
 
+    /// A login (an account and password, or a server password such as a
+    /// bouncer's) whose password isn't in this device's keychain: none was
+    /// entered, or it hasn't come from another device yet. Vela doesn't
+    /// connect without it (``NetworkSession/stoppedAtLogin``), as it
+    /// doesn't when the server turns a login down. A bouncer's networks
+    /// log in with the bouncer's.
+    public func missingLogin(for session: NetworkSession) -> LoginRefusal? {
+        let base = session.config.parentNetworkID.flatMap { id in networkStore.networks.first { $0.id == id } } ?? session.config
+        func has(_ purpose: Keychain.SecretPurpose) -> Bool {
+            !(keychain.secret(account: Keychain.account(networkID: base.id, purpose: purpose)) ?? "").isEmpty
+        }
+        if base.saslKind == .plain, !has(.saslPassword) { return .passwordMissing }
+        if base.hasServerPassword, !has(.serverPassword) { return .passwordMissing }
+        return nil
+    }
+
+    /// Networks stopped for a password this device didn't have connect
+    /// once it's here: iCloud Keychain may have brought it since. Checked
+    /// as Vela comes back to the front, not on a timer.
+    func connectNetworksWhosePasswordArrived() {
+        for session in sessions where session.stoppedAtLogin?.isPasswordMissing == true && session.expectsConnection {
+            if missingLogin(for: session) == nil { session.connect() }
+        }
+    }
+
     public func isBufferVisible(_ id: BufferID) -> Bool {
         isWindowActive && selectedBufferID == id
     }
@@ -1038,8 +1063,11 @@ public final class AppModel: SessionHost {
             switch event {
             case .suspending: self?.systemWillSleep()
             case .resuming: self?.systemDidWake()
-            // Switching to Vela stops a Dock bounce.
-            case .becameActive: self?.cancelDockAttention()
+            // Switching to Vela stops a Dock bounce, and connects a network
+            // whose password has come since it stopped for want of it.
+            case .becameActive:
+                self?.cancelDockAttention()
+                self?.connectNetworksWhosePasswordArrived()
             case .resignedActive: break
             }
         }

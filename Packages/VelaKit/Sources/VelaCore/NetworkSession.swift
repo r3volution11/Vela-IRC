@@ -11,6 +11,10 @@ import VelaStore
 @MainActor
 public protocol SessionHost: AnyObject {
     func clientConfig(for session: NetworkSession) -> IRCClientConfig
+    /// Why `session` can't log in as it connects, before it tries: its
+    /// login needs a password this device doesn't have
+    /// (``LoginRefusal/passwordMissing``). Optional: nil.
+    func missingLogin(for session: NetworkSession) -> LoginRefusal?
     func isBufferVisible(_ id: BufferID) -> Bool
     func activeBuffer(in session: NetworkSession) -> BufferModel?
     func session(_ session: NetworkSession, didReceiveNotable line: ChatLine, in buffer: BufferModel)
@@ -402,6 +406,18 @@ public final class NetworkSession: Identifiable {
         reconnectTask = nil
         host?.sessionDidChangeConnection(self)
         guard connectionState == .disconnected, let host else { return }
+        if let missing = host.missingLogin(for: self) {
+            // Its login's password isn't on this device: it doesn't
+            // connect without it, and says so once (not again for each
+            // try while it's still missing).
+            let alreadySaid = stoppedAtLogin == missing
+            loginRefusal = missing
+            stoppedAtLogin = missing
+            lastError = missing.summary(network: displayName)
+            if !alreadySaid { error(missing.explanation(network: displayName), in: serverBuffer) }
+            host.sessionDidChangeConnection(self)
+            return
+        }
         let clientConfig = host.clientConfig(for: self)
         lastError = nil
         registrationNickRefusal = nil

@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import VelaFoundation
 import VelaIRC
 
 // What became of a JOIN, and of the nickname and login Vela connected
@@ -43,7 +44,9 @@ nonisolated public struct NickRefusal: Sendable, Equatable {
 
 /// Why logging in to an account (SASL) didn't work while connecting: the
 /// server turned the account and password down (904), or closed the
-/// connection while logging in, or it has no logins to offer.
+/// connection while logging in, or it has no logins to offer. Or, before
+/// connecting, the password the network logs in with isn't on this device
+/// (``passwordMissing``).
 nonisolated public struct LoginRefusal: Sendable, Equatable {
     /// The server's words (or Vela's, when the server had no SASL).
     public var reason: String
@@ -52,23 +55,38 @@ nonisolated public struct LoginRefusal: Sendable, Equatable {
     /// The login was a client certificate (SASL EXTERNAL), not an account
     /// and password.
     public var usesCertificate: Bool
+    /// The network logs in with a password (SASL, or a server password
+    /// such as a bouncer's) that isn't in this device's keychain, so Vela
+    /// didn't connect at all.
+    public var isPasswordMissing: Bool
 
-    public init(reason: String, isOffered: Bool, usesCertificate: Bool = false) {
+    public init(reason: String, isOffered: Bool, usesCertificate: Bool = false, isPasswordMissing: Bool = false) {
         self.reason = reason
         self.isOffered = isOffered
         self.usesCertificate = usesCertificate
+        self.isPasswordMissing = isPasswordMissing
     }
+
+    /// The network's login needs a password this device doesn't have:
+    /// none was entered, or it hasn't arrived from another device through
+    /// iCloud Keychain yet.
+    public static let passwordMissing = LoginRefusal(reason: "No password saved", isOffered: true, isPasswordMissing: true)
 
     /// What went wrong, in a few words, for the connection bubble:
     /// "Libera.Chat didn't accept your login".
     public func summary(network: String) -> String {
-        isOffered ? "\(network) didn't accept your login" : "\(network) doesn't offer logging in"
+        if isPasswordMissing { return "\(network) needs your password" }
+        return isOffered ? "\(network) didn't accept your login" : "\(network) doesn't offer logging in"
     }
 
     /// What the network's console says when the connection stops for it:
     /// what happened, that Vela stopped rather than join without logging
     /// in, and how to put it right.
     public func explanation(network: String) -> String {
+        if isPasswordMissing {
+            return "Vela doesn't have your password for \(network) on this \(DeviceWords.device), so it didn't connect rather than join without logging you in. "
+                + "Enter it in Edit Network… and Vela connects. If it's on its way from another device through iCloud Keychain, Vela looks again whenever you come back to it, or choose Reconnect."
+        }
         let problem = if !isOffered {
             "\(network) doesn't offer logging in as you connect"
         } else if usesCertificate {

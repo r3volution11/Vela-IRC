@@ -55,6 +55,12 @@ With SASL PLAIN or EXTERNAL, Vela logs in before anything else, and never goes o
 
 Correct the login with **Edit Network…** and save it: Vela connects again by itself. **Reconnect** (in the **Network** menu, or the message field's button) tries the same login once more, for when the network's login service was having trouble. On a network that doesn't offer logins as you connect, set **Method** to **None** to connect without logging in. The same goes for a [bouncer](/guide/bouncers) with a SASL login, and for the networks a soju bouncer provides, which log in with it.
 
+### When Vela Doesn't Have Your Password {#password-missing}
+
+A login needs its password on this device. If it isn't in the keychain (it was never entered, or you added the network on another device and iCloud Keychain hasn't brought the password yet), Vela doesn't connect at all, rather than connect without logging you in. The same goes for a server password, such as a bouncer's. The bubble over the network's conversations says "Libera.Chat needs your password", with **Edit Network…**, and the console says why.
+
+Enter the password with **Edit Network…** and save it: Vela connects. If the password is on its way from another device, Vela looks again whenever you come back to it, and connects once it's there; **Reconnect** looks right away.
+
 ## Bouncer
 
 Set **Type** to **soju** or **ZNC** if this entry is a bouncer rather than an IRC server. Vela then adjusts how it logs in, rejoins channels and fetches history. See [Connecting through a bouncer](/guide/bouncers).

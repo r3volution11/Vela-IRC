@@ -203,7 +203,7 @@ See [Privacy](/help/privacy#icloud-sync) for everything Vela keeps and sends.
 
 **Something from another device doesn't show up.** Check that **Sync with iCloud** is on for both devices, and that the part you're missing (**Networks**, **Passwords**, **Themes**, or its group under **Settings That Sync**) is on for both. Then click **Sync Now**. **Downloading from iCloud…** means iCloud is still bringing it over; on a slow connection, that can take a while.
 
-**Passwords don't come over.** They go through iCloud Keychain, so make sure it's on in iCloud's settings on both devices.
+**Passwords don't come over.** They go through iCloud Keychain, so make sure it's on in iCloud's settings on both devices. Until a network's password arrives, the network doesn't connect, rather than connect without logging you in: it says "Libera.Chat needs your password", and Vela looks again whenever you come back to it. See [When Vela doesn't have your password](/guide/adding-a-network#password-missing).
 
 **A network shows up twice.** When a device first syncs, a network you added on it yourself is joined to the same one in iCloud if the server, port and nick all match, so it isn't listed twice, and the device keeps its history for it. If one of those differs (a different port, say), sync can't tell they're the same network and keeps both. Remove the one you don't want. Remember that [removing a network](#removing-a-network) removes its saved history on every device: with a bouncer, history fills in again from it.
 
