@@ -120,7 +120,7 @@ jobs:
   ios-accessibility-audit:
     name: iOS accessibility audit
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
 
@@ -151,7 +151,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Accessibility audit on iPhone
-        timeout-minutes: 35
+        timeout-minutes: 50
         run: |
           xcodebuild test-without-building \
             -project Vela.xcodeproj \

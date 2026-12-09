@@ -4,6 +4,7 @@
 
 import Foundation
 import Testing
+import VelaTestKit
 
 /// A unique scratch directory, removed by `cleanup()`.
 struct TemporaryDirectory {
@@ -24,20 +25,17 @@ struct TemporaryDirectory {
     }
 }
 
-/// Polls `condition` until it holds or `timeout` elapses.
+/// Polls `condition` until it holds or `timeout` of running time has
+/// passed (`RunningDeadline`): on a busy simulator, other suites can hold
+/// the main actor the save needs for longer than a wall-clock limit (CI's
+/// iOS runner took 109 seconds over one).
 @MainActor
 func waitUntil(
     timeout: Duration = .seconds(10),
     interval: Duration = .milliseconds(50),
     _ condition: () -> Bool
 ) async -> Bool {
-    let clock = ContinuousClock()
-    let deadline = clock.now.advanced(by: timeout)
-    while clock.now < deadline {
-        if condition() { return true }
-        try? await Task.sleep(for: interval)
-    }
-    return condition()
+    await RunningDeadline.wait(timeout: timeout, every: interval, until: condition)
 }
 
 func writeString(_ string: String, to url: URL) throws {

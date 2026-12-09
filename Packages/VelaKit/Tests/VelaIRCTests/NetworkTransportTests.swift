@@ -148,14 +148,14 @@ private final class LoopbackServer: Sendable {
     }
 
     @Test func refusedConnectionThrows() async throws {
-        // Bind and immediately release a port so nothing is listening on it.
-        let server = try LoopbackServer()
-        let port = try await server.start()
-        server.stop()
-        try await Task.sleep(for: .milliseconds(50))
-
-        let transport = NetworkTransport(host: "127.0.0.1", port: port, useTLS: false)
+        // A port held but not listening: connecting is refused. (A port
+        // freed for the test could be taken by another suite's server in
+        // the meantime, and then the connection worked: it failed that way
+        // on CI's iOS runner.)
+        let closed = try ClosedLoopbackPort()
+        let transport = NetworkTransport(host: "127.0.0.1", port: closed.port, useTLS: false)
         await #expect(throws: IRCTransportError.self) { _ = try await transport.open() }
+        withExtendedLifetime(closed) {}
     }
 
     @Test func clientRegistersOverRealTransport() async throws {
@@ -177,4 +177,38 @@ private final class LoopbackServer: Sendable {
         await client.disconnect(reason: "bye")
         #expect(await server.receivedText(waitingFor: "QUIT").hasSuffix("QUIT bye\r\n"))
     }
+}
+
+/// A loopback TCP port bound but never listened on: connecting to it is
+/// refused, and no other socket can take the port while this holds it.
+private final class ClosedLoopbackPort {
+    let port: UInt16
+    private let fd: Int32
+
+    init() throws {
+        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+        guard descriptor >= 0 else { throw POSIXError(.EMFILE) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = 0
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        let length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(descriptor, $0, length) }
+        }
+        guard bound == 0 else {
+            close(descriptor)
+            throw POSIXError(.EADDRINUSE)
+        }
+        var named = sockaddr_in()
+        var namedLength = length
+        _ = withUnsafeMutablePointer(to: &named) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &namedLength) }
+        }
+        fd = descriptor
+        port = UInt16(bigEndian: named.sin_port)
+    }
+
+    deinit { close(fd) }
 }
