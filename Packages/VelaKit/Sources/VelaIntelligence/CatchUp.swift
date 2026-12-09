@@ -88,14 +88,18 @@ extension CatchUpRequest {
     /// buffer's New marker or last-read time): messages, actions and
     /// notices only, with formatting stripped. Your own lines are kept for
     /// context; deleted (redacted) ones are left out, and so is anything
-    /// the server or network sent rather than a person (``PromptSpeaker``).
+    /// the server or network sent rather than a person (``PromptSpeaker``),
+    /// what people you ignore said, and messages hidden by a word or by
+    /// hand (``LineHiding``): none of it reaches a model.
     @MainActor
     public init(buffer: BufferModel, session: NetworkSession, since: Date? = nil) {
         let cutoff = since ?? buffer.unreadMarkerAfter ?? buffer.lastReadAt ?? .distantPast
         let serverNames = session.serverNames
         let caseMapping = session.isupport.caseMapping
+        let hiding = session.lineHiding(for: buffer)
         let lines = buffer.lines.lazy
             .filter { $0.kind.isConversation && !$0.isRedacted && $0.time > cutoff }
+            .filter { !hiding.excludes($0) }
             .filter { $0.isSelf || PromptSpeaker.isPerson($0.nick ?? "", serverNames: serverNames, caseMapping: caseMapping) }
             .map { line in
                 CatchUpLine(

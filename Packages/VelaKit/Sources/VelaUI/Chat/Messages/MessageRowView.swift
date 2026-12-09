@@ -41,7 +41,10 @@ struct DisplayItemRow: View, Equatable {
         case .catchUpCard:
             CatchUpCardRow()
         case .line(let lineItem):
-            if lineItem.line.kind.isConversation {
+            if lineItem.isHidden {
+                // Collapsed until it's opened (`HiddenMessageRow`).
+                HiddenLineRow(item: lineItem, textGeneration: textGeneration, textStamp: textStamp, selection: selection)
+            } else if lineItem.line.kind.isConversation {
                 MessageRow(item: lineItem, textGeneration: textGeneration, textStamp: textStamp, selection: selection)
             } else {
                 EventRow(line: lineItem.line, textGeneration: textGeneration)
@@ -139,7 +142,7 @@ struct MessageRow: View {
                 MessageMenuItems(line: line, links: links)
             }
             #endif
-            .autoTranslation(for: line)
+            .autoTranslation(for: line, isHidden: item.isHidden)
             // VoiceOver's Add Reaction, on the text inside.
             .environment(\.openReactionPicker, ReactionPickerOpener { isPickerOpen = true })
             // No group of its own: the message's text is its one element
@@ -304,7 +307,7 @@ struct ClassicMessageContent: View {
                     if placement.slot == .below {
                         TimestampLine(time: line.time, edge: .bottom)
                     }
-                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered)
+                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
                 }
                 .trailingTimestamp(line.time, placement)
             }
@@ -396,7 +399,7 @@ struct GroupedMessageContent: View {
                     if placement.slot == .below {
                         TimestampLine(time: line.time, edge: .bottom)
                     }
-                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered)
+                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
                 }
                 .trailingTimestamp(line.time, placement)
             }
@@ -561,7 +564,7 @@ struct ColumnsMessageContent: View {
                     if placement.slot == .below {
                         TimestampLine(time: line.time, edge: .bottom)
                     }
-                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered)
+                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
                 }
                 .trailingTimestamp(line.time, placement)
             }
@@ -724,9 +727,12 @@ struct MessageExtras: View {
     let line: ChatLine
     let bufferID: BufferID
     let isHovered: Bool
+    /// False for a hidden message opened with Show: its links load no
+    /// previews.
+    var showsMedia = true
 
     var body: some View {
-        if !line.isRedacted, line.kind.isConversation {
+        if showsMedia, !line.isRedacted, line.kind.isConversation {
             MessageEmbedsView(line: line, bufferID: bufferID)
         }
         if line.msgid != nil, !line.isRedacted {

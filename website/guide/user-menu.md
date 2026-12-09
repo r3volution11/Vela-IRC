@@ -1,6 +1,6 @@
 ---
 title: User Menu & Moderation
-description: Vela's user menu for a nick, in the member list and in messages, with Message, Mention, Whois, Ping, CTCP, Ignore, and the op, voice, kick, ban and quiet your rank allows.
+description: Vela's user menu for a nick, in the member list and in messages, with Message, Mention, Whois, Ping, CTCP, Ignore, Report, and the op, voice, kick, ban and quiet your rank allows.
 ---
 
 # User Menu & Moderation
@@ -27,11 +27,14 @@ The menu only shows what you can actually do. If your rank in the channel doesn'
 | **Invite to** | Your other channels on this network that they aren't in. |
 | **Copy Nick** | Copies their nick. |
 | **Copy Host Mask** | Copies `nick!user@host`, when Vela knows it. |
-| **Ignore** / **Unignore** | Hides their messages on this network, or stops hiding them. See [Ignoring someone](/guide/member-list#ignoring-someone). |
+| **Ignore** / **Unignore** | Hides everything they say on this network, or stops hiding it. See [Ignore](/guide/report-and-hide#ignore). |
+| **Report wren…** | Helps you reach the channel's operators and the network's staff, with what they said here lately in an email you send. See [Report](/guide/report-and-hide#report). |
+
+**Ignore** and **Report** work offline too, as neither sends anything to the server.
 
 CTCP replies show in the channel or conversation where you asked, as a line you can read: "wren is using HexChat 2.16.2", "wren's time is …". Some clients don't answer CTCP requests at all.
 
-Your own nick has no **Message**, **Mention**, **Ping**, **CTCP**, **Invite**, **Ignore** or moderation items. You can still see your **Whois**, copy your nick and host mask, and give up your own ranks.
+Your own nick has no **Message**, **Mention**, **Ping**, **CTCP**, **Invite**, **Ignore**, **Report** or moderation items. You can still see your **Whois**, copy your nick and host mask, and give up your own ranks.
 
 ## Moderation
 

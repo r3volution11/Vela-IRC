@@ -60,6 +60,12 @@ struct UserMenuActions {
             // Their conversations across the network: channels and your
             // private conversation with them.
             RecapWindowRouter.shared?.open(RecapWindowValue(scope: RecapScope(place: .network(session.id), person: first.nick)))
+        case .report:
+            // With what they said here lately.
+            uiState.reportRequest = ReportRequest(
+                report: session.report(nick: first.nick, userHost: first.userHost, in: buffer),
+                bufferID: buffer.id
+            )
         case .kickWithReason, .kickBanWithReason:
             uiState.kickRequest = KickRequest(
                 bufferID: buffer.id,

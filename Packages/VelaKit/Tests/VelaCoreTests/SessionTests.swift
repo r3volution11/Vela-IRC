@@ -17,6 +17,11 @@ final class FakeHost: SessionHost {
     var bouncerNetworks: [BouncerNetwork] = []
     var configChanges = 0
     var behavior = SessionBehavior()
+    /// The word filter and messages hidden by hand, as the app's.
+    var lineHiding = LineHiding.none
+    /// What each ignore said was ignored.
+    var ignored: [LineHiding] = []
+    var unreadChanges = 0
     var factory: MockTransportFactory?
     /// The keepalive, off unless a test needs it.
     var pingInterval: Duration = .zero
@@ -35,7 +40,8 @@ final class FakeHost: SessionHost {
     func session(_ session: NetworkSession, didReceiveNotable line: ChatLine, in buffer: BufferModel) { notable.append(line) }
     func session(_ session: NetworkSession, didUpdateBouncerNetworks networks: [BouncerNetwork]) { bouncerNetworks = networks }
     func sessionDidChangeConfig(_ session: NetworkSession) { configChanges += 1 }
-    func sessionDidChangeUnreadCounts(_ session: NetworkSession) {}
+    func sessionDidChangeUnreadCounts(_ session: NetworkSession) { unreadChanges += 1 }
+    func session(_ session: NetworkSession, didIgnore hiding: LineHiding) { ignored.append(hiding) }
 }
 
 @MainActor

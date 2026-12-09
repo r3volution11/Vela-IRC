@@ -76,6 +76,18 @@ enum MessageRotor: CaseIterable, Sendable {
 
     static let maxLabelLength = 120
 
+    /// Whether the rotor stops at `item`: a hidden message only for
+    /// Messages, where it's named as hidden, never by what it says.
+    func includes(_ item: LineItem) -> Bool {
+        guard item.isHidden else { return includes(item.line) }
+        return self == .messages && item.line.kind.isConversation
+    }
+
+    /// What the rotor lists for `item`: a hidden message by its sender only.
+    func label(for item: LineItem) -> String {
+        item.isHidden ? HiddenMessageRow.label(for: item.line) : label(for: item.line)
+    }
+
     /// One stop: a line's id (what its element is tied to) and its label.
     struct Entry: Identifiable, Equatable, Sendable {
         var id: UUID
@@ -85,8 +97,8 @@ enum MessageRotor: CaseIterable, Sendable {
     /// The rows this rotor stops at, oldest first.
     func entries(in items: DisplayItems) -> [Entry] {
         items.compactMap { item in
-            guard case .line(let lineItem) = item, includes(lineItem.line) else { return nil }
-            return Entry(id: lineItem.line.id, label: label(for: lineItem.line))
+            guard case .line(let lineItem) = item, includes(lineItem) else { return nil }
+            return Entry(id: lineItem.line.id, label: label(for: lineItem))
         }
     }
 
@@ -102,9 +114,9 @@ enum MessageRotor: CaseIterable, Sendable {
         while true {
             current += forward ? 1 : -1
             guard items.indices.contains(current) else { return nil }
-            guard case .line(let lineItem) = items[current], includes(lineItem.line),
+            guard case .line(let lineItem) = items[current], includes(lineItem),
                   !messagesOnly || lineItem.line.kind.isConversation else { continue }
-            if let filter, label(for: lineItem.line).range(of: filter, options: [.caseInsensitive, .diacriticInsensitive]) == nil {
+            if let filter, label(for: lineItem).range(of: filter, options: [.caseInsensitive, .diacriticInsensitive]) == nil {
                 continue
             }
             return current
@@ -117,7 +129,7 @@ extension MessageListController {
     /// asks and kept until the lines or the items change.
     func rotorEntries(_ rotor: MessageRotor) -> [MessageRotor.Entry] {
         let items = displayCache.items
-        let key = RotorKey(linesRevision: buffer.linesRevision, itemCount: items.count, lastID: items.lastID)
+        let key = RotorKey(linesRevision: buffer.linesRevision, itemCount: items.count, lastID: items.lastID, rebuilds: displayCache.rebuildCount)
         if let cached = rotorCache[rotor], cached.key == key { return cached.entries }
         let entries = rotor.entries(in: items)
         rotorCache[rotor] = (key, entries)
@@ -131,6 +143,8 @@ struct RotorKey: Equatable {
     var linesRevision: Int
     var itemCount: Int
     var lastID: DisplayItemID?
+    /// The list was built again (what's hidden changed, say).
+    var rebuilds = 0
 }
 
 extension EnvironmentValues {

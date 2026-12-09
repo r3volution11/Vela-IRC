@@ -377,8 +377,26 @@ struct MessageKeyHandler {
             announceSelection()
             return true
         case .line(let lineItem):
+            if controller.isCollapsed(lineItem) {
+                return actOnHidden(command, lineItem.line, in: view)
+            }
             return act(command, on: lineItem.line, in: view)
         case .dayDivider, .unreadMarker, .catchUpCard:
+            return false
+        }
+    }
+
+    /// A hidden message, still collapsed: Return and Space open it, U
+    /// lists its sender's actions (to report or ignore them); the rest
+    /// waits until it's open.
+    private func actOnHidden(_ command: MessageKeyCommand, _ line: ChatLine, in view: MessageKeyView) -> Bool {
+        switch command {
+        case .activate, .showMenu:
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { controller.reveal(line) }
+            return true
+        case .userMenu:
+            return act(.userMenu, on: line, in: view)
+        default:
             return false
         }
     }
@@ -412,7 +430,7 @@ struct MessageKeyHandler {
 
     var canCopy: Bool {
         guard case .line(let lineItem) = controller.selectedItem?.item else { return false }
-        return !lineItem.line.isRedacted
+        return !lineItem.line.isRedacted && !controller.isCollapsed(lineItem)
     }
 
     private func links(of line: ChatLine) -> [URL] {
@@ -518,6 +536,16 @@ struct MessageKeyHandler {
                 items.append(action)
             }
         }
+        // Someone else's message: report it or hide what's like it (their
+        // Ignore and Report are among their actions above).
+        if controller.canReport(line) {
+            items.append(PaletteAction(id: "report", title: String(localized: "Report Message…"), systemImage: "exclamationmark.bubble") { [controller, uiState] in
+                controller.report(line, uiState: uiState)
+            })
+            items.append(PaletteAction(id: "hide-like", title: String(localized: "Hide Messages Like This…"), systemImage: "text.badge.xmark") { [controller, uiState] in
+                controller.hideMessagesLike(line, uiState: uiState)
+            })
+        }
         if controller.canDelete(line) {
             items.append(PaletteAction(id: "delete", title: String(localized: "Delete Message"), systemImage: "trash", isDestructive: true) { [controller] in
                 controller.confirmDelete(line)
@@ -567,6 +595,9 @@ struct MessageKeyHandler {
         switch selected.item {
         case .line(let lineItem):
             let line = lineItem.line
+            if controller.isCollapsed(lineItem) {
+                return "\(HiddenMessageRow.label(for: line)), \(String(localized: "collapsed"))"
+            }
             // As the row's element says it.
             return controller.accessibilityLabel(for: lineItem, translation: translations.state(for: line.id), showsTime: showsTimes)
         case .membershipRun(let run):
@@ -592,6 +623,13 @@ struct MessageKeyHandler {
             return []
         }
         let line = lineItem.line
+        if controller.isCollapsed(lineItem) {
+            var actions = [action(String(localized: "Show Message"), .activate, in: view)]
+            if let nick = line.nick, !nick.isEmpty {
+                actions.append(action(String(localized: "Actions for \(nick)…"), .userMenu, in: view))
+            }
+            return actions
+        }
         var actions: [UIAccessibilityCustomAction] = []
         if controller.canReply(to: line) { actions.append(action(String(localized: "Reply"), .reply, in: view)) }
         if controller.canReact(to: line) { actions.append(action(String(localized: "Add Reaction"), .react, in: view)) }

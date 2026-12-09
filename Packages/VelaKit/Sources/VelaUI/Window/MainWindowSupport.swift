@@ -86,6 +86,12 @@ private struct MainWindowSupport: ViewModifier {
             .sheet(item: $uiState.kickRequest) { request in
                 KickReasonSheet(request: request)
             }
+            .sheet(item: $uiState.reportRequest) { request in
+                ReportSheet(request: request)
+            }
+            .sheet(item: $uiState.hideWordsRequest) { request in
+                HideWordsSheet(request: request)
+            }
             .sheet(item: $uiState.aiConsent) { request in
                 AIConsentSheet(request: request)
             }

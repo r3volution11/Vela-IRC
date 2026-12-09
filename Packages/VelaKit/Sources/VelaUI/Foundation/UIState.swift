@@ -71,6 +71,10 @@ public final class UIState {
     public var mentionRequest: MentionRequest?
     /// The "Kick with Reason…" sheet, when open.
     public var kickRequest: KickRequest?
+    /// The report sheet (Report Message…, Report wren…), when open.
+    var reportRequest: ReportRequest?
+    /// The Hide Messages Like This… sheet, when open.
+    var hideWordsRequest: HideWordsRequest?
     /// "Leave #vela?" or "Remove #vela?", while it's asked
     /// (`channels.confirmLeave`, `channels.confirmRemove`). Leaving through a
     /// bouncer is a detach, asked the same way.
@@ -227,6 +231,25 @@ struct SettingsReveal: Equatable {
     static let gifs = SettingsReveal(pane: .media, section: "gifs")
     /// AI Providers' list of your providers.
     static let aiModels = SettingsReveal(pane: .aiProviders, section: "models")
+    /// Messages' Hidden Words (`chat.hiddenWords`).
+    static let hiddenWords = SettingsReveal(pane: .messages, section: "hiddenWords")
+}
+
+/// Reporting a message or a person (Report Message…, Report wren…): the
+/// report sheet, for the network and conversation it's from.
+struct ReportRequest: Identifiable, Equatable {
+    let report: MessageReport
+    let bufferID: BufferID
+    var id: UUID { report.id }
+}
+
+/// Hide Messages Like This…: the sheet that adds a word or phrase to
+/// `chat.hiddenWords`, filled in with `phrase` (text selected in the
+/// message), or offering the message's words to pick from.
+struct HideWordsRequest: Identifiable, Equatable {
+    let id = UUID()
+    let line: ChatLine
+    let phrase: String?
 }
 
 public struct MentionRequest: Equatable {

@@ -232,9 +232,16 @@ extension View {
     /// the visible part of the list, so this never reaches far back into
     /// history. Also tells the store which rows are on screen (a new target
     /// redoes only those at once) and drops the translation of a message
-    /// that gets deleted.
-    func autoTranslation(for line: ChatLine) -> some View {
-        modifier(AutoTranslationModifier(line: line))
+    /// that gets deleted. A hidden message opened with Show
+    /// (`isHidden`) isn't translated by itself: hidden messages go to no
+    /// one.
+    @ViewBuilder
+    func autoTranslation(for line: ChatLine, isHidden: Bool = false) -> some View {
+        if isHidden {
+            self
+        } else {
+            modifier(AutoTranslationModifier(line: line))
+        }
     }
 }
 

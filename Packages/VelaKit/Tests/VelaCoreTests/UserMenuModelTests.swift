@@ -41,7 +41,7 @@ struct UserMenuModelTests {
     @Test func aRegularUserSeesNoModeration() {
         let menu = menu(own: "", targets: [wren], invite: ["#swift"])
         #expect(menu.title == "wren")
-        #expect(menu.titles == ["Message", "Mention", "Whois", "Ping", "CTCP", "Invite to", "Copy Nick", "Copy Host Mask", "Ignore"])
+        #expect(menu.titles == ["Message", "Mention", "Whois", "Ping", "CTCP", "Invite to", "Copy Nick", "Copy Host Mask", "Ignore", "Report wren…"])
         #expect(menu.submenu("CTCP")?.count == 3)
         #expect(menu.item(.ctcp("VERSION"))?.title == "Version")
         #expect(menu.item(.invite(channel: "#swift")) != nil)
@@ -158,7 +158,7 @@ struct UserMenuModelTests {
     @Test func outsideAChannel() {
         // A query: no ranks or moderation, even for an op elsewhere.
         let menu = menu(own: "@", targets: [wren], channel: false)
-        #expect(menu.titles == ["Message", "Mention", "Whois", "Ping", "CTCP", "Copy Nick", "Copy Host Mask", "Ignore"])
+        #expect(menu.titles == ["Message", "Mention", "Whois", "Ping", "CTCP", "Copy Nick", "Copy Host Mask", "Ignore", "Report wren…"])
     }
 
     @Test func someoneWhoLeftCanBeBannedButNotKicked() {
@@ -172,8 +172,8 @@ struct UserMenuModelTests {
     @Test func ignoreReflectsTheList() {
         var ignored = wren
         ignored.isIgnored = true
-        #expect(menu(own: "", targets: [ignored]).titles.last == "Unignore")
-        #expect(menu(own: "", targets: [wren]).titles.last == "Ignore")
+        #expect(menu(own: "", targets: [ignored]).titles.suffix(2) == ["Unignore", "Report wren…"])
+        #expect(menu(own: "", targets: [wren]).titles.suffix(2) == ["Ignore", "Report wren…"])
     }
 
     @Test func noHostNoCopyHostMask() {

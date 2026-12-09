@@ -56,6 +56,9 @@ public struct RecapGatherer {
         /// The names its network and server go by, folded
         /// (`NetworkSession.serverNames`): lines from them are left out.
         var serverNames: Set<String> = []
+        /// Who's ignored and what's hidden there: left out, never sent to a
+        /// model (`NetworkSession.lineHiding(for:)`).
+        var hiding = LineHiding.none
     }
 
     /// Everything ``collect(_:)`` needs, taken on the main actor.
@@ -98,7 +101,8 @@ public struct RecapGatherer {
                 lines: buffer.lines,
                 unreadStart: unreadStart(buffer),
                 isTrimmed: buffer.lines.count >= limit,
-                serverNames: session.serverNames
+                serverNames: session.serverNames,
+                hiding: session.lineHiding(for: buffer)
             )
         }
         return Request(
@@ -233,7 +237,7 @@ public struct RecapGatherer {
         collectingSince: Date = .distantFuture
     ) -> RecapConversation {
         let own = buffer.caseMapping.fold(buffer.ownNick)
-        var lines = merged(memory: buffer.lines, saved: saved, ownNick: own, caseMapping: buffer.caseMapping, serverNames: buffer.serverNames)
+        var lines = merged(memory: buffer.lines, saved: saved, ownNick: own, caseMapping: buffer.caseMapping, serverNames: buffer.serverNames, hiding: buffer.hiding)
 
         // Where the stretch starts here.
         var start = requestedStart
@@ -282,8 +286,9 @@ public struct RecapGatherer {
     /// oldest first. Saved copies of lines in memory (same id or msgid) are
     /// dropped; deleted (redacted) lines are left out, and so is anything
     /// the server or network sent rather than a person (``PromptSpeaker``,
-    /// with `serverNames`).
-    nonisolated static func merged(memory: [ChatLine], saved: [MessageRecord], ownNick: String, caseMapping: CaseMapping, serverNames: Set<String> = []) -> [RecapLine] {
+    /// with `serverNames`), and so is what `hiding` keeps out of sight:
+    /// people you ignore, messages hidden by a word or by hand.
+    nonisolated static func merged(memory: [ChatLine], saved: [MessageRecord], ownNick: String, caseMapping: CaseMapping, serverNames: Set<String> = [], hiding: LineHiding = .none) -> [RecapLine] {
         var seenIDs = Set<UUID>()
         var seenMsgids = Set<String>()
         var lines: [RecapLine] = []
@@ -295,7 +300,7 @@ public struct RecapGatherer {
         for line in memory where line.kind.isConversation && !line.isRedacted {
             seenIDs.insert(line.id)
             if let msgid = line.msgid { seenMsgids.insert(msgid) }
-            guard isFromAPerson(line.nick ?? "", isSelf: line.isSelf) else { continue }
+            guard isFromAPerson(line.nick ?? "", isSelf: line.isSelf), !hiding.excludes(line) else { continue }
             lines.append(RecapLine(
                 id: line.id,
                 time: line.time,
@@ -313,7 +318,9 @@ public struct RecapGatherer {
         for record in saved where !record.isRedacted && !seenIDs.contains(record.id) {
             if let msgid = record.msgid, seenMsgids.contains(msgid) { continue }
             guard let kind = RecapLine.Kind(rawValue: record.kind),
-                  isFromAPerson(record.nick ?? "", isSelf: record.isSelf)
+                  isFromAPerson(record.nick ?? "", isSelf: record.isSelf),
+                  !hiding.isIgnored(nick: record.nick, userHost: record.userHost, isSelf: record.isSelf),
+                  !hiding.isHidden(text: record.text, key: LineHiding.key(msgid: record.msgid, id: record.id), isSelf: record.isSelf, isConversation: true)
             else { continue }
             added = true
             lines.append(RecapLine(

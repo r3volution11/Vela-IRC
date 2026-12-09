@@ -29,8 +29,11 @@ This page is organized by need. The settings it names are also in the [command p
 - **Translate**, **Translate Again** and **Hide Translation**. See [Translate Messages](/guide/apple-intelligence#translate-messages).
 - **Copy Text**, and on iPhone and iPad, **Select Text**.
 - **Open** each link, and **Copy Link** for each web link (**Share Link…** too on iPhone and iPad).
-- **Copy Nick**, **Message**, **Whois** and **Actions for** the sender, which opens their [user menu](/guide/user-menu) (on iPhone and iPad, its items are listed in the palette).
+- **Copy Nick**, **Message**, **Whois** and **Actions for** the sender, which opens their [user menu](/guide/user-menu), with **Ignore** and **Report** (on iPhone and iPad, its items are listed in the palette).
+- **Report Message…** and **Hide Messages Like This…**, on someone else's message. See [Report, Ignore & Hide](/guide/report-and-hide).
 - **Delete Message**, on your own messages, where the network lets you delete them.
+
+**A hidden message** (one that says a [hidden word](/guide/report-and-hide#hidden-words), or that you hid) is read as "Hidden message from wren", never its text, with **Show Message**, **Report Message…** and **Ignore** as actions. The **Messages** rotor names it the same way, and the **Mentions** and **Links** rotors skip it.
 
 On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
 
@@ -73,7 +76,7 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 
 Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](/reference/keyboard-shortcuts) lists every key.
 
-**On a Mac,** <kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+**On a Mac,** <kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 
 **With keyboard navigation on** (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> also reaches the tabs, the edges of the panes and the rows of lists in Settings. In a list such as highlight words or the ignore list, <kbd>Space</kbd> selects an entry and <kbd>Delete</kbd> removes it.
 

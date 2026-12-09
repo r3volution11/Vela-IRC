@@ -210,6 +210,24 @@ public final class ChannelDiscovery {
         name.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
+    /// The website erkstats.info gave for `session`'s network in an answer
+    /// Vela already has (Discover or Find Channels searched it lately).
+    /// Never asks: nil when no answer named it.
+    public func knownWebsite(for session: NetworkSession) -> URL? {
+        let names = [session.isupport.network, session.config.name].compactMap { $0 }.map(Self.normalized)
+        let hosts = [session.config.host, session.serverName].compactMap { $0?.lowercased() }
+        let answers = searchCache.values.map(\.channels) + [largestCache?.channels ?? []]
+        for channels in answers {
+            for channel in channels {
+                guard let website = channel.network.website else { continue }
+                if names.contains(Self.normalized(channel.network.name)) || hosts.contains(channel.network.host.lowercased()) {
+                    return website
+                }
+            }
+        }
+        return nil
+    }
+
     public func discoveryNetwork(for session: NetworkSession) -> DiscoveryNetwork {
         DiscoveryNetwork(name: session.displayName, host: session.config.host, port: session.config.port, tls: session.config.useTLS)
     }

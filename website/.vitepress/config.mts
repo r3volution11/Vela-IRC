@@ -37,6 +37,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Activity', link: '/guide/activity' },
       { text: 'Member List', link: '/guide/member-list' },
       { text: 'User Menu & Moderation', link: '/guide/user-menu' },
+      { text: 'Report, Ignore & Hide', link: '/guide/report-and-hide' },
       { text: 'Chat Logs', link: '/guide/chat-logs' },
       { text: 'Apple Intelligence & Translation', link: '/guide/apple-intelligence' },
       { text: 'AI Providers', link: '/guide/ai-models' },

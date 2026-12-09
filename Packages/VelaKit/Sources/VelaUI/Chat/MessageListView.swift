@@ -76,7 +76,9 @@ struct MessageListView: View {
             groupingInterval: style.groupingInterval,
             unreadMarkerAfter: buffer.unreadMarkerAfter,
             showsUnreadMarker: style.showUnreadMarker,
-            catchUpCardAfter: intelligence.catchUp.cards[buffer.id]?.anchor
+            catchUpCardAfter: intelligence.catchUp.cards[buffer.id]?.anchor,
+            // Observed: ignoring someone or hiding a word updates the list.
+            hiding: session.lineHiding(for: buffer)
         )
         // Observed too: it changes once a change to the lines is made, so
         // the list catches up if SwiftUI ran this body before it was
@@ -397,11 +399,14 @@ struct MessageListView: View {
 
     private func linesChanged() {
         guard let change = controller.lineTracker?.update(buffer.lines) else { return }
-        if !change.mentions.isEmpty {
+        // Hidden messages are never said.
+        let hiding = change.mentions.isEmpty ? LineHiding.none : session.lineHiding(for: buffer)
+        let mentions = change.mentions.filter { !hiding.excludes($0) }
+        if !mentions.isEmpty {
             // Read in this conversation: shown in the front window of the
             // active app, where a mention gets no notification.
             MentionAnnouncer.announce(
-                change.mentions,
+                mentions,
                 isOn: app.settings[.accessibilityAnnounceMentions],
                 isReading: app.isBufferVisible(buffer.id) && AppLifecycle.isActive
             )

@@ -156,9 +156,10 @@ Press <kbd>⌥⌘2</kbd> (**Go → Focus Messages**), or <kbd>F6</kbd> until you
 | Copy the text | <kbd>C</kbd> or <kbd>⌘C</kbd> |
 | Open the link (a menu of them when there are several) | <kbd>Return</kbd> |
 | Show or hide the joins and parts in a collapsed run | <kbd>Return</kbd> |
-| The sender's menu: message, mention, whois, op… | <kbd>U</kbd> |
+| Open a [hidden message](/guide/report-and-hide#hidden-messages) | <kbd>Return</kbd> or <kbd>Space</kbd> |
+| The sender's menu: message, mention, whois, op, ignore, report… | <kbd>U</kbd> |
 | Translate, or hide the translation | <kbd>T</kbd> |
-| Every action for the message (its right-click menu) | <kbd>Space</kbd>, <kbd>⇧F10</kbd> or the context-menu key |
+| Every action for the message (its right-click menu, with **Report Message…** and **Hide Messages Like This…**) | <kbd>Space</kbd>, <kbd>⇧F10</kbd> or the context-menu key |
 | Back to the message field | <kbd>Esc</kbd> |
 
 Typing anything else goes back to the message field and types it there.

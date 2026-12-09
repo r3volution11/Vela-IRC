@@ -92,6 +92,14 @@ public final class AppModel: SessionHost {
     /// Saves Activity's changes to the database, in order, off the main
     /// actor. Nil without a database (demo mode). See AppModel+Activity.swift.
     @ObservationIgnored let activityWriter: ActivityWriter?
+    /// The word filter (`chat.hiddenWords`), compiled once each time the
+    /// setting changes, never per message. See AppModel+Hiding.swift.
+    public internal(set) var hiddenWords = HiddenWordsFilter.none
+    /// The settings value ``hiddenWords`` was made from; nil before it was.
+    @ObservationIgnored var hiddenWordsSource: JSONValue??
+    /// Messages hidden one at a time (Hide This Message), by
+    /// ``LineHiding/key(for:)``, kept in ``launchRecord``.
+    public internal(set) var hiddenMessages: Set<String> = []
     /// The main window's undo manager, set by the scene layer. Leaving,
     /// removing and closing are registered there, on the same stack as
     /// typing in the message box, so ⌘Z puts things back.
@@ -192,6 +200,9 @@ public final class AppModel: SessionHost {
             self?.scheduleActivityExpiry()
         }
         discovery.app = self
+        hiddenMessages = Set(self.launchRecord.hiddenMessages)
+        refreshHiddenWords()
+        observeHiddenWords()
     }
 
     /// The production configuration rooted in Application Support.

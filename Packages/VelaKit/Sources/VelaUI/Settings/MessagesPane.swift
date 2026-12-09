@@ -177,6 +177,8 @@ struct MessagesPane: View {
                 )
             }
 
+            hiddenWordsSection
+
             typingSection
 
             SettingsSection("Memory", footer: settings[.historySave]
@@ -199,6 +201,41 @@ struct MessagesPane: View {
 
             ChatLogsSection()
         }
+    }
+
+    // MARK: Hidden words
+
+    /// The word filter (`chat.hiddenWords`): on the Mac a token field, on
+    /// iPhone and iPad a list. Empty hides nothing.
+    private var hiddenWordsSection: some View {
+        @Bindable var settings = app.settings
+        return SettingsSection(
+            "Hidden Words",
+            footer: "A message from someone else that says one of these shows as one line you can open, in channels and private conversations. It doesn't notify you, count as unread, show in Activity or load link previews, and isn't sent to Catch Me Up, Recap or an AI provider. Whole words and phrases, whatever their case or accents. A message's menu has Hide Messages Like This… too."
+        ) {
+            #if os(macOS)
+            TokenField(
+                values: settings[.chatHiddenWords],
+                placeholder: "Add a word or phrase",
+                accessibilityLabel: "Hidden words",
+                resolve: { HiddenWordsFilter.normalized($0) },
+                rejectionMessage: "Type a word or phrase.",
+                showsSuggestionsOnFocus: false,
+                onChange: { settings[.chatHiddenWords] = $0 }
+            )
+            .padding(10)
+            #else
+            StringListEditor(
+                items: $settings[.chatHiddenWords],
+                placeholder: "Add a word or phrase",
+                itemName: "hidden word",
+                emptyMessage: "No hidden words. Nothing is hidden.",
+                monospaced: false,
+                normalize: { HiddenWordsFilter.normalized($0) }
+            )
+            #endif
+        }
+        .id(SettingsReveal.hiddenWords.section)
     }
 
     // MARK: Typing

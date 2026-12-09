@@ -40,12 +40,15 @@ nonisolated public enum UserAction: Hashable, Sendable {
     case unquiet
     /// Open a Recap of conversations with them.
     case recap
+    /// Report them to Vela: an email you send yourself, with what they said
+    /// in this conversation (`MessageReport`).
+    case report
 
     /// Actions the app does itself (the pasteboard, the message box, a
     /// sheet) rather than by sending something.
     public var isHandledByApp: Bool {
         switch self {
-        case .mention, .copyNick, .copyHostMask, .kickWithReason, .kickBanWithReason, .recap: true
+        case .mention, .copyNick, .copyHostMask, .kickWithReason, .kickBanWithReason, .recap, .report: true
         default: false
         }
     }
@@ -264,9 +267,12 @@ nonisolated public struct UserMenu: Hashable, Sendable {
             moderation = moderationItems(context, item: item)
         }
 
+        // Ignoring (Vela's block) and reporting: for anyone but you, online
+        // or not, as neither sends anything to the server.
         var ignore: [UserMenuEntry] = []
         if single, !first.isSelf {
             ignore.append(first.isIgnored ? item(.unignore, "Unignore", "eye") : item(.ignore, "Ignore", "eye.slash"))
+            ignore.append(item(.report, "Report \(first.nick)…", "exclamationmark.bubble"))
         }
 
         let title = single ? first.nick : "\(targets.count) people"

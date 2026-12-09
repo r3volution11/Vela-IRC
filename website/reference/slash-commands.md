@@ -69,7 +69,7 @@ These work in the current channel, and need operator (or half-op) rights there. 
 | `/ignore <nick or mask>` | Hides messages from matching people on this network. A bare nick matches any user and host; masks like `*!*@host.example` work too. |
 | `/unignore <nick or mask>` | Stops ignoring them. |
 
-The ignore list is saved with the network; you can also edit it in the [network settings](/guide/adding-a-network#highlight-words-and-ignore-list).
+The ignore list is saved with the network; you can also edit it in the [network settings](/guide/adding-a-network#highlight-words-and-ignore-list). Ignoring someone also hides what they said before, their typing and their invitations; see [Ignore](/guide/report-and-hide#ignore).
 
 ## Connection
 

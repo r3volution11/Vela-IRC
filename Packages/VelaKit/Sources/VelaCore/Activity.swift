@@ -275,6 +275,12 @@ public final class ActivityStore {
         remove(ids: entries.lazy.filter { $0.bufferID.networkID == networkID }.map(\.id))
     }
 
+    /// Removes the entries `shouldRemove` picks: the mentions of someone
+    /// you just ignored, or that say a word you just hid.
+    func remove(where shouldRemove: (ActivityEntry) -> Bool) {
+        remove(ids: entries.lazy.filter(shouldRemove).map(\.id))
+    }
+
     /// Removes the entry for a line (deleted with IRCv3 `REDACT`).
     func remove(lineID: UUID) {
         remove(ids: [lineID])

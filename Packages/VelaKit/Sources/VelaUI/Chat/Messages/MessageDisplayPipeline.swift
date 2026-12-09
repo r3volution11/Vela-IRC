@@ -37,6 +37,10 @@ nonisolated struct LineItem: Hashable, Sendable {
     /// Grouped layout: same sender as the previous row, so no header.
     var isContinuation: Bool
     var reply: ReplyTarget?
+    /// It says a hidden word, or was hidden by hand: shown as one collapsed
+    /// line until it's opened (`HiddenMessageRow`), and never with link
+    /// previews.
+    var isHidden = false
 }
 
 /// A run of consecutive join/part/quit/nick events shown as one summary row.
@@ -83,9 +87,23 @@ nonisolated struct MessageDisplayOptions: Equatable, Sendable {
     /// Placed whether or not the marker is drawn.
     var catchUpCardAfter: Date?
     var calendar: Calendar = .current
+    /// Who's ignored (left out) and what's hidden (collapsed) here
+    /// (`NetworkSession.lineHiding(for:)`). Compared by what it was made
+    /// from, so the list rebuilds only when that changes.
+    var hiding = LineHiding.none
 }
 
 // MARK: Builder
+
+/// What `MessageDisplayOptions.hiding` said about lines, so a rebuild (older
+/// history loaded, the New line moved) doesn't run the word filter or the
+/// ignore masks over every line again.
+nonisolated struct HidingMemo: Sendable {
+    /// Whether each line says a hidden word, by line id.
+    var words: [UUID: Bool] = [:]
+    /// Whether each sender is ignored, by `nick!user@host`.
+    var ignored: [String: Bool] = [:]
+}
 
 /// Streams chat lines into display items. Lines must arrive in time order
 /// (as `BufferModel.lines` keeps them). Appending more lines continues where
@@ -97,6 +115,10 @@ nonisolated struct MessageDisplayBuilder: Sendable {
     private(set) var items: [DisplayItem] = []
     private(set) var pendingRun: [ChatLine] = []
     private(set) var processedCount = 0
+    /// What hiding said about the lines so far, for the next rebuild.
+    private(set) var memo = HidingMemo()
+    /// The last builder's, when its hiding was the same: looked up first.
+    private let earlierMemo: HidingMemo
 
     private var dayRange: Range<Date>?
     private var markerPlaced = false
@@ -105,8 +127,9 @@ nonisolated struct MessageDisplayBuilder: Sendable {
     private var groupAnchor: ChatLine?
     private var linesByMsgid: [String: ChatLine] = [:]
 
-    init(options: MessageDisplayOptions) {
+    init(options: MessageDisplayOptions, memo earlier: HidingMemo = HidingMemo()) {
         self.options = options
+        self.earlierMemo = earlier
     }
 
     /// Finished items followed by the trailing run, without copying `items`.
@@ -120,7 +143,14 @@ nonisolated struct MessageDisplayBuilder: Sendable {
 
     mutating func append(_ line: ChatLine) {
         processedCount += 1
-        if let msgid = line.msgid { linesByMsgid[msgid] = line }
+        // Someone you ignore: left out, as if never said (and a reply to
+        // it quotes nothing). Hidden: one collapsed row, quoted by nothing.
+        var isHidden = false
+        if !options.hiding.isEmpty, line.kind.isConversation, !line.isSelf {
+            if isIgnored(line) { return }
+            isHidden = !line.isRedacted && hides(line)
+        }
+        if let msgid = line.msgid, !isHidden { linesByMsgid[msgid] = line }
         if line.kind == .dayChange { return }   // day dividers are drawn from timestamps
 
         if let range = dayRange, range.contains(line.time) {
@@ -172,9 +202,37 @@ nonisolated struct MessageDisplayBuilder: Sendable {
         let reply: ReplyTarget? = line.replyTo.map { msgid in
             linesByMsgid[msgid].map(ReplyTarget.resolved) ?? .unresolved
         }
+        if isHidden {
+            // A row of its own, under no header and heading none.
+            items.append(.line(LineItem(line: line, isContinuation: false, reply: reply, isHidden: true)))
+            groupAnchor = nil
+            return
+        }
         let continues = groupAnchor.map { Self.continues(line, after: $0, interval: options.groupingInterval) } ?? false
         items.append(.line(LineItem(line: line, isContinuation: continues, reply: reply)))
         groupAnchor = line
+    }
+
+    /// Whether `line`'s sender is ignored, once per sender.
+    private mutating func isIgnored(_ line: ChatLine) -> Bool {
+        let ignore = options.hiding.ignore
+        guard !ignore.isEmpty, let nick = line.nick, !nick.isEmpty else { return false }
+        let source = "\(nick)!\(line.userHost ?? "*@*")"
+        if let known = memo.ignored[source] { return known }
+        let ignored = earlierMemo.ignored[source] ?? ignore.matches(source)
+        memo.ignored[source] = ignored
+        return ignored
+    }
+
+    /// Whether `line` is hidden by hand or says a hidden word, the word
+    /// filter running once per line.
+    private mutating func hides(_ line: ChatLine) -> Bool {
+        let hiding = options.hiding
+        if !hiding.hiddenMessages.isEmpty, hiding.hiddenMessages.contains(LineHiding.key(for: line)) { return true }
+        guard !hiding.words.isEmpty else { return false }
+        let says = earlierMemo.words[line.id] ?? hiding.words.matches(line.text)
+        memo.words[line.id] = says
+        return says
     }
 
     /// Whether `line` can sit under `previous`'s header in the grouped layout.
@@ -287,7 +345,13 @@ final class MessageDisplayCache {
                 return items
             }
         }
-        var fresh = MessageDisplayBuilder(options: options)
+        // What hiding found last time still holds where it's the same.
+        var memo = HidingMemo()
+        if let existing = builder {
+            if existing.options.hiding.words == options.hiding.words { memo.words = existing.memo.words }
+            if existing.options.hiding.ignore == options.hiding.ignore { memo.ignored = existing.memo.ignored }
+        }
+        var fresh = MessageDisplayBuilder(options: options, memo: memo)
         fresh.append(contentsOf: lines)
         rebuildCount += 1
         commit(fresh, lines)

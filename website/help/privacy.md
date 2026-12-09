@@ -13,7 +13,7 @@ Vela only makes connections for things you've set up or turned on, on every devi
 
 | Connection | When | What the other side learns |
 | --- | --- | --- |
-| **IRC servers and bouncers you add** | While connected, encrypted with TLS by default | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. |
+| **IRC servers and bouncers you add** | While connected, encrypted with TLS by default | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. When you open [Report](#report), the server you're connected to is also asked who runs it (`ADMIN`), and nothing about what you're reporting. |
 | **velairc.app** (hosted by GitHub Pages), from Vela for Mac downloaded from this site | Once a day, while **Check for updates automatically** is on (it's on by default), and when you choose **Check for Updates…**. Never on iPhone and iPad, or in Vela from the Mac App Store | Your IP address and Vela's version, as any download of a web page would. See [Updates](#updates). |
 | **GitHub** | When you install an update in Vela for Mac downloaded from this site | Your IP address and which version you download. |
 | **Your iCloud** (iCloud Drive and iCloud Keychain) | Only with **Sync with iCloud** on (it's off until you turn it on, on each device) | Your settings, networks and themes, as files in your iCloud Drive, and your passwords, in iCloud Keychain. Apple stores them for you; Vela's developers never see them. No messages. See [iCloud sync](#icloud-sync). |
@@ -72,6 +72,13 @@ See [AI privacy](/guide/ai-privacy) for what **Settings → AI Privacy** shows.
 - **Passwords,** channel keys and API keys go in iCloud Keychain, which is always end-to-end encrypted. They're never in the files.
 - **Message history doesn't sync.** Your messages, Activity and read positions stay on each device. Client certificates stay on each device too.
 - **Turning it off** stops sharing from that device. What's already in iCloud stays there, for your other devices: see [Turning it off](/guide/icloud-sync#turning-it-off).
+
+## Report, Ignore and Hidden Words {#report}
+
+- **Report sends nothing itself.** It helps you reach a channel's operators and a network's staff, and Vela doesn't collect reports or pass them on. See [Report](/guide/report-and-hide#report).
+- **It asks the server only when you open it.** Opening Report asks the IRC server you're already connected to who runs it (the IRC `ADMIN` command), at most once while Vela is open, and never otherwise: not when you connect, and not in the background. It reads the network's welcome message (its MOTD), which is already on your device.
+- **The email is yours to send.** **Email … Staff…** opens a draft in your own email app, to the address you choose, with the reported message, the person's nick and host, the channel, the network and the time filled in. Nothing is sent until you send it, and it goes from your email account, as any email you write.
+- **Ignoring and hiding stay with you.** Your ignore lists, the messages you hide with **Hide This Message** and your **Hidden Words** stay on your device, and nobody is told. Ignore lists sync with your networks, and Hidden Words with your Messages settings, only through your own [iCloud sync](#icloud-sync), if you turn it on. Hidden messages, and messages from people you ignore, are never sent to Catch Me Up, a Recap or an AI provider.
 
 ## Your Location {#location}
 
@@ -141,6 +148,7 @@ Everything stays on your Mac, iPhone or iPad, inside Vela's own container, apart
 - **Your AI providers' lists of models** (names and limits only), in Vela's cache folder, so the menus have them at the next launch. Which providers you've added, and whether you've allowed them, are in settings.json.
 - **GIFs from links people post** (the small video copies Vela plays), in a temporary folder that Vela empties each time it starts.
 - **The place for sunrise and sunset,** if themes switch with the sun: your time zone (the default), your location's last fix, or a city you chose. It's in Vela's preferences, never in settings.json or iCloud. See [Your location](#location).
+- **The messages you hid** with **Hide This Message** (the last 1,000, by their IDs, not their text), in Vela's preferences, never in settings.json or iCloud. Your **Hidden Words** are in settings.json, and your ignore lists in networks.json.
 - **The last version Vela showed What's New for,** in Vela's preferences. Vela for Mac downloaded from this site also keeps when it last checked for updates, and a version it found while you were busy, so it can offer it when you next open Vela.
 
 Outside Vela's container, your Mac, iPhone or iPad keeps your channel and conversation names in Spotlight's index (as search results unless you turn off **Show channels in Spotlight**, and on macOS 27 and iOS 27 or later also hidden from results, for Siri), your saved messages there too if you turn on **Search messages in Spotlight**, the translation languages you've downloaded, and the notifications you allow until you clear them from Notification Center.

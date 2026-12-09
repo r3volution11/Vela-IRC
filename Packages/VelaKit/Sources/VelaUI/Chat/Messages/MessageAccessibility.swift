@@ -284,6 +284,7 @@ private struct MessageAccessibilityActions: View {
         }
         context.isConnected = controller.session.isConnected
         context.canDelete = controller.canDelete(line)
+        context.canReport = controller.canReport(line)
         #if os(iOS)
         context.selectsText = true
         context.sharesLinks = true
@@ -338,6 +339,10 @@ private struct MessageAccessibilityActions: View {
             controller.whois(nick)
         case .userActions(let nick):
             showUserActions(nick: nick, line: line)
+        case .report:
+            controller.report(line, uiState: uiState)
+        case .hideMessagesLike:
+            controller.hideMessagesLike(line, uiState: uiState)
         case .delete:
             controller.confirmDelete(line)
         }
@@ -380,6 +385,8 @@ nonisolated enum MessageAccessibilityAction: Hashable, Sendable {
     case message(String)
     case whois(String)
     case userActions(String)
+    case report
+    case hideMessagesLike
     case delete
 
     var name: String {
@@ -401,6 +408,8 @@ nonisolated enum MessageAccessibilityAction: Hashable, Sendable {
         case .message(let nick): "Message \(nick)"
         case .whois(let nick): "Whois \(nick)"
         case .userActions(let nick): "Actions for \(nick)…"
+        case .report: "Report Message…"
+        case .hideMessagesLike: "Hide Messages Like This…"
         case .delete: "Delete Message"
         }
     }
@@ -437,6 +446,8 @@ nonisolated struct MessageActionContext: Sendable {
     var webLinks: [URL] = []
     var isConnected = false
     var canDelete = false
+    /// Someone else's message: Report Message… and Hide Messages Like This….
+    var canReport = false
     /// iPhone and iPad: Select Text (the Mac's text selects in place) and
     /// Share Link.
     var selectsText = false
@@ -481,6 +492,7 @@ extension MessageAccessibility {
             }
             actions.append(.userActions(nick))
         }
+        if context.canReport { actions += [.report, .hideMessagesLike] }
         if context.canDelete { actions.append(.delete) }
         // A link posted twice is opened, copied and shared once.
         var seen: Set<MessageAccessibilityAction> = []

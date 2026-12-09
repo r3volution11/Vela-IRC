@@ -544,6 +544,13 @@ extension SettingKey where Value == Bool {
     }
 }
 
+extension SettingKey where Value == [String] {
+    public static var chatHiddenWords: SettingKey<[String]> {
+        .init("chat.hiddenWords", default: [],
+              summary: "Words and phrases that hide a message from someone else in channels and private conversations, matched as whole words, ignoring case and accents. A hidden message shows as one line you can open; it doesn't notify, count as unread, show in Activity, load link previews or go to Catch Me Up, Recap or an AI provider. Empty hides nothing.")
+    }
+}
+
 extension SettingKey where Value == Int {
     public static var chatScrollbackInMemory: SettingKey<Int> {
         .init("chat.scrollbackInMemory", default: 1000,
@@ -1036,6 +1043,7 @@ public enum SettingsCatalog {
             SettingKey.chatLargeEmoji.descriptor,
             SettingKey.chatOpenAt.descriptor,
             SettingKey.chatShowUnreadMarker.descriptor,
+            SettingKey.chatHiddenWords.descriptor,
             SettingKey.chatScrollbackInMemory.descriptor,
 
             SettingKey.sidebarCollapsed.descriptor,

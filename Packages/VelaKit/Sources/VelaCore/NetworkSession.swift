@@ -51,6 +51,13 @@ public protocol SessionHost: AnyObject {
     /// ``NetworkSession/markRead(_:upTo:)``), even when its counts were
     /// already clear: Activity marks its mentions up to then read. Optional.
     func session(_ session: NetworkSession, didMarkRead buffer: BufferModel, upTo time: Date)
+    /// What's hidden in every channel and private conversation: the word
+    /// filter (`chat.hiddenWords`) and the messages hidden by hand. Read
+    /// for every line, so keep it cheap. Optional: nothing.
+    var lineHiding: LineHiding { get }
+    /// Someone on `session` was just ignored (`hiding` holds the network's
+    /// masks now): their mentions leave Activity. Optional.
+    func session(_ session: NetworkSession, didIgnore hiding: LineHiding)
 }
 
 /// User preferences that influence protocol behavior.
@@ -181,7 +188,18 @@ public final class NetworkSession: Identifiable {
     /// Where channel keys are read from. The app sets its own.
     @ObservationIgnored var keychain: Keychain = .shared
     @ObservationIgnored private(set) var highlightMatcher = HighlightMatcher(nick: "", words: [])
-    @ObservationIgnored var ignoreMatcher = IgnoreMatcher(masks: [])
+    /// The network's ignore masks (`NetworkConfig.ignoreMasks`), compiled
+    /// once each time they change. Observed: the message list leaves out
+    /// what someone just ignored said.
+    public internal(set) var ignoreMatcher = IgnoreMatcher(masks: [])
+    /// What the server said about who runs it (IRC `ADMIN`), asked for
+    /// only when Report opens and kept for the session; lines arrive one by
+    /// one (NetworkContacts.swift).
+    public internal(set) var adminInfo: [String] = []
+    public internal(set) var adminInfoState = AdminInfoState.notAsked
+    @ObservationIgnored var adminWaiters: [CheckedContinuation<Void, Never>] = []
+    /// The latest MOTD as it arrived, for Report to look through.
+    @ObservationIgnored var motd: [String] = []
     /// CTCP requests you sent that haven't been answered yet.
     @ObservationIgnored var pendingCTCP: [PendingCTCPRequest] = []
     /// Lookups of someone's `user@host` (for a ban) waiting for USERHOST.
@@ -626,6 +644,8 @@ public final class NetworkSession: Identifiable {
         case "TOPIC": handleTopic(message, isHistory: isHistory)
         case "MODE": handleMode(message, isHistory: isHistory)
         case "INVITE":
+            // Invites from someone you ignore aren't shown.
+            if let source = message.source, !ignoreMatcher.isEmpty, ignoreMatcher.matches(source.raw) { break }
             let channel = message.param(1) ?? ""
             info("\(message.source?.nick ?? "Someone") invited \(message.param(0) ?? "you") to \(channel)", in: host?.activeBuffer(in: self) ?? serverBuffer, kind: .invite)
         case "AWAY":
@@ -767,6 +787,9 @@ public final class NetworkSession: Identifiable {
     private func handleTagMessage(_ message: IRCMessage, isHistory: Bool) {
         guard let source = message.source, let target = message.param(0) else { return }
         let fromSelf = isSelf(source.nick)
+        // Someone you ignore: no typing, no reactions, and no conversation
+        // opened by either.
+        if !fromSelf, !ignoreMatcher.isEmpty, ignoreMatcher.matches(source.raw) { return }
         let bufferName = isupport.isChannel(target) ? target : (fromSelf ? target : source.nick)
         guard let buffer = self.buffer(named: bufferName) ?? (isupport.isChannel(target) ? nil : ensureBuffer(name: bufferName, kind: .query)) else { return }
 
@@ -1024,8 +1047,10 @@ public final class NetworkSession: Identifiable {
         let text = params.joined(separator: " ")
         let active = host?.activeBuffer(in: self) ?? serverBuffer
 
-        // The answers to a channel list Vela asked for aren't shown.
+        // The answers to a channel list Vela asked for aren't shown, nor
+        // the ADMIN replies Report asked for.
         if handleChannelListReply(message.command, params) { return }
+        if handleAdminReply(message.command, params) { return }
 
         switch message.command {
         case "001", "002", "003", "004", "251", "252", "253", "254", "255", "265", "266", "250", "042", "396":
@@ -1034,8 +1059,10 @@ public final class NetworkSession: Identifiable {
         case "005":
             break
         case "375", "372", "376":
+            noteMOTD(message.command, message.params.last ?? "")
             info(message.params.last ?? "", in: serverBuffer, kind: .motd)
         case "422":
+            noteMOTD(message.command, "")
             info(message.params.last ?? "No MOTD", in: serverBuffer, kind: .motd)
         case "302":   // RPL_USERHOST
             let entries = UserHostReply.parse(message.params.last ?? "")
@@ -1846,12 +1873,14 @@ public final class NetworkSession: Identifiable {
         sendReadMarker(for: buffer, upTo: readTo)
         // Replayed lines after the read position counted once there was one.
         let countsHistory = buffer.lastReadAt != nil
+        // Hidden and ignored lines never count.
+        let hiding = lineHiding(for: buffer)
         var unread = 0
         var highlights = 0
         // Lines are in time order: count back to the read position.
         for line in buffer.lines.reversed() {
             guard line.time > readTo else { break }
-            guard !line.isHistory || countsHistory, !line.isSelf, line.kind.isConversation else { continue }
+            guard !line.isHistory || countsHistory, !line.isSelf, line.kind.isConversation, !hiding.excludes(line) else { continue }
             unread += 1
             if line.isHighlight || (buffer.kind == .query && line.kind != .notice) { highlights += 1 }
         }
@@ -2061,6 +2090,11 @@ public final class NetworkSession: Identifiable {
             enqueue(line.record(networkID: id, bufferName: buffer.id.foldedName))
         }
         guard !line.isSelf else { return }
+        // Hidden by a word or by hand: it shows collapsed, but never
+        // notifies, counts as unread or goes to Activity.
+        if line.kind.isConversation, buffer.kind != .server, let hiding = host?.lineHiding, !hiding.isEmpty, hiding.isHidden(line) {
+            return
+        }
         if line.isHistory {
             countReplayed(line, in: buffer, repliesToSelf: repliesToSelf)
             return
@@ -2206,9 +2240,20 @@ public final class NetworkSession: Identifiable {
             return
         }
         let context = savedMessagesContext(for: records)
+        // Hidden messages are saved, but Spotlight (and Siri, which reads
+        // its index) never gets them.
+        let hiding = host?.lineHiding ?? .none
+        let server = serverBuffer.id.foldedName
+        let hidden: Set<UUID> = hiding.isEmpty ? [] : Set(records.lazy.filter { record in
+            record.bufferName != server && hiding.isHidden(
+                text: record.text, key: LineHiding.key(msgid: record.msgid, id: record.id),
+                isSelf: record.isSelf, isConversation: ChatLineKind(rawValue: record.kind)?.isConversation ?? false
+            )
+        }.map(\.id))
         writeBuffer { database in
             let inserted = try await database.append(records)
-            if !inserted.isEmpty { sink.didSave(inserted, context: context) }
+            let indexed = hidden.isEmpty ? inserted : inserted.filter { !hidden.contains($0.id) }
+            if !indexed.isEmpty { sink.didSave(indexed, context: context) }
         }
     }
 
@@ -2230,7 +2275,13 @@ public final class NetworkSession: Identifiable {
     private func rebuildMatchers() {
         let words = config.highlightWords + (host?.behavior.highlightWords ?? [])
         highlightMatcher = HighlightMatcher(nick: nick, words: words)
-        ignoreMatcher = IgnoreMatcher(masks: config.ignoreMasks)
+        // Compiled only when the masks change, and set only then: the
+        // message list watches it.
+        if ignoreMatcher.masks != config.ignoreMasks {
+            let previous = ignoreMatcher
+            ignoreMatcher = IgnoreMatcher(masks: config.ignoreMasks)
+            if !Set(config.ignoreMasks).isSubset(of: previous.masks) { ignoredSomeone(previous: previous) }
+        }
     }
 
     /// Re-reads behavior-dependent state (call when settings change).

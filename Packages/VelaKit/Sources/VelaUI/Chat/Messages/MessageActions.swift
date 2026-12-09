@@ -189,6 +189,26 @@ struct MessageMenuItems: View {
                 Label(nick, systemImage: "person")
             }
         }
+        // Someone else's message: report it, hide what's like it, or
+        // ignore them.
+        if controller.canReport(line), let nick = line.nick {
+            Divider()
+            Button {
+                controller.report(line, uiState: uiState)
+            } label: {
+                Label("Report Message…", systemImage: "exclamationmark.bubble")
+            }
+            Button {
+                controller.hideMessagesLike(line, uiState: uiState)
+            } label: {
+                Label("Hide Messages Like This…", systemImage: "text.badge.xmark")
+            }
+            Button {
+                controller.toggleIgnore(line)
+            } label: {
+                Label(controller.isIgnoring(line) ? "Unignore \(nick)" : "Ignore \(nick)", systemImage: "eye.slash")
+            }
+        }
         if controller.canDelete(line) {
             Divider()
             Button(role: .destructive) {

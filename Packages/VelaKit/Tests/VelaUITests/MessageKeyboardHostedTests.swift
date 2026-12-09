@@ -905,5 +905,73 @@ extension LinkSelectionTests {
             #expect(present, "pinned \(controller.isPinnedToBottom), \(String(describing: controller.shownMetrics))")
             #expect(hosted.window.firstResponder === composer)
         }
+
+        // MARK: Hidden messages
+
+        private func item(_ line: ChatLine, in controller: MessageListController) -> LineItem? {
+            controller.displayCache.items.lazy.compactMap { item -> LineItem? in
+                if case .line(let lineItem) = item, lineItem.line.id == line.id { return lineItem }
+                return nil
+            }.first
+        }
+
+        /// A message that says a hidden word is one line until Return
+        /// opens it; VoiceOver hears who it's from, never what it says.
+        @Test func returnOpensAHiddenMessage() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            hosted.app.addHiddenWord("ENVIDIA")
+            try await settle(hosted, for: 300)
+            let controller = try #require(hosted.controller)
+            let spanish = hosted.lines.spanish
+            #expect(item(spanish, in: controller)?.isHidden == true)
+            try await focusMessages(hosted)
+            try await press(.up, in: hosted)
+            #expect(hosted.selectedID == .line(spanish.id))
+            let keyView = try #require(hosted.keyView)
+            #expect(keyView.accessibilityValue() as? String == "Hidden message from marisol, collapsed")
+            #expect(keyView.accessibilityCustomActions()?.map(\.name) == ["Show Message", "Actions for marisol…"])
+            // Nothing to copy while it's hidden.
+            try await press(.c, in: hosted)
+            #expect(hosted.caught.beeps == 1)
+            try await press(.returnKey, in: hosted)
+            #expect(controller.revealedLines.contains(spanish.id))
+            #expect((keyView.accessibilityValue() as? String)?.contains("¡Qué envidia!") == true)
+            #expect(hosted.caught.menus.isEmpty && hosted.caught.links.isEmpty)
+        }
+
+        @Test func spaceOpensAHiddenMessageRatherThanItsMenu() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            hosted.app.addHiddenWord("newest message")
+            try await settle(hosted, for: 300)
+            let controller = try #require(hosted.controller)
+            try await focusMessages(hosted)
+            #expect(hosted.selectedID == .line(hosted.lines.newest.id))
+            try await press(.space, in: hosted)
+            #expect(controller.revealedLines.contains(hosted.lines.newest.id))
+            #expect(hosted.caught.menus.isEmpty)
+            // Open, Space shows its menu again, with Report and Hide.
+            try await press(.space, in: hosted)
+            let titles = try #require(hosted.caught.menus.last).items.map(\.title)
+            for title in ["Report Message…", "Hide Messages Like This…", "Ignore wren"] {
+                #expect(titles.contains(title), "\(title): \(titles)")
+            }
+        }
+
+        @Test func ignoringTheSenderTakesTheirMessagesOutAtOnce() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            let session = try #require(hosted.app.sessions.first)
+            let controller = try #require(hosted.controller)
+            #expect(item(hosted.lines.newest, in: controller) != nil)
+            session.perform(.ignore, on: [session.userMenuTarget(nick: "wren", in: hosted.buffer)], in: hosted.buffer)
+            try await settle(hosted, for: 300)
+            #expect(item(hosted.lines.newest, in: controller) == nil)
+            #expect(item(hosted.lines.spanish, in: controller) != nil)
+            session.perform(.unignore, on: [session.userMenuTarget(nick: "wren", in: hosted.buffer)], in: hosted.buffer)
+            try await settle(hosted, for: 300)
+            #expect(item(hosted.lines.newest, in: controller) != nil)
+        }
     }
 }

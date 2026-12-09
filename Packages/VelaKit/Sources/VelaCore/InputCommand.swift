@@ -186,11 +186,18 @@ nonisolated public enum InputCommand: Equatable, Sendable {
 }
 
 /// Matches `nick!user@host` against glob masks (`*`, `?`). A bare nick
-/// mask matches any user/host.
-nonisolated public struct IgnoreMatcher: Sendable {
+/// mask matches any user/host. Equal when made from the same masks.
+nonisolated public struct IgnoreMatcher: Sendable, Equatable {
+    /// The masks it was made from.
+    public let masks: [String]
     private let patterns: [NSRegularExpression]
 
+    public static func == (lhs: IgnoreMatcher, rhs: IgnoreMatcher) -> Bool {
+        lhs.masks == rhs.masks
+    }
+
     public init(masks: [String]) {
+        self.masks = masks
         patterns = masks.compactMap { mask in
             var mask = mask
             if !mask.contains("!") && !mask.contains("@") { mask += "!*@*" }

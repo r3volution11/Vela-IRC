@@ -29,6 +29,9 @@ final class MessageListController {
     var flashedLineID: UUID?
     /// Membership runs the user expanded, keyed by their first line.
     var expandedRuns: Set<UUID> = []
+    /// Hidden messages the reader opened with Show (`HiddenMessageRow`), by
+    /// line id. Only hidden rows read it. Kept while the list is.
+    var revealedLines: Set<UUID> = []
     /// Message awaiting delete confirmation.
     var pendingDeletion: ChatLine?
     #if os(iOS)

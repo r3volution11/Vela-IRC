@@ -390,7 +390,9 @@ extension MessageEntity {
         var found: [(line: ChatLine, buffer: BufferModel, session: NetworkSession)] = []
         for buffer in app.conversationBuffers {
             guard let session = app.session(for: buffer.id.networkID) else { continue }
-            for line in buffer.lines.suffix(searchDepth) where line.kind.isConversation && !line.isRedacted {
+            // Hidden messages and people you ignore never go to Siri.
+            let hiding = session.lineHiding(for: buffer)
+            for line in buffer.lines.suffix(searchDepth) where line.kind.isConversation && !line.isRedacted && !hiding.excludes(line) {
                 if line.text.localizedCaseInsensitiveContains(needle)
                     || (line.nick?.localizedCaseInsensitiveContains(needle) ?? false) {
                     found.append((line, buffer, session))

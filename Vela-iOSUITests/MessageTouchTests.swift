@@ -87,6 +87,54 @@ final class MessageTouchTests: XCTestCase {
         XCTAssertTrue(text.waitForNonExistence(timeout: 5))
     }
 
+    /// Report, hide and ignore are in every message's menu (App Review's
+    /// guideline 1.2), and Report says who to reach.
+    func testLongPressOffersReportHideAndIgnore() {
+        openMenu()
+        let report = app.buttons["Report Message…"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5), "Report Message…")
+        XCTAssertTrue(app.buttons["Hide Messages Like This…"].exists)
+        XCTAssertTrue(app.buttons["Ignore wren"].exists)
+        shot("menu with report")
+        report.tap()
+        let heading = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Report to Libera.Chat'")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "the report sheet")
+        // What Vela knows about Libera.Chat, and doing something about it here.
+        XCTAssertTrue(app.buttons["Open Libera.Chat's website"].exists || app.buttons["Open Website"].exists, "its website")
+        XCTAssertTrue(app.buttons["Join #libera"].exists, "its help channel")
+        XCTAssertTrue(app.buttons["Ignore wren"].exists)
+        XCTAssertTrue(app.buttons["Hide This Message"].exists)
+        shot("report sheet")
+        app.buttons["Hide This Message"].tap()
+        XCTAssertTrue(app.buttons["Show This Message"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(heading.waitForNonExistence(timeout: 5))
+        // The message is one line now; a tap opens it.
+        let hidden = app.buttons["Hidden message from wren"]
+        XCTAssertTrue(hidden.waitForExistence(timeout: 5), "the hidden message's line")
+        shot("hidden")
+        hidden.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "opened again")
+    }
+
+    func testHideMessagesLikeThisAsksForAWord() {
+        openMenu()
+        let hide = app.buttons["Hide Messages Like This…"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        hide.tap()
+        let field = app.textFields["Word or phrase to hide"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the word or phrase")
+        // The message's words, to pick one.
+        let word = app.buttons["Use sidebar"]
+        XCTAssertTrue(word.exists, "the message's words")
+        word.tap()
+        XCTAssertEqual(field.value as? String, "sidebar")
+        shot("hide words")
+        app.buttons["Hide"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hidden message from wren"].waitForExistence(timeout: 5), "hidden at once")
+    }
+
     func testReplyBringsUpTheKeyboard() {
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         openMenu()

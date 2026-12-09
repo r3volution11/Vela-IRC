@@ -781,8 +781,26 @@ struct MessageKeyHandler {
             announceSelection()
             return true
         case .line(let lineItem):
+            if controller.isCollapsed(lineItem) {
+                return actOnHidden(command, lineItem.line, in: view)
+            }
             return act(command, on: lineItem.line, in: view)
         case .dayDivider, .unreadMarker, .catchUpCard:
+            return false
+        }
+    }
+
+    /// A hidden message, still collapsed: Return and Space open it, U
+    /// shows its sender's actions (to report or ignore them); the rest
+    /// waits until it's open.
+    private func actOnHidden(_ command: MessageKeyCommand, _ line: ChatLine, in view: MessageKeyView) -> Bool {
+        switch command {
+        case .activate, .showMenu:
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { controller.reveal(line) }
+            return true
+        case .userMenu:
+            return act(.userMenu, on: line, in: view)
+        default:
             return false
         }
     }
@@ -820,7 +838,7 @@ struct MessageKeyHandler {
 
     var canCopy: Bool {
         guard case .line(let lineItem) = controller.selectedItem?.item else { return false }
-        return !lineItem.line.isRedacted
+        return !lineItem.line.isRedacted && !controller.isCollapsed(lineItem)
     }
 
     /// Return: the message's link, or a menu of them when it has several.
@@ -907,6 +925,9 @@ struct MessageKeyHandler {
         guard let selected = controller.selectedItem else { return nil }
         switch selected.item {
         case .line(let lineItem):
+            if controller.isCollapsed(lineItem) {
+                return "\(HiddenMessageRow.label(for: lineItem.line)), \(String(localized: "collapsed"))"
+            }
             // As the row's element says it.
             return controller.accessibilityLabel(for: lineItem, translation: translations.state(for: lineItem.line.id), showsTime: showsTimes)
         case .membershipRun(let run):
@@ -932,6 +953,13 @@ struct MessageKeyHandler {
             return []
         }
         let line = lineItem.line
+        if controller.isCollapsed(lineItem) {
+            var actions = [action(String(localized: "Show Message"), .activate, in: view)]
+            if let nick = line.nick, !nick.isEmpty {
+                actions.append(action(String(localized: "Actions for \(nick)…"), .userMenu, in: view))
+            }
+            return actions
+        }
         var actions: [NSAccessibilityCustomAction] = []
         if controller.canReply(to: line) { actions.append(action(String(localized: "Reply"), .reply, in: view)) }
         if controller.canReact(to: line) { actions.append(action(String(localized: "Add Reaction"), .react, in: view)) }

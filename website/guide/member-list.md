@@ -19,7 +19,7 @@ The member list on the right shows everyone in the current channel. Show or hide
 
 - **Double-click** someone to open a private conversation.
 - **Click** someone to select them. **⌘-click** adds or removes people, and **⇧-click** selects everyone between.
-- **Right-click** someone for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite to**, **Copy Nick**, **Copy Host Mask** and **Ignore**.
+- **Right-click** someone (or touch and hold them on iPhone and iPad) for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite to**, **Copy Nick**, **Copy Host Mask**, **Ignore** and **Report wren…**.
 
 If you're a half-op or higher in the channel, the menu also has the rank changes and moderation your rank allows: **Op**, **Voice** and the others, **Kick**, **Ban**, **Kick + Ban** (each with or without a reason) and, on networks that support it, **Quiet**. Anything you can't do isn't shown. See [Moderation](/guide/user-menu#moderation) for the rules.
 
@@ -42,4 +42,6 @@ With VoiceOver on, Vela says who you've moved to.
 
 ## Ignoring Someone
 
-**Ignore** hides that person's messages on this network, matching their nickname with any user and host. When someone is already ignored, the menu says **Unignore** instead, which removes the entries that match them. Manage the list (and add masks like `*!*@spammy.example`) in the network's settings under **Ignore list**, or with `/ignore` and `/unignore`.
+**Ignore** hides that person on this network, matching their nickname with any user and host: their messages, the ones already there too, their private messages, typing and invitations, and their mentions in Activity and badges. When someone is already ignored, the menu says **Unignore** instead, which removes the entries that match them and brings back what Vela still has of theirs. Manage the list (and add masks like `*!*@spammy.example`) in the network's settings under **Ignore list**, or with `/ignore` and `/unignore`.
+
+To tell the channel's operators or the network's staff about them, choose **Report wren…**. See [Report, Ignore & Hide](/guide/report-and-hide).

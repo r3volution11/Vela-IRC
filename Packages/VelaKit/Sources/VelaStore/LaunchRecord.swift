@@ -12,6 +12,8 @@ import VelaFoundation
 /// - One-time migrations that have run (``hasRun(_:)``).
 /// - Events a migration recorded for a What's New notice, with the version
 ///   they happened in (``event(_:)``).
+/// - Messages hidden one at a time with Hide This Message
+///   (``hiddenMessages``): on this device only, like the history they're in.
 ///
 /// Tests and demo mode use ``inMemory()``.
 @MainActor
@@ -79,7 +81,25 @@ public final class LaunchRecord {
         write(Keys.event(name), version)
     }
 
+    // MARK: Hidden messages
+
+    /// The messages hidden one at a time (Hide This Message), oldest first:
+    /// each by its IRCv3 `msgid` when it has one (a bouncer replaying it
+    /// gives the line a new id), otherwise by its line's id. Keeps the
+    /// newest ``hiddenMessageLimit``.
+    public var hiddenMessages: [String] {
+        get { read(Keys.hiddenMessages)?.split(separator: "\n").map(String.init) ?? [] }
+        set {
+            let kept = newValue.suffix(Self.hiddenMessageLimit)
+            write(Keys.hiddenMessages, kept.isEmpty ? nil : kept.joined(separator: "\n"))
+        }
+    }
+
+    /// How many hidden messages are remembered.
+    public static let hiddenMessageLimit = 1_000
+
     enum Keys {
+        static let hiddenMessages = "Vela.hiddenMessages"
         static let lastWhatsNewVersion = "Vela.whatsNew.lastVersion"
         static func migration(_ id: String) -> String { "Vela.migrations.\(id)" }
         static func event(_ name: String) -> String { "Vela.events.\(name)" }

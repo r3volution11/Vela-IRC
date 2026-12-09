@@ -33,6 +33,31 @@ extension VelaCommandCatalog {
         }
     }
 
+    /// "Messages: Hidden Words…": Settings → Messages at its Hidden Words
+    /// (`chat.hiddenWords`), a list the palette can't set itself. Says how
+    /// many there are.
+    var hiddenWordsCommand: VelaCommand {
+        let context = context
+        return Self.hiddenWordsCommand(count: context.app.settings[.chatHiddenWords].count) {
+            context.uiState.settingsSectionReveal = .hiddenWords
+            context.uiState.settingsEditor.requestedPane = .messages
+            context.openSettings()
+        }
+    }
+
+    /// Static, so tests can build it.
+    static func hiddenWordsCommand(count: Int, show: @escaping () -> Void) -> VelaCommand {
+        VelaCommand(
+            id: "setting.chat.hiddenWords", category: .settings, categoryTitle: SettingsCategory.chat.title,
+            title: SettingCommands.titles["chat.hiddenWords"] ?? "Hidden Words…",
+            summary: SettingCommands.summaries["chat.hiddenWords"],
+            keywords: ["chat.hiddenWords", "hide", "filter", "word filter", "block words", "mute words", "spam", "profanity", "setting"],
+            detail: count == 0 ? nil : count.formatted()
+        ) {
+            show()
+        }
+    }
+
     private static func settingCommand(_ descriptor: SettingDescriptor, kind: SettingCommands.Kind, settings: SettingsStore, uiState: UIState) -> VelaCommand {
         let key = descriptor.key
         let current = settings.value(forKey: key) ?? descriptor.defaultValue
@@ -127,8 +152,11 @@ enum SettingCommands {
     }
 
     /// Switches and choices with commands of their own elsewhere in the
-    /// catalog (View, Chat, Media, Typing, Dock…), or that a preset sets.
+    /// catalog (View, Chat, Media, Typing, Dock…), or that a preset sets;
+    /// and lists that open where they're edited ("Hidden Words…",
+    /// ``VelaCommandCatalog/hiddenWordsCommand``).
     static let covered: Set<String> = [
+        "chat.hiddenWords",
         "appearance.switching", "appearance.increaseContrast", "appearance.messageBoxBorder", "appearance.appIcon",
         "chat.layout", "chat.showJoinPart", "chat.openAt", "chat.showUnreadMarker",
         "chat.timestampPosition.classic", "chat.timestampPosition.grouped", "chat.timestampPosition.columns",
@@ -168,6 +196,7 @@ enum SettingCommands {
         "chat.clock": "Clock Format",
         "chat.timestampSeconds": "Show Seconds in Timestamps",
         "chat.nickColorSource": "Nick Color Shades",
+        "chat.hiddenWords": "Hidden Words…",
         "sidebar.showUnreadCounts": "Show Unread Counts in the Sidebar",
         "media.browserFallback": "Load Previews That Need a Browser",
         "media.restrictToAllowed": "Previews Only from Listed Sites",
@@ -215,6 +244,7 @@ enum SettingCommands {
         "chat.timestampSeconds": "Adds seconds to the time next to each message",
         "chat.nickColorSource": "Chooses whether people who share a name color get shades of it",
         "chat.largeEmoji": "Shows a bigger emoji when a message is only emoji",
+        "chat.hiddenWords": "Hides messages that say a word or phrase you choose",
         "sidebar.showUnreadCounts": "Shows how many unread messages each channel has in the sidebar",
         "media.browserFallback": "Loads previews from sites that only show their page to a browser",
         "media.restrictToAllowed": "Shows previews only from sites your site rules allow",
