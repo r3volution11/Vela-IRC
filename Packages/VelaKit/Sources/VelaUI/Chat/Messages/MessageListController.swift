@@ -498,10 +498,20 @@ final class MessageListController {
     @ObservationIgnored private var keyFocusPending = false
     /// Where the selection was found in the items last time.
     @ObservationIgnored private var selectionIndex: Int?
-    /// The selected row's anchor (`SelectedRowAnchor`), and which row it
-    /// was made for.
-    @ObservationIgnored private weak var anchorView: PlatformView?
-    @ObservationIgnored private var anchorID: DisplayItemID?
+    /// The selected row's anchors (`SelectedRowAnchor`), newest last, and
+    /// which row each was made for. More than one while a row is swapped
+    /// for another with the same id (a hidden message opened): the outgoing
+    /// row's anchor can check in after the new one's, then leave the window.
+    @ObservationIgnored private var anchors: [RowAnchor] = []
+
+    private final class RowAnchor {
+        weak var view: PlatformView?
+        let id: DisplayItemID
+        init(view: PlatformView, id: DisplayItemID) {
+            self.view = view
+            self.id = id
+        }
+    }
     #if os(macOS)
 
     /// Opens a menu shown from the keyboard at a point in a view. Tests
@@ -544,14 +554,15 @@ final class MessageListController {
     /// selected row's counts.
     func setSelectedRowView(_ view: PlatformView, for id: DisplayItemID) {
         guard id == selection?.id else { return }
-        anchorView = view
-        anchorID = id
+        anchors.removeAll { $0.view == nil || $0.view === view || $0.id != id }
+        anchors.append(RowAnchor(view: view, id: id))
     }
 
-    /// The selected row's anchor, once that row is laid out.
+    /// The selected row's anchor, once that row is laid out: the newest
+    /// one still in a window.
     var selectedRowView: PlatformView? {
-        guard let anchorView, anchorID == selection?.id, anchorView.window != nil else { return nil }
-        return anchorView
+        guard let id = selection?.id else { return nil }
+        return anchors.last { $0.id == id && $0.view?.window != nil }?.view
     }
 
     #if os(macOS)

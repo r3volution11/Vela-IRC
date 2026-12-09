@@ -943,6 +943,10 @@ extension LinkSelectionTests {
         @Test func spaceOpensAHiddenMessageRatherThanItsMenu() async throws {
             let hosted = try await host()
             defer { hosted.close() }
+            // With Reduce Motion, the hidden row is swapped for the message
+            // at once: the outgoing row's anchor used to check in last, then
+            // leave the window, so Space found no row to open a menu at.
+            hosted.app.settings[.accessibilityReduceMotion] = .on
             hosted.app.addHiddenWord("newest message")
             try await settle(hosted, for: 300)
             let controller = try #require(hosted.controller)
