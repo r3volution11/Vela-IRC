@@ -949,10 +949,13 @@ extension LinkSelectionTests {
             try await focusMessages(hosted)
             #expect(hosted.selectedID == .line(hosted.lines.newest.id))
             try await press(.space, in: hosted)
-            #expect(controller.revealedLines.contains(hosted.lines.newest.id))
+            #expect(await eventually { controller.revealedLines.contains(hosted.lines.newest.id) })
             #expect(hosted.caught.menus.isEmpty)
-            // Open, Space shows its menu again, with Report and Hide.
+            // Open, Space shows its menu again, with Report and Hide. The
+            // revealed row lays out again first: on a busy machine (CI's
+            // runner) the menu comes later than a fixed pause.
             try await press(.space, in: hosted)
+            #expect(await eventually { !hosted.caught.menus.isEmpty })
             let titles = try #require(hosted.caught.menus.last).items.map(\.title)
             for title in ["Report Message…", "Hide Messages Like This…", "Ignore wren"] {
                 #expect(titles.contains(title), "\(title): \(titles)")
