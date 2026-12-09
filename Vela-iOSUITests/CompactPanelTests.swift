@@ -194,4 +194,40 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "the panel went away")
         XCTAssertTrue(composer.waitForExistence(timeout: 5), "the conversation is back")
     }
+
+    /// The members panel follows the finger, as iOS's own panels do: a
+    /// short, slow drag lets it spring back; past halfway it goes; a drag
+    /// in from the edge brings it back.
+    func testTheMembersPanelFollowsADrag() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--panel", "members"]
+        app.launch()
+        self.app = app
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Members of'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 20), "the members' panel")
+        let openX = panel.frame.minX
+        let window = app.windows.firstMatch
+        func point(_ x: CGFloat) -> XCUICoordinate {
+            window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.55))
+        }
+
+        // A little way right, slowly: it springs back.
+        point(0.5).press(forDuration: 0.05, thenDragTo: point(0.62), withVelocity: .slow, thenHoldForDuration: 0.2)
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertTrue(panel.exists, "still open")
+        XCTAssertEqual(panel.frame.minX, openX, accuracy: 2, "back in place")
+
+        // Most of the way, slowly: it goes.
+        point(0.3).press(forDuration: 0.05, thenDragTo: point(0.98), withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 3), "the panel went away")
+
+        // In from the right edge, past halfway: it's back.
+        point(0.97).press(forDuration: 0.05, thenDragTo: point(0.25), withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertTrue(panel.waitForExistence(timeout: 3), "the panel came back")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(panel.frame.minX, openX, accuracy: 2, "all the way open")
+    }
 }

@@ -314,8 +314,18 @@ private struct CompactMobileLayout: View {
     @State private var keyboard = SidebarKeyboardFocus()
     @State private var hasKeyboardFocus = false
 
-    /// How far a swipe has to go to open or close a panel.
-    private static let swipeDistance: CGFloat = 60
+    /// A panel following a finger: which, opening or closing, and how far
+    /// the finger has moved across (negative to the left).
+    private struct PanelDrag: Equatable {
+        let panel: CompactPanel
+        let opening: Bool
+        var dx: CGFloat
+    }
+
+    @State private var panelDrag: PanelDrag?
+    /// The drag under way is the messages' (mostly up and down), or has no
+    /// panel to move: it leaves the panels alone until the finger lifts.
+    @State private var dragIgnored = false
 
     var body: some View {
         let panel = uiState.compactPanel
@@ -339,8 +349,8 @@ private struct CompactMobileLayout: View {
                     // dimmed Close button, not the conversation it covers.
                     .accessibilityHidden(panel != nil)
                     .overlay {
-                        if panel != nil {
-                            Color.black.opacity(0.35)
+                        if panel != nil || panelDrag != nil {
+                            Color.black.opacity(0.35 * openness(width: panelWidth))
                                 .ignoresSafeArea()
                                 .onTapGesture { close() }
                                 .accessibilityLabel("Close")
@@ -350,10 +360,11 @@ private struct CompactMobileLayout: View {
                         }
                     }
                     .overlay(alignment: .leading) {
-                        if panel == .sidebar {
+                        if panel == .sidebar || panelDrag?.panel == .sidebar {
                             sidebarPanel(usesRail: usesRail)
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
+                                .offset(x: sidebarOffset(width: panelWidth))
                                 // VoiceOver's two-finger scrub puts it away.
                                 .accessibilityElement(children: .contain)
                                 .accessibilityAction(.escape) { close() }
@@ -361,17 +372,18 @@ private struct CompactMobileLayout: View {
                         }
                     }
                     .overlay(alignment: .trailing) {
-                        if panel == .members, let buffer, buffer.kind == .channel, let session = app.selectedSession {
+                        if panel == .members || panelDrag?.panel == .members, let buffer, buffer.kind == .channel, let session = app.selectedSession {
                             MemberListView(buffer: buffer, session: session)
                                 .frame(width: panelWidth)
                                 .frame(maxHeight: .infinity)
+                                .offset(x: membersOffset(width: panelWidth))
                                 .background(theme[ThemeKey.memberListBackground])
                                 .accessibilityAction(.escape) { close() }
                                 .transition(reduceMotion ? .opacity : .move(edge: .trailing))
                         }
                     }
             }
-            .simultaneousGesture(swipe(usesSidebar: usesSidebar, usesRail: usesRail, hasMembers: buffer?.kind == .channel))
+            .simultaneousGesture(panelGesture(width: panelWidth, usesSidebar: usesSidebar, hasMembers: buffer?.kind == .channel))
             .environment(\.compactShell, CompactShell(
                 showsSidebarButton: usesSidebar && !usesRail && showsButtons,
                 showsMembersButton: showsButtons,
@@ -449,24 +461,77 @@ private struct CompactMobileLayout: View {
         uiState.compactPanel = nil
     }
 
-    /// Right shows the sidebar (or closes the members); left shows the
-    /// members (or closes the sidebar). Mostly-vertical drags are the
-    /// message list's.
-    private func swipe(usesSidebar: Bool, usesRail: Bool, hasMembers: Bool) -> some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onEnded { value in
+    // MARK: Panels that follow the finger
+
+    /// How far the sidebar's panel sits off its edge: 0 when open, as far
+    /// as a finger has it otherwise.
+    private func sidebarOffset(width: CGFloat) -> CGFloat {
+        guard let drag = panelDrag, drag.panel == .sidebar else { return 0 }
+        return drag.opening ? min(0, -width + max(0, drag.dx)) : min(0, drag.dx)
+    }
+
+    /// How far the members' panel sits off its edge.
+    private func membersOffset(width: CGFloat) -> CGFloat {
+        guard let drag = panelDrag, drag.panel == .members else { return 0 }
+        return drag.opening ? max(0, width + min(0, drag.dx)) : max(0, drag.dx)
+    }
+
+    /// How open the panel is, 0 to 1: the conversation dims with it.
+    private func openness(width: CGFloat) -> CGFloat {
+        guard let drag = panelDrag, width > 0 else { return uiState.compactPanel == nil ? 0 : 1 }
+        let off = drag.panel == .sidebar ? -sidebarOffset(width: width) : membersOffset(width: width)
+        return max(0, min(1, 1 - off / width))
+    }
+
+    /// Right brings in the sidebar (or puts the members away); left brings
+    /// in the members (or puts the sidebar away). The panel follows the
+    /// finger, and on lifting it goes the rest of the way, or back, by how
+    /// far and how fast the finger was going: a flick is enough. Mostly
+    /// vertical drags are the messages'.
+    private func panelGesture(width: CGFloat, usesSidebar: Bool, hasMembers: Bool) -> some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
                 let dx = value.translation.width
                 let dy = value.translation.height
-                guard abs(dx) > abs(dy) * 1.5, abs(dx) > Self.swipeDistance else { return }
+                if var drag = panelDrag {
+                    drag.dx = dx
+                    panelDrag = drag
+                    return
+                }
+                guard !dragIgnored else { return }
+                guard abs(dx) > abs(dy) * 1.5 else {
+                    dragIgnored = true
+                    return
+                }
                 switch (dx > 0, uiState.compactPanel) {
-                case (true, .members?), (false, .sidebar?):
-                    close()
+                case (true, .members?):
+                    panelDrag = PanelDrag(panel: .members, opening: false, dx: dx)
+                case (false, .sidebar?):
+                    panelDrag = PanelDrag(panel: .sidebar, opening: false, dx: dx)
                 case (true, nil) where usesSidebar:
-                    toggle(.sidebar)
+                    panelDrag = PanelDrag(panel: .sidebar, opening: true, dx: dx)
                 case (false, nil) where hasMembers:
-                    uiState.compactPanel = .members
+                    panelDrag = PanelDrag(panel: .members, opening: true, dx: dx)
                 default:
-                    break
+                    dragIgnored = true
+                }
+            }
+            .onEnded { value in
+                dragIgnored = false
+                guard let drag = panelDrag else { return }
+                // Toward the panel's open place for an opening one, away
+                // from it for a closing one; where the finger was headed.
+                let toward = drag.panel == .sidebar ? value.predictedEndTranslation.width : -value.predictedEndTranslation.width
+                let completes = (drag.opening ? toward : -toward) > width / 2
+                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.28)) {
+                    if completes {
+                        if drag.opening {
+                            uiState.showCompactPanel(drag.panel, selectedNetwork: app.selectedBufferID?.networkID)
+                        } else {
+                            uiState.compactPanel = nil
+                        }
+                    }
+                    panelDrag = nil
                 }
             }
     }
