@@ -326,7 +326,11 @@ struct AppearancePane: View {
             if !switches { app.settings[.appearanceSwitching] = .system }
         }
         if dividers { Divider() }
+        // The theme editor is the Mac's for 2.0: iPhone and iPad have no
+        // editor window to open.
+        #if os(macOS)
         Button("Customize in Theme Editor…") { openEditor(base: info) }
+        #endif
         if info.source == .user {
             #if os(macOS)
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([info.url]) }

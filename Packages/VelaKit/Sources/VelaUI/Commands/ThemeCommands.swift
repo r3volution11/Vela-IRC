@@ -28,10 +28,10 @@ struct ThemeMenuItems: View {
             ForEach(commands.highContrastCommands) { CommandMenuToggle($0) }
         }
 
+        #if os(macOS)
         Divider()
 
         CommandMenuButton(commands.themeEditor)
-        #if os(macOS)
         CommandMenuButton(commands.importTheme)
         CommandMenuButton(commands.revealThemesFolder)
         #endif

@@ -1330,9 +1330,10 @@ struct VelaCommandCatalog {
         commands += unreadCommands
         commands += mediaCommands
         commands += [textBigger, textSmaller, textActualSize]
-        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands + [themeEditor]
+        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands
+        // The theme editor and theme files are the Mac's for 2.0.
         #if os(macOS)
-        commands += [importTheme, revealThemesFolder]
+        commands += [themeEditor, importTheme, revealThemesFolder]
         #endif
         commands += [openSettings, searchSettings]
         #if os(macOS)

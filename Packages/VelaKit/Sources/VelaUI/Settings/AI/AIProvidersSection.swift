@@ -84,10 +84,15 @@ struct AIProvidersSection: View {
                     .disabled(existing.contains { $0.kind == kind })
             }
             Divider()
+            // Ollama and LM Studio at this Mac's loopback address: nothing
+            // an iPhone or iPad runs. There, a server elsewhere on the
+            // network is an OpenAI-compatible one.
+            #if os(macOS)
             ForEach(LocalModelServer.allCases) { server in
                 Button("\(server.name) on This Mac") { connect(server) }
                     .disabled(intelligence.models.provider(for: server) != nil)
             }
+            #endif
             Button("Other OpenAI-Compatible Server") { add(.openAICompatible, name: "Custom server", baseURL: "") }
         } label: {
             Label("Add Provider", systemImage: "plus")
