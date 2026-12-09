@@ -44,9 +44,9 @@ On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
 - **The topic is a button** that shows the whole topic, and lets you change it when you may.
 - **The Inline Media and Member List buttons** say whether they're on.
 - **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
-- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name.
+- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off.
 - **iPhone's tab overview** reads each card as one item, with a **Close** action.
-- **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action.
+- **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
 
 ### What VoiceOver Tells You {#announcements}
 
@@ -88,7 +88,7 @@ Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](
 
 ## Text Size {#text-size}
 
-**On iPhone and iPad,** Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the rail, show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu.
+**On iPhone and iPad,** Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the rail, show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open.
 
 **On a Mac,** chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
 
@@ -116,9 +116,10 @@ Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](
 
 - dimmed text and states, like placeholders, secondary lines, away people and offline tabs, are dimmed half as much;
 - soft borders draw at full strength;
-- focus rings and the edges between panes are a point thicker.
+- focus rings and the edges between panes are a point thicker;
+- notes in Settings are at full brightness, and the command palette's selected row is outlined.
 
-**Every built-in theme passes Vela's contrast check.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes.
+**Every built-in theme passes Vela's contrast check.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes. Apple's accessibility audit also checks Vela on iPhone with every change, at the standard and largest text sizes.
 
 ### Not by Color Alone {#differentiate-without-color}
 

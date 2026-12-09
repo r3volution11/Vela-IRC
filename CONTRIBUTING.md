@@ -129,7 +129,15 @@ How the code does it:
 - **Never tell a state by color alone.** Add a shape, a symbol or text, at least with Differentiate Without Color on.
 - **Say what changes out of sight** with `StatusAnnouncement` (a network dropping, a search's result count), and where the keyboard went with `KeyboardAnnouncement`. Both speak only while VoiceOver runs; post once per change, never for what's there at launch or loaded from history.
 - **Check themes' contrast** with `swift run --package-path Packages/VelaKit vela-theme-tool check`. It checks every color that carries text or meaning, and holds high-contrast themes to 7:1. A built-in theme that fails it fails `BuiltInThemeTests` too.
-- **The accessibility audit tests** in `Vela-iOSUITests` run in CI.
+- **Apple's accessibility audit runs in CI.**
+  - **iPhone:** `Vela-iOSUITests/AccessibilityAuditTests` audits the main screens, every Settings pane and the palette, at the standard and the largest text size, with Increase Contrast on (the standard themes keep secondary text and timestamps under 4.5:1 on purpose; `vela-theme-tool check` holds those). The "iOS accessibility audit" job runs it on every push. To run it yourself, on a Simulator you've booted (it takes about 7 minutes; never open Simulator.app for it):
+    ```sh
+    xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
+      -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+      -only-testing:Vela-iOSUITests/AccessibilityAuditTests
+    ```
+    An issue the audit gets wrong is excused in the test with its reason; fix the rest.
+  - **Mac:** the `Vela-macOS-UITests` scheme audits the main window, every Settings pane, the palette and the emoji picker. It drives the app and takes the keyboard and pointer, so it runs only in CI (the "Mac accessibility audit" job), not on your Mac. It doesn't block a merge yet.
 
 ## Developer tools (Vela Dev)
 
