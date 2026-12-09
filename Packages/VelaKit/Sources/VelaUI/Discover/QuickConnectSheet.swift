@@ -46,6 +46,31 @@ enum QuickConnectText {
         return "Most networks let you register your nickname with NickServ, so it stays yours. \(network.name)'s website says how."
     }
 
+    /// The login fold's title: "I Have an Account on Libera.Chat".
+    static func loginTitle(_ network: DiscoveryNetwork) -> String {
+        "I Have an Account on \(network.name)"
+    }
+
+    /// What the login fold says under its title, for a network that
+    /// expects or needs a login as you connect.
+    static func loginHint(_ login: KnownNetwork.AccountLogin, network: DiscoveryNetwork) -> String? {
+        switch login {
+        case .expected: "\(network.name) expects registered users to log in as they connect."
+        case .required: "\(network.name) logs you in to your account only as you connect."
+        case .optional, .unavailable: nil
+        }
+    }
+
+    static let accountExplanation = "Your account name: usually the nickname you registered."
+
+    /// Where the password goes: the Keychain and the network, encrypted;
+    /// or, on a network without TLS, a warning.
+    static func passwordNote(_ network: DiscoveryNetwork) -> String {
+        network.tls
+            ? "Vela keeps your password in your Keychain and sends it only to \(network.name), encrypted."
+            : "\(network.name) doesn't offer encryption, so your password would be sent unencrypted, where it can be read on the way."
+    }
+
     /// "Questions? Ask in #libera once you're in."
     static func help(_ channel: String) -> String {
         "Questions? Ask in \(channel) once you're in."
@@ -67,7 +92,8 @@ enum QuickConnectText {
 /// Quick Connect: joining a channel on a network you haven't added, from
 /// the welcome screen, Discover, Find Channels or a channel's menu. It
 /// says what the network is and how Vela connects, asks for a nickname,
-/// and offers a bouncer instead. Connect and Join adds the network and
+/// offers a login to your account there (folded, unless the network needs
+/// it) and a bouncer instead. Connect and Join adds the network and
 /// shows each step here; once you're in, the channel opens and this goes.
 /// When it doesn't work, it says why and how to fix it, and the network
 /// stays added.
@@ -96,22 +122,54 @@ struct QuickConnectSheet: View {
     @State private var networksBefore: Set<UUID> = []
     @State private var task: Task<Void, Never>?
     @FocusState private var nickFocused: Bool
+    /// The "I have an account" fold: open (it logs in only while open),
+    /// and what's in it.
+    @State private var showsLogin: Bool
+    /// The account, once edited or used; until then it's the nickname.
+    @State private var editedAccount: String?
+    @State private var password = ""
+    @FocusState private var loginFocus: LoginField?
+
+    private enum LoginField { case account, password }
 
     /// - Parameters:
     ///   - nick: What the nickname starts as (your networks' usual one,
     ///     else one from your name).
     ///   - phase: Where it starts: ready to connect (tests show the
     ///     others).
-    init(channel: DiscoveredChannel, nick: String? = nil, phase: Phase = .ready) {
+    ///   - showsLogin: Whether the login starts open; by default, for a
+    ///     network that needs it, or to correct a login it turned down.
+    init(channel: DiscoveredChannel, nick: String? = nil, phase: Phase = .ready, showsLogin: Bool? = nil) {
         self.channel = channel
         _nick = State(initialValue: nick ?? "")
         _phase = State(initialValue: phase)
+        _showsLogin = State(initialValue: showsLogin ?? Self.opensLogin(KnownNetworks.accountLogin(for: channel.network), phase: phase))
+    }
+
+    /// The login starts open where the network logs in no other way
+    /// (hackint), and when it's what to correct.
+    static func opensLogin(_ login: KnownNetwork.AccountLogin, phase: Phase) -> Bool {
+        if case .failed(let error) = phase, error.fix == .logIn { return true }
+        return login == .required
     }
 
     private var network: DiscoveryNetwork { app.discovery.networkToAdd(for: channel) }
     private var known: KnownNetwork? { KnownNetworks.network(matching: channel.network) }
     private var nickProblem: String? { NetworkDraft.nickProblem(nick) }
     private var isWorking: Bool { if case .working = phase { true } else { false } }
+    private var accountLogin: KnownNetwork.AccountLogin { KnownNetworks.accountLogin(for: channel.network) }
+
+    /// The account: the nickname as typed, until it's edited.
+    private var account: Binding<String> {
+        Binding(get: { editedAccount ?? nick }, set: { editedAccount = $0 })
+    }
+
+    /// The login to connect with: only while the fold is open, and with a
+    /// password.
+    private var login: ChannelDiscovery.Login? {
+        guard accountLogin != .unavailable, showsLogin, !password.isEmpty else { return nil }
+        return ChannelDiscovery.Login(account: (editedAccount ?? nick).trimmingCharacters(in: .whitespaces), password: password)
+    }
 
     var body: some View {
         let network = network
@@ -157,6 +215,9 @@ struct QuickConnectSheet: View {
         // stops it first.
         .interactiveDismissDisabled(isWorking)
         .accessibilityElement(children: .contain)
+        // For the iPhone's accessibility audit, which checks it in front of
+        // the screen it's over.
+        .accessibilityIdentifier("quickConnect")
     }
 
     // MARK: Parts
@@ -202,12 +263,17 @@ struct QuickConnectSheet: View {
             case .ready:
                 aboutNetwork(network)
                 nickField(network)
+                if accountLogin != .unavailable { loginFold(network) }
                 tip(network)
             case .working(let step):
                 progress(step, network: network)
             case .failed(let error):
                 failure(error)
                 if error.fix == .chooseNick { nickField(network) }
+                // To correct, or to log in to the nickname you registered.
+                if error.fix == .logIn || (error.fix == .registerNick && accountLogin != .unavailable) {
+                    loginFold(network)
+                }
                 if error.fix == .registerNick { tip(network) }
             }
         }
@@ -251,13 +317,8 @@ struct QuickConnectSheet: View {
         // can't reach fails Apple's audit): the label, the field, then what
         // it's for or what's wrong with it.
         VStack(alignment: .leading, spacing: 6) {
-            Text("Nickname")
-                .font(.ui(size: 12.5, weight: .semibold))
-                .foregroundStyle(theme[ThemeKey.popoverForeground])
+            fieldLabel("Nickname")
             TextField("Nickname", text: $nick, prompt: Text("Nickname").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
-                .textFieldStyle(.plain)
-                .font(.ui(size: 14))
-                .foregroundStyle(theme[ThemeKey.inputForeground])
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -265,13 +326,7 @@ struct QuickConnectSheet: View {
                 #endif
                 .focused($nickFocused)
                 .onSubmit(connect)
-                .padding(.horizontal, 10)
-                .padding(.vertical, Platform.isMac ? 6 : 10)
-                .background(theme[ThemeKey.inputBackground], in: RoundedRectangle(cornerRadius: 8))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(nickFocused ? theme[ThemeKey.inputFocusBorder] : theme[ThemeKey.inputBorder], lineWidth: nickFocused ? 2 : 1)
-                }
+                .modifier(QuickConnectFieldStyle(focused: nickFocused))
                 .accessibilityLabel("Nickname")
                 .accessibilityIdentifier("quickConnectNick")
             if let nickProblem {
@@ -287,6 +342,104 @@ struct QuickConnectSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// "I Have an Account on Libera.Chat": folded unless the network needs
+    /// it (or it's what to correct), with the account (the nickname, until
+    /// edited) and password. It logs in only while open.
+    private func loginFold(_ network: DiscoveryNetwork) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Button(action: toggleLogin) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "chevron.right")
+                            .font(.ui(size: 10, weight: .bold))
+                            .rotationEffect(.degrees(showsLogin ? 90 : 0))
+                            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                            .accessibilityHidden(true)
+                        Text(QuickConnectText.loginTitle(network))
+                            .font(.ui(size: 12.5, weight: .semibold))
+                            .foregroundStyle(theme[ThemeKey.popoverForeground])
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    // A finger's worth on iPhone and iPad.
+                    .frame(minHeight: Platform.isMac ? nil : 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // A disclosure: its title, then whether it's open.
+                .accessibilityLabel(QuickConnectText.loginTitle(network))
+                .accessibilityValue(showsLogin ? "Expanded" : "Collapsed")
+                .accessibilityHint(showsLogin ? "Hides the login: Vela joins without logging in." : "Shows the account and password to log in with as Vela connects.")
+                .accessibilityIdentifier("quickConnectLogin")
+                if phase == .ready, let hint = QuickConnectText.loginHint(accountLogin, network: network) {
+                    Text(hint)
+                        .font(.ui(size: 12))
+                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if showsLogin {
+                loginFields(network)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func loginFields(_ network: DiscoveryNetwork) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel("Account")
+                TextField("Account", text: account, prompt: Text(nick.isEmpty ? "Account" : nick).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(password.isEmpty ? .next : .join)
+                    #endif
+                    .focused($loginFocus, equals: .account)
+                    .onSubmit(connect)
+                    .modifier(QuickConnectFieldStyle(focused: loginFocus == .account))
+                    .accessibilityLabel("Account")
+                    .accessibilityIdentifier("quickConnectAccount")
+                Text(QuickConnectText.accountExplanation)
+                    .font(.ui(size: 12))
+                    .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel("Password")
+                SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                    #if os(iOS)
+                    .submitLabel(.join)
+                    #endif
+                    .focused($loginFocus, equals: .password)
+                    .onSubmit(connect)
+                    .modifier(QuickConnectFieldStyle(focused: loginFocus == .password))
+                    .accessibilityLabel("Password")
+                    .accessibilityIdentifier("quickConnectPassword")
+                // Where it goes; without TLS, a warning, with its symbol:
+                // never by color alone.
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: network.tls ? "lock.fill" : "exclamationmark.triangle.fill")
+                        .font(.ui(size: 11))
+                        .foregroundStyle(network.tls ? theme[ThemeKey.accentText] : theme[ThemeKey.chatError])
+                        .accessibilityHidden(true)
+                    Text(QuickConnectText.passwordNote(network))
+                        .font(.ui(size: 12))
+                        .foregroundStyle(network.tls ? theme[ThemeKey.chatSecondaryForeground] : theme[ThemeKey.popoverForeground])
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.leading, Platform.isMac ? 18 : 0)
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.ui(size: 12.5, weight: .semibold))
+            .foregroundStyle(theme[ThemeKey.popoverForeground])
     }
 
     @ViewBuilder
@@ -470,8 +623,17 @@ struct QuickConnectSheet: View {
 
     private func connect() {
         guard !isWorking, nickProblem == nil else { return }
+        // Return in the account with no password yet goes on to the
+        // password, rather than joining without logging in.
+        if loginFocus == .account, showsLogin, password.isEmpty {
+            loginFocus = .password
+            return
+        }
         let channel = channel
         let nick = nick.trimmingCharacters(in: .whitespaces)
+        let login = login
+        // The account logged in with stays, if the nickname changes.
+        if let login { editedAccount = login.account }
         let networkName = network.name
         let retrying = addedNetwork
         if retrying == nil { networksBefore = Set(app.sessions.map(\.id)) }
@@ -483,9 +645,10 @@ struct QuickConnectSheet: View {
             }
             do {
                 let buffer = if let retrying {
-                    try await app.discovery.retryJoin(channel, on: retrying, nick: nick, progress: report)
+                    // With the fold closed or empty, no login from now on.
+                    try await app.discovery.retryJoin(channel, on: retrying, nick: nick, login: login ?? .noAccount, progress: report)
                 } else {
-                    try await app.discovery.join(channel, nick: nick, progress: report)
+                    try await app.discovery.join(channel, nick: nick, login: login, progress: report)
                 }
                 StatusAnnouncement.post(QuickConnectText.joined(buffer.name, network: networkName))
                 uiState.showsDiscover = false
@@ -497,6 +660,7 @@ struct QuickConnectSheet: View {
                 addedNetwork = addedNetwork ?? newlyAddedNetwork
                 let problem = error as? DiscoveryError
                     ?? .refused(channel: channel.name, network: networkName, reason: error.localizedDescription)
+                if problem.fix == .logIn { showsLogin = true }
                 phase = .failed(problem)
                 StatusAnnouncement.post([problem.errorDescription, problem.recoverySuggestion].compactMap { $0 }.joined(separator: " "))
             }
@@ -525,6 +689,12 @@ struct QuickConnectSheet: View {
         dismiss()
     }
 
+    /// Opens or closes the login; with Reduce Motion, at once.
+    private func toggleLogin() {
+        withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.2)) { showsLogin.toggle() }
+        if !showsLogin, loginFocus != nil { loginFocus = nil }
+    }
+
     private func useBouncer() {
         open(.newBouncer)
     }
@@ -546,5 +716,26 @@ struct QuickConnectSheet: View {
             try? await Task.sleep(for: .milliseconds(450))
             uiState.networkEditor = target
         }
+    }
+}
+
+/// Quick Connect's text fields: in the sheet's colors, with the focus ring
+/// thicker while they're focused.
+private struct QuickConnectFieldStyle: ViewModifier {
+    @Environment(\.theme) private var theme
+    let focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .font(.ui(size: 14))
+            .foregroundStyle(theme[ThemeKey.inputForeground])
+            .padding(.horizontal, 10)
+            .padding(.vertical, Platform.isMac ? 6 : 10)
+            .background(theme[ThemeKey.inputBackground], in: RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(focused ? theme[ThemeKey.inputFocusBorder] : theme[ThemeKey.inputBorder], lineWidth: focused ? 2 : 1)
+            }
     }
 }

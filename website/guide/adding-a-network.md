@@ -39,7 +39,7 @@ If a server advertises a [Strict Transport Security](https://ircv3.net/specs/ext
 Pick a **Method**:
 
 - **None.** Connect without logging in.
-- **SASL PLAIN (account and password).** Log in to your services account (NickServ) while connecting. Recommended for most networks. **Account** defaults to your nickname.
+- **SASL PLAIN (account and password).** Log in to your services account (NickServ) while connecting. Recommended for most networks. **Account** defaults to your nickname. A network you added with [Quick Connect](/guide/first-launch#quick-connect) and its **I have an account** login is saved this way, so you change that login here.
 - **SASL EXTERNAL (client certificate).** Log in with a TLS client certificate, also called CertFP. Choose a certificate from your Keychain or click **Import .p12…** and enter the file's password. Add the certificate's fingerprint to your services account first, and keep TLS on.
 - **Server password.** Sends a password with `PASS` when connecting. Used by [ZNC](https://znc.in) and some private servers.
 

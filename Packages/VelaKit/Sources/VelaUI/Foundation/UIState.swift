@@ -30,6 +30,9 @@ public final class UIState {
     /// Demo mode's `--quick-connect <channel>`: Quick Connect for it, opened
     /// by the first screen with channels to show (`ChannelBrowserDialogs`).
     var demoQuickConnect: DiscoveredChannel?
+    /// Demo mode's `--quick-connect-login`: that Quick Connect with its
+    /// login open.
+    var demoQuickConnectShowsLogin: Bool?
     /// Demo mode's `--topic <id>`: the topic the welcome screen or Discover
     /// starts on, taken by the first to appear (`takeDemoTopic()`).
     var demoTopic: DiscoveryTopic?

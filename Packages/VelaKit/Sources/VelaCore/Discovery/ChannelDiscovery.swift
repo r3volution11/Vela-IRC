@@ -264,6 +264,39 @@ public final class ChannelDiscovery {
         case joining
     }
 
+    /// An account to log in to as Vela connects (SASL PLAIN), from Quick
+    /// Connect's "I have an account" fold. Saved as the network editor
+    /// saves one: the account in networks.json, the password in the
+    /// Keychain.
+    public struct Login: Sendable, Equatable, CustomStringConvertible, CustomReflectable {
+        /// The account name; empty uses the nickname, as the network
+        /// editor does.
+        public var account: String
+        public var password: String
+
+        public init(account: String, password: String) {
+            self.account = account
+            self.password = password
+        }
+
+        /// No login: for ``retryJoin(_:on:nick:login:timeout:progress:)``
+        /// to join without logging in from then on.
+        public static let noAccount = Login(account: "", password: "")
+
+        /// Whether there's no password, without which there's no login.
+        public var isEmpty: Bool { password.isEmpty }
+
+        /// The account name to save: nil for the nickname.
+        var savedAccount: String? {
+            let account = account.trimmingCharacters(in: .whitespaces)
+            return account.isEmpty ? nil : account
+        }
+
+        // Never the password, in a log, a dump or a test's failure.
+        public var description: String { "Login(account: \(account), password: \(isEmpty ? "none" : "redacted"))" }
+        public var customMirror: Mirror { Mirror(self, children: ["account": account, "password": isEmpty ? "none" : "redacted"]) }
+    }
+
     /// How long joining on a new network waits for the network and the
     /// channel before giving up.
     public static let joinTimeout: Duration = .seconds(20)
@@ -283,18 +316,21 @@ public final class ChannelDiscovery {
     ///
     /// - On a network you've added, as `/join` does.
     /// - On one you haven't (Quick Connect): adds it with `nick`
-    ///   (``preferredNick`` by default), waits up to `timeout` for it to
-    ///   connect and for the server to let you in, reporting each `step`,
-    ///   then selects the channel. When that doesn't work, it throws a
-    ///   ``DiscoveryError`` that says why; the network stays added (and
-    ///   stops trying to connect), for ``retryJoin(_:on:nick:timeout:progress:)``
-    ///   or to fix in Settings.
+    ///   (``preferredNick`` by default) and `login`, if there is one,
+    ///   waits up to `timeout` for it to connect and for the server to let
+    ///   you in, reporting each `step`, then selects the channel. When that
+    ///   doesn't work, it throws a ``DiscoveryError`` that says why; the
+    ///   network stays added (and stops trying to connect), for
+    ///   ``retryJoin(_:on:nick:login:timeout:progress:)`` or to fix in
+    ///   Settings. With a login, a connection whose login fails stops
+    ///   there, never joining as someone not logged in.
     ///
     /// In demo mode nothing connects: the demo's network for it is added.
     @discardableResult
     public func join(
         _ channel: DiscoveredChannel,
         nick: String? = nil,
+        login: Login? = nil,
         timeout: Duration = ChannelDiscovery.joinTimeout,
         progress: (JoinStep) -> Void = { _ in }
     ) async throws -> BufferModel {
@@ -310,7 +346,9 @@ public final class ChannelDiscovery {
         if let problem = Nickname.problem(nick) { throw DiscoveryError.invalidNick(problem) }
         let network = networkToAdd(for: channel)
         if app.isDemo {
-            return await DemoContent.quickConnect(channel, network: network, nick: nick, app: app, progress: progress)
+            // Never the password: nothing of it goes anywhere.
+            let account = login.flatMap { $0.isEmpty ? nil : ($0.savedAccount ?? nick) }
+            return await DemoContent.quickConnect(channel, network: network, nick: nick, account: account, app: app, progress: progress)
         }
         var config = NetworkConfig(
             name: network.name,
@@ -321,20 +359,32 @@ public final class ChannelDiscovery {
             autoJoin: [AutoJoinChannel(name: channel.name)]
         )
         config.allowInvalidCertificates = network.tls && (KnownNetworks.network(matching: network)?.allowsInvalidCertificates ?? false)
-        app.addNetwork(config, secrets: NetworkSecrets(), selectsConsole: false)
+        var secrets = NetworkSecrets()
+        if let login, !login.isEmpty {
+            // As the network editor saves SASL PLAIN.
+            config.saslKind = .plain
+            config.saslAccount = login.savedAccount
+            secrets.saslPassword = login.password
+            app.loginRequired.insert(config.id)
+        }
+        defer { app.loginRequired.remove(config.id) }
+        app.addNetwork(config, secrets: secrets, selectsConsole: false)
         guard let session = app.session(for: config.id) else { throw AppActionError.unknownNetwork }
         return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
     }
 
     /// Try Again, after joining on a new network didn't work: with `nick`
-    /// if it's another one, connects `networkID` again (or, still
-    /// connected, asks for the channel again) and waits as
-    /// ``join(_:nick:timeout:progress:)`` does.
+    /// if it's another one, and `login` if there's a new one (saved in
+    /// the network and the Keychain; ``Login/noAccount`` stops logging in,
+    /// nil keeps the network's own), connects `networkID` again (or,
+    /// still connected, asks for the channel again) and waits as
+    /// ``join(_:nick:login:timeout:progress:)`` does.
     @discardableResult
     public func retryJoin(
         _ channel: DiscoveredChannel,
         on networkID: UUID,
         nick: String,
+        login: Login? = nil,
         timeout: Duration = ChannelDiscovery.joinTimeout,
         progress: (JoinStep) -> Void = { _ in }
     ) async throws -> BufferModel {
@@ -347,20 +397,45 @@ public final class ChannelDiscovery {
             app.select(buffer)
             return buffer
         }
-        if nick != session.config.nick {
-            var config = session.config
+        var config = session.config
+        if nick != config.nick {
             if config.username == config.nick { config.username = nick }
             if config.realname == config.nick { config.realname = nick }
             config.nick = nick
-            // Reconnects a connected network with the new nick.
-            app.updateNetwork(config, secrets: nil)
         }
+        let secrets = login.flatMap { relogin(config: &config, with: $0, secrets: app.secrets(for: networkID)) }
+        if config != session.config || secrets != nil {
+            // Reconnects a connected network with a new nick or account.
+            app.updateNetwork(config, secrets: secrets)
+        }
+        if session.config.saslKind == .plain { app.loginRequired.insert(networkID) }
+        defer { app.loginRequired.remove(networkID) }
         if session.connectionState == .disconnected {
             session.connect()
         } else if session.isConnected, session.buffer(named: channel.name)?.isJoined != true {
             _ = try await app.join(channel.name, on: session.id, key: nil)
         }
         return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
+    }
+
+    /// Puts `login` in `config` and returns the secrets to save with it
+    /// (`secrets`, with its password); nil when the network has that login
+    /// already.
+    private func relogin(config: inout NetworkConfig, with login: Login, secrets: NetworkSecrets) -> NetworkSecrets? {
+        var secrets = secrets
+        if login.isEmpty {
+            guard config.saslKind == .plain else { return nil }
+            config.saslKind = .none
+            config.saslAccount = nil
+            secrets.saslPassword = nil
+            return secrets
+        }
+        let unchanged = config.saslKind == .plain && config.saslAccount == login.savedAccount && secrets.saslPassword == login.password
+        guard !unchanged else { return nil }
+        config.saslKind = .plain
+        config.saslAccount = login.savedAccount
+        secrets.saslPassword = login.password
+        return secrets
     }
 
     /// Waits for `session` to connect and the server to let you into
@@ -383,6 +458,12 @@ public final class ChannelDiscovery {
             if now != step {
                 step = now
                 progress(now)
+            }
+            if let refusal = session.loginRefusal {
+                // Logging in comes first, while connecting. A server that
+                // closes the connection for it is answered here too.
+                session.disconnect()
+                throw DiscoveryError(refusal, network: session.displayName)
             }
             if let refusal = session.registrationNickRefusal {
                 session.disconnect()
@@ -432,6 +513,9 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case askTheChannel
         /// Try again, maybe later.
         case tryAgain
+        /// Correct the account and password (or leave them out), then try
+        /// again: Quick Connect shows its login.
+        case logIn
     }
 
     /// There's no nick to use for a new network yet.
@@ -442,6 +526,11 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
     case nickInUse(nick: String, network: String)
     /// The network doesn't allow the nickname (432).
     case nickNotAllowed(nick: String, network: String)
+    /// The network turned the account and password down (904, 902), or
+    /// closed the connection while logging in.
+    case loginFailed(network: String)
+    /// The network has no logging in as Vela connects (no SASL).
+    case loginUnavailable(network: String)
     /// Couldn't reach the network: no such address, refused, dropped.
     case cannotConnect(network: String, reason: String)
     /// The secure (TLS) connection didn't work: the certificate was
@@ -464,6 +553,10 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
 
     init(_ refusal: NickRefusal, network: String) {
         self = refusal.isInUse ? .nickInUse(nick: refusal.nick, network: network) : .nickNotAllowed(nick: refusal.nick, network: network)
+    }
+
+    init(_ refusal: LoginRefusal, network: String) {
+        self = refusal.isOffered ? .loginFailed(network: network) : .loginUnavailable(network: network)
     }
 
     init(_ refusal: JoinRefusal, channel: String, network: String) {
@@ -491,6 +584,8 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case .invalidNick(let problem): problem
         case .nickInUse(let nick, let network): "Someone on \(network) is already using the nickname \(nick)."
         case .nickNotAllowed(let nick, let network): "\(network) doesn't allow the nickname \(nick)."
+        case .loginFailed(let network): "\(network) didn't accept that account and password."
+        case .loginUnavailable(let network): "\(network) doesn't offer logging in as you connect."
         case .cannotConnect(let network, let reason): "Vela couldn't connect to \(network): \(Self.sentence(reason))"
         case .secureConnectionFailed(let network, let reason): "Vela couldn't make a secure connection to \(network): \(Self.sentence(reason))"
         case .needsRegisteredNick(let channel, let network): "\(channel) on \(network) lets in only registered nicknames."
@@ -509,6 +604,10 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
             "Choose a nickname."
         case .nickInUse, .nickNotAllowed:
             "Choose another nickname and try again."
+        case .loginFailed:
+            "Check your account name and password, then try again."
+        case .loginUnavailable(let network):
+            "Clear the password to join without logging in, then log in the way \(network)'s website says."
         case .cannotConnect:
             "Check your internet connection and try again. If it still doesn't connect, check the network's address in Edit Network…"
         case .secureConnectionFailed:
@@ -538,6 +637,7 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case .needsRegisteredNick: .registerNick
         case .banned, .inviteOnly, .needsKey, .refused: .askTheChannel
         case .channelFull: .tryAgain
+        case .loginFailed, .loginUnavailable: .logIn
         }
     }
 

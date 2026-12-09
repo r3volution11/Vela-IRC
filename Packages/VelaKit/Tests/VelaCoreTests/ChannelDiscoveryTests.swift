@@ -158,6 +158,12 @@ struct ChannelDiscoveryTests {
 
     static let swift = DiscoveredChannel(name: "#swift", network: hackint, users: 41, topic: "", source: .erkstats)
 
+    /// The SASL password saved for `networkID`, in the tests' in-memory
+    /// Keychain.
+    private func savedPassword(_ app: AppModel, _ networkID: UUID) -> String? {
+        app.keychain.secret(account: Keychain.account(networkID: networkID, purpose: .saslPassword))
+    }
+
     /// An app whose new networks connect to `server` instead of the
     /// network, with Libera.Chat already added (offline) for its nick.
     private func joiningApp(_ server: ScriptedServer) async throws -> AppModel {
@@ -324,7 +330,178 @@ struct ChannelDiscoveryTests {
         #expect(app.sessions.count == 1)
     }
 
+    // MARK: Logging in (Quick Connect's "I have an account")
+
+    @Test func aLoginLogsInAsItConnectsAndKeepsThePasswordInTheKeychain() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"])
+        let app = try await joiningApp(server)
+        let login = ChannelDiscovery.Login(account: "doug", password: "hunter2")
+        let buffer = try await app.discovery.join(Self.swift, login: login)
+        #expect(buffer.isJoined)
+        #expect(app.selectedBufferID == buffer.id, "the channel opens")
+        let sent = server.sent
+        #expect(sent.contains { $0.hasPrefix("CAP REQ") && $0.contains("sasl") })
+        let authenticate = try #require(sent.firstIndex(of: "AUTHENTICATE PLAIN"))
+        #expect(sent[authenticate + 1] == "AUTHENTICATE \(ScriptedServer.plainPayload(account: "doug", password: "hunter2"))")
+        let capEnd = try #require(sent.firstIndex(of: "CAP END"))
+        #expect(capEnd > authenticate, "logged in before registering")
+        #expect(sent.contains("JOIN #swift"))
+        let session = try #require(app.session(for: buffer.id.networkID))
+        #expect(session.account == "doug")
+        // Saved as the network editor saves SASL PLAIN.
+        let added = try #require(app.networkStore.networks.first { $0.id == session.id })
+        #expect(added.saslKind == .plain)
+        #expect(added.saslAccount == "doug")
+        #expect(savedPassword(app, session.id) == "hunter2")
+        #expect(app.secrets(for: session.id) == NetworkSecrets(saslPassword: "hunter2"))
+        // The password is never in networks.json.
+        let file = try String(contentsOf: app.networkStore.fileURL, encoding: .utf8)
+        #expect(file.contains("\"doug\""))
+        #expect(!file.contains("hunter2"))
+        #expect(app.loginRequired.isEmpty, "later connections log in as any network's do")
+        // Nor in a log or a test's failure.
+        var dumped = ""
+        dump(login, to: &dumped)
+        for text in [String(describing: login), String(reflecting: login), dumped] {
+            #expect(!text.contains("hunter2") && text.contains("doug"), "\(text)")
+        }
+        session.disconnect()
+    }
+
+    @Test func anEmptyAccountLogsInAsTheNickname() async throws {
+        let server = ScriptedServer(accounts: ["dougH": "hunter2"])
+        let app = try await joiningApp(server)
+        let buffer = try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: " ", password: "hunter2"))
+        #expect(server.sent.contains("AUTHENTICATE \(ScriptedServer.plainPayload(account: "dougH", password: "hunter2"))"))
+        let added = try #require(app.networkStore.networks.first { $0.id == buffer.id.networkID })
+        #expect(added.saslKind == .plain)
+        #expect(added.saslAccount == nil, "the nickname, as the network editor leaves it")
+        app.session(for: added.id)?.disconnect()
+    }
+
+    @Test func noLoginMeansNoSASL() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"])
+        let app = try await joiningApp(server)
+        // An empty password is no login, whatever the account says.
+        let buffer = try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: "doug", password: ""))
+        #expect(buffer.isJoined)
+        #expect(!server.sent.contains { $0.hasPrefix("AUTHENTICATE") })
+        let added = try #require(app.networkStore.networks.first { $0.id == buffer.id.networkID })
+        #expect(added.saslKind == SASLKind.none)
+        #expect(added.saslAccount == nil)
+        #expect(savedPassword(app, added.id) == nil)
+        app.session(for: added.id)?.disconnect()
+    }
+
+    @Test func aLoginTheNetworkTurnsDownSaysSoAndTryAgainTakesAnother() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"])
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.loginFailed(network: "hackint")) {
+            try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: "doug", password: "hunter3"))
+        }
+        let error = DiscoveryError.loginFailed(network: "hackint")
+        #expect(error.errorDescription == "hackint didn't accept that account and password.")
+        #expect(error.recoverySuggestion?.isEmpty == false)
+        #expect(error.fix == .logIn)
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        try await waitUntil { session.connectionState == .disconnected }
+        // It stopped at the login: never registered or joined without it.
+        #expect(!server.sent.contains("CAP END"))
+        #expect(!server.sent.contains { $0.hasPrefix("JOIN") })
+        #expect(!session.isAwaitingConnection, "and stopped trying")
+        #expect(app.networkStore.networks.contains { $0.id == session.id }, "the network stays")
+        #expect(savedPassword(app, session.id) == "hunter3", "saved as typed, to correct")
+
+        let buffer = try await app.discovery.retryJoin(
+            Self.swift, on: session.id, nick: "dougH", login: ChannelDiscovery.Login(account: "doug", password: "hunter2")
+        )
+        #expect(buffer.isJoined)
+        #expect(app.selectedBufferID == buffer.id)
+        #expect(session.account == "doug")
+        #expect(savedPassword(app, session.id) == "hunter2", "the corrected password replaces it")
+        #expect(app.networkStore.networks.first { $0.id == session.id }?.saslAccount == "doug")
+        session.disconnect()
+    }
+
+    @Test func aNetworkThatClosesTheConnectionOnAWrongLoginSaysSo() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"], closesOnFailedLogin: true)
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.loginFailed(network: "hackint")) {
+            try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: "doug", password: "wrong"))
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        try await waitUntil { session.connectionState == .disconnected }
+        #expect(!session.isAwaitingConnection)
+    }
+
+    @Test func aNetworkWithoutLoginsSaysSoAndTryAgainJoinsWithout() async throws {
+        let server = ScriptedServer()
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.loginUnavailable(network: "hackint")) {
+            try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: "doug", password: "hunter2"))
+        }
+        #expect(DiscoveryError.loginUnavailable(network: "hackint").fix == .logIn)
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        try await waitUntil { session.connectionState == .disconnected }
+
+        // Try Again with the password cleared: no login from now on.
+        let buffer = try await app.discovery.retryJoin(Self.swift, on: session.id, nick: "dougH", login: .noAccount)
+        #expect(buffer.isJoined)
+        #expect(session.config.saslKind == SASLKind.none)
+        #expect(app.networkStore.networks.first { $0.id == session.id }?.saslKind == SASLKind.none)
+        #expect(savedPassword(app, session.id) == nil, "the password goes from the Keychain")
+        session.disconnect()
+    }
+
+    @Test func tryAgainWithoutANewLoginKeepsTheOne() async throws {
+        // Turned away by the channel, not the login: Try Again keeps it.
+        let server = ScriptedServer(accounts: ["doug": "hunter2"], joinReply: { channel in [":irc.test 471 dougH \(channel) :Cannot join channel (+l)"] })
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.channelFull(channel: "#swift", network: "hackint")) {
+            try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: "doug", password: "hunter2"))
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        #expect(session.account == "doug")
+        await #expect(throws: DiscoveryError.channelFull(channel: "#swift", network: "hackint")) {
+            try await app.discovery.retryJoin(Self.swift, on: session.id, nick: "dougH")
+        }
+        #expect(session.config.saslKind == .plain)
+        #expect(savedPassword(app, session.id) == "hunter2")
+        // The same login again changes nothing either.
+        await #expect(throws: DiscoveryError.channelFull(channel: "#swift", network: "hackint")) {
+            try await app.discovery.retryJoin(Self.swift, on: session.id, nick: "dougH", login: ChannelDiscovery.Login(account: "doug", password: "hunter2"))
+        }
+        #expect(session.isConnected, "no reconnecting for nothing")
+        #expect(server.sent.filter { $0 == "AUTHENTICATE PLAIN" }.count == 1)
+        session.disconnect()
+    }
+
+    @Test func demoModeSaysItLoggedInAndKeepsNoPassword() async throws {
+        let app = AppModel.demo(networks: false)
+        await app.ready()
+        app.actionClock = ActionClock(now: { .zero }, sleep: { _ in })
+        let python = try #require(ChannelDiscovery.demoChannel("#python"))
+        let buffer = try await app.discovery.join(python, nick: "visitor", login: ChannelDiscovery.Login(account: "visitor", password: "secret"))
+        #expect(buffer.isJoined)
+        let session = try #require(app.session(for: buffer.id.networkID))
+        #expect(session.serverBuffer.lines.contains { $0.text.contains("Authenticated as visitor") })
+        #expect(!session.serverBuffer.lines.contains { $0.text.contains("secret") })
+        #expect(app.networkStore.networks.isEmpty, "never saved")
+    }
+
     // MARK: Known networks
+
+    @Test func knownNetworksSayHowTheyLogIn() {
+        func login(_ host: String) -> KnownNetwork.AccountLogin? { KnownNetworks.network(forHosts: [host])?.accountLogin }
+        #expect(login("irc.hackint.org") == .required)
+        #expect(login("irc.libera.chat") == .expected)
+        #expect(login("irc.ergo.chat") == .expected)
+        #expect(login("testnet.ergo.chat") == .expected)
+        #expect(login("irc.rizon.net") == .optional)
+        #expect(login("irc.oftc.net") == .unavailable, "no SASL")
+        #expect(login("irc.efnet.org") == .unavailable, "no accounts")
+        #expect(KnownNetworks.accountLogin(for: DiscoveryNetwork(name: "SmallNet", host: "irc.small.example")) == .optional)
+    }
 
     @Test func aKnownNetworkIsAddedWithVelasValues() {
         let app = AppModel.demo(networks: false)
@@ -345,8 +522,9 @@ struct ChannelDiscoveryTests {
 }
 
 /// A server for joining tests, over `MockTransport`: registers (unless
-/// told not to), answers NICK for nicks in use or not allowed, and JOIN
-/// as `joinReply` says (by default, it lets you in).
+/// told not to), answers NICK for nicks in use or not allowed, logs in
+/// with SASL PLAIN when it has `accounts`, and answers JOIN as `joinReply`
+/// says (by default, it lets you in).
 final class ScriptedServer: Sendable {
     private final class State: Sendable {
         /// The nick the server accepted last.
@@ -354,23 +532,50 @@ final class ScriptedServer: Sendable {
         let log = Mutex<[String]>([])
     }
 
+    /// SASL PLAIN's payload: "authzid NUL authcid NUL password", base64.
+    static func plainPayload(account: String, password: String) -> String {
+        Data("\(account)\0\(account)\0\(password)".utf8).base64EncodedString()
+    }
+
     let factory: MockTransportFactory
     private let state: State
 
+    /// - Parameters:
+    ///   - accounts: The accounts SASL PLAIN logs in to (name: password);
+    ///     nil for a server without SASL.
+    ///   - closesOnFailedLogin: A wrong password closes the connection
+    ///     (ERROR), rather than answering 904.
     init(
         nicksInUse: Set<String> = [],
         nicksNotAllowed: Set<String> = [],
         registers: Bool = true,
+        accounts: [String: String]? = nil,
+        closesOnFailedLogin: Bool = false,
         joinReply: (@Sendable (String) -> [String])? = nil
     ) {
         let state = State()
         self.state = state
         let nick: @Sendable () -> String = { state.nick.withLock { $0 } }
         factory = MockTransportFactory { transport, _ in
-            transport.setResponder { line in
+            transport.setResponder { [weak transport] line in
                 state.log.withLock { $0.append(line) }
-                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time"] }
+                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time" + (accounts == nil ? "" : " sasl=PLAIN,EXTERNAL")] }
                 if line.hasPrefix("CAP REQ") { return [":irc.test CAP * ACK :\(line.components(separatedBy: ":").last ?? "")"] }
+                if line == "AUTHENTICATE PLAIN" { return ["AUTHENTICATE +"] }
+                if line.hasPrefix("AUTHENTICATE "), let accounts {
+                    let payload = Data(base64Encoded: String(line.dropFirst("AUTHENTICATE ".count))) ?? Data()
+                    let parts = String(decoding: payload, as: UTF8.self).split(separator: "\0", omittingEmptySubsequences: false).map(String.init)
+                    if parts.count == 3, let password = accounts[parts[1]], password == parts[2] {
+                        return [":irc.test 900 \(nick()) \(nick())!d@host \(parts[1]) :You are now logged in as \(parts[1])",
+                                ":irc.test 903 \(nick()) :SASL authentication successful"]
+                    }
+                    if closesOnFailedLogin {
+                        transport?.receive("ERROR :Closing Link: host (SASL authentication failed)")
+                        transport?.finish()
+                        return []
+                    }
+                    return [":irc.test 904 \(nick()) :SASL authentication failed"]
+                }
                 if line.hasPrefix("NICK ") {
                     let wanted = String(line.dropFirst(5))
                     if nicksInUse.contains(wanted) { return [":irc.test 433 * \(wanted) :Nickname is already in use"] }

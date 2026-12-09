@@ -34,11 +34,13 @@ enum DemoContent {
     /// videos): nothing connects. Adds the demo's own network of that name
     /// with its sample content (a bare one for a network the demo doesn't
     /// have), "connects" and "joins" at a pace a video can follow, and
-    /// selects the channel, with sample people and lines in it.
+    /// selects the channel, with sample people and lines in it. With an
+    /// `account`, the console says it logged in.
     static func quickConnect(
         _ channel: DiscoveredChannel,
         network: DiscoveryNetwork,
         nick: String,
+        account: String? = nil,
         app: AppModel,
         progress: (ChannelDiscovery.JoinStep) -> Void
     ) async -> BufferModel {
@@ -54,6 +56,9 @@ enum DemoContent {
         default:
             session.info("Connected as \(nick)", in: session.serverBuffer)
             session.info("Welcome to the \(network.name) IRC network, \(nick)", in: session.serverBuffer)
+        }
+        if let account {
+            session.info("Authenticated as \(account) — SASL authentication successful", in: session.serverBuffer)
         }
         session.connectionState = .connected
         progress(.joining)

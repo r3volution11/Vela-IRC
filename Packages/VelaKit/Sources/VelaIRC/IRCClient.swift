@@ -420,6 +420,13 @@ public actor IRCClient {
         batches = [:]
         for batch in dangling { emit(.batchEnded(batch)) }
 
+        // A login cut short: the server closed the connection during the
+        // SASL exchange (some do on a wrong password, rather than 904).
+        if sasl != nil, !saslDone, !quitting {
+            saslDone = true
+            emit(.saslFinished(success: false, account: nil, message: reason ?? "The connection closed while logging in"))
+        }
+
         registered = false
         let closing = transport
         transport = nil

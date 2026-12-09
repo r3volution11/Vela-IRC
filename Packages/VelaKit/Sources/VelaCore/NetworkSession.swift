@@ -214,6 +214,12 @@ public final class NetworkSession: Identifiable {
     /// The nickname the server turned down while connecting (taken, or
     /// not allowed), for Quick Connect. Cleared when connecting again.
     @ObservationIgnored public internal(set) var registrationNickRefusal: NickRefusal?
+    /// Why logging in to the account (SASL) didn't work while connecting,
+    /// for Quick Connect. Cleared when connecting again.
+    @ObservationIgnored public internal(set) var loginRefusal: LoginRefusal?
+    /// Whether this connection's server enabled `sasl`: it has logins to
+    /// offer. Cleared when connecting again.
+    @ObservationIgnored var offersLogin = false
 
     public init(
         config: NetworkConfig,
@@ -389,6 +395,8 @@ public final class NetworkSession: Identifiable {
         let clientConfig = host.clientConfig(for: self)
         lastError = nil
         registrationNickRefusal = nil
+        loginRefusal = nil
+        offersLogin = false
         if let client {
             Task {
                 await client.updateConfig(clientConfig)
@@ -533,12 +541,16 @@ public final class NetworkSession: Identifiable {
             for buffer in channels { buffer.memberRank = rankFunction }
         case .capabilitiesChanged(let caps):
             capabilities = caps
+            offersLogin = caps.contains("sasl")
         case .saslFinished(let success, let account, let message):
             if success {
                 self.account = account
                 info("Authenticated\(account.map { " as \($0)" } ?? "") — \(message)", in: serverBuffer)
             } else {
                 error("SASL authentication failed: \(message)", in: serverBuffer)
+                // The capabilities came before: without `sasl`, the server
+                // has no logins to offer.
+                loginRefusal = LoginRefusal(reason: message, isOffered: offersLogin)
             }
         case .stsPolicy(let port, _):
             guard !config.useTLS else { break }

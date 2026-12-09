@@ -42,10 +42,11 @@ Vela asks the network for its list once and keeps it for 15 minutes; **Refresh**
 
 - It says what the network is (how many people are on it, and its website) and how Vela connects: directly, and securely, with TLS on the port it names. For the networks Vela knows (Libera.Chat, OFTC, the Ergo testnet, Rizon, EFnet and hackint), the address, port and website are Vela's own, checked against the network's site; for others, they come from erkstats.info.
 - It asks for your nickname, suggesting the one your networks use most (or one from your user name), and checks it as you type.
+- **I Have an Account on *network*** logs you in to your account as Vela connects, with your account and password; the password goes in your Keychain and only to that network.
 - It tips you off about registering your nickname, with the network's guide and help channel when Vela knows them.
 - **Connect and Join** adds the network, connects, joins the channel and opens it, saying **Connecting…** and **Joining…** as it goes. **Use a Bouncer Instead…** opens the bouncer form.
 
-If it can't join (your nickname is taken, the channel wants a registered nickname, you're banned, it's invite-only, the network can't be reached, or it doesn't answer in 20 seconds), it says why and what to do: choose another nickname and **Try Again**, **Edit Network…**, **Open Website** or **Close**. The network stays in your networks either way. See [Join with Quick Connect](/guide/first-launch#quick-connect), where the welcome screen uses it too.
+If it can't join (your nickname is taken, the network didn't accept your account and password, the channel wants a registered nickname, you're banned, it's invite-only, the network can't be reached, or it doesn't answer in 20 seconds), it says why and what to do: choose another nickname and **Try Again**, **Edit Network…**, **Open Website** or **Close**. The network stays in your networks either way. See [Join with Quick Connect](/guide/first-launch#quick-connect), where the welcome screen uses it too.
 
 You can change the network afterwards in **Settings → Networks**.
 

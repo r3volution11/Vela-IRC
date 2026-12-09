@@ -252,6 +252,7 @@ final class AppInstances {
             // topic; --quick-connect <channel>: Quick Connect over them.
             uiState.demoTopic = DemoArguments.topic(from: arguments)
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
+            uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
             // --palette commands|buffers: the palette open over the window.
             uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
         }

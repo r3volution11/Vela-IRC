@@ -39,6 +39,9 @@ final class QuickConnectTests: XCTestCase {
 
         app.buttons["Programming"].tap()
         let join = app.buttons["Add Libera.Chat and join ##programming"]
+        // Under the topics, below the screen on an iPhone since the
+        // welcome's "Add it…" line: the cards are made as they scroll in.
+        for _ in 0..<3 where !join.waitForExistence(timeout: 2) { app.swipeUp() }
         XCTAssertTrue(join.waitForExistence(timeout: 5), "the topic's channels, as cards")
         XCTAssertFalse(app.buttons["Show Popular Channels"].exists)
         shot("welcome, a topic")
@@ -58,6 +61,39 @@ final class QuickConnectTests: XCTestCase {
         let title = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "##programming")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "##programming is open")
         shot("joined")
+    }
+
+    /// "I Have an Account on Libera.Chat": folded, then open with the
+    /// nickname as the account, a password typed, and Connect and Join.
+    /// Demo mode keeps no password and connects nowhere.
+    func testLoggingInFromQuickConnect() {
+        let app = launch(["--quick-connect", "##programming"])
+        XCTAssertTrue(quickConnectTitle(in: app).waitForExistence(timeout: 20), "Quick Connect")
+        let fold = app.buttons["I Have an Account on Libera.Chat"]
+        XCTAssertTrue(fold.exists, "the login, folded")
+        XCTAssertEqual(fold.value as? String, "Collapsed")
+        XCTAssertFalse(app.secureTextFields["Password"].exists)
+        if !fold.isHittable { app.swipeUp() }
+        fold.tap()
+
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 5), "open")
+        XCTAssertEqual(fold.value as? String, "Expanded")
+        XCTAssertEqual(app.textFields["Account"].value as? String, "doug", "the nickname, prefilled")
+        XCTAssertTrue(app.staticTexts["Vela keeps your password in your Keychain and sends it only to Libera.Chat, encrypted."].exists)
+        shot("quick connect, login open")
+        if !password.isHittable { app.swipeUp() }
+        password.tap()
+        password.typeText("hunter2")
+        // A secure field's value is a dot a character (and iOS keeps what's
+        // in one out of screenshots).
+        XCTAssertEqual((password.value as? String)?.count, "hunter2".count, "the password, typed")
+
+        let connect = app.buttons["Connect and Join"]
+        if !connect.isHittable { app.swipeUp() }
+        connect.tap()
+        XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 15), "the channel's message box")
+        XCTAssertTrue(quickConnectTitle(in: app).waitForNonExistence(timeout: 5), "Quick Connect closes")
     }
 
     func testANicknameThatWontDo() {

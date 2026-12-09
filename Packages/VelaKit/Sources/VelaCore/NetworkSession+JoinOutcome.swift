@@ -5,9 +5,10 @@
 import Foundation
 import VelaIRC
 
-// What became of a JOIN, and of the nickname Vela connected with, as the
-// server said: for Quick Connect (`ChannelDiscovery.join`) to say why in
-// plain words. The server console still shows the server's own words.
+// What became of a JOIN, and of the nickname and login Vela connected
+// with, as the server said: for Quick Connect (`ChannelDiscovery.join`) to
+// say why in plain words. The server console still shows the server's own
+// words.
 
 /// Why a server didn't let you into a channel, or sent you to another.
 nonisolated public enum JoinRefusal: Sendable, Equatable {
@@ -38,6 +39,21 @@ nonisolated public struct NickRefusal: Sendable, Equatable {
     public var reason: String
 
     public var isInUse: Bool { code == IRCNumeric.nicknameInUse || code == IRCNumeric.nickCollision || code == IRCNumeric.unavailableResource }
+}
+
+/// Why logging in to an account (SASL) didn't work while connecting: the
+/// server turned the account and password down (904), or closed the
+/// connection while logging in, or it has no logins to offer.
+nonisolated public struct LoginRefusal: Sendable, Equatable {
+    /// The server's words (or Vela's, when the server had no SASL).
+    public var reason: String
+    /// Whether the server offers SASL logins at all.
+    public var isOffered: Bool
+
+    public init(reason: String, isOffered: Bool) {
+        self.reason = reason
+        self.isOffered = isOffered
+    }
 }
 
 extension NetworkSession {

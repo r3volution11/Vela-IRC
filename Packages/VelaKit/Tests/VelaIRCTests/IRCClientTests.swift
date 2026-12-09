@@ -230,6 +230,50 @@ private func config(
         #expect(!mock.sentLines.contains("CAP END"))
     }
 
+    /// Some networks close the connection on a wrong password rather than
+    /// answering 904: that's a failed login too, before the disconnect.
+    @Test func aConnectionClosedWhileLoggingInIsAFailedLogin() async {
+        let harness = Harness(config(sasl: .plain(account: "vela", password: "wrong")))
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        mock.receive(":irc.test CAP * LS :sasl")
+        await harness.expectSent("CAP REQ sasl")
+        mock.receive(":irc.test CAP * ACK sasl")
+        await harness.expectSent("AUTHENTICATE PLAIN")
+        mock.receive("AUTHENTICATE +")
+        _ = await mock.nextSentLine()
+        mock.receive("ERROR :Closing Link: SASL authentication failed")
+        mock.finish()
+
+        let result = await events.next { event -> (Bool, String)? in
+            if case .saslFinished(let success, _, let message) = event { (success, message) } else { nil }
+        }
+        #expect(result?.0 == false)
+        #expect(result?.1 == "Closing Link: SASL authentication failed")
+        let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason == "Closing Link: SASL authentication failed", "after the failed login")
+        let finished = events.all.filter { if case .saslFinished = $0 { true } else { false } }
+        #expect(finished.count == 1)
+    }
+
+    /// Quitting while logging in isn't a failed login.
+    @Test func quittingWhileLoggingInSaysNothingOfTheLogin() async {
+        let harness = Harness(config(sasl: .plain(account: "vela", password: "pw")))
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        mock.receive(":irc.test CAP * LS :sasl")
+        await harness.expectSent("CAP REQ sasl")
+        mock.receive(":irc.test CAP * ACK sasl")
+        await harness.expectSent("AUTHENTICATE PLAIN")
+        await client.disconnect(reason: "Bye")
+        _ = await events.next { if case .disconnected = $0 { true } else { nil } }
+        #expect(!events.all.contains { if case .saslFinished = $0 { true } else { false } })
+    }
+
     @Test func saslUnavailableIsReported() async {
         let harness = Harness(config(sasl: .plain(account: "a", password: "b")))
         await harness.client.connect()

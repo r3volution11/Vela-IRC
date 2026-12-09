@@ -443,6 +443,9 @@ extension EnvironmentValues {
 struct QuickConnectRequest: Identifiable {
     let id = UUID()
     let channel: DiscoveredChannel
+    /// Whether its login starts open (demo mode); nil for the network's
+    /// own default.
+    var showsLogin: Bool?
 }
 
 /// Quick Connect and the report dialog, for one screen.
@@ -462,14 +465,14 @@ struct ChannelBrowserDialogs: ViewModifier {
             .sheet(item: $quickConnect) { request in
                 // A sheet is outside the window `MobileRootView` lays out
                 // again for a new text size: it follows the size itself.
-                QuickConnectSheet(channel: request.channel)
+                QuickConnectSheet(channel: request.channel, showsLogin: request.showsLogin)
                     .rebuildsForTextSize()
             }
             // Demo mode's --quick-connect: the first screen to show takes it.
             .onAppear {
                 if let channel = uiState.demoQuickConnect {
                     uiState.demoQuickConnect = nil
-                    quickConnect = QuickConnectRequest(channel: channel)
+                    quickConnect = QuickConnectRequest(channel: channel, showsLogin: uiState.demoQuickConnectShowsLogin)
                 }
             }
             .confirmationDialog(

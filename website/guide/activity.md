@@ -125,4 +125,4 @@ Entries also go when what they point to does:
 - **Removing or hiding a channel**, or removing a network, removes its entries. Bringing the channel back with **Edit → Undo** or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) brings its entries back too. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
 - **A message its sender deletes** (on servers that support [message deletion](/guide/reactions-replies-typing#deleting-your-messages)) disappears from Activity.
 
-See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-mac).
+See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-device).

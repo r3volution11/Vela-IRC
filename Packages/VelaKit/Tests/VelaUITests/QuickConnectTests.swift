@@ -91,6 +91,27 @@ struct QuickConnectTextTests {
         #expect(QuickConnectText.registrationTip(known: nil, network: DiscoveryNetwork(name: "Bare", host: "irc.bare.example")) == nil)
     }
 
+    @Test func whatTheLoginSays() {
+        #expect(QuickConnectText.loginTitle(Self.libera) == "I Have an Account on Libera.Chat")
+        #expect(QuickConnectText.loginHint(.expected, network: Self.libera) == "Libera.Chat expects registered users to log in as they connect.")
+        let hackint = DiscoveryNetwork(name: "hackint", host: "irc.hackint.org")
+        #expect(QuickConnectText.loginHint(.required, network: hackint) == "hackint logs you in to your account only as you connect.")
+        #expect(QuickConnectText.loginHint(.optional, network: Self.libera) == nil)
+        #expect(QuickConnectText.passwordNote(Self.libera) == "Vela keeps your password in your Keychain and sends it only to Libera.Chat, encrypted.")
+        // Without TLS, as the network editor says: sent unencrypted.
+        let plain = DiscoveryNetwork(name: "OldNet", host: "irc.old.example", port: 6667, tls: false)
+        #expect(QuickConnectText.passwordNote(plain).contains("sent unencrypted"))
+    }
+
+    @Test func theLoginStartsOpenWhereItsNeeded() {
+        #expect(QuickConnectSheet.opensLogin(.required, phase: .ready), "hackint")
+        #expect(!QuickConnectSheet.opensLogin(.expected, phase: .ready), "Libera.Chat")
+        #expect(!QuickConnectSheet.opensLogin(.optional, phase: .ready))
+        #expect(QuickConnectSheet.opensLogin(.expected, phase: .failed(.loginFailed(network: "Libera.Chat"))), "to correct")
+        #expect(QuickConnectSheet.opensLogin(.optional, phase: .failed(.loginUnavailable(network: "SmallNet"))))
+        #expect(!QuickConnectSheet.opensLogin(.expected, phase: .failed(.needsRegisteredNick(channel: "#a", network: "Libera.Chat"))))
+    }
+
     @Test func thePresetsAreTheKnownNetworks() {
         #expect(NetworkDraft.presets.map(\.name) == KnownNetworks.offered.map(\.name))
         #expect(NetworkDraft.presets.map(\.host) == KnownNetworks.offered.map(\.host))
@@ -195,6 +216,23 @@ extension LinkSelectionTests {
             try await Task.sleep(for: .milliseconds(40))
         }
 
+        /// Scrolls the window's scroll view to its end.
+        private static func scrollToEnd(_ window: NSWindow) {
+            func scrollView(in view: NSView) -> NSScrollView? {
+                if let scroll = view as? NSScrollView { return scroll }
+                for child in view.subviews {
+                    if let found = scrollView(in: child) { return found }
+                }
+                return nil
+            }
+            guard let content = window.contentView, let scroll = scrollView(in: content),
+                  let document = scroll.documentView else { return }
+            let clip = scroll.contentView
+            let end = document.isFlipped ? max(0, document.bounds.height - clip.bounds.height) : 0
+            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: end))
+            scroll.reflectScrolledClipView(clip)
+        }
+
         /// Every accessibility element under `window`, in VoiceOver's
         /// order, with VoiceOver's view of SwiftUI turned on while it looks.
         private func elements(in window: NSWindow) -> [AnyObject] {
@@ -244,6 +282,16 @@ extension LinkSelectionTests {
 
         private var programming: DiscoveredChannel { ChannelDiscovery.demoChannel("##programming")! }
 
+        /// A channel on hackint, whose accounts log in only with SASL.
+        private var onHackint: DiscoveredChannel {
+            DiscoveredChannel(name: "#hackint", network: DiscoveryNetwork(name: "hackint", host: "irc.hackint.org"), users: 420, topic: "", source: .erkstats)
+        }
+
+        private func value(of object: AnyObject?) -> String? {
+            let raw: Any?? = object?.accessibilityValue?()
+            return (raw ?? nil) as? String
+        }
+
         // MARK: Quick Connect
 
         @Test func readyToConnectInVoiceOversOrder() async throws {
@@ -257,6 +305,8 @@ extension LinkSelectionTests {
                 "Vela connects to it directly and securely",
                 "Libera.Chat's Website",
                 "Nickname",
+                "I Have an Account on Libera.Chat",
+                "Libera.Chat expects registered users to log in as they connect.",
                 "Register your nickname with NickServ",
                 "/msg NickServ REGISTER password email",
                 "Libera.Chat's Guide",
@@ -269,6 +319,119 @@ extension LinkSelectionTests {
             let indices = found.compactMap { $0 }
             #expect(indices == indices.sorted(), "VoiceOver reads it in the order it's drawn: \(all)")
             #expect(isEnabled(element(labeled: "Connect and Join", in: hosted.window)))
+        }
+
+        @Test func theLoginIsFoldedUntilOpened() async throws {
+            let app = await demoApp()
+            let hosted = try await host(QuickConnectSheet(channel: programming, nick: "visitor"), app: app, size: CGSize(width: 480, height: 760))
+            defer { hosted.close() }
+            let fold = try #require(element(labeled: "I Have an Account on Libera.Chat", in: hosted.window))
+            #expect(value(of: fold) == "Collapsed")
+            var all = texts(in: hosted.window)
+            #expect(!all.contains("Account"), "\(all)")
+            #expect(!all.contains("Password"))
+
+            #expect(fold.accessibilityPerformPress?() == true)
+            try await waitUntil { self.element(labeled: "Password", in: hosted.window) != nil }
+            #expect(value(of: element(labeled: "I Have an Account on Libera.Chat", in: hosted.window)) == "Expanded")
+            // The account is the nickname as typed.
+            let accounts = elements(in: hosted.window).filter { ($0.accessibilityLabel?() ?? nil) == "Account" }
+            #expect(accounts.contains { value(of: $0) == "visitor" }, "the nickname, prefilled")
+            all = texts(in: hosted.window)
+            let order = [
+                "Nickname",
+                "I Have an Account on Libera.Chat",
+                "Account",
+                "Your account name",
+                "Password",
+                "Vela keeps your password in your Keychain and sends it only to Libera.Chat, encrypted.",
+                "Register your nickname with NickServ",
+                "Connect and Join",
+            ]
+            let found = order.map { index(of: $0, in: all) }
+            #expect(found.allSatisfy { $0 != nil }, "\(all)")
+            let indices = found.compactMap { $0 }
+            #expect(indices == indices.sorted(), "VoiceOver reads the login in the order it's drawn: \(all)")
+            #expect(isEnabled(element(labeled: "Connect and Join", in: hosted.window)), "an empty password doesn't stop joining")
+
+            // Closed again, the fields go.
+            #expect(element(labeled: "I Have an Account on Libera.Chat", in: hosted.window)?.accessibilityPerformPress?() == true)
+            try await waitUntil { self.element(labeled: "Password", in: hosted.window) == nil }
+        }
+
+        @Test func hackintsLoginStartsOpen() async throws {
+            let app = await demoApp()
+            let hosted = try await host(QuickConnectSheet(channel: onHackint, nick: "visitor"), app: app, size: CGSize(width: 480, height: 760))
+            defer { hosted.close() }
+            #expect(value(of: element(labeled: "I Have an Account on hackint", in: hosted.window)) == "Expanded")
+            let all = texts(in: hosted.window)
+            for text in ["hackint logs you in to your account only as you connect.", "Account", "Password", "Vela keeps your password in your Keychain"] {
+                #expect(all.contains { $0.contains(text) }, "\(text) in \(all)")
+            }
+        }
+
+        /// The editable text fields under `view`, in the order they're laid
+        /// out (top to bottom).
+        private func textFields(in view: NSView) -> [NSTextField] {
+            var found: [NSTextField] = []
+            func visit(_ view: NSView) {
+                if let field = view as? NSTextField, field.isEditable { found.append(field) }
+                view.subviews.forEach(visit)
+            }
+            visit(view)
+            return found.sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
+        }
+
+        /// Return, as the app gets it: a key equivalent first (the default
+        /// button's), then the focused field.
+        private func pressReturn(in window: NSWindow) throws {
+            let event = try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil,
+                characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36
+            ))
+            if !window.performKeyEquivalent(with: event) { window.sendEvent(event) }
+        }
+
+        @Test func returnInTheAccountGoesOnToThePasswordRatherThanJoining() async throws {
+            let app = await demoApp()
+            let hosted = try await host(QuickConnectSheet(channel: programming, nick: "visitor", showsLogin: true), app: app, size: CGSize(width: 480, height: 760))
+            defer { hosted.close() }
+            let content = try #require(hosted.window.contentView)
+            let fields = textFields(in: content)
+            try #require(fields.count == 3, "nickname, account, password: \(fields)")
+            let (account, password) = (fields[1], fields[2])
+            #expect(password is NSSecureTextField)
+            #expect(hosted.window.makeFirstResponder(account))
+            try await settle(hosted.window)
+
+            try pressReturn(in: hosted.window)
+            try await settle(hosted.window)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(app.sessions.isEmpty, "didn't join without the password")
+            let editor = hosted.window.firstResponder as? NSTextView
+            #expect(editor?.delegate as? NSTextField === password, "the password is next: \(String(describing: hosted.window.firstResponder))")
+
+            // With a password, Return there joins, logged in (demo mode:
+            // nothing connects, and the password goes nowhere).
+            editor?.insertText("hunter2", replacementRange: NSRange(location: NSNotFound, length: 0))
+            try await settle(hosted.window)
+            try pressReturn(in: hosted.window)
+            try await waitUntil { app.selectedBuffer?.name == "##programming" }
+            let console = try #require(app.selectedSession?.serverBuffer)
+            #expect(console.lines.contains { $0.text.contains("Authenticated as visitor") })
+        }
+
+        @Test func noLoginWhereTheNetworkHasNone() async throws {
+            // OFTC logs in without SASL, EFnet has no accounts.
+            let app = await demoApp()
+            for host in ["irc.oftc.net", "irc.efnet.org"] {
+                let known = try #require(KnownNetworks.network(forHosts: [host]))
+                let channel = DiscoveredChannel(name: "#help", network: known.discoveryNetwork, users: 100, topic: "", source: .erkstats)
+                let hosted = try await self.host(QuickConnectSheet(channel: channel, nick: "visitor"), app: app, size: CGSize(width: 480, height: 640))
+                defer { hosted.close() }
+                #expect(!texts(in: hosted.window).contains { $0.hasPrefix("I have an account") }, "\(host)")
+            }
         }
 
         @Test func aNickThatWontDoIsSaidAndStopsConnecting() async throws {
@@ -301,7 +464,14 @@ extension LinkSelectionTests {
              ["Someone on Libera.Chat is already using the nickname doug.", "Choose another nickname and try again.", "Nickname", "Close", "Try Again", "Open Libera.Chat's Website"],
              ["Connect and Join", "Use a Bouncer Instead…"]),
             (.failed(.needsRegisteredNick(channel: "##programming", network: "Libera.Chat")),
-             ["lets in only registered nicknames", "Register your nickname", "Try Again"], ["Nickname"]),
+             ["lets in only registered nicknames", "Register your nickname", "I Have an Account on Libera.Chat", "Try Again"], ["Nickname", "Password"]),
+            // A login turned down: the login, open, to correct.
+            (.failed(.loginFailed(network: "Libera.Chat")),
+             ["Libera.Chat didn't accept that account and password.", "Check your account name and password", "I Have an Account on Libera.Chat",
+              "Expanded", "Account", "Password", "Close", "Try Again"],
+             ["Nickname", "Connect and Join"]),
+            (.failed(.loginUnavailable(network: "Libera.Chat")),
+             ["Libera.Chat doesn't offer logging in as you connect.", "Clear the password", "Account", "Password", "Try Again"], ["Nickname"]),
             (.failed(.cannotConnect(network: "Libera.Chat", reason: "Host not found")),
              ["Vela couldn't connect to Libera.Chat: Host not found.", "stays in your networks", "Try Again"], ["Nickname"]),
         ])
@@ -381,8 +551,12 @@ extension LinkSelectionTests {
 
             let topic = try #require(element(labeled: "Programming", in: hosted.window))
             #expect(topic.accessibilityPerformPress?() == true)
+            // The cards are in a lazy grid, built only where they're on
+            // screen: in a short window they're below it until scrolled to
+            // (how far below depends on the machine's text layout).
             try await waitUntil(timeout: .seconds(5)) {
-                self.texts(in: hosted.window).contains("##programming")
+                Self.scrollToEnd(hosted.window)
+                return self.texts(in: hosted.window).contains("##programming")
             }
             #expect(erkstats.calls == ["search programming", "search coding"])
             all = texts(in: hosted.window)

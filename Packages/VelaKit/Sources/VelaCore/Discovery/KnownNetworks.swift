@@ -25,6 +25,22 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
         }
     }
 
+    /// Logging in to an account as Vela connects (SASL), for Quick
+    /// Connect's "I have an account" fold.
+    public enum AccountLogin: Sendable, Hashable {
+        /// No logging in as Vela connects: no accounts (EFnet), or none
+        /// through SASL (OFTC). Quick Connect offers no login.
+        case unavailable
+        /// Accounts can log in with SASL, if you like.
+        case optional
+        /// Registered users are expected to log in with SASL (Libera.Chat,
+        /// Ergo): Quick Connect says so.
+        case expected
+        /// SASL is the only way to log in (hackint): Quick Connect's login
+        /// starts open.
+        case required
+    }
+
     public var name: String
     /// The address to connect to: the network's own round-robin name.
     public var host: String
@@ -38,6 +54,8 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
     public var registration: NickRegistration?
     /// What the network says when it has no nickname registration.
     public var noRegistration: String?
+    /// Whether, and how much, it expects you to log in as you connect.
+    public var accountLogin: AccountLogin
     /// The domain its servers are under: "libera.chat" covers
     /// irc.libera.chat and irc.eu.libera.chat, and the name a server
     /// gives itself (tantalum.libera.chat).
@@ -54,6 +72,7 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
     public init(
         name: String, host: String, port: UInt16 = 6697, tls: Bool = true, website: URL,
         helpChannel: String?, registration: NickRegistration?, noRegistration: String? = nil,
+        accountLogin: AccountLogin = .optional,
         domain: String, isOffered: Bool = true, allowsInvalidCertificates: Bool = false
     ) {
         self.name = name
@@ -64,6 +83,7 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
         self.helpChannel = helpChannel
         self.registration = registration
         self.noRegistration = noRegistration
+        self.accountLogin = accountLogin
         self.domain = domain
         self.isOffered = isOffered
         self.allowsInvalidCertificates = allowsInvalidCertificates
@@ -87,7 +107,9 @@ nonisolated public enum KnownNetworks {
     public static let all: [KnownNetwork] = [
         // https://libera.chat/guides/connect (irc.libera.chat, TLS on 6697),
         // https://libera.chat/guides/faq (#libera, "the main support
-        // channel"), https://libera.chat/guides/registration.
+        // channel"), https://libera.chat/guides/registration,
+        // https://libera.chat/guides/sasl (SASL PLAIN; some addresses must
+        // log in with it).
         KnownNetwork(
             name: "Libera.Chat", host: "irc.libera.chat", website: url("https://libera.chat"),
             helpChannel: "#libera",
@@ -96,11 +118,14 @@ nonisolated public enum KnownNetworks {
                 command: "/msg NickServ REGISTER password email",
                 guide: url("https://libera.chat/guides/registration")
             ),
+            accountLogin: .expected,
             domain: "libera.chat"
         ),
         // https://www.oftc.net/ ("ircs://irc.oftc.net:6697", #oftc),
         // https://www.oftc.net/Services/ (NickServ REGISTER, then a link to
-        // verify it).
+        // verify it; logging in is NickServ IDENTIFY or a client
+        // certificate, and its servers offer no `sasl` capability, checked
+        // with CAP LS 2026-12-09).
         KnownNetwork(
             name: "OFTC", host: "irc.oftc.net", website: url("https://www.oftc.net"),
             helpChannel: "#oftc",
@@ -109,6 +134,7 @@ nonisolated public enum KnownNetworks {
                 command: "/msg NickServ REGISTER password email",
                 guide: url("https://www.oftc.net/Services/")
             ),
+            accountLogin: .unavailable,
             domain: "oftc.net"
         ),
         // https://testnet.ergo.chat/ (ircs://testnet.ergo.chat:6697; its
@@ -122,10 +148,13 @@ nonisolated public enum KnownNetworks {
                 command: "/msg NickServ REGISTER password email",
                 guide: url("https://github.com/ergochat/ergo/blob/stable/docs/USERGUIDE.md")
             ),
+            accountLogin: .expected,
             domain: "testnet.ergo.chat"
         ),
         // https://rizon.net/info/access (irc.rizon.net, 6697 for SSL,
         // #help), https://wiki.rizon.net/index.php?title=Register_your_nickname.
+        // Its servers offer `sasl` (CAP LS, 2026-12-09), so logging in as
+        // Vela connects is up to you.
         KnownNetwork(
             name: "Rizon", host: "irc.rizon.net", website: url("https://rizon.net"),
             helpChannel: "#help",
@@ -145,13 +174,14 @@ nonisolated public enum KnownNetworks {
             helpChannel: "#help",
             registration: nil,
             noRegistration: "EFnet has no nickname registration: nicknames are first come, first served.",
+            accountLogin: .unavailable,
             domain: "efnet.org",
             allowsInvalidCertificates: true
         ),
         // https://hackint.org/connect (irc.hackint.org, TLS on 6697
         // required), https://hackint.org/support (#hackint),
         // https://hackint.org/services (logging in by messaging NickServ
-        // was removed in 2026; SASL instead).
+        // was removed in 2026; SASL instead: so SASL is the only way).
         KnownNetwork(
             name: "hackint", host: "irc.hackint.org", website: url("https://hackint.org"),
             helpChannel: "#hackint",
@@ -160,6 +190,7 @@ nonisolated public enum KnownNetworks {
                 command: "/msg NickServ REGISTER password email",
                 guide: url("https://hackint.org/services")
             ),
+            accountLogin: .required,
             domain: "hackint.org"
         ),
         // Not offered (the testnet is), but known to Report:
@@ -173,6 +204,7 @@ nonisolated public enum KnownNetworks {
                 command: "/msg NickServ REGISTER password email",
                 guide: url("https://github.com/ergochat/ergo/blob/stable/docs/USERGUIDE.md")
             ),
+            accountLogin: .expected,
             domain: "ergo.chat",
             isOffered: false
         ),
@@ -190,6 +222,12 @@ nonisolated public enum KnownNetworks {
             if let best = covering.max(by: { $0.domain.count < $1.domain.count }) { return best }
         }
         return nil
+    }
+
+    /// How Quick Connect offers a login on `network`: as Vela knows it,
+    /// else as something you may do.
+    public static func accountLogin(for network: DiscoveryNetwork) -> KnownNetwork.AccountLogin {
+        Self.network(matching: network)?.accountLogin ?? .optional
     }
 
     /// The known network `network` is (from erkstats.info, or a network

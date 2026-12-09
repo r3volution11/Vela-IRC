@@ -111,7 +111,11 @@ enum SnapshotSupport {
             // A sheet isn't in the window's view tree: drawn on its own.
             uiState.demoQuickConnect = nil
             content = AnyView(
-                SheetSnapshot(content: QuickConnectSheet(channel: channel, phase: DemoArguments.quickConnectPhase(from: arguments, channel: channel)))
+                SheetSnapshot(content: QuickConnectSheet(
+                    channel: channel,
+                    phase: DemoArguments.quickConnectPhase(from: arguments, channel: channel),
+                    showsLogin: DemoArguments.quickConnectShowsLogin(from: arguments)
+                ))
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             )
             defaultSize = CGSize(width: 480, height: 600)

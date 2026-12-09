@@ -22,7 +22,9 @@
 #            --quick-connect <channel> (Quick Connect for a demo channel, e.g.
 #              "##programming", drawn on its own, 480x600 unless --size is
 #              given; --quick-connect-phase connecting|joining|nick-in-use|
-#              registered-only|cannot-connect shows it at that step),
+#              registered-only|cannot-connect|login-failed shows it at that
+#              step, and --quick-connect-login opens its "I have an
+#              account" login),
 #            --no-selection (the demo's networks with no conversation open),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --settings-pane <pane> (presets, appearance, layout, messages,

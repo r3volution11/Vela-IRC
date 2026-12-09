@@ -129,6 +129,11 @@ public final class AppModel: SessionHost {
     /// Where new sessions' connections come from: the network, or a test's
     /// scripted server (`MockTransportFactory`).
     @ObservationIgnored var transportFactory: (@Sendable (IRCClientConfig) -> any IRCTransport)?
+    /// Networks Quick Connect is joining with a login: while it waits,
+    /// their connection stops when logging in fails rather than going on
+    /// without it (`IRCClientConfig.saslRequired`), so a wrong password
+    /// never joins the channel as someone not logged in.
+    @ObservationIgnored var loginRequired: Set<UUID> = []
     /// Whether Vela had run on this Mac before this launch (its database
     /// was already there). What's New isn't shown to a new install.
     public internal(set) var isExistingInstall = false
@@ -421,6 +426,7 @@ public final class AppModel: SessionHost {
         case .none:
             break
         }
+        config.saslRequired = config.sasl != nil && loginRequired.contains(session.id)
         if let ref = base.clientCertificateRef, let identity = keychain.identity(persistentRef: ref) {
             config.clientIdentity = ClientIdentity(identity: identity)
         }

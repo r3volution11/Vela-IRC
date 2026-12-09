@@ -172,8 +172,15 @@ enum DemoArguments {
         case "nick-in-use": .failed(.nickInUse(nick: "doug", network: network))
         case "registered-only": .failed(.needsRegisteredNick(channel: channel.name, network: network))
         case "cannot-connect": .failed(.cannotConnect(network: network, reason: "Host not found"))
+        case "login-failed": .failed(.loginFailed(network: network))
         default: .ready
         }
+    }
+
+    /// `--quick-connect-login`: Quick Connect with its "I have an account"
+    /// fold open.
+    static func quickConnectShowsLogin(from arguments: [String]) -> Bool? {
+        arguments.contains("--quick-connect-login") ? true : nil
     }
 
     /// `--settings-pane layout` opens Settings on that pane (iPhone and
