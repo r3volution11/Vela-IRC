@@ -42,7 +42,12 @@ struct DiscoverPage: View {
             }
         }
         .onChange(of: app.discovery.listRevision) { model?.refreshYours() }
+        // On iPhone and iPad the window has them (`MobileRootView`),
+        // outside what a new text size builds again, which would close
+        // Quick Connect.
+        #if os(macOS)
         .channelBrowserDialogs()
+        #endif
     }
 
     private var header: some View {

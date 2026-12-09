@@ -92,8 +92,96 @@ final class QuickConnectTests: XCTestCase {
         let connect = app.buttons["Connect and Join"]
         if !connect.isHittable { app.swipeUp() }
         connect.tap()
+        declineToSaveThePassword(in: app)
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 15), "the channel's message box")
         XCTAssertTrue(quickConnectTitle(in: app).waitForNonExistence(timeout: 5), "Quick Connect closes")
+    }
+
+    /// The login's fields are marked for Password AutoFill, so iOS may
+    /// offer to save the password it sent ("Save Password?"), in the app
+    /// or from the system, depending on the version: Not Now, if it does.
+    /// (Vela keeps the password in its own Keychain item either way.)
+    private func declineToSaveThePassword(in app: XCUIApplication) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for button in [app.buttons["Not Now"], springboard.buttons["Not Now"]] where button.waitForExistence(timeout: 1) {
+            button.tap()
+            return
+        }
+    }
+
+    /// Replaces the nickname with `nick`, as typed.
+    private func typeNick(_ nick: String, in app: XCUIApplication) {
+        let field = app.textFields["Nickname"]
+        if !field.isHittable { app.swipeDown() }
+        field.tap()
+        let current = (field.value as? String) ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + nick)
+    }
+
+    /// Changes the text size in place, as Control Center's Text Size does:
+    /// the accessibility audit's Dynamic Type and clipped-text checks set
+    /// other sizes while the app runs (and put it back after), and the
+    /// iPhone's window is built again for each. Their findings are the
+    /// audit tests' business.
+    private func changeTheTextSize(in app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped]) { _ in true }
+    }
+
+    /// A new text size while Quick Connect is open: it stays open, with
+    /// the nickname as typed and the login open with what's in it.
+    func testANewTextSizeKeepsQuickConnectAsItWas() throws {
+        let app = launch(["--quick-connect", "##programming"])
+        XCTAssertTrue(quickConnectTitle(in: app).waitForExistence(timeout: 20), "Quick Connect")
+        typeNick("visitor", in: app)
+        let fold = app.buttons["I Have an Account on Libera.Chat"]
+        if !fold.isHittable { app.swipeUp() }
+        fold.tap()
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 5), "the login, open")
+        if !password.isHittable { app.swipeUp() }
+        password.tap()
+        password.typeText("hunter2")
+        shot("quick connect, before a new text size")
+
+        try changeTheTextSize(in: app)
+
+        XCTAssertTrue(quickConnectTitle(in: app).waitForExistence(timeout: 5), "Quick Connect is still open")
+        shot("quick connect, after a new text size")
+        XCTAssertEqual(app.textFields["Nickname"].value as? String, "visitor", "the nickname as typed")
+        XCTAssertEqual(app.buttons["I Have an Account on Libera.Chat"].value as? String, "Expanded", "the login, still open")
+        XCTAssertEqual(app.textFields["Account"].value as? String, "visitor", "the account, still the nickname")
+        XCTAssertEqual((app.secureTextFields["Password"].value as? String)?.count, "hunter2".count, "the password, still there")
+    }
+
+    /// The same over Find Channels, itself a sheet: Quick Connect comes
+    /// from over it, and both stay.
+    func testANewTextSizeKeepsQuickConnectOpenOverFindChannels() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--find-channels"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Find Channels"].waitForExistence(timeout: 20), "Find Channels")
+        let search = app.textFields["Search channels and topics"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("swift")
+        // On hackint, which the demo hasn't added.
+        let join = app.buttons["Add hackint and join #swift"]
+        XCTAssertTrue(join.waitForExistence(timeout: 5), "another network's channel")
+        if !join.isHittable { app.swipeUp() }
+        join.tap()
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Join #swift on hackint")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Quick Connect, over Find Channels")
+        typeNick("visitor", in: app)
+
+        try changeTheTextSize(in: app)
+
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Quick Connect is still open")
+        shot("quick connect over find channels, after a new text size")
+        XCTAssertEqual(app.textFields["Nickname"].value as? String, "visitor", "the nickname as typed")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Find Channels"].waitForExistence(timeout: 5), "Find Channels, under it")
     }
 
     func testANicknameThatWontDo() {

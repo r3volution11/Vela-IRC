@@ -171,6 +171,43 @@ struct QuickConnectTextTests {
     }
 }
 
+/// Lets demo mode's pauses go on only once opened: a join stays under way
+/// until then.
+@MainActor
+private final class QuickConnectGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+}
+
+/// Moves to build `RebuiltQuickConnect`'s sheet again.
+@Observable
+private final class RebuildGeneration {
+    var value = 0
+}
+
+/// Quick Connect for `model`, built again (a new view, by its id) each time
+/// `generation` moves: as a new text size does on iPhone and iPad.
+private struct RebuiltQuickConnect: View {
+    let model: QuickConnectModel
+    let generation: RebuildGeneration
+
+    var body: some View {
+        QuickConnectSheet(model: model)
+            .id(generation.value)
+    }
+}
+
 extension LinkSelectionTests {
     /// Quick Connect and the welcome screen, hosted in offscreen windows
     /// and driven as VoiceOver would.
@@ -482,6 +519,69 @@ extension LinkSelectionTests {
             let all = texts(in: hosted.window)
             for text in shown { #expect(all.contains { $0.contains(text) }, "\(text) in \(all)") }
             for text in hidden { #expect(!all.contains(text), "no \(text) in \(all)") }
+        }
+
+        /// On iPhone and iPad a new text size builds Quick Connect's view
+        /// again (`rebuildsForTextSize()`, nothing on the Mac): what's
+        /// typed, the login, where it's got to and a join under way all
+        /// live in its model, and carry on through it.
+        @Test func whatsTypedAndAJoinUnderWaySurviveTheViewBeingBuiltAgain() async throws {
+            let app = await demoApp()
+            // Demo mode's join waits here, under way, until let go.
+            let gate = QuickConnectGate()
+            app.actionClock = ActionClock(now: { .zero }, sleep: { _ in await gate.wait() })
+            let model = QuickConnectModel(channel: programming)
+            let generation = RebuildGeneration()
+            let hosted = try await host(RebuiltQuickConnect(model: model, generation: generation), app: app, size: CGSize(width: 480, height: 760))
+            defer { hosted.close() }
+            let content = try #require(hosted.window.contentView)
+
+            /// Replaces what's in the field with `text`, as typing would.
+            func type(_ text: String, into field: NSTextField) async throws {
+                #expect(hosted.window.makeFirstResponder(field))
+                try await settle(hosted.window)
+                let editor = try #require(hosted.window.firstResponder as? NSTextView)
+                editor.selectAll(nil)
+                editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+                try await settle(hosted.window)
+            }
+
+            try await type("ada", into: try #require(textFields(in: content).first))
+            #expect(model.nick == "ada", "typed into the model")
+            #expect(element(labeled: "I Have an Account on Libera.Chat", in: hosted.window)?.accessibilityPerformPress?() == true)
+            try await waitUntil { self.textFields(in: content).count == 3 }
+            var fields = textFields(in: content)
+            try await type("adalove", into: fields[1])
+            try await type("hunter2", into: fields[2])
+            #expect(model.account == "adalove")
+            #expect(model.password == "hunter2")
+            hosted.window.makeFirstResponder(nil)
+
+            // Built again: a new view, as it was.
+            let before = fields[0]
+            generation.value += 1
+            try await settle(hosted.window)
+            fields = textFields(in: content)
+            try #require(fields.count == 3, "the login stays open: \(fields)")
+            #expect(fields[0] !== before, "a new view")
+            #expect(fields.map(\.stringValue) == ["ada", "adalove", "hunter2"])
+            #expect(value(of: element(labeled: "I Have an Account on Libera.Chat", in: hosted.window)) == "Expanded")
+
+            // Connect and Join, then built again while it connects: it
+            // carries on, and says so.
+            #expect(element(labeled: "Connect and Join", in: hosted.window)?.accessibilityPerformPress?() == true)
+            try await waitUntil { model.phase == .working(.connecting) }
+            generation.value += 1
+            try await settle(hosted.window)
+            #expect(texts(in: hosted.window).contains { $0.contains("Connecting to Libera.Chat…") })
+            #expect(element(labeled: "Cancel", in: hosted.window) != nil)
+            #expect(model.phase == .working(.connecting), "not stopped by the view going")
+
+            gate.open()
+            try await waitUntil { app.selectedBuffer?.name == "##programming" }
+            #expect(model.isFinished)
+            let console = try #require(app.selectedSession?.serverBuffer)
+            #expect(console.lines.contains { $0.text.contains("Authenticated as adalove") }, "logged in with what was typed before")
         }
 
         @Test func theButtonsFitTheSheet() async throws {

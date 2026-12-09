@@ -36,7 +36,9 @@ public struct IRCClientConfig: Sendable, Hashable {
     public var realname: String
     public var serverPassword: String?
     public var sasl: SASLMechanism?
-    /// Disconnect when SASL is configured but fails or is unavailable.
+    /// Disconnect when SASL is configured but fails or is unavailable,
+    /// rather than registering without logging in. Vela sets it for every
+    /// network with a login (`AppModel.clientConfig(for:)`).
     public var saslRequired: Bool
     public var clientIdentity: ClientIdentity?
     public var requestedCapabilities: Set<String>
@@ -398,7 +400,9 @@ public actor IRCClient {
 
     /// Ends connection `gen` (idempotent): cancels timers, drops queued
     /// messages, closes open batches and the transport, and reports.
-    private func teardown(_ gen: Int, reason: String?) async {
+    /// `serverClosed`: the server closed the connection, rather than it
+    /// being lost to an error or a timeout.
+    private func teardown(_ gen: Int, reason: String?, serverClosed: Bool = false) async {
         guard gen == generation, state != .disconnected else { return }
         generation &+= 1
 
@@ -420,9 +424,12 @@ public actor IRCClient {
         batches = [:]
         for batch in dangling { emit(.batchEnded(batch)) }
 
-        // A login cut short: the server closed the connection during the
-        // SASL exchange (some do on a wrong password, rather than 904).
-        if sasl != nil, !saslDone, !quitting {
+        // A login cut short: the server ended the connection during the
+        // SASL exchange (some do on a wrong password, rather than 904),
+        // with an ERROR or by closing it. A connection lost to an error or
+        // a timeout says nothing about the login: no failed login, and
+        // Vela connects again as after any drop.
+        if sasl != nil, !saslDone, !quitting, serverClosed || serverError != nil {
             saslDone = true
             emit(.saslFinished(success: false, account: nil, message: reason ?? "The connection closed while logging in"))
         }
@@ -451,7 +458,7 @@ public actor IRCClient {
 
     private func connectionEnded(_ gen: Int, error: (any Error)?) async {
         let reason = serverError ?? error.map(Self.describe) ?? "Connection closed by server"
-        await teardown(gen, reason: reason)
+        await teardown(gen, reason: reason, serverClosed: error == nil)
     }
 
     private func startConnectTimeout(_ gen: Int) {
@@ -659,6 +666,12 @@ public actor IRCClient {
         case "ERROR":
             serverError = message.params.last ?? "Closing link"
         case IRCNumeric.welcome:
+            // Registered without logging in (a server that doesn't do CAP,
+            // so has no SASL): with a login that's required, it stops here,
+            // before anything is joined.
+            if config.sasl != nil, config.saslRequired, !saslDone {
+                guard await saslCompleted(success: false, message: "The server does not support SASL", gen) else { return }
+            }
             handleWelcome(message, gen)
         case IRCNumeric.isupport:
             if message.params.count >= 2 {

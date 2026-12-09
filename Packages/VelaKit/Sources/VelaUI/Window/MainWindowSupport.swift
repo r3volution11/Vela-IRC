@@ -79,9 +79,11 @@ private struct MainWindowSupport: ViewModifier {
             .sheet(item: $uiState.joinChannelNetwork) { networkID in
                 // A sheet is outside the window `MobileRootView` lays out
                 // again for a new text size: it follows the size itself
-                // (nothing on the Mac).
+                // (nothing on the Mac). Quick Connect comes from over it,
+                // from outside what that builds again, so it stays open.
                 FindChannelsSheet(networkID: networkID)
                     .rebuildsForTextSize()
+                    .channelBrowserDialogs()
             }
             .sheet(item: $uiState.kickRequest) { request in
                 KickReasonSheet(request: request)

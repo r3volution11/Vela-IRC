@@ -358,7 +358,7 @@ struct ChannelDiscoveryTests {
         let file = try String(contentsOf: app.networkStore.fileURL, encoding: .utf8)
         #expect(file.contains("\"doug\""))
         #expect(!file.contains("hunter2"))
-        #expect(app.loginRequired.isEmpty, "later connections log in as any network's do")
+        #expect(app.clientConfig(for: session).saslRequired, "later connections stop at a refused login, as any network's with a login do")
         // Nor in a log or a test's failure.
         var dumped = ""
         dump(login, to: &dumped)

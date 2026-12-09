@@ -258,6 +258,47 @@ private func config(
         #expect(finished.count == 1)
     }
 
+    /// A connection lost while logging in (an error, not the server
+    /// ending it) says nothing about the login: no failed login, so Vela
+    /// reconnects as after any drop.
+    @Test func aConnectionLostWhileLoggingInIsNoFailedLogin() async {
+        let harness = Harness(config(sasl: .plain(account: "vela", password: "pw"), saslRequired: true))
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        mock.receive(":irc.test CAP * LS :sasl")
+        await harness.expectSent("CAP REQ sasl")
+        mock.receive(":irc.test CAP * ACK sasl")
+        await harness.expectSent("AUTHENTICATE PLAIN")
+        mock.finish(throwing: IRCTransportError.connectionFailed("The network connection was lost."))
+
+        let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason == "The network connection was lost.")
+        #expect(!events.all.contains { if case .saslFinished = $0 { true } else { false } })
+    }
+
+    /// A server that registers without CAP (so without SASL) is as far as
+    /// a required login goes: it stops at the welcome, before anything is
+    /// joined.
+    @Test func aRequiredLoginStopsAServerThatRegistersWithoutCAP() async {
+        let harness = Harness(config(sasl: .plain(account: "a", password: "b"), saslRequired: true))
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        mock.receive(":old.server 421 * CAP :Unknown command")
+        mock.receive(":old.server 001 vela :Welcome")
+        let result = await events.next { event -> (Bool, String)? in
+            if case .saslFinished(let success, _, let message) = event { (success, message) } else { nil }
+        }
+        #expect(result?.0 == false)
+        #expect(result?.1 == "The server does not support SASL")
+        let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason?.contains("SASL") == true)
+        #expect(!events.all.contains { if case .registered = $0 { true } else { false } })
+        #expect(await client.state == .disconnected)
+    }
+
     /// Quitting while logging in isn't a failed login.
     @Test func quittingWhileLoggingInSaysNothingOfTheLogin() async {
         let harness = Harness(config(sasl: .plain(account: "vela", password: "pw")))

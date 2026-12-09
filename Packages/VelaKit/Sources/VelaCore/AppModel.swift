@@ -24,6 +24,25 @@ nonisolated public struct NetworkSecrets: Sendable, Equatable {
     }
 }
 
+/// What a network logs in with as it connects, to tell when that changed:
+/// a network stopped at a login the server turned down
+/// (`NetworkSession.stoppedAtLogin`) connects again for a new one.
+nonisolated struct NetworkLogin: Equatable {
+    var kind: SASLKind
+    var account: String
+    var certificate: Data?
+    var serverPassword: String?
+    var saslPassword: String?
+
+    init(_ config: NetworkConfig, secrets: NetworkSecrets) {
+        kind = config.saslKind
+        account = config.saslAccount ?? config.nick
+        certificate = config.clientCertificateRef
+        serverPassword = config.hasServerPassword ? secrets.serverPassword : nil
+        saslPassword = secrets.saslPassword
+    }
+}
+
 /// The root model: networks, selection and app-wide services.
 @Observable
 public final class AppModel: SessionHost {
@@ -129,11 +148,6 @@ public final class AppModel: SessionHost {
     /// Where new sessions' connections come from: the network, or a test's
     /// scripted server (`MockTransportFactory`).
     @ObservationIgnored var transportFactory: (@Sendable (IRCClientConfig) -> any IRCTransport)?
-    /// Networks Quick Connect is joining with a login: while it waits,
-    /// their connection stops when logging in fails rather than going on
-    /// without it (`IRCClientConfig.saslRequired`), so a wrong password
-    /// never joins the channel as someone not logged in.
-    @ObservationIgnored var loginRequired: Set<UUID> = []
     /// Whether Vela had run on this Mac before this launch (its database
     /// was already there). What's New isn't shown to a new install.
     public internal(set) var isExistingInstall = false
@@ -426,7 +440,11 @@ public final class AppModel: SessionHost {
         case .none:
             break
         }
-        config.saslRequired = config.sasl != nil && loginRequired.contains(session.id)
+        // With a login, a connection whose login the server turns down (or
+        // has none to offer) stops there, never registering or joining as
+        // someone not logged in. NetworkSession then waits for you
+        // (`stoppedAtLogin`) rather than trying again by itself.
+        config.saslRequired = config.sasl != nil
         if let ref = base.clientCertificateRef, let identity = keychain.identity(persistentRef: ref) {
             config.clientIdentity = ClientIdentity(identity: identity)
         }
@@ -663,9 +681,17 @@ public final class AppModel: SessionHost {
             config.pendingDetaches = live.pendingDetaches
             config.conversationOrder = live.conversationOrder
         }
+        // Stopped at a login the server turned down (with its bouncer's
+        // networks, which log in with it): a new login connects again.
+        let id = config.id
+        let stopped = sessions.filter { $0.stoppedAtLogin != nil && ($0.id == id || $0.config.parentNetworkID == id) }
+        let loginBefore = stopped.isEmpty ? nil : networkStore.network(id: id).map { NetworkLogin($0, secrets: self.secrets(for: id)) }
         if let secrets { storeSecrets(secrets, for: &config) }
         networkStore.upsert(config)
         session(for: config.id)?.updateConfig(config)
+        if let loginBefore, NetworkLogin(config, secrets: self.secrets(for: id)) != loginBefore {
+            for session in stopped { session.connect() }
+        }
         sortSessions()
         // Turning auto-connect on or off changes whether it should be online.
         updateOfflineMark()

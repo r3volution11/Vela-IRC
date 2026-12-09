@@ -145,8 +145,12 @@ struct EmptyStateView: View {
         }
         // Quick Connect for the welcome screen's channels. Here rather than
         // on the welcome screen: joining adds a network, which ends the
-        // welcome screen, and Quick Connect stays open through it.
+        // welcome screen, and Quick Connect stays open through it. On
+        // iPhone and iPad the window has them (`MobileRootView`), outside
+        // what a new text size builds again, which would close it.
+        #if os(macOS)
         .channelBrowserDialogs()
+        #endif
     }
 }
 

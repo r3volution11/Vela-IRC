@@ -122,6 +122,7 @@ enum SnapshotSupport {
         } else if arguments.contains("--find-channels"), let network = app.discovery.searchableSessions.first {
             content = AnyView(
                 FindChannelsSheet(networkID: network.id)
+                    .channelBrowserDialogs()
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             )
             defaultSize = CGSize(width: 700, height: 640)

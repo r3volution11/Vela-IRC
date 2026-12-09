@@ -439,16 +439,29 @@ extension EnvironmentValues {
     @Entry var channelBrowserActions: ChannelBrowserActions? = nil
 }
 
-/// A channel Quick Connect is open for.
-struct QuickConnectRequest: Identifiable {
+/// A channel Quick Connect is open for, with what's typed in it and where
+/// it's got to (its model, which outlives the sheet's view).
+struct QuickConnectRequest: Identifiable, Equatable {
     let id = UUID()
-    let channel: DiscoveredChannel
-    /// Whether its login starts open (demo mode); nil for the network's
-    /// own default.
-    var showsLogin: Bool?
+    let model: QuickConnectModel
+
+    /// - Parameter showsLogin: Whether its login starts open (demo mode);
+    ///   nil for the network's own default.
+    init(channel: DiscoveredChannel, showsLogin: Bool? = nil) {
+        model = QuickConnectModel(channel: channel, showsLogin: showsLogin)
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
 }
 
 /// Quick Connect and the report dialog, for one screen.
+///
+/// On iPhone and iPad, it has to be outside what a new text size builds
+/// again: that would close Quick Connect. So the welcome screen and
+/// Discover use the window's (`MobileRootView`), and Find Channels has its
+/// own around its sheet's content (`MainWindowSupport`). Quick Connect's
+/// own content is built again (it follows the size itself) and keeps its
+/// state in the request's model.
 struct ChannelBrowserDialogs: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -465,9 +478,15 @@ struct ChannelBrowserDialogs: ViewModifier {
             .sheet(item: $quickConnect) { request in
                 // A sheet is outside the window `MobileRootView` lays out
                 // again for a new text size: it follows the size itself.
-                QuickConnectSheet(channel: request.channel, showsLogin: request.showsLogin)
+                QuickConnectSheet(model: request.model)
                     .rebuildsForTextSize()
             }
+            // Quick Connect gone for good (closed, or its screen went): a
+            // join it had under way stops.
+            .onChange(of: quickConnect) { old, new in
+                if let old, old != new { old.model.stop() }
+            }
+            .onDisappear { quickConnect?.model.stop() }
             // Demo mode's --quick-connect: the first screen to show takes it.
             .onAppear {
                 if let channel = uiState.demoQuickConnect {

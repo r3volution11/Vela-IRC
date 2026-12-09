@@ -62,9 +62,15 @@ nonisolated struct ConnectionBubbleModel: Equatable {
 /// which a phone's title bar has no room for. VoiceOver hears the same
 /// changes from `ConnectionAnnouncements`, so the bubble says nothing
 /// itself.
+///
+/// Offline because the network didn't accept the login
+/// (`NetworkSession.stoppedAtLogin`), it says so, with Edit Network… to
+/// correct it in place of Reconnect: Vela won't connect without logging
+/// in.
 struct ConnectionBubble: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(UIState.self) private var uiState
     let session: NetworkSession
 
     @State private var model = ConnectionBubbleModel()
@@ -101,22 +107,25 @@ struct ConnectionBubble: View {
                     .accessibilityHidden(true)
                 message("Connecting to \(session.displayName)…")
             case .offline:
-                Image(systemName: "bolt.horizontal.circle")
-                    .font(.ui(size: 12, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.statusError])
-                    .accessibilityHidden(true)
-                message("\(session.displayName) is offline")
-                Button {
-                    session.reconnect()
-                } label: {
-                    Text("Reconnect")
+                if let refusal = session.stoppedAtLogin {
+                    Image(systemName: "person.crop.circle.badge.exclamationmark")
                         .font(.ui(size: 12, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.accentText])
-                        .touchTargetInset(10)
+                        .foregroundStyle(theme[ThemeKey.statusError])
+                        .accessibilityHidden(true)
+                    message(refusal.summary(network: session.displayName))
+                    action("Edit Network…", hint: "Opens \(session.displayName)'s settings, to correct the login") {
+                        uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
+                    }
+                } else {
+                    Image(systemName: "bolt.horizontal.circle")
+                        .font(.ui(size: 12, weight: .semibold))
+                        .foregroundStyle(theme[ThemeKey.statusError])
+                        .accessibilityHidden(true)
+                    message("\(session.displayName) is offline")
+                    action("Reconnect", hint: "Connects to \(session.displayName) again") {
+                        session.reconnect()
+                    }
                 }
-                .buttonStyle(.plain)
-                .touchTargetOutset(10)
-                .accessibilityHint("Connects to \(session.displayName) again")
                 Button {
                     model.close()
                 } label: {
@@ -146,6 +155,19 @@ struct ConnectionBubble: View {
         .padding(.top, 10)
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
+    }
+
+    /// The bubble's one action, as a link-like button in the accent color.
+    private func action(_ title: String, hint: String, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            Text(title)
+                .font(.ui(size: 12, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.accentText])
+                .touchTargetInset(10)
+        }
+        .buttonStyle(.plain)
+        .touchTargetOutset(10)
+        .accessibilityHint(hint)
     }
 
     private func message(_ text: String) -> some View {

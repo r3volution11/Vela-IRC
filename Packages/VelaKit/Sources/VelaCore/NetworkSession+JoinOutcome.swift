@@ -49,10 +49,41 @@ nonisolated public struct LoginRefusal: Sendable, Equatable {
     public var reason: String
     /// Whether the server offers SASL logins at all.
     public var isOffered: Bool
+    /// The login was a client certificate (SASL EXTERNAL), not an account
+    /// and password.
+    public var usesCertificate: Bool
 
-    public init(reason: String, isOffered: Bool) {
+    public init(reason: String, isOffered: Bool, usesCertificate: Bool = false) {
         self.reason = reason
         self.isOffered = isOffered
+        self.usesCertificate = usesCertificate
+    }
+
+    /// What went wrong, in a few words, for the connection bubble:
+    /// "Libera.Chat didn't accept your login".
+    public func summary(network: String) -> String {
+        isOffered ? "\(network) didn't accept your login" : "\(network) doesn't offer logging in"
+    }
+
+    /// What the network's console says when the connection stops for it:
+    /// what happened, that Vela stopped rather than join without logging
+    /// in, and how to put it right.
+    public func explanation(network: String) -> String {
+        let problem = if !isOffered {
+            "\(network) doesn't offer logging in as you connect"
+        } else if usesCertificate {
+            "\(network) didn't accept your client certificate"
+        } else {
+            "\(network) didn't accept your account and password"
+        }
+        let fix = if !isOffered {
+            "Turn the login off in Edit Network… to connect without it, or choose Reconnect to try again."
+        } else if usesCertificate {
+            "Check the certificate in Edit Network… (your account needs its fingerprint), or choose Reconnect to try again."
+        } else {
+            "Correct them in Edit Network… and Vela connects again, or choose Reconnect to try again."
+        }
+        return "\(problem), so Vela stopped connecting rather than join without logging you in. \(fix)"
     }
 }
 

@@ -19,7 +19,7 @@ Start with the network's **server console**: click the network's name in the sid
 
 **ZNC rejects your password.** ZNC needs to know which user and which network you mean. As a server password, use `username/network:password`, for example `doug/libera:hunter2`; with SASL PLAIN, use `username/network` as the account. See [Connecting through a bouncer](/guide/bouncers#znc).
 
-**"SASL authentication failed".** Check the account name and password under **Authentication**. The account defaults to your nickname, which isn't always your account name. Make sure the account is registered on that network; Vela connects anyway, just without logging you in.
+**"Libera.Chat didn't accept your login" ("SASL authentication failed").** Vela stops connecting rather than join your channels without logging you in, and doesn't try again by itself. Click **Edit Network…** (in the bubble over the conversation, or right-click the network) and check the account name and password under **Authentication**: the account defaults to your nickname, which isn't always your account name, and it has to be registered on that network. Save it, and Vela connects again. With a client certificate (SASL EXTERNAL), make sure its fingerprint is on your account. If the network has no logins to offer, set **Method** to **None**. See [When the network turns your login down](/guide/adding-a-network#login-turned-down).
 
 **Your nickname is taken.** Add a few **Alternates** in the network's settings, and Vela tries them in order.
 

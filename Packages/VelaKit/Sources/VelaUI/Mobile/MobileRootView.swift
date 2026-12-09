@@ -36,6 +36,11 @@ struct MobileRootView: View {
         // A new text size lays the window out again: the interface's text
         // reads its size when drawn (`Font.ui`), not from the environment.
         .id(dynamicTypeSize)
+        // Quick Connect and Report for the welcome screen's and Discover's
+        // channels: here, outside what a new size builds again, so Quick
+        // Connect stays open through it (on the Mac, those screens have
+        // their own).
+        .channelBrowserDialogs()
         // For the menus' Toggle Sidebar and Toggle Member List, ⌥⌘1, ⌥⌘4
         // and F6, which show the compact layout's panels.
         .onChange(of: sizeClass, initial: true) { _, size in

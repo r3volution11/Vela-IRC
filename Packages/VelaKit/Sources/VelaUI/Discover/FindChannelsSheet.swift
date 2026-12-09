@@ -63,7 +63,9 @@ struct FindChannelsSheet: View {
         .onChange(of: app.discovery.listRevision) { model?.refreshYours() }
         // Joining shows the channel (or the new network): the sheet's done.
         .onChange(of: app.selectedBufferID) { dismiss() }
-        .channelBrowserDialogs()
+        // Quick Connect and Report come from whoever shows it, around it
+        // (`.channelBrowserDialogs()`): on iPhone and iPad, outside what a
+        // new text size builds again.
     }
 
     private var footer: some View {

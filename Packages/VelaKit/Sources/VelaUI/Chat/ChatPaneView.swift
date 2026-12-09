@@ -541,7 +541,8 @@ nonisolated struct ConnectionAnnouncer: Equatable {
 
 extension View {
     /// Says when `session` (the open conversation's network) drops or
-    /// comes back, with VoiceOver (`ConnectionAnnouncer`).
+    /// comes back, with VoiceOver (`ConnectionAnnouncer`), and when it
+    /// stops because the network didn't accept the login.
     func announcesConnectionChanges(of session: NetworkSession?) -> some View {
         modifier(ConnectionAnnouncements(session: session))
     }
@@ -556,13 +557,25 @@ private struct ConnectionAnnouncements: ViewModifier {
         let state: IRCConnectionState
     }
 
+    private struct WatchedLogin: Equatable {
+        let id: UUID
+        let refusal: LoginRefusal?
+    }
+
     func body(content: Content) -> some View {
-        content.onChange(of: session.map { Watched(id: $0.id, state: $0.connectionState) }, initial: true) { _, watched in
-            guard let watched, let session else { return }
-            if let text = announcer.observe(networkID: watched.id, name: session.displayName, state: watched.state) {
-                StatusAnnouncement.post(text)
+        content
+            .onChange(of: session.map { Watched(id: $0.id, state: $0.connectionState) }, initial: true) { _, watched in
+                guard let watched, let session else { return }
+                if let text = announcer.observe(networkID: watched.id, name: session.displayName, state: watched.state) {
+                    StatusAnnouncement.post(text)
+                }
             }
-        }
+            // Once, as it happens: not for a network that had stopped
+            // before its conversation was opened.
+            .onChange(of: session.map { WatchedLogin(id: $0.id, refusal: $0.stoppedAtLogin) }) { old, new in
+                guard let new, let refusal = new.refusal, old?.id == new.id, old?.refusal == nil, let session else { return }
+                StatusAnnouncement.post(refusal.summary(network: session.displayName))
+            }
     }
 }
 

@@ -45,6 +45,16 @@ Pick a **Method**:
 
 Passwords, channel keys and certificates are stored in your **macOS Keychain**. Everything else is saved to `networks.json`.
 
+### When the Network Turns Your Login Down {#login-turned-down}
+
+With SASL PLAIN or EXTERNAL, Vela logs in before anything else, and never goes on without it. If the network doesn't accept your account and password (or your certificate), or has no logins to offer, Vela stops connecting right there: it doesn't join your channels as someone not logged in, and it doesn't keep trying, not after a while, a network change or your Mac waking. It says so:
+
+- **Over the network's conversations,** the connection bubble says "Libera.Chat didn't accept your login", with **Edit Network…** to correct it.
+- **In the network's console,** after the server's own words, Vela says what happened and how to fix it.
+- **In Settings → Networks,** the network shows **Disconnected**, with the reason.
+
+Correct the login with **Edit Network…** and save it: Vela connects again by itself. **Reconnect** (in the **Network** menu, or the message field's button) tries the same login once more, for when the network's login service was having trouble. On a network that doesn't offer logins as you connect, set **Method** to **None** to connect without logging in. The same goes for a [bouncer](/guide/bouncers) with a SASL login, and for the networks a soju bouncer provides, which log in with it.
+
 ## Bouncer
 
 Set **Type** to **soju** or **ZNC** if this entry is a bouncer rather than an IRC server. Vela then adjusts how it logs in, rejoins channels and fetches history. See [Connecting through a bouncer](/guide/bouncers).
@@ -91,6 +101,6 @@ Whether Vela reconnects after a dropped connection, and after your Mac wakes, is
 
 Right-click a network in the sidebar, or use the **Network** menu, to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**. **Settings → Networks** lists them all; double-click one to edit it, or drag it to change the order your networks appear in. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 
-If you change the address, port, TLS, nickname or SASL login while connected, Vela reconnects for you. For other changes, such as a new password, choose **Network → Reconnect**.
+If you change the address, port, TLS, nickname or SASL login while connected, Vela reconnects for you. For other changes, such as a new password, choose **Network → Reconnect**. A network that stopped because it [turned your login down](#login-turned-down) connects again as soon as you save a new login, a new password included.
 
 Removing a network deletes its settings, saved passwords and message history from this Mac.

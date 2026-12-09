@@ -46,7 +46,7 @@ Use either method. Both tell ZNC which user and which network you want.
   ```
 
   For example `doug/libera:hunter2`, where `libera` is the network's name in ZNC.
-- **SASL PLAIN**: set **Account** to `username/network` (for example `doug/libera`) and **Password** to your ZNC password.
+- **SASL PLAIN**: set **Account** to `username/network` (for example `doug/libera`) and **Password** to your ZNC password. If ZNC turns it down, Vela stops connecting and says so, rather than trying again and again: see [When the network turns your login down](/guide/adding-a-network#login-turned-down).
 
 ### TLS and Certificates
 
@@ -84,7 +84,7 @@ Vela connects, asks soju for your networks, and adds each one under the bouncer 
 
 The bouncer's networks always stay under it. Drag them to change their order there, or drag the bouncer to move it and its networks together. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 
-Each network provided by soju uses the bouncer's server, identity and login. You can still rename it and give it its own perform commands, highlight words, ignore list and auto-connect setting; edit the bouncer to change everything else.
+Each network provided by soju uses the bouncer's server, identity and login: if soju turns the login down, the bouncer and its networks stop connecting until you correct it in the bouncer's settings, and then connect again together (see [When the network turns your login down](/guide/adding-a-network#login-turned-down)). You can still rename it and give it its own perform commands, highlight words, ignore list and auto-connect setting; edit the bouncer to change everything else.
 
 ### History
 

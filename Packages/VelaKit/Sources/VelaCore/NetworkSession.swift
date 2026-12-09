@@ -220,6 +220,15 @@ public final class NetworkSession: Identifiable {
     /// Whether this connection's server enabled `sasl`: it has logins to
     /// offer. Cleared when connecting again.
     @ObservationIgnored var offersLogin = false
+    /// This connection logs in with a client certificate (SASL EXTERNAL).
+    @ObservationIgnored private var logsInWithCertificate = false
+    /// The connection stopped because the server didn't accept the login
+    /// (or had none to offer), as every network with a login does rather
+    /// than register without it. Vela doesn't connect again by itself
+    /// (not after a delay, a network change or waking) until the login
+    /// changes (``AppModel/updateNetwork(_:secrets:)``) or you connect
+    /// or reconnect. The connection bubble and the console say so.
+    public private(set) var stoppedAtLogin: LoginRefusal?
 
     public init(
         config: NetworkConfig,
@@ -266,12 +275,13 @@ public final class NetworkSession: Identifiable {
 
     /// Not connected, but a connection is on its way: connecting or
     /// registering, or disconnected with one due on its own (an auto-connect
-    /// network Vela was just launched with, or a retry after a drop).
+    /// network Vela was just launched with, or a retry after a drop). Not
+    /// one stopped at a login the server turned down (``stoppedAtLogin``).
     public var isAwaitingConnection: Bool {
         switch connectionState {
         case .connecting, .registering: true
         case .connected: false
-        case .disconnected: !userRequestedDisconnect && (config.autoConnect || reconnectTask != nil)
+        case .disconnected: !userRequestedDisconnect && stoppedAtLogin == nil && (config.autoConnect || reconnectTask != nil)
         }
     }
 
@@ -397,6 +407,8 @@ public final class NetworkSession: Identifiable {
         registrationNickRefusal = nil
         loginRefusal = nil
         offersLogin = false
+        logsInWithCertificate = clientConfig.sasl == .external
+        stoppedAtLogin = nil
         if let client {
             Task {
                 await client.updateConfig(clientConfig)
@@ -428,6 +440,8 @@ public final class NetworkSession: Identifiable {
         }
         userRequestedDisconnect = false
         wantsConnection = true
+        // You asked: a login turned down is tried again.
+        stoppedAtLogin = nil
         reconnectTask?.cancel()
         host?.sessionDidChangeConnection(self)
         reconnectTask = Task { [weak self] in
@@ -446,9 +460,12 @@ public final class NetworkSession: Identifiable {
         typingSweepTask?.cancel()
     }
 
-    /// Network reachability changed or the Mac woke up.
+    /// Network reachability changed or the Mac woke up. A network stopped
+    /// at a login the server turned down waits for you.
     public func networkPathBecameAvailable() {
-        guard connectionState == .disconnected, !userRequestedDisconnect, config.autoConnect || reconnectTask != nil else { return }
+        guard connectionState == .disconnected, !userRequestedDisconnect, stoppedAtLogin == nil,
+              config.autoConnect || reconnectTask != nil
+        else { return }
         reconnectAttempt = 0
         connect()
     }
@@ -515,7 +532,14 @@ public final class NetworkSession: Identifiable {
             partingChannels = []
             modeQueries = []
             requeueUnconfirmedDetaches()
-            if let reason {
+            if let refusal = loginRefusal {
+                // It stopped at the login (the server's words are just
+                // above): said plainly, with how to fix it, and it waits
+                // for you rather than trying again in a loop.
+                stoppedAtLogin = refusal
+                lastError = refusal.summary(network: displayName)
+                error(refusal.explanation(network: displayName), in: serverBuffer)
+            } else if let reason {
                 lastError = reason
                 error("Disconnected: \(reason)", in: serverBuffer)
             } else {
@@ -550,7 +574,7 @@ public final class NetworkSession: Identifiable {
                 error("SASL authentication failed: \(message)", in: serverBuffer)
                 // The capabilities came before: without `sasl`, the server
                 // has no logins to offer.
-                loginRefusal = LoginRefusal(reason: message, isOffered: offersLogin)
+                loginRefusal = LoginRefusal(reason: message, isOffered: offersLogin, usesCertificate: logsInWithCertificate)
             }
         case .stsPolicy(let port, _):
             guard !config.useTLS else { break }
@@ -571,7 +595,8 @@ public final class NetworkSession: Identifiable {
     }
 
     private func scheduleReconnectIfNeeded() {
-        guard !userRequestedDisconnect, host?.behavior.autoReconnect ?? true else { return }
+        // A login the server turned down would only be turned down again.
+        guard !userRequestedDisconnect, stoppedAtLogin == nil, host?.behavior.autoReconnect ?? true else { return }
         reconnectAttempt += 1
         let base = min(120.0, pow(2.0, Double(min(reconnectAttempt, 7))))
         let delay = base * Double.random(in: 0.8...1.2)

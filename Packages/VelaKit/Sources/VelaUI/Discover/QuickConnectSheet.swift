@@ -97,6 +97,10 @@ enum QuickConnectText {
 /// shows each step here; once you're in, the channel opens and this goes.
 /// When it doesn't work, it says why and how to fix it, and the network
 /// stays added.
+///
+/// What's typed and where it's got to are in a `QuickConnectModel`, which
+/// outlives the view: on iPhone and iPad a new text size builds the view
+/// again (`rebuildsForTextSize()`), and it carries on as it was.
 struct QuickConnectSheet: View {
     enum Phase: Equatable {
         case ready
@@ -111,39 +115,23 @@ struct QuickConnectSheet: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.reducesMotion) private var reducesMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let channel: DiscoveredChannel
 
-    @State private var nick: String
-    @State private var phase: Phase
-    /// The network this sheet added, once joining it didn't work.
-    @State private var addedNetwork: UUID?
-    /// The networks there were before Connect and Join, to tell the one
-    /// it adds.
-    @State private var networksBefore: Set<UUID> = []
-    @State private var task: Task<Void, Never>?
+    /// The request's model, or this view's own (tests, snapshots).
+    @State private var model: QuickConnectModel
     @FocusState private var nickFocused: Bool
-    /// The "I have an account" fold: open (it logs in only while open),
-    /// and what's in it.
-    @State private var showsLogin: Bool
-    /// The account, once edited or used; until then it's the nickname.
-    @State private var editedAccount: String?
-    @State private var password = ""
     @FocusState private var loginFocus: LoginField?
 
     private enum LoginField { case account, password }
 
-    /// - Parameters:
-    ///   - nick: What the nickname starts as (your networks' usual one,
-    ///     else one from your name).
-    ///   - phase: Where it starts: ready to connect (tests show the
-    ///     others).
-    ///   - showsLogin: Whether the login starts open; by default, for a
-    ///     network that needs it, or to correct a login it turned down.
+    /// Quick Connect for a request's model, which outlives this view.
+    init(model: QuickConnectModel) {
+        _model = State(initialValue: model)
+    }
+
+    /// Quick Connect with a model of its own: see
+    /// ``QuickConnectModel/init(channel:nick:phase:showsLogin:)``.
     init(channel: DiscoveredChannel, nick: String? = nil, phase: Phase = .ready, showsLogin: Bool? = nil) {
-        self.channel = channel
-        _nick = State(initialValue: nick ?? "")
-        _phase = State(initialValue: phase)
-        _showsLogin = State(initialValue: showsLogin ?? Self.opensLogin(KnownNetworks.accountLogin(for: channel.network), phase: phase))
+        _model = State(initialValue: QuickConnectModel(channel: channel, nick: nick, phase: phase, showsLogin: showsLogin))
     }
 
     /// The login starts open where the network logs in no other way
@@ -153,23 +141,17 @@ struct QuickConnectSheet: View {
         return login == .required
     }
 
+    private var channel: DiscoveredChannel { model.channel }
+    private var phase: Phase { model.phase }
+    private var showsLogin: Bool { model.showsLogin }
+    private var nick: String { model.nick }
+    private var password: String { model.password }
+    private var addedNetwork: UUID? { model.addedNetwork }
     private var network: DiscoveryNetwork { app.discovery.networkToAdd(for: channel) }
     private var known: KnownNetwork? { KnownNetworks.network(matching: channel.network) }
-    private var nickProblem: String? { NetworkDraft.nickProblem(nick) }
-    private var isWorking: Bool { if case .working = phase { true } else { false } }
-    private var accountLogin: KnownNetwork.AccountLogin { KnownNetworks.accountLogin(for: channel.network) }
-
-    /// The account: the nickname as typed, until it's edited.
-    private var account: Binding<String> {
-        Binding(get: { editedAccount ?? nick }, set: { editedAccount = $0 })
-    }
-
-    /// The login to connect with: only while the fold is open, and with a
-    /// password.
-    private var login: ChannelDiscovery.Login? {
-        guard accountLogin != .unavailable, showsLogin, !password.isEmpty else { return nil }
-        return ChannelDiscovery.Login(account: (editedAccount ?? nick).trimmingCharacters(in: .whitespaces), password: password)
-    }
+    private var nickProblem: String? { model.nickProblem }
+    private var isWorking: Bool { model.isWorking }
+    private var accountLogin: KnownNetwork.AccountLogin { model.accountLogin }
 
     var body: some View {
         let network = network
@@ -207,10 +189,16 @@ struct QuickConnectSheet: View {
         .sheetBackground(theme[ThemeKey.popoverBackground])
         .animation(reducesMotion ? nil : .easeInOut(duration: 0.2), value: phase)
         .onAppear {
-            if nick.isEmpty { nick = app.discovery.preferredNick ?? NetworkDraft.defaultNick }
-            if addedNetwork == nil, case .failed = phase { addedNetwork = app.discovery.session(for: network)?.id }
+            model.prepare(app: app)
+            // Joined while it was being built again.
+            if model.isFinished { dismiss() }
         }
-        .onDisappear { task?.cancel() }
+        // Once you're in, the channel opens and this goes. (A join in
+        // progress isn't stopped as the view goes: a new text size builds
+        // it again. The sheet's presenter stops it if the sheet goes.)
+        .onChange(of: model.isFinished) { _, finished in
+            if finished { dismiss() }
+        }
         // While it connects, a swipe doesn't close it: Cancel (or Esc)
         // stops it first.
         .interactiveDismissDisabled(isWorking)
@@ -318,7 +306,7 @@ struct QuickConnectSheet: View {
         // it's for or what's wrong with it.
         VStack(alignment: .leading, spacing: 6) {
             fieldLabel("Nickname")
-            TextField("Nickname", text: $nick, prompt: Text("Nickname").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+            TextField("Nickname", text: $model.nick, prompt: Text("Nickname").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -391,8 +379,12 @@ struct QuickConnectSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Account")
-                TextField("Account", text: account, prompt: Text(nick.isEmpty ? "Account" : nick).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                TextField("Account", text: $model.account, prompt: Text(nick.isEmpty ? "Account" : nick).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
                     .autocorrectionDisabled()
+                    // Password AutoFill: the Passwords app can fill in a
+                    // login saved there. (Vela keeps the password in its
+                    // own Keychain item, as ever.)
+                    .textContentType(.username)
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
                     .submitLabel(password.isEmpty ? .next : .join)
@@ -409,7 +401,8 @@ struct QuickConnectSheet: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Password")
-                SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                SecureField("Password", text: $model.password, prompt: Text("Password").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                    .textContentType(.password)
                     #if os(iOS)
                     .submitLabel(.join)
                     #endif
@@ -615,12 +608,6 @@ struct QuickConnectSheet: View {
 
     // MARK: Actions
 
-    /// The network Connect and Join added: the channel's, and new since.
-    private var newlyAddedNetwork: UUID? {
-        guard let session = app.discovery.session(for: network), !networksBefore.contains(session.id) else { return nil }
-        return session.id
-    }
-
     private func connect() {
         guard !isWorking, nickProblem == nil else { return }
         // Return in the account with no password yet goes on to the
@@ -629,53 +616,13 @@ struct QuickConnectSheet: View {
             loginFocus = .password
             return
         }
-        let channel = channel
-        let nick = nick.trimmingCharacters(in: .whitespaces)
-        let login = login
-        // The account logged in with stays, if the nickname changes.
-        if let login { editedAccount = login.account }
-        let networkName = network.name
-        let retrying = addedNetwork
-        if retrying == nil { networksBefore = Set(app.sessions.map(\.id)) }
-        phase = .working(.connecting)
-        task = Task {
-            let report: (ChannelDiscovery.JoinStep) -> Void = { step in
-                phase = .working(step)
-                StatusAnnouncement.post(QuickConnectText.progress(step, channel: channel.name, network: networkName))
-            }
-            do {
-                let buffer = if let retrying {
-                    // With the fold closed or empty, no login from now on.
-                    try await app.discovery.retryJoin(channel, on: retrying, nick: nick, login: login ?? .noAccount, progress: report)
-                } else {
-                    try await app.discovery.join(channel, nick: nick, login: login, progress: report)
-                }
-                StatusAnnouncement.post(QuickConnectText.joined(buffer.name, network: networkName))
-                uiState.showsDiscover = false
-                dismiss()
-            } catch is CancellationError {
-                // Cancel: handled there.
-            } catch {
-                guard !Task.isCancelled else { return }
-                addedNetwork = addedNetwork ?? newlyAddedNetwork
-                let problem = error as? DiscoveryError
-                    ?? .refused(channel: channel.name, network: networkName, reason: error.localizedDescription)
-                if problem.fix == .logIn { showsLogin = true }
-                phase = .failed(problem)
-                StatusAnnouncement.post([problem.errorDescription, problem.recoverySuggestion].compactMap { $0 }.joined(separator: " "))
-            }
-        }
+        model.connect(app: app, uiState: uiState)
     }
 
     /// Stops connecting. A network this sheet just added goes again: you
     /// changed your mind before it was any use.
     private func cancel() {
-        task?.cancel()
-        task = nil
-        // Only on the first try: after Try Again it had stayed already.
-        if addedNetwork == nil, let id = newlyAddedNetwork, !app.isDemo {
-            app.removeNetwork(id: id)
-        }
+        model.cancel(app: app)
         dismiss()
     }
 
@@ -691,7 +638,7 @@ struct QuickConnectSheet: View {
 
     /// Opens or closes the login; with Reduce Motion, at once.
     private func toggleLogin() {
-        withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.2)) { showsLogin.toggle() }
+        withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.2)) { model.showsLogin.toggle() }
         if !showsLogin, loginFocus != nil { loginFocus = nil }
     }
 

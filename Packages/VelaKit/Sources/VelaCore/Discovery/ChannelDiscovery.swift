@@ -323,7 +323,8 @@ public final class ChannelDiscovery {
     ///   network stays added (and stops trying to connect), for
     ///   ``retryJoin(_:on:nick:login:timeout:progress:)`` or to fix in
     ///   Settings. With a login, a connection whose login fails stops
-    ///   there, never joining as someone not logged in.
+    ///   there, never joining as someone not logged in (as every network
+    ///   with a login does: `NetworkSession.stoppedAtLogin`).
     ///
     /// In demo mode nothing connects: the demo's network for it is added.
     @discardableResult
@@ -365,9 +366,7 @@ public final class ChannelDiscovery {
             config.saslKind = .plain
             config.saslAccount = login.savedAccount
             secrets.saslPassword = login.password
-            app.loginRequired.insert(config.id)
         }
-        defer { app.loginRequired.remove(config.id) }
         app.addNetwork(config, secrets: secrets, selectsConsole: false)
         guard let session = app.session(for: config.id) else { throw AppActionError.unknownNetwork }
         return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
@@ -408,8 +407,6 @@ public final class ChannelDiscovery {
             // Reconnects a connected network with a new nick or account.
             app.updateNetwork(config, secrets: secrets)
         }
-        if session.config.saslKind == .plain { app.loginRequired.insert(networkID) }
-        defer { app.loginRequired.remove(networkID) }
         if session.connectionState == .disconnected {
             session.connect()
         } else if session.isConnected, session.buffer(named: channel.name)?.isJoined != true {
