@@ -201,6 +201,8 @@ struct IntegrationStatusLabel: View {
         .font(.ui(size: 11.5))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([status.text, status.detail].compactMap { $0 }.joined(separator: ". "))
+        // Text to read: without the trait the Mac gives it no role at all.
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var dotColor: Color {

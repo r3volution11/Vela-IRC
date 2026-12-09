@@ -123,6 +123,11 @@ struct SettingsEditorRow: View {
                             .font(.ui(size: 11.5))
                             .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                             .fixedSize(horizontal: false, vertical: true)
+                            // Text to read: the long press on it opens the
+                            // row's menu, which VoiceOver has as the row's
+                            // actions (`accessibilityActions`), so it isn't
+                            // a control of its own, too short to tap.
+                            .accessibilityRespondsToUserInteraction(false)
                     }
                     if kind == .followsSystem {
                         FollowsSystemStatus(entry: entry, write: write)
@@ -225,11 +230,14 @@ struct SettingsEditorRow: View {
             // Shown, not just there, while VoiceOver runs or the keyboard
             // is on it: a hidden view is skipped by both.
             GearLabel(isVisible: isHovered || voiceOverEnabled || isGearFocused)
+                // 20 by 18 points is too small to tap reliably.
+                .touchTargetInset(6, edges: .all)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .touchTargetOutset(6, edges: .all)
         .focused($isGearFocused)
         .help("More Actions for \(entry.key)")
         .accessibilityLabel("More actions for \(entry.descriptor?.title ?? entry.key)")

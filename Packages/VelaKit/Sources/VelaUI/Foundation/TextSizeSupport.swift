@@ -121,6 +121,33 @@ extension View {
     func rebuildsForTextSize() -> some View {
         modifier(TextSizeRebuild())
     }
+
+    /// Room for a finger around a small control on iPhone and iPad (a link
+    /// in a row, a row's ⚙ menu, the header's topic): `inset` points above
+    /// and below that take touches too. Put it on the control's label,
+    /// inside its button, so the button (and VoiceOver's frame for it)
+    /// grows; then `touchTargetOutset(_:edges:)` with the same `inset` on
+    /// the button, so nothing around it moves. `edges` keeps the extra room
+    /// off a side where another control sits close. Nothing on the Mac,
+    /// where the pointer is precise.
+    func touchTargetInset(_ inset: CGFloat, edges: Edge.Set = .vertical) -> some View {
+        #if os(iOS)
+        padding(edges, inset).contentShape(Rectangle())
+        #else
+        self
+        #endif
+    }
+
+    /// Gives back the room `touchTargetInset(_:edges:)` took, so the bigger
+    /// touch target overlaps the space around the control instead of
+    /// pushing it away.
+    func touchTargetOutset(_ inset: CGFloat, edges: Edge.Set = .vertical) -> some View {
+        #if os(iOS)
+        padding(edges, -inset)
+        #else
+        self
+        #endif
+    }
 }
 
 private struct LargeTextLineLimit: ViewModifier {

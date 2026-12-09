@@ -230,7 +230,10 @@ private struct TokenChip: View {
         .help(rawValue == label ? label : "\(label)\n\(rawValue)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([label, detail].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
+        // A value to read, with Remove among its actions: not a button,
+        // since pressing it does nothing (the Mac's audit: "Action is
+        // missing"), and not nothing, which leaves the Mac no role for it.
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityAction(named: "Remove", remove)
     }
 }

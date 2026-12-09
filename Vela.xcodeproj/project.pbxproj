@@ -20,6 +20,13 @@
 			remoteGlobalIDString = 7E1A00000000000000000024;
 			remoteInfo = "Vela-iOS";
 		};
+		7E1A00000000000000000045 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7E1A00000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7E1A00000000000000000005;
+			remoteInfo = Vela;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +36,7 @@
 		7E1A00000000000000000020 /* Vela.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vela.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E1A0000000000000000002D /* Vela-iOS.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Vela-iOS.xcconfig"; sourceTree = "<group>"; };
 		7E1A00000000000000000030 /* Vela-iOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Vela-iOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E1A0000000000000000003C /* Vela-macOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Vela-macOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -84,6 +92,11 @@
 			path = "Vela-iOSUITests";
 			sourceTree = "<group>";
 		};
+		7E1A0000000000000000003D /* Vela-macOSUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Vela-macOSUITests";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +124,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E1A00000000000000000040 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -120,6 +140,7 @@
 				7E1A00000000000000000002 /* Vela */,
 				7E1A00000000000000000021 /* Vela-iOS */,
 				7E1A00000000000000000031 /* Vela-iOSUITests */,
+				7E1A0000000000000000003D /* Vela-macOSUITests */,
 				7E1A00000000000000000019 /* Config */,
 				7E1A00000000000000000004 /* Products */,
 			);
@@ -141,6 +162,7 @@
 				7E1A00000000000000000001 /* Vela.app */,
 				7E1A00000000000000000020 /* Vela.app */,
 				7E1A00000000000000000030 /* Vela-iOSUITests.xctest */,
+				7E1A0000000000000000003C /* Vela-macOSUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -217,6 +239,27 @@
 			productReference = 7E1A00000000000000000030 /* Vela-iOSUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		7E1A0000000000000000003E /* Vela-macOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E1A00000000000000000042 /* Build configuration list for PBXNativeTarget "Vela-macOSUITests" */;
+			buildPhases = (
+				7E1A0000000000000000003F /* Sources */,
+				7E1A00000000000000000040 /* Frameworks */,
+				7E1A00000000000000000041 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7E1A00000000000000000046 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7E1A0000000000000000003D /* Vela-macOSUITests */,
+			);
+			name = "Vela-macOSUITests";
+			productName = "Vela-macOSUITests";
+			productReference = 7E1A0000000000000000003C /* Vela-macOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -236,6 +279,10 @@
 					7E1A00000000000000000032 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 7E1A00000000000000000024;
+					};
+					7E1A0000000000000000003E = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = 7E1A00000000000000000005;
 					};
 				};
 			};
@@ -260,6 +307,7 @@
 				7E1A00000000000000000005 /* Vela */,
 				7E1A00000000000000000024 /* Vela-iOS */,
 				7E1A00000000000000000032 /* Vela-iOSUITests */,
+				7E1A0000000000000000003E /* Vela-macOSUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -280,6 +328,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7E1A00000000000000000035 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E1A00000000000000000041 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -310,6 +365,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E1A0000000000000000003F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -317,6 +379,11 @@
 			isa = PBXTargetDependency;
 			target = 7E1A00000000000000000024 /* Vela-iOS */;
 			targetProxy = 7E1A00000000000000000038 /* PBXContainerItemProxy */;
+		};
+		7E1A00000000000000000046 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7E1A00000000000000000005 /* Vela */;
+			targetProxy = 7E1A00000000000000000045 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -584,6 +651,44 @@
 			};
 			name = Release;
 		};
+		7E1A00000000000000000043 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7E1A00000000000000000017 /* Vela.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "$(VELA_DEV_SIGN_IDENTITY)";
+				CODE_SIGN_STYLE = "$(VELA_DEV_SIGN_STYLE)";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VELA_DEV_TEAM)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.r3volution11.Vela.dev.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Vela;
+			};
+			name = Debug;
+		};
+		7E1A00000000000000000044 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7E1A00000000000000000017 /* Vela.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "$(VELA_DEV_SIGN_IDENTITY)";
+				CODE_SIGN_STYLE = "$(VELA_DEV_SIGN_STYLE)";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VELA_DEV_TEAM)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.r3volution11.Vela.dev.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Vela;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -619,6 +724,15 @@
 			buildConfigurations = (
 				7E1A0000000000000000003A /* Debug */,
 				7E1A0000000000000000003B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E1A00000000000000000042 /* Build configuration list for PBXNativeTarget "Vela-macOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E1A00000000000000000043 /* Debug */,
+				7E1A00000000000000000044 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -111,16 +111,22 @@ struct PaneDivider: View {
                 step(wider: Self.widens(rightArrow: press.key == .rightArrow, edge: edge))
                 return .handled
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityName)
-            .accessibilityValue("\(Int((liveWidth ?? width).rounded())) points")
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: step(wider: true)
-                case .decrement: step(wider: false)
-                @unknown default: break
+            // A slider to VoiceOver: a value it moves a step at a time. (An
+            // adjustable action alone gives the Mac's element no role at
+            // all, so VoiceOver couldn't say what it is.)
+            .accessibilityRepresentation {
+                Slider(
+                    value: Binding(
+                        get: { liveWidth ?? width },
+                        set: { new in if new != width { step(wider: new > width) } }
+                    ),
+                    in: range,
+                    step: Self.step
+                ) {
+                    Text(accessibilityName)
                 }
             }
+            .accessibilityValue("\(Int((liveWidth ?? width).rounded())) points")
     }
 }
 

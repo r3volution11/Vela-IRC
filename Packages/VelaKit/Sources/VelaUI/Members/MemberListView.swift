@@ -410,6 +410,8 @@ struct MemberListView: View {
 /// "OPERATORS 3", pinned while its rows scroll.
 private struct MemberSectionHeader: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the count is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     let title: String
     let count: Int
 
@@ -420,7 +422,7 @@ private struct MemberSectionHeader: View {
                 .tracking(0.6)
             Text("\(count)")
                 .monospacedDigit()
-                .opacity(0.75)
+                .opacity(ContrastStrength.secondaryOpacity(0.75, increasesContrast: increasesContrast))
             Spacer(minLength: 0)
         }
         .font(.ui(size: 10, weight: .semibold))

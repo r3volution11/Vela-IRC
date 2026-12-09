@@ -33,10 +33,10 @@ enum PaletteMetrics {
     static let largeTextMaxListHeight: CGFloat = 560
 
     /// How many lines a command's summary may take: one on the Mac and
-    /// iPad, two in a narrow window (an iPhone), three at the largest
-    /// text sizes.
-    static func summaryLines(_ size: DynamicTypeSize, isCompactWidth: Bool) -> Int {
-        if size.isAccessibilitySize { 3 } else if isCompactWidth { 2 } else { 1 }
+    /// iPad; as many as it needs in a narrow window (an iPhone) and at the
+    /// largest text sizes, where a set number of lines cut summaries off.
+    static func summaryLines(_ size: DynamicTypeSize, isCompactWidth: Bool) -> Int? {
+        size.isAccessibilitySize || isCompactWidth ? nil : 1
     }
 }
 
@@ -77,6 +77,15 @@ struct PaletteRowView: View {
             RoundedRectangle(cornerRadius: PaletteMetrics.rowCornerRadius, style: .continuous)
                 .fill(background)
         )
+        .overlay {
+            // With Increase Contrast the selected row is outlined and its
+            // fill is half as strong: on the full fill its secondary text
+            // fell under 4.5:1.
+            if isSelected && increasesContrast {
+                RoundedRectangle(cornerRadius: PaletteMetrics.rowCornerRadius, style: .continuous)
+                    .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 1.5)
+            }
+        }
         .devTag(
             "Palette row",
             tokens: [
@@ -103,7 +112,7 @@ struct PaletteRowView: View {
     }
 
     private var background: Color {
-        if isSelected { return theme[ThemeKey.chatSelectionBackground] }
+        if isSelected { return theme[ThemeKey.chatSelectionBackground].opacity(increasesContrast ? 0.5 : 1) }
         if isHovered { return theme[ThemeKey.chatHoverBackground] }
         return .clear
     }
@@ -360,10 +369,15 @@ struct PaletteHighlightedText: View {
     let font: Font
     let color: Color
 
+    /// An iPhone's palette is too narrow for some names on one line
+    /// ("Accessibility: Color-Blind-Friendly Nick Colors"): there, and at
+    /// the largest text sizes, a name takes the lines it needs.
+    @CompactWidth private var isCompactWidth
+    @LargeText private var isLargeText
+
     var body: some View {
         Text(attributed)
-            // A name cut to a word or two at the largest text sizes wraps.
-            .lineLimit(1, largeText: 4)
+            .lineLimit(isCompactWidth || isLargeText ? nil : 1)
             .truncationMode(.tail)
     }
 

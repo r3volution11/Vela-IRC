@@ -1,0 +1,436 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// Apple's accessibility audit (`performAccessibilityAudit`) over Vela on
+/// iPhone: the conversation, every Settings pane, the palette, the
+/// sidebar's and the members' panels, Discover, Find Channels, a Recap and
+/// the emoji picker, and some of them again at the largest text size. The
+/// audit finds what VoiceOver, Switch Control and large text trip over:
+/// elements with no label, text too faint to read, tap targets too small,
+/// text cut off, text that doesn't follow the text size. CI runs these on
+/// every push (the "iOS accessibility audit" job), so what the
+/// accessibility pass fixed stays fixed.
+///
+/// An issue fails the test unless `AuditExemption.all` excuses it: each
+/// exemption names one kind of issue on one element (or one kind of
+/// element in one place), with the reason it isn't Vela's to fix. Run them
+/// with an iPhone Simulator:
+///
+///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
+///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+///       -only-testing:Vela-iOSUITests/AccessibilityAuditTests
+@MainActor
+final class AccessibilityAuditTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    /// The largest of the text sizes, for this launch only.
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    /// With Increase Contrast, as someone who needs the contrast has it:
+    /// the high-contrast partner of the theme stands in (Vela Night High
+    /// Contrast for the demo's Vela Night). That's where every text is held
+    /// to WCAG's contrast, as Apple's audit checks it. The other themes
+    /// keep secondary text at 3:1 and dim text (timestamps, placeholders)
+    /// at 2.5:1 on purpose, which `ThemeAudit` checks for every built-in
+    /// theme in VelaThemeTests. Nothing else the audit checks depends on
+    /// the theme.
+    private static let increaseContrast = ["--set", "appearance.increaseContrast=always"]
+
+    private func launch(_ arguments: [String] = [], largestText: Bool = false, waitForComposer: Bool = true) {
+        // Every issue an audit finds is reported, not just the first.
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"] + Self.increaseContrast + arguments + (largestText ? Self.largestText : [])
+        app.launch()
+        self.app = app
+        if waitForComposer {
+            XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
+        }
+    }
+
+    private func element(beginningWith prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// The biggest element named `label`: a panel or the palette, not a
+    /// field in it that has the same name.
+    private func surface(named label: String) -> XCUIElement? {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+            .allElementsBoundByIndex
+            .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+    }
+
+    /// Audits what's on screen now, with a screenshot to go with what it
+    /// finds. Issues `AuditExemption.all` excuses are logged, not failed.
+    ///
+    /// - Parameter front: A panel, the palette or a popover over the
+    ///   conversation: what's on screen to audit, with the conversation
+    ///   dimmed or covered behind it.
+    private func audit(_ name: String, front: XCUIElement? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        settle()
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        let app = app!
+        let front = front.flatMap { try? $0.snapshot() }.map(FrontSurface.init)
+        let handler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+            let finding = AuditFinding(issue, screen: name, front: front, in: app)
+            if let exemption = AuditExemption.all.first(where: { $0.covers(finding) }) {
+                print("Accessibility audit, \(name): excused \(finding.summary): \(exemption.reason)")
+                return true
+            }
+            print("Accessibility audit, \(name): ISSUE \(finding.summary)")
+            return false
+        }
+        // In passes, each naming its issues' elements before the next one
+        // starts: the clipped-text, contrast and Dynamic Type checks change
+        // how the screen is drawn (the text size, for one, and Vela lays
+        // the window out again for a new size), and an element drawn again
+        // is a new one, which an issue found before it can no longer name.
+        let passes: [XCUIAccessibilityAuditType] = [
+            XCUIAccessibilityAuditType.all.subtracting([.textClipped, .contrast, .dynamicType]),
+            .textClipped,
+            .contrast,
+            .dynamicType,
+        ]
+        for types in passes {
+            do {
+                try app.performAccessibilityAudit(for: types, handler)
+            } catch {
+                XCTFail("The audit of \(name) didn't run: \(error)", file: file, line: line)
+            }
+        }
+    }
+
+    /// Waits out an animation (a sheet coming up, a panel sliding in): the
+    /// audit reads the screen as it is, and text half-way through a fade
+    /// reads as too faint.
+    private func settle() {
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+    }
+
+    /// Audits a Settings pane as it opens. The whole pane is checked for
+    /// labels, traits and tap targets, below the screen's edge too; what's
+    /// on screen is also checked for contrast and clipped text. (Not
+    /// scrolled further down and audited again: the audit then reads its
+    /// elements where they were before the scroll, measuring the wrong part
+    /// of the screen, and reports them again.)
+    private func auditSettingsPane(_ id: String, title: String, largestText: Bool = false) {
+        launch(["--settings-pane", id], largestText: largestText, waitForComposer: false)
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "Settings → \(title)")
+        audit("settings \(id)")
+    }
+
+    // MARK: The conversation
+
+    func testTheConversation() {
+        launch()
+        audit("conversation")
+    }
+
+    func testTheConversationAtTheLargestTextSize() {
+        launch(largestText: true)
+        audit("conversation, largest text")
+    }
+
+    // MARK: Settings
+
+    func testSettingsPresets() { auditSettingsPane("presets", title: "Presets") }
+    func testSettingsAppearance() { auditSettingsPane("appearance", title: "Appearance") }
+    func testSettingsLayout() { auditSettingsPane("layout", title: "Layout") }
+    func testSettingsMessages() { auditSettingsPane("messages", title: "Messages") }
+    func testSettingsMedia() { auditSettingsPane("media", title: "Media") }
+    func testSettingsAccessibility() { auditSettingsPane("accessibility", title: "Accessibility") }
+    func testSettingsNetworks() { auditSettingsPane("networks", title: "Networks") }
+    func testSettingsNotifications() { auditSettingsPane("notifications", title: "Notifications") }
+    func testSettingsIntelligence() { auditSettingsPane("intelligence", title: "Intelligence") }
+    func testSettingsAIProviders() { auditSettingsPane("aiProviders", title: "AI Providers") }
+    func testSettingsAIPrivacy() { auditSettingsPane("aiPrivacy", title: "AI Privacy") }
+    func testSettingsSiriAndSpotlight() { auditSettingsPane("integrations", title: "Siri & Spotlight") }
+    func testSettingsICloudSync() { auditSettingsPane("sync", title: "iCloud Sync") }
+    func testSettingsAdvanced() { auditSettingsPane("advanced", title: "Advanced") }
+
+    func testSettingsAppearanceAtTheLargestTextSize() {
+        auditSettingsPane("appearance", title: "Appearance", largestText: true)
+    }
+
+    // MARK: The palette, the panels and the sheets
+
+    func testTheCommandPalette() {
+        launch(["--palette", "commands"])
+        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
+        audit("palette", front: surface(named: "Command Palette"))
+    }
+
+    func testTheCommandPaletteAtTheLargestTextSize() {
+        launch(["--palette", "commands"], largestText: true)
+        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
+        audit("palette, largest text", front: surface(named: "Command Palette"))
+    }
+
+    func testTheSidebarPanel() {
+        launch(["--panel", "sidebar"])
+        XCTAssertTrue(app.buttons["Discover"].firstMatch.waitForExistence(timeout: 5), "the sidebar's panel")
+        audit("sidebar panel", front: surface(named: "Sidebar"))
+    }
+
+    func testTheSidebarPanelAtTheLargestTextSize() {
+        launch(["--panel", "sidebar"], largestText: true)
+        XCTAssertTrue(app.buttons["Discover"].firstMatch.waitForExistence(timeout: 5), "the sidebar's panel")
+        audit("sidebar panel, largest text", front: surface(named: "Sidebar"))
+    }
+
+    func testTheMemberPanel() {
+        launch(["--panel", "members"])
+        XCTAssertTrue(element(beginningWith: "Members of").waitForExistence(timeout: 5), "the members' panel")
+        audit("member panel", front: element(beginningWith: "Members of"))
+    }
+
+    func testDiscover() {
+        launch(["--discover"], waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["What are you into?"].waitForExistence(timeout: 20), "Discover")
+        XCTAssertTrue(app.staticTexts["#linux"].waitForExistence(timeout: 5), "Largest on IRC")
+        // As it opens, as Settings' panes are (`auditSettingsPane`).
+        audit("discover")
+    }
+
+    func testFindChannels() {
+        launch(["--find-channels"], waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["Find Channels"].waitForExistence(timeout: 20), "Find Channels")
+        XCTAssertTrue(app.staticTexts["#linux"].waitForExistence(timeout: 5), "the busiest on your networks")
+        audit("find channels")
+    }
+
+    func testARecap() {
+        launch(["--recap"], waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["Recap of #vela"].firstMatch.waitForExistence(timeout: 20), "the Recap sheet")
+        audit("recap")
+    }
+
+    func testTheEmojiPicker() {
+        launch()
+        openTheEmojiPicker()
+        audit("emoji picker", front: app.popovers.firstMatch)
+    }
+
+    func testTheEmojiPickerAtTheLargestTextSize() {
+        launch(largestText: true)
+        openTheEmojiPicker()
+        audit("emoji picker, largest text", front: app.popovers.firstMatch)
+    }
+
+    /// The picker on its Emoji tab: GIFs need the network and an API key.
+    private func openTheEmojiPicker() {
+        let button = app.buttons["Emoji and GIFs"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the picker's button")
+        button.tap()
+        let search = app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS[c] 'Search'")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "the picker's search field")
+    }
+}
+
+/// What an audit found: the issue, and its element as it was when found,
+/// read once (each read of an element asks the app again).
+@MainActor
+struct AuditFinding {
+    let type: XCUIAccessibilityAuditType
+    let compactDescription: String
+    let detailedDescription: String
+    /// The audit's name for the screen ("settings advanced").
+    let screen: String
+    /// Nil when the issue names no element the test can reach.
+    let element: (any XCUIElementSnapshot)?
+    /// The panel, palette or popover in front, if one was.
+    let front: FrontSurface?
+    /// The app's navigation bars: their titles and where they were (read
+    /// only for a text, which an exemption may place in one).
+    let navigationBars: [(title: String, frame: CGRect)]
+
+    init(_ issue: XCUIAccessibilityAuditIssue, screen: String, front: FrontSurface?, in app: XCUIApplication) {
+        type = issue.auditType
+        compactDescription = issue.compactDescription
+        detailedDescription = issue.detailedDescription
+        self.screen = screen
+        self.front = front
+        let element = try? issue.element?.snapshot()
+        self.element = element
+        navigationBars = element?.elementType == .staticText
+            ? app.navigationBars.allElementsBoundByIndex.map { ($0.identifier, $0.frame) }
+            : []
+    }
+
+    var label: String { element?.label ?? "" }
+    var elementType: XCUIElement.ElementType? { element?.elementType }
+    var frame: CGRect { element?.frame ?? .null }
+
+    /// The element is a navigation bar's title: UIKit's, not Vela's.
+    var isNavigationBarTitle: Bool {
+        elementType == .staticText && navigationBars.contains { $0.title == label && $0.frame.contains(frame) }
+    }
+
+    /// Something is in front (a panel, the palette, a popover) and the
+    /// element isn't in it, or not all of it is on show: behind it, or
+    /// scrolled out of its view.
+    var isOutsideTheFront: Bool {
+        guard let front, element != nil else { return false }
+        return !front.frame.contains(frame) || !front.holds(label: label, frame: frame)
+    }
+
+    /// The label is emoji only: color pictures drawn as text.
+    var isEmoji: Bool {
+        !label.isEmpty && label.unicodeScalars.allSatisfy { scalar in
+            scalar.properties.isEmojiPresentation || scalar.properties.isVariationSelector || scalar.value == 0x200D
+                || (0x1F3FB...0x1F3FF).contains(scalar.value)
+        }
+    }
+
+    var summary: String {
+        var text = "[\(Self.name(of: type))] \(compactDescription) (\(detailedDescription))"
+        if let element {
+            text += " — element type \(element.elementType.rawValue), label \"\(element.label)\", identifier \"\(element.identifier)\", frame \(element.frame)"
+        } else {
+            text += " — no element"
+        }
+        return text
+    }
+
+    static func name(of type: XCUIAccessibilityAuditType) -> String {
+        switch type {
+        case .contrast: "contrast"
+        case .elementDetection: "element detection"
+        case .hitRegion: "hit region"
+        case .sufficientElementDescription: "element description"
+        case .dynamicType: "Dynamic Type"
+        case .textClipped: "text clipped"
+        case .trait: "trait"
+        default: "type \(type.rawValue)"
+        }
+    }
+}
+
+/// A panel, the palette or a popover in front of the conversation: where it
+/// is and what's in it, read once.
+@MainActor
+struct FrontSurface {
+    let frame: CGRect
+    private let elements: [(label: String, frame: CGRect)]
+
+    init(_ snapshot: any XCUIElementSnapshot) {
+        frame = snapshot.frame
+        var found: [(label: String, frame: CGRect)] = []
+        var queue = [snapshot]
+        while let next = queue.popLast() {
+            found.append((next.label, next.frame))
+            queue.append(contentsOf: next.children)
+        }
+        elements = found
+    }
+
+    /// Whether an element with this label and frame is in it.
+    func holds(label: String, frame: CGRect) -> Bool {
+        elements.contains { element in
+            element.label == label
+                && abs(element.frame.minX - frame.minX) < 1 && abs(element.frame.minY - frame.minY) < 1
+                && abs(element.frame.width - frame.width) < 1 && abs(element.frame.height - frame.height) < 1
+        }
+    }
+}
+
+/// An issue the audit finds that isn't Vela's to fix, or isn't an issue:
+/// one kind of issue on one element (or one kind of element in one place),
+/// with the reason. Never a whole kind of issue everywhere.
+@MainActor
+struct AuditExemption {
+    let type: XCUIAccessibilityAuditType
+    let reason: String
+    let matches: (AuditFinding) -> Bool
+
+    func covers(_ finding: AuditFinding) -> Bool {
+        finding.type == type && matches(finding)
+    }
+
+    /// The names of Settings → Presets' choices, on Appearance's cards.
+    private static let presetNames: Set<String> = [
+        "Sidebar", "Tabs on Top", "Tabs in Title Bar", "Focus",
+        "Modern", "Classic IRC", "Columns", "Compact", "Standard", "Comfortable",
+    ]
+
+    /// The demo's networks, as the sidebar's headers write them.
+    private static let networkHeaders: Set<String> = ["LIBERA.CHAT", "OFTC", "ERGO TESTNET"]
+
+    static let all: [AuditExemption] = [
+        AuditExemption(
+            type: .contrast,
+            reason: "A navigation bar's title is UIKit's, drawn on Liquid Glass; the audit reads its color off the glass and fails a title that's white on near-black"
+        ) { $0.isNavigationBarTitle },
+        AuditExemption(
+            type: .contrast,
+            reason: "Dimmed because it's switched off (iCloud Sync's choices while sync is off): WCAG doesn't hold inactive controls and their text to contrast"
+        ) { $0.element?.isEnabled == false },
+        AuditExemption(
+            type: .contrast,
+            reason: "An emoji (a reaction's): a color picture drawn as text, with no one text color for the audit to measure"
+        ) { $0.isEmoji },
+        AuditExemption(
+            type: .contrast,
+            reason: "A direct message's avatar in the sidebar: the nick's initial on the nick's color, decoration hidden from VoiceOver beside the nick, which the row reads"
+        ) { $0.screen.hasPrefix("sidebar panel") && $0.elementType == .staticText && $0.label.count == 1 && $0.frame.width <= 20 && $0.frame.height <= 20 },
+        AuditExemption(
+            type: .contrast,
+            reason: "A network's header in the sidebar: the audit takes the whole row (its status dot, its empty space) for the text, and fails a header that's 7.2:1 (sidebar.headerForeground) or 4.7:1 offline (sidebar.disconnectedForeground) on sidebar.background in Vela Night High Contrast, as ThemeAudit checks"
+        ) { $0.screen.hasPrefix("sidebar panel") && networkHeaders.contains($0.label) && $0.frame.height >= 40 },
+        AuditExemption(
+            type: .contrast,
+            reason: "A preset's card in Appearance, its picture and name one element: the audit measures the picture's pale bars on its dark ground as the name's colors"
+        ) { $0.screen.hasPrefix("settings appearance") && presetNames.contains($0.label) && $0.frame.height >= 40 },
+        // After the ones above, which name what they excuse more closely.
+        AuditExemption(
+            type: .contrast,
+            reason: "Behind the panel, palette or popover in front (the conversation, dimmed and hidden from VoiceOver under a panel), or scrolled out of its view: the audit measures it against what covers it; the conversation's own audit checks it uncovered"
+        ) { $0.isOutsideTheFront },
+        AuditExemption(
+            type: .dynamicType,
+            reason: "The palette's own text field: its font and height come from the text size each time Vela lays the window out, which it does again for a new size (LargeTextTests shows it grown); the audit changes the size in place and reads UIKit's adjustsFontForContentSizeCategory, which is off"
+        ) { $0.screen.hasPrefix("palette") && $0.label == "Command Palette" && $0.elementType == .textField },
+        AuditExemption(
+            type: .textClipped,
+            reason: "The palette's own text field, sized for the text size each time Vela lays the window out (as above); the audit predicts it clipped at a size it isn't laid out for"
+        ) { $0.screen.hasPrefix("palette") && $0.label == "Command Palette" && $0.elementType == .textField },
+        AuditExemption(
+            type: .dynamicType,
+            reason: "The palette's rows, which take their sizes from the text size as Vela lays the window out again for a new one; the audit, changing the size in place, calls them partly unsupported, yet at the largest size (the largest-text palette audit here, LargeTextTests) every row's text is grown and whole"
+        ) { $0.screen.hasPrefix("palette") && $0.compactDescription.contains("partially") && $0.elementType == .staticText },
+        AuditExemption(
+            type: .elementDetection,
+            reason: "Text the audit can't name an element for, where text is drawn inside elements that read it: each palette row is one element whose label reads its name, summary, state and spoken shortcut (the keycaps are hidden)"
+        ) { $0.screen.hasPrefix("palette") && $0.element == nil },
+        AuditExemption(
+            type: .elementDetection,
+            reason: "Text the audit can't name an element for in the emoji picker: the emoji in its grid, drawn as text, are buttons named for what they show (\"thumbs up\"), not for the glyph"
+        ) { $0.screen.hasPrefix("emoji picker") && $0.element == nil },
+        AuditExemption(
+            type: .textClipped,
+            reason: "Text the audit can't name an element for in the emoji picker: the grid's last row, cut by the bottom of its scroll view, with more below it"
+        ) { $0.screen.hasPrefix("emoji picker") && $0.element == nil },
+        AuditExemption(
+            type: .elementDetection,
+            reason: "Text the audit can't name an element for in Appearance: the presets' pictures, which draw a window's text as bars, inside cards named for the preset"
+        ) { $0.screen.hasPrefix("settings appearance") && $0.element == nil },
+        AuditExemption(
+            type: .hitRegion,
+            reason: "Text you can select (iOS 26 counts a long press to select as a control): a line of text, as tall as its text, which WCAG's target size leaves out; here Settings → Accessibility's \"In place of …\" and a Recap's place and span"
+        ) { finding in
+            finding.elementType == .staticText
+                && ((finding.screen.hasPrefix("settings accessibility") && finding.label.hasPrefix("In place of "))
+                    || (finding.screen == "recap" && finding.label.contains(" · ")))
+        },
+        AuditExemption(
+            type: .sufficientElementDescription,
+            reason: "A network's name as its people write it; the audit takes \"Libera.Chat\" for a file name"
+        ) { $0.label == "Libera.Chat" },
+    ]
+}

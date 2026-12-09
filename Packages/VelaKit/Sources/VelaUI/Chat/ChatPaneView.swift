@@ -275,6 +275,10 @@ struct ChatHeaderView: View {
                         .lineLimit(1, largeText: 2)
                         .truncationMode(.tail)
                         .help(subtitle)
+                        // One short line is too short to tap reliably: the
+                        // header's room below it takes the touch too (not
+                        // the title's, above it).
+                        .touchTargetInset(opensTopic ? 8 : 0, edges: .bottom)
                         .onTapGesture { if opensTopic { showTopic.toggle() } }
                         .accessibilityAddTraits(opensTopic ? .isButton : [])
                         .accessibilityHint(opensTopic ? topicHint : "")
@@ -282,6 +286,7 @@ struct ChatHeaderView: View {
                         .popover(isPresented: $showTopic, arrowEdge: TopicPopover.arrowEdge) {
                             TopicPopover(buffer: buffer, session: session)
                         }
+                        .touchTargetOutset(opensTopic ? 8 : 0, edges: .bottom)
                 }
             }
             Spacer(minLength: 8)

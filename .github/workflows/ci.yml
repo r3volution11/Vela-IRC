@@ -94,3 +94,107 @@ jobs:
             -destination "id=$SIMULATOR" \
             -derivedDataPath build/DerivedData-iOS \
             CODE_SIGNING_ALLOWED=NO
+
+  # Apple's accessibility audit (performAccessibilityAudit) over the iPhone
+  # app: missing labels, low contrast, small tap targets, clipped text and
+  # Dynamic Type, on the conversation, every Settings pane, the palette,
+  # the panels, Discover, Find Channels, a Recap and the emoji picker
+  # (Vela-iOSUITests/AccessibilityAuditTests.swift). A job of its own, next
+  # to iOS core rather than after it: it builds the app again, but doesn't
+  # add its 10 or so minutes of audits to that job's.
+  ios-accessibility-audit:
+    name: iOS accessibility audit
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Boot an iPhone Simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          # The newest plain iOS runtime (not a device-specific one).
+          runtimes = sorted((r for r in devices if re.search(r"\.iOS-\d+-\d+$", r)), reverse=True)
+          print(next(d["udid"] for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")))
+          ')
+          echo "SIMULATOR=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build for testing
+        run: |
+          xcodebuild build-for-testing \
+            -project Vela.xcodeproj \
+            -scheme Vela-iOS \
+            -configuration Debug \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath build/DerivedData-iOS \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Accessibility audit on iPhone
+        timeout-minutes: 35
+        run: |
+          xcodebuild test-without-building \
+            -project Vela.xcodeproj \
+            -scheme Vela-iOS \
+            -configuration Debug \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath build/DerivedData-iOS \
+            -resultBundlePath build/iOSAccessibilityAudit.xcresult \
+            -only-testing:Vela-iOSUITests/AccessibilityAuditTests \
+            CODE_SIGNING_ALLOWED=NO
+
+      # The screenshots and each issue's details, to look over a failure.
+      - name: Keep the results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-accessibility-audit
+          path: build/iOSAccessibilityAudit.xcresult
+          retention-days: 7
+
+  # CI ONLY: Apple's accessibility audit over the Mac app
+  # (Vela-macOSUITests/AccessibilityAuditTests.swift): the main window,
+  # every Settings pane, the palette and the emoji picker. A Mac UI test
+  # launches Vela and brings it to the front, then types and clicks in it,
+  # taking the keyboard and the mouse from whoever is at the Mac; so it
+  # runs here and nowhere else. Its scheme, Vela-macOS-UITests, is its own,
+  # kept out of the Vela scheme's tests, so `xcodebuild test -scheme Vela`
+  # never runs it. Signed ad hoc, as Vela Dev is without Signing.xcconfig.
+  #
+  # Not blocking yet (continue-on-error): its first runs, in a macOS 27.0
+  # VM, still find what isn't sorted out (Parent/Child mismatches the audit
+  # names no element for, a few menus it says have no press action, one
+  # paragraph's contrast). It shows as a failed job without failing the
+  # workflow; drop continue-on-error once it passes.
+  mac-accessibility-audit:
+    name: Mac accessibility audit
+    runs-on: xcode-27
+    continue-on-error: true
+    # Builds the app from scratch, then about 10 minutes of audits.
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+
+      # UI tests drive the Mac through Automation Mode, which would ask for
+      # a password the first time.
+      - name: Allow UI automation
+        run: sudo automationmodetool enable-automationmode-without-authentication
+
+      - name: Accessibility audit on the Mac
+        timeout-minutes: 45
+        run: |
+          xcodebuild test \
+            -project Vela.xcodeproj \
+            -scheme Vela-macOS-UITests \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/DerivedData-UITests \
+            -resultBundlePath build/MacAccessibilityAudit.xcresult
+
+      - name: Keep the results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-accessibility-audit
+          path: build/MacAccessibilityAudit.xcresult
+          retention-days: 7

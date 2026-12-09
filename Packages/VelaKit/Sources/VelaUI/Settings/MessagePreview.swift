@@ -61,6 +61,8 @@ struct MessageSamplePreview: View {
             .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: style)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Preview of chat messages with the current settings")
+            // A picture: without the trait the Mac gives it no role at all.
+            .accessibilityAddTraits(.isImage)
     }
 
     @ViewBuilder

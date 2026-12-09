@@ -77,7 +77,11 @@ private struct MainWindowSupport: ViewModifier {
                 #endif
             }
             .sheet(item: $uiState.joinChannelNetwork) { networkID in
+                // A sheet is outside the window `MobileRootView` lays out
+                // again for a new text size: it follows the size itself
+                // (nothing on the Mac).
                 FindChannelsSheet(networkID: networkID)
+                    .rebuildsForTextSize()
             }
             .sheet(item: $uiState.kickRequest) { request in
                 KickReasonSheet(request: request)

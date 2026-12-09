@@ -1072,6 +1072,10 @@ struct SettingsChoiceCard<Preview: View>: View {
         .accessibilityLabel(title)
         .accessibilityHint(subtitle ?? "")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        // `.ignore` makes a new element in place of the button's own, and on
+        // the Mac that one has no press action: VoiceOver's VO-Space and
+        // Voice Control couldn't choose the card. Give it back.
+        .accessibilityAction { action() }
     }
 }
 
@@ -1080,6 +1084,10 @@ struct SettingsChoiceCard<Preview: View>: View {
 /// An inline message: info, success, warning or error.
 struct SettingsCallout<Actions: View>: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the message is as bright as the title: the
+    /// tinted wash behind it brings secondary text under the high-contrast
+    /// themes' 4.5:1.
+    @Environment(\.increasesContrast) private var increasesContrast
 
     enum Kind {
         case info, success, warning, error
@@ -1130,7 +1138,7 @@ struct SettingsCallout<Actions: View>: View {
                 if let message {
                     Text(message)
                         .font(.ui(size: 11.5))
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                        .foregroundStyle(theme[increasesContrast ? ThemeKey.settingsForeground : ThemeKey.settingsSecondaryForeground])
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
@@ -1219,10 +1227,15 @@ struct SettingsLinkButton: View {
             .font(.ui(size: 12, weight: .medium))
             .foregroundStyle(theme[ThemeKey.accentText])
             .contentShape(Rectangle())
+            // A line of small text is too short to tap reliably.
+            .touchTargetInset(Self.touchInset)
         }
         .buttonStyle(.plain)
         .linkPointer()
+        .touchTargetOutset(Self.touchInset)
     }
+
+    private static let touchInset: CGFloat = 6
 }
 
 // MARK: - Helpers

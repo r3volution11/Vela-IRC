@@ -107,8 +107,9 @@ struct CommandSummaryTests {
 
     @Test func summaryLinesFollowTheWidthAndTextSize() {
         #expect(PaletteMetrics.summaryLines(.large, isCompactWidth: false) == 1)
-        #expect(PaletteMetrics.summaryLines(.large, isCompactWidth: true) == 2)
-        #expect(PaletteMetrics.summaryLines(.accessibility2, isCompactWidth: true) == 3)
+        #expect(PaletteMetrics.summaryLines(.large, isCompactWidth: true) == nil)
+        #expect(PaletteMetrics.summaryLines(.accessibility2, isCompactWidth: true) == nil)
+        #expect(PaletteMetrics.summaryLines(.accessibility2, isCompactWidth: false) == nil)
     }
 
     // MARK: Settings

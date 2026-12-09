@@ -49,6 +49,9 @@ struct TypingIndicatorView: View {
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Self.plainMessage(for: nicks) ?? "")
+            // Text to read, not a control: without the trait the Mac gives
+            // the line no role at all (Apple's audit: "Unknown role").
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityHidden(nicks.isEmpty)
             .onChange(of: nicks, initial: true) { old, new in
                 if !new.isEmpty {

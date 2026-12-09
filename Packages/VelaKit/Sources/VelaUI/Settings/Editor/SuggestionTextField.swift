@@ -569,6 +569,10 @@ struct SuggestionTextField: View {
             .autocorrectionDisabled()
             .onSubmit(onSubmit)
             .accessibilityLabel(accessibilityLabel)
+            // Tall enough to tap: a token field gives it a line of 20
+            // points, inside the field's padding, which this reaches into.
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
     }
 }
 

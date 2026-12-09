@@ -359,6 +359,8 @@ struct SidebarBufferRow: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    /// With Increase Contrast the channel's # is dimmed less.
+    @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.isSidebarReordering) private var isReordering
     @Environment(\.sidebarKeyboardFocus) private var keyboardFocus
     let buffer: BufferModel
@@ -427,7 +429,7 @@ struct SidebarBufferRow: View {
         } else {
             Text(prefix.isEmpty ? "#" : prefix)
                 .font(.system(size: style.sidebarFontSize, weight: .medium))
-                .foregroundStyle(foreground.opacity(0.5))
+                .foregroundStyle(foreground.opacity(ContrastStrength.secondaryOpacity(0.5, increasesContrast: increasesContrast)))
         }
     }
 }

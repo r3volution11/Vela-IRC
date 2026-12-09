@@ -282,5 +282,7 @@ private struct TabRoundnessPreview: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of tabs with \(Int((style.tabRoundness * 100).rounded())) percent roundness")
+        // A picture: without the trait the Mac gives it no role at all.
+        .accessibilityAddTraits(.isImage)
     }
 }
