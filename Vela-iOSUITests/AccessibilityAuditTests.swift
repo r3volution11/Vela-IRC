@@ -70,6 +70,11 @@ final class AccessibilityAuditTests: XCTestCase {
     /// - Parameter front: A panel, the palette or a popover over the
     ///   conversation, or a sheet over a screen: what's on screen to audit,
     ///   with what's behind it dimmed or covered.
+    /// Screens with so much to check (the palette over a conversation,
+    /// the longest Settings panes) that CI's runner runs out of the audit's
+    /// time with more than one check a pass.
+    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced"]
+
     private func audit(_ name: String, front: XCUIElement? = nil, file: StaticString = #filePath, line: UInt = #line) {
         settle()
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -98,9 +103,11 @@ final class AccessibilityAuditTests: XCTestCase {
         // the job past its time, and redrew the screen between passes so
         // often that later issues lost their elements.)
         let firstHalf: XCUIAccessibilityAuditType = [.elementDetection, .hitRegion]
-        let passes: [XCUIAccessibilityAuditType] = [
-            firstHalf,
-            XCUIAccessibilityAuditType.all.subtracting([.textClipped, .contrast, .dynamicType]).subtracting(firstHalf),
+        let secondHalf = XCUIAccessibilityAuditType.all.subtracting([.textClipped, .contrast, .dynamicType]).subtracting(firstHalf)
+        let opening: [XCUIAccessibilityAuditType] = Self.heavyScreens.contains(name)
+            ? [.elementDetection, .hitRegion, .sufficientElementDescription, secondHalf.subtracting(.sufficientElementDescription)]
+            : [firstHalf, secondHalf]
+        let passes: [XCUIAccessibilityAuditType] = opening + [
             .textClipped,
             .contrast,
             .dynamicType,
@@ -110,6 +117,11 @@ final class AccessibilityAuditTests: XCTestCase {
         // then throws "Audit failed to complete in time" (-56) without
         // checking anything, so that pass is tried again.
         for types in passes {
+            // A pass can change what's drawn (the clipped-text and Dynamic
+            // Type checks try other text sizes, and the screen lays itself
+            // out again): the next pass waits for it to settle, or it can
+            // measure a sheet mid-redraw (Quick Connect's header, on 26.5).
+            if types != passes.first { settle() }
             for attempt in 1...3 {
                 do {
                     try app.performAccessibilityAudit(for: types, handler)
@@ -238,7 +250,18 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTheWelcomeScreen() {
         launch(["--no-networks", "--topic", "programming"], waitForComposer: false)
         XCTAssertTrue(app.staticTexts["Welcome to Vela"].waitForExistence(timeout: 20), "the welcome screen")
-        XCTAssertTrue(app.staticTexts["##programming"].waitForExistence(timeout: 5), "a topic's channels")
+        // The cards are in a lazy grid, built only on screen: below the
+        // topics on a phone, so they're scrolled to first.
+        // A slow drag that holds still at the end, not a swipe: a swipe
+        // flings the page, and the audit would read it still gliding.
+        let card = app.staticTexts["##programming"]
+        let window = app.windows.firstMatch
+        for _ in 0..<4 where !card.exists {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
+                       withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "a topic's channels")
         audit("welcome")
     }
 
@@ -318,8 +341,6 @@ struct AuditFinding {
     let navigationBars: [(title: String, frame: CGRect)]
     /// The app's frame: the screen.
     let screenFrame: CGRect
-    /// What was in front had gone when the issue was found.
-    let frontHasClosed: Bool
 
     init(_ issue: XCUIAccessibilityAuditIssue, screen: String, front: FrontSurface?, in app: XCUIApplication) {
         type = issue.auditType
@@ -333,7 +354,6 @@ struct AuditFinding {
             ? app.navigationBars.allElementsBoundByIndex.map { ($0.identifier, $0.frame) }
             : []
         screenFrame = app.frame
-        frontHasClosed = front.map { !$0.isShowing } ?? false
     }
 
     var label: String { element?.label ?? "" }
@@ -510,6 +530,10 @@ struct AuditExemption {
         ) { $0.screen.hasPrefix("emoji picker") && $0.element == nil },
         AuditExemption(
             type: .elementDetection,
+            reason: "Text the audit can't name an element for on the welcome screen's channel cards: each card's tile, the channel's initials on its color (ChannelTile), decoration hidden from VoiceOver beside the channel's name, which the card reads; one finding per card on screen"
+        ) { $0.screen.hasPrefix("welcome") && $0.element == nil },
+        AuditExemption(
+            type: .elementDetection,
             reason: "Text the audit can't name an element for in Appearance: the presets' pictures, which draw a window's text as bars, inside cards named for the preset"
         ) { $0.screen.hasPrefix("settings appearance") && $0.element == nil },
         AuditExemption(
@@ -524,11 +548,5 @@ struct AuditExemption {
             type: .sufficientElementDescription,
             reason: "A network's name as its people write it; the audit takes \"Libera.Chat\" for a file name"
         ) { $0.label == "Libera.Chat" },
-    ] + [XCUIAccessibilityAuditType.contrast, .elementDetection, .textClipped, .dynamicType].map { type in
-        // TODO: remove once a new text size keeps Quick Connect open.
-        AuditExemption(
-            type: type,
-            reason: "Found after the sheet in front had closed under the audit: its text-clipped pass changes the text size, the iPhone's window is built again for it (MobileRootView's id), and that closes Quick Connect (a bug, 2026-12-09); what's left is the welcome screen behind, mid-fade, which has its own audit"
-        ) { $0.frontHasClosed }
-    }
+    ]
 }
