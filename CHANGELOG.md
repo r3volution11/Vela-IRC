@@ -6,6 +6,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch; this section grows with it.
 
+- **Connecting and offline in a bubble.** A network connecting, offline or back now shows as a bubble at the top of the messages, in the style of Vela's other notices, on every device, in place of a badge beside the conversation's title, which wrapped on iPhone. Offline, it has **Reconnect** and can be closed.
 - **Vela on iPhone and iPad.** The same Vela, with your themes, networks and layouts, laid out for the screen:
   - **On iPad with room,** it's the Mac's window: the sidebar or tabs, the conversation and the member list side by side.
   - **On iPhone, and in a narrow iPad window,** the conversation fills the screen. The sidebar slides in when you swipe right or tap its button, and the members when you swipe left or tap theirs. Each panel has a button at its top to put it away (**Hide Members** for the members), or swipe it back or tap the conversation. **Settings → Layout → iPhone and Narrow Windows** can keep a rail of your networks at the edge instead ([`sidebar.compactStyle`](https://velairc.app/reference/settings#sidebar.compactStyle)), and hide the two buttons if you'd rather swipe ([`navigation.panelButtons`](https://velairc.app/reference/settings#navigation.panelButtons)).

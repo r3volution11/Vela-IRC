@@ -77,6 +77,12 @@ struct ChatColumnView: View {
                 MessageListView(buffer: buffer, session: session)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The network connecting, offline or back, over the
+                    // top of the messages (not a badge in the title bar).
+                    .overlay(alignment: .top) {
+                        ConnectionBubble(session: session)
+                            .id(session.id)
+                    }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)
                     .translationHost(buffer: buffer)
@@ -243,13 +249,15 @@ struct ChatHeaderView: View {
                             .help(members)
                             .accessibilityLabel(members)
                     }
-                    ConnectionPill(session: session)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { titleAction?() }
                 // One stop for VoiceOver, not four: "#vela, 42 members,
                 // Offline". A button when tapping it does something.
                 .accessibilityElement(children: .combine)
+                // The network's state, when it isn't connected: the
+                // bubble over the messages shows it, the title says it.
+                .accessibilityValue(session.connectionState == .connected ? "" : TabDescriptions.connection(session.connectionState))
                 .accessibilityAddTraits(titleAction != nil ? .isButton : [])
                 .accessibilityHint(titleHint)
                 .modifier(AccessibilityDefaultAction(titleAction))
@@ -555,38 +563,6 @@ private struct ConnectionAnnouncements: ViewModifier {
                 StatusAnnouncement.post(text)
             }
         }
-    }
-}
-
-/// Connection status shown next to the buffer title when not connected.
-struct ConnectionPill: View {
-    @Environment(\.theme) private var theme
-    let session: NetworkSession
-
-    var body: some View {
-        switch session.connectionState {
-        case .connected:
-            EmptyView()
-        case .connecting, .registering:
-            label("Connecting…", systemImage: "arrow.triangle.2.circlepath", key: ThemeKey.titleBarSecondaryForeground)
-        case .disconnected:
-            label("Offline", systemImage: "bolt.horizontal.circle", key: ThemeKey.chatError)
-        }
-    }
-
-    private func label(_ text: String, systemImage: String, key: String) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.ui(size: 10, weight: .medium))
-            .foregroundStyle(theme[key])
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(theme[key].opacity(0.12)))
-            .devTag(
-                "Connection pill",
-                tokens: [key],
-                font: .system(size: 10, weight: .medium),
-                padding: EdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 6)
-            )
     }
 }
 

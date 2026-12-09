@@ -194,7 +194,6 @@ private struct TitleBarTabStack: View {
                 TabAddMenu(session: nil, height: tabHeight, palette: palette)
             }
             if let buffer = app.selectedBuffer, let selected = app.selectedSession {
-                ConnectionPill(session: selected)
                 HeaderAccessoryButtons(buffer: buffer, session: selected, showsTopicButton: true)
             } else if !app.sessions.isEmpty {
                 // Nothing selected: the bell stays at the end of the strip.
