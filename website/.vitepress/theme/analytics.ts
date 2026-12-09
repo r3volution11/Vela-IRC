@@ -14,6 +14,13 @@
 //   github_repo_click  any other link into the repository (link_type, placement)
 //   copy_code          a code block's copy button (code_language)
 //   search             the site search, once typing pauses (search_term, result_count)
+//   open_in_vela       a vela:// link, such as /join/'s Open in Vela (placement only)
+//
+// A channel link's page (/join/?server=…&channel=…) is measured as the bare
+// https://velairc.app/join/: every hit's page_location and page_referrer go
+// through pageLocation(), and JoinChannel.vue keeps Google's own click
+// measurement off its links to the server. See analyticsRules.ts.
+//
 // Add ?analytics=debug to any URL to log events to the console (and
 // window.__velaAnalytics) instead of sending them; it lasts for the tab.
 
@@ -26,6 +33,8 @@ import {
   codeLanguage,
   decide,
   eventForLink,
+  linkEventParams,
+  pageLocation,
   searchTerm,
   type Choice,
 } from './analyticsRules'
@@ -94,7 +103,10 @@ function loadTag(): void {
   if (tagLoaded) return
   tagLoaded = true
   if (mode === 'debug') {
-    ;(window.__velaAnalytics ??= []).push({ name: 'page_view', params: { initial: true, page_title: document.title } })
+    ;(window.__velaAnalytics ??= []).push({
+      name: 'page_view',
+      params: { initial: true, page_location: pageLocation(location.href), page_title: document.title },
+    })
     return
   }
   // The install code Google gives for this tag.
@@ -164,12 +176,14 @@ function onClick(event: MouseEvent): void {
   if (!link || !href) return
   const linkEvent = eventForLink(href, location.href)
   if (!linkEvent) return
-  track(linkEvent.name, {
-    ...linkEvent.params,
-    link_url: link.href,
-    link_text: (link.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 100) || link.getAttribute('aria-label') || '',
-    placement: placementOf(link),
-  })
+  track(
+    linkEvent.name,
+    linkEventParams(linkEvent, {
+      url: link.href,
+      text: (link.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 100) || link.getAttribute('aria-label') || '',
+      placement: placementOf(link),
+    }),
+  )
 }
 
 // Site search: count a term once typing pauses, or as soon as a result is picked.
@@ -224,6 +238,14 @@ export function initAnalytics(router: Router): void {
   gtag('consent', 'default', { ...off, analytics_storage: 'granted' })
   gtag('set', 'ads_data_redaction', true)
   gtag('set', { allow_google_signals: false, allow_ad_personalization_signals: false })
+  // Every hit's address, Google's own (the first page view, scrolling,
+  // outbound clicks) included: a channel link's page loses its query and
+  // hash, and so does a referrer that was one.
+  const referrer = document.referrer ? pageLocation(document.referrer) : ''
+  gtag('set', {
+    page_location: pageLocation(location.href),
+    ...(referrer !== document.referrer ? { page_referrer: referrer } : {}),
+  })
 
   let timeZone = ''
   try {
@@ -261,7 +283,9 @@ export function initAnalytics(router: Router): void {
     }
     await nextTick()
     if (location.href === lastUrl) return
-    track('page_view', { page_location: location.href, page_title: document.title, page_referrer: lastUrl })
+    const page = pageLocation(location.href)
+    gtag('set', { page_location: page })
+    track('page_view', { page_location: page, page_title: document.title, page_referrer: pageLocation(lastUrl) })
     lastUrl = location.href
   }
 }

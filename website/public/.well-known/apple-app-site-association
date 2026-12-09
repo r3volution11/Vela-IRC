@@ -1,0 +1,24 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "FPFFBK7K5A.io.github.r3volution11.Vela",
+          "FPFFBK7K5A.io.github.r3volution11.Vela.dev"
+        ],
+        "components": [
+          {
+            "/": "/join/",
+            "?": "?*",
+            "comment": "A channel link: https://velairc.app/join/?server=irc.libera.chat&channel=%23vela. Without a query, /join/ explains channel links in the browser."
+          },
+          {
+            "/": "/join",
+            "?": "?*",
+            "comment": "The same link without the trailing slash. Every other page on velairc.app opens in the browser."
+          }
+        ]
+      }
+    ]
+  }
+}

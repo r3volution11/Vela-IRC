@@ -2,7 +2,9 @@
 // has its own canonical URL, social tags and valid schema.org data; the home
 // page offers the download; no page loads Google's tag before its consent
 // check runs; the sitemap lists every page; the files GitHub Pages needs
-// are present; and the app's update feed (appcast.xml) is valid.
+// are present; the app's update feed (appcast.xml) is valid; and channel
+// links have their page (/join/) and the association file that opens them
+// in Vela.
 //
 //   npm run docs:build && npm run docs:check
 
@@ -10,6 +12,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkAppcast } from './appcast.mjs'
+import { checkAppSiteAssociation } from './app-site-association.mjs'
 
 const SITE = 'https://velairc.app'
 const DOWNLOAD_URL = 'https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg'
@@ -107,6 +110,14 @@ for (const asset of ['og-image.jpg', 'favicon.ico', 'apple-touch-icon.png', 'log
 const appcast = join(dist, 'appcast.xml')
 if (!existsSync(appcast)) problems.push("appcast.xml (the app's update feed) is missing")
 else for (const problem of checkAppcast(readFileSync(appcast, 'utf8'))) problems.push(`appcast.xml: ${problem}`)
+
+// Channel links: https://velairc.app/join/?server=…&channel=… opens Vela
+// where it's installed (the association file, which Apple's CDN fetches from
+// /.well-known/; it has no extension), and /join/ everywhere else.
+const association = join(dist, '.well-known', 'apple-app-site-association')
+if (!existsSync(association)) problems.push('.well-known/apple-app-site-association (channel links open Vela with it) is missing')
+else for (const problem of checkAppSiteAssociation(readFileSync(association, 'utf8'))) problems.push(`.well-known/apple-app-site-association: ${problem}`)
+if (!existsSync(join(dist, 'join', 'index.html'))) problems.push('join/index.html, where channel links land without Vela, is missing')
 
 if (problems.length) {
   console.error(`check-site: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`)

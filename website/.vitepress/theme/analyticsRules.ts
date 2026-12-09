@@ -41,6 +41,29 @@ export function decide(input: {
   return { load: true, ask: false }
 }
 
+/**
+ * Pages whose address says something about the visitor: /join/'s query and
+ * hash name a server and a channel (a channel link). Analytics only ever
+ * gets these pages' bare address.
+ */
+const PRIVATE_PATHS = /^\/join(\/|\/index\.html|\.html)?$/
+
+/**
+ * The address analytics may see for a page: as it is, except on a private
+ * page, where it loses its query and hash (`https://velairc.app/join/`).
+ * Used for page_location, and for page_referrer, which can be one of them.
+ */
+export function pageLocation(href: string): string {
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return href
+  }
+  if (!PRIVATE_PATHS.test(url.pathname)) return href
+  return url.origin + url.pathname
+}
+
 /** Where on the page a link sits, from the classes of its ancestors. */
 export const PLACEMENTS: [selector: string, placement: string][] = [
   ['.nav-download', 'nav_download'],
@@ -51,6 +74,7 @@ export const PLACEMENTS: [selector: string, placement: string][] = [
   ['.home-cta', 'home_cta'],
   ['.download-card', 'download_card'],
   ['.edit-link, .VPDocFooter', 'doc_footer'],
+  ['.join-page', 'join_page'],
   ['.VPFooter', 'footer'],
   ['.VPSidebar', 'sidebar'],
   ['.vp-doc', 'content'],
@@ -61,11 +85,13 @@ const REPO_PATH = '/r3volution11/vela-irc'
 export type LinkEvent =
   | { name: 'vela_download'; params: { file_name: string } }
   | { name: 'github_repo_click'; params: { link_type: string } }
+  | { name: 'open_in_vela'; params: Record<string, never> }
 
 /**
  * The event for a click on this link, if it's one we count: a Vela download,
- * or any other link into Vela's GitHub repository. Other outbound links are
- * left to Google's own outbound-click measurement.
+ * any other link into Vela's GitHub repository, or a vela:// link (that one
+ * was clicked, never where it goes). Other outbound links are left to
+ * Google's own outbound-click measurement.
  */
 export function eventForLink(href: string, base: string): LinkEvent | null {
   let url: URL
@@ -74,6 +100,7 @@ export function eventForLink(href: string, base: string): LinkEvent | null {
   } catch {
     return null
   }
+  if (url.protocol === 'vela:') return { name: 'open_in_vela', params: {} }
   if (url.hostname !== 'github.com') return null
   const path = url.pathname.toLowerCase()
   if (path !== REPO_PATH && !path.startsWith(`${REPO_PATH}/`) && path !== `${REPO_PATH}.git`) return null
@@ -93,6 +120,19 @@ export function eventForLink(href: string, base: string): LinkEvent | null {
     : rest.startsWith('/blob/') || rest.startsWith('/tree/') ? 'source'
     : 'repository'
   return { name: 'github_repo_click', params: { link_type: type } }
+}
+
+/**
+ * Everything a link click sends: the event's own parameters, where the link
+ * sits, and for links to GitHub, the link itself. A vela:// link's address
+ * and text stay out: on /join/ they name the server and channel.
+ */
+export function linkEventParams(
+  event: LinkEvent,
+  link: { url: string; text: string; placement: string },
+): Record<string, string> {
+  if (event.name === 'open_in_vela') return { placement: link.placement }
+  return { ...event.params, link_url: link.url, link_text: link.text, placement: link.placement }
 }
 
 /** The language of a code block, from its `language-xxx` class. */

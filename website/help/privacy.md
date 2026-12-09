@@ -172,6 +172,14 @@ velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics*
 
 The site's search runs in your browser; only the words you search for are counted, as above. GitHub may log visits as described in the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Download** buttons link to Vela's releases on GitHub.
 
+### Channel Links {#channel-links}
+
+A channel link, such as `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela`, names a server and a channel. When it opens Vela directly, nothing loads from this site. Otherwise, without Vela or in a browser that opens it itself, it opens the [join page](/join/):
+
+- **The page reads the link in your browser and sends it nowhere.** What it shows, the network's name included, is worked out on the page itself. Like any address, the link reaches GitHub, which hosts the site, when your browser loads the page.
+- **Analytics gets only the bare page address,** `https://velairc.app/join/`, never the server or the channel, and only on the same terms as the rest of the site: where the site asks first, only after you choose **Allow**. A click on **Open in Vela** counts as a click, without the link.
+- **The site learns nothing about who has Vela.** Your devices learn which links open Vela from a file on this site, `apple-app-site-association`, but Apple's servers fetch it and pass it on, so the site never sees your device ask for it.
+
 ## Open Source
 
 You don't have to take our word for any of this: Vela's [source code](https://github.com/r3volution11/Vela-IRC) is public.

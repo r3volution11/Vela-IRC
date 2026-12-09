@@ -1,8 +1,9 @@
 name: Deploy Website
 
 # Builds velairc.app (website/, VitePress) and publishes it with GitHub Pages.
-# The settings, preset, theme-token and theme-gallery references are generated
-# from the app's sources at build time, so changes to those files redeploy too.
+# The settings, preset, theme-token and theme-gallery references, and the join
+# page's list of networks, are generated from the app's sources at build time,
+# so changes to those files redeploy too.
 
 on:
   push:
@@ -14,6 +15,7 @@ on:
       - 'Packages/VelaKit/Sources/VelaStore/SettingKeys.swift'
       - 'Packages/VelaKit/Sources/VelaStore/NavigationSettings.swift'
       - 'Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/**'
+      - 'Packages/VelaKit/Sources/VelaCore/Discovery/KnownNetworks.swift'
       - '.github/workflows/deploy-site.yml'
   workflow_dispatch:
 
@@ -67,10 +69,16 @@ jobs:
       - name: Check SEO and structured data
         run: npm run docs:check
 
+      # v3 keeps dot-directories, so .well-known/apple-app-site-association
+      # (channel links open Vela with it) is published. v4 leaves out every
+      # dotfile; from v5, `include-hidden-files: true` keeps them.
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: website/.vitepress/dist
+
+      - name: Check the association file is in the artifact
+        run: tar -tf "$RUNNER_TEMP/artifact.tar" | grep -qx './.well-known/apple-app-site-association'
 
   deploy:
     needs: build

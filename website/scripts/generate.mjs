@@ -6,6 +6,7 @@
 //   _generated/theme-tokens.md   the token reference (docs/THEMES.md, between its TOKEN TABLE markers)
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
 //   _generated/theme-swatches.json  each built-in theme's name, type and four main colors (the home page's theme menu)
+//   _generated/known-networks.json  the networks Vela knows, so the join page names them as Vela does (KnownNetworks.swift)
 //
 // It also checks that the home page's layout showcase
 // (.vitepress/theme/layoutShowcase.json) names real themes and settings,
@@ -26,6 +27,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { KNOWN_NETWORKS_SOURCE, parseKnownNetworks } from './known-networks.mjs'
 
 const website = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(website, '..')
@@ -475,6 +477,18 @@ for (const dir of ['', 'screenshots']) {
 }
 writeFileSync(join(out, 'image-sizes.json'), JSON.stringify(imageSizes, null, 2))
 
+// ─── Known networks (the join page) ──────────────────────────────────────
+
+// /join/ names a channel link's network from its server's address, from the
+// same list the app uses, and never from anything the link says.
+let knownNetworks = []
+try {
+  knownNetworks = parseKnownNetworks(read(KNOWN_NETWORKS_SOURCE))
+} catch (error) {
+  fail(error.message)
+}
+writeFileSync(join(out, 'known-networks.json'), JSON.stringify(knownNetworks, null, 2))
+
 // ─── Coverage checks ─────────────────────────────────────────────────────
 
 // Every slash command the parser accepts should be on the slash commands page.
@@ -515,4 +529,4 @@ if (existsSync(join(repo, catalogPath))) {
 }
 
 for (const message of warnings) console.warn(`generate: warning: ${message}`)
-console.log(`generate: ${settings.length} settings, ${presets.length} preset choices, ${guideRows.length} themes, ${commandNames.size} slash commands`)
+console.log(`generate: ${settings.length} settings, ${presets.length} preset choices, ${guideRows.length} themes, ${commandNames.size} slash commands, ${knownNetworks.length} known networks`)

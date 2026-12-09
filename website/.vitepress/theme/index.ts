@@ -13,6 +13,7 @@ import NavDownload from './components/NavDownload.vue'
 import DownloadCard from './components/DownloadCard.vue'
 import ConsentBanner from './components/ConsentBanner.vue'
 import AnalyticsSettings from './components/AnalyticsSettings.vue'
+import JoinChannel from './components/JoinChannel.vue'
 import { initAnalytics } from './analytics'
 import './vela.css'
 
@@ -33,6 +34,7 @@ export default {
     app.component('LayoutShowcase', LayoutShowcase)
     app.component('DownloadCard', DownloadCard)
     app.component('AnalyticsSettings', AnalyticsSettings)
+    app.component('JoinChannel', JoinChannel)
 
     // The website's analytics (never the app's: it has none). Loads only on
     // velairc.app, and only once allowed; see analytics.ts.
