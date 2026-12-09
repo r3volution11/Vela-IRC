@@ -7,6 +7,13 @@
 -->
 <plist version="1.0">
 <dict>
+	<!--
+	  Export compliance: Vela uses only the encryption built into Apple's
+	  systems (TLS through Network and URLSession) and SHA-256 hashes, so
+	  App Store Connect asks no encryption questions on upload.
+	-->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<!-- The GIF picker's KLIPY key (Config/Vela-iOS.xcconfig). -->
 	<key>VelaKLIPYAPIKey</key>
 	<string>$(VELA_KLIPY_API_KEY)</string>

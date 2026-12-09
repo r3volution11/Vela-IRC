@@ -15,6 +15,13 @@
 <plist version="1.0">
 <dict>
 	<!--
+	  Export compliance: Vela uses only the encryption built into Apple's
+	  systems (TLS through Network and URLSession) and SHA-256 hashes, so
+	  App Store Connect asks no encryption questions on upload.
+	-->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!--
 	  The GIF picker's KLIPY key (Config/Vela.xcconfig): scripts/release.sh
 	  reads it from 1Password at build time, and scripts/verify-release.sh
 	  checks that it made it in. It's not secret from anyone who has the app

@@ -24,6 +24,8 @@
 #     public key in SUPublicEDKey, not the placeholder; Sparkle is the
 #     pinned version, and its framework, XPC services and helpers are
 #     signed (Developer ID, hardened runtime, timestamp);
+#   • the privacy manifest is in Resources (no tracking), and Info.plist
+#     says ITSAppUsesNonExemptEncryption = false;
 #   • GIF search's KLIPY key is in Info.plist (VelaKLIPYAPIKey, 64 letters
 #     and digits; the key itself is never printed);
 #   • no Private Cloud Compute (its Settings switch, its mention in Siri's
@@ -280,6 +282,24 @@ else
   check_pass "Location" "entitlement and usage description present"
 fi
 unset location location_reason
+
+# The privacy manifest (Vela/PrivacyInfo.xcprivacy, shared with the iPhone
+# and iPad app) and export compliance: the App Store needs both, and the
+# DMG carries the same files so the editions never drift apart.
+manifest="$app/Contents/Resources/PrivacyInfo.xcprivacy"
+encryption=$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$app/Contents/Info.plist" 2>/dev/null || true)
+if [[ ! -f "$manifest" ]] || ! plutil -lint -s "$manifest" >/dev/null 2>&1; then
+  check_fail "Privacy manifest" "Resources/PrivacyInfo.xcprivacy is missing or not a valid plist" \
+    "It comes from Vela/PrivacyInfo.xcprivacy; check that the file is in the Vela folder and lints (plutil -lint)."
+elif [[ "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyTracking' "$manifest" 2>/dev/null)" != false ]]; then
+  check_fail "Privacy manifest" "NSPrivacyTracking isn't false" "Vela never tracks (Vela/PrivacyInfo.xcprivacy)."
+elif [[ "$encryption" != false ]]; then
+  check_fail "Export compliance" "Info.plist's ITSAppUsesNonExemptEncryption is ${encryption:-missing}, expected false" \
+    "Vela uses only Apple's TLS and SHA-256 hashes (Vela/Info.plist)."
+else
+  check_pass "Privacy manifest" "present, no tracking; ITSAppUsesNonExemptEncryption is false"
+fi
+unset manifest encryption
 
 # iCloud sync: the container and keychain group in the entitlements, which
 # Developer ID allows only with an embedded provisioning profile (Xcode's
