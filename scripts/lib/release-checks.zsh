@@ -1,7 +1,8 @@
-# Shared by scripts/release.sh, scripts/release-preflight.sh and
-# scripts/verify-release.sh (sourced, not run): PASS/FAIL/SKIP results, the
-# summary at the end, reading the Vela target's build settings, and checking
-# a built app's App Intents metadata.
+# Shared by scripts/release.sh, scripts/release-preflight.sh,
+# scripts/verify-release.sh, scripts/release-store.sh and
+# scripts/verify-appstore.sh (sourced, not run): PASS/FAIL/SKIP results, the
+# summary at the end, reading the targets' build settings, and checking a
+# built app's App Intents metadata.
 #
 # Each result is printed as it happens and kept for the summary. When
 # RELEASE_CHECKS_RESULTS names a file, results are appended to it too, one per
@@ -84,13 +85,19 @@ print_check_summary() {
 # vela_setting <project.pbxproj> <Debug|Release> <key>: prints a build setting
 # of the Vela target's configuration; fails if there's no such setting.
 vela_setting() {
-  local file=$1 configuration=$2 key=$3 root target="" list id
+  vela_target_setting "$1" Vela "$2" "$3"
+}
+
+# vela_target_setting <project.pbxproj> <target> <Debug|Release> <key>: the
+# same for any target (Vela-AppStore, Vela-iOS).
+vela_target_setting() {
+  local file=$1 name=$2 configuration=$3 key=$4 root target="" list id
   local -i count i
   root=$(plutil -extract rootObject raw -o - "$file" 2>/dev/null) || return 1
   count=$(plutil -extract "objects.$root.targets" raw -o - "$file" 2>/dev/null) || return 1
   for (( i = 0; i < count; i++ )); do
     id=$(plutil -extract "objects.$root.targets.$i" raw -o - "$file" 2>/dev/null) || return 1
-    if [[ $(plutil -extract "objects.$id.name" raw -o - "$file" 2>/dev/null || true) == Vela ]]; then
+    if [[ $(plutil -extract "objects.$id.name" raw -o - "$file" 2>/dev/null || true) == "$name" ]]; then
       target=$id
       break
     fi
@@ -108,27 +115,30 @@ vela_setting() {
   return 1
 }
 
-# check_app_intents <Vela.app> <shortcuts source>: the App Intents metadata
-# Siri, Shortcuts and Spotlight read from the app, as Xcode's
-# appintentsmetadataprocessor wrote it to
-# Contents/Resources/Metadata.appintents:
+# check_app_intents <Vela.app> <shortcuts source> [build log]: the App
+# Intents metadata Siri, Shortcuts and Spotlight read from the app, as Xcode's
+# appintentsmetadataprocessor wrote it to Contents/Resources/Metadata.appintents
+# (on iPhone and iPad, Metadata.appintents at the top of the app):
 #   • extract.actionsdata has as many App Shortcuts as the shortcuts source
 #     (Vela/VelaShortcuts.swift) declares with AppShortcut(…);
 #   • its actions include CatchMeUpIntent and OpenChannelIntent from the
 #     VelaIntents module;
 #   • extract.packagedata includes the VelaIntents package
 #     (VelaIntentsPackage), which brings in the package's intents.
-# A metadata problem doesn't stop the build, so this is where it shows.
+# A metadata problem doesn't stop the build, so this is where it shows; a
+# failure points at [build log] (default: build/release/archive.log).
 check_app_intents() {
-  local app=$1 source=$2 id name included
-  local metadata="$app/Contents/Resources/Metadata.appintents"
+  local app=$1 source=$2 log=${3:-build/release/archive.log} id name included
+  local metadata_path="Contents/Resources/Metadata.appintents"
+  [[ -d "$app/Contents" ]] || metadata_path="Metadata.appintents"
+  local metadata="$app/$metadata_path"
   local actions="$metadata/extract.actionsdata" packages="$metadata/extract.packagedata"
-  local fix="Read the appintentsmetadataprocessor lines in build/release/archive.log, fix what they point at and build again."
+  local fix="Read the appintentsmetadataprocessor lines in $log, fix what they point at and build again."
   local -i expected found
   local -a missing
   # plutil reads the JSON files too (but -lint only checks property lists).
   if [[ ! -f $actions ]] || ! plutil -type actions "$actions" >/dev/null 2>&1; then
-    check_fail "App Intents metadata" "Contents/Resources/Metadata.appintents/extract.actionsdata is missing or unreadable" "$fix"
+    check_fail "App Intents metadata" "$metadata_path/extract.actionsdata is missing or unreadable" "$fix"
     return 0
   fi
 

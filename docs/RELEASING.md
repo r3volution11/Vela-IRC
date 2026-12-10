@@ -1,6 +1,6 @@
 # Releasing Vela
 
-How to ship a signed, notarized Vela and publish it on GitHub, from a one-time setup to checking the download. Once everything is ready, one command does the release: `scripts/release.sh --publish` builds, checks, tags and publishes it.
+How to ship a signed, notarized Vela and publish it on GitHub, from a one-time setup to checking the download. Once everything is ready, one command does the release: `scripts/release.sh --publish` builds, checks, tags and publishes it. The App Store builds, for iPhone and iPad and the Mac App Store, have their own script: see [Store Releases](#store-releases).
 
 The website's **Download** button points at `https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg`. Every release must therefore:
 
@@ -670,16 +670,24 @@ The **Vela-AppStore** target and shared scheme build it: product `Vela.app`, bun
 | Privacy manifest | `Vela/PrivacyInfo.xcprivacy` | The same file |
 | Community Terms | Never shown | Shown once per device, at first launch |
 
-- **Keep the copies in step.** `Vela-AppStore/Info.plist` and `Vela-AppStore/Vela-AppStore.entitlements` are the Mac app's files with those differences, so a new key or entitlement for the app goes in both. So do `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`: bump them in both Mac targets (`verify-appstore.sh` fails when they differ).
+- **Keep the copies in step.** `Vela-AppStore/Info.plist` and `Vela-AppStore/Vela-AppStore.entitlements` are the Mac app's files with those differences, so a new key or entitlement for the app goes in both. So do `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`: bump them in all three app targets, Vela, Vela-AppStore and Vela-iOS, in both configurations (`scripts/release-store.sh` refuses to build when they differ, and `verify-appstore.sh` fails a build whose version isn't the Vela target's). See [Build Numbers](#build-numbers).
 - **The edition at runtime:** VelaKit reads `VelaEdition` from Info.plist into `AppEdition` (VelaFoundation), `.direct` or `.appStore`. A Mac build without the key is `.direct`; iPhone and iPad are always `.appStore`. In `.appStore`, there's no **Settings → Updates** pane, no **Check for Updates…** menu item, no update controls in the About window, no Beta channel and no update commands in the command palette, the settings editor leaves out the `updates.*` settings (settings.json keeps them), and Vela never checks velairc.app for updates. Settings → Integrations has **Download Workflow** for Alfred, and the palette **Integrations: Download Alfred Workflow**. The About window links to the Community Terms. `DisabledUpdater(reason: .appStore)` and `AppUpdates.isOffered` decide all of it in VelaUI.
 - **Community Terms:** only App Store builds (iPhone, iPad and Vela-AppStore) show them, once per device, before anything else on a fresh install, and Vela connects to no network until they're agreed to. The agreement isn't synced. The direct download never shows them, so nobody updating it is stopped. The page they link to is `website/terms.md` (`https://velairc.app/terms`).
-- **Signing:** its Release configuration uses automatic signing, with the team from `Config/Signing.xcconfig` (`VELA_DEV_TEAM`, which `scripts/dev-signing.sh` writes). Automatic signing can create App IDs and provisioning profiles in the developer account: never let a script do that without the account holder there to approve it. Its Debug configuration is the same as Vela Dev's, except that its product is `Vela-AppStore.app`, so it never replaces Vela Dev's `Vela.app` in the same derived data (a Debug build has Vela Dev's Info.plist, without `VelaEdition`: to try the store edition's behavior, use `--demo --edition app-store`, below).
+- **Signing:** its Release configuration uses automatic signing, with the team from `Config/Signing.xcconfig` (`VELA_DEV_TEAM`, which `scripts/dev-signing.sh` writes), so it builds in Xcode. `scripts/release-store.sh` gives the team itself, and lets Xcode make and renew the App Store profiles and turn on the App ID's capabilities, signed in with the App Store Connect API key; see [Store Releases](#store-releases). Automatic signing can create App IDs and provisioning profiles in the developer account, so only the account holder runs it, and no other script may. Its Debug configuration is the same as Vela Dev's, except that its product is `Vela-AppStore.app`, so it never replaces Vela Dev's `Vela.app` in the same derived data (a Debug build has Vela Dev's Info.plist, without `VelaEdition`: to try the store edition's behavior, use `--demo --edition app-store`, below).
 - **CI:** the **Build & test** job also builds the Vela-AppStore scheme (Debug, unsigned), so it keeps compiling without Sparkle.
 - **Trying it:** `--demo --edition app-store` runs the demo as the store edition on any Mac build (no Updates, Alfred's download link), and `--edition direct` the other way. Demo mode skips the Community Terms; `--demo --community-terms` shows them, and **Agree** isn't saved.
 
 ### Checking a Store Build
 
-`scripts/verify-appstore.sh` checks a built store edition. To try it unsigned:
+`scripts/verify-appstore.sh` checks a build for the App Store: the Mac App Store edition or the iPhone and iPad app. [`scripts/release-store.sh`](#store-releases) runs it on both exports, and nothing is uploaded unless both pass. What you give it says which app it checks:
+
+```sh
+scripts/verify-appstore.sh build/store/export-mac/Vela.pkg --team FPFFBK7K5A   # the Mac App Store package
+scripts/verify-appstore.sh build/store/export-ios/Vela.ipa --team FPFFBK7K5A   # the iPhone and iPad app
+scripts/verify-appstore.sh path/to/Vela.app --team FPFFBK7K5A                  # either app, unpacked
+```
+
+It expands a `.pkg` or unpacks an `.ipa` in a temporary folder, out of sight, and deletes it afterwards. To try the Mac checks on an unsigned build:
 
 ```sh
 xcodebuild build -project Vela.xcodeproj -scheme Vela-AppStore -configuration Release \
@@ -687,12 +695,13 @@ xcodebuild build -project Vela.xcodeproj -scheme Vela-AppStore -configuration Re
 scripts/verify-appstore.sh --adhoc build/DerivedData-appstore/Build/Products/Release/Vela.app
 ```
 
-Like the post-build checks, it prints PASS, FAIL or SKIP for each check, in this order, and a summary:
+Like the post-build checks, it prints PASS, FAIL or SKIP for each check, in this order, and a summary. For the **Mac App Store edition**:
 
 | Check | Passes when | If it fails |
 | --- | --- | --- |
+| Package | Given a `.pkg`: it holds the app, installs it in `/Applications`, and is signed with the team's Mac installer certificate ("3rd Party Mac Developer Installer", also called Mac Installer Distribution). | Export the Vela-AppStore archive with method `app-store-connect`, as `scripts/release-store.sh` does. |
 | Bundle id | It's exactly `io.github.r3volution11.Vela`, never the `.dev` one. | The app came from the Debug configuration; build the Release configuration of the Vela-AppStore scheme. |
-| Version | `CFBundleShortVersionString` and `CFBundleVersion` are the **Vela** target's Release `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (or `--version` and `--build`). | The two Mac targets each have their own version and build number: bump both, in both configurations. |
+| Version | `CFBundleShortVersionString` and `CFBundleVersion` are the **Vela** target's Release `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (or `--version` and `--build`). | Each app target has its own version and build number: bump all three, in both configurations ([Build Numbers](#build-numbers)). |
 | Edition | `Info.plist`'s `VelaEdition` is `appStore`, and there's no `VelaVersionLabel` (the store edition has no betas). | Check `Vela-AppStore/Info.plist`, and that the Release configuration's `INFOPLIST_FILE` is that file. Without the key, the app runs as the direct download. |
 | No Sparkle | There's no `Contents/Frameworks/Sparkle.framework`, the executable doesn't link Sparkle or carry its code (`SparkleUpdater.swift`), and `Info.plist` has no `SU*` keys. | You built the Vela scheme, or the Vela-AppStore target links Sparkle or compiles `Vela/SparkleUpdater.swift`: check its package dependencies and its membership exceptions for the `Vela` folder. |
 | No Alfred workflow | There's no `Contents/Resources/Vela.alfredworkflow`. | List `Integrations/Vela.alfredworkflow` in the target's membership exceptions for the `Vela` folder. |
@@ -703,11 +712,92 @@ Like the post-build checks, it prints PASS, FAIL or SKIP for each check, in this
 | GIF key | `Info.plist` has `VelaKLIPYAPIKey`, 64 letters and digits; the key is never printed. | As for the release's **GIF key** [post-build check](#post-build-checks). `--adhoc` only notes it. |
 | Private Cloud Compute | The app doesn't offer it (its switch, Siri's description of Catch Me Up, or the entitlement). | See [Private Cloud Compute](#private-cloud-compute). |
 | App Shortcuts, App Intents actions, App Intents package | The App Intents metadata has every App Shortcut in `Vela/VelaShortcuts.swift`, Catch Me Up and Open Channel, and the VelaIntents package. | As for the release's checks of the same names. |
-| Signature | A signed build: `codesign --verify --deep --strict` passes, with a certificate of `--team` (or `VELA_TEAM_ID`) if given, and a provisioning profile is embedded. `--adhoc` skips it for an unsigned or ad hoc build. | Check an archived or exported build; the App Store needs the profile, which Xcode embeds with automatic signing. |
+| Signature | A signed build: `codesign --verify --deep --strict` passes; it's signed for the App Store (Apple Distribution), by `--team` (or `VELA_TEAM_ID`) if given; and the embedded profile is an App Store profile for the bundle id: no devices (not a development or ad hoc profile), not for every device (not Developer ID), no `get-task-allow`, not expired. `--adhoc` skips it for an unsigned or ad hoc build. | Check the exported build, not the archive: the archive is signed for development, the export for the App Store, with the App Store profile Xcode makes (`scripts/release-store.sh`). |
 
-`--results <file>` appends each result to a file and leaves the summary to the caller, as `verify-release.sh` does for `release.sh`.
+For the **iPhone and iPad app**:
 
-Uploading to App Store Connect comes later, with a store release script that will run `verify-appstore.sh` before it uploads anything.
+| Check | Passes when | If it fails |
+| --- | --- | --- |
+| Package | Given an `.ipa`: `Payload` holds one app. | Export it again with `scripts/release-store.sh`. |
+| Bundle id, Version | As for the Mac: `io.github.r3volution11.Vela`, and the **Vela** target's version and build. | The app came from the Debug configuration (Vela Dev), or the Vela-iOS target's version differs: see [Build Numbers](#build-numbers). |
+| Edition | It's named Vela (not Vela Dev), `VelaVersionLabel` is empty (the App Store has no betas), and it answers `vela://` links only (Vela Dev answers `vela-dev://`). | Archive the Release configuration of the Vela-iOS scheme, which sets `VELA_URL_SCHEME` and the name. |
+| Devices | `UIDeviceFamily` is iPhone and iPad (1 and 2), and the executable is `arm64`; it shows the minimum iOS. | Check the Vela-iOS target's `TARGETED_DEVICE_FAMILY` (`1,2`), and archive for `generic/platform=iOS`. |
+| Privacy manifest | `PrivacyInfo.xcprivacy` is at the top of the app, valid, with `NSPrivacyTracking` false, and `ITSAppUsesNonExemptEncryption` is false. | As for the Mac; the encryption key is in `Vela-iOS/Info.plist`. |
+| Info.plist | It has the location (when in use), local network and photo library (add) usage descriptions, `VelaICloudContainer` is `iCloud.io.github.r3volution11.Vela`, and `NSUbiquitousContainers` gives that container its "Vela" folder. | Check `Vela-iOS/Info.plist`. |
+| App icon | The primary icon is `AppIcon` on iPhone and iPad, `Info.plist` lists the alternates the Vela-iOS target names (`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`: Midnight, Graphite, Sunrise, Paper and Vivid), and `Assets.car` has every one of them. | Check `Vela/AppIcon.icon`, `Vela-iOS/AlternateIcons` and the target's two icon settings. |
+| Entitlements | Channel links' associated domain (`applinks:velairc.app`, and no other), iCloud's container and iCloud Documents, the keychain group, and what App Store signing adds (the application identifier, the team, `beta-reports-active`, iCloud's Production environment); nothing else, so no `get-task-allow`, Private Cloud Compute, push or any capability Vela doesn't use. Read from the signature, or with `--adhoc` from `Vela-iOS/Vela-iOS.entitlements`. | The Release configuration signs with `Vela-iOS/Vela-iOS.entitlements` (`VELA_IOS_ENTITLEMENTS`), and the export with an App Store profile. A new capability means a new entitlement here and in the check. |
+| GIF key, Private Cloud Compute, App Shortcuts, App Intents actions, App Intents package | As for the Mac (the App Intents metadata is `Metadata.appintents` at the top of the app). | As for the Mac. |
+| App extensions | None today. Any in `PlugIns` or `Extensions` must have a bundle id under the app's, the app's version and build, and the app's kind of signature with its own App Store profile. | Give the extension target the app's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` and automatic signing. |
+| Signature | As for the Mac: `codesign --verify --deep --strict`, Apple Distribution of the team, and an App Store profile (`embedded.mobileprovision`) for the bundle id, with no devices and no `get-task-allow`, unexpired. | As for the Mac. |
+
+`--results <file>` appends each result to a file and leaves the summary to the caller, as `verify-release.sh` does for `release.sh`, and `--log <file>` names the build log a failed App Intents check points at.
+
+## Store Releases
+
+2.0 comes out on the App Store on the same day as the DMG: the iPhone and iPad app and the Mac App Store edition, in one App Store Connect record, "Vela IRC" (bundle id `io.github.r3volution11.Vela`, iOS and macOS, a universal purchase). `scripts/release-store.sh` builds both for App Store Connect, checks them, and with `--upload` uploads them. `scripts/release.sh` still builds the DMG; neither script needs the other.
+
+```sh
+scripts/release-store.sh                  # archive, export and check both; uploads nothing
+scripts/release-store.sh --upload         # the same, then upload both to App Store Connect
+scripts/release-store.sh --platform ios   # only the iPhone and iPad app (mac: only the Mac's)
+```
+
+### Store Setup
+
+Once, on top of the [one-time setup](#one-time-setup) for the DMG:
+
+1. **Certificates.** In Xcode → Settings → Accounts → Manage Certificates…, make sure you have **Apple Development** (the archives are signed with it, as for the DMG), **Apple Distribution** (the exports) and **Mac Installer Distribution**, which the keychain calls "3rd Party Mac Developer Installer" (the Mac's `.pkg`). Check them with `security find-identity -v | grep -E 'Apple (Development|Distribution)|Installer'`. Without the two distribution certificates, Xcode signs the exports with cloud-managed ones, which the API key's Admin role allows. The first time `codesign` uses a new certificate's private key, macOS asks for your login keychain password: click **Always Allow**, or every build asks again.
+2. **Devices.** The archives get development profiles, so this Mac and at least one iPhone or iPad must be registered in the developer account (Certificates, IDs & Profiles → Devices), as they are for Vela Dev.
+3. **The App Store Connect API key.** At [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Users and Access** → **Integrations** → **App Store Connect API** → **Team Keys**, click **+**, name it (say, "Vela Release") and give it the **Admin** role. Admin lets Xcode make and renew the profiles, turn on the App ID's capabilities and use cloud-managed certificates; a key with a lesser role can upload, but may not be allowed to do those. It's a separate key from the notarization one (Developer role), which `notarytool` keeps in your keychain. Download the `.p8` (you can only do it once) and save it in 1Password as an **API Credential** item:
+   - title **App Store Connect API - Vela Release**, in the **Personal** vault of `my.1password.com`;
+   - the Key ID in a field labeled **key id**, and the Issuer ID (above the list of keys) in one labeled **issuer id**;
+   - the `.p8` file attached to the item (`AuthKey_<key id>.p8`, as App Store Connect names it). Then delete the download.
+
+   `VELA_OP_ACCOUNT`, `VELA_ASC_VAULT`, `VELA_ASC_ITEM`, `VELA_ASC_KEY_ID_FIELD`, `VELA_ASC_ISSUER_ID_FIELD` and `VELA_ASC_KEY_FILE` (the attachment's name, when there's more than one `.p8`) override those; `scripts/lib/appstore-connect.zsh` has the defaults.
+4. **The app record.** In App Store Connect, the app "Vela IRC" with the bundle id `io.github.r3volution11.Vela`, for iOS and macOS. Uploads go to it by bundle id.
+5. **The GIF key** is the Mac's: the iPhone and iPad app gets the same one, from the same item ([The GIF key](#the-gif-key)).
+
+### Build Numbers
+
+- **One version and one build number for everything:** `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` of the Vela, Vela-AppStore and Vela-iOS targets, the same in all three and in both configurations. The DMG, the Mac App Store edition and the iPhone and iPad app built from one commit all have the same one, such as 2.0 (7). `scripts/release-store.sh` refuses to build when the targets differ, and `verify-appstore.sh` fails an app whose version isn't the Vela target's.
+- **It only goes up.** App Store Connect takes each build number once per platform, and a Mac build's must be higher than every Mac build uploaded before; Sparkle needs the DMG's to rise too. So bump `CURRENT_PROJECT_VERSION` by 1, in all three targets, before every DMG release and before every upload, including a TestFlight-only upload between releases. Skipping numbers is fine: if TestFlight builds used 7 and 8, the next DMG can be 9.
+- **The number uploaded is the one checked.** The export tells Xcode not to change it (`manageAppVersionAndBuildNumber` is off), so if App Store Connect already has it, the upload fails instead of quietly renumbering the build.
+- **Bumping it:** in Xcode, each target → General → Build; or `sed -i '' 's/CURRENT_PROJECT_VERSION = 7;/CURRENT_PROJECT_VERSION = 8;/' Vela.xcodeproj/project.pbxproj`, after which `git diff` should show six lines (the UI test targets have their own number). Commit it before `--upload`.
+- **Release day:** one commit and one number for the DMG (`scripts/release.sh --publish`) and the App Store (`scripts/release-store.sh --upload`), so the App Store build that goes to review is the DMG's version and build.
+
+### Building for the Stores
+
+`scripts/release-store.sh`:
+
+1. Reads the version and build number and checks that the three targets agree, then checks what it needs before the long builds: the iOS platform in Xcode, the certificates, the [GIF key](#the-gif-key) and the API key in 1Password (1Password may ask you to approve), and for `--upload` a checkout with nothing uncommitted. Without the GIF key, it stops, as a DMG release does.
+2. Writes the API key's `.p8` to a private temporary folder (`mktemp -d`, the file mode 600) for this run, and deletes it when the script ends, however it ends. The key ID and issuer ID go to `xcodebuild` on the command line (they identify the key; the `.p8` is the secret). Nothing prints any of them.
+3. **Archives** the Vela-iOS scheme (Release, `generic/platform=iOS`) and the Vela-AppStore scheme (Release, universal: `arm64` and `x86_64`) into `build/store`, signed automatically for development, with the GIF key built in from a private xcconfig that's deleted as soon as the archives are done (as for the DMG). The build output is in `build/store/archive-ios.log` and `archive-mac.log`.
+4. **Exports** each for App Store Connect (method `app-store-connect`, destination `export`): Xcode signs them with Apple Distribution and an App Store profile, and the Mac's package with the installer certificate. Nothing is sent to App Store Connect. The results are `build/store/export-ios/Vela.ipa` and `build/store/export-mac/Vela.pkg`; xcodebuild's output is in `export-ios.log` and `export-mac.log`.
+5. **Checks** both exports with [`scripts/verify-appstore.sh`](#checking-a-store-build) (`--team` is your team), and stops if a check fails.
+6. With `--upload`, **uploads** them: it prints a line naming the version, build and platforms it's uploading, exports both archives again with destination `upload`, which signs them the same way and sends them to App Store Connect, and prints a PASS or FAIL line for each platform (`build/store/upload-ios.log`, `upload-mac.log`). If one upload fails and the other goes through, run it again with `--platform` for the one that failed (with a new build number if App Store Connect got the build after all).
+7. Prints a summary of every check.
+
+Without `--upload`, it does everything but the upload, and says so: run it whenever you want to know a store build would go through. It does talk to the developer account, to make the profiles (below).
+
+**In the developer account:** signed in with the API key, `-allowProvisioningUpdates` lets Xcode make and renew the profiles it needs, and turn on the App ID's capabilities the entitlements need (iCloud with the `iCloud.io.github.r3volution11.Vela` container, and Associated Domains) if they aren't on. The exports use "iOS Team Store Provisioning Profile: io.github.r3volution11.Vela" and "Mac Team Store Provisioning Profile: io.github.r3volution11.Vela", which the first run made, and the archives the development ones ("iOS Team Provisioning Profile: …" and "Mac Team Provisioning Profile: …"), which Xcode renews when the entitlements change. They're in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`.
+
+**Nothing secret is left behind:** the `.p8` is gone when the script ends, the GIF key is only in the apps (as in every copy of Vela), and neither key is in `build/store`'s logs. Xcode keeps its own logs of each export in your temporary folder (the `.xcdistributionlogs` path at the top of `export-*.log`); they hold the short-lived sign-in tokens it made from the key (they expire after 20 minutes), never the key.
+
+### After Uploading
+
+1. **Processing.** App Store Connect processes each build, usually within half an hour, and emails you when it's ready (or what's wrong with it, such as a missing privacy reason). It then shows under **TestFlight** for each platform.
+2. **Export compliance** is already answered: `ITSAppUsesNonExemptEncryption` = false in both apps' `Info.plist` means App Store Connect doesn't ask, and the build doesn't wait on it.
+3. **TestFlight.** Internal testers can install a processed build right away. External testers need Beta App Review for the first build of a version.
+4. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
+5. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
+
+### If a Store Build Fails
+
+- **The targets' versions differ:** set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` to the same in all three targets ([Build Numbers](#build-numbers)).
+- **1Password:** unlock it, and check the item's labels match (or set the `VELA_ASC_*` variables). The script says which field or file it couldn't read, never its value.
+- **The export waits a long time:** macOS is probably asking for your login keychain password so `codesign` can use the Apple Distribution or installer certificate's key. Enter it and click **Always Allow**.
+- **The archive or export fails on signing:** read `build/store/archive-*.log` or `export-*.log`. "No profiles" or "no devices" means this Mac or an iPhone or iPad isn't registered; an error about the API key means its role isn't Admin, or it was revoked.
+- **The upload fails:** read `build/store/upload-*.log`. "The bundle version must be higher" or "Redundant Binary Upload" means App Store Connect already has this build number: bump it ([Build Numbers](#build-numbers)). "No suitable application records were found" means the app record, its bundle id or the platform isn't set up in App Store Connect.
 
 ## The GIF key
 
@@ -715,6 +805,7 @@ The [emoji and GIF picker](https://velairc.app/guide/emoji-and-gifs) searches KL
 
 - **Where it is:** the 1Password item "Vela - KLIPY - Mac API Credentials" (an API Credential, Personal vault, account `my.1password.com`), in its **credential** field. `VELA_OP_ACCOUNT`, `VELA_KLIPY_VAULT` and `VELA_KLIPY_ITEM` override those; `scripts/lib/klipy.zsh` has the defaults.
 - **Release builds:** `scripts/release.sh` checks that it can read the key before building (1Password may ask you then), and so does the preflight's **GIF key** check. To archive, it writes the key to an xcconfig only you can read (`umask 077`, in a private temporary folder) and hands that file to `xcodebuild` with `-xcconfig`, so the key isn't on the command line or in the process list. `-quiet` keeps `xcodebuild` from printing the file's settings, so the key isn't in the output or `build/release/archive.log` either. The file is deleted as soon as the archive is done, or by the script's traps if the build fails or you stop it. The **GIF key** post-build check confirms it's in the app. `--adhoc` builds go on without it; their GIFs tab says GIFs aren't set up.
+- **App Store builds:** the iPhone and iPad app and the Mac App Store edition use the same key, from the same item. `scripts/release-store.sh` builds it in the same way, for both archives, and stops before building if it can't read it; `scripts/verify-appstore.sh` checks it's in each export. See [Store Releases](#store-releases).
 - **What a good key looks like:** 64 letters and digits. `scripts/lib/klipy.zsh` checks it the same way for `scripts/klipy-key.sh --check`, the preflight and the post-build check, and they say what's wrong (missing, empty, an unexpanded `$(VELA_KLIPY_API_KEY)`, the wrong length or other characters), never the key itself.
 - **Local builds (Vela Dev):** `scripts/klipy-key.sh --local` writes the key to `Config/Secrets.xcconfig`, which git ignores and only you can read; `Config/Vela.xcconfig` includes it. `--remove` deletes it.
 - **Limits:** KLIPY approved the key for production in November 2026, upgrading the same key in place, so it no longer has testing mode's limit of 100 requests an hour shared by everyone using Vela. Changing the key, such as if it's revoked, needs a new release.
@@ -822,4 +913,4 @@ The adult-site filter blocks previews (never links) from domains on a list bundl
 - **Releases are universal.** They run on Apple silicon and Intel, and need macOS 26 or later.
 - **The app is sandboxed and uses the hardened runtime.** Releases are signed with `Vela/Vela.entitlements`; the release script refuses a build without the App Sandbox entitlement. Local builds use `Vela/Vela-Local.entitlements`; see [Entitlements](#entitlements).
 - **Notarization happens twice.** The app is notarized and stapled first, so it stays verifiable offline after it's copied out of the disk image. Then the DMG itself is notarized and stapled.
-- **Vela updates itself** from 1.1, with Sparkle; see [Updates](#updates). The Mac App Store is on the roadmap.
+- **Vela updates itself** from 1.1, with Sparkle; see [Updates](#updates). From 2.0, the Mac App Store edition updates through the App Store instead; see [Store Releases](#store-releases).
