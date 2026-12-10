@@ -1563,19 +1563,17 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
   margin-left: 8%;
 }
 
+/* The iPad and iPhone: just the screen, in its own rounded corners, with
+   the hairline and shadow the Mac's window has. No drawn bezel. */
 .home-hero-shot__device {
   position: absolute;
   bottom: 0;
   box-sizing: border-box;
   overflow: hidden;
-  border: clamp(4px, 0.7vw, 9px) solid #1d1d1f;
-  background: #1d1d1f;
+  background: var(--vp-c-bg-alt);
   box-shadow: var(--vela-shot-shadow);
-}
-
-.dark .home-hero-shot__device {
-  border-color: #4a4a4e;
-  background: #4a4a4e;
+  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 12%, transparent);
+  outline-offset: -1px;
 }
 
 .home-hero-shot__device img {
@@ -1589,7 +1587,7 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 .home-hero-shot__ipad {
   left: 0;
   width: 36%;
-  border-radius: 3.5% / 4.7%;
+  border-radius: 2.6% / 3.5%;
 }
 
 /* Until a shot's size is known (scripts/generate.mjs measures it): an iPad
@@ -1601,7 +1599,7 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 .home-hero-shot__iphone {
   right: 1%;
   width: 14.5%;
-  border-radius: 15% / 7%;
+  border-radius: 13% / 6%;
 }
 
 .home-hero-shot__iphone img:not([width]) {
