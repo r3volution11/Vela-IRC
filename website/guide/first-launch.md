@@ -121,7 +121,7 @@ Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).
 :::
 
 ::: device touch
-Open Settings with the gear at the bottom of the sidebar (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, and **About Vela** is at the bottom.
+Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name and choose **Settings…** (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, and **About Vela** is at the bottom.
 :::
 
 Settings has these panes:

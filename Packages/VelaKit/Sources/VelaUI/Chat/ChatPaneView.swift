@@ -279,6 +279,7 @@ struct ChatHeaderView: View {
                     }
                     Button("Commands…") { uiState.commandPalette = .commands }
                     Button("Go to Conversation…") { uiState.commandPalette = .buffers }
+                    Button("Settings…") { uiState.showsSettings = true }
                     #endif
                     if ChannelTitleBar.canHide(app.settings) {
                         Button(ChannelTitleBar.hideTitle) {
@@ -434,7 +435,8 @@ struct HeaderAccessoryButtons: View {
 }
 
 /// The header's buttons as one menu, in a compact layout short of room:
-/// Activity, search, members and inline media.
+/// Activity, search, members and inline media, and Settings, which has no
+/// gear without a sidebar.
 private struct CompactMoreMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -475,6 +477,13 @@ private struct CompactMoreMenu: View {
                 } label: {
                     Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
                 }
+            }
+            // Settings in every layout: with tabs or Focus there's no
+            // sidebar, and so no gear.
+            Button {
+                uiState.showsSettings = true
+            } label: {
+                Label("Settings…", systemImage: "gearshape")
             }
         } label: {
             Image(systemName: "ellipsis.circle")

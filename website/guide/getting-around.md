@@ -13,7 +13,7 @@ Vela on iPhone and iPad has the same networks, channels and conversations as on 
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-conversation.webp" alt="Vela on iPhone: a channel filling the screen, with the sidebar button and the channel's name and topic at the top, the search, Activity and members buttons on the right, and the message box at the bottom" eager />
 
-Wherever this guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar.
+Wherever this guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or in any layout from the conversation's name: touch and hold it and choose **Settings…**.
 
 ## The Sidebar and Members on iPhone <Badge text="iPhone" /> {#iphone-panels}
 
@@ -45,8 +45,8 @@ An iPad window too narrow for the panes side by side, beside another app or in a
 At the top of the conversation are its name, how many people are in it and its topic:
 
 - **Tap the name or the topic** to read the whole topic, or to change it when you may. See [The Conversation](/guide/the-window#the-conversation).
-- **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
-- **On iPhone,** the buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Commands…** and **Turn Off Inline Media** too.
+- **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
+- **On iPhone,** the buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Commands…**, **Turn Off Inline Media** and **Settings…** too.
 - **On iPad,** the buttons are the Mac's: inline media, the member list and the bell.
 
 ## Tabs and the Tab Overview {#tabs}
@@ -115,7 +115,7 @@ Tap the gear at the bottom of the sidebar or the rail. Settings opens over the c
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-settings.webp" alt="Settings on iPhone: a list of panes, Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications and the rest, with Done at the top right" caption="Settings, from the gear." />
 
-With [tabs](#tabs) or in [Focus](#focus), there's no sidebar for the gear: touch and hold the conversation's name, choose **Commands…** and run **Settings: Open Settings**. With a keyboard, it's <kbd>⌘,</kbd>.
+With [tabs](#tabs) or in [Focus](#focus), there's no sidebar for the gear: touch and hold the conversation's name and choose **Settings…**, or, when the title bar's buttons have folded into **More**, choose it there. With a keyboard, it's <kbd>⌘,</kbd>.
 
 ## When You Leave Vela {#background}
 

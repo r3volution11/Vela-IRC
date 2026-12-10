@@ -88,7 +88,8 @@ extension View {
     /// channel (and **Share…** on iPhone and iPad), and **Hide Channel
     /// Title Bar** with tabs at the top or the bottom. On iPhone and iPad,
     /// a long press also offers **Commands…** and **Go to Conversation…**,
-    /// the palette without a keyboard.
+    /// the palette without a keyboard, and **Settings…**, for layouts
+    /// without a sidebar and its gear (tabs, Focus).
     func channelTitleBarMenu() -> some View {
         modifier(ChannelTitleBarMenu())
     }
@@ -112,6 +113,7 @@ private struct ChannelTitleBarMenu: ViewModifier {
             #if os(iOS)
             Button("Commands…", systemImage: "command") { uiState.commandPalette = .commands }
             Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
+            Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
             #endif
             SelectedChannelLinkMenuItems()
             if ChannelTitleBar.canHide(app.settings) {

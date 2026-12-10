@@ -20,6 +20,24 @@ final class PaletteTouchTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// Settings from the conversation's name, which every layout has: with
+    /// tabs or Focus there's no sidebar, and so no gear.
+    func testSettingsFromTheConversationsName() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"]
+        app.launch()
+        XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20))
+
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.press(forDuration: 1.2)
+        let settings = app.buttons["Settings…"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings… in the name's menu")
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings, open")
+    }
+
     func testCommandsFromTheConversationsName() {
         continueAfterFailure = false
         let app = XCUIApplication()
