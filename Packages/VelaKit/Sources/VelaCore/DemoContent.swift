@@ -183,7 +183,7 @@ enum DemoContent {
         session.info("- Libera.Chat is a free and open source community.", in: session.serverBuffer, kind: .motd)
 
         let vela = session.ensureBuffer(name: "#vela", kind: .channel, persist: false)
-        vela.topic = "Vela — a modern, deeply themable IRC client for macOS · https://github.com/r3volution11/Vela-IRC"
+        vela.topic = "Vela — a modern, deeply themable IRC client for Mac, iPhone and iPad · https://github.com/r3volution11/Vela-IRC"
         vela.topicSetBy = "doug"
         members([
             ("~", "doug"), ("@", "marisol"), ("@", "kenji"), ("+", "ada"), ("+", "theo"),
