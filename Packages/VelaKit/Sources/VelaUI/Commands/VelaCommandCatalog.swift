@@ -478,7 +478,7 @@ struct VelaCommandCatalog {
                 keywords: ["nsfw", "adult", "porn", "filter", "safe"], isChecked: settings[.mediaFilterAdultSites]
             ) { settings[.mediaFilterAdultSites].toggle() },
             VelaCommand(
-                id: "media.toggleBlur", category: .media, title: "Blur Images Until Clicked",
+                id: "media.toggleBlur", category: .media, title: Platform.isMac ? "Blur Images Until Clicked" : "Blur Images Until Tapped",
                 summary: "Blurs every picture, GIF and video until you choose to see it",
                 keywords: ["blur", "spoiler", "hide images", "click to show", "thumbnails", "everywhere"],
                 isChecked: settings[.mediaBlurImages]

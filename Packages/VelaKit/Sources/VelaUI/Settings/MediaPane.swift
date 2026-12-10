@@ -133,7 +133,7 @@ struct MediaPane: View {
                     isOn: $settings[.mediaFilterAdultSites]
                 )
                 SettingsToggle(
-                    "Blur images until clicked",
+                    Platform.isMac ? "Blur images until clicked" : "Blur images until tapped",
                     detail: "Images, GIFs and video thumbnails stay blurred until you \(DeviceWords.click) them. To blur only some channels, use a channel's \(DeviceWords.contextMenu).",
                     isOn: $settings[.mediaBlurImages]
                 )

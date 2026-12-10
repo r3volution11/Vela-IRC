@@ -352,14 +352,15 @@ private struct BlurredMediaStandIn: View {
         }
     }
 
-    /// "Click to show" when there's room, else just the eye.
+    /// "Click to show" ("Tap to show" on iPhone and iPad) when there's
+    /// room, else just the eye.
     private var label: some View {
         let text = theme[ThemeKey.chatForeground]
         let chip = theme[ThemeKey.chatBackground].opacity(hovering ? 0.92 : 0.8)
         return ViewThatFits {
             HStack(spacing: 6) {
                 Image(systemName: "eye.slash.fill")
-                Text("Click to show")
+                Text(Platform.isMac ? "Click to show" : "Tap to show")
             }
             .font(style.font(size: max(10, style.fontSize - 1), weight: .semibold))
             .padding(.horizontal, 10)

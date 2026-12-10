@@ -61,10 +61,14 @@ struct IntelligencePane: View {
             SettingsSection("Siri & Shortcuts") {
                 SettingsRow(
                     "Siri, Shortcuts and Spotlight",
-                    detail: "What to ask Siri, Vela's actions in Shortcuts, and what Spotlight shows, with Alfred, Raycast and AppleScript."
+                    detail: Platform.isMac
+                        ? "What to ask Siri, Vela's actions in Shortcuts, and what Spotlight shows, with Alfred, Raycast and AppleScript."
+                        : "What to ask Siri, Vela's actions in Shortcuts, and what Spotlight shows."
                 ) {
-                    SettingsLinkButton("Integrations", systemImage: SettingsPane.integrations.systemImage) { navigate(.integrations) }
-                        .accessibilityHint("Opens Settings → Integrations.")
+                    // The pane's own name: Integrations on the Mac, Siri &
+                    // Spotlight on iPhone and iPad.
+                    SettingsLinkButton(SettingsPane.integrations.title, systemImage: SettingsPane.integrations.systemImage) { navigate(.integrations) }
+                        .accessibilityHint("Opens Settings → \(SettingsPane.integrations.title).")
                 }
             }
         }

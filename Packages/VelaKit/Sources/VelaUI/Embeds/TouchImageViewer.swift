@@ -16,7 +16,7 @@ import VelaTheme
 /// Pinch or double-tap to zoom (double-tap again to fit), drag to look
 /// around a zoomed image, and swipe up or down to close. A tap shows or
 /// hides the buttons: Close, and Play or Pause for an animation, Copy,
-/// Open in Safari and Share, whose sheet saves an image to Photos.
+/// Open in Browser and Share, whose sheet saves an image to Photos.
 ///
 /// Without gestures: VoiceOver reads the image as the chat did, swipes up
 /// or down on it zoom (it's adjustable), and its actions are Zoom In, Zoom
@@ -435,7 +435,7 @@ private struct TouchImageViewerView: View {
                         }
                         copied = true
                     }
-                    chromeButton("Open in Safari", systemImage: "safari") {
+                    chromeButton("Open in Browser", systemImage: "safari") {
                         EmbedActions.open(item.linkURL)
                         onClose()
                     }
