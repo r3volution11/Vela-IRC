@@ -1,6 +1,7 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { buildPageHead, DOWNLOAD_URL, REPO_URL, SITE } from './seo.mts'
 import { repoLinks } from './repoLinks.mts'
+import { DEVICE_HEAD_SCRIPT, deviceBlocks, withDeviceBadges } from './devices.mts'
 
 // One sidebar for the whole site, grouped by what a page is for. seo.mts
 // walks it for each page's breadcrumbs and takes the first entry that links
@@ -24,6 +25,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'Using Vela',
     items: [
       { text: 'The Window', link: '/guide/the-window' },
+      { text: 'Getting Around', link: '/guide/getting-around' },
       { text: 'Accessibility', link: '/guide/accessibility' },
       { text: 'Messages & Layouts', link: '/guide/messages-and-layouts' },
       { text: 'Presets', link: '/guide/presets' },
@@ -106,13 +108,17 @@ export default defineConfig({
   markdown: {
     theme: { light: 'material-theme-lighter', dark: 'material-theme-palenight' },
     image: { lazyLoading: true },
-    config: (md) => md.use(repoLinks),
+    config: (md) => md.use(repoLinks).use(deviceBlocks),
+    // <Device mac>…</Device> works anywhere in a sentence, even first on a line.
+    component: { inlineTags: ['Device'] },
   },
 
   // Canonical URL, social tags and schema.org data for every page (seo.mts)
   transformHead: (context) => buildPageHead(context, sidebar),
 
   head: [
+    // Which device's steps to show, set before the page paints (devices.mts).
+    ['script', {}, DEVICE_HEAD_SCRIPT],
     // The favicon is Glint's V and star with no tile (scripts/export-icon.sh).
     // The SVG switches between deep blue and cyan with the browser's light or
     // dark mode, so it comes first; the PNGs and ICO are one mid blue for
@@ -150,7 +156,8 @@ export default defineConfig({
       { text: 'Changelog', link: '/changelog' },
     ],
 
-    sidebar,
+    // Pages about only some devices get a badge (their `devices:` frontmatter).
+    sidebar: withDeviceBadges(sidebar),
 
     outline: { level: [2, 3] },
 

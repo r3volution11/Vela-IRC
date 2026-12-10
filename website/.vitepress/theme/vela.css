@@ -260,6 +260,224 @@ html:not(.dark) .dark-only {
   text-align: center;
 }
 
+/* An iPhone or iPad screenshot (<Screenshot device="iphone">): a simple
+   drawn frame, sized like the device next to the page's text. */
+.vela-shot--device {
+  margin-inline: auto;
+}
+
+.vela-shot--iphone {
+  max-width: 300px;
+}
+
+.vela-shot--ipad {
+  max-width: 560px;
+}
+
+.vela-shot--device img {
+  box-sizing: border-box;
+  border: 7px solid #1d1d1f;
+  outline: none;
+}
+
+.vela-shot--iphone img {
+  border-radius: 34px;
+}
+
+.vela-shot--ipad img {
+  border-radius: 22px;
+}
+
+.dark .vela-shot--device img {
+  border-color: #4a4a4e;
+}
+
+/* ── Devices (devices.mts) ───────────────────────────────────────────── */
+
+/* Steps for devices other than the visitor's. With no device set (search
+   engines, other computers, no JavaScript), every block shows. */
+html[data-device='mac'] .device-only:not([data-devices~='mac']),
+html[data-device='iphone'] .device-only:not([data-devices~='iphone']),
+html[data-device='ipad'] .device-only:not([data-devices~='ipad']) {
+  display: none !important;
+}
+
+/* With every device showing, each block says whose steps it holds; with
+   one chosen, a block reads like the rest of the page. */
+.device-block {
+  margin: 16px 0;
+}
+
+html:not([data-device]) .device-block {
+  padding-left: 14px;
+  border-left: 3px solid var(--vp-c-divider);
+}
+
+html[data-device] .device-block {
+  margin: 0;
+}
+
+.vp-doc .device-label {
+  margin: 0 0 4px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-device] .device-label {
+  display: none;
+}
+
+.vp-doc .device-block > :last-child {
+  margin-bottom: 0;
+}
+
+/* Inline words for some devices: "⌘J (Mac) / Discover (iPhone and iPad)"
+   while every device shows. */
+html:not([data-device]) .device-inline::after {
+  content: ' (' attr(data-label) ')';
+  color: var(--vp-c-text-2);
+}
+
+html:not([data-device]) .device-inline + .device-inline::before {
+  content: ' / ';
+  color: var(--vp-c-text-2);
+}
+
+/* Above a page's title: its device badge, and the switch. */
+.device-bar {
+  margin: 0 0 20px;
+}
+
+.device-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.device-bar-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-left: auto;
+}
+
+.device-bar-label {
+  margin: 0;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.device-badge {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.VPSidebar .device-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 17px;
+  vertical-align: 1px;
+}
+
+.device-note {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.device-note a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+}
+
+.device-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+}
+
+.device-switch button {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.device-switch button:hover {
+  color: var(--vp-c-text-1);
+}
+
+.device-switch button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 1px;
+}
+
+/* The chosen device, from the attribute the head script sets, so it's
+   right before the switch has mounted. Not by color alone: it's raised and
+   bold. */
+html[data-device='mac'] .device-switch button[data-device='mac'],
+html[data-device='iphone'] .device-switch button[data-device='iphone'],
+html[data-device='ipad'] .device-switch button[data-device='ipad'] {
+  background: var(--vp-c-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .device-switch button {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .device-switch {
+    border-color: var(--vp-c-text-2);
+  }
+
+  html[data-device='mac'] .device-switch button[data-device='mac'],
+  html[data-device='iphone'] .device-switch button[data-device='iphone'],
+  html[data-device='ipad'] .device-switch button[data-device='ipad'] {
+    outline: 1px solid var(--vp-c-text-1);
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-device='mac'] .device-switch button[data-device='mac'],
+  html[data-device='iphone'] .device-switch button[data-device='iphone'],
+  html[data-device='ipad'] .device-switch button[data-device='ipad'] {
+    outline: 2px solid CanvasText;
+  }
+}
+
+.device-nav-screen {
+  margin-top: 24px;
+}
+
+.device-nav-screen .device-bar-label {
+  margin-bottom: 8px;
+}
+
 /* ── Nav ─────────────────────────────────────────────────────────────── */
 
 .nav-download {

@@ -14,6 +14,9 @@ import DownloadCard from './components/DownloadCard.vue'
 import ConsentBanner from './components/ConsentBanner.vue'
 import AnalyticsSettings from './components/AnalyticsSettings.vue'
 import JoinChannel from './components/JoinChannel.vue'
+import Device from './components/Device.vue'
+import DeviceBar from './components/DeviceBar.vue'
+import DeviceSwitch from './components/DeviceSwitch.vue'
 import { initAnalytics } from './analytics'
 import './vela.css'
 
@@ -24,6 +27,14 @@ export default {
       'home-hero-actions-after': () => h(HomeRequirements),
       'home-hero-after': () => h(HomeHeroShot),
       'nav-bar-content-after': () => h(NavDownload),
+      // Which device's steps the pages show (devices.mts): above a page's
+      // title, and in the phone-width menu.
+      'doc-before': () => h(DeviceBar),
+      'nav-screen-content-after': () =>
+        h('div', { class: 'device-nav-screen' }, [
+          h('p', { class: 'device-bar-label', 'aria-hidden': 'true' }, 'Showing Steps For'),
+          h(DeviceSwitch, { label: 'Showing Steps For' }),
+        ]),
       'layout-bottom': () => h(ConsentBanner),
     })
   },
@@ -35,6 +46,7 @@ export default {
     app.component('DownloadCard', DownloadCard)
     app.component('AnalyticsSettings', AnalyticsSettings)
     app.component('JoinChannel', JoinChannel)
+    app.component('Device', Device)
 
     // The website's analytics (never the app's: it has none). Loads only on
     // velairc.app, and only once allowed; see analytics.ts.

@@ -467,7 +467,17 @@ function imageSize(bytes) {
 }
 
 const imageSizes = {}
-for (const dir of ['', 'screenshots']) {
+// The top level, screenshots/ and its folders (ios/…), but not the layout
+// showcase's 270 shots: it sizes those itself, and every entry here ships
+// in the site's JavaScript.
+const showcaseFolders = new Set(['layouts', 'tweaks'])
+const screenshotFolders = existsSync(join(website, 'public', 'screenshots'))
+  ? readdirSync(join(website, 'public', 'screenshots'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !showcaseFolders.has(entry.name))
+      .map((entry) => `screenshots/${entry.name}`)
+      .sort()
+  : []
+for (const dir of ['', 'screenshots', ...screenshotFolders]) {
   const full = join(website, 'public', dir)
   if (!existsSync(full)) continue
   for (const file of readdirSync(full).filter((f) => /\.(webp|png)$/.test(f)).sort()) {

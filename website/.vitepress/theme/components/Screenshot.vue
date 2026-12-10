@@ -3,7 +3,10 @@
 //
 //   <Screenshot src="/screenshots/preset-classic.webp" alt="…" caption="…" />
 //   <Screenshot src="/screenshots/home-palenight.webp" light="/screenshots/home-lighter.webp" alt="…" />
+//   <Screenshot src="/screenshots/ios/iphone-conversation.webp" device="iphone" alt="…" />
 //
+// `device` (iphone or ipad) draws a simple frame and sizes the shot like
+// the device beside the text, rather than the page's full width.
 // `light` is shown instead of `src` while the site is in light mode. Width
 // and height come from scripts/generate.mjs, so the page doesn't jump while
 // images load.
@@ -16,11 +19,12 @@ defineProps<{
   alt: string
   caption?: string
   eager?: boolean
+  device?: 'iphone' | 'ipad'
 }>()
 </script>
 
 <template>
-  <figure class="vela-shot">
+  <figure class="vela-shot" :class="device && ['vela-shot--device', `vela-shot--${device}`]">
     <img
       :src="withBase(src)"
       :alt="alt"

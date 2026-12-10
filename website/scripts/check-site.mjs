@@ -1,7 +1,8 @@
 // Checks the built site (.vitepress/dist) before it's deployed: every page
-// has its own canonical URL, social tags and valid schema.org data; the home
-// page offers the download; no page loads Google's tag before its consent
-// check runs; the sitemap lists every page; the files GitHub Pages needs
+// has its own canonical URL, social tags and valid schema.org data, and
+// every screenshot it shows; the home page offers the download; no page
+// loads Google's tag before its consent check runs; the sitemap lists every
+// page; the files GitHub Pages needs
 // are present; the app's update feed (appcast.xml) is valid; and channel
 // links have their page (/join/) and the association file that opens them
 // in Vela.
@@ -86,6 +87,12 @@ for (const file of pages) {
   }
 
   if (page === 'index.html' && !html.includes(`href="${DOWNLOAD_URL}"`)) problem(page, 'no download link')
+
+  // Every screenshot a page shows is in the build (a missing iPhone or iPad
+  // shot would otherwise show as a broken image).
+  for (const [, src] of html.matchAll(/\ssrc="(\/screenshots\/[^"?#]+)"/g)) {
+    if (!existsSync(join(dist, decodeURIComponent(src)))) problem(page, `shows ${src}, which isn't in public/`)
+  }
 
   // Google's tag is loaded by theme/analytics.ts once a visitor may be
   // measured. A tag written into the page itself would load for everyone,

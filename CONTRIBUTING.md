@@ -278,6 +278,33 @@ velairc.app uses Google Analytics. **The app has none, and must never get any:**
 - **Try it:** add `?analytics=debug` to any URL. It works locally too. Events are logged to the console instead of sent, for as long as the tab stays open.
 - **When you change what's measured,** update the Privacy page's "This website" section to match.
 
+## Writing for Mac, iPhone and iPad
+
+velairc.app has one guide for all three devices. A visitor sees the steps for their own device, picked from their browser and changed with the **Showing Steps For** switch at the top of a page (`website/.vitepress/devices.mts`). Write each page once and set apart only what differs:
+
+```md
+To find a channel by name:
+
+::: device mac
+Choose **File → Find Channels…** (<kbd>⌘J</kbd>).
+:::
+
+::: device touch
+Tap **Discover** at the top of the sidebar.
+:::
+
+Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
+```
+
+- **Devices:** `mac`, `iphone`, `ipad`, and `touch` for iPhone and iPad together. They combine (`::: device mac ipad`). A misspelled device fails the build, so a block can't vanish by accident.
+- **Only what differs.** Everything outside a block shows on every device. Keep shared explanations outside, and keep blocks to the steps themselves.
+- **No headings inside a block** (the "On this page" outline would link to hidden headings), and no `<Device>` in a heading (it changes the anchor). A section about one device keeps a visible heading with a badge, `## Tabs on iPhone <Badge text="iPhone" />`, and its text outside any block.
+- **A page about one device** says so in its frontmatter: `devices: [mac]` or `devices: [touch]`. The sidebar shows a badge, and visitors on other devices get a note; add `deviceAlternative: { text: …, link: … }` to point them somewhere useful.
+- **Words:** "click" and "right-click" (or "Control-click") in Mac steps; "tap", "touch and hold" and "swipe" in touch steps. Keys in `<kbd>` use the Mac's symbols, which iPad keyboards share.
+- **Screenshots:** iPhone and iPad shots go in `website/public/screenshots/ios/` (`website/scripts/screenshots-ios.sh`) and take a frame with `<Screenshot device="iphone">` or `device="ipad"`.
+- **Never rename a page or change an anchor the apps link to** (`help/privacy#updates`, `guide/bouncers#why-a-bouncer`, `guide/siri-shortcuts#spotlight`, `guide/alfred-and-raycast#alfred` and `#raycast`, `help/license#built-with`, `guide/icloud-sync`, `/terms`, `/join/`); pin a changed heading's old anchor with `{#id}`.
+- **Search engines and visitors on other computers** see every device's steps, each labeled, so a page must read well that way too.
+
 ## Contributing a theme
 
 1. Start from an existing theme in `Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`, or export one from Vela's theme editor.
