@@ -19,14 +19,16 @@ import VelaTheme
 /// Settings → Integrations: the tools that work with Vela, each with its
 /// icon, what it does, whether it's installed, its buttons and its guide.
 /// Alfred (with the workflow the app carries), Raycast, Shortcuts and Siri,
-/// Spotlight (with its two settings), and AppleScript and `vela://` links.
+/// Spotlight (with its two settings), AppleScript and `vela://` links, and
+/// which app opens `irc://` and `ircs://` links.
 ///
-/// Which apps are installed is looked up when the pane appears and when
-/// Vela becomes active again, never polled.
+/// Which apps are installed, and which opens IRC links, is looked up when
+/// the pane appears and when Vela becomes active again, never polled.
 struct IntegrationsPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
     @State private var apps = IntegrationApps()
+    @State private var ircLinks = IRCLinksModel()
     @State private var workflowVersion: String?
     @State private var alfredProblem: String?
     @State private var dictionaryProblem: String?
@@ -40,10 +42,15 @@ struct IntegrationsPane: View {
             shortcuts
             spotlight
             appleScript
+            ircLinksCard
         }
-        .onAppear { apps.refresh() }
+        .onAppear {
+            apps.refresh()
+            ircLinks.refresh()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             apps.refresh()
+            ircLinks.refresh()
         }
         .task { workflowVersion = await AlfredWorkflow.bundledVersion() }
     }
@@ -201,6 +208,35 @@ struct IntegrationsPane: View {
                 ProblemRow(message: dictionaryProblem)
             }
             LinkExamplesRow(examples: AppleScriptIntegration.linkExamples())
+        }
+    }
+
+    // MARK: IRC links
+
+    /// Which app opens `irc://` and `ircs://` links, with its icon, and,
+    /// when it isn't this one, a button to make it this one (macOS asks
+    /// you to confirm). Never changed but by the button.
+    private var ircLinksCard: some View {
+        let status = ircLinks.status
+        return IntegrationCard(
+            "IRC Links",
+            icon: ircLinks.handlers.shownApp.map { .app($0) } ?? .symbol("link"),
+            summary: "Open irc:// and ircs:// links from web pages and other apps in \(ircLinks.thisName), such as erkstats.info's channel links. Nothing connects until you choose to, and always with encryption first.",
+            status: status,
+            learnMore: IRCLinksIntegration.guideURL
+        ) {
+            if !ircLinks.isDefault {
+                Button(ircLinks.buttonTitle) {
+                    Task { await ircLinks.makeDefault() }
+                }
+                .buttonStyle(ThemedButtonStyle(prominent: true))
+                .themedDisabled(ircLinks.isChanging)
+                .accessibilityHint("macOS asks you to confirm, for irc:// and ircs:// links.")
+            }
+        } rows: {
+            if let problem = ircLinks.problem {
+                ProblemRow(message: problem)
+            }
         }
     }
 }

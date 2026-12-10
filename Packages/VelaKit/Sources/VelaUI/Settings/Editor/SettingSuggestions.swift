@@ -230,7 +230,7 @@ final class SettingSuggestionProvider {
         var counts: [String: Int] = [:]
         for buffer in app.orderedBuffers {
             for line in buffer.lines.suffix(Self.linesScannedPerBuffer) {
-                for link in LinkDetector.links(in: line.text) {
+                for link in LinkDetector.webLinks(in: line.text) {
                     if let domain = SiteRules.suggestedRuleDomain(for: link.url) {
                         counts[domain, default: 0] += 1
                     }

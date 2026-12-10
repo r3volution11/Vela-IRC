@@ -140,6 +140,14 @@ struct EmbedLinkPreCheckTests {
         #expect(EmbedLinkExtractor.links(for: linked).count == 1)
         #expect(EmbedMemory.shared.links.peek(linked.id) != nil)
     }
+
+    /// IRC links are never previewed: nothing fetches them.
+    @Test func ircLinksAreNeverPreviewed() {
+        let line = ChatLine(kind: .message, nick: "a", text: "ircs://irc.libera.chat:6697/#linux and irc://irc.example.org/")
+        #expect(EmbedLinkExtractor.links(for: line).isEmpty)
+        let mixed = ChatLine(kind: .message, nick: "a", text: "ircs://irc.libera.chat/#vela or https://velairc.app")
+        #expect(EmbedLinkExtractor.links(for: mixed).map(\.url.absoluteString) == ["https://velairc.app"])
+    }
 }
 
 @MainActor

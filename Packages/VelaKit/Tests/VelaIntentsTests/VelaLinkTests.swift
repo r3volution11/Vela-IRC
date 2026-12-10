@@ -142,7 +142,8 @@ struct VelaLinkTests {
         "https://velairc.app/JOIN/?server=irc.libera.chat&channel=%23vela",
         "https://velairc.app/guide/join/?server=irc.libera.chat&channel=%23vela",
         "https://velairc.app/join/",
-        "ircs://irc.libera.chat:6697/%23vela",
+        // (An ircs:// link is an IRC link of its own: IRCLinkTests. irc6:// isn't.)
+        "irc6://irc.libera.chat:6697/%23vela",
         // Bad servers.
         "https://velairc.app/join/?server=irc.exam%20ple.org&channel=%23vela",
         "https://velairc.app/join/?server=velairc.app@evil.example&channel=%23vela",

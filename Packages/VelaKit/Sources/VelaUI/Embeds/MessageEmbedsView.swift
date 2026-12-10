@@ -161,7 +161,7 @@ enum EmbedLinkExtractor {
         }
         var seen = Set<String>()
         var result: [EmbedLink] = []
-        for detected in LinkDetector.links(in: IRCFormatting.strip(line.text)) {
+        for detected in LinkDetector.webLinks(in: IRCFormatting.strip(line.text)) {
             let link = EmbedLink(url: detected.url)
             guard seen.insert(link.id).inserted else { continue }
             result.append(link)

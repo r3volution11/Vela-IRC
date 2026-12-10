@@ -27,13 +27,20 @@ public final class UIState {
     /// The channel name the next Join Channel sheet starts with (a
     /// `vela://join` link), taken when the sheet appears.
     var joinChannelPrefill: String?
+    /// The key it starts with (an `irc://` link's `?key=`), taken with the
+    /// name.
+    var joinChannelKeyPrefill: String?
     /// Demo mode's `--quick-connect <channel>`: Quick Connect for it, opened
     /// by the first screen with channels to show (`ChannelBrowserDialogs`).
     var demoQuickConnect: DiscoveredChannel?
-    /// Quick Connect a channel link asked for (a server you haven't
-    /// added), until the window's Quick Connect takes it
+    /// Quick Connect a link asked for (a server you haven't added), until
+    /// the window's Quick Connect takes it
     /// (`channelBrowserDialogs(takesLinks: true)`).
-    var linkQuickConnect: DiscoveredChannel?
+    var linkQuickConnect: QuickConnectOffer?
+    /// A network's channel list a link asked for (an `ircs://` link to the
+    /// network alone, or Quick Connect's once it's connected), until the
+    /// window opens it (`channelBrowserDialogs(takesLinks: true)`).
+    var linkChannelList: UUID?
     /// Demo mode's `--quick-connect-login`: that Quick Connect with its
     /// login open.
     var demoQuickConnectShowsLogin: Bool?
@@ -171,17 +178,40 @@ public final class UIState {
     /// list, What's New). A sheet with something typed in it or under way
     /// stays, and Quick Connect comes once it's closed
     /// (``isShowingSheetWithWork``).
+    func showLinkQuickConnect(_ offer: QuickConnectOffer) {
+        closeForLink()
+        #if !os(macOS)
+        channelList = nil
+        #endif
+        linkQuickConnect = offer
+    }
+
+    /// Quick Connect for a velairc.app channel link's channel.
     func showLinkQuickConnect(_ channel: DiscoveredChannel) {
+        showLinkQuickConnect(QuickConnectOffer(channel: channel))
+    }
+
+    /// A network's channel list, for a link: what has nothing to lose
+    /// closes first, as for Quick Connect, and the window opens it
+    /// (``linkChannelList``).
+    func showLinkChannelList(_ networkID: UUID) {
+        closeForLink()
+        linkChannelList = networkID
+    }
+
+    /// What a link's Quick Connect or channel list closes: Find Channels,
+    /// the palette, message search; on iPhone and iPad, the tabs' overview
+    /// and What's New.
+    private func closeForLink() {
         joinChannelNetwork = nil
         joinChannelPrefill = nil
+        joinChannelKeyPrefill = nil
         commandPalette = nil
         messageSearch = nil
         #if !os(macOS)
         showsTabOverview = false
-        channelList = nil
         showsWhatsNew = false
         #endif
-        linkQuickConnect = channel
     }
 
     /// A sheet over the main window with something typed in it or under

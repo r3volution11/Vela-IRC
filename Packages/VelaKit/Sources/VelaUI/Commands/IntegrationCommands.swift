@@ -67,7 +67,7 @@ extension VelaCommandCatalog {
             VelaCommand(
                 id: "settings.integrations", category: .settings, title: "Integrations",
                 summary: "Sets up Alfred, Raycast, Siri, Shortcuts and Spotlight",
-                keywords: ["alfred", "raycast", "shortcuts", "siri", "spotlight", "applescript", "links", "vela://", "extensions", "workflow", "automation"]
+                keywords: ["alfred", "raycast", "shortcuts", "siri", "spotlight", "applescript", "links", "vela://", "extensions", "workflow", "automation", "irc://", "ircs://", "default app"]
             ) {
                 showPane()
             },

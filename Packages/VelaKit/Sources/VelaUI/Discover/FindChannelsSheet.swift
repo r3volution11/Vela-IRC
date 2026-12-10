@@ -57,7 +57,8 @@ struct FindChannelsSheet: View {
                 self.model = model
                 model.start()
             }
-            // A vela://join link fills in the name; you still press Join.
+            // A vela://join or irc:// link fills in the name (and an irc://
+            // link's key); you still press Join.
             if uiState.joinChannelPrefill != nil { byName = true }
         }
         .onChange(of: app.discovery.listRevision) { model?.refreshYours() }
@@ -279,6 +280,11 @@ private struct JoinByNameForm: View {
             if let prefill = uiState.joinChannelPrefill {
                 channel = prefill
                 uiState.joinChannelPrefill = nil
+            }
+            // An irc:// link's key, filled in with its channel.
+            if let prefill = uiState.joinChannelKeyPrefill {
+                key = prefill
+                uiState.joinChannelKeyPrefill = nil
             }
         }
     }

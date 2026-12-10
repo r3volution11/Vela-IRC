@@ -4,6 +4,7 @@
 
 import Foundation
 import Observation
+import VelaIRC
 import VelaStore
 
 /// Finding channels to join: the channel lists of your networks, searched
@@ -259,26 +260,56 @@ public final class ChannelDiscovery {
     /// Of several, the one you're looking at, else a connected one. Never
     /// a bouncer's control connection, which has no channels.
     public func session(for link: JoinLink) -> NetworkSession? {
+        session(host: link.host, network: link.network)
+    }
+
+    /// The network you've added that an `irc://` or `ircs://` link's
+    /// server is, if any, found as a channel link's is (above): by the
+    /// host the link gives, or the network Vela knows there.
+    public func session(for link: IRCLink) -> NetworkSession? {
+        session(host: link.host, network: link.network)
+    }
+
+    private func session(host: String, network: DiscoveryNetwork) -> NetworkSession? {
         guard let app else { return nil }
         let sessions = app.automationSessions.filter { !$0.isBouncerControl }
         func preferred(_ matches: [NetworkSession]) -> NetworkSession? {
             if let selected = app.selectedSession, matches.contains(where: { $0 === selected }) { return selected }
             return matches.first(where: \.isConnected) ?? matches.first
         }
-        if let session = preferred(sessions.filter({ addresses(of: $0).contains(link.host) })) {
+        if let session = preferred(sessions.filter({ addresses(of: $0).contains(host) })) {
             return session
         }
-        if let known = KnownNetworks.network(matching: DiscoveryNetwork(name: link.host, host: link.host)),
+        if let known = KnownNetworks.network(matching: DiscoveryNetwork(name: host, host: host)),
            let session = preferred(sessions.filter({ knownNetwork(of: $0)?.id == known.id })) {
             return session
         }
-        return session(for: link.network).flatMap { found in sessions.contains { $0 === found } ? found : nil }
+        return session(for: network).flatMap { found in sessions.contains { $0 === found } ? found : nil }
     }
 
     /// The channel a link names, for Quick Connect: on the network Vela
     /// knows at its address, or on the address itself.
     public func channel(for link: JoinLink) -> DiscoveredChannel {
         DiscoveredChannel(name: link.channel, network: link.network, topic: "", source: .link)
+    }
+
+    /// Quick Connect for an `irc://` or `ircs://` link on a network you
+    /// haven't added: its channel (with its key), else the network alone
+    /// (then its channels) or a private conversation, on the network Vela
+    /// knows at its address or on the address itself, always with TLS.
+    /// An `irc://` link also carries its plain address, which Quick
+    /// Connect offers only once the secure connection failed.
+    public func offer(for link: IRCLink) -> QuickConnectOffer {
+        let network = link.network
+        let goal: QuickConnectOffer.Goal = switch link.target {
+        case .channel(let name, let key):
+            .join(DiscoveredChannel(name: name, network: network, topic: "", source: .link), key: key)
+        case .network:
+            .channelList
+        case .person(let nick):
+            .conversation(nick)
+        }
+        return QuickConnectOffer(network: network, goal: goal, isFromLink: true, plainNetwork: link.plainNetwork)
     }
 
     /// The addresses `session` connects to, in lowercase: its own when it
@@ -375,10 +406,16 @@ public final class ChannelDiscovery {
     /// values for a network it knows (``KnownNetworks``), erkstats.info's
     /// otherwise.
     public func networkToAdd(for channel: DiscoveredChannel) -> DiscoveryNetwork {
-        guard let known = KnownNetworks.network(matching: channel.network) else { return channel.network }
+        networkToAdd(for: channel.network)
+    }
+
+    /// `given` as Vela would add it: Vela's own values for a network it
+    /// knows, `given` otherwise.
+    public func networkToAdd(for given: DiscoveryNetwork) -> DiscoveryNetwork {
+        guard let known = KnownNetworks.network(matching: given) else { return given }
         var network = known.discoveryNetwork
-        network.slug = channel.network.slug
-        network.people = channel.network.people
+        network.slug = given.slug
+        network.people = given.people
         return network
     }
 
@@ -391,15 +428,20 @@ public final class ChannelDiscovery {
     ///   you in, reporting each `step`, then selects the channel. When that
     ///   doesn't work, it throws a ``DiscoveryError`` that says why; the
     ///   network stays added (and stops trying to connect), for
-    ///   ``retryJoin(_:on:nick:login:timeout:progress:)`` or to fix in
-    ///   Settings. With a login, a connection whose login fails stops
+    ///   ``retryJoin(_:on:nick:login:address:timeout:progress:)`` or to fix
+    ///   in Settings. With a login, a connection whose login fails stops
     ///   there, never joining as someone not logged in (as every network
     ///   with a login does: `NetworkSession.stoppedAtLogin`).
+    ///
+    /// A `key` (an `irc://` link's `?key=`) joins with it, and is kept in
+    /// the Keychain with the network's channel, as the network editor keeps
+    /// one.
     ///
     /// In demo mode nothing connects: the demo's network for it is added.
     @discardableResult
     public func join(
         _ channel: DiscoveredChannel,
+        key: String? = nil,
         nick: String? = nil,
         login: Login? = nil,
         timeout: Duration = ChannelDiscovery.joinTimeout,
@@ -407,29 +449,144 @@ public final class ChannelDiscovery {
     ) async throws -> BufferModel {
         guard let app else { throw AppActionError.unknownNetwork }
         if let session = session(for: channel.network) {
+            let buffer = try await app.join(channel.name, on: session.id, key: key)
+            app.select(buffer)
+            return buffer
+        }
+        let nick = try nickToAdd(nick)
+        let network = networkToAdd(for: channel)
+        if app.isDemo {
+            return await DemoContent.quickConnect(channel, network: network, nick: nick, account: demoAccount(login, nick: nick), app: app, progress: progress)
+        }
+        let session = try add(network, nick: nick, login: login, channel: channel.name, key: key)
+        guard let buffer = try await finish(joining: channel.name, on: session, timeout: timeout, progress: progress) else {
+            throw AppActionError.unknownNetwork
+        }
+        return buffer
+    }
+
+    /// Connects to `network`, one you haven't added, and joins nothing (an
+    /// `irc://` or `ircs://` link without a channel): adds it as
+    /// ``join(_:key:nick:login:timeout:progress:)`` does, with Vela's own
+    /// values for a network it knows, and waits up to `timeout` for it to
+    /// connect, reporting ``JoinStep/connecting``. Throws a
+    /// ``DiscoveryError`` that says why not; the network stays added, for
+    /// ``retryConnect(on:nick:login:address:timeout:progress:)``. A
+    /// network you've added already is returned as it is.
+    ///
+    /// In demo mode nothing connects: the demo's network for it is added.
+    @discardableResult
+    public func connect(
+        to given: DiscoveryNetwork,
+        nick: String? = nil,
+        login: Login? = nil,
+        timeout: Duration = ChannelDiscovery.joinTimeout,
+        progress: (JoinStep) -> Void = { _ in }
+    ) async throws -> NetworkSession {
+        guard let app else { throw AppActionError.unknownNetwork }
+        if let session = session(for: given) { return session }
+        let nick = try nickToAdd(nick)
+        let network = networkToAdd(for: given)
+        if app.isDemo {
+            return await DemoContent.quickConnect(to: network, nick: nick, account: demoAccount(login, nick: nick), app: app, progress: progress)
+        }
+        let session = try add(network, nick: nick, login: login)
+        _ = try await finish(joining: nil, on: session, timeout: timeout, progress: progress)
+        return session
+    }
+
+    /// Try Again, after joining on a new network didn't work: with `nick`
+    /// if it's another one, and `login` if there's a new one (saved in
+    /// the network and the Keychain; ``Login/noAccount`` stops logging in,
+    /// nil keeps the network's own), connects `networkID` again (or,
+    /// still connected, asks for the channel again) and waits as
+    /// ``join(_:key:nick:login:timeout:progress:)`` does. An `address`
+    /// connects there instead, from then on: Connect Without Encryption,
+    /// for an `irc://` link whose secure connection failed.
+    @discardableResult
+    public func retryJoin(
+        _ channel: DiscoveredChannel,
+        on networkID: UUID,
+        nick: String,
+        login: Login? = nil,
+        address: DiscoveryNetwork? = nil,
+        timeout: Duration = ChannelDiscovery.joinTimeout,
+        progress: (JoinStep) -> Void = { _ in }
+    ) async throws -> BufferModel {
+        guard let app else { throw AppActionError.unknownNetwork }
+        let session = try prepareRetry(on: networkID, nick: nick, login: login, address: address)
+        session.forgetJoinRefusal(channel.name)
+        if app.isDemo {
             let buffer = try await app.join(channel.name, on: session.id, key: nil)
             app.select(buffer)
             return buffer
         }
+        if session.connectionState == .disconnected {
+            session.connect()
+        } else if session.isConnected, session.buffer(named: channel.name)?.isJoined != true {
+            _ = try await app.join(channel.name, on: session.id, key: nil)
+        }
+        guard let buffer = try await finish(joining: channel.name, on: session, timeout: timeout, progress: progress) else {
+            throw AppActionError.unknownNetwork
+        }
+        return buffer
+    }
+
+    /// Try Again for ``connect(to:nick:login:timeout:progress:)``: as
+    /// ``retryJoin(_:on:nick:login:address:timeout:progress:)`` does,
+    /// joining nothing.
+    @discardableResult
+    public func retryConnect(
+        on networkID: UUID,
+        nick: String,
+        login: Login? = nil,
+        address: DiscoveryNetwork? = nil,
+        timeout: Duration = ChannelDiscovery.joinTimeout,
+        progress: (JoinStep) -> Void = { _ in }
+    ) async throws -> NetworkSession {
+        guard let app else { throw AppActionError.unknownNetwork }
+        let session = try prepareRetry(on: networkID, nick: nick, login: login, address: address)
+        if app.isDemo { return session }
+        if session.connectionState == .disconnected { session.connect() }
+        _ = try await finish(joining: nil, on: session, timeout: timeout, progress: progress)
+        return session
+    }
+
+    /// The nickname to add a network with: `nick`, else ``preferredNick``;
+    /// or throws why there's none that will do.
+    private func nickToAdd(_ nick: String?) throws -> String {
         guard let nick = (nick ?? preferredNick)?.trimmingCharacters(in: .whitespaces), !nick.isEmpty else {
             throw DiscoveryError.needsNick
         }
         if let problem = Nickname.problem(nick) { throw DiscoveryError.invalidNick(problem) }
-        let network = networkToAdd(for: channel)
-        if app.isDemo {
-            // Never the password: nothing of it goes anywhere.
-            let account = login.flatMap { $0.isEmpty ? nil : ($0.savedAccount ?? nick) }
-            return await DemoContent.quickConnect(channel, network: network, nick: nick, account: account, app: app, progress: progress)
-        }
+        return nick
+    }
+
+    /// The account the demo says it logged in as. Never the password:
+    /// nothing of it goes anywhere.
+    private func demoAccount(_ login: Login?, nick: String) -> String? {
+        login.flatMap { $0.isEmpty ? nil : ($0.savedAccount ?? nick) }
+    }
+
+    /// Adds `network` (and connects it), to join `channel` (with its `key`)
+    /// as it connects, or nothing.
+    private func add(_ network: DiscoveryNetwork, nick: String, login: Login?, channel: String? = nil, key: String? = nil) throws -> NetworkSession {
+        guard let app else { throw AppActionError.unknownNetwork }
         var config = NetworkConfig(
             name: network.name,
             host: network.host,
             port: network.port,
             useTLS: network.tls,
             nick: nick,
-            autoJoin: [AutoJoinChannel(name: channel.name)]
+            autoJoin: channel.map { [AutoJoinChannel(name: $0, hasKey: key != nil)] } ?? []
         )
         config.allowInvalidCertificates = network.tls && (KnownNetworks.network(matching: network)?.allowsInvalidCertificates ?? false)
+        if let channel, let key {
+            // Where the network editor keeps a channel's key, which the
+            // connection reads as it joins (and Try Again does).
+            let folded = ISupport().caseMapping.fold(channel)
+            try? app.keychain.setSecret(key, account: Keychain.channelKeyAccount(networkID: config.id, channel: folded))
+        }
         var secrets = NetworkSecrets()
         if let login, !login.isEmpty {
             // As the network editor saves SASL PLAIN.
@@ -439,50 +596,36 @@ public final class ChannelDiscovery {
         }
         app.addNetwork(config, secrets: secrets, selectsConsole: false)
         guard let session = app.session(for: config.id) else { throw AppActionError.unknownNetwork }
-        return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
+        return session
     }
 
-    /// Try Again, after joining on a new network didn't work: with `nick`
-    /// if it's another one, and `login` if there's a new one (saved in
-    /// the network and the Keychain; ``Login/noAccount`` stops logging in,
-    /// nil keeps the network's own), connects `networkID` again (or,
-    /// still connected, asks for the channel again) and waits as
-    /// ``join(_:nick:login:timeout:progress:)`` does.
-    @discardableResult
-    public func retryJoin(
-        _ channel: DiscoveredChannel,
-        on networkID: UUID,
-        nick: String,
-        login: Login? = nil,
-        timeout: Duration = ChannelDiscovery.joinTimeout,
-        progress: (JoinStep) -> Void = { _ in }
-    ) async throws -> BufferModel {
+    /// `networkID`'s session, with `nick`, `login` and `address` saved in
+    /// its settings where they're new (which reconnects it, if it's
+    /// connected).
+    private func prepareRetry(on networkID: UUID, nick: String, login: Login?, address: DiscoveryNetwork?) throws -> NetworkSession {
         guard let app, let session = app.session(for: networkID) else { throw AppActionError.unknownNetwork }
         let nick = nick.trimmingCharacters(in: .whitespaces)
         if let problem = Nickname.problem(nick) { throw DiscoveryError.invalidNick(problem) }
-        session.forgetJoinRefusal(channel.name)
-        if app.isDemo {
-            let buffer = try await app.join(channel.name, on: session.id, key: nil)
-            app.select(buffer)
-            return buffer
-        }
+        guard !app.isDemo else { return session }
         var config = session.config
         if nick != config.nick {
             if config.username == config.nick { config.username = nick }
             if config.realname == config.nick { config.realname = nick }
             config.nick = nick
         }
+        if let address {
+            config.host = address.host
+            config.port = address.port
+            config.useTLS = address.tls
+            if !address.tls { config.allowInvalidCertificates = false }
+        }
         let secrets = login.flatMap { relogin(config: &config, with: $0, secrets: app.secrets(for: networkID)) }
         if config != session.config || secrets != nil {
-            // Reconnects a connected network with a new nick or account.
+            // Reconnects a connected network with a new nick, account or
+            // address.
             app.updateNetwork(config, secrets: secrets)
         }
-        if session.connectionState == .disconnected {
-            session.connect()
-        } else if session.isConnected, session.buffer(named: channel.name)?.isJoined != true {
-            _ = try await app.join(channel.name, on: session.id, key: nil)
-        }
-        return try await finishJoining(channel.name, on: session, timeout: timeout, progress: progress)
+        return session
     }
 
     /// Puts `login` in `config` and returns the secrets to save with it
@@ -505,23 +648,24 @@ public final class ChannelDiscovery {
         return secrets
     }
 
-    /// Waits for `session` to connect and the server to let you into
-    /// `name` (or the channel it sends you to), then selects it; or throws
-    /// why not.
-    private func finishJoining(
-        _ name: String,
+    /// Waits for `session` to connect and, with a channel's `name`, for the
+    /// server to let you into it (or the channel it sends you to), then
+    /// selects the channel and returns it; or throws why not. Without a
+    /// channel, it returns nil once the network's connected.
+    private func finish(
+        joining name: String?,
         on session: NetworkSession,
         timeout: Duration,
         progress: (JoinStep) -> Void
-    ) async throws -> BufferModel {
+    ) async throws -> BufferModel? {
         guard let app else { throw AppActionError.unknownNetwork }
         let clock = app.actionClock
         let deadline = clock.now() + timeout
         var target = name
-        var followed: Set<String> = [session.fold(name)]
+        var followed: Set<String> = Set([name].compactMap { $0 }.map(session.fold))
         var step: JoinStep?
         while true {
-            let now: JoinStep = session.isConnected ? .joining : .connecting
+            let now: JoinStep = session.isConnected && target != nil ? .joining : .connecting
             if now != step {
                 step = now
                 progress(now)
@@ -536,17 +680,21 @@ public final class ChannelDiscovery {
                 session.disconnect()
                 throw DiscoveryError(refusal, network: session.displayName)
             }
-            if let refusal = session.joinRefusals[session.fold(target)] {
-                // The server sent you on: wait for that channel instead.
-                if case .forwarded(let other) = refusal, followed.insert(session.fold(other)).inserted {
-                    target = other
-                    continue
+            if let name = target {
+                if let refusal = session.joinRefusals[session.fold(name)] {
+                    // The server sent you on: wait for that channel instead.
+                    if case .forwarded(let other) = refusal, followed.insert(session.fold(other)).inserted {
+                        target = other
+                        continue
+                    }
+                    throw DiscoveryError(refusal, channel: name, network: session.displayName)
                 }
-                throw DiscoveryError(refusal, channel: target, network: session.displayName)
-            }
-            if let buffer = session.buffer(named: target), buffer.isJoined {
-                app.select(buffer)
-                return buffer
+                if let buffer = session.buffer(named: name), buffer.isJoined {
+                    app.select(buffer)
+                    return buffer
+                }
+            } else if session.isConnected {
+                return nil
             }
             if session.connectionState == .disconnected, let reason = session.lastError {
                 // It would keep trying on its own; Try Again connects.
@@ -583,6 +731,9 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         /// Correct the account and password (or leave them out), then try
         /// again: Quick Connect shows its login.
         case logIn
+        /// An `irc://` link's secure connection didn't work: try again,
+        /// or connect without encryption, after Quick Connect's warning.
+        case connectWithoutEncryption
     }
 
     /// There's no nick to use for a new network yet.
@@ -620,6 +771,10 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
     case refused(channel: String, network: String, reason: String)
     /// No answer in time (``ChannelDiscovery/joinTimeout``).
     case timedOut(network: String)
+    /// An `irc://` link's secure connection didn't work (Vela tries TLS
+    /// first, though the link doesn't ask for it): it couldn't connect,
+    /// the handshake failed, or no answer came before it connected.
+    case noSecureConnection(network: String, reason: String)
 
     init(_ refusal: NickRefusal, network: String) {
         self = refusal.isInUse ? .nickInUse(nick: refusal.nick, network: network) : .nickNotAllowed(nick: refusal.nick, network: network)
@@ -652,6 +807,21 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         return secure ? .secureConnectionFailed(network: network, reason: reason) : .cannotConnect(network: network, reason: reason)
     }
 
+    /// For an `irc://` link, whose secure connection is Vela's choice: a
+    /// failure to connect said as ``noSecureConnection(network:reason:)``,
+    /// which offers to connect without encryption. Nil for anything else
+    /// (a nickname, a login, a channel's answer).
+    public var withoutSecureConnection: DiscoveryError? {
+        switch self {
+        case .cannotConnect(let network, let reason), .secureConnectionFailed(let network, let reason):
+            .noSecureConnection(network: network, reason: reason)
+        case .timedOut(let network):
+            .noSecureConnection(network: network, reason: "it didn't answer in time")
+        default:
+            nil
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
         case .needsNick: "Choose a nickname to use on this network."
@@ -670,6 +840,7 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case .channelFull(let channel, let network): "\(channel) on \(network) is full."
         case .refused(let channel, let network, let reason): "\(network) didn't let you into \(channel): \(Self.sentence(reason))"
         case .timedOut(let network): "\(network) didn't answer in time."
+        case .noSecureConnection(let network, let reason): "Vela couldn't make a secure connection to \(network): \(Self.sentence(reason))"
         }
     }
 
@@ -703,6 +874,8 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
             "The network's website or help channel can say more."
         case .timedOut:
             "Try again. If it still doesn't answer, check the network's address in Edit Network…"
+        case .noSecureConnection(let network, _):
+            "The link doesn't ask for encryption (it starts with irc://), so \(network) may not offer it."
         }
     }
 
@@ -715,6 +888,7 @@ nonisolated public enum DiscoveryError: Error, Equatable, LocalizedError {
         case .banned, .inviteOnly, .needsKey, .refused: .askTheChannel
         case .channelFull: .tryAgain
         case .loginFailed, .loginUnavailable, .passwordNotSaved: .logIn
+        case .noSecureConnection: .connectWithoutEncryption
         }
     }
 

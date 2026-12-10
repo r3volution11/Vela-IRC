@@ -5,19 +5,20 @@
 import Foundation
 import VelaCore
 
-/// A `vela://` link, or a channel link on velairc.app, parsed. Every link
-/// goes through ``parse(_:)``: links opened from outside Vela (a web page,
-/// Alfred, Raycast, a shortcut, a universal link), the
-/// `vela://join/<channel>` links Vela puts on channel names in messages,
-/// and channel links people post in them.
+/// A `vela://` link, a channel link on velairc.app, or an `irc://` or
+/// `ircs://` link, parsed. Every link goes through ``parse(_:)``: links
+/// opened from outside Vela (a web page, Alfred, Raycast, a shortcut, a
+/// universal link), the `vela://join/<channel>` links Vela puts on channel
+/// names in messages, and channel and IRC links people post in them.
 ///
-/// Any web page can open a `vela://` link, so a link only ever shows
-/// things: it never sends a message, never joins a channel without asking
-/// (``join(channel:network:)`` opens the Join Channel sheet, filled in;
-/// ``joinServer(_:)`` opens it, or Quick Connect, which connects only when
-/// you press Connect and Join), never runs a command, and never hands
-/// anything back. What does those things is the AppleScript dictionary,
-/// which macOS lets an app use only once you've allowed it.
+/// Any web page can open a `vela://` or `irc://` link, so a link only ever
+/// shows things: it never sends a message, never joins a channel without
+/// asking (``join(channel:network:)`` opens the Join Channel sheet, filled
+/// in; ``joinServer(_:)`` and ``irc(_:)`` open it, or Quick Connect, which
+/// connects only when you press Connect and Join, or Connect), never runs
+/// a command, and never hands anything back. What does those things is
+/// the AppleScript dictionary, which macOS lets an app use only once
+/// you've allowed it.
 ///
 /// The routes (`vela-dev://` works the same, for Vela Dev):
 ///
@@ -29,6 +30,10 @@ import VelaCore
 /// | `vela://join/%23vela` | The same, on the network you're looking at (the form Vela uses in messages). |
 /// | `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela` | A channel link, to share (``JoinLink``): on a network you've added, as `join` does; on one you haven't, Quick Connect. |
 /// | `vela://join?server=irc.libera.chat&channel=%23vela` | The same (what velairc.app's Open in Vela button opens). |
+/// | `ircs://irc.libera.chat:6697/#linux` | An IRC link (``IRCLink``): as a channel link does, with TLS. `?key=` fills in the channel's key. |
+/// | `irc://irc.example.org/#chan` | The same, also with TLS; once that fails, Quick Connect offers Connect Without Encryption (to the link's port, 6667 without one). |
+/// | `ircs://irc.libera.chat:6697/` | The network alone: its channel list on a network you've added; else Quick Connect, then its channel list. |
+/// | `ircs://irc.libera.chat/alice,isuser` | A person: your private conversation with them (nothing is sent); on a network you haven't added, Quick Connect first. |
 /// | `vela://catchup?network=…&channel=…` | Opens the conversation with its Catch Me Up card. |
 /// | `vela://recap?network=…&channel=…&person=…&span=today` | Opens a Recap, filled in. Every parameter is optional. |
 /// | `vela://draft?network=…&channel=…&text=…` | Puts the text in the conversation's message box. You press Return. |
@@ -45,6 +50,14 @@ import VelaCore
 /// else: never a network's name, which Vela works out from the server.
 /// On velairc.app it's only `https://velairc.app/join/` (or `/join`), with
 /// no user, password or port in the address.
+///
+/// An IRC link follows draft-butcher-irc-url-04 where it makes sense
+/// (``ircLink(_:secure:)``): a host name or IPv4 address (never IPv6, or
+/// a user or password), maybe a port, then the channel or nick after the
+/// "/", percent-encoded or with its "#" as written (`/#linux`, `/%23linux`
+/// and `/linux` are all #linux), then flags after a comma (`,isuser`,
+/// `,isnetwork`; others are accepted and ignored) and options after a "?"
+/// (`key=`; others are ignored).
 nonisolated public enum VelaLink: Equatable, Sendable {
     /// Bring Vela to the front.
     case show
@@ -55,6 +68,11 @@ nonisolated public enum VelaLink: Equatable, Sendable {
     /// A channel link: show the channel or offer to join it on a network
     /// you've added, else Quick Connect.
     case joinServer(JoinLink)
+    /// An `irc://` or `ircs://` link: a channel (as ``joinServer(_:)``
+    /// does), the network alone (its channel list) or a person (your
+    /// private conversation with them), on a network you've added, else
+    /// Quick Connect.
+    case irc(IRCLink)
     /// Open Catch Me Up for a conversation (the busiest unread one if nil).
     case catchUp(ConversationReference?)
     /// Open a Recap.
@@ -77,6 +95,9 @@ nonisolated public enum VelaLink: Equatable, Sendable {
 
     /// Parses `url`, or nil if it isn't a Vela link that means something.
     public static func parse(_ url: URL) -> VelaLink? {
+        if let scheme = url.scheme?.lowercased(), IRCLink.schemes.contains(scheme) {
+            return ircLink(url, secure: scheme == "ircs").map { .irc($0) }
+        }
         guard let scheme = url.scheme?.lowercased(), schemes.contains(scheme) || scheme == "https",
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
@@ -165,6 +186,105 @@ nonisolated public enum VelaLink: Equatable, Sendable {
               let link = JoinLink(channel: name, host: address.host, port: address.port)
         else { return nil }
         return .joinServer(link)
+    }
+
+    /// An `irc://` (`secure` false) or `ircs://` link, read as
+    /// draft-butcher-irc-url-04 writes them where that makes sense, or nil
+    /// when it doesn't mean something Vela can follow:
+    ///
+    /// - **The server:** a host name or IPv4 address (``JoinLink/host(_:)``:
+    ///   never IPv6) and maybe a port, 1–65535. No user or password: a
+    ///   link never gives credentials.
+    /// - **The target**, after the "/": a channel ("#" added to a name
+    ///   without a prefix) or, with `,isuser` (or `,isnick`), a nick;
+    ///   nothing for the network alone. Percent-encoded (`/%23linux`) or
+    ///   with its "#" as written (`/#linux`), which a URL reads as its
+    ///   fragment: put back here, never into the path.
+    /// - **Flags**, after the target's first comma: `isuser`/`isnick`,
+    ///   `ischannel` (both makes it mean nothing), `isnetwork` (the host is
+    ///   the name of a network Vela knows: "libera.chat", "oftc"; else it
+    ///   means nothing), and `needkey`, `needpass` and `isserver`, which
+    ///   change nothing. Others are ignored.
+    /// - **Options**, after a "?" (in the query, or in a "#" fragment):
+    ///   `key=` (any case), the channel's key; others are ignored. Given
+    ///   twice, it means nothing, as any parameter does.
+    ///
+    /// The channel, key and nick are checked as every name a link gives
+    /// is (``cleanName(_:)``: length, spaces, commas, control characters,
+    /// direction overrides), and a nick as IRC allows.
+    static func ircLink(_ url: URL, secure: Bool) -> IRCLink? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.user == nil, components.password == nil,
+              let rawHost = components.percentEncodedHost?.removingPercentEncoding, !rawHost.isEmpty
+        else { return nil }
+        var port: UInt16?
+        if let given = components.port {
+            guard (1...65535).contains(given) else { return nil }
+            port = UInt16(given)
+        }
+        // What follows the "/", still percent-encoded, with a fragment
+        // ("#linux", or "#linux?key=…") put back as an encoded "#".
+        var target = Substring(components.percentEncodedPath)
+        if target.first == "/" { target = target.dropFirst() }
+        var options = components.queryItems ?? []
+        if let fragment = components.percentEncodedFragment {
+            var name = Substring(fragment)
+            if let mark = fragment.firstIndex(of: "?") {
+                guard let items = queryItems(fragment[fragment.index(after: mark)...]) else { return nil }
+                options += items
+                name = fragment[..<mark]
+            }
+            target = Substring(String(target) + "%23" + name)
+        }
+        let pieces = target.split(separator: ",", omittingEmptySubsequences: false)
+        guard let name = pieces.first?.removingPercentEncoding else { return nil }
+        var flags: Set<String> = []
+        for raw in pieces.dropFirst() {
+            guard let flag = raw.removingPercentEncoding?.lowercased() else { return nil }
+            flags.insert(flag)
+        }
+        guard let query = LinkQuery(options) else { return nil }
+
+        var host = rawHost
+        if flags.contains("isnetwork") {
+            guard let known = IRCLink.knownNetwork(named: rawHost) else { return nil }
+            host = known.host
+        }
+        let isPerson = flags.contains("isuser") || flags.contains("isnick")
+        guard !(isPerson && flags.contains("ischannel")) else { return nil }
+
+        let link: IRCLink.Target
+        if name.isEmpty {
+            link = .network
+        } else if isPerson {
+            guard let nick = cleanName(name), Nickname.problem(nick) == nil else { return nil }
+            link = .person(nick)
+        } else {
+            var key: String?
+            if let raw = query["key"], !raw.isEmpty {
+                guard let clean = cleanName(raw) else { return nil }
+                key = clean
+            }
+            guard let channel = cleanName(name) else { return nil }
+            link = .channel(channel, key: key)
+        }
+        return IRCLink(link, host: host, port: port, isSecure: secure)
+    }
+
+    /// `name=value&…`, percent-decoded; nil when it can't be.
+    private static func queryItems(_ text: Substring) -> [URLQueryItem]? {
+        var items: [URLQueryItem] = []
+        for pair in text.split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard let name = parts[0].removingPercentEncoding else { return nil }
+            var value: String?
+            if parts.count == 2 {
+                guard let decoded = parts[1].removingPercentEncoding else { return nil }
+                value = decoded
+            }
+            items.append(URLQueryItem(name: name, value: value))
+        }
+        return items
     }
 
     // MARK: Values
@@ -424,6 +544,8 @@ nonisolated extension VelaLink {
             if let network { items.append(URLQueryItem(name: "network", value: network)) }
         case .joinServer(let link):
             return link.appURL(scheme: scheme)
+        case .irc(let link):
+            return link.url
         case .catchUp(let reference):
             components.host = "catchup"
             if let reference { add(reference) }

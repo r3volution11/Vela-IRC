@@ -31,7 +31,7 @@ struct ChannelLinkUITests {
         #expect(uiState.joinChannelPrefill == nil)
         #expect(uiState.commandPalette == nil)
         #expect(uiState.messageSearch == nil)
-        #expect(uiState.linkQuickConnect == elsewhere)
+        #expect(uiState.linkQuickConnect == QuickConnectOffer(channel: elsewhere))
     }
 
     /// A sheet with something typed in it stays: Quick Connect waits.
@@ -49,7 +49,7 @@ struct ChannelLinkUITests {
     @Test func thePresenterAsksForQuickConnect() {
         let uiState = UIState()
         AutomationPresenterBridge(uiState: uiState).offerQuickConnect(elsewhere)
-        #expect(uiState.linkQuickConnect == elsewhere)
+        #expect(uiState.linkQuickConnect == QuickConnectOffer(channel: elsewhere))
     }
 
     @Test func openURLLaunchArgument() {
@@ -62,5 +62,60 @@ struct ChannelLinkUITests {
     @Test func whatQuickConnectSaysOfAnUnknownServer() {
         let text = QuickConnectText.unknownServer(elsewhere.network)
         #expect(text == "Vela doesn't know this network. Anyone can make a link to any server: connect only if irc.example.org is the one you expect.")
+    }
+
+    // MARK: irc:// and ircs:// links
+
+    /// Join Channel, filled in with an irc:// link's key too; a link's
+    /// Quick Connect or channel list closes it again.
+    @Test func thePresenterFillsInTheKey() {
+        let uiState = UIState()
+        let network = UUID()
+        AutomationPresenterBridge(uiState: uiState).offerToJoin("#secret", key: "hunter2", networkID: network)
+        #expect(uiState.joinChannelPrefill == "#secret")
+        #expect(uiState.joinChannelKeyPrefill == "hunter2")
+        #expect(uiState.joinChannelNetwork == network)
+        uiState.showLinkChannelList(UUID())
+        #expect(uiState.joinChannelPrefill == nil)
+        #expect(uiState.joinChannelKeyPrefill == nil)
+        #expect(uiState.joinChannelNetwork == nil)
+    }
+
+    /// A network's channel list, for an ircs:// link to the network alone:
+    /// what's in the way closes, and the window opens it.
+    @Test func thePresenterAsksForAChannelList() {
+        let uiState = UIState()
+        let network = UUID()
+        uiState.commandPalette = .commands
+        uiState.messageSearch = MessageSearchRequest(query: "hi")
+        AutomationPresenterBridge(uiState: uiState).showChannelList(networkID: network)
+        #expect(uiState.linkChannelList == network)
+        #expect(uiState.commandPalette == nil)
+        #expect(uiState.messageSearch == nil)
+    }
+
+    /// Links clicked or tapped in Vela that open in Vela, whatever app the
+    /// system would choose: channel links and IRC links. The rest go to the
+    /// system.
+    @Test func whichLinksOpenInVela() {
+        for link in [
+            "https://velairc.app/join/?server=irc.libera.chat&channel=%23vela",
+            "vela://join?server=irc.libera.chat&channel=%23vela",
+            "ircs://irc.libera.chat:6697/#linux",
+            "irc://irc.example.org/",
+            "IRCS://irc.libera.chat/alice,isuser",
+            // Malformed, but Vela's to say so: never another app's.
+            "ircs://user:pass@irc.libera.chat/#vela",
+        ] {
+            #expect(LinkEventHandler.opensInVela(URL(string: link)!), "\(link)")
+        }
+        for link in ["https://example.com/#vela", "irc6://irc.libera.chat/#vela", "mailto:a@example.com", "https://velairc.app/guide/"] {
+            #expect(!LinkEventHandler.opensInVela(URL(string: link)!), "\(link)")
+        }
+    }
+
+    @Test func anIRCLinkCanLaunchVela() {
+        #expect(LinkEventHandler.launchURL(from: ["Vela", "--demo", "--open-url", "ircs://irc.libera.chat:6697/#linux"])
+            == URL(string: "ircs://irc.libera.chat:6697/#linux"))
     }
 }

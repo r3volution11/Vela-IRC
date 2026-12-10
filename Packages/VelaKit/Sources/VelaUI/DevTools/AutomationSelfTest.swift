@@ -63,7 +63,7 @@ enum AutomationSelfTest {
         let ways = handler?.receivedWays ?? []
         report.append("reached Vela by: \(ways.isEmpty ? "nothing" : ways.joined(separator: ", "))")
         report.append("windows: \(NSApplication.shared.windows.filter(\.isVisible).map { $0.title.isEmpty ? String(describing: type(of: $0)) : $0.title })")
-        let quickConnect = uiState.linkQuickConnect.map { "\($0.name) on \($0.network.name), waiting" }
+        let quickConnect = uiState.linkQuickConnect.map { "\($0.channel?.name ?? "connect only") on \($0.network.name), waiting" }
         report.append("Quick Connect: \(quickConnect ?? "taken by the window, or not asked for")")
         report += ["", "done"]
         try? report.joined(separator: "\n").write(to: linkReportURL, atomically: true, encoding: .utf8)

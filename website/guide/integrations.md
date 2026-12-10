@@ -1,14 +1,14 @@
 ---
 title: Integrations
-description: Settings → Integrations lists what works with Vela, from Alfred and Raycast to Siri, Shortcuts, Spotlight, AppleScript and vela:// links. On iPhone and iPad, it's Siri & Spotlight.
+description: Settings → Integrations lists what works with Vela, from Alfred and Raycast to Siri, Spotlight, AppleScript, vela:// links and the app for IRC links. On iPhone and iPad, it's Siri & Spotlight.
 ---
 
 # Integrations
 
 ::: device mac
-**Settings → Integrations** (<kbd>⌘,</kbd>) lists the tools that work with Vela: Alfred, Raycast, Shortcuts and Siri, Spotlight, and AppleScript and `vela://` links. Each one shows its icon, what it does, buttons to set it up, and **Learn More**, which opens its guide here. Alfred and Raycast also say whether they're installed on your Mac.
+**Settings → Integrations** (<kbd>⌘,</kbd>) lists the tools that work with Vela: Alfred, Raycast, Shortcuts and Siri, Spotlight, AppleScript and `vela://` links, and [IRC links](#irc-links). Each one shows its icon, what it does, buttons to set it up, and **Learn More**, which opens its guide here. Alfred and Raycast also say whether they're installed on your Mac.
 
-Everything on this pane runs on your Mac. Vela checks which apps are installed when you open the pane and when you come back to Vela, and only asks macOS, so it never sends anything anywhere.
+Everything on this pane runs on your Mac. Vela checks which apps are installed, and which one opens IRC links, when you open the pane and when you come back to Vela, and only asks macOS, so it never sends anything anywhere.
 
 <Screenshot src="/screenshots/settings-integrations.webp" alt="Settings → Integrations: the Alfred card with Install Workflow…, Source Code and Learn More; the Raycast card with View on GitHub and Get Raycast; and the Shortcuts and Siri card with Open Shortcuts, things to ask Siri and every action in Shortcuts" caption="The top of Settings → Integrations." />
 
@@ -16,7 +16,7 @@ You can also open the pane from the [command palette](/guide/command-palette): *
 :::
 
 ::: device touch
-On iPhone and iPad, this pane is **Settings → Siri & Spotlight**, with [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight): the same settings as on a Mac. **Settings → Intelligence** links to it. Alfred, Raycast and AppleScript are the Mac's, but [`vela://` links and channel links](/guide/automation#links) work on iPhone and iPad too.
+On iPhone and iPad, this pane is **Settings → Siri & Spotlight**, with [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight): the same settings as on a Mac. **Settings → Intelligence** links to it. Alfred, Raycast and AppleScript are the Mac's, but [`vela://` links and channel links](/guide/automation#links) work on iPhone and iPad too, and so do [IRC links](/guide/joining-channels#irc-links), though there's no choosing the app that opens them.
 :::
 
 ## Alfred <Badge text="Mac" /> {#alfred}
@@ -60,6 +60,16 @@ Channel links open Vela too: `vela://join?server=irc.libera.chat&channel=%23vela
 - The status line, such as "Scripting version 1", is the dictionary's version, which scripts can read as `scripting version`. It only goes up when a change could break scripts, the Alfred workflow or the Raycast extension.
 - **Links to Try** shows a few `vela://` links, with a button to copy each: show #vela on Libera.Chat, put text in its message box, open a Recap of today and search your messages. Paste one in your browser's address bar, or run `open` with it in Terminal. [Vela Dev](/guide/automation#links) shows its own `vela-dev://` links.
 
+## IRC Links <Badge text="Mac" /> {#irc-links}
+
+Web pages, [erkstats.info](https://erkstats.info) and other apps link to channels with `irc://` and `ircs://` links, which open in one app on your Mac. The card says which, with its icon: "Vela opens IRC links", or another app's name. When the two kinds go to different apps, it names both.
+
+- **Make Vela the Default IRC App** is there when Vela doesn't open both kinds. It asks macOS to make Vela the app for `ircs://` and `irc://` links, and macOS asks you to confirm. If you keep the other app, nothing changes. Vela never changes it, or asks, by itself.
+- **The card looks again** when the button's done and when you come back to Vela, in case you chose another app elsewhere.
+- **Vela Dev,** a development build, says **Make Vela Dev the Default IRC App**: one app opens IRC links on a Mac, so choose the Vela you use.
+
+IRC links in Vela's own messages always open in Vela, whichever app opens them elsewhere. See [IRC Links](/guide/joining-channels#irc-links) for what they do.
+
 ## Privacy {#privacy}
 
-Nothing on this pane sends anything anywhere. On a Mac, checking whether Alfred, Raycast or Script Editor is installed only asks macOS. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).
+Nothing on this pane sends anything anywhere. On a Mac, checking whether Alfred, Raycast or Script Editor is installed, or which app opens IRC links, only asks macOS, and so does **Make Vela the Default IRC App**. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).

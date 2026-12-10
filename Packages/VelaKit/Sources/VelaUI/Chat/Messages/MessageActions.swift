@@ -4,6 +4,7 @@
 
 import SwiftUI
 import VelaCore
+import VelaIntents
 import VelaTheme
 
 /// Slack-style actions floating at the top-right of the hovered message.
@@ -309,16 +310,36 @@ struct MessageMenuItems: View {
 
 /// A link as a menu item names it: its host and path, without the scheme,
 /// `www.` or a trailing slash, shortened in the middle past 40 characters.
+/// An IRC link says what it opens: "#linux on Libera.Chat".
 nonisolated enum LinkMenuTitle {
     static let maxLength = 40
 
     static func title(for url: URL) -> String {
+        if isIRC(url) { return shortened(ircTitle(for: url) ?? url.absoluteString) }
         guard let host = url.host(percentEncoded: false), !host.isEmpty else { return shortened(url.absoluteString) }
         var title = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         let path = url.path(percentEncoded: false)
         if path != "/" { title += path }
         if title.hasSuffix("/") { title.removeLast() }
         return shortened(title)
+    }
+
+    /// An `irc://` or `ircs://` link.
+    static func isIRC(_ url: URL) -> Bool {
+        url.scheme.map { IRCLink.schemes.contains($0.lowercased()) } ?? false
+    }
+
+    /// What an IRC link opens, by the network's name as Vela knows it (or
+    /// its address): "#linux on Libera.Chat", "alice on irc.example.org",
+    /// "Libera.Chat". Nil for one Vela can't follow.
+    static func ircTitle(for url: URL) -> String? {
+        guard case .irc(let link) = VelaLink.parse(url) else { return nil }
+        let network = link.network.name
+        return switch link.target {
+        case .channel(let name, _): "\(name) on \(network)"
+        case .person(let nick): "\(nick) on \(network)"
+        case .network: network
+        }
     }
 
     static func shortened(_ text: String) -> String {

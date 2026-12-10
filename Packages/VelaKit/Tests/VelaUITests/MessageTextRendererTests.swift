@@ -71,6 +71,18 @@ struct MessageTextRendererTests {
         #expect(runs(of: "page#frag", in: rendered)?.runs.allSatisfy { $0.link?.scheme == "https" } == true)
     }
 
+    /// An IRC link is one link, its "#channel" too: the channel names Vela
+    /// links skip it. A channel named elsewhere in the line still links.
+    @Test func ircLinksAreOneLink() {
+        let rendered = render("join ircs://irc.libera.chat:6697/#linux, or #vela")
+        #expect(rendered.links.map(\.absoluteString) == ["ircs://irc.libera.chat:6697/#linux"])
+        let link = runs(of: "ircs://irc.libera.chat:6697/#linux", in: rendered)
+        #expect(link?.runs.allSatisfy { $0.link?.scheme == "ircs" } == true)
+        #expect(runs(of: "#linux", in: rendered)?.runs.allSatisfy { $0.link?.scheme == "ircs" } == true, "not a vela://join link")
+        #expect(runs(of: "#vela", in: rendered)?.runs.first?.link.flatMap(ChannelLink.channel(from:)) == "#vela")
+        #expect(rendered.linkRuns.count == 2)
+    }
+
     @Test func channelLinkRoundTrip() throws {
         for name in ["#vela", "##linux", "&local", "#c++", "#a/b"] {
             let url = try #require(ChannelLink.url(for: name))

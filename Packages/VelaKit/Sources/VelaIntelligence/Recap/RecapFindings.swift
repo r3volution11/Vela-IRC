@@ -264,7 +264,7 @@ nonisolated public struct RecapFindings: Sendable, Hashable {
         var links: [String: RecapLink] = [:]
         for conversation in input.conversations {
             for line in conversation.lines where LinkDetector.mayContainLinks(line.text) {
-                for detected in LinkDetector.links(in: line.text) {
+                for detected in LinkDetector.webLinks(in: line.text) {
                     let key = detected.url.absoluteString
                     if links[key] != nil {
                         links[key]?.shares += 1

@@ -7,6 +7,7 @@
 import AppKit
 import Foundation
 import Testing
+import VelaCore
 @testable import VelaIntents
 
 /// Vela/Vela.sdef against the code it names: it's valid, every class and
@@ -169,19 +170,32 @@ struct ScriptingDictionaryTests {
         }
     }
 
-    /// Info.plist (releases) and Config/Debug-Info.plist (Vela Dev) both
-    /// name the dictionary and register a link scheme each.
+    /// Info.plist (releases), Config/Debug-Info.plist (Vela Dev) and the
+    /// Mac App Store edition's name the dictionary and register a link
+    /// scheme each, first (Settings → Integrations reads the first), then
+    /// `irc` and `ircs` (Vela Dev too, so it can be tried).
     @Test func infoPlistsDeclareTheDictionaryAndLinks() throws {
         let repository = Self.sdefURL.deletingLastPathComponent().deletingLastPathComponent()
-        for (path, scheme) in [("Vela/Info.plist", "vela"), ("Config/Debug-Info.plist", "vela-dev")] {
+        for (path, scheme) in [("Vela/Info.plist", "vela"), ("Config/Debug-Info.plist", "vela-dev"), ("Vela-AppStore/Info.plist", "vela")] {
             let data = try Data(contentsOf: repository.appending(path: path))
             let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
             #expect(plist["OSAScriptingDefinition"] as? String == "Vela.sdef", "\(path)")
             #expect(plist["NSAppleScriptEnabled"] as? Bool == true, "\(path)")
             let types = try #require(plist["CFBundleURLTypes"] as? [[String: Any]], "\(path)")
-            #expect(types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] } == [scheme], "\(path)")
+            #expect(types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] } == [scheme, "irc", "ircs"], "\(path)")
             #expect(VelaLink.schemes.contains(scheme))
+            #expect(IRCLink.schemes == ["irc", "ircs"])
         }
+    }
+
+    /// The iPhone and iPad app (Vela and Vela Dev share its Info.plist):
+    /// its link scheme first, then `irc` and `ircs`.
+    @Test func theIOSInfoPlistClaimsIRCLinks() throws {
+        let repository = Self.sdefURL.deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: repository.appending(path: "Vela-iOS/Info.plist"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let types = try #require(plist["CFBundleURLTypes"] as? [[String: Any]])
+        #expect(types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] } == ["$(VELA_URL_SCHEME)", "irc", "ircs"])
     }
 }
 

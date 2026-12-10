@@ -5,13 +5,15 @@
 import Foundation
 import VelaCore
 
-/// Follows `vela://` links and velairc.app's channel links (see
-/// ``VelaLink``). It only ever shows things: it has no way to send a
-/// message, run a command or answer the page that opened the link, and a
-/// channel link on a server you haven't added opens Quick Connect, which
-/// connects only when you ask. A link Vela can't follow (malformed, an
-/// unknown channel, a name on several networks) brings Vela forward with
-/// a short notice saying why, and does nothing else.
+/// Follows `vela://` links, velairc.app's channel links and `irc://` and
+/// `ircs://` links (see ``VelaLink``). It only ever shows things: it has
+/// no way to send a message, run a command or answer the page that opened
+/// the link, and a link to a server you haven't added opens Quick Connect,
+/// which connects only when you ask (with TLS; without, only when you
+/// choose Connect Without Encryption once an `irc://` link's secure
+/// connection failed). A link Vela can't follow (malformed, an unknown
+/// channel, a name on several networks) brings Vela forward with a short
+/// notice saying why, and does nothing else.
 @MainActor
 public final class VelaLinkRouter {
     /// What following a link did, for tests and the notice.
@@ -39,8 +41,8 @@ public final class VelaLinkRouter {
         self.now = now
     }
 
-    /// Follows `url`, if it's a Vela link (`vela://` or `vela-dev://`) or
-    /// a channel link on velairc.app.
+    /// Follows `url`, if it's a Vela link (`vela://` or `vela-dev://`), a
+    /// channel link on velairc.app, or an `irc://` or `ircs://` link.
     @discardableResult
     public func open(_ url: URL) -> Outcome {
         let time = now()
@@ -87,6 +89,8 @@ public final class VelaLinkRouter {
             try automation.offerToJoin(channel, on: session)
         case .joinServer(let link):
             try automation.offerToJoin(link)
+        case .irc(let link):
+            try automation.follow(link)
         case .catchUp(let reference):
             let target: (session: NetworkSession, buffer: BufferModel)
             if let reference {

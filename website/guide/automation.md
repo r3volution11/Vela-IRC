@@ -1,6 +1,6 @@
 ---
 title: Links & AppleScript
-description: Open channels, drafts, Catch Me Up, Recap and search with vela:// links, share channel links that open Vela, and script Vela from Alfred, Raycast or the terminal with AppleScript.
+description: Open channels, drafts, Catch Me Up, Recap and search with vela:// links, share channel links, open irc:// links, and script Vela from Alfred, Raycast or the terminal with AppleScript.
 ---
 
 # Links & AppleScript
@@ -77,19 +77,40 @@ vela://join?server=irc.libera.chat&channel=%23vela
 The first is the one to share: **Copy Link** and **Share…** give it (see [Share a Channel](/guide/joining-channels#share)). With Vela on the Mac, iPhone or iPad, opening it opens Vela; without, velairc.app's page says what the channel is and how to get Vela, and its **Open in Vela** button opens the second.
 
 - **The network's name is never in the link.** Vela works out which network it is from the server: on one you've added (the same server, or the same network Vela knows at another of its addresses, such as `irc.eu.libera.chat` for Libera.Chat), it does what `vela://join` does. On one you haven't, it opens Quick Connect, with Vela's own address for a network it knows, or the link's server for one it doesn't.
-- **Always TLS.** Vela connects with TLS, on port 6697 unless the link gives another. No link makes an unencrypted connection.
+- **Always TLS.** Vela connects with TLS, on port 6697 unless the link gives another. A channel link never makes an unencrypted connection.
 - **`channel=vela` works.** A name without `#`, `&`, `+` or `!` gets a `#`. Vela writes `##programming` as `%23%23programming`.
 - **Only `velairc.app/join/`.** Other pages on velairc.app, other sites and `http://` links aren't channel links, and a server written with a user (`velairc.app@…`), spaces or anything but letters, digits, `-` and `.` makes the link mean nothing. So does `server=` or `channel=` given twice.
 - **Anything else in the link is left alone,** such as the `fbclid` or `utm_` tags sites add to links you follow from them, so the link still opens. It changes nothing: not the network's name, not TLS, and no channel key.
 - **Links in messages** open in Vela, not your browser.
 
+### IRC Links {#irc-links}
+
+Vela also opens `irc://` and `ircs://` links, as web pages and erkstats.info write them, much as it opens channel links. See [IRC Links](/guide/joining-channels#irc-links) for what you see.
+
+| Link | What it does |
+| --- | --- |
+| `ircs://irc.libera.chat:6697/#linux` | A channel: on a network you've added, the same as `vela://join`; on one you haven't, Quick Connect for it. |
+| `ircs://irc.libera.chat/%23secret?key=hunter2` | The same, with the channel's key filled in. |
+| `ircs://irc.libera.chat:6697/` | The network's list of channels. On a network you haven't added, Quick Connect first, with **Connect**. |
+| `ircs://irc.libera.chat/alice,isuser` | Your private conversation with alice, as `vela://open?nick=` shows it. On a network you haven't added, Quick Connect first. |
+| `irc://irc.example.org/#chat` | Any of these with `irc://`: the same, with TLS first (below). |
+
+Vela reads them as the [IRC URL draft](https://datatracker.ietf.org/doc/html/draft-butcher-irc-url-04) writes them, where that makes sense:
+
+- **The server** is a host name or an IPv4 address, maybe with a port. As with channel links, Vela works out which network it is, and never takes a name from the link. A user or password (`user:pass@server`), an IPv6 address or an `irc6://` link makes the link mean nothing.
+- **The channel** comes after the `/`. `#linux`, `%23linux` and `linux` are all `#linux`; `##linux` and `%23%23linux` are `##linux`. `&` channels work too.
+- **Flags** come after a comma. `isuser` (or `isnick`) makes the name a person's. `isnetwork` makes the server a network's name, one Vela knows (`irc://libera.chat/#linux,isnetwork`); for one it doesn't, the link means nothing. `ischannel`, `needkey`, `needpass` and `isserver`, and flags Vela doesn't know, change nothing.
+- **`key=`,** after a `?`, is the channel's key. Given twice, it makes the link mean nothing. Other options are left alone.
+- **Encryption first.** `ircs://` connects with TLS, on port 6697 unless the link gives another. `irc://` connects with TLS too, at Vela's own address for a network it knows, or on port 6697. Only when that fails on a server Vela doesn't know to take TLS, and you choose **Connect Without Encryption** in Quick Connect, does it connect without: to the link's server and port, 6667 without one. On a network you've added, Vela connects as you set it up.
+- **Names are checked** as a `vela://` link's are: one that's too long, or has spaces, commas, control characters or direction overrides, makes the link mean nothing.
+
 ### What Links Can't Do {#link-safety}
 
-Any web page can open a `vela://` link, so links are limited to showing things:
+Any web page can open a `vela://` or `irc://` link, so links are limited to showing things:
 
 - **A link never sends a message.** `draft` only fills the message box. It goes after anything you'd already typed there (it never replaces it), and text that starts with `/` is put in as `//…`, so pressing <kbd>Return</kbd> sends it as text rather than running a command. If you're in the middle of typing a command, the text isn't added at all.
 - **A link never joins a channel by itself.** `join` opens **Join by Name**, filled in, for you to confirm. (A channel name you <Device mac>click</Device><Device touch>tap</Device> in a message, inside Vela, still joins straight away.)
-- **A link never connects by itself.** A channel link to a network you haven't added opens Quick Connect, which connects only when you choose **Connect and Join**, and always with TLS. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it, so a link can't pass one server off as a network you trust.
+- **A link never connects by itself.** A channel link or an IRC link to a network you haven't added opens Quick Connect, which connects only when you choose **Connect and Join** (or **Connect**), and always with TLS first. Only an `irc://` link can connect without encryption, and only once the secure connection failed and you choose **Connect Without Encryption**. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it, so a link can't pass one server off as a network you trust.
 - **A link never hands anything back** to the page or app that opened it.
 - **A link Vela can't follow does nothing** but bring Vela forward with a short note saying why: an unknown channel, a name on several networks, a parameter it doesn't know (such as a tracking tag a site added) or one given twice, or a value that's too long or has control characters in it.
 - **The same link opened again within a second is ignored,** so a page can't pile up windows by opening it over and over.
@@ -262,4 +283,4 @@ Network consoles and deleted messages aren't searched. A message whose conversat
 
 - Links and scripts run inside Vela, on your device. Nothing goes anywhere but the IRC networks you send messages to.
 - Links can't send, join, run commands or read anything back. On a Mac, only apps you've allowed in **Privacy & Security → Automation** can script Vela.
-- Opening a channel link sends nothing anywhere: Vela reads it on your device. Nothing connects until you choose **Connect and Join** in Quick Connect, and then only to the server it shows. (Opening one from a browser loads velairc.app's page first; see [Privacy](/help/privacy#channel-links).)
+- Opening a channel link or an IRC link sends nothing anywhere: Vela reads it on your device. Nothing connects until you choose **Connect and Join** (or **Connect**) in Quick Connect, and then only to the server it shows, with TLS unless you choose **Connect Without Encryption** for an `irc://` link. (Opening one from a browser loads velairc.app's page first; see [Privacy](/help/privacy#channel-links).)

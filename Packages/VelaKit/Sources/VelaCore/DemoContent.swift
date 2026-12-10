@@ -45,6 +45,26 @@ enum DemoContent {
         app: AppModel,
         progress: (ChannelDiscovery.JoinStep) -> Void
     ) async -> BufferModel {
+        let session = await quickConnect(to: network, nick: nick, account: account, app: app, progress: progress)
+        progress(.joining)
+        try? await app.actionClock.sleep(.milliseconds(600))
+        let buffer = session.buffer(named: channel.name) ?? joinedChannel(channel, in: session, nick: nick)
+        buffer.isJoined = true
+        app.select(buffer)
+        return buffer
+    }
+
+    /// Quick Connect without a channel in demo mode (an `irc://` link to a
+    /// network): adds the demo's own network of that name (a bare one for
+    /// a network the demo doesn't have) and "connects" it, at a pace a
+    /// video can follow. Nothing connects.
+    static func quickConnect(
+        to network: DiscoveryNetwork,
+        nick: String,
+        account: String? = nil,
+        app: AppModel,
+        progress: (ChannelDiscovery.JoinStep) -> Void
+    ) async -> NetworkSession {
         progress(.connecting)
         let session = makeSession(name: network.name, host: network.host, nick: nick)
         session.connectionState = .connecting
@@ -62,12 +82,7 @@ enum DemoContent {
             console(session, "Authenticated as \(account) — SASL authentication successful")
         }
         session.connectionState = .connected
-        progress(.joining)
-        try? await app.actionClock.sleep(.milliseconds(600))
-        let buffer = session.buffer(named: channel.name) ?? joinedChannel(channel, in: session, nick: nick)
-        buffer.isJoined = true
-        app.select(buffer)
-        return buffer
+        return session
     }
 
     /// A channel just joined in demo mode: its topic, a few people, and a

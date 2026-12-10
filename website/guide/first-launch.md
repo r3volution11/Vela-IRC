@@ -66,11 +66,12 @@ When it doesn't work, Quick Connect says why, in plain words, and what to do:
 | The channel lets in only registered nicknames | If you're registered, open **I have an account** and log in; otherwise register your nickname (the tip says how), log in, and **Try Again**. **Close** opens the network's console, where you can talk to NickServ. |
 | You're banned, the channel is invite-only or needs a key, or it's full | The channel's operators decide; **Open Website** shows the network's. A channel with a key can be joined with **Join by Name…** in [Find Channels](/guide/finding-channels#find-channels). |
 | Vela couldn't connect, or the secure connection didn't work | Check your connection and **Try Again**, or **Edit Network…** to check its address and security. |
+| Vela couldn't make a secure connection for an `irc://` link | **Try Again**, or **Connect Without Encryption**, to the server and port the link gives. Quick Connect says first that messages and passwords are then sent unencrypted (your account's password too, if you've entered one). See [IRC Links](/guide/joining-channels#irc-links). |
 | The network didn't answer in 20 seconds | **Try Again**, or **Edit Network…**. |
 
 Either way, the network stays in your networks, to try again or to change in **Settings → Networks**. **Close** leaves it there.
 
-Quick Connect connects only to the network you chose, and only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**. It also opens for a channel on a network you haven't added from [Discover](/guide/finding-channels#discover), [Find Channels](/guide/finding-channels#find-channels) and a channel's menu.
+Quick Connect connects only to the network you chose, and only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**. It also opens for a channel on a network you haven't added from [Discover](/guide/finding-channels#discover), [Find Channels](/guide/finding-channels#find-channels), a channel's menu, and [channel and IRC links](/guide/joining-channels#irc-links).
 
 ## 3. Or Add a Network or Bouncer {#add-a-network}
 

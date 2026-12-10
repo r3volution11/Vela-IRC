@@ -15,8 +15,9 @@ final class FakeAutomationPresenter: AutomationPresenter {
     enum Call: Equatable {
         case activate
         case search(String, BufferID?, UUID?)
-        case offerToJoin(String, UUID)
-        case quickConnect(DiscoveredChannel)
+        case offerToJoin(String, UUID, key: String? = nil)
+        case quickConnect(QuickConnectOffer)
+        case channelList(UUID)
         case notice(String)
     }
 
@@ -28,8 +29,9 @@ final class FakeAutomationPresenter: AutomationPresenter {
 
     func activate() { calls.append(.activate) }
     func openSearch(_ request: MessageSearchRequest) { calls.append(.search(request.query, request.bufferID, request.networkID)) }
-    func offerToJoin(_ channel: String, networkID: UUID) { calls.append(.offerToJoin(channel, networkID)) }
-    func offerQuickConnect(_ channel: DiscoveredChannel) { calls.append(.quickConnect(channel)) }
+    func offerToJoin(_ channel: String, key: String?, networkID: UUID) { calls.append(.offerToJoin(channel, networkID, key: key)) }
+    func offerQuickConnect(_ offer: QuickConnectOffer) { calls.append(.quickConnect(offer)) }
+    func showChannelList(networkID: UUID) { calls.append(.channelList(networkID)) }
     func notice(_ message: String) { calls.append(.notice(message)) }
 }
 
@@ -248,13 +250,13 @@ struct VelaLinkRouterTests {
         #expect(open("https://velairc.app/join/?server=irc.example.org:7000&channel=x", router) == .shown)
         let hackint = try #require(KnownNetworks.all.first { $0.name == "hackint" }).discoveryNetwork
         #expect(fixture.presenter.calls == [
-            .quickConnect(DiscoveredChannel(name: "#hackint", network: hackint, topic: "", source: .link)),
-            .quickConnect(DiscoveredChannel(
+            .quickConnect(QuickConnectOffer(channel: DiscoveredChannel(name: "#hackint", network: hackint, topic: "", source: .link))),
+            .quickConnect(QuickConnectOffer(channel: DiscoveredChannel(
                 name: "#x",
                 network: DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 7000, tls: true),
                 topic: "",
                 source: .link
-            )),
+            ))),
         ])
         #expect(fixture.app.sessions.count == networks, "nothing added")
     }
@@ -275,6 +277,95 @@ struct VelaLinkRouterTests {
         }
         #expect(fixture.presenter.notices == Array(repeating: "Vela doesn't know what to do with that link.", count: 3))
         #expect(!fixture.presenter.calls.contains { if case .quickConnect = $0 { true } else { false } })
+    }
+
+    // MARK: irc:// and ircs:// links
+
+    /// A channel on a network you've added (by its server, or the network
+    /// Vela knows there): shown, or Join Channel filled in, with the key.
+    /// An irc:// link there is the network you added, as you added it.
+    @Test func anIRCLinkOnYourNetworkShowsOrOffersTheChannel() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        let vela = try fixture.buffer("#vela", on: fixture.libera)
+        #expect(open("ircs://irc.libera.chat:6697/#vela", router) == .shown)
+        #expect(fixture.app.showRequest?.bufferID == vela.id)
+        #expect(fixture.presenter.calls.isEmpty)
+        #expect(open("ircs://irc.eu.libera.chat/newchan?key=hunter2", router) == .shown)
+        #expect(fixture.presenter.calls == [.offerToJoin("#newchan", fixture.libera.id, key: "hunter2")])
+        #expect(open("irc://irc.oftc.net/%23debian", router) == .shown)
+        #expect(fixture.presenter.calls.last == .offerToJoin("#debian", fixture.oftc.id))
+        #expect(fixture.libera.buffer(named: "#newchan") == nil, "never joined")
+    }
+
+    /// The network alone, on a network you've added: its channel list.
+    @Test func anIRCLinkToYourNetworkShowsItsChannels() async throws {
+        let fixture = try await AutomationFixture.make()
+        #expect(open("ircs://irc.libera.chat:6697/", router(fixture)) == .shown)
+        #expect(fixture.presenter.calls == [.channelList(fixture.libera.id)])
+    }
+
+    /// A person, on a network you've added: your private conversation,
+    /// started as /query does. Nothing is sent.
+    @Test func anIRCLinkToAPersonOpensYourConversation() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        let marisol = try fixture.buffer("marisol", on: fixture.libera)
+        #expect(open("ircs://irc.libera.chat/Marisol,isuser", router) == .shown)
+        #expect(fixture.app.showRequest?.bufferID == marisol.id)
+        #expect(open("ircs://irc.libera.chat/newfriend,isuser", router) == .shown)
+        let query = try fixture.buffer("newfriend", on: fixture.libera)
+        #expect(query.kind == .query)
+        #expect(query.lines.isEmpty)
+        #expect(fixture.app.showRequest?.bufferID == query.id)
+        #expect(fixture.presenter.calls.isEmpty)
+    }
+
+    /// On a network you haven't added: Quick Connect, always with TLS
+    /// first. Only an irc:// link carries its plain address, for Connect
+    /// Without Encryption once the secure connection failed.
+    @Test func anIRCLinkElsewhereOpensQuickConnect() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        let networks = fixture.app.sessions.count
+        let secure = DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 6697, tls: true)
+        let plain = DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 6667, tls: false)
+        let x = DiscoveredChannel(name: "#x", network: secure, topic: "", source: .link)
+        #expect(open("ircs://irc.example.org/#x", router) == .shown)
+        #expect(open("irc://irc.example.org/%23x?key=k", router) == .shown)
+        #expect(open("ircs://irc.example.org:6697/", router) == .shown)
+        #expect(open("irc://irc.example.org/alice,isuser", router) == .shown)
+        let hackint = try #require(KnownNetworks.all.first { $0.name == "hackint" }).discoveryNetwork
+        #expect(open("ircs://irc.hackint.org/#hackint", router) == .shown)
+        #expect(fixture.presenter.calls == [
+            .quickConnect(QuickConnectOffer(channel: x)),
+            .quickConnect(QuickConnectOffer(channel: x, key: "k", plainNetwork: plain)),
+            .quickConnect(QuickConnectOffer(network: secure, goal: .channelList, isFromLink: true)),
+            .quickConnect(QuickConnectOffer(network: secure, goal: .conversation("alice"), isFromLink: true, plainNetwork: plain)),
+            .quickConnect(QuickConnectOffer(channel: DiscoveredChannel(name: "#hackint", network: hackint, topic: "", source: .link))),
+        ])
+        #expect(fixture.app.sessions.count == networks, "nothing added")
+    }
+
+    /// An IRC link made to mislead, or malformed, goes nowhere.
+    @Test func aMisleadingIRCLinkIsRefused() async throws {
+        let fixture = try await AutomationFixture.make()
+        let router = router(fixture)
+        for link in [
+            "ircs://velairc.app@evil.example/#vela",
+            "ircs://user:password@irc.libera.chat/#vela",
+            "ircs://[::1]/#vela",
+            "irc6://irc.libera.chat/#vela",
+            "ircs://irc.libera.chat/%23vela?key=a&key=b",
+            "ircs://evil.example/#vela,isnetwork",
+        ] {
+            guard case .refused = open(link, router) else {
+                Issue.record("Expected \(link) to be refused")
+                continue
+            }
+        }
+        #expect(!fixture.presenter.calls.contains { if case .quickConnect = $0 { true } else { false } })
+        #expect(!fixture.presenter.calls.contains { if case .offerToJoin = $0 { true } else { false } })
     }
 
     // MARK: Catch Me Up, Recap, drafts, search
@@ -394,6 +485,12 @@ struct VelaLinkRouterTests {
             "vela://join?server=irc.oftc.net&channel=%23debian",
             "https://velairc.app/join/?server=irc.libera.chat&channel=%23brandnew",
             "https://velairc.app/join/?server=irc.example.org&channel=%23elsewhere",
+            "ircs://irc.libera.chat/#brandnew?key=x",
+            "irc://irc.oftc.net/%23debian",
+            "ircs://irc.libera.chat/stranger,isuser",
+            "ircs://irc.libera.chat:6697/",
+            "irc://irc.example.org/#elsewhere",
+            "irc://irc.example.org/",
             "vela://catchup",
             "vela://catchup?channel=%23swift",
             "vela://recap?channel=%23vela&person=wren&span=1w",

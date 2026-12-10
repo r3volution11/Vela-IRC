@@ -73,6 +73,22 @@
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 		</dict>
+		<!--
+		  irc:// and ircs:// links (IRCLink in VelaCore, read by VelaLink):
+		  always TLS first, and they only ever show things or open Quick
+		  Connect. After the link scheme above, which is read as the first.
+		-->
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.r3volution11.Vela.irc</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>irc</string>
+				<string>ircs</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+		</dict>
 	</array>
 	<key>NSAppleScriptEnabled</key>
 	<true/>

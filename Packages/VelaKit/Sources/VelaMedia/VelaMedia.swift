@@ -6,7 +6,7 @@ import Foundation
 
 // VelaMedia turns URLs found in IRC messages into rich content:
 //
-// - `LinkDetector` finds http(s) links in message text.
+// - `LinkDetector` finds web links (http, https) and IRC links (irc, ircs) in message text.
 // - `MediaClassifier` decides offline whether a URL is a direct image,
 //   a direct video, a known video embed (YouTube, Vimeo, Twitch, Streamable),
 //   a GIF site's animation (Tenor, GIPHY, Imgur `.gifv`) or an ordinary page.

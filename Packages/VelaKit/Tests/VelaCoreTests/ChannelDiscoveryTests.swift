@@ -307,6 +307,133 @@ struct ChannelDiscoveryTests {
         #expect(!session.isAwaitingConnection)
     }
 
+    // MARK: irc:// links: a key, the network alone, without encryption
+
+    /// An irc:// link's key: joined with, and kept where the network editor
+    /// keeps a channel's key, for reconnecting and Try Again.
+    @Test func aKeyIsJoinedWithAndKept() async throws {
+        let server = ScriptedServer()
+        let app = try await joiningApp(server)
+        let buffer = try await app.discovery.join(Self.swift, key: "hunter2")
+        #expect(buffer.isJoined)
+        #expect(server.sent.contains("JOIN #swift hunter2"))
+        let added = try #require(app.networkStore.networks.first { $0.id == buffer.id.networkID })
+        #expect(added.autoJoin == [AutoJoinChannel(name: "#swift", hasKey: true)])
+        #expect(app.keychain.secret(account: Keychain.channelKeyAccount(networkID: added.id, channel: "#swift")) == "hunter2")
+        app.session(for: added.id)?.disconnect()
+    }
+
+    /// An ircs:// link to a network alone: added, connected, nothing joined.
+    @Test func connectingWithoutAChannel() async throws {
+        let server = ScriptedServer()
+        let app = try await joiningApp(server)
+        var steps: [ChannelDiscovery.JoinStep] = []
+        let session = try await app.discovery.connect(to: DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 7000)) { steps.append($0) }
+        #expect(session.isConnected)
+        #expect(steps == [.connecting])
+        #expect(session.config.host == "irc.example.org")
+        #expect(session.config.port == 7000)
+        #expect(session.config.useTLS)
+        #expect(session.config.autoJoin.isEmpty)
+        #expect(!server.sent.contains { $0.hasPrefix("JOIN") })
+        // A network you have: as it is.
+        #expect(try await app.discovery.connect(to: DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org")) === session)
+        session.disconnect()
+    }
+
+    /// Whether each connection was with TLS, in order.
+    private final class ConnectionLog: Sendable {
+        let tls = Mutex<[Bool]>([])
+        var all: [Bool] { tls.withLock { $0 } }
+    }
+
+    /// An app whose TLS connections are refused, and whose plain ones reach
+    /// `server`; `connections` records each one's TLS.
+    private func plainOnlyApp(_ server: ScriptedServer, connections: ConnectionLog) async throws -> AppModel {
+        let app = try app(networks: [NetworkConfig(name: "Libera.Chat", host: "irc.libera.chat", nick: "dougH", autoConnect: false)])
+        app.start()
+        await app.ready()
+        let makePlain = server.factory.makeTransport
+        app.transportFactory = { config in
+            connections.tls.withLock { $0.append(config.useTLS) }
+            return config.useTLS ? MockTransport(openError: IRCTransportError.connectionFailed("Connection refused")) : makePlain(config)
+        }
+        return app
+    }
+
+    private static let example = DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org")
+    private static let examplePlain = DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 6667, tls: false)
+
+    /// Connect Without Encryption: Try Again at the link's plain address,
+    /// saved in the network, after the secure connection failed. Nothing
+    /// connects without TLS before.
+    @Test func joiningWithoutEncryptionAfterTheSecureConnectionFailed() async throws {
+        let server = ScriptedServer()
+        let connections = ConnectionLog()
+        let app = try await plainOnlyApp(server, connections: connections)
+        let channel = DiscoveredChannel(name: "#x", network: Self.example, topic: "", source: .link)
+        do {
+            _ = try await app.discovery.join(channel)
+            Issue.record("joined over TLS")
+        } catch let error as DiscoveryError {
+            #expect(error == .cannotConnect(network: "irc.example.org", reason: "Connection refused"))
+            #expect(error.withoutSecureConnection == .noSecureConnection(network: "irc.example.org", reason: "Connection refused"))
+            #expect(error.withoutSecureConnection?.fix == .connectWithoutEncryption)
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.example.org" })
+        #expect(!connections.all.isEmpty && connections.all.allSatisfy { $0 }, "TLS only, until asked")
+
+        let buffer = try await app.discovery.retryJoin(channel, on: session.id, nick: "dougH", address: Self.examplePlain)
+        #expect(buffer.isJoined)
+        #expect(session.config.useTLS == false)
+        #expect(session.config.port == 6667)
+        #expect(app.networkStore.networks.first { $0.id == session.id }?.useTLS == false, "saved")
+        #expect(connections.all.last == false)
+        session.disconnect()
+    }
+
+    /// The same for the network alone.
+    @Test func connectingWithoutEncryptionAfterTheSecureConnectionFailed() async throws {
+        let server = ScriptedServer()
+        let connections = ConnectionLog()
+        let app = try await plainOnlyApp(server, connections: connections)
+        await #expect(throws: DiscoveryError.cannotConnect(network: "irc.example.org", reason: "Connection refused")) {
+            try await app.discovery.connect(to: Self.example)
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.example.org" })
+        #expect(!connections.all.isEmpty && connections.all.allSatisfy { $0 })
+        let connected = try await app.discovery.retryConnect(on: session.id, nick: "dougH", address: Self.examplePlain)
+        #expect(connected === session)
+        #expect(session.isConnected)
+        #expect(session.config.useTLS == false)
+        session.disconnect()
+    }
+
+    /// Only failures to connect become "no secure connection": not a
+    /// nickname, a login or a channel's answer.
+    @Test func whatCountsAsNoSecureConnection() {
+        #expect(DiscoveryError.timedOut(network: "x").withoutSecureConnection == .noSecureConnection(network: "x", reason: "it didn't answer in time"))
+        #expect(DiscoveryError.secureConnectionFailed(network: "x", reason: "TLS error: bad record").withoutSecureConnection != nil)
+        #expect(DiscoveryError.nickInUse(nick: "a", network: "x").withoutSecureConnection == nil)
+        #expect(DiscoveryError.loginFailed(network: "x").withoutSecureConnection == nil)
+        #expect(DiscoveryError.needsKey(channel: "#a", network: "x").withoutSecureConnection == nil)
+        let problem = DiscoveryError.noSecureConnection(network: "irc.example.org", reason: "Connection refused")
+        #expect(problem.errorDescription == "Vela couldn't make a secure connection to irc.example.org: Connection refused.")
+        #expect(problem.recoverySuggestion == "The link doesn't ask for encryption (it starts with irc://), so irc.example.org may not offer it.")
+    }
+
+    @Test func demoModeConnectsWithoutAChannel() async throws {
+        let app = AppModel.demo(networks: false)
+        await app.ready()
+        app.actionClock = ActionClock(now: { .zero }, sleep: { _ in })
+        var steps: [ChannelDiscovery.JoinStep] = []
+        let session = try await app.discovery.connect(to: DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org"), nick: "visitor") { steps.append($0) }
+        #expect(steps == [.connecting])
+        #expect(session.isConnected)
+        #expect(session.displayName == "irc.example.org")
+        #expect(app.networkStore.networks.isEmpty, "never saved")
+    }
+
     @Test func demoModeAddsTheDemoNetworkAndNeverConnects() async throws {
         let app = AppModel.demo(networks: false)
         await app.ready()

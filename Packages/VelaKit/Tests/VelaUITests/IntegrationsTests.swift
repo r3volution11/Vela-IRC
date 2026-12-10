@@ -192,9 +192,88 @@ struct IntegrationsTests {
     @Test func paletteFindsIntegrationsByToolName() throws {
         let list = VelaCommandCatalog.integrationCommands(showPane: {}, installWorkflow: { _ in }, openRaycastStore: {})
         let pane = try #require(list.first { $0.id == "settings.integrations" })
-        for word in ["alfred", "raycast", "spotlight", "applescript"] {
+        for word in ["alfred", "raycast", "spotlight", "applescript", "irc://"] {
             #expect(pane.keywords.contains(word))
         }
+    }
+
+    // MARK: IRC links
+
+    private static let vela = URL(fileURLWithPath: "/Applications/Vela.app")
+    private static let velaDev = URL(fileURLWithPath: "/Users/me/Build/Vela.app")
+    private static let textual = URL(fileURLWithPath: "/Applications/Textual 7.app")
+
+    private func name(_ url: URL) -> String {
+        url == Self.textual ? "Textual" : "Vela"
+    }
+
+    /// What the card says for whichever apps open the links.
+    @Test func whatTheIRCLinksCardSays() {
+        let this = Self.velaDev
+        func status(_ ircs: URL?, _ irc: URL?) -> IntegrationStatus {
+            IRCLinkHandlers(ircs: ircs, irc: irc).status(thisApp: this, thisName: "Vela Dev", name: name)
+        }
+        #expect(status(this, this) == IntegrationStatus(.ready, "Vela Dev opens IRC links"))
+        #expect(status(Self.vela, Self.vela) == IntegrationStatus(.info, "Vela opens IRC links"))
+        #expect(status(Self.textual, Self.textual) == IntegrationStatus(.info, "Textual opens IRC links"))
+        #expect(status(this, Self.textual) == IntegrationStatus(.info, "Vela Dev opens ircs:// links, Textual irc:// links"))
+        #expect(status(nil, nil) == IntegrationStatus(.missing, "No app opens IRC links"))
+        #expect(IRCLinkHandlers(ircs: this, irc: this).areAll(this))
+        #expect(!IRCLinkHandlers(ircs: this, irc: Self.textual).areAll(this))
+        #expect(!IRCLinkHandlers(ircs: Self.vela, irc: Self.vela).areAll(this), "Vela isn't Vela Dev")
+        // The same app, however its path is written.
+        #expect(IRCLinkHandlers.same(URL(fileURLWithPath: "/Applications/./Vela.app/"), Self.vela))
+    }
+
+    /// Make … the Default IRC App asks macOS (here a stand-in: a test never
+    /// changes the Mac) for each scheme another app has, then looks again;
+    /// the button goes once this app has both.
+    @Test func makingThisAppTheDefault() async {
+        var handlers = ["ircs": Self.textual, "irc": Self.velaDev]
+        var asked: [String] = []
+        let model = IRCLinksModel(
+            thisApp: Self.velaDev, thisName: "Vela Dev",
+            lookup: { handlers[$0] },
+            setHandler: { app, scheme in
+                asked.append(scheme)
+                handlers[scheme] = app
+            }
+        )
+        model.refresh()
+        #expect(!model.isDefault)
+        #expect(model.buttonTitle == "Make Vela Dev the Default IRC App")
+        #expect(model.status == IntegrationStatus(.info, "Textual 7 opens ircs:// links, Vela Dev irc:// links"))
+        await model.makeDefault()
+        #expect(asked == ["ircs"], "only what another app had")
+        #expect(model.isDefault)
+        #expect(model.status == IntegrationStatus(.ready, "Vela Dev opens IRC links"))
+        #expect(model.problem == nil)
+    }
+
+    /// Choosing to keep the other app in macOS's question stops there and
+    /// says nothing; another failure says what macOS said.
+    @Test func declinedOrFailed() async {
+        let handlers = ["ircs": Self.textual, "irc": Self.textual]
+        var asked: [String] = []
+        let declining = IRCLinksModel(
+            thisApp: Self.vela, thisName: "Vela", lookup: { handlers[$0] },
+            setHandler: { _, scheme in
+                asked.append(scheme)
+                throw NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)
+            }
+        )
+        await declining.makeDefault()
+        #expect(asked == ["ircs"], "stopped at the first")
+        #expect(declining.problem == nil)
+        #expect(!declining.isDefault)
+        #expect(!declining.isChanging)
+
+        let failing = IRCLinksModel(
+            thisApp: Self.vela, thisName: "Vela", lookup: { handlers[$0] },
+            setHandler: { _, _ in throw NSError(domain: NSOSStatusErrorDomain, code: -10814, userInfo: [NSLocalizedDescriptionKey: "No application."]) }
+        )
+        await failing.makeDefault()
+        #expect(failing.problem == "macOS didn't make Vela the app for ircs:// links: No application.")
     }
 }
 
@@ -212,7 +291,7 @@ extension LinkSelectionTests {
         @Test func everyCardHasItsControls() async throws {
             let host = try await PresetsPaneHost(theme: "Palenight", size: CGSize(width: 820, height: 2200), pane: .integrations)
             defer { host.close() }
-            for tool in ["Alfred", "Raycast", "Shortcuts and Siri", "Spotlight", "AppleScript and vela:// Links"] {
+            for tool in ["Alfred", "Raycast", "Shortcuts and Siri", "Spotlight", "AppleScript and vela:// Links", "IRC Links"] {
                 #expect(host.element(labeled: "Learn more about \(tool)") != nil, "\(tool)")
             }
             #expect(host.element(labeled: "Install Workflow…") != nil || host.element(labeled: "Get Alfred") != nil)

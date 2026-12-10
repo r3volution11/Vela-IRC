@@ -18,15 +18,30 @@ public protocol AutomationPresenter: AnyObject {
     /// Opens message search with a query, maybe narrowed to one network or
     /// conversation.
     func openSearch(_ request: MessageSearchRequest)
-    /// Opens Join Channel for a network with `channel` filled in. You
-    /// press Join.
-    func offerToJoin(_ channel: String, networkID: UUID)
-    /// Opens Quick Connect for a channel on a network you haven't added
-    /// (a channel link's). It says where it connects; you press Connect
-    /// and Join.
-    func offerQuickConnect(_ channel: DiscoveredChannel)
+    /// Opens Join Channel for a network with `channel` filled in, and its
+    /// `key` when a link gives one. You press Join.
+    func offerToJoin(_ channel: String, key: String?, networkID: UUID)
+    /// Opens Quick Connect for a network you haven't added (a link's): for
+    /// a channel, the network alone or a person. It says where it
+    /// connects; you press Connect and Join, or Connect.
+    func offerQuickConnect(_ offer: QuickConnectOffer)
+    /// Shows a network's channel list (an `ircs://` link to the network
+    /// alone): a window on the Mac, a sheet on iPhone and iPad.
+    func showChannelList(networkID: UUID)
     /// A short notice in the main window, such as why a link did nothing.
     func notice(_ message: String)
+}
+
+extension AutomationPresenter {
+    /// Join Channel, filled in, with no key.
+    public func offerToJoin(_ channel: String, networkID: UUID) {
+        offerToJoin(channel, key: nil, networkID: networkID)
+    }
+
+    /// Quick Connect for a channel (a velairc.app channel link's).
+    public func offerQuickConnect(_ channel: DiscoveredChannel) {
+        offerQuickConnect(QuickConnectOffer(channel: channel))
+    }
 }
 
 /// A request to open message search.
@@ -242,14 +257,15 @@ public final class VelaAutomation {
     }
 
     /// Shows `channel` if you're in it; otherwise opens Join Channel with it
-    /// filled in. Never joins by itself: for links, which anyone can make.
-    public func offerToJoin(_ channel: String, on session: NetworkSession) throws {
+    /// (and its `key`, from an `irc://` link) filled in. Never joins by
+    /// itself: for links, which anyone can make.
+    public func offerToJoin(_ channel: String, key: String? = nil, on session: NetworkSession) throws {
         let name = try AppModel.channelName(channel, isChannel: session.isupport.isChannel)
         if let buffer = session.buffer(named: name), buffer.kind == .channel, buffer.isJoined {
             show(buffer)
             return
         }
-        presenter?.offerToJoin(name, networkID: session.id)
+        presenter?.offerToJoin(name, key: key, networkID: session.id)
     }
 
     /// Follows a channel link: on a network you've added (the same
@@ -264,6 +280,46 @@ public final class VelaAutomation {
             return
         }
         presenter?.offerQuickConnect(app.discovery.channel(for: link))
+    }
+
+    /// Follows an `irc://` or `ircs://` link. On a network you've added
+    /// (the same server, or the same network Vela knows, as a channel
+    /// link's is found):
+    ///
+    /// - a channel: as ``offerToJoin(_:key:on:)``, with the link's key;
+    /// - a person: your private conversation with them, started if need be
+    ///   as `/query` does (nothing is sent);
+    /// - the network alone: its channel list.
+    ///
+    /// On one you haven't, Quick Connect, which shows the address and
+    /// connects only when you press Connect and Join or Connect (in demo
+    /// mode, never): always with TLS, and without it only once an
+    /// `irc://` link's secure connection failed and you choose Connect
+    /// Without Encryption.
+    public func follow(_ link: IRCLink) throws {
+        guard let session = app.discovery.session(for: link) else {
+            presenter?.offerQuickConnect(app.discovery.offer(for: link))
+            return
+        }
+        switch link.target {
+        case .channel(let name, let key):
+            try offerToJoin(name, key: key, on: session)
+        case .person(let nick):
+            try showConversation(with: nick, on: session)
+        case .network:
+            presenter?.showChannelList(networkID: session.id)
+        }
+    }
+
+    /// Shows your private conversation with `nick` on `session`, starting
+    /// one as `/query` does if there's none: nothing is sent.
+    public func showConversation(with nick: String, on session: NetworkSession) throws {
+        if let buffer = session.buffer(named: nick), buffer.kind == .query {
+            show(buffer)
+            return
+        }
+        guard Self.isNick(nick, in: session) else { throw AutomationError.unknownConversation(nick) }
+        show(session.ensureBuffer(name: nick, kind: .query))
     }
 
     // MARK: Acting (AppleScript)

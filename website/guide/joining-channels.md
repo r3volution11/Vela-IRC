@@ -1,6 +1,6 @@
 ---
 title: Joining Channels
-description: Join IRC channels with Find Channels (⌘J) or /join, share a channel's link, use keys, auto-join on connect, start private conversations, and leave, remove, detach, hide or reopen channels.
+description: Join IRC channels with Find Channels (⌘J) or /join, share channel links, open irc:// links, use keys, auto-join, start private conversations, and leave, remove, detach, hide or reopen channels.
 ---
 
 # Joining Channels
@@ -39,6 +39,34 @@ The link names the network's server, not its name: Vela works out which network 
 A link never gives your bouncer's address: through soju, it's the network the bouncer connects to; through ZNC, which doesn't say, it's the network Vela knows by its name. Where there's no address to give (ZNC on a network Vela doesn't know, or a network you connect to without TLS that Vela doesn't know), there's no **Copy Link**. Private conversations and server consoles have no link either.
 
 For the link format, see [Channel Links](/guide/automation#channel-links).
+
+## IRC Links {#irc-links}
+
+Web pages and channel lists such as [erkstats.info](https://erkstats.info) link to channels with `irc://` and `ircs://` links:
+
+```text
+ircs://irc.libera.chat:6697/#linux
+irc://irc.oftc.net/#debian
+```
+
+Vela opens them, from a web page, another app or a message, the way it opens a [channel link](#share):
+
+- **On a network you've added,** it shows the channel, or offers to join it with **Join by Name** filled in, with the channel's key when the link gives one (`?key=`).
+- **On a network you haven't,** it opens [Quick Connect](/guide/finding-channels#joining), which connects only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**. For a server Vela doesn't know, Quick Connect shows its address, to check.
+- **A link to a network,** without a channel, such as `ircs://irc.libera.chat:6697/`, opens the network's list of channels. For a network you haven't added, Quick Connect says **Connect** instead of **Connect and Join**, and the list opens once you're connected.
+- **A link to a person,** such as `ircs://irc.libera.chat/alice,isuser`, opens your private conversation with them. Nothing is sent until you write.
+
+**Vela connects with encryption first, always.** An `ircs://` link asks for TLS. An `irc://` link doesn't, but Vela uses TLS anyway: at the address it knows for that network, or on port 6697 of the server. If that doesn't work on a server Vela doesn't know to take TLS, Quick Connect says it couldn't make a secure connection and offers **Connect Without Encryption**, to the server and port the link gives (6667 without one). It says first that messages and passwords are then sent unencrypted, your account's password too if you've entered one: nothing goes out unencrypted unless you choose it. An `ircs://` link or a velairc.app link never offers it.
+
+::: device mac
+Choose which app opens IRC links on your Mac in **Settings → Integrations → IRC Links**, with **Make Vela the Default IRC App**. See [IRC Links](/guide/integrations#irc-links).
+:::
+
+::: device touch
+When another app on your iPhone or iPad opens IRC links too, iOS chooses which one does. IRC links in Vela's own messages always open in Vela.
+:::
+
+**Copy Link** still gives the velairc.app link, which works for anyone, with Vela or not; its page offers an `ircs://` link for other IRC apps. For the format Vela reads, see [IRC Links](/guide/automation#irc-links).
 
 ## Join Automatically
 

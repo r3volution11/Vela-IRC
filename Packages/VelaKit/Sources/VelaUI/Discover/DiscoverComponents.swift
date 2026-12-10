@@ -450,6 +450,11 @@ struct QuickConnectRequest: Identifiable, Equatable {
         model = QuickConnectModel(channel: channel, showsLogin: showsLogin)
     }
 
+    /// For a link's offer: a channel, the network alone or a person.
+    init(offer: QuickConnectOffer) {
+        model = QuickConnectModel(offer: offer)
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
 }
 
@@ -463,17 +468,24 @@ struct QuickConnectRequest: Identifiable, Equatable {
 /// state in the request's model.
 ///
 /// The window's own (`takesLinks`: `MobileRootView`'s, and on the Mac
-/// `MainWindowView`'s) also opens Quick Connect for channel links
+/// `MainWindowView`'s) also opens Quick Connect for links
 /// (``UIState/linkQuickConnect``), in place of one it has open. A sheet
 /// with something typed in it keeps it waiting until it's closed
 /// (``UIState/isShowingSheetWithWork``): only one sheet shows at a time.
+/// And it opens the channel lists links ask for
+/// (``UIState/linkChannelList``): an `ircs://` link to a network, or
+/// Quick Connect for one once it's connected.
 struct ChannelBrowserDialogs: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     var takesLinks = false
     @State private var quickConnect: QuickConnectRequest?
     @State private var reporting: DiscoveredChannel?
+    /// iPhone and iPad: the channel list to show once Quick Connect's sheet
+    /// has gone.
+    @State private var channelListAfterQuickConnect: UUID?
 
     /// Quick Connect, while nothing else the window shows is in its way.
     private var shownQuickConnect: Binding<QuickConnectRequest?> {
@@ -489,7 +501,7 @@ struct ChannelBrowserDialogs: ViewModifier {
                 report: { reporting = $0 },
                 quickConnect: { quickConnect = QuickConnectRequest(channel: $0) }
             ))
-            .sheet(item: shownQuickConnect) { request in
+            .sheet(item: shownQuickConnect, onDismiss: quickConnectDismissed) { request in
                 // A sheet is outside the window `MobileRootView` lays out
                 // again for a new text size: it follows the size itself.
                 QuickConnectSheet(model: request.model)
@@ -508,12 +520,17 @@ struct ChannelBrowserDialogs: ViewModifier {
                     quickConnect = QuickConnectRequest(channel: channel, showsLogin: uiState.demoQuickConnectShowsLogin)
                 }
             }
-            // A channel link's, for the window's (one that launched Vela
-            // is waiting as the window appears).
-            .onChange(of: uiState.linkQuickConnect, initial: true) { _, channel in
-                guard takesLinks, let channel else { return }
+            // A link's, for the window's (one that launched Vela is waiting
+            // as the window appears).
+            .onChange(of: uiState.linkQuickConnect, initial: true) { _, offer in
+                guard takesLinks, let offer else { return }
                 uiState.linkQuickConnect = nil
-                quickConnect = QuickConnectRequest(channel: channel)
+                quickConnect = QuickConnectRequest(offer: offer)
+            }
+            .onChange(of: uiState.linkChannelList, initial: true) { _, networkID in
+                guard takesLinks, let networkID else { return }
+                uiState.linkChannelList = nil
+                openChannelList(networkID)
             }
             .confirmationDialog(
                 "Report \(reporting?.name ?? "this channel")?",
@@ -532,6 +549,26 @@ struct ChannelBrowserDialogs: ViewModifier {
             } message: { channel in
                 Text("Vela doesn't run IRC networks: \(channel.network.name)'s staff look after its channels, and its website or help channel says how to reach them. Vela hides the channel for you either way.")
             }
+    }
+
+    /// A network's channel list: a window on the Mac. On iPhone and iPad a
+    /// sheet, which waits for Quick Connect's to have gone (it asked for
+    /// the list as it closed): only one sheet shows at a time.
+    private func openChannelList(_ networkID: UUID) {
+        #if !os(macOS)
+        if quickConnect != nil {
+            channelListAfterQuickConnect = networkID
+            return
+        }
+        #endif
+        ChannelListActions.open(networkID, uiState: uiState, openWindow: openWindow)
+    }
+
+    /// Quick Connect has gone: the channel list it asked for, if any.
+    private func quickConnectDismissed() {
+        guard let networkID = channelListAfterQuickConnect else { return }
+        channelListAfterQuickConnect = nil
+        ChannelListActions.open(networkID, uiState: uiState, openWindow: openWindow)
     }
 }
 

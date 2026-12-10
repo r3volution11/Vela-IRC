@@ -279,7 +279,9 @@ private struct MessageAccessibilityActions: View {
         if case .resolved = item.reply { context.repliesToLoadedMessage = true }
         context.translation = translations.voiceOverOffer(for: line, context: translationContext)
         if let rendered {
-            context.links = rendered.linkRuns.map { ($0.url, $0.title) }
+            // An IRC link by what it opens ("Open #linux on Libera.Chat"),
+            // not its address read out character by character.
+            context.links = rendered.linkRuns.map { ($0.url, LinkMenuTitle.isIRC($0.url) ? LinkMenuTitle.title(for: $0.url) : $0.title) }
             context.webLinks = rendered.links
         }
         context.isConnected = controller.session.isConnected

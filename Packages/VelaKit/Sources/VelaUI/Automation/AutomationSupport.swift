@@ -51,14 +51,20 @@ final class AutomationPresenterBridge: AutomationPresenter {
         activate()
     }
 
-    func offerToJoin(_ channel: String, networkID: UUID) {
+    func offerToJoin(_ channel: String, key: String?, networkID: UUID) {
         uiState.joinChannelPrefill = channel
+        uiState.joinChannelKeyPrefill = key
         uiState.joinChannelNetwork = networkID
         activate()
     }
 
-    func offerQuickConnect(_ channel: DiscoveredChannel) {
-        uiState.showLinkQuickConnect(channel)
+    func offerQuickConnect(_ offer: QuickConnectOffer) {
+        uiState.showLinkQuickConnect(offer)
+        activate()
+    }
+
+    func showChannelList(networkID: UUID) {
+        uiState.showLinkChannelList(networkID)
         activate()
     }
 
@@ -116,15 +122,27 @@ final class LinkEventHandler: NSObject {
     #endif
 
     /// Opens what's clicked or tapped in the main window: channel links
-    /// (velairc.app's, `vela://join?server=`) in Vela, the rest as the
-    /// system does. On iPhone and iPad the system would open a velairc.app
-    /// link in Safari. (The message list has its own, which also follows
-    /// the `vela://join/<channel>` links on channel names.) One for the
-    /// app's life, so the views that read it never update for a new one.
+    /// (velairc.app's, `vela://join?server=`) and `irc://` and `ircs://`
+    /// links in Vela, the rest as the system does. On iPhone and iPad the
+    /// system would open a velairc.app link in Safari, and an IRC link in
+    /// whichever app claims it. (The message list has its own, which also
+    /// follows the `vela://join/<channel>` links on channel names.) One
+    /// for the app's life, so the views that read it never update for a
+    /// new one.
     static let openURLAction = OpenURLAction { url in
-        guard case .joinServer = VelaLink.parse(url), let shared else { return .systemAction }
+        guard opensInVela(url), let shared else { return .systemAction }
         shared.open(url)
         return .handled
+    }
+
+    /// Whether a link clicked or tapped in Vela opens in Vela, whatever
+    /// app the system would choose: a channel link, or any `irc://` or
+    /// `ircs://` link (one Vela can't follow says why, rather than going to
+    /// another app).
+    static func opensInVela(_ url: URL) -> Bool {
+        if let scheme = url.scheme?.lowercased(), IRCLink.schemes.contains(scheme) { return true }
+        if case .joinServer = VelaLink.parse(url) { return true }
+        return false
     }
 
     /// `--open-url <url>`: a link to follow as Vela starts, as if it had

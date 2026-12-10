@@ -8,6 +8,7 @@ import Synchronization
 import SwiftUI
 import Testing
 @testable import VelaCore
+import VelaIRC
 import VelaStore
 import VelaTestKit
 import VelaTheme
@@ -395,6 +396,99 @@ extension LinkSelectionTests {
             #expect(index(of: "Vela doesn't know this network", in: all) == nil)
         }
 
+        // MARK: From an irc:// or ircs:// link
+
+        /// The network alone: Connect, not Connect and Join, and what
+        /// follows; once connected, its console, with its channels asked for.
+        @Test func anIRCLinkToANetworkConnectsOnly() async throws {
+            let app = await demoApp()
+            let uiState = UIState()
+            let link = try #require(IRCLink(.network, host: "irc.example.org", port: 6697, isSecure: true))
+            let model = QuickConnectModel(offer: app.discovery.offer(for: link), nick: "visitor")
+            let hosted = try await host(QuickConnectSheet(model: model), app: app, size: CGSize(width: 480, height: 640), uiState: uiState)
+            defer { hosted.close() }
+            let all = texts(in: hosted.window)
+            let order = [
+                "Connect to irc.example.org",
+                "Once you're connected, its channels show, to choose one to join.",
+                "to irc.example.org, on port 6697, encrypted with TLS",
+                "Vela doesn't know this network.",
+                "Nickname",
+            ]
+            let found = order.map { index(of: $0, in: all) }
+            #expect(found.allSatisfy { $0 != nil }, "\(all)")
+            #expect(found.compactMap { $0 } == found.compactMap { $0 }.sorted(), "\(all)")
+            #expect(!all.contains("Connect and Join"))
+            let connect = try #require(element(labeled: "Connect", in: hosted.window))
+            #expect(connect.accessibilityPerformPress?() == true)
+            try await waitUntil { model.isFinished }
+            let session = try #require(app.sessions.first { $0.displayName == "irc.example.org" })
+            #expect(app.selectedBufferID == session.serverBuffer.id)
+            #expect(uiState.linkChannelList == session.id)
+        }
+
+        /// A person: Quick Connect says so, then opens your conversation
+        /// with them. Nothing is sent.
+        @Test func anIRCLinkToAPersonOpensTheConversationOnceConnected() async throws {
+            let app = await demoApp()
+            let link = try #require(IRCLink(.person("alice"), host: "irc.example.org", isSecure: false))
+            let model = QuickConnectModel(offer: app.discovery.offer(for: link), nick: "visitor")
+            let hosted = try await host(QuickConnectSheet(model: model), app: app, size: CGSize(width: 480, height: 640))
+            defer { hosted.close() }
+            let all = texts(in: hosted.window)
+            #expect(index(of: "Message alice on irc.example.org", in: all) != nil, "\(all)")
+            #expect(index(of: "your private conversation with alice opens", in: all) != nil, "\(all)")
+            #expect(element(labeled: "Connect", in: hosted.window)?.accessibilityPerformPress?() == true)
+            try await waitUntil { model.isFinished }
+            #expect(app.selectedBuffer?.name == "alice")
+            #expect(app.selectedBuffer?.kind == .query)
+            #expect(app.selectedBuffer?.lines.isEmpty == true)
+        }
+
+        /// After an irc:// link's secure connection failed: why, the
+        /// warning, then Connect Without Encryption, in VoiceOver's order;
+        /// the account's password named too when there's a login.
+        @Test func connectWithoutEncryptionComesWithAWarning() async throws {
+            let app = await demoApp()
+            let link = try #require(IRCLink(.channel("#x", key: nil), host: "irc.example.org", isSecure: false))
+            let model = QuickConnectModel(
+                offer: app.discovery.offer(for: link), nick: "visitor",
+                phase: .failed(.noSecureConnection(network: "irc.example.org", reason: "Connection refused")), showsLogin: true
+            )
+            let hosted = try await host(QuickConnectSheet(model: model), app: app, size: CGSize(width: 480, height: 760))
+            defer { hosted.close() }
+            var all = texts(in: hosted.window)
+            let order = [
+                "Vela couldn't make a secure connection to irc.example.org: Connection refused.",
+                "The link doesn't ask for encryption (it starts with irc://), so irc.example.org may not offer it.",
+                "Without encryption, Vela connects to irc.example.org on port 6667, as the link says. Messages and passwords are sent unencrypted.",
+                "Connect Without Encryption",
+                "Try Again",
+            ]
+            let found = order.map { index(of: $0, in: all) }
+            #expect(found.allSatisfy { $0 != nil }, "\(all)")
+            #expect(found.compactMap { $0 } == found.compactMap { $0 }.sorted(), "\(all)")
+            #expect(!all.contains { $0.contains("including the password") }, "no login yet")
+            model.password = "hunter2"
+            try await settle(hosted.window)
+            all = texts(in: hosted.window)
+            #expect(all.contains { $0.contains("Messages and passwords are sent unencrypted, including the password for your account.") }, "\(all)")
+        }
+
+        /// An ircs:// link (or a channel link) never offers it.
+        @Test func secureLinksNeverOfferWithoutEncryption() async throws {
+            let app = await demoApp()
+            let link = try #require(IRCLink(.channel("#x", key: nil), host: "irc.example.org", isSecure: true))
+            let hosted = try await host(
+                QuickConnectSheet(offer: app.discovery.offer(for: link), nick: "visitor", phase: .failed(.cannotConnect(network: "irc.example.org", reason: "Connection refused"))),
+                app: app, size: CGSize(width: 480, height: 640)
+            )
+            defer { hosted.close() }
+            let all = texts(in: hosted.window)
+            #expect(all.contains { $0.contains("Vela couldn't connect to irc.example.org") }, "\(all)")
+            #expect(!all.contains("Connect Without Encryption"))
+        }
+
         /// The window's Quick Connect takes a link's channel; a sheet with
         /// something typed in it keeps it waiting until it's closed.
         @Test func theWindowsQuickConnectTakesALinksChannel() async throws {
@@ -733,5 +827,126 @@ extension LinkSelectionTests {
             #expect(!all.contains("Welcome to Vela"))
             #expect(!all.contains { $0.contains(DiscoverSearchBox.placeholder) })
         }
+    }
+}
+
+/// Quick Connect for an `irc://` link whose secure connection fails, over
+/// a real connection (`MockTransport`, never the network): Connect
+/// Without Encryption is offered only then, and only for `irc://`.
+@MainActor
+@Suite("Quick Connect without encryption")
+struct QuickConnectWithoutEncryptionTests {
+    /// Whether each connection was with TLS, in order.
+    private final class ConnectionLog: Sendable {
+        let tls = Mutex<[Bool]>([])
+        var all: [Bool] { tls.withLock { $0 } }
+    }
+
+    /// A Mac's app (not demo mode) whose TLS connections are refused, and
+    /// whose plain ones reach a server that registers and lets you in.
+    private func app(_ connections: ConnectionLog) async throws -> AppModel {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("VelaQuickConnect-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let app = AppModel(
+            settings: SettingsStore(fileURL: root.appendingPathComponent("settings.json"), watchForChanges: false),
+            networkStore: NetworkConfigStore(fileURL: root.appendingPathComponent("networks.json")),
+            database: nil,
+            keychain: .inMemory(),
+            notifier: SilentNotifier()
+        )
+        app.start()
+        await app.ready()
+        app.transportFactory = { config in
+            connections.tls.withLock { $0.append(config.useTLS) }
+            guard !config.useTLS else { return MockTransport(openError: IRCTransportError.connectionFailed("Connection refused")) }
+            return MockTransport { line in
+                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time"] }
+                if line.hasPrefix("CAP REQ") { return [":irc.test CAP * ACK :\(line.components(separatedBy: ":").last ?? "")"] }
+                if line == "CAP END" { return [":irc.test 001 visitor :Welcome", ":irc.test 005 visitor CHANTYPES=# :are supported"] }
+                if line.hasPrefix("JOIN ") {
+                    let channel = String(line.dropFirst(5).split(separator: " ").first ?? "")
+                    return [":visitor!v@host JOIN \(channel)", ":irc.test 366 visitor \(channel) :End"]
+                }
+                return []
+            }
+        }
+        return app
+    }
+
+    private func failed(_ model: QuickConnectModel) -> DiscoveryError? {
+        if case .failed(let error) = model.phase { error } else { nil }
+    }
+
+    @Test func offeredOnlyAfterAnIRCLinksSecureConnectionFailed() async throws {
+        let connections = ConnectionLog()
+        let app = try await app(connections)
+        let uiState = UIState()
+        let link = try #require(IRCLink(.channel("#x", key: nil), host: "irc.example.org", isSecure: false))
+        let model = QuickConnectModel(offer: app.discovery.offer(for: link), nick: "visitor")
+        model.prepare(app: app)
+        // Not before it's failed.
+        model.connectWithoutEncryption(app: app, uiState: uiState)
+        #expect(model.phase == .ready)
+        #expect(connections.all.isEmpty)
+
+        model.connect(app: app, uiState: uiState)
+        try await waitUntil(timeout: .seconds(30)) { failed(model) != nil }
+        #expect(failed(model) == .noSecureConnection(network: "irc.example.org", reason: "Connection refused"))
+        #expect(failed(model)?.fix == .connectWithoutEncryption)
+        #expect(connections.all.allSatisfy { $0 }, "TLS only, until you choose")
+        #expect(model.network(app: app).tls)
+
+        model.connectWithoutEncryption(app: app, uiState: uiState)
+        try await waitUntil(timeout: .seconds(30)) { model.isFinished || failed(model) != nil }
+        #expect(model.isFinished, "\(model.phase)")
+        #expect(connections.all.last == false)
+        let session = try #require(app.sessions.first { $0.config.host == "irc.example.org" })
+        #expect(session.config.useTLS == false)
+        #expect(session.config.port == 6667)
+        #expect(model.network(app: app) == link.plainNetwork)
+        #expect(app.selectedBuffer?.name == "#x")
+        session.disconnect()
+    }
+
+    @Test func neverForAnIRCSLink() async throws {
+        let connections = ConnectionLog()
+        let app = try await app(connections)
+        let uiState = UIState()
+        let link = try #require(IRCLink(.network, host: "irc.example.org", isSecure: true))
+        let model = QuickConnectModel(offer: app.discovery.offer(for: link), nick: "visitor")
+        model.prepare(app: app)
+        model.connect(app: app, uiState: uiState)
+        try await waitUntil(timeout: .seconds(30)) { failed(model) != nil }
+        #expect(failed(model) == .cannotConnect(network: "irc.example.org", reason: "Connection refused"))
+        model.connectWithoutEncryption(app: app, uiState: uiState)
+        #expect(!model.isWorking)
+        #expect(connections.all.allSatisfy { $0 })
+        app.sessions.first { $0.config.host == "irc.example.org" }?.disconnect()
+    }
+}
+
+/// What Quick Connect says for an `irc://` or `ircs://` link.
+@MainActor
+@Suite("Quick Connect for IRC links' words")
+struct QuickConnectIRCTextTests {
+    private static let network = DiscoveryNetwork(name: "Libera.Chat", host: "irc.libera.chat")
+
+    @Test func titlesButtonsAndTheWarning() {
+        let channel = DiscoveredChannel(name: "#linux", network: Self.network, topic: "", source: .link)
+        let join = QuickConnectOffer(channel: channel)
+        let alone = QuickConnectOffer(network: Self.network, goal: .channelList, isFromLink: true)
+        let person = QuickConnectOffer(network: Self.network, goal: .conversation("alice"), isFromLink: true)
+        #expect(QuickConnectText.title(join, on: Self.network) == "Join #linux on Libera.Chat")
+        #expect(QuickConnectText.title(alone, on: Self.network) == "Connect to Libera.Chat")
+        #expect(QuickConnectText.title(person, on: Self.network) == "Message alice on Libera.Chat")
+        #expect(QuickConnectText.connectButton(join) == "Connect and Join")
+        #expect(QuickConnectText.connectButton(alone) == "Connect")
+        #expect(QuickConnectText.connectButton(person) == "Connect")
+        #expect(QuickConnectText.subtitle(join) == nil)
+        #expect(QuickConnectText.connected(network: "Libera.Chat") == "Connected to Libera.Chat")
+        let plain = DiscoveryNetwork(name: "irc.example.org", host: "irc.example.org", port: 6667, tls: false)
+        #expect(QuickConnectText.plainWarning(plain, sendsPassword: false)
+            == "Without encryption, Vela connects to irc.example.org on port 6667, as the link says. Messages and passwords are sent unencrypted.")
+        #expect(QuickConnectText.plainWarning(plain, sendsPassword: true).hasSuffix("Messages and passwords are sent unencrypted, including the password for your account."))
     }
 }

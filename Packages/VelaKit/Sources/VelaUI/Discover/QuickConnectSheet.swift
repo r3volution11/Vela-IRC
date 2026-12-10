@@ -14,6 +14,49 @@ enum QuickConnectText {
         "Join \(channel.name) on \(network.name)"
     }
 
+    /// "Join #python on Libera.Chat"; for an IRC link without a channel,
+    /// "Connect to Libera.Chat" or "Message alice on Libera.Chat".
+    static func title(_ offer: QuickConnectOffer, on network: DiscoveryNetwork) -> String {
+        switch offer.goal {
+        case .join(let channel, _): title(channel, on: network)
+        case .channelList: "Connect to \(network.name)"
+        case .conversation(let nick): "Message \(nick) on \(network.name)"
+        }
+    }
+
+    /// Under the title, for an IRC link without a channel: what happens
+    /// once you're connected. (A channel shows its topic there.)
+    static func subtitle(_ offer: QuickConnectOffer) -> String? {
+        switch offer.goal {
+        case .join: nil
+        case .channelList: "Once you're connected, its channels show, to choose one to join."
+        case .conversation(let nick): "Once you're connected, your private conversation with \(nick) opens. Nothing is sent until you write."
+        }
+    }
+
+    /// The main button: "Connect and Join", or "Connect" without a channel.
+    static func connectButton(_ offer: QuickConnectOffer) -> String {
+        offer.channel == nil ? "Connect" : "Connect and Join"
+    }
+
+    /// What VoiceOver hears once a network without a channel is connected.
+    static func connected(network: String) -> String {
+        "Connected to \(network)"
+    }
+
+    /// The warning before Connect Without Encryption, after an `irc://`
+    /// link's secure connection failed: where it connects, and that
+    /// nothing is encrypted (the network editor's words), the account's
+    /// password too when there's a login.
+    static func plainWarning(_ plain: DiscoveryNetwork, sendsPassword: Bool) -> String {
+        let unencrypted = sendsPassword
+            ? "Messages and passwords are sent unencrypted, including the password for your account."
+            : "Messages and passwords are sent unencrypted."
+        return "Without encryption, Vela connects to \(plain.host) on port \(plain.port), as the link says. \(unencrypted)"
+    }
+
+    static let connectWithoutEncryption = "Connect Without Encryption"
+
     /// What the network is, from what Vela knows and erkstats.info said.
     static func about(_ network: DiscoveryNetwork) -> String {
         guard let people = network.people, people > 0 else { return "\(network.name) is an IRC network." }
@@ -106,6 +149,12 @@ enum QuickConnectText {
 /// When it doesn't work, it says why and how to fix it, and the network
 /// stays added.
 ///
+/// An `irc://` or `ircs://` link without a channel connects only
+/// (**Connect**), then shows the network's channels, or the private
+/// conversation an `,isuser` link names. An `irc://` link's secure
+/// connection that failed offers **Connect Without Encryption**, with a
+/// warning: nothing goes out unencrypted without it.
+///
 /// What's typed and where it's got to are in a `QuickConnectModel`, which
 /// outlives the view: on iPhone and iPad a new text size builds the view
 /// again (`rebuildsForTextSize()`), and it carries on as it was.
@@ -142,6 +191,11 @@ struct QuickConnectSheet: View {
         _model = State(initialValue: QuickConnectModel(channel: channel, nick: nick, phase: phase, showsLogin: showsLogin))
     }
 
+    /// Quick Connect for a link's offer, with a model of its own (tests).
+    init(offer: QuickConnectOffer, nick: String? = nil, phase: Phase = .ready, showsLogin: Bool? = nil) {
+        _model = State(initialValue: QuickConnectModel(offer: offer, nick: nick, phase: phase, showsLogin: showsLogin))
+    }
+
     /// The login starts open where the network logs in no other way
     /// (hackint), and when it's what to correct.
     static func opensLogin(_ login: KnownNetwork.AccountLogin, phase: Phase) -> Bool {
@@ -149,14 +203,15 @@ struct QuickConnectSheet: View {
         return login == .required
     }
 
-    private var channel: DiscoveredChannel { model.channel }
+    private var offer: QuickConnectOffer { model.offer }
+    private var channel: DiscoveredChannel? { model.channel }
     private var phase: Phase { model.phase }
     private var showsLogin: Bool { model.showsLogin }
     private var nick: String { model.nick }
     private var password: String { model.password }
     private var addedNetwork: UUID? { model.addedNetwork }
-    private var network: DiscoveryNetwork { app.discovery.networkToAdd(for: channel) }
-    private var known: KnownNetwork? { KnownNetworks.network(matching: channel.network) }
+    private var network: DiscoveryNetwork { model.network(app: app) }
+    private var known: KnownNetwork? { KnownNetworks.network(matching: offer.network) }
     private var nickProblem: String? { model.nickProblem }
     private var isWorking: Bool { model.isWorking }
     private var accountLogin: KnownNetwork.AccountLogin { model.accountLogin }
@@ -229,15 +284,15 @@ struct QuickConnectSheet: View {
         HStack(alignment: .top, spacing: 12) {
             // At the largest text sizes the title needs the room.
             if !dynamicTypeSize.isAccessibilitySize {
-                ChannelTile(name: channel.name, size: 40)
+                ChannelTile(name: channel?.name ?? offer.person ?? network.name, size: 40)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(QuickConnectText.title(channel, on: network))
+                Text(QuickConnectText.title(offer, on: network))
                     .font(.ui(size: 16, weight: .bold))
                     .foregroundStyle(theme[ThemeKey.popoverForeground])
                     .fixedSize(horizontal: false, vertical: true)
-                if !channel.topic.isEmpty {
-                    Text(channel.topic)
+                if let subtitle = channel.map(\.topic) ?? QuickConnectText.subtitle(offer), !subtitle.isEmpty {
+                    Text(subtitle)
                         .font(.ui(size: 12))
                         .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                         .lineLimit(2, largeText: 6)
@@ -265,6 +320,9 @@ struct QuickConnectSheet: View {
                 progress(step, network: network)
             case .failed(let error):
                 failure(error)
+                if error.fix == .connectWithoutEncryption, let plain = offer.plainNetwork {
+                    withoutEncryption(plain)
+                }
                 if error.fix == .chooseNick { nickField(network) }
                 // To correct, or to log in to the nickname you registered.
                 if error.fix == .logIn || (error.fix == .registerNick && accountLogin != .unavailable) {
@@ -296,7 +354,7 @@ struct QuickConnectSheet: View {
             .accessibilityElement(children: .combine)
             // A link to a server Vela doesn't know: its address, to check
             // (the title has it too, as the network's name).
-            if channel.source == .link, known == nil {
+            if offer.isFromLink, known == nil {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: "exclamationmark.shield")
                         .font(.ui(size: 12))
@@ -514,7 +572,7 @@ struct QuickConnectSheet: View {
     private func progress(_ step: ChannelDiscovery.JoinStep, network: DiscoveryNetwork) -> some View {
         HStack(spacing: 12) {
             ProgressView().controlSize(.small)
-            Text(QuickConnectText.progress(step, channel: channel.name, network: network.name))
+            Text(QuickConnectText.progress(step, channel: channel?.name ?? "", network: network.name))
                 .font(.ui(size: 13.5, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.popoverForeground])
                 .fixedSize(horizontal: false, vertical: true)
@@ -549,6 +607,35 @@ struct QuickConnectSheet: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("quickConnectProblem")
+    }
+
+    /// After an `irc://` link's secure connection failed: the warning, then
+    /// Connect Without Encryption. Never the default button (Return is Try
+    /// Again): nothing goes out unencrypted unless you choose this.
+    private func withoutEncryption(_ plain: DiscoveryNetwork) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Its symbol as well as the color: never by color alone.
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "lock.open.fill")
+                    .font(.ui(size: 12))
+                    .foregroundStyle(theme[ThemeKey.chatError])
+                    .accessibilityHidden(true)
+                Text(QuickConnectText.plainWarning(plain, sendsPassword: model.sendsPasswordWithoutEncryption))
+                    .font(.ui(size: 12.5))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground])
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("quickConnectPlainWarning")
+            Button(QuickConnectText.connectWithoutEncryption, action: connectWithoutEncryption)
+                .buttonStyle(ThemedButtonStyle())
+                .disabled(nickProblem != nil)
+                .accessibilityHint("Connects to \(plain.host) on port \(plain.port). Messages and passwords are sent unencrypted.")
+                .accessibilityIdentifier("quickConnectWithoutEncryption")
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: 1))
     }
 
     // MARK: Buttons
@@ -609,7 +696,7 @@ struct QuickConnectSheet: View {
             Button("Cancel") { dismiss() }
                 .buttonStyle(ThemedButtonStyle())
                 .keyboardShortcut(.cancelAction)
-            Button("Connect and Join", action: connect)
+            Button(QuickConnectText.connectButton(offer), action: connect)
                 .buttonStyle(ThemedButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
                 .disabled(nickProblem != nil)
@@ -641,6 +728,13 @@ struct QuickConnectSheet: View {
             return
         }
         model.connect(app: app, uiState: uiState)
+    }
+
+    /// Connect Without Encryption: the one way an `irc://` link connects
+    /// without TLS.
+    private func connectWithoutEncryption() {
+        guard !isWorking, nickProblem == nil else { return }
+        model.connectWithoutEncryption(app: app, uiState: uiState)
     }
 
     /// Stops connecting. A network this sheet just added goes again: you
