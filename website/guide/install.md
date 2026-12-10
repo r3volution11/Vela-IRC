@@ -1,31 +1,56 @@
 ---
 title: Install
-description: Get Vela for Mac from the Mac App Store or as a download, or for iPhone and iPad from the App Store, and keep it up to date. Vela needs macOS 26 or iOS 26 or later.
+description: Get Vela for Mac as a download or from the Mac App Store, and for iPhone and iPad from the App Store, and keep it up to date. Vela needs macOS 26, iOS 26 or iPadOS 26 or later.
 ---
+
+<script setup>
+import { APP_STORE_URL } from '../.vitepress/theme/constants'
+import AppStoreBadge from '../.vitepress/theme/components/AppStoreBadge.vue'
+</script>
 
 # Install Vela
 
+Vela is free on the Mac, iPhone and iPad. On a Mac, download it from this site or get it from the Mac App Store. On iPhone and iPad, it comes from the App Store.
+
+<DownloadCard device="touch" only="iphone ipad" />
+
+## Mac {#mac}
+
 <DownloadCard />
 
-## Requirements
+Vela for Mac comes two ways: as a direct download, **Vela.dmg**, from this site, or from the Mac App Store. It's the same app either way; [what differs](#editions) is mostly how it updates.
 
-- **macOS 26 Tahoe or later.**
-- **Apple silicon or Intel.** Vela is a universal app, so the same download runs natively on both.
-- **For Catch Me Up and Writing Tools,** a Mac with Apple silicon and Apple Intelligence turned on. Everything else, translation included, works without it. See [Apple Intelligence & translation](/guide/apple-intelligence#requirements).
+### Install from the Disk Image
 
-## Mac App Store or Direct Download {#editions}
+1. Download **[Vela.dmg](https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg)**. It's always the latest release.
+2. Open the downloaded file. A window with the Vela icon and your Applications folder appears.
+3. Drag **Vela** onto **Applications**.
+4. Eject the disk image, then open Vela from the Applications folder or Spotlight.
 
-Vela for Mac comes two ways: from the Mac App Store, or as a direct download, **Vela.dmg**, from this site. It's the same app either way. What differs is how it updates, and a few things that come with that:
+Every release is signed with a Developer ID and notarized by Apple, so macOS opens it without a security warning. The first time, macOS may still ask you to confirm that you want to open an app downloaded from the internet. Click **Open**.
 
-| | Mac App Store | Direct download |
+### From the Mac App Store {#mac-app-store}
+
+<div class="install-badge"><AppStoreBadge mac /></div>
+
+Open Vela's page in the Mac App Store and click **Get**, or search the Mac App Store for **Vela IRC**. The first time you open it, Vela asks you to agree to the [Community Terms](/terms).
+
+::: tip Next
+Continue with [First launch](/guide/first-launch) to add your first network.
+:::
+
+### Mac App Store or Direct Download {#editions}
+
+It's the same app either way. What differs is how it updates, and a few things that come with that:
+
+| | Direct download | Mac App Store |
 | --- | --- | --- |
-| **Get it from** | The Mac App Store: search for **Vela IRC** | The **Download** button on this site, or [GitHub](https://github.com/r3volution11/Vela-IRC/releases) |
-| **Updates** | Through the App Store, like any app from it | Vela updates itself. See [Updates](/guide/updates). |
-| **Beta versions** | No | Yes, if you choose them in **Settings → Updates**. See [Beta Versions](/guide/beta). |
-| **Alfred workflow** | **Download Workflow** in **Settings → Integrations** downloads it | **Install Workflow…** in **Settings → Integrations** installs the copy that comes with Vela |
-| **First launch** | Asks you to agree to the [Community Terms](/terms), once | Goes straight to the welcome |
-
-<!-- TODO: App Store link once Vela is listed -->
+| **Get it from** | **Download Vela.dmg** on this page, or [GitHub](https://github.com/r3volution11/Vela-IRC/releases) | <a :href="APP_STORE_URL">Vela IRC</a> in the Mac App Store |
+| **Updates** | Vela updates itself. See [Updates](/guide/updates). | Through the App Store, like any app from it |
+| **Beta versions** | Yes, if you choose them in **Settings → Updates**. See [Beta Versions](/guide/beta). | No |
+| **Alfred workflow** | **Install Workflow…** in **Settings → Integrations** installs the copy that comes with Vela | **Download Workflow** in **Settings → Integrations** downloads it |
+| **First launch** | Goes straight to the welcome | Asks you to agree to the [Community Terms](/terms), once |
+| **Price** | Free | Free |
 
 See [Alfred & Raycast](/guide/alfred-and-raycast#alfred-install) for the workflow.
 
@@ -43,34 +68,41 @@ If you're on a beta of the direct download, the Mac App Store's version may be o
 
 ## iPhone and iPad {#iphone-and-ipad}
 
-Vela for iPhone and iPad comes from the App Store: search for **Vela IRC**. It needs iOS 26 or iPadOS 26 or later, and the App Store keeps it up to date. The first time you open it, Vela asks you to agree to the [Community Terms](/terms).
+<DownloadCard device="touch" only="mac none" />
 
-<!-- TODO: App Store link once Vela is listed -->
+Vela for iPhone and iPad comes from the App Store: tap **Get** on <a :href="APP_STORE_URL">Vela's page</a>, or search the App Store for **Vela IRC**. It's one app for both, free, and the App Store keeps it up to date. The first time you open it, Vela asks you to agree to the [Community Terms](/terms).
 
-## Install from the Disk Image
+Already use Vela on a Mac? Turn on [iCloud sync](/guide/icloud-sync) on both to bring your networks, passwords, themes and settings across. Then see [Getting Around on iPhone and iPad](/guide/getting-around).
 
-1. Download **[Vela.dmg](https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg)**. It's always the latest release.
-2. Open the downloaded file. A window with the Vela icon and your Applications folder appears.
-3. Drag **Vela** onto **Applications**.
-4. Eject the disk image, then open Vela from the Applications folder or Spotlight.
+## Requirements
 
-Every release is signed with a Developer ID and notarized by Apple, so macOS opens it without a security warning. The first time, macOS may still ask you to confirm that you want to open an app downloaded from the internet. Click **Open**.
+| Device | Vela needs |
+| --- | --- |
+| **Mac** | macOS 26 Tahoe or later, on Apple silicon or Intel. Vela is a universal app, so the same download runs natively on both. |
+| **iPhone** | iOS 26 or later |
+| **iPad** | iPadOS 26 or later |
 
-::: tip Next
-Continue with [First launch](/guide/first-launch) to add your first network.
-:::
+**For Catch Me Up and Writing Tools,** your device needs Apple Intelligence turned on: a Mac with Apple silicon, an iPhone 15 Pro or later, or an iPad with an M1 or A17 Pro chip or later. Everything else, translation included, works without it. See [Apple Intelligence & translation](/guide/apple-intelligence#requirements).
 
 ## Updating
 
-From version 1.1, Vela updates itself. It checks for a new version once a day and offers it when you open Vela, never in the middle of a conversation; **Vela → Check for Updates…** checks right away. See [Updates](/guide/updates) for the settings and what a check sends.
+The direct download of Vela for Mac updates itself, from version 1.1. It checks for a new version once a day and offers it when you open Vela, never in the middle of a conversation; **Vela → Check for Updates…** checks right away. See [Updates](/guide/updates) for the settings and what a check sends.
 
-That's the direct download. Vela from the Mac App Store, and on iPhone and iPad, updates through the App Store instead, like any app from it.
+Vela from the Mac App Store, and on iPhone and iPad, updates through the App Store instead, like any app from it.
 
-The first time a new version opens, **What's New in Vela** shows what changed in it, with anything you need to know first, such as a setting that works differently now. Press <kbd>Return</kbd> or <kbd>Esc</kbd> to close it, and choose **Help → What's New in Vela** (or **Help: What's New in Vela** in the [command palette](/guide/command-palette)) to see it again. The [changelog](/changelog) lists what changed in every release.
+The first time a new version opens, **What's New in Vela** shows what changed in it, with anything you need to know first, such as a setting that works differently now. The [changelog](/changelog) lists what changed in every release.
+
+::: device mac
+Press <kbd>Return</kbd> or <kbd>Esc</kbd> to close it, and choose **Help → What's New in Vela** (or **Help: What's New in Vela** in the [command palette](/guide/command-palette)) to see it again.
+:::
+
+::: device touch
+Tap **Continue** to close it. To see it again, tap **What's New** in **Settings → About Vela**, or choose **Help: What's New in Vela** in the [command palette](/guide/command-palette).
+:::
 
 ### From Vela 1.0 {#from-1-0}
 
-Vela 1.0 has no updater, so it never offers a new version, and its **Vela** menu has no **Check for Updates…**. Update it by hand once, and from then on Vela updates itself:
+Vela 1.0 for Mac has no updater, so it never offers a new version, and its **Vela** menu has no **Check for Updates…**. Update it by hand once, and from then on Vela updates itself:
 
 1. Quit Vela (<kbd>⌘Q</kbd>).
 2. Download the latest **[Vela.dmg](https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg)** and drag Vela into Applications again. Choose **Replace** when asked.
@@ -81,6 +113,7 @@ Your networks, settings, themes and saved history are kept. They live outside th
 
 ## Uninstalling
 
+::: device mac
 1. Quit Vela and drag it from Applications to the Trash.
 2. To remove your data too, delete Vela's container folder:
 
@@ -89,7 +122,16 @@ Your networks, settings, themes and saved history are kept. They live outside th
    ```
 
    It holds your settings, networks, themes and message history, and your [chat logs](/guide/chat-logs) unless you chose another folder for them. In Finder, choose **Go → Go to Folder…** (<kbd>⇧⌘G</kbd>) and paste the path.
-3. Saved passwords, channel keys and client certificates are in your login keychain. Open **Keychain Access** and search for `io.github.r3volution11.Vela` to remove them.
+3. To remove saved passwords, channel keys and API keys too, open **Keychain Access** and delete the items named `io.github.r3volution11.Vela`. Client certificates you imported stay in your login keychain, under each certificate's own name, until you delete them there. If you sync passwords with [iCloud](/guide/icloud-sync), deleting them removes them from your other devices too.
+:::
+
+::: device touch
+1. Touch and hold Vela on the Home Screen, tap **Remove App**, then tap **Delete App**.
+2. That deletes everything Vela keeps on that iPhone or iPad: your settings, networks, themes, message history, and the [chat logs](/guide/chat-logs) in Vela's own folder. Logs in a folder you chose, such as one in iCloud Drive, stay there.
+3. Passwords are kept by the system, which can hold on to them after the app is gone. To remove a network's passwords, remove the network in Vela before you delete it. With iCloud sync on, that removes the network from your other devices too.
+:::
+
+With [iCloud sync](/guide/icloud-sync) on, what you shared stays in your iCloud for your other devices: the **Vela** folder in iCloud Drive, and your passwords in iCloud Keychain. See [Turning it off](/guide/icloud-sync#turning-it-off).
 
 ## Building from Source
 

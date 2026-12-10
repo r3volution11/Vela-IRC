@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: What's new in each release of Vela, the modern, deeply themable IRC client for macOS.
+description: What's new in each release of Vela, the modern, deeply themable IRC client for Mac, iPhone and iPad.
 outline: [2, 3]
 ---
 

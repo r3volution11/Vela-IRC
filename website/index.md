@@ -1,24 +1,19 @@
 ---
 layout: home
-title: Vela — A modern, deeply themable IRC client for macOS
+title: Vela — A modern, deeply themable IRC client for Mac, iPhone and iPad
 titleTemplate: false
-description: Vela is a free, open-source IRC client for macOS with 29 built-in themes, VS Code theme import, a sidebar or tab stacks, inline images and video, IRCv3 and ZNC and soju bouncer support.
+description: Vela is a free, open-source IRC client for Mac, iPhone and iPad with 29 built-in themes, VS Code theme import, inline images and video, iCloud sync, IRCv3 and ZNC and soju bouncer support.
 
+# The ways to get Vela, for the visitor's device, follow the tagline
+# (HomeRequirements.vue, in the hero's actions slot), so there are no
+# `actions` here.
 hero:
   name: Vela
-  text: A modern, deeply themable IRC client for macOS
-  tagline: A native Mac IRC client with IRCv3, inline media, on-device Apple Intelligence and VS Code-style themes. Make IRC look and work the way you want.
+  text: A modern, deeply themable IRC client for Mac, iPhone and iPad
+  tagline: Native on all three, with IRCv3, inline media, on-device Apple Intelligence, iCloud sync and VS Code-style themes. Make IRC look and work the way you want.
   image:
     src: /vela-icon.webp
     alt: The Vela app icon, a glowing V with a small star in its notch
-  actions:
-    - theme: brand
-      text: Download for macOS
-      link: https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg
-      target: _self
-    - theme: alt
-      text: View on GitHub
-      link: https://github.com/r3volution11/Vela-IRC
 
 features:
   - title: Themes Everywhere
@@ -34,6 +29,10 @@ features:
     link: /reference/ircv3
     linkText: IRCv3 Support
 ---
+
+<script setup>
+import HomeDownloads from './.vitepress/theme/components/HomeDownloads.vue'
+</script>
 
 <ShowcaseRow
   eyebrow="Themes Everywhere"
@@ -52,6 +51,26 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
 
 </ShowcaseRow>
 
+<ShowcaseRow
+  eyebrow="iPhone & iPad"
+  title="The Same Vela, Made for Touch"
+  src="/screenshots/ios/ipad-wide.webp"
+  device="ipad"
+  alt="Vela on an iPad on its side: the sidebar, a conversation and the member list side by side"
+  link="/guide/getting-around"
+  linkText="Getting Around on iPhone and iPad"
+  reverse
+>
+
+Your themes, layouts and channels, laid out for the screen in your hand.
+
+- **Touch layouts.** On iPhone, swipe for the sidebar and the member list. On iPad, they sit beside the conversation as in a Mac window, or as a Discord-style rail, with the Mac's menus and keyboard shortcuts.
+- **[Discover](/guide/finding-channels) and [Quick Connect](/guide/first-launch#quick-connect).** Find channels about what you're into across IRC, and join one even on a network you haven't added yet.
+- **[iCloud sync](/guide/icloud-sync)** brings your networks, passwords, themes and settings from your Mac, through your own iCloud. Your messages stay on each device.
+- **[Siri and Shortcuts](/guide/siri-shortcuts)** catch you up, check your mentions or send a message.
+
+</ShowcaseRow>
+
 <LayoutShowcase
   eyebrow="Layouts & Presets"
   title="Classic, Modern or Somewhere in Between"
@@ -59,13 +78,13 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
   linkText="Mix Your Own"
 >
 
-**Settings → Presets** sets up the window in three picks that combine freely. Try them below:
+**Settings → Presets** sets up Vela in three picks that combine freely. Try them below:
 
 - **A window layout.** A sidebar for lots of networks, **[Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks)** for a few (networks in one row, that network's channels in the next), or **[Focus](/guide/presets#focus)**: nothing but the conversation, and <kbd>⌘P</kbd> takes you anywhere.
 - **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), or Columns like [WeeChat](https://weechat.org).
 - **A density**, from Compact to Comfortable.
 
-Presets never change your theme.
+Presets never change your theme, and the same picks work on iPhone and iPad, [fitted to the screen](/guide/getting-around).
 
 </LayoutShowcase>
 
@@ -112,7 +131,7 @@ Prefer less? Switch to **compact** previews, turn media off for a channel, or al
   reverse
 >
 
-Back to a busy channel? **Catch Me Up** summarizes what you missed, topic by topic, with Apple Intelligence on your Mac.
+Back to a busy channel? **Catch Me Up** summarizes what you missed, topic by topic, with Apple Intelligence on your Mac, iPhone or iPad.
 
 - **Translate** messages from other languages, one at a time or a whole channel as they arrive.
 - **Writing Tools** proofreads your message without touching commands, nicks or links.
@@ -137,6 +156,8 @@ Jump to a channel, send a message or catch up without switching to Vela.
 - **[Message search](/guide/automation#message-search)** finds what was said, newest first, and shows it in its conversation.
 - **[`vela://` links and AppleScript](/guide/automation)** for your own scripts. Links only ever show things; they never send.
 
+On iPhone and iPad, Siri, Shortcuts and Spotlight find your channels and conversations too, from **Settings → Siri & Spotlight**.
+
 </ShowcaseRow>
 
 <ShowcaseRow
@@ -149,7 +170,7 @@ Jump to a channel, send a message or catch up without switching to Vela.
   reverse
 >
 
-Vela has no telemetry, analytics or accounts. It talks to the IRC servers you add, to velairc.app once a day to check for updates (sending only its version; you can turn that off), and, if you let it, to the sites behind the links people post. Summaries and translations are made on your Mac unless you choose an AI provider of your own, and saving your message history on your Mac is up to you.
+Vela has no telemetry, analytics or accounts, on any device. It talks to the IRC servers you add and, if you let it, to the sites behind the links people post. Vela for Mac from this site also checks velairc.app once a day for updates, sending only its version (you can turn that off); the App Store updates the others. Summaries and translations are made on your device unless you choose an AI provider of your own, iCloud sync goes only to your own iCloud, and saving your message history is up to you.
 
 Link previews tell those sites your IP address, so you decide: automatic, click-to-load, per channel, or only from an allow list. Vela never fetches previews from addresses on your local network.
 
@@ -158,9 +179,6 @@ Link previews tell those sites your IP address, so you decide: automatic, click-
 <div class="home-cta">
   <img src="/vela-icon.webp" alt="" width="96" height="96">
   <h2>Free and Open Source</h2>
-  <p>Vela is written in Swift and SwiftUI, with web views only for video players, previews of sites that need a browser and an update's release notes, and built in the open under the Mozilla Public License 2.0. <a href="/help/license">See the credits</a>.</p>
-  <div class="home-cta__actions">
-    <a class="vela-button vela-button--brand no-icon" href="https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg">Download for macOS</a>
-    <a class="vela-button vela-button--alt" href="/guide/install">Read the Guide</a>
-  </div>
+  <p>Vela is written in Swift and SwiftUI for Mac, iPhone and iPad, with web views only for video players, previews of sites that need a browser and an update's release notes, and built <a href="https://github.com/r3volution11/Vela-IRC">in the open</a> under the Mozilla Public License 2.0. <a href="/help/license">See the credits</a>, or <a href="/guide/install">read the guide</a>.</p>
+  <HomeDownloads center />
 </div>

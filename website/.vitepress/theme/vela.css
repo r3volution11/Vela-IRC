@@ -1464,3 +1464,183 @@ html[data-device='ipad'] .device-switch button[data-device='ipad'] {
   color: var(--vp-c-text-3);
   font-size: 14px;
 }
+
+/* ── Getting Vela on each device (2.0) ───────────────────────────────── */
+
+/* Shown for some devices only, from <html data-device> (devices.mts):
+   `data-vela-for="mac"`, "iphone ipad", or "none" for a visitor whose
+   device isn't known (search engines, other computers and phones, no
+   JavaScript). Unlike the guide's device blocks, which all show when the
+   device isn't known, these choose what that visitor sees too. Used by the
+   downloads (HomeDownloads, NavDownload, DownloadCard); every one is in
+   the page, so search engines and scripts/check-site.mjs see them all. */
+html[data-device='mac'] [data-vela-for]:not([data-vela-for~='mac']),
+html[data-device='iphone'] [data-vela-for]:not([data-vela-for~='iphone']),
+html[data-device='ipad'] [data-vela-for]:not([data-vela-for~='ipad']),
+html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
+  display: none !important;
+}
+
+/* Apple's App Store badges (AppStoreBadge.vue), unchanged: 44 pixels tall
+   (Apple's minimum is 40), black on the light site and white on the dark
+   one. Their rows keep at least a quarter of that height, 11 pixels,
+   between a badge and anything else, as Apple's guidelines ask. */
+.app-store-badge {
+  display: inline-flex;
+  flex: none;
+  border-radius: 8px;
+}
+
+.app-store-badge img {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 44px;
+}
+
+.app-store-badge:focus-visible,
+.vela-button:focus-visible,
+.home-downloads__also:focus-visible,
+.nav-download:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+
+/* The home page's downloads (HomeDownloads.vue), in the hero where
+   VitePress's own buttons would be, and in the closing call to action. */
+.home-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px; /* at least a quarter of a badge's height */
+  padding-top: 24px;
+}
+
+@media (min-width: 640px) {
+  .home-downloads {
+    padding-top: 32px;
+  }
+}
+
+@media (max-width: 959px) {
+  .home-downloads {
+    justify-content: center;
+  }
+}
+
+.home-downloads--center {
+  justify-content: center;
+  padding-top: 20px;
+}
+
+.home-downloads .vela-button {
+  flex: none;
+}
+
+.home-downloads a.home-downloads__also {
+  padding: 4px 2px;
+  color: var(--vp-c-brand-1);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-downloads a.home-downloads__also:hover {
+  text-decoration: underline;
+}
+
+/* The hero: the Mac's window, with the iPad in front of its lower left
+   corner and the iPhone in front of its lower right (HomeHeroShot.vue).
+   Sizes are shares of the stage's width, so it scales as one picture. */
+.home-hero-shot__stage {
+  position: relative;
+  padding-bottom: 12%; /* room for the iPad and iPhone below the window */
+}
+
+.home-hero-shot .home-hero-shot__mac {
+  width: 84%;
+  margin-left: 8%;
+}
+
+.home-hero-shot__device {
+  position: absolute;
+  bottom: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: clamp(4px, 0.7vw, 9px) solid #1d1d1f;
+  background: #1d1d1f;
+  box-shadow: var(--vela-shot-shadow);
+}
+
+.dark .home-hero-shot__device {
+  border-color: #4a4a4e;
+  background: #4a4a4e;
+}
+
+.home-hero-shot__device img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  object-position: top;
+}
+
+.home-hero-shot__ipad {
+  left: 0;
+  width: 36%;
+  border-radius: 3.5% / 4.7%;
+}
+
+/* Until a shot's size is known (scripts/generate.mjs measures it): an iPad
+   on its side and an iPhone upright. */
+.home-hero-shot__ipad img:not([width]) {
+  aspect-ratio: 4 / 3;
+}
+
+.home-hero-shot__iphone {
+  right: 1%;
+  width: 14.5%;
+  border-radius: 15% / 7%;
+}
+
+.home-hero-shot__iphone img:not([width]) {
+  aspect-ratio: 1206 / 2622;
+}
+
+/* At phone width the iPad steps aside: the Mac and the iPhone. */
+@media (max-width: 639px) {
+  .home-hero-shot .home-hero-shot__mac {
+    width: 86%;
+    margin-left: 0;
+  }
+
+  .home-hero-shot__ipad {
+    display: none;
+  }
+
+  .home-hero-shot__iphone {
+    right: 0;
+    width: 30%;
+  }
+}
+
+/* What each device needs, under the downloads and on the Install page's
+   cards: small text, so it takes the second text color, which meets WCAG
+   AA's 4.5:1 in both modes (the third is 3.9:1 on Lighter). */
+.home-requirements,
+.download-card__meta {
+  color: var(--vp-c-text-2);
+}
+
+/* The Install page: the Mac App Store after Vela.dmg on the Mac's card,
+   and a badge on its own. */
+.vp-doc .download-card p.download-card__alt {
+  margin-top: 10px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.vp-doc .install-badge {
+  margin: 16px 0;
+}

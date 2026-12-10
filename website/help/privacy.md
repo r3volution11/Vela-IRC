@@ -13,7 +13,7 @@ Vela only makes connections for things you've set up or turned on, on every devi
 
 | Connection | When | What the other side learns |
 | --- | --- | --- |
-| **IRC servers and bouncers you add** | While connected, encrypted with TLS by default | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. When you open [Report](#report), the server you're connected to is also asked who runs it (`ADMIN`), and nothing about what you're reporting. |
+| **IRC servers and bouncers you add** | While connected, encrypted with TLS by default. On iPhone and iPad, Vela stays connected for about 25 seconds after you leave it, then disconnects until you're back: see [In the background](#background) | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. When you open [Report](#report), the server you're connected to is also asked who runs it (`ADMIN`), and nothing about what you're reporting. |
 | **velairc.app** (hosted by GitHub Pages), from Vela for Mac downloaded from this site | Once a day, while **Check for updates automatically** is on (it's on by default), and when you choose **Check for Updates…**. Never on iPhone and iPad, or in Vela from the Mac App Store | Your IP address and Vela's version, as any download of a web page would. See [Updates](#updates). |
 | **GitHub** | When you install an update in Vela for Mac downloaded from this site | Your IP address and which version you download. |
 | **Your iCloud** (iCloud Drive and iCloud Keychain) | Only with **Sync with iCloud** on (it's off until you turn it on, on each device) | Your settings, networks and themes, as files in your iCloud Drive, and your passwords, in iCloud Keychain. Apple stores them for you; Vela's developers never see them. No messages. See [iCloud sync](#icloud-sync). |
@@ -125,14 +125,25 @@ Vela for Mac checks for new versions with [Sparkle](https://sparkle-project.org)
 This is how IRC works in any client, but it's worth knowing:
 
 - **Your host or IP address**, unless your network gives you a cloak or you connect through a bouncer.
-- **CTCP replies.** Like most IRC clients, Vela answers `VERSION` (with "Vela" and its version), `TIME` (your local time) and `PING` requests automatically.
+- **CTCP replies.** Like most IRC clients, Vela answers `VERSION`, `TIME` (your local time) and `PING` requests automatically. Its `VERSION` reply names Vela's version and your device's system, without the system's version, and links Vela's source code: `Vela 2.0 on iPadOS — https://github.com/r3volution11/Vela-IRC` (`macOS`, `iOS` or `iPadOS`).
+- **When Vela goes to the background on iPhone or iPad,** about 25 seconds after you leave it, it quits its networks with the message "Vela went to the background", which people in your channels see, and joins again when you come back. Through a bouncer, only Vela's connection to the bouncer closes, and the bouncer stays in your channels. See [In the background](#background).
 - **Typing indicators**, on servers that support them. Turn off **Send typing indicators** in **Settings → Messages → Typing** to keep your typing private.
+
+## In the Background on iPhone and iPad {#background}
+
+Vela has no server and no push service, so nothing keeps your connections open for it, and nothing about your channels passes through anyone else.
+
+- **Vela stays connected for about 25 seconds** after you switch to another app or lock the screen, so a quick look elsewhere doesn't drop you. Then it disconnects from every network, politely, and reconnects when you come back.
+- **Notifications come only while Vela is connected:** while it's open, and in those 25 seconds. A mention after that doesn't notify you; you see it when you open Vela, if your network or [bouncer](/guide/bouncers) keeps history.
+- **A bouncer keeps your place.** It stays in your channels while Vela is away and gives Vela what you missed when it reconnects. See [Why a bouncer](/guide/bouncers#why-a-bouncer).
+
+On a Mac, Vela stays connected while it's open, in the background too.
 
 ## Permissions {#permissions}
 
 Vela asks for a permission only when you use something that needs it, and everything else works without it:
 
-- **Notifications,** the first time Vela has one to show you, such as a mention or a private message. Vela makes them on your device: there's no push service and no Vela server, so nothing about them goes anywhere. See [Notifications](/guide/notifications).
+- **Notifications,** the first time Vela has one to show you, such as a mention or a private message. Vela makes them on your device: there's no push service and no Vela server, so nothing about them goes anywhere. On iPhone and iPad, that means they come only while Vela is connected (see [In the background](#background)). See [Notifications](/guide/notifications).
 - **Location,** only if you choose **Your Location** for switching themes at sunrise and sunset. See [Your location](#location).
 - **Local network,** only to reach something you added on your own network, such as an AI server or a bouncer.
 - **Adding to Photos** (iPhone and iPad), only when you save an image from the share sheet. Vela can't see your photo library.
@@ -170,14 +181,15 @@ velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics*
 
 - **Visitors in the EU, EEA, UK and Switzerland are asked first.** Until you choose **Allow**, Google's code isn't loaded at all. The site judges where you are from your browser's time zone.
 - **Elsewhere it's on unless you turn it off** below. If your browser sends [Global Privacy Control](https://globalprivacycontrol.org), that counts as a no, wherever you are.
-- **What it counts:** the pages you view, how far you scroll, Vela downloads, links you follow to GitHub and other sites, which kind of code block you copy (its language, not the code), and the words you type into the site's search.
+- **What it counts:** the pages you view, how far you scroll, Vela downloads (clicks on **Vela.dmg** and on the App Store links, with which of the two it was), links you follow to GitHub and other sites, which kind of code block you copy (its language, not the code), and the words you type into the site's search.
+- **Your device stays in your browser.** Which device the guide shows steps for, worked out from your browser or chosen with **Showing Steps For**, is kept in your browser's local storage and never sent, to Google or anyone else.
 - **What it doesn't do:** no ads, no advertising cookies, no Google signals and no cross-site tracking. Google Analytics doesn't keep your IP address.
 - **Cookies:** two first-party cookies from Google Analytics, `_ga` and `_ga_5N9PPPQBPR`, which last up to two years. Turning analytics off deletes them. Your choice itself is kept in your browser's local storage, not in a cookie.
 - **Google keeps the data for up to 14 months.** See [how Google uses data from sites that use its services](https://policies.google.com/technologies/partner-sites).
 
 <AnalyticsSettings />
 
-The site's search runs in your browser; only the words you search for are counted, as above. GitHub may log visits as described in the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Download** buttons link to Vela's releases on GitHub.
+The site's search runs in your browser; only the words you search for are counted, as above. GitHub may log visits as described in the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Download** buttons for the Mac link to Vela's releases on GitHub, and the App Store badges to Vela's page on Apple's App Store, where [Apple's privacy policy](https://www.apple.com/legal/privacy/) applies.
 
 ### Channel Links {#channel-links}
 

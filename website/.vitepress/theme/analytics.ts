@@ -10,7 +10,8 @@
 // Besides what Google's tag measures on its own (the first page view,
 // scrolling, outbound clicks), this sends:
 //   page_view          each page after the first, with the new page's title
-//   vela_download      a click on a Vela.dmg link (file_name, placement)
+//   vela_download      a click on Vela.dmg (file_name, edition: direct) or on
+//                      Vela's App Store page (edition: app_store), with placement
 //   github_repo_click  any other link into the repository (link_type, placement)
 //   copy_code          a code block's copy button (code_language)
 //   search             the site search, once typing pauses (search_term, result_count)
@@ -180,7 +181,12 @@ function onClick(event: MouseEvent): void {
     linkEvent.name,
     linkEventParams(linkEvent, {
       url: link.href,
-      text: (link.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 100) || link.getAttribute('aria-label') || '',
+      // A badge's words are its picture's: "Download on the App Store".
+      text:
+        (link.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 100) ||
+        link.getAttribute('aria-label') ||
+        link.querySelector('img[alt]')?.getAttribute('alt') ||
+        '',
       placement: placementOf(link),
     }),
   )

@@ -271,10 +271,13 @@ velairc.app uses Google Analytics. **The app has none, and must never get any:**
   - `npm run docs:check` fails if a page loads Google's tag directly.
 - **Events:** Google's tag counts the first page view, scrolling and outbound clicks itself. `analytics.ts` adds:
   - `page_view` for each page after the first;
-  - `vela_download` for a Vela.dmg link (`file_name`, `placement`);
+  - `vela_download` for a Vela.dmg link (`file_name`, `edition: direct`, `placement`) or a link to Vela's App Store page (`edition: app_store`, `placement`);
   - `github_repo_click` for other repository links (`link_type`, `placement`);
   - `copy_code` (`code_language`);
-  - `search` (`search_term`, and `result_count`, at most 16).
+  - `search` (`search_term`, and `result_count`, at most 16);
+  - `open_in_vela` for a `vela://` link, such as `/join/`'s **Open in Vela** (`placement` only).
+
+  Clicks carry `placement`, where on the page the link is (`PLACEMENTS` in `analyticsRules.ts`): `hero`, `home_cta`, `nav_download`, `download_card` and so on. The device the guide shows steps for stays in the visitor's browser and is never sent.
 - **Try it:** add `?analytics=debug` to any URL. It works locally too. Events are logged to the console instead of sent, for as long as the tab stays open.
 - **When you change what's measured,** update the Privacy page's "This website" section to match.
 

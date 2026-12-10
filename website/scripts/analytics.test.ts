@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  APP_STORE_ID,
   PLACEMENTS,
   asksForConsent,
   codeLanguage,
@@ -13,6 +14,7 @@ import {
   searchTerm,
 } from '../.vitepress/theme/analyticsRules.ts'
 import { parseJoinLink, type KnownNetwork } from '../.vitepress/theme/joinLink.ts'
+import { APP_STORE_URL, DOWNLOAD_URL } from '../.vitepress/theme/constants.ts'
 
 const BASE = 'https://velairc.app/guide/install'
 
@@ -48,8 +50,73 @@ test('Vela.dmg links are downloads', () => {
   }
   assert.deepEqual(eventForLink('https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg', BASE), {
     name: 'vela_download',
-    params: { file_name: 'Vela.dmg' },
+    params: { file_name: 'Vela.dmg', edition: 'direct' },
   })
+  assert.deepEqual(eventForLink(DOWNLOAD_URL, BASE)?.params, { file_name: 'Vela.dmg', edition: 'direct' })
+})
+
+test('App Store links are downloads too, from the App Store', () => {
+  // The site links the short form; the App Store's own links add a country,
+  // Vela's name or a platform.
+  assert.ok(APP_STORE_URL.endsWith(`/id${APP_STORE_ID}`), 'APP_STORE_ID matches constants.ts')
+  for (const href of [
+    APP_STORE_URL,
+    'https://apps.apple.com/app/id6844703471',
+    'https://apps.apple.com/us/app/vela-irc/id6844703471',
+    'https://apps.apple.com/gb/app/vela-irc/id6844703471?platform=mac',
+    'https://apps.apple.com/app/id6844703471/',
+    'https://itunes.apple.com/app/id6844703471',
+  ]) {
+    assert.deepEqual(eventForLink(href, BASE), { name: 'vela_download', params: { edition: 'app_store' } }, href)
+  }
+  // Another app, or Apple's other pages, aren't Vela.
+  for (const href of [
+    'https://apps.apple.com/app/id68447034710',
+    'https://apps.apple.com/app/id1234567890',
+    'https://apps.apple.com/us/developer/someone/id6844703471x',
+    'https://apps.apple.com/',
+    'http://apps.apple.com/app/id6844703471',
+    'https://example.com/app/id6844703471',
+  ]) {
+    assert.equal(eventForLink(href, BASE), null, href)
+  }
+})
+
+test('a download says which edition it was, with where it was and the link', () => {
+  const store = eventForLink(APP_STORE_URL, 'https://velairc.app/')!
+  assert.deepEqual(linkEventParams(store, { url: APP_STORE_URL, text: 'Download on the App Store', placement: 'hero' }), {
+    edition: 'app_store',
+    link_url: APP_STORE_URL,
+    link_text: 'Download on the App Store',
+    placement: 'hero',
+  })
+  const dmg = eventForLink(DOWNLOAD_URL, 'https://velairc.app/')!
+  assert.deepEqual(linkEventParams(dmg, { url: DOWNLOAD_URL, text: 'Download for Mac', placement: 'home_cta' }), {
+    file_name: 'Vela.dmg',
+    edition: 'direct',
+    link_url: DOWNLOAD_URL,
+    link_text: 'Download for Mac',
+    placement: 'home_cta',
+  })
+})
+
+test('the download components have their placements', () => {
+  const index = (selector: string) => PLACEMENTS.findIndex(([selectors]) => selectors.split(',').map((s) => s.trim()).includes(selector))
+  const placement = (selector: string) => PLACEMENTS[index(selector)]?.[1]
+  assert.equal(placement('.nav-download'), 'nav_download')
+  assert.equal(placement('.home-downloads'), 'home_downloads')
+  assert.equal(placement('.download-card'), 'download_card')
+  assert.equal(placement('.install-badge'), 'download_card')
+  // The nav's button before the nav bar that holds it.
+  assert.ok(index('.nav-download') < index('.VPNavBar'))
+  // The home page's downloads keep the placements its buttons had, hero
+  // and home_cta, so HomeDownloads' own comes after them.
+  assert.ok(index('.VPHero') < index('.home-downloads'))
+  assert.ok(index('.home-cta') < index('.home-downloads'))
+  // All of them before the doc content's catch-all.
+  for (const selector of ['.home-downloads', '.download-card', '.install-badge']) {
+    assert.ok(index(selector) < index('.vp-doc'), selector)
+  }
 })
 
 test('other repository links are typed', () => {
@@ -158,6 +225,7 @@ test('Open in Vela counts as a click, never where it goes', () => {
   const download = eventForLink('https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg', JOIN_URL)!
   assert.deepEqual(linkEventParams(download, { url: 'https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg', text: 'Download Vela.dmg', placement: 'join_page' }), {
     file_name: 'Vela.dmg',
+    edition: 'direct',
     link_url: 'https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg',
     link_text: 'Download Vela.dmg',
     placement: 'join_page',

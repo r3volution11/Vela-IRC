@@ -5,6 +5,9 @@
 //   <ShowcaseRow eyebrow="Themes" title="…" src="/screenshots/…" alt="…" link="/customize/themes">
 //   Markdown body…
 //   </ShowcaseRow>
+//
+// `device` (iphone or ipad) frames an iPhone or iPad screenshot, as
+// <Screenshot device="…"> does.
 import { computed } from 'vue'
 import { withBase } from 'vitepress'
 import { imageSize } from '../imageSizes'
@@ -19,6 +22,8 @@ const props = defineProps<{
   /** Built-in theme ids, shown as a grid of small screenshots instead of `src`. */
   themes?: string
   reverse?: boolean
+  /** An iPhone or iPad screenshot, shown in a simple drawn frame. */
+  device?: 'iphone' | 'ipad'
   link?: string
   linkText?: string
 }>()
@@ -55,7 +60,7 @@ const themeName = (id: string) => (themeNames as Record<string, string>)[id] ?? 
           <figcaption>{{ themeName(item.id) }}</figcaption>
         </figure>
       </div>
-      <figure v-else-if="src" class="vela-shot vela-shot--showcase">
+      <figure v-else-if="src" class="vela-shot vela-shot--showcase" :class="device && ['vela-shot--device', `vela-shot--${device}`]">
         <img
           :src="withBase(src)"
           :alt="alt"

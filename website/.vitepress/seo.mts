@@ -7,18 +7,20 @@
 //
 // scripts/check-site.mjs verifies the built site against this.
 
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import type { DefaultTheme, HeadConfig, TransformContext } from 'vitepress'
 
 export const SITE = 'https://velairc.app'
 export const REPO_URL = 'https://github.com/r3volution11/Vela-IRC'
 /** The release workflow publishes a stable asset with exactly this name. */
 export const DOWNLOAD_URL = `${REPO_URL}/releases/latest/download/Vela.dmg`
+/** Vela IRC on the App Store: iPhone, iPad and the Mac App Store edition (theme/constants.ts). */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6844703471'
 
 const SITE_NAME = 'Vela'
-const TAGLINE = 'A modern, deeply themable IRC client for macOS'
+const TAGLINE = 'A modern, deeply themable IRC client for Mac, iPhone and iPad'
 const SITE_DESCRIPTION =
-  'Vela is a free, open-source, deeply themable IRC client for macOS, with inline media, IRCv3, bouncer support and VS Code-style themes.'
+  'Vela is a free, open-source, deeply themable IRC client for Mac, iPhone and iPad, with inline media, IRCv3, bouncer support, iCloud sync and VS Code-style themes.'
 
 /**
  * The newest released version in CHANGELOG.md ("## 1.0.0 - 2026-11-18",
@@ -37,6 +39,17 @@ function latestVersion(): string | undefined {
   }
 }
 const version = latestVersion()
+
+/** How many themes come with Vela: the theme files in VelaTheme's BuiltInThemes. */
+function builtInThemeCount(): number | undefined {
+  try {
+    const dir = new URL('../../Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/', import.meta.url)
+    return readdirSync(dir).filter((name) => name.endsWith('.json')).length || undefined
+  } catch {
+    return undefined
+  }
+}
+const themeCount = builtInThemeCount()
 
 const ids = {
   website: `${SITE}/#website`,
@@ -85,8 +98,9 @@ export const softwareApplication = {
   url: `${SITE}/`,
   applicationCategory: 'CommunicationApplication',
   applicationSubCategory: 'IRC client',
-  operatingSystem: 'macOS 26 or later',
-  processorRequirements: 'Apple silicon or Intel',
+  // macOS 26, iOS 26 and iPadOS 26 or later; the Mac app is universal
+  // (Apple silicon and Intel), so there's no processor to name.
+  operatingSystem: 'macOS 26, iOS 26, iPadOS 26',
   ...(version ? { softwareVersion: version } : {}),
   downloadUrl: DOWNLOAD_URL,
   installUrl: `${SITE}/guide/install`,
@@ -97,10 +111,13 @@ export const softwareApplication = {
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: { '@id': ids.author },
-  sameAs: [REPO_URL],
+  // The source, and the App Store's page (iPhone, iPad and the Mac App Store edition).
+  sameAs: [REPO_URL, APP_STORE_URL],
   featureList: [
+    'One app for Mac, iPhone and iPad: a direct download or the Mac App Store on the Mac, the App Store on iPhone and iPad',
+    'iCloud sync of networks, passwords, themes and settings between your devices',
     'Every surface themable with VS Code-style color tokens',
-    '21 built-in themes, a live theme editor and VS Code theme import (.json and .vsix)',
+    `${themeCount ? `${themeCount} built-in themes` : 'Built-in themes'}, a live theme editor and VS Code theme import (.json and .vsix)`,
     'Sidebar with a collapsible rail, Vivaldi-style tab stacks, or Focus with nothing but the conversation',
     'Modern, Classic IRC and Columns message styles',
     'Presets: a window layout, a message style and a density, combined freely',
@@ -108,6 +125,7 @@ export const softwareApplication = {
     'IRCv3: server-time, chathistory, reactions, replies, typing indicators and message redaction',
     'SASL PLAIN and EXTERNAL, client certificates and TLS',
     'ZNC and soju bouncer support',
+    'Discover and Quick Connect: find channels across IRC and join them on a network you have not added yet',
     'Command palette, quick switcher and message search',
     'Catch Me Up and Recap with Apple Intelligence, or OpenAI, Anthropic, Google Gemini, Ollama and LM Studio',
     'Siri, Shortcuts, Spotlight, Alfred, Raycast, AppleScript and vela:// links',

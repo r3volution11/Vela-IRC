@@ -1,11 +1,11 @@
 // Checks the built site (.vitepress/dist) before it's deployed: every page
 // has its own canonical URL, social tags and valid schema.org data, and
-// every screenshot it shows; the home page offers the download; no page
-// loads Google's tag before its consent check runs; the sitemap lists every
-// page; the files GitHub Pages needs
-// are present; the app's update feed (appcast.xml) is valid; and channel
-// links have their page (/join/) and the association file that opens them
-// in Vela.
+// every screenshot it shows; the home page and the Install page offer the
+// download and the App Store, and every App Store badge has its words for
+// screen readers; no page loads Google's tag before its consent check runs;
+// the sitemap lists every page; the files GitHub Pages needs are present;
+// the app's update feed (appcast.xml) is valid; and channel links have
+// their page (/join/) and the association file that opens them in Vela.
 //
 //   npm run docs:build && npm run docs:check
 
@@ -17,6 +17,8 @@ import { checkAppSiteAssociation } from './app-site-association.mjs'
 
 const SITE = 'https://velairc.app'
 const DOWNLOAD_URL = 'https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg'
+/** Vela on the App Store: iPhone, iPad and the Mac App Store edition (theme/constants.ts). */
+const APP_STORE_URL = 'https://apps.apple.com/app/id6844703471'
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', '.vitepress', 'dist')
 
 const problems = []
@@ -87,6 +89,15 @@ for (const file of pages) {
   }
 
   if (page === 'index.html' && !html.includes(`href="${DOWNLOAD_URL}"`)) problem(page, 'no download link')
+  if ((page === 'index.html' || page === 'guide/install.html') && !html.includes(`href="${APP_STORE_URL}"`)) problem(page, 'no App Store link')
+  if (page === 'guide/install.html' && !html.includes(`href="${DOWNLOAD_URL}"`)) problem(page, 'no download link')
+
+  // Apple's App Store badges (public/badges) are pictures of words: each
+  // needs them as its alt text ("Download on the App Store").
+  for (const [img, src] of html.matchAll(/<img\b[^>]*\ssrc="([^"]*\/badges\/[^"]*)"[^>]*>/g)) {
+    if (!/\salt="[^"]+"/.test(img)) problem(page, `an App Store badge has no alt text: ${img.slice(0, 120)}`)
+    if (src.startsWith('/') && !existsSync(join(dist, decodeURIComponent(src)))) problem(page, `shows ${src}, which isn't in public/`)
+  }
 
   // Every screenshot a page shows is in the build (a missing iPhone or iPad
   // shot would otherwise show as a broken image).

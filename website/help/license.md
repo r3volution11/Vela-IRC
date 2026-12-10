@@ -19,7 +19,7 @@ The source code is at [github.com/r3volution11/Vela-IRC](https://github.com/r3vo
 
 ## Built With {#built-with}
 
-Vela is a native Mac app, written in **[Swift](https://www.swift.org)** with **[SwiftUI](https://developer.apple.com/swiftui/)** and **[AppKit](https://developer.apple.com/documentation/appkit)**. It's built in [Xcode](https://developer.apple.com/xcode/), its unit tests use [Swift Testing](https://developer.apple.com/documentation/testing), and its app icon was made in [Icon Composer](https://developer.apple.com/icon-composer/).
+Vela is a native app for Mac, iPhone and iPad, written in **[Swift](https://www.swift.org)** with **[SwiftUI](https://developer.apple.com/swiftui/)**, and **[AppKit](https://developer.apple.com/documentation/appkit)** on the Mac and **[UIKit](https://developer.apple.com/documentation/uikit)** on iPhone and iPad. It's built in [Xcode](https://developer.apple.com/xcode/), its unit tests use [Swift Testing](https://developer.apple.com/documentation/testing), and its app icon was made in [Icon Composer](https://developer.apple.com/icon-composer/).
 
 Vela was made with the help of AI. Its source code is open, so anyone can read exactly what it does.
 
@@ -28,16 +28,17 @@ Vela was made with the help of AI. Its source code is open, so anyone can read e
 | Framework | What Vela uses it for |
 | --- | --- |
 | [SwiftUI](https://developer.apple.com/documentation/swiftui) | Windows, settings and almost every view |
-| [AppKit](https://developer.apple.com/documentation/appkit) | Text editing in the message field and the JSON settings editor, Writing Tools, menus and the Dock icon |
+| [AppKit](https://developer.apple.com/documentation/appkit) | On the Mac: text editing in the message field and the JSON settings editor, Writing Tools, menus and the Dock icon |
+| [UIKit](https://developer.apple.com/documentation/uikit) | On iPhone and iPad: text editing in the message field, the conversation's scrolling, the image viewer and the Home Screen icon |
 | [Foundation](https://developer.apple.com/documentation/foundation) | Everything underneath: files, dates, text and link fetching |
-| [Network](https://developer.apple.com/documentation/network) | IRC connections over TCP and TLS, and noticing when your Mac's network changes |
+| [Network](https://developer.apple.com/documentation/network) | IRC connections over TCP and TLS, and noticing when your device's network changes |
 | [Security](https://developer.apple.com/documentation/security) | The Keychain for passwords, and client certificates for TLS and SASL EXTERNAL |
 | [WebKit](https://developer.apple.com/documentation/webkit) | The YouTube, Vimeo, Twitch and Streamable players, which load only when you press play, and previews of [sites that need a browser](/guide/inline-media#sites-that-need-a-browser) |
 | [AVKit](https://developer.apple.com/documentation/avkit) and [AVFoundation](https://developer.apple.com/documentation/avfoundation) | Playing links to video files |
 | [Image I/O](https://developer.apple.com/documentation/imageio) and [Core Image](https://developer.apple.com/documentation/coreimage) | Decoding images and animated GIFs, and blurring media until you click it |
 | [User Notifications](https://developer.apple.com/documentation/usernotifications) | Notifications for highlights and private messages |
-| [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Catch Me Up summaries, from the Apple Intelligence model on your Mac |
-| [Translation](https://developer.apple.com/documentation/translation) | Translating messages on your Mac |
+| [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Catch Me Up summaries, from the Apple Intelligence model on your device |
+| [Translation](https://developer.apple.com/documentation/translation) | Translating messages on your device |
 | [Natural Language](https://developer.apple.com/documentation/naturallanguage) | Working out which language a message is in |
 | [App Intents](https://developer.apple.com/documentation/appintents) | Siri and Shortcuts actions |
 | [Core Spotlight](https://developer.apple.com/documentation/corespotlight) | Your channels, people and (if you turn it on) messages in Spotlight |
@@ -118,8 +119,8 @@ The link cards for [Swift.org](https://www.swift.org/blog/) and the [IRCv3 speci
 
 ## This Website {#this-website}
 
-Built with [VitePress](https://vitepress.dev), which runs on [Vue](https://vuejs.org) and [Vite](https://vite.dev), with code highlighting by [Shiki](https://shiki.style) and search by [MiniSearch](https://github.com/lucaong/minisearch), all MIT-licensed. It's styled in Vela's own Palenight and Lighter themes, and its images are [WebP](https://developers.google.com/speed/webp). The site's source is in the [`website` folder](https://github.com/r3volution11/Vela-IRC/tree/main/website) of the Vela repository; if something here is wrong or unclear, **Suggest a change to this page** at the bottom of any page.
+Built with [VitePress](https://vitepress.dev), which runs on [Vue](https://vuejs.org) and [Vite](https://vite.dev), with code highlighting by [Shiki](https://shiki.style) and search by [MiniSearch](https://github.com/lucaong/minisearch), all MIT-licensed. It's styled in Vela's own Palenight and Lighter themes, and its images are [WebP](https://developers.google.com/speed/webp). The App Store badges are Apple's own, from [Apple Marketing Tools](https://toolbox.marketingtools.apple.com), used as Apple's guidelines ask. The site's source is in the [`website` folder](https://github.com/r3volution11/Vela-IRC/tree/main/website) of the Vela repository; if something here is wrong or unclear, **Suggest a change to this page** at the bottom of any page.
 
 ## Trademarks
 
-Apple, Mac, macOS, Apple Intelligence, Siri, Spotlight, Xcode, Swift and SwiftUI are trademarks of Apple Inc. Other product names belong to their owners. Vela is an independent project, not affiliated with or endorsed by any of them.
+Apple, the Apple logo, Mac, macOS, iPhone, iPad, iPadOS, Apple Intelligence, Siri, Spotlight, Xcode, Swift and SwiftUI are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store and Mac App Store are service marks of Apple Inc. Other product names belong to their owners. Vela is an independent project, not affiliated with or endorsed by any of them.

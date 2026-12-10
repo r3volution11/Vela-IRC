@@ -85,13 +85,14 @@ NSAttributedString(string: "Vela", attributes: [
     .kern: -1.5,
 ]).draw(at: NSPoint(x: 70, y: 268))
 
+// Three lines, from just under the name down.
 let paragraph = NSMutableParagraphStyle()
 paragraph.lineSpacing = 4
-NSAttributedString(string: "A modern, deeply themable IRC client for macOS", attributes: [
-    .font: NSFont.systemFont(ofSize: 32, weight: .medium),
+NSAttributedString(string: "A modern, deeply themable IRC client for Mac, iPhone and iPad", attributes: [
+    .font: NSFont.systemFont(ofSize: 30, weight: .medium),
     .foregroundColor: color("#BFC7D5"),
     .paragraphStyle: paragraph,
-]).draw(with: NSRect(x: 72, y: 150, width: 440, height: 110), options: [.usesLineFragmentOrigin])
+]).draw(with: NSRect(x: 72, y: 126, width: 440, height: 134), options: [.usesLineFragmentOrigin])
 
 NSAttributedString(string: "velairc.app", attributes: [
     .font: NSFont.systemFont(ofSize: 24, weight: .semibold),

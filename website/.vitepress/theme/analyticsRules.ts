@@ -64,7 +64,12 @@ export function pageLocation(href: string): string {
   return url.origin + url.pathname
 }
 
-/** Where on the page a link sits, from the classes of its ancestors. */
+/**
+ * Where on the page a link sits, from the classes of its ancestors; the
+ * first match wins. The home page's downloads (HomeDownloads.vue) keep the
+ * placements its buttons had before, `hero` and `home_cta`, so they compare
+ * across releases; `home_downloads` is for that component anywhere else.
+ */
 export const PLACEMENTS: [selector: string, placement: string][] = [
   ['.nav-download', 'nav_download'],
   ['.VPNavScreen', 'mobile_menu'],
@@ -72,7 +77,8 @@ export const PLACEMENTS: [selector: string, placement: string][] = [
   ['.VPNavBar', 'nav'],
   ['.VPHero, .VPHomeHero', 'hero'],
   ['.home-cta', 'home_cta'],
-  ['.download-card', 'download_card'],
+  ['.home-downloads', 'home_downloads'],
+  ['.download-card, .install-badge', 'download_card'],
   ['.edit-link, .VPDocFooter', 'doc_footer'],
   ['.join-page', 'join_page'],
   ['.VPFooter', 'footer'],
@@ -81,17 +87,29 @@ export const PLACEMENTS: [selector: string, placement: string][] = [
 ]
 
 const REPO_PATH = '/r3volution11/vela-irc'
+/**
+ * Vela's App Store ID (theme/constants.ts's APP_STORE_URL): one page for
+ * iPhone, iPad and the Mac App Store edition.
+ */
+export const APP_STORE_ID = '6844703471'
+
+/**
+ * A download's `edition`: `direct` for Vela.dmg (with its `file_name`), or
+ * `app_store` for Vela's App Store page.
+ */
+export type DownloadParams = { file_name: string; edition: 'direct' } | { edition: 'app_store' }
 
 export type LinkEvent =
-  | { name: 'vela_download'; params: { file_name: string } }
+  | { name: 'vela_download'; params: DownloadParams }
   | { name: 'github_repo_click'; params: { link_type: string } }
   | { name: 'open_in_vela'; params: Record<string, never> }
 
 /**
- * The event for a click on this link, if it's one we count: a Vela download,
- * any other link into Vela's GitHub repository, or a vela:// link (that one
- * was clicked, never where it goes). Other outbound links are left to
- * Google's own outbound-click measurement.
+ * The event for a click on this link, if it's one we count: a Vela download
+ * (Vela.dmg, or Vela's page on the App Store, told apart by `edition`), any
+ * other link into Vela's GitHub repository, or a vela:// link (that one was
+ * clicked, never where it goes). Other outbound links are left to Google's
+ * own outbound-click measurement.
  */
 export function eventForLink(href: string, base: string): LinkEvent | null {
   let url: URL
@@ -101,13 +119,18 @@ export function eventForLink(href: string, base: string): LinkEvent | null {
     return null
   }
   if (url.protocol === 'vela:') return { name: 'open_in_vela', params: {} }
+  if (url.protocol === 'https:' && (url.hostname === 'apps.apple.com' || url.hostname === 'itunes.apple.com')) {
+    // https://apps.apple.com/app/id6844703471, or with a country and name
+    // (/us/app/vela-irc/id6844703471), and any query (?platform=mac).
+    return new RegExp(`/id${APP_STORE_ID}/?$`).test(url.pathname) ? { name: 'vela_download', params: { edition: 'app_store' } } : null
+  }
   if (url.hostname !== 'github.com') return null
   const path = url.pathname.toLowerCase()
   if (path !== REPO_PATH && !path.startsWith(`${REPO_PATH}/`) && path !== `${REPO_PATH}.git`) return null
 
   const rest = path.slice(REPO_PATH.length)
   if (/^\/releases\/(latest\/)?download\/.+\.dmg$/.test(rest)) {
-    return { name: 'vela_download', params: { file_name: url.pathname.split('/').pop() ?? '' } }
+    return { name: 'vela_download', params: { file_name: url.pathname.split('/').pop() ?? '', edition: 'direct' } }
   }
 
   const type =

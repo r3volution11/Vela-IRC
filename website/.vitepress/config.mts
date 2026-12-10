@@ -1,5 +1,5 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
-import { buildPageHead, DOWNLOAD_URL, REPO_URL, SITE } from './seo.mts'
+import { buildPageHead, REPO_URL, SITE } from './seo.mts'
 import { repoLinks } from './repoLinks.mts'
 import { DEVICE_HEAD_SCRIPT, deviceBlocks, withDeviceBadges } from './devices.mts'
 
@@ -90,10 +90,10 @@ const sidebar: DefaultTheme.SidebarItem[] = [
 
 export default defineConfig({
   lang: 'en-US',
-  // Appended to every page title ("Presets | Vela — IRC client for macOS"),
-  // so page titles never repeat the name themselves.
-  title: 'Vela — IRC client for macOS',
-  description: 'Vela is a free, open-source, deeply themable IRC client for macOS, with inline media, IRCv3, bouncer support and VS Code-style themes.',
+  // Appended to every page title ("Presets | Vela — IRC client for Mac,
+  // iPhone and iPad"), so page titles never repeat the name themselves.
+  title: 'Vela — IRC client for Mac, iPhone and iPad',
+  description: 'Vela is a free, open-source, deeply themable IRC client for Mac, iPhone and iPad, with inline media, IRCv3, bouncer support, iCloud sync and VS Code-style themes.',
   cleanUrls: true,
   lastUpdated: true,
 
@@ -138,10 +138,10 @@ export default defineConfig({
     ['meta', { property: 'og:image:type', content: 'image/jpeg' }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { property: 'og:image:alt', content: 'Vela, a modern, deeply themable IRC client for macOS, shown in the Palenight theme' }],
+    ['meta', { property: 'og:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Palenight theme' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: `${SITE}/og-image.jpg` }],
-    ['meta', { name: 'twitter:image:alt', content: 'Vela, a modern, deeply themable IRC client for macOS, shown in the Palenight theme' }],
+    ['meta', { name: 'twitter:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Palenight theme' }],
   ],
 
   themeConfig: {
@@ -176,7 +176,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: `Free and open source under the <a href="/help/license">Mozilla Public License 2.0</a>. <a href="${DOWNLOAD_URL}">Download Vela</a>. <a href="/help/privacy#this-website">Privacy</a>. <a href="/terms">Community Terms</a>. Questions? See <a href="/support">Support</a>.`,
+      message: `Free and open source under the <a href="/help/license">Mozilla Public License 2.0</a>. <a href="/guide/install">Download Vela</a>. <a href="/help/privacy#this-website">Privacy</a>. <a href="/terms">Community Terms</a>. Questions? See <a href="/support">Support</a>.`,
       copyright: `Copyright © ${new Date().getFullYear()} Doug C. Hardester`,
     },
 
