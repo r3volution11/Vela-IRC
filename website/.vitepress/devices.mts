@@ -67,8 +67,13 @@ export function deviceBadge(devices: readonly Device[]): string {
 
 const escapeHTML = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** The `::: device …` container. */
+/** The `::: device …` container, and the switch for pages with inline <Device> only. */
 export function deviceBlocks(md: MarkdownIt) {
+  md.core.ruler.push('vela-device-inline', (state) => {
+    if (!/<Device[\s>]/.test(state.src)) return
+    const env = state.env as { frontmatter?: Record<string, unknown> }
+    env.frontmatter = { ...(env.frontmatter ?? {}), deviceBlocks: true }
+  })
   md.use(container, 'device', {
     validate: (params: string) => /^device(\s|$)/.test(params.trim()),
     render(tokens: { info: string; nesting: number }[], index: number, _options: unknown, env: { relativePath?: string; frontmatter?: Record<string, unknown> }) {
