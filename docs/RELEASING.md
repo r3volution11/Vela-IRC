@@ -721,7 +721,7 @@ For the **iPhone and iPad app**:
 | --- | --- | --- |
 | Package | Given an `.ipa`: `Payload` holds one app. | Export it again with `scripts/release-store.sh`. |
 | Bundle id, Version | As for the Mac: `io.github.r3volution11.Vela`, and the **Vela** target's version and build. | The app came from the Debug configuration (Vela Dev), or the Vela-iOS target's version differs: see [Build Numbers](#build-numbers). |
-| Edition | It's named Vela (not Vela Dev), `VelaVersionLabel` is empty (the App Store has no betas), and it answers `vela://` links only (Vela Dev answers `vela-dev://`). | Archive the Release configuration of the Vela-iOS scheme, which sets `VELA_URL_SCHEME` and the name. |
+| Edition | It's named Vela (not Vela Dev), `VelaVersionLabel` is empty (the App Store has no betas), and it answers `vela://` links (not Vela Dev's `vela-dev://`) and `irc://` and `ircs://` links, nothing else. | Archive the Release configuration of the Vela-iOS scheme, which sets `VELA_URL_SCHEME` and the name. |
 | Devices | `UIDeviceFamily` is iPhone and iPad (1 and 2), and the executable is `arm64`; it shows the minimum iOS. | Check the Vela-iOS target's `TARGETED_DEVICE_FAMILY` (`1,2`), and archive for `generic/platform=iOS`. |
 | Privacy manifest | `PrivacyInfo.xcprivacy` is at the top of the app, valid, with `NSPrivacyTracking` false, and `ITSAppUsesNonExemptEncryption` is false. | As for the Mac; the encryption key is in `Vela-iOS/Info.plist`. |
 | Info.plist | It has the location (when in use), local network and photo library (add) usage descriptions, `VelaICloudContainer` is `iCloud.io.github.r3volution11.Vela`, and `NSUbiquitousContainers` gives that container its "Vela" folder. | Check `Vela-iOS/Info.plist`. |

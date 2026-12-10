@@ -63,7 +63,7 @@
 #   • the bundle id, and the version and build, as for the Mac;
 #   • it's the App Store's Vela: named Vela (not Vela Dev), with no beta
 #     label (VelaVersionLabel is empty), and answers vela:// links, not
-#     Vela Dev's vela-dev://;
+#     Vela Dev's vela-dev://, and irc:// and ircs:// links;
 #   • it's for iPhone and iPad (UIDeviceFamily 1 and 2), and arm64;
 #   • the privacy manifest (no tracking), and ITSAppUsesNonExemptEncryption
 #     = false;
@@ -429,19 +429,19 @@ check_privacy_manifest() {
 # ---------------------------------------------------------------- iPhone and iPad
 if [[ $platform == ios ]]; then
   # The App Store's Vela, not Vela Dev: its name, no beta label, and vela://
-  # links (Vela Dev answers vela-dev://).
+  # links (Vela Dev answers vela-dev://), plus irc:// and ircs:// links.
   edition_problems=()
   name=$(plist_value CFBundleDisplayName)
   [[ "$name" == Vela ]] || edition_problems+=("its name is ${name:-missing}, not Vela")
   label=$(plist_value VelaVersionLabel)
   [[ -z "$label" ]] || edition_problems+=("VelaVersionLabel is \"$label\", but the App Store has no betas")
   schemes=$(plutil -extract CFBundleURLTypes json -o - "$info" 2>/dev/null | jq -r '.[].CFBundleURLSchemes[]?' 2>/dev/null | tr '\n' ' ' || true)
-  [[ "$schemes" == "vela " ]] || edition_problems+=("it answers ${schemes:-no} links, expected vela:// only")
+  [[ "$schemes" == "vela irc ircs " ]] || edition_problems+=("it answers ${schemes:-no} links, expected vela, irc and ircs")
   if (( ${#edition_problems} )); then
     check_fail "Edition" "${(j:; :)edition_problems}" \
       "Archive the Release configuration of the Vela-iOS scheme (VELA_URL_SCHEME vela, CFBundleDisplayName Vela), with VELA_VERSION_LABEL empty."
   else
-    check_pass "Edition" "Vela, no beta label, vela:// links"
+    check_pass "Edition" "Vela, no beta label, vela://, irc:// and ircs:// links"
   fi
   unset edition_problems name label schemes
 
