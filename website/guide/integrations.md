@@ -64,11 +64,26 @@ Channel links open Vela too: `vela://join?server=irc.libera.chat&channel=%23vela
 
 Web pages, [erkstats.info](https://erkstats.info) and other apps link to channels with `irc://` and `ircs://` links, which open in one app on your Mac. The card says which, with its icon: "Vela opens IRC links", or another app's name. When the two kinds go to different apps, it names both.
 
-- **When another app opens them,** the card says how to change that. macOS doesn't let an app make itself the one for a kind of link, so Vela can't do it for you: look for a default IRC app setting in the other app. If Vela is the only IRC app on your Mac, it opens them.
+- **When another app opens them,** the card says so. macOS has no setting for which app opens a kind of link, and doesn't let an app make itself the one, so Vela can't do it for you. If Vela is the only IRC app on your Mac, it opens them. See [Open IRC Links in Vela](#open-irc-links-in-vela).
 - **The card looks again** when you come back to Vela, in case you chose another app elsewhere.
 - **Vela Dev,** a development build, opens IRC links too, so one Mac can have both: the card says which one macOS uses.
 
 IRC links in Vela's own messages always open in Vela, whichever app opens them elsewhere. See [IRC Links](/guide/joining-channels#irc-links) for what they do.
+
+### Open IRC Links in Vela {#open-irc-links-in-vela}
+
+When another IRC app, such as Textual or LimeChat, opens IRC links on your Mac, there are two ways to have Vela open them:
+
+- **Remove the other app,** if you don't use it anymore: move it to the Trash, and empty the Trash. Until it's emptied, the app still opens them. Then Vela does, without asking.
+- **Keep it, and run a command in Terminal** (in Applications → Utilities). Paste this line, and press Return:
+
+  ```sh
+  osascript -l JavaScript -e 'ObjC.import("CoreServices"); ["irc", "ircs"].forEach(s => $.LSSetDefaultHandlerForURLScheme($(s), $("io.github.r3volution11.Vela")))'
+  ```
+
+  It tells macOS that Vela opens `irc://` and `ircs://` links, with macOS's own scripting (JavaScript for Automation); nothing is installed. It works for Vela from velairc.app and from the Mac App Store. To give them to another app again, run it with that app's bundle ID in place of `io.github.r3volution11.Vela`: `osascript -e 'id of app "Textual"'` shows Textual's.
+
+Settings → Integrations → IRC Links shows the change when you come back to Vela.
 
 ## Privacy {#privacy}
 

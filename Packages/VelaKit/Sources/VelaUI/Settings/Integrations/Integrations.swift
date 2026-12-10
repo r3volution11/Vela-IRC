@@ -413,7 +413,11 @@ struct IRCLinkHandlers: Equatable {
     var shownApp: URL? { ircs ?? irc }
 
     /// The card's footer when another app opens them: how to change that,
-    /// which Vela can't do itself. Nil when this app opens both.
+    /// which Vela can't do itself. Removing the other app does it (macOS
+    /// gives the links to this one once that app has left the Trash too:
+    /// tried in a VM); the guide (Learn More) has the other way, a Terminal
+    /// command, which the app itself never offers. Nil when this app
+    /// opens both.
     func footer(thisApp: URL, thisName: String, name: (URL) -> String) -> String? {
         guard !areAll(thisApp) else { return nil }
         var others: [String] = []
@@ -421,8 +425,8 @@ struct IRCLinkHandlers: Equatable {
             let shown = name(app)
             if !others.contains(shown) { others.append(shown) }
         }
-        let change = others.isEmpty ? "" : " To change it, look for a default IRC app setting in \(others.joined(separator: " and "))."
-        return "macOS doesn't let \(thisName) make itself the app for IRC links.\(change) IRC links in \(thisName)'s own messages open in \(thisName) either way."
+        let remove = others.isEmpty ? "" : " If you don't use \(others.joined(separator: " or ")) anymore, remove it and empty the Trash, and \(thisName) opens them. Learn More has another way."
+        return "macOS doesn't let \(thisName) make itself the app for IRC links.\(remove) IRC links in \(thisName)'s own messages open in \(thisName) either way."
     }
 }
 

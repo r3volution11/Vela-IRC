@@ -234,7 +234,7 @@ struct IntegrationsTests {
         model.refresh()
         #expect(!model.isDefault)
         #expect(model.status == IntegrationStatus(.info, "Textual 7 opens IRC links"))
-        #expect(model.footer == "macOS doesn't let Vela Dev make itself the app for IRC links. To change it, look for a default IRC app setting in Textual 7. IRC links in Vela Dev's own messages open in Vela Dev either way.")
+        #expect(model.footer == "macOS doesn't let Vela Dev make itself the app for IRC links. If you don't use Textual 7 anymore, remove it and empty the Trash, and Vela Dev opens them. Learn More has another way. IRC links in Vela Dev's own messages open in Vela Dev either way.")
 
         handlers = ["ircs": Self.velaDev, "irc": Self.velaDev]
         model.refresh()
@@ -244,9 +244,9 @@ struct IntegrationsTests {
 
         // Two other apps are both named; this app isn't.
         let mixed = IRCLinkHandlers(ircs: Self.textual, irc: Self.vela)
-        #expect(mixed.footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name)?.contains("in Textual and Vela.") == true)
+        #expect(mixed.footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name)?.contains("use Textual or Vela anymore") == true)
         let half = IRCLinkHandlers(ircs: Self.velaDev, irc: Self.textual)
-        #expect(half.footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name)?.contains("in Textual.") == true)
+        #expect(half.footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name)?.contains("use Textual anymore") == true)
         // No app at all: nothing to name.
         #expect(IRCLinkHandlers().footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name) == "macOS doesn't let Vela Dev make itself the app for IRC links. IRC links in Vela Dev's own messages open in Vela Dev either way.")
     }
