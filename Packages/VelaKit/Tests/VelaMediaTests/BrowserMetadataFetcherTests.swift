@@ -14,9 +14,12 @@ import WebKit
     let base = URL(string: "https://page.example/title/tt0000001/")!
     let policy = MediaPolicy()
 
-    /// A page load's limit. Generous: on a 3-core CI runner the first web
-    /// views of a run (the Simulator's above all) take seconds to start.
-    private func fetcher(timeout: Duration = .seconds(30)) -> BrowserMetadataFetcher {
+    /// A page load's limit. Generous, as it guards against a load that
+    /// never ends, not a slow one: on a 3-core CI runner busy with every
+    /// other suite, the first web views of a run (the Simulator's above all)
+    /// have taken more than 30 seconds to start. The tests of the timeout
+    /// itself set their own.
+    private func fetcher(timeout: Duration = .seconds(60)) -> BrowserMetadataFetcher {
         BrowserMetadataFetcher(options: .init(timeout: timeout, idleTeardown: .milliseconds(200)))
     }
 

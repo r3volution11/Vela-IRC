@@ -24,8 +24,11 @@ final class EventRecorder: Sendable {
     var all: [IRCClientEvent] { storage.withLock { $0.events } }
 
     /// Waits for the next event (after the previously matched one) for which
-    /// `match` returns non-nil.
-    func next<T: Sendable>(timeout: Duration = .seconds(5), _ match: (IRCClientEvent) -> T?) async -> T? {
+    /// `match` returns non-nil. The limit guards against an event that never
+    /// comes, not a slow one: it returns as soon as the event is there, and
+    /// CI's 3-core iOS runner, busy with every other suite, has taken more
+    /// than 5 seconds to deliver one an 80 ms timer sends.
+    func next<T: Sendable>(timeout: Duration = .seconds(30), _ match: (IRCClientEvent) -> T?) async -> T? {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
             let found: T? = storage.withLock { state in
@@ -87,7 +90,9 @@ private struct Harness {
 }
 
 /// Polls `condition` until it holds or `timeout` elapses.
-private func eventually(timeout: Duration = .seconds(2), _ condition: () -> Bool) async -> Bool {
+/// Polls until `condition` holds. Generous for the same reason as
+/// `EventRecorder.next`: it returns as soon as the condition holds.
+private func eventually(timeout: Duration = .seconds(20), _ condition: () -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
         if condition() { return true }
