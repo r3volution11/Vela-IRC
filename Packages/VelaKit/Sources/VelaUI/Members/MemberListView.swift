@@ -112,6 +112,7 @@ struct MemberListView: View {
                                 }
                             }
                         }
+                        .macListName("Members")
                         .padding(.horizontal, 8)
                         .padding(.bottom, 10)
                         // The top, to scroll back to with the keyboard.

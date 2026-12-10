@@ -190,6 +190,7 @@ struct CommandPaletteView: View {
                             .id(row.id)
                         }
                     }
+                    .macListName("Results")
                     .padding(PaletteMetrics.listPadding)
                     // Clamped here, as the Activity list's is: a long
                     // list's estimate changes as rows are measured (as it

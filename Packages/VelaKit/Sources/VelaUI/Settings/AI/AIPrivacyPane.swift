@@ -108,7 +108,7 @@ struct AIPrivacyPane: View {
                 }
                 Text(AIConsentText.destination(entry))
                     .font(.ui(size: 11.5))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .settingsNoteForeground()
                     .fixedSize(horizontal: false, vertical: true)
                 if entry.kind.dataPolicyURL != nil || entry.kind.privacyPolicyURL != nil {
                     HStack(spacing: 14) {
@@ -189,7 +189,7 @@ struct AIPrivacyPane: View {
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
                 Text(detail)
                     .font(.ui(size: 11.5))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .settingsNoteForeground()
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

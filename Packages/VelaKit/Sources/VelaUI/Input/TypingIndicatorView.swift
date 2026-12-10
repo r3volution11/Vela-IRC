@@ -30,6 +30,18 @@ struct TypingIndicatorView: View {
     var body: some View {
         let nicks = buffer.kind == .server ? [] : buffer.typingNicks
         line
+            // The line itself, not the room above it where the band fades
+            // in over the conversation: VoiceOver outlines what's read, and
+            // Apple's audit measures the text against what's in its frame
+            // (on the Mac, the last message showing through the fade).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.plainMessage(for: nicks) ?? "")
+            // Text to read, not a control: without the trait the Mac gives
+            // the line no role at all (Apple's audit: "Unknown role").
+            .accessibilityAddTraits(.isStaticText)
+            // Here, not after the padding: an accessibility modifier out
+            // there gives the element the padded frame again.
+            .accessibilityHidden(nicks.isEmpty)
             .foregroundStyle(theme[ThemeKey.typingForeground])
             .padding(.trailing, style.rowHorizontalPadding)
             .padding(.top, ListEndSpacing.typingLineTopPadding)
@@ -47,12 +59,6 @@ struct TypingIndicatorView: View {
             )
             .opacity(isShown ? 1 : 0)
             .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Self.plainMessage(for: nicks) ?? "")
-            // Text to read, not a control: without the trait the Mac gives
-            // the line no role at all (Apple's audit: "Unknown role").
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityHidden(nicks.isEmpty)
             .onChange(of: nicks, initial: true) { old, new in
                 if !new.isEmpty {
                     // Cross-fade only names changing on a line that's showing;

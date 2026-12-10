@@ -15,6 +15,36 @@ import VelaTheme
 // Building blocks shared by the Settings panes, the network editor and the
 // theme editor. Everything is drawn from `settings.*` theme tokens.
 
+// MARK: - Notes
+
+extension View {
+    /// The color of Settings' small secondary text: a page's subtitle, a
+    /// section's footer, a row's detail. `settings.secondaryForeground`,
+    /// but with Increase Contrast on the Mac at full strength
+    /// (`settings.foreground`), as a callout's message is. At 11 to 12.5
+    /// points on a 1x screen, a secondary color that passes by its value
+    /// (7.2:1 in Vela Night High Contrast) draws anti-aliased strokes too
+    /// thin to read as that; Apple's accessibility audit fails it there.
+    /// iPhone and iPad draw it sharp enough, and keep it as it is.
+    func settingsNoteForeground() -> some View {
+        modifier(SettingsNoteForeground())
+    }
+}
+
+struct SettingsNoteForeground: ViewModifier {
+    @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(theme[Self.colorKey(increasesContrast: increasesContrast)])
+    }
+
+    /// The theme token for the note's text.
+    static func colorKey(increasesContrast: Bool, isMac: Bool = Platform.isMac) -> String {
+        isMac && increasesContrast ? ThemeKey.settingsForeground : ThemeKey.settingsSecondaryForeground
+    }
+}
+
 // MARK: - Page
 
 /// A scrolling settings page: large title, optional subtitle, then sections.
@@ -161,7 +191,7 @@ struct SettingsPageHeader: View {
             if let subtitle {
                 Text(subtitle)
                     .font(.ui(size: 12.5))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .settingsNoteForeground()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -223,7 +253,7 @@ struct SettingsSection<Content: View, Accessory: View>: View {
             if let footer {
                 Text(footer)
                     .font(.ui(size: 11.5))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .settingsNoteForeground()
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
@@ -357,7 +387,7 @@ struct SettingsRow<Control: View>: View {
                 if let detail {
                     Text(detail)
                         .font(.ui(size: 11.5))
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                        .settingsNoteForeground()
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

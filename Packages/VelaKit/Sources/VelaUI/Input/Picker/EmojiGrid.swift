@@ -152,6 +152,7 @@ struct EmojiGridView: View {
                             }
                         }
                     }
+                    .macListName("Emoji")
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
                 }

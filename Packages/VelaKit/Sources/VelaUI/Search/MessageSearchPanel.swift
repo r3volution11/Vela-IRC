@@ -266,6 +266,7 @@ struct MessageSearchPanel: View {
                             .id(result.id)
                         }
                     }
+                    .macListName("Results")
                     .padding(PaletteMetrics.listPadding)
                 }
                 .scrollIndicators(CGFloat(results.count) * scaledRowHeight + PaletteMetrics.listPadding * 2 > listHeight ? .automatic : .never)

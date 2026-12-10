@@ -41,7 +41,7 @@ struct MediaPane: View {
                         .accessibilityHidden(true)
                     Text("Loading previews contacts the linked site and reveals your IP address to it. Turn this off, or use Site rules below to limit previews to sites you trust, if that matters to you.")
                         .font(.ui(size: 11.5))
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                        .settingsNoteForeground()
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 14)

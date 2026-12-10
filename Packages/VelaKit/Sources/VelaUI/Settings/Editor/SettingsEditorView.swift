@@ -301,6 +301,7 @@ struct SettingsEditorView: View {
                         }
                     }
                 }
+                .macListName("Settings")
                 .padding(.horizontal, 28)
                 .padding(.top, 2)
                 .padding(.bottom, 32)

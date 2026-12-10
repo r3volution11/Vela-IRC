@@ -134,4 +134,19 @@ extension View {
             .environment(\.underlinesLinks, preferences.underlinesLinks)
             .environment(\.increasesContrast, preferences.increasesContrast)
     }
+
+    /// Names a lazy stack or grid (a `LazyVStack`, a `LazyVGrid`) for
+    /// VoiceOver on the Mac, where SwiftUI makes it a group of its own
+    /// that VoiceOver enters ("Messages, group"). Unnamed, it was a group
+    /// with nothing to say what it held. Applied to the stack itself, the
+    /// name goes on that group, with nothing added to its rows. iPhone and
+    /// iPad make no such group (a name here would go to every row), so
+    /// there it does nothing.
+    func macListName(_ name: String) -> some View {
+        #if os(macOS)
+        accessibilityLabel(name)
+        #else
+        self
+        #endif
+    }
 }

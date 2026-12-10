@@ -48,7 +48,8 @@ On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
 - **The topic is a button** that shows the whole topic, and lets you change it when you may.
 - **The Inline Media and Member List buttons** say whether they're on.
 - **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
-- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. On iPhone and iPad, VoiceOver stays in the palette and in message search while they're open, and a two-finger scrub closes them.
+- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. VoiceOver stays in the palette and in message search while they're open; on iPhone and iPad, a two-finger scrub closes them, and on a Mac, <kbd>Esc</kbd> does.
+- **Lists have names on a Mac.** VoiceOver calls the conversation **Messages**, the member list **Members**, the lists in the command palette and message search **Results**, the emoji picker's grid **Emoji**, and the list in **Settings → Advanced** **Settings**.
 - **iPhone's tab overview** reads each card as one item, with a **Close** action.
 - **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
 
@@ -121,9 +122,9 @@ Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](
 - dimmed text and states, like placeholders, secondary lines, away people and offline tabs, are dimmed half as much;
 - soft borders draw at full strength;
 - focus rings and the edges between panes are a point thicker;
-- notes in Settings are at full brightness, and the command palette's selected row is outlined.
+- notes in Settings are at full brightness (on a Mac, so are each pane's description, the notes under its sections and the explanation under each setting), and the command palette's selected row is outlined.
 
-**Every built-in theme passes Vela's contrast check.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes. Apple's accessibility audit also checks Vela on iPhone with every change, at the standard and largest text sizes.
+**Every built-in theme passes Vela's contrast check.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes. Apple's accessibility audit also checks Vela with every change: on iPhone at the standard and largest text sizes, and on the Mac.
 
 ### Not by Color Alone {#differentiate-without-color}
 

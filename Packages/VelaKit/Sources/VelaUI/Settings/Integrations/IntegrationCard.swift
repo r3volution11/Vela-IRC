@@ -71,7 +71,7 @@ struct IntegrationCard<Actions: View, Rows: View>: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(summary)
                     .font(.ui(size: 11.5))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .settingsNoteForeground()
                     .fixedSize(horizontal: false, vertical: true)
                 if let status {
                     IntegrationStatusLabel(status: status)

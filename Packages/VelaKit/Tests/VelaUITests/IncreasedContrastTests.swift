@@ -96,6 +96,18 @@ struct IncreasedContrastTests {
         #expect(!AccessibilityPreferences().increasesContrast)
     }
 
+    /// Settings' subtitles, footers and row details: at full strength with
+    /// Increase Contrast on the Mac, whose 1x screens draw small text too
+    /// thin for its secondary color (Apple's audit failed it on CI's
+    /// runner); secondary otherwise, and on iPhone and iPad.
+    @Test func settingsNotesAreAtFullStrengthOnTheMac() {
+        typealias Note = SettingsNoteForeground
+        #expect(Note.colorKey(increasesContrast: true, isMac: true) == ThemeKey.settingsForeground)
+        #expect(Note.colorKey(increasesContrast: false, isMac: true) == ThemeKey.settingsSecondaryForeground)
+        #expect(Note.colorKey(increasesContrast: true, isMac: false) == ThemeKey.settingsSecondaryForeground)
+        #expect(Note.colorKey(increasesContrast: false, isMac: false) == ThemeKey.settingsSecondaryForeground)
+    }
+
     // MARK: Tabs
 
     @Test func inactiveTabsAreItalicOnlyWithDifferentiateWithoutColor() {

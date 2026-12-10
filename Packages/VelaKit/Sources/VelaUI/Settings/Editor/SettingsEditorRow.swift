@@ -121,7 +121,7 @@ struct SettingsEditorRow: View {
                     if let summary = entry.descriptor?.summary, !summary.isEmpty {
                         Text(summary)
                             .font(.ui(size: 11.5))
-                            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                            .settingsNoteForeground()
                             .fixedSize(horizontal: false, vertical: true)
                             // Text to read: the long press on it opens the
                             // row's menu, which VoiceOver has as the row's

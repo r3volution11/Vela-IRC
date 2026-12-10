@@ -137,6 +137,8 @@ struct MessageListView: View {
                     .id(DisplayItemID.end)
                     .accessibilityHidden(true)
             }
+            // The stack's name, nothing per row.
+            .macListName("Messages")
             .scrollTargetLayout()
             .coordinateSpace(.named(Self.contentSpace))
             .themedScrollers()
