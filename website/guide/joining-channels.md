@@ -7,14 +7,22 @@ description: Join IRC channels with Find Channels (⌘J) or /join, share a chann
 
 ## Join a Channel
 
-- **Find Channels…** (<kbd>⌘J</kbd>, or **File → Find Channels…**) searches your networks and channels across IRC, and **Join by Name…** in it asks for a channel's name and an optional key. It's also in the sidebar's **+** menu and a network's right-click menu. To browse by what you're into, use **Discover**, the compass at the top of the sidebar. See [Finding channels](/guide/finding-channels).
+- **Find Channels…** searches your networks and channels across IRC, and **Join by Name…** in it asks for a channel's name and an optional key. <Device mac>Open it with <kbd>⌘J</kbd> or **File → Find Channels…**, from the sidebar's **+** menu, or from a network's right-click menu.</Device><Device touch>Open it from the **+** menu at the bottom of the sidebar, or touch and hold a network; with a keyboard, <kbd>⌘J</kbd>.</Device> To browse by what you're into, use **Discover**, the compass at the top of the sidebar. See [Finding channels](/guide/finding-channels).
 - **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`.
 
 Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in Join by Name if you leave it out.
 
 ## Share a Channel {#share}
 
-Right-click a channel in the sidebar, the tabs or the channel's title bar (on iPhone and iPad, touch and hold it) and choose **Copy Link**. On iPhone and iPad, **Share…** beside it sends the link with Messages, Mail or any app that shares. Discover and Find Channels have the same in their channels' menus.
+::: device mac
+Right-click a channel in the sidebar, the tabs or the channel's title bar and choose **Copy Link**.
+:::
+
+::: device touch
+Touch and hold a channel in the sidebar or the tabs, or the channel's name at the top of the conversation, and choose **Copy Link**, or **Share…** to send the link with Messages, Mail or any app that shares.
+:::
+
+Discover and Find Channels have the same in their channels' menus.
 
 The link looks like this:
 
@@ -22,7 +30,7 @@ The link looks like this:
 https://velairc.app/join/?server=irc.libera.chat&channel=%23vela
 ```
 
-- **With Vela,** the link opens it. On a network you've added, it shows the channel, or offers to join it with **Join by Name** filled in. On a network you haven't, it opens [Quick Connect](/guide/finding-channels#joining), which connects only when you click **Connect and Join**.
+- **With Vela,** the link opens it. On a network you've added, it shows the channel, or offers to join it with **Join by Name** filled in. On a network you haven't, it opens [Quick Connect](/guide/finding-channels#joining), which connects only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**.
 - **Without Vela,** the page says what the channel is and how to get Vela, with an **Open in Vela** button.
 - **A link in a message** opens in Vela too, not in your browser.
 
@@ -34,7 +42,7 @@ For the link format, see [Channel Links](/guide/automation#channel-links).
 
 ## Join Automatically
 
-To join a channel every time you connect, add it to the network's **Channels** list: right-click the network, choose **Edit Network…** and add it under **Channels**, with its key if it has one. Keys are stored in your Keychain.
+To join a channel every time you connect, add it to the network's **Channels** list: <Device mac>right-click</Device><Device touch>touch and hold</Device> the network, choose **Edit Network…** and add it under **Channels**, with its key if it has one. Keys are stored in your Keychain.
 
 Vela also remembers channels you had open and rejoins them after a reconnect. Leaving a channel with `/part` (or **Leave Channel**) stops that: it also takes the channel off the network's **Channels** list, and joining it again puts it back where it was, with its key. **Remove Channel…** takes it off the list for good.
 
@@ -45,23 +53,45 @@ Through a bouncer, the bouncer rejoins your channels for you. See [Connecting th
 To message someone privately:
 
 - Type `/query nick` (or `/query nick hello!` to say something straight away), or `/msg nick hello!`.
+
+::: device mac
+
 - Double-click their name in the [member list](/guide/member-list), or right-click it and choose **Message**.
 - Hover one of their messages, click **…** and choose **Message nick**.
+
+:::
+
+::: device touch
+
+- Double-tap their name in the [member list](/guide/member-list), or touch and hold it and choose **Message**.
+- Touch and hold one of their messages and choose **Message nick**.
+
+:::
 
 Conversations appear under the network in the sidebar, after its channels.
 
 ## Arrange Channels and Conversations
 
-New channels and conversations go at the end of their network's list. Drag them into any order in the sidebar, rail or tabs: channels stay above conversations, and each moves within its own group. Moving channels also reorders the network's auto-join list. To go back to alphabetical order, right-click the network and choose **Sort Channels A–Z**. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+New channels and conversations go at the end of their network's list.
+
+::: device mac
+Drag them into any order in the sidebar, rail or tabs. To go back to alphabetical order, right-click the network and choose **Sort Channels A–Z**. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+:::
+
+::: device touch
+To move one, touch and hold it and choose **Move Up** or **Move Down** (**Move Left** or **Move Right** with tabs). To go back to alphabetical order, touch and hold the network and choose **Sort Channels A–Z**.
+:::
+
+Channels stay above conversations, and each moves within its own group. Moving channels also reorders the network's auto-join list.
 
 ## Leave or Remove
 
-Right-click a channel in the sidebar or tabs:
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel in the sidebar or tabs:
 
 - **Leave Channel** parts the channel but keeps it in the list, dimmed, with its history. It comes off the network's auto-join list too, so it stays left when you reconnect. **Join Channel** rejoins it and puts it back on the list where it was, with its key.
 - **Remove Channel…** leaves the channel if you're in it and takes it out of the list. It also comes off the network's auto-join list, and its key comes out of your Keychain. If you [save message history](/guide/messages-and-layouts#scrollback-and-history), its messages stay in it on disk.
 
-A tab's **×** (or a middle-click) leaves and removes a channel in one step, like **Remove Channel…**. For a private conversation, **×** and **Close Conversation** close it. <kbd>⌘W</kbd> does the same for the selected channel or conversation, with tabs or the sidebar; the **File** menu item says what it will do.
+A tab's **×** (or a middle-click) leaves and removes a channel in one step, like **Remove Channel…**. For a private conversation, **×** and **Close Conversation** close it. <Device mac><kbd>⌘W</kbd> does the same for the selected channel or conversation, with tabs or the sidebar; the **File** menu item says what it will do.</Device>
 
 You can also type `/part` (or `/leave`, optionally with a reason) to leave, and `/close` (or `/wc`) to remove. The [command palette](/guide/command-palette) has **Leave**, **Join** and **Remove** for the selected channel.
 
@@ -71,15 +101,28 @@ Through a bouncer, leaving works differently: the bouncer stays in the channel. 
 
 <Screenshot src="/screenshots/settings-channels.webp" alt="Settings → Networks: the list of networks, the Connection section, then the Channels section with Ask before leaving a channel and Ask before removing a channel on, and Closing a channel removes it from the bouncer off" caption="The Channels section of Settings → Networks." />
 
-Vela asks before you leave or remove a channel, including with a tab's **×**, and the sheet has a **Don't ask again** checkbox. To turn either question back on or off, use **Ask before leaving a channel** and **Ask before removing a channel** in **Settings → Networks → Channels**, or set `channels.confirmLeave` and `channels.confirmRemove` in [settings.json](/reference/settings#channels). `/part` and `/close` never ask, and closing a conversation or hiding a channel doesn't either.
+Vela asks before you leave or remove a channel, including with a tab's **×**<Device mac>, and the sheet has a **Don't ask again** checkbox</Device>. To turn either question back on or off, use **Ask before leaving a channel** and **Ask before removing a channel** in **Settings → Networks → Channels**, or set `channels.confirmLeave` and `channels.confirmRemove` in [settings.json](/reference/settings#channels). `/part` and `/close` never ask, and closing a conversation or hiding a channel doesn't either.
 
 ### Changed Your Mind?
+
+::: device mac
 
 - **Edit → Undo** (<kbd>⌘Z</kbd>) right after leaving, removing, hiding or closing puts it back: a channel you left is joined again (and goes back on the auto-join list), and a removed or hidden channel or closed conversation returns where it was. **Redo** (<kbd>⇧⌘Z</kbd>) does it again. If you've typed since, <kbd>⌘Z</kbd> undoes the typing first.
 - **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) brings back the channel you removed or hid, or the conversation you closed, last. When that's a conversation, the menu says **Reopen Closed Conversation**. Press it again to go further back.
 - **File → Recently Closed** lists the last 20, newest first. Choose one to reopen it.
 
-A reopened channel comes back in its old place, muted or not, with the **New** line where you left off. It goes back on the auto-join list with its key, and Vela joins it again. Offline, it's joined when you connect. A hidden channel comes back still detached. The command palette has **Reopen Closed Channel** and a **Reopen** (or **Show**) command for each one too. Vela forgets the list when you quit.
+:::
+
+::: device touch
+
+- **Reopen Closed Channel**, in the [command palette](/guide/command-palette), brings back the channel you removed or hid, or the conversation you closed, last. Choose it again to go further back.
+- The palette also has a command for each of the last 20, such as **Reopen #vela (Libera.Chat)**, or **Show** for a hidden channel.
+- On iPad, the menu bar's **File** menu has **Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) and **Recently Closed** too.
+- **Undo** doesn't bring them back on iPhone and iPad. To join a channel you left again, choose **Join Channel** in its menu.
+
+:::
+
+A reopened channel comes back in its old place, muted or not, with the **New** line where you left off. It goes back on the auto-join list with its key, and Vela joins it again. Offline, it's joined when you connect. A hidden channel comes back still detached. <Device mac>The command palette has **Reopen Closed Channel** and a **Reopen** (or **Show**) command for each one too. </Device>Vela forgets the list when it quits.
 
 ### Through a Bouncer
 
@@ -101,11 +144,11 @@ If you're disconnected from the bouncer when you detach or remove a channel, Vel
 
 A hidden channel is out of the tabs, sidebar and rail, but still on your bouncer, detached, keeping its history. Messages the bouncer passes on from it never bring it back by themselves. If you [save message history](/guide/messages-and-layouts#scrollback-and-history), they're kept for when you show it; either way, joining it again catches up from the bouncer. It stays hidden when you quit and reopen Vela. To get it back:
 
-- **Edit → Undo** (<kbd>⌘Z</kbd>) right after hiding it, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>).
-- Right-click the network, choose **Edit Network…**, and under **Hidden Channels** click **Show** (back in the list, still detached) or **Join** (back, and joined).
-- In the command palette (<kbd>⇧⌘P</kbd>), choose **Show #channel (Network)**.
+- <Device mac>**Edit → Undo** (<kbd>⌘Z</kbd>) right after hiding it, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>).</Device><Device touch>**Reopen Closed Channel** in the command palette, right after hiding it.</Device>
+- <Device mac>Right-click</Device><Device touch>Touch and hold</Device> the network, choose **Edit Network…**, and under **Hidden Channels** <Device mac>click</Device><Device touch>tap</Device> **Show** (back in the list, still detached) or **Join** (back, and joined).
+- In the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **Show #channel (Network)**.
 - Type `/join #channel`.
 
 ## The Server Console
 
-Each network has a console (click the network's name in the sidebar) showing server messages, `/whois` replies and errors. You can type commands there, but not chat, because there's no channel to send to. Anything unrecognized is sent to the server as typed, so commands like `/list` and `/motd` work.
+Each network has a console (<Device mac>click</Device><Device touch>tap</Device> the network's name in the sidebar) showing server messages, `/whois` replies and errors. You can type commands there, but not chat, because there's no channel to send to. Anything unrecognized is sent to the server as typed, so commands like `/list` and `/motd` work.

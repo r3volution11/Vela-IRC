@@ -21,8 +21,8 @@ It's off until you turn it on, on each device. Nothing goes anywhere but your ow
 On each device you want to share with, do one of these:
 
 - Open **Settings → iCloud Sync** and turn on **Sync with iCloud**.
-- On the welcome screen of a new install, choose **Sync with iCloud**, under **Add Network**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
-- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>), choose **iCloud: Sync with iCloud**.
+- On the welcome screen of a new install, choose **Sync with iCloud**, under **Add a Network or Bouncer…**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
+- In the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **iCloud: Sync with iCloud**.
 
 The device needs to be signed in to iCloud, with iCloud Drive on.
 
@@ -112,10 +112,15 @@ The shared copies are in a folder named **Vela** in iCloud Drive (**Vela Dev** f
 | `networks.json` | Your networks, without passwords |
 | `Themes/` | Your theme files |
 
-You can open and edit them in any app:
+You can open and edit them in any app.
 
-- **On a Mac,** in Finder, under **iCloud Drive → Vela**. **Show in Finder**, in **Settings → iCloud Sync**, opens the folder.
-- **On iPhone and iPad,** in the Files app, under **iCloud Drive → Vela**.
+::: device mac
+In Finder, they're under **iCloud Drive → Vela**. **Show in Finder**, in **Settings → iCloud Sync**, opens the folder.
+:::
+
+::: device touch
+In the Files app, they're under **iCloud Drive → Vela**.
+:::
 
 A change you save there goes to each device the next time it syncs. The shared settings.json keeps your comments, as your own [settings.json](/customize/settings-json#comments) does. Passwords are never in these files: they're in iCloud Keychain.
 
@@ -134,7 +139,7 @@ While sync is on, **Settings → iCloud Sync** shows how it's going, under **Syn
 | **iCloud Drive is off** | Sign in to iCloud and turn on iCloud Drive, then Vela syncs. |
 | **Not available in this build** | This copy of Vela isn't signed by Vela's team, so it can't use Vela's iCloud: a copy you built yourself, say. Get Vela from the [Install](/guide/install) page to sync. |
 
-Vela syncs when it opens, when you come back to it, a couple of seconds after you change something, and when iCloud brings a change from another device. To sync right away, click **Sync Now**, or choose **iCloud: Sync Now** in the command palette. **iCloud: Show Sync Settings** opens **Settings → iCloud Sync**.
+Vela syncs when it opens, when you come back to it, a couple of seconds after you change something, and when iCloud brings a change from another device. To sync right away, <Device mac>click</Device><Device touch>tap</Device> **Sync Now**, or choose **iCloud: Sync Now** in the command palette. **iCloud: Show Sync Settings** opens **Settings → iCloud Sync**.
 
 ## In settings.json {#settings-json}
 
@@ -201,12 +206,12 @@ See [Privacy](/help/privacy#icloud-sync) for everything Vela keeps and sends.
 
 ## Troubleshooting {#troubleshooting}
 
-**Something from another device doesn't show up.** Check that **Sync with iCloud** is on for both devices, and that the part you're missing (**Networks**, **Passwords**, **Themes**, or its group under **Settings That Sync**) is on for both. Then click **Sync Now**. **Downloading from iCloud…** means iCloud is still bringing it over; on a slow connection, that can take a while.
+**Something from another device doesn't show up.** Check that **Sync with iCloud** is on for both devices, and that the part you're missing (**Networks**, **Passwords**, **Themes**, or its group under **Settings That Sync**) is on for both. Then <Device mac>click</Device><Device touch>tap</Device> **Sync Now**. **Downloading from iCloud…** means iCloud is still bringing it over; on a slow connection, that can take a while.
 
 **Passwords don't come over.** They go through iCloud Keychain, so make sure it's on in iCloud's settings on both devices. Until a network's password arrives, the network doesn't connect, rather than connect without logging you in: it says "Libera.Chat needs your password", and Vela looks again whenever you come back to it. See [When Vela doesn't have your password](/guide/adding-a-network#password-missing).
 
 **A network shows up twice.** When a device first syncs, a network you added on it yourself is joined to the same one in iCloud if the server, port and nick all match, so it isn't listed twice, and the device keeps its history for it. If one of those differs (a different port, say), sync can't tell they're the same network and keeps both. Remove the one you don't want. Remember that [removing a network](#removing-a-network) removes its saved history on every device: with a bouncer, history fills in again from it.
 
-**"Some things didn't sync".** A file Vela syncs can't be read. The message says which one and where: on this device, or in iCloud. Fix the mistake, in **Settings → Advanced** for your own settings.json or in any editor for the [files in iCloud Drive](#files), and sync carries on.
+**"Some things didn't sync".** A file Vela syncs can't be read. The message says which one and where: on this device, or in iCloud. Fix the mistake in any editor for the [files in iCloud Drive](#files)<Device mac>, or in **Settings → Advanced** for your own settings.json</Device>, and sync carries on.
 
 **Going back to Vela 1.x on a Mac.** The first time Vela 2.0 opens on a Mac, it moves your passwords, channel keys and API keys from your login keychain, where earlier versions kept them, to the keychain iCloud Keychain uses. macOS doesn't ask about it. It happens whether or not you turn on sync. Vela 1.x can't see them there, so if you open 1.x again, enter them again in it.

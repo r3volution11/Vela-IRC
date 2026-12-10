@@ -5,13 +5,17 @@ description: Find IRC channels about what you're into with Discover, search with
 
 # Finding Channels
 
-Vela helps you find channels to join in three ways: **Discover** for browsing, **Find Channels** (<kbd>⌘J</kbd>) for a quick search, and **All Channels** for everything a network lists. They use only public information: your networks' own channel lists, and [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC. Vela keeps no list of its own and doesn't pick or promote channels.
+Vela helps you find channels to join in three ways: **Discover** for browsing, **Find Channels**<Device mac> (<kbd>⌘J</kbd>)</Device> for a quick search, and **All Channels** for everything a network lists. They use only public information: your networks' own channel lists, and [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC. Vela keeps no list of its own and doesn't pick or promote channels.
 
 <Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people, topic and a Join button" caption="Discover, from the compass beside the sidebar button." />
 
 ## Discover {#discover}
 
-**Discover** is the compass at the top of the sidebar, beside the button that collapses it (on the rail, it's under that button). It shows in place of the conversation, the compass stays highlighted while it does, and choosing any conversation leaves it. It's also in the **+** menu, **File → Discover** and the command palette.
+**Discover** is the compass at the top of the sidebar, beside the button that <Device mac>collapses it (on the rail, it's under that button)</Device><Device touch>collapses or hides it</Device>. It shows in place of the conversation, the compass stays highlighted while it does, and choosing any conversation leaves it. It's also in the **+** menu<Device mac>, **File → Discover**</Device> and the command palette.
+
+::: device touch
+With your networks' icons in a rail (**Rail** on iPhone, or **Rail and Channels** on iPad, in **Settings → Layout**), the compass is at the bottom of the rail, with **+** and the gear. On iPad, when the sidebar is collapsed to a narrow rail, it's under the button that opens the sidebar again.
+:::
 
 - **What are you into?** Type anything: a language, a distribution, a hobby, a band. Vela searches the names and topics of your networks' channels on your device, and channels across IRC through erkstats.info.
 - **Topics** such as Programming, Linux and Unix, Security, Music or Anime and Manga each search erkstats.info for their words, so what shows is what networks themselves say about their channels.
@@ -19,7 +23,13 @@ Vela helps you find channels to join in three ways: **Discover** for browsing, *
 
 ## Find Channels {#find-channels}
 
+::: device mac
 **Find Channels** (<kbd>⌘J</kbd>, **File → Find Channels…**, the sidebar's **+** menu, or a network's right-click menu) is a sheet for a quick search.
+:::
+
+::: device touch
+**Find Channels** is a sheet for a quick search. Open it from the **+** menu at the bottom of the sidebar, or touch and hold a network and choose **Find Channels…** (with a keyboard, <kbd>⌘J</kbd>).
+:::
 
 - Type to search channel names and topics. **On Your Networks** lists your networks' channels that match, searched on your device; **Other Networks** lists matches across IRC from erkstats.info.
 - The buttons under the search field narrow it to **All**, one of your networks, or **Other Networks**.
@@ -30,23 +40,31 @@ Vela helps you find channels to join in three ways: **Discover** for browsing, *
 
 ## All Channels on a Network {#all-channels}
 
-Right-click a network and choose **All Channels on …** (or **Network → All Channels…**, or **Network: All Channels on …** in the palette) to see every channel it lists. On a Mac it opens in a window of its own, with columns you can sort by **Channel**, **People** or **Topic**, a filter for names and topics, and the selected channel's topic beside the list. On iPhone and iPad it's a sheet.
+::: device mac
+Right-click a network and choose **All Channels on …** (or **Network → All Channels…**, or **Network: All Channels on …** in the palette) to see every channel it lists. It opens in a window of its own, with columns you can sort by **Channel**, **People** or **Topic**, a filter for names and topics, and the selected channel's topic beside the list.
+:::
+
+::: device touch
+Touch and hold a network and choose **All Channels on …** (or **Network: All Channels on …** in the [command palette](/guide/command-palette)) to see every channel it lists. It opens in a sheet, busiest first, with a filter for names and topics; **Done** closes it.
+:::
 
 Vela asks the network for its list once and keeps it for 15 minutes; **Refresh** asks again. A big network such as Libera.Chat lists thousands of channels in a few seconds, and some networks make you wait a minute after you connect before they'll list them.
 
+::: device mac
 <Screenshot src="/screenshots/channel-list.webp" alt="Channels on Libera.Chat: a table of channels with their people and topics, sorted by people, a filter field and Refresh" caption="Every channel on a network, on a Mac." />
+:::
 
 ## Joining {#joining}
 
 **Join** joins a channel on a network you've added and opens it. A channel on a network you haven't added says **Join…** (on a card) or **Add *network* and Join…**, and opens **Quick Connect** first:
 
 - It says what the network is (how many people are on it, and its website) and how Vela connects: directly, and securely, with TLS on the port it names. For the networks Vela knows (Libera.Chat, OFTC, the Ergo testnet, Rizon, EFnet and hackint), the address, port and website are Vela's own, checked against the network's site; for others, they come from erkstats.info.
-- It asks for your nickname, suggesting the one your networks use most (or one from your user name), and checks it as you type.
+- It asks for your nickname, suggesting the one your networks use most<Device mac> (or one from your user name)</Device>, and checks it as you type.
 - **I Have an Account on *network*** logs you in to your account as Vela connects, with your account and password; the password goes in your Keychain and only to that network.
 - It tips you off about registering your nickname, with the network's guide and help channel when Vela knows them.
 - **Connect and Join** adds the network, connects, joins the channel and opens it, saying **Connecting…** and **Joining…** as it goes. **Use a Bouncer Instead…** opens the bouncer form.
 
-A [channel link](/guide/joining-channels#share) to a network you haven't added opens Quick Connect too. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it: anyone can make a link to any server, so check the address is the one you expect before you click **Connect and Join**.
+A [channel link](/guide/joining-channels#share) to a network you haven't added opens Quick Connect too. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it: anyone can make a link to any server, so check the address is the one you expect before you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**.
 
 If it can't join (your nickname is taken, the network didn't accept your account and password, the channel wants a registered nickname, you're banned, it's invite-only, the network can't be reached, or it doesn't answer in 20 seconds), it says why and what to do: choose another nickname and **Try Again**, **Edit Network…**, **Open Website** or **Close**. The network stays in your networks either way. See [Join with Quick Connect](/guide/first-launch#quick-connect), where the welcome screen uses it too.
 
@@ -54,9 +72,9 @@ You can change the network afterwards in **Settings → Networks**.
 
 ## Share, Hide and Report {#hide-and-report}
 
-Right-click a channel (or touch and hold it) for **Copy Link**, **Show on erkstats.info**, **Hide This Channel** and **Report…**. On iPhone and iPad, **Share…** is beside **Copy Link**.
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel in Discover, Find Channels or a network's list for **Copy Link**<Device touch>, **Share…**</Device>, **Show on erkstats.info**, **Hide This Channel** and **Report…**.
 
-- **Copy Link** copies the channel's link, such as `https://velairc.app/join/?server=irc.libera.chat&channel=%23python`. With Vela, it opens the channel (or Quick Connect for it); without, the page says how to get Vela. See [Share a Channel](/guide/joining-channels#share).
+- **Copy Link** copies the channel's link, such as `https://velairc.app/join/?server=irc.libera.chat&channel=%23python`. With Vela, it opens the channel (or Quick Connect for it); without, the page says how to get Vela. <Device touch>**Share…** sends the link with Messages, Mail or any app that shares.</Device> See [Share a Channel](/guide/joining-channels#share).
 - **Hide This Channel** takes it out of Discover and Find Channels on every device that [syncs](/guide/icloud-sync). **Settings → Networks → Finding Channels** lists what you've hidden, with **Show Again**.
 - **Report…** hides the channel and offers the network's website. Vela doesn't run IRC networks: each network's staff look after its channels, and its website or help channel says how to reach them.
 
@@ -75,7 +93,7 @@ Discover and Find Channels hide channels for adults (by the words in their names
 
 - **Your networks' lists** come from the networks you're connected to, as `/list` would. Nothing goes anywhere else.
 - **erkstats.info** gets only what you type in the search field (and the words of a topic you choose), with no cookies: never your nick, your networks or your messages. Like any website, it sees your IP address; its [privacy policy](https://erkstats.info/privacy) says it keeps searches without it. Turn **Search other networks through erkstats.info** off to stop using it.
-- **When it's asked:** Discover and Find Channels ask erkstats.info for the largest channels as you open them. The welcome screen asks nothing until you search, choose a topic or click **Show Popular Channels**.
-- **Quick Connect** connects only to the network you chose, and only when you click **Connect and Join**.
+- **When it's asked:** Discover and Find Channels ask erkstats.info for the largest channels as you open them. The welcome screen asks nothing until you search, choose a topic or <Device mac>click</Device><Device touch>tap</Device> **Show Popular Channels**.
+- **Quick Connect** connects only to the network you chose, and only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**.
 
 See also [Privacy](/help/privacy).

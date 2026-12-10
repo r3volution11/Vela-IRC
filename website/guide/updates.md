@@ -1,6 +1,10 @@
 ---
 title: Updates
-description: Vela updates itself. How it checks for new versions, when it offers them, the settings for checking and installing automatically, getting stable versions or betas, and what an update check sends.
+description: Vela for Mac from velairc.app updates itself. How it checks, when it offers a new version, installing automatically, getting stable versions or betas, and what a check sends.
+devices: [mac]
+deviceAlternative:
+  text: Install on iPhone and iPad
+  link: /guide/install#iphone-and-ipad
 ---
 
 # Updates
@@ -10,7 +14,7 @@ Vela updates itself. Once a day it checks for a new version, and when there's on
 Every update is signed, and Vela checks the signature before it installs anything. Your networks, settings, themes and saved history stay as they are.
 
 ::: info From the App Store
-This page is about Vela for Mac downloaded from this site. Vela from the Mac App Store, and on iPhone and iPad, updates through the App Store, like any app from it. It has no **Settings → Updates**, no **Check for Updates…** and no Beta channel, and it never checks velairc.app for updates. See [Mac App Store or Direct Download](/guide/install#editions).
+This page is about Vela for Mac downloaded from this site. Vela from the Mac App Store, and Vela on iPhone and iPad, updates through the App Store, like any app from it. It has no **Settings → Updates**, no **Check for Updates…** and no Beta channel, and it never checks velairc.app for updates. See [Mac App Store or Direct Download](/guide/install#editions).
 :::
 
 ::: tip Still on Vela 1.0?

@@ -5,10 +5,21 @@ description: Add an IRC network to Vela, with presets for Libera.Chat, OFTC and 
 
 # Adding a Network
 
+::: device mac
 Choose **File → Add Network…** (<kbd>⇧⌘N</kbd>), click **+** at the bottom of the sidebar, or go to **Settings → Networks**. The **Add Network** sheet opens.
+:::
+
+::: device touch
+Tap **+** at the bottom of the sidebar and choose **Add Network…** (with a keyboard, <kbd>⇧⌘N</kbd>). Vela asks first how to connect:
+
+- **Through a Bouncer** (recommended) opens a short form for a soju or ZNC bouncer. See [Connecting through a bouncer](/guide/bouncers#adding-one-on-iphone-and-ipad).
+- **Directly to a Network** opens the **Add Network** form this page describes.
+
+Each form has **Back**, to choose again. **Add Network…** in **Settings → Networks** opens the **Add Network** form straight away.
+:::
 
 ::: tip The quick way
-Click **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. Check the nickname (Vela suggests one from your Mac user name) and click **Add Network**.
+<Device mac>Click</Device><Device touch>Tap</Device> **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. Check the nickname<Device mac> (Vela suggests one from your Mac user name)</Device> and <Device mac>click</Device><Device touch>tap</Device> **Add Network**.
 :::
 
 Presets are included for **Libera.Chat**, **OFTC**, **Ergo Testnet**, **Rizon**, **EFnet** and **hackint**, with the addresses and ports each network gives on its own website. EFnet's servers use self-signed certificates, so its preset accepts them (**Allow invalid certificates** is on): the connection is still encrypted, but Vela can't verify it's really EFnet. For anything else, fill in the fields yourself. To join a channel you've found on a network you haven't added, [Quick Connect](/guide/first-launch#quick-connect) fills all this in for you.
@@ -40,20 +51,20 @@ Pick a **Method**:
 
 - **None.** Connect without logging in.
 - **SASL PLAIN (account and password).** Log in to your services account (NickServ) while connecting. Recommended for most networks. **Account** defaults to your nickname. A network you added with [Quick Connect](/guide/first-launch#quick-connect) and its **I have an account** login is saved this way, so you change that login here.
-- **SASL EXTERNAL (client certificate).** Log in with a TLS client certificate, also called CertFP. Choose a certificate from your Keychain or click **Import .p12…** and enter the file's password. Add the certificate's fingerprint to your services account first, and keep TLS on.
+- **SASL EXTERNAL (client certificate).** Log in with a TLS client certificate, also called CertFP. <Device mac>Choose a certificate from your Keychain, or click **Import .p12…** and enter the file's password.</Device><Device touch>Tap **Import .p12…**, choose the file in the Files app, enter its password and tap **Import**. After that, it's in the **Certificate** menu.</Device> Add the certificate's fingerprint to your services account first, and keep TLS on.
 - **Server password.** Sends a password with `PASS` when connecting. Used by [ZNC](https://znc.in) and some private servers.
 
-Passwords, channel keys and certificates are stored in your **macOS Keychain**. Everything else is saved to `networks.json`.
+Passwords and channel keys are kept in your keychain (and in iCloud Keychain, if you [sync passwords](/guide/icloud-sync)). Client certificates stay in the keychain on this device: they never sync. Everything else is saved to `networks.json`.
 
 ### When the Network Turns Your Login Down {#login-turned-down}
 
-With SASL PLAIN or EXTERNAL, Vela logs in before anything else, and never goes on without it. If the network doesn't accept your account and password (or your certificate), or has no logins to offer, Vela stops connecting right there: it doesn't join your channels as someone not logged in, and it doesn't keep trying, not after a while, a network change or your Mac waking. It says so:
+With SASL PLAIN or EXTERNAL, Vela logs in before anything else, and never goes on without it. If the network doesn't accept your account and password (or your certificate), or has no logins to offer, Vela stops connecting right there: it doesn't join your channels as someone not logged in, and it doesn't keep trying, not after a while, not after a network change, and not when your Mac wakes or Vela comes back from the background. It says so:
 
 - **Over the network's conversations,** the connection bubble says "Libera.Chat didn't accept your login", with **Edit Network…** to correct it.
 - **In the network's console,** after the server's own words, Vela says what happened and how to fix it.
 - **In Settings → Networks,** the network shows **Disconnected**, with the reason.
 
-Correct the login with **Edit Network…** and save it: Vela connects again by itself. **Reconnect** (in the **Network** menu, or the message field's button) tries the same login once more, for when the network's login service was having trouble. On a network that doesn't offer logins as you connect, set **Method** to **None** to connect without logging in. The same goes for a [bouncer](/guide/bouncers) with a SASL login, and for the networks a soju bouncer provides, which log in with it.
+Correct the login with **Edit Network…** and save it: Vela connects again by itself. **Reconnect** (the message field's button, or in the network's menu) tries the same login once more, for when the network's login service was having trouble. On a network that doesn't offer logins as you connect, set **Method** to **None** to connect without logging in. The same goes for a [bouncer](/guide/bouncers) with a SASL login, and for the networks a soju bouncer provides, which log in with it.
 
 ### When Vela Doesn't Have Your Password {#password-missing}
 
@@ -69,7 +80,7 @@ Set **Type** to **soju** or **ZNC** if this entry is a bouncer rather than an IR
 
 Channels to join after connecting, each with an optional key (password). Vela adds the `#` if you leave it out. When you connect through a bouncer, the bouncer rejoins channels itself, so this list only matters for direct connections.
 
-When you [drag the network's channels](/guide/the-window#arranging-networks-and-channels) into a new order, or sort them A–Z, this list follows. Leaving or removing a channel takes it off the list, and joining it again puts it back where it was, with its key. See [Leave or remove](/guide/joining-channels#leave-or-remove).
+When you [put the network's channels](/guide/joining-channels#arrange-channels-and-conversations) in a new order, or sort them A–Z, this list follows. Leaving or removing a channel takes it off the list, and joining it again puts it back where it was, with its key. See [Leave or remove](/guide/joining-channels#leave-or-remove).
 
 Channels you join later are remembered too: Vela rejoins the channels you had open unless you left them (with **Leave Channel** or `/part`) or removed them.
 
@@ -97,7 +108,11 @@ Perform commands are saved in `networks.json` as plain text. Don't put passwords
 
 **Connect automatically** connects this network when Vela opens. It's on by default.
 
-Whether Vela reconnects after a dropped connection, and after your Mac wakes, is one setting for all networks: **Reconnect automatically** in **Settings → Networks → Connection** ([`connection.autoReconnect`](/reference/settings#connection.autoReconnect)). It's on by default.
+Whether Vela reconnects after a dropped connection<Device mac>, and after your Mac wakes,</Device> is one setting for all networks: **Reconnect automatically** in **Settings → Networks → Connection** ([`connection.autoReconnect`](/reference/settings#connection.autoReconnect)). It's on by default.
+
+::: device touch
+On iPhone and iPad, Vela leaves IRC 25 seconds after you switch to another app, and connects again when you come back. See [Why a Bouncer?](/guide/bouncers#why-a-bouncer)
+:::
 
 **Settings → Networks → Channels** decides whether Vela asks before you leave or remove a channel, and whether a tab's **×** removes a channel from a bouncer. See [Leave or remove](/guide/joining-channels#leave-or-remove).
 
@@ -105,8 +120,14 @@ Whether Vela reconnects after a dropped connection, and after your Mac wakes, is
 
 ## Editing and Removing Networks
 
+::: device mac
 Right-click a network in the sidebar, or use the **Network** menu, to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**. **Settings → Networks** lists them all; double-click one to edit it, or drag it to change the order your networks appear in. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+:::
 
-If you change the address, port, TLS, nickname or SASL login while connected, Vela reconnects for you. For other changes, such as a new password, choose **Network → Reconnect**. A network that stopped because it [turned your login down](#login-turned-down) connects again as soon as you save a new login, a new password included.
+::: device touch
+Touch and hold a network in the sidebar to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**, or to move it with **Move Network Up** and **Move Network Down** (**Move Network Left** and **Move Network Right** with tabs). **Settings → Networks** lists them all; double-tap one to edit it, or drag it to change the order your networks appear in.
+:::
 
-Removing a network deletes its settings, saved passwords and message history from this Mac.
+If you change the address, port, TLS, nickname or SASL login while connected, Vela reconnects for you. For other changes, such as a new password, choose **Reconnect** in the network's menu. A network that stopped because it [turned your login down](#login-turned-down) connects again as soon as you save a new login, a new password included.
+
+Removing a network deletes its settings, saved passwords and message history from this device. With [iCloud sync](/guide/icloud-sync#removing-a-network), it's removed from your other devices too.

@@ -5,15 +5,21 @@ description: Connect Vela to a ZNC or soju IRC bouncer, including the ZNC passwo
 
 # Connecting Through a Bouncer
 
-A bouncer stays connected to IRC for you, so you keep receiving messages while your Mac is asleep. Vela has first-class support for the two most popular ones, **[ZNC](https://znc.in)** and **[soju](https://soju.im)**.
+A bouncer stays connected to IRC for you, so you keep receiving messages while Vela isn't: while your Mac is asleep, or while Vela is in the background on your iPhone or iPad. Vela has first-class support for the two most popular ones, **[ZNC](https://znc.in)** and **[soju](https://soju.im)**.
 
+::: device mac
 Add the bouncer like any other network (<kbd>⇧⌘N</kbd>), with your bouncer's address and port, and set **Bouncer → Type** to ZNC or soju.
+:::
+
+::: device touch
+Tap **+** at the bottom of the sidebar, choose **Add Network…**, then **Through a Bouncer**. See [Adding One on iPhone and iPad](#adding-one-on-iphone-and-ipad).
+:::
 
 ## Why a Bouncer? {#why-a-bouncer}
 
 Without a bouncer, you're in a channel only while Vela is connected to it. Whatever's said while you're away is missed, and people who message you get no answer.
 
-That matters most on iPhone and iPad. iOS gives an app only a short while in the background, so Vela leaves IRC about half a minute after you switch away, and rejoins when you come back. A bouncer is a small server that stays in your channels all the time and keeps what's said. When Vela comes back, it catches up from the bouncer: the conversations fill in, the New line marks where you stopped, and mentions go in [Activity](/guide/activity). With soju or Ergo, what you read on one device is read on the others too (see [What You've Read](#read-markers)).
+That matters most on iPhone and iPad. iOS and iPadOS give an app only a short while in the background, so Vela leaves IRC 25 seconds after you switch to another app or lock the screen (its quit message says "Vela went to the background"), and rejoins when you come back. A bouncer is a small server that stays in your channels all the time and keeps what's said. When Vela comes back, it catches up from the bouncer: the conversations fill in, the New line marks where you stopped, and mentions go in [Activity](/guide/activity). With soju or Ergo, what you read on one device is read on the others too (see [What You've Read](#read-markers)).
 
 On the Mac, a bouncer helps whenever your Mac sleeps or is off.
 
@@ -27,9 +33,9 @@ Or let someone host one for you. These run soju, so Vela finds your networks on 
 
 Vela isn't connected to these services. Check their plans and terms for what they keep and for how long.
 
-### Adding One on iPhone and iPad
+### Adding One on iPhone and iPad <Badge text="iPhone & iPad" /> {#adding-one-on-iphone-and-ipad}
 
-**Add Network** asks how Vela should connect. Choose **Through a Bouncer** for a short form: soju or ZNC, the bouncer's address and port, and your username and password on it. **Show All Settings** opens the full form, with everything a network can set. **Directly to a Network** opens the full form for a network without a bouncer.
+Tap **+** at the bottom of the sidebar and choose **Add Network…**. Vela asks how it should connect. Choose **Through a Bouncer** for a short form: soju or ZNC, the bouncer's address and port, **Use TLS**, and your username and password on it (for ZNC, the username is `username/network`, such as `doug/libera`). **Add Bouncer** adds it and connects. **Show All Settings** opens the full form, with everything a network can set, and **Back** goes back to the choice. **Directly to a Network** opens the full form for a network without a bouncer.
 
 ## ZNC
 
@@ -78,11 +84,23 @@ soju uses **one connection for all your networks**. Add it once:
 
 1. Enter your soju server's address and port.
 2. Set **Authentication → Method** to **SASL PLAIN**, with your soju username as the **Account** and your soju password.
-3. Set **Bouncer → Type** to **soju** and click **Add Network**.
+3. Set **Bouncer → Type** to **soju** and <Device mac>click</Device><Device touch>tap</Device> **Add Network**.
+
+::: device touch
+**Through a Bouncer** asks for the same in its short form, with **soju** already chosen: see [Adding One on iPhone and iPad](#adding-one-on-iphone-and-ipad).
+:::
 
 Vela connects, asks soju for your networks, and adds each one under the bouncer in the sidebar, with its own channels and history. Networks you add or remove on soju (for example with `/msg BouncerServ network create`) appear and disappear in Vela automatically. The bouncer entry itself only shows its server console.
 
-The bouncer's networks always stay under it. Drag them to change their order there, or drag the bouncer to move it and its networks together. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+The bouncer's networks always stay under it.
+
+::: device mac
+Drag them to change their order there, or drag the bouncer to move it and its networks together. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+:::
+
+::: device touch
+To change their order there, touch and hold one and choose **Move Network Up** or **Move Network Down**. Moving the bouncer the same way takes its networks with it.
+:::
 
 Each network provided by soju uses the bouncer's server, identity and login: if soju turns the login down, the bouncer and its networks stop connecting until you correct it in the bouncer's settings, and then connect again together (see [When the network turns your login down](/guide/adding-a-network#login-turned-down)). You can still rename it and give it its own perform commands, highlight words, ignore list and auto-connect setting; edit the bouncer to change everything else.
 
@@ -115,7 +133,7 @@ On a ZNC or soju network, Vela keeps your channels on the bouncer unless you ask
 
 - Leaving asks first, while **Ask before leaving a channel** is on: "Leave #vela? Your bouncer stays in the channel and keeps its history; join it again to catch up."
 - A detached channel stays detached when you quit and reopen Vela, and so does a hidden one.
-- To get a hidden channel back, right-click the network, choose **Edit Network…** and click **Show** or **Join** under **Hidden Channels**, or choose **Show #channel (Network)** in the command palette (<kbd>⇧⌘P</kbd>). <kbd>⌘Z</kbd> and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) bring back one you just hid.
+- To get a hidden channel back, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network, choose **Edit Network…** and <Device mac>click</Device><Device touch>tap</Device> **Show** or **Join** under **Hidden Channels**, or choose **Show #channel (Network)** in the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>. <Device mac><kbd>⌘Z</kbd> and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) bring back one you just hid.</Device><Device touch>**Reopen Closed Channel**, in the command palette, brings back one you just hid.</Device>
 - A message the bouncer passes on from a detached channel counts as unread, or as a mention, and leaves the channel detached. One from a hidden channel never brings it back; if you [save message history](/guide/messages-and-layouts#scrollback-and-history), it's kept for when you show it.
 - If the bouncer doesn't confirm a detach within a few seconds, Vela says so in the network's console and keeps you in the channel. It never parts the channel instead.
 - Detached or removed while you weren't connected to the bouncer? Vela tells the bouncer after your next connection, even if you quit Vela in between.
