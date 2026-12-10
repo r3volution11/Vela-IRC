@@ -59,7 +59,7 @@ Vela opens them, from a web page, another app or a message, the way it opens a [
 **Vela connects with encryption first, always.** An `ircs://` link asks for TLS. An `irc://` link doesn't, but Vela uses TLS anyway: at the address it knows for that network, or on port 6697 of the server. If that doesn't work on a server Vela doesn't know to take TLS, Quick Connect says it couldn't make a secure connection and offers **Connect Without Encryption**, to the server and port the link gives (6667 without one). It says first that messages and passwords are then sent unencrypted, your account's password too if you've entered one: nothing goes out unencrypted unless you choose it. An `ircs://` link or a velairc.app link never offers it.
 
 ::: device mac
-Choose which app opens IRC links on your Mac in **Settings → Integrations → IRC Links**, with **Make Vela the Default IRC App**. See [IRC Links](/guide/integrations#irc-links).
+**Settings → Integrations → IRC Links** says which app opens IRC links on your Mac. If it's another IRC app, look for a default IRC app setting in that app: macOS doesn't let Vela make itself the one. See [IRC Links](/guide/integrations#irc-links).
 :::
 
 ::: device touch

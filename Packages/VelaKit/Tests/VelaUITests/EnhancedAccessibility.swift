@@ -18,7 +18,9 @@ enum EnhancedAccessibility {
     /// On, for as long as this caller needs it; pair with `end()`.
     static func begin() {
         holders += 1
-        if holders == 1 { NSApp.perform(selector, with: NSNumber(value: true)) }
+        // The app, made here if no test has yet: a suite run on its own
+        // (a filter) may start with this, before anything makes NSApp.
+        if holders == 1 { NSApplication.shared.perform(selector, with: NSNumber(value: true)) }
     }
 
     /// Off again, once no one else needs it.

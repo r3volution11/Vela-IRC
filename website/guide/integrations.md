@@ -64,12 +64,12 @@ Channel links open Vela too: `vela://join?server=irc.libera.chat&channel=%23vela
 
 Web pages, [erkstats.info](https://erkstats.info) and other apps link to channels with `irc://` and `ircs://` links, which open in one app on your Mac. The card says which, with its icon: "Vela opens IRC links", or another app's name. When the two kinds go to different apps, it names both.
 
-- **Make Vela the Default IRC App** is there when Vela doesn't open both kinds. It asks macOS to make Vela the app for `ircs://` and `irc://` links, and macOS asks you to confirm. If you keep the other app, nothing changes. Vela never changes it, or asks, by itself.
-- **The card looks again** when the button's done and when you come back to Vela, in case you chose another app elsewhere.
-- **Vela Dev,** a development build, says **Make Vela Dev the Default IRC App**: one app opens IRC links on a Mac, so choose the Vela you use.
+- **When another app opens them,** the card says how to change that. macOS doesn't let an app make itself the one for a kind of link, so Vela can't do it for you: look for a default IRC app setting in the other app. If Vela is the only IRC app on your Mac, it opens them.
+- **The card looks again** when you come back to Vela, in case you chose another app elsewhere.
+- **Vela Dev,** a development build, opens IRC links too, so one Mac can have both: the card says which one macOS uses.
 
 IRC links in Vela's own messages always open in Vela, whichever app opens them elsewhere. See [IRC Links](/guide/joining-channels#irc-links) for what they do.
 
 ## Privacy {#privacy}
 
-Nothing on this pane sends anything anywhere. On a Mac, checking whether Alfred, Raycast or Script Editor is installed, or which app opens IRC links, only asks macOS, and so does **Make Vela the Default IRC App**. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).
+Nothing on this pane sends anything anywhere. On a Mac, checking whether Alfred, Raycast or Script Editor is installed, or which app opens IRC links, only asks macOS. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).

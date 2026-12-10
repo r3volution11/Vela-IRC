@@ -333,15 +333,14 @@ enum AppleScriptIntegration {
 
 // MARK: - IRC links
 
-/// Which app opens `irc://` and `ircs://` links on this Mac, and making
-/// this app the one (Settings → Integrations' IRC Links). Launch Services
-/// says which app it is; changing it goes through macOS, which asks you to
-/// confirm. Only the button changes it: Vela never asks on its own. (iPhone
-/// and iPad have no such choice.)
+/// Which app opens `irc://` and `ircs://` links on this Mac (Settings →
+/// Integrations' IRC Links), as Launch Services says. Vela can't change
+/// it: macOS refuses to let a sandboxed app set the app for a URL scheme
+/// (Launch Services logs "Unentitled request to set default handler"),
+/// and every Vela is sandboxed. So the card says which app it is, and how
+/// to change that. (iPhone and iPad have no such choice either.)
 enum IRCLinksIntegration {
     static let guideURL = URL(string: "https://velairc.app/guide/integrations#irc-links")!
-    /// The schemes, `ircs` first: the one erkstats.info's links use.
-    static let schemes = ["ircs", "irc"]
 
     /// A link of `scheme` to ask Launch Services about. Nothing opens it.
     static func probe(_ scheme: String) -> URL {
@@ -351,12 +350,6 @@ enum IRCLinksIntegration {
     /// The app that opens `scheme`'s links now, as Launch Services says.
     static func handler(for scheme: String) -> URL? {
         NSWorkspace.shared.urlForApplication(toOpen: probe(scheme))
-    }
-
-    /// Makes `app` open links of `scheme`. macOS asks you to confirm, and
-    /// throws when you don't.
-    static func setHandler(_ app: URL, for scheme: String) async throws {
-        try await NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: scheme)
     }
 
     /// An app's name as the Finder shows it: "Vela", "Vela Dev", "Textual".
@@ -379,7 +372,7 @@ enum IRCLinksIntegration {
 }
 
 /// Which apps open `ircs://` and `irc://` links: what the IRC Links card
-/// says, and whether it offers to make this app the one. Pure, so it's
+/// says, and how to change it when another app has them. Pure, so it's
 /// tested.
 struct IRCLinkHandlers: Equatable {
     /// The app that opens `ircs://` links, and the one for `irc://`
@@ -418,80 +411,53 @@ struct IRCLinkHandlers: Equatable {
     /// The app whose icon the card shows: the one for `ircs://` links (the
     /// kind erkstats.info gives), else the one for `irc://` links.
     var shownApp: URL? { ircs ?? irc }
+
+    /// The card's footer when another app opens them: how to change that,
+    /// which Vela can't do itself. Nil when this app opens both.
+    func footer(thisApp: URL, thisName: String, name: (URL) -> String) -> String? {
+        guard !areAll(thisApp) else { return nil }
+        var others: [String] = []
+        for app in [ircs, irc].compactMap({ $0 }) where !Self.same(app, thisApp) {
+            let shown = name(app)
+            if !others.contains(shown) { others.append(shown) }
+        }
+        let change = others.isEmpty ? "" : " To change it, look for a default IRC app setting in \(others.joined(separator: " and "))."
+        return "macOS doesn't let \(thisName) make itself the app for IRC links.\(change) IRC links in \(thisName)'s own messages open in \(thisName) either way."
+    }
 }
 
 /// The IRC Links card's state: which apps open the links, looked up when
-/// the pane appears, when Vela becomes active again (you may have chosen
-/// another app elsewhere) and when Make … the Default IRC App is done;
-/// never polled. A lookup asks Launch Services' database: well under a
-/// millisecond.
+/// the pane appears and when Vela becomes active again (you may have
+/// chosen another app elsewhere); never polled. A lookup asks Launch
+/// Services' database: well under a millisecond.
 @MainActor
 @Observable
 final class IRCLinksModel {
     private(set) var handlers = IRCLinkHandlers()
-    /// Asking macOS to make this app the default.
-    private(set) var isChanging = false
-    /// Why it couldn't, when macOS said (not when you declined).
-    private(set) var problem: String?
 
     @ObservationIgnored private let lookup: @MainActor (String) -> URL?
-    @ObservationIgnored private let setHandler: @MainActor (URL, String) async throws -> Void
     @ObservationIgnored let thisApp: URL
     @ObservationIgnored let thisName: String
 
-    /// - Parameters:
-    ///   - lookup: The app for a scheme (Launch Services; tests stand in).
-    ///   - setHandler: Makes an app the one for a scheme (macOS, which
-    ///     asks you; tests stand in, so a test never changes your Mac).
+    /// - Parameter lookup: The app for a scheme (Launch Services; tests
+    ///   stand in).
     init(
         thisApp: URL = IRCLinksIntegration.thisApp.url,
         thisName: String = IRCLinksIntegration.thisApp.name,
-        lookup: @escaping @MainActor (String) -> URL? = IRCLinksIntegration.handler(for:),
-        setHandler: @escaping @MainActor (URL, String) async throws -> Void = IRCLinksIntegration.setHandler(_:for:)
+        lookup: @escaping @MainActor (String) -> URL? = IRCLinksIntegration.handler(for:)
     ) {
         self.thisApp = thisApp
         self.thisName = thisName
         self.lookup = lookup
-        self.setHandler = setHandler
     }
 
     var isDefault: Bool { handlers.areAll(thisApp) }
     var status: IntegrationStatus { handlers.status(thisApp: thisApp, thisName: thisName, name: IRCLinksIntegration.name(of:)) }
-    var buttonTitle: String { "Make \(thisName) the Default IRC App" }
+    var footer: String? { handlers.footer(thisApp: thisApp, thisName: thisName, name: IRCLinksIntegration.name(of:)) }
 
     func refresh() {
         let found = IRCLinkHandlers(ircs: lookup("ircs"), irc: lookup("irc"))
         if found != handlers { handlers = found }
-    }
-
-    /// Make … the Default IRC App: for `ircs://`, then `irc://` links,
-    /// each only where another app has it. macOS asks you to confirm; if
-    /// you don't, it stops there and says nothing. Then it looks again.
-    func makeDefault() async {
-        guard !isChanging else { return }
-        isChanging = true
-        problem = nil
-        defer {
-            isChanging = false
-            refresh()
-        }
-        for scheme in IRCLinksIntegration.schemes where !IRCLinkHandlers.same(lookup(scheme), thisApp) {
-            do {
-                try await setHandler(thisApp, scheme)
-            } catch {
-                if !Self.isDeclined(error) {
-                    problem = "macOS didn't make \(thisName) the app for \(scheme):// links: \(error.localizedDescription)"
-                }
-                return
-            }
-        }
-    }
-
-    /// You chose to keep the other app, in macOS's question.
-    static func isDeclined(_ error: any Error) -> Bool {
-        let error = error as NSError
-        return (error.domain == NSCocoaErrorDomain && error.code == NSUserCancelledError)
-            || (error.domain == NSOSStatusErrorDomain && error.code == -128)
     }
 }
 

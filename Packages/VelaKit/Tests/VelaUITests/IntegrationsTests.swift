@@ -225,55 +225,30 @@ struct IntegrationsTests {
         #expect(IRCLinkHandlers.same(URL(fileURLWithPath: "/Applications/./Vela.app/"), Self.vela))
     }
 
-    /// Make … the Default IRC App asks macOS (here a stand-in: a test never
-    /// changes the Mac) for each scheme another app has, then looks again;
-    /// the button goes once this app has both.
-    @Test func makingThisAppTheDefault() async {
-        var handlers = ["ircs": Self.textual, "irc": Self.velaDev]
-        var asked: [String] = []
-        let model = IRCLinksModel(
-            thisApp: Self.velaDev, thisName: "Vela Dev",
-            lookup: { handlers[$0] },
-            setHandler: { app, scheme in
-                asked.append(scheme)
-                handlers[scheme] = app
-            }
-        )
+    /// When another app opens them, the footer says how to change that
+    /// (Vela can't: macOS refuses a sandboxed app); once this app opens
+    /// both, there's none. The card looks again when asked.
+    @Test func whatTheFooterSays() {
+        var handlers = ["ircs": Self.textual, "irc": Self.textual]
+        let model = IRCLinksModel(thisApp: Self.velaDev, thisName: "Vela Dev", lookup: { handlers[$0] })
         model.refresh()
         #expect(!model.isDefault)
-        #expect(model.buttonTitle == "Make Vela Dev the Default IRC App")
-        #expect(model.status == IntegrationStatus(.info, "Textual 7 opens ircs:// links, Vela Dev irc:// links"))
-        await model.makeDefault()
-        #expect(asked == ["ircs"], "only what another app had")
+        #expect(model.status == IntegrationStatus(.info, "Textual 7 opens IRC links"))
+        #expect(model.footer == "macOS doesn't let Vela Dev make itself the app for IRC links. To change it, look for a default IRC app setting in Textual 7. IRC links in Vela Dev's own messages open in Vela Dev either way.")
+
+        handlers = ["ircs": Self.velaDev, "irc": Self.velaDev]
+        model.refresh()
         #expect(model.isDefault)
         #expect(model.status == IntegrationStatus(.ready, "Vela Dev opens IRC links"))
-        #expect(model.problem == nil)
-    }
+        #expect(model.footer == nil)
 
-    /// Choosing to keep the other app in macOS's question stops there and
-    /// says nothing; another failure says what macOS said.
-    @Test func declinedOrFailed() async {
-        let handlers = ["ircs": Self.textual, "irc": Self.textual]
-        var asked: [String] = []
-        let declining = IRCLinksModel(
-            thisApp: Self.vela, thisName: "Vela", lookup: { handlers[$0] },
-            setHandler: { _, scheme in
-                asked.append(scheme)
-                throw NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)
-            }
-        )
-        await declining.makeDefault()
-        #expect(asked == ["ircs"], "stopped at the first")
-        #expect(declining.problem == nil)
-        #expect(!declining.isDefault)
-        #expect(!declining.isChanging)
-
-        let failing = IRCLinksModel(
-            thisApp: Self.vela, thisName: "Vela", lookup: { handlers[$0] },
-            setHandler: { _, _ in throw NSError(domain: NSOSStatusErrorDomain, code: -10814, userInfo: [NSLocalizedDescriptionKey: "No application."]) }
-        )
-        await failing.makeDefault()
-        #expect(failing.problem == "macOS didn't make Vela the app for ircs:// links: No application.")
+        // Two other apps are both named; this app isn't.
+        let mixed = IRCLinkHandlers(ircs: Self.textual, irc: Self.vela)
+        #expect(mixed.footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name)?.contains("in Textual and Vela.") == true)
+        let half = IRCLinkHandlers(ircs: Self.velaDev, irc: Self.textual)
+        #expect(half.footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name)?.contains("in Textual.") == true)
+        // No app at all: nothing to name.
+        #expect(IRCLinkHandlers().footer(thisApp: Self.velaDev, thisName: "Vela Dev", name: name) == "macOS doesn't let Vela Dev make itself the app for IRC links. IRC links in Vela Dev's own messages open in Vela Dev either way.")
     }
 }
 

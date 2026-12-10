@@ -214,29 +214,18 @@ struct IntegrationsPane: View {
     // MARK: IRC links
 
     /// Which app opens `irc://` and `ircs://` links, with its icon, and,
-    /// when it isn't this one, a button to make it this one (macOS asks
-    /// you to confirm). Never changed but by the button.
+    /// when it isn't this one, how to change that: macOS doesn't let a
+    /// sandboxed app make itself the one (``IRCLinksIntegration``).
     private var ircLinksCard: some View {
-        let status = ircLinks.status
-        return IntegrationCard(
+        IntegrationCard(
             "IRC Links",
             icon: ircLinks.handlers.shownApp.map { .app($0) } ?? .symbol("link"),
             summary: "Open irc:// and ircs:// links from web pages and other apps in \(ircLinks.thisName), such as erkstats.info's channel links. Nothing connects until you choose to, and always with encryption first.",
-            status: status,
-            learnMore: IRCLinksIntegration.guideURL
+            status: ircLinks.status,
+            learnMore: IRCLinksIntegration.guideURL,
+            footer: ircLinks.footer
         ) {
-            if !ircLinks.isDefault {
-                Button(ircLinks.buttonTitle) {
-                    Task { await ircLinks.makeDefault() }
-                }
-                .buttonStyle(ThemedButtonStyle(prominent: true))
-                .themedDisabled(ircLinks.isChanging)
-                .accessibilityHint("macOS asks you to confirm, for irc:// and ircs:// links.")
-            }
-        } rows: {
-            if let problem = ircLinks.problem {
-                ProblemRow(message: problem)
-            }
+            EmptyView()
         }
     }
 }
