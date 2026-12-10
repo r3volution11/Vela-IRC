@@ -20,11 +20,18 @@ const TAGLINE = 'A modern, deeply themable IRC client for macOS'
 const SITE_DESCRIPTION =
   'Vela is a free, open-source, deeply themable IRC client for macOS, with inline media, IRCv3, bouncer support and VS Code-style themes.'
 
-/** The newest version in CHANGELOG.md ("## 1.0.0 - 2026-11-18"), if any. */
+/**
+ * The newest released version in CHANGELOG.md ("## 1.0.0 - 2026-11-18",
+ * "## 2.0 - 2026-12-20"), if any: a version still marked Unreleased
+ * ("## 2.0 - Unreleased") isn't out yet.
+ */
 function latestVersion(): string | undefined {
   try {
     const changelog = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8')
-    return changelog.match(/^## \[?(\d+\.\d+\.\d+[^\]\s]*)/m)?.[1]
+    for (const [, version, rest] of changelog.matchAll(/^## \[?(\d+\.\d+(?:\.\d+)?[^\]\s]*)\]?(.*)$/gm)) {
+      if (!/Unreleased/i.test(rest)) return version
+    }
+    return undefined
   } catch {
     return undefined
   }

@@ -160,7 +160,7 @@ Notarization usually takes a few minutes. If Apple rejects a submission, the scr
 
 `scripts/release.sh --preflight` runs these on their own, and so does `scripts/release-preflight.sh`. They build no app other than the scroll benchmark's own copy, and don't touch your files or branches: besides fetching `main` and the tags from `origin`, they write only to ignored folders (`build/release-preflight/` for logs and the SwiftPM build, `build/benchmark/`, `website/node_modules`, the website's build output).
 
-"The previous stable release" below is the newest `v<major>.<minor>.<patch>` tag in HEAD's history, other than this release's own tag; betas' tags (`v1.7.0-beta.2`) don't count. "The previous release in either channel" counts them too.
+"The previous stable release" below is the newest `v<major>.<minor>` or `v<major>.<minor>.<patch>` tag in HEAD's history, other than this release's own tag; betas' tags (`v1.7.0-beta.2`) don't count. "The previous release in either channel" counts them too.
 
 The checks for a beta (`--channel beta`) differ where this list says so; see [Beta Releases](#beta-releases).
 
@@ -178,7 +178,7 @@ Skipped for `--adhoc`.
 
 Skipped for `--adhoc`.
 
-- **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>.<patch>`, and is newer than the previous stable release. For a beta, it's the version the beta leads to. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
+- **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>` or `<major>.<minor>.<patch>` (2.0, 2.0.1), and is newer than the previous stable release. For a beta, it's the version the beta leads to. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
 - **Build number.** `CURRENT_PROJECT_VERSION` is a whole number above 0, the same in both configurations, and higher than the previous release's in either channel (read from the project at its tag). *If it fails:* set it to one more than that release's (Xcode: Build).
 - **Version label** (a beta only). `Vela/Info.plist` has `VelaVersionLabel` = `$(VELA_VERSION_LABEL)`, the label the app shows after its version ("Beta 2"). *If it fails:* the build doesn't have the app's channel support yet; a beta needs it.
 - **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. For a beta it's the reverse: its version has no dated section yet, since that's for its stable release. *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.

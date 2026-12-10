@@ -94,10 +94,11 @@ export const releaseAssetURL = (version, channel, number) =>
 
 /**
  * "1.7.0 Beta 2" → { version: '1.7.0', channel: 'beta', number: 2 };
- * "1.6.1" → { version: '1.6.1' }; anything else (an unknown label) → null.
+ * "1.6.1" → { version: '1.6.1' }; "2.0" → { version: '2.0' } (a version
+ * may leave out its patch number); anything else (an unknown label) → null.
  */
 export function parseDisplayVersion(text) {
-  const match = String(text ?? '').match(/^(\d+\.\d+\.\d+)(?: ([A-Z][a-z]+) ([1-9]\d*))?$/)
+  const match = String(text ?? '').match(/^(\d+\.\d+(?:\.\d+)?)(?: ([A-Z][a-z]+) ([1-9]\d*))?$/)
   if (!match) return null
   const [, version, label, number] = match
   if (!label) return { version }
@@ -112,7 +113,8 @@ export function parseDisplayVersion(text) {
  * number: 1.7.0 Beta 1 < 1.7.0 Beta 2 < 1.7.0 < 1.7.1 Beta 1.
  */
 export function compareReleases(a, b) {
-  const parts = (release) => release.version.split('.').map(Number)
+  // 2.0 is 2.0.0.
+  const parts = (release) => [...release.version.split('.').map(Number), 0, 0].slice(0, 3)
   const [pa, pb] = [parts(a), parts(b)]
   for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i]
   const stage = (release) => (release.channel ? [CHANNELS[release.channel]?.rank ?? -1, release.number] : [Infinity, 0])
@@ -431,7 +433,7 @@ export function checkAppcast(xml, { local = false } = {}) {
     builds.add(item.build)
     const release = parseDisplayVersion(item.version)
     if (!release) {
-      problem(`<sparkle:shortVersionString> must be <major>.<minor>.<patch>, and for a pre-release its channel and number ("1.7.0 ${CHANNELS.beta.label} 2")`)
+      problem(`<sparkle:shortVersionString> must be <major>.<minor> or <major>.<minor>.<patch>, and for a pre-release its channel and number ("1.7.0 ${CHANNELS.beta.label} 2")`)
     } else {
       if (versions.has(item.version)) problem(`version ${item.version} is in the feed twice`)
       versions.add(item.version)
@@ -540,7 +542,7 @@ function options(args) {
  * { version, channel, number } (channel and number only for a pre-release).
  */
 function releaseIdentity(command, opts) {
-  if (!/^\d+\.\d+\.\d+$/.test(opts.version ?? '')) throw new Error(`${command} needs --version <major>.<minor>.<patch>`)
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(opts.version ?? '')) throw new Error(`${command} needs --version <major>.<minor> or <major>.<minor>.<patch>`)
   if (opts.number !== undefined && !opts.channel) throw new Error('--number goes with --channel')
   if (!opts.channel) return { version: opts.version }
   validateChannel(opts.channel, opts.number)

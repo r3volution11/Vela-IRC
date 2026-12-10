@@ -173,7 +173,7 @@ fi
 this_tag=$(release_tag "${version:-?}" "$channel" "$beta_number")
 display_version=$(release_display_version "${version:-?}" "$channel" "$beta_number")
 
-# The stable release before this one: the newest v<major>.<minor>.<patch>
+# The stable release before this one: the newest v<major>.<minor>[.<patch>]
 # tag in HEAD's history, other than this release's own. Betas' tags
 # (v1.7.0-beta.2) don't count: a version is newer than the last stable one.
 previous_tag() {
@@ -358,8 +358,8 @@ check_version() {
     check_fail "Version" "couldn't read MARKETING_VERSION from the Vela target in $project" "$edit_fix"
   elif [[ "$version" != "$debug_version" ]]; then
     check_fail "Version" "Debug has $debug_version, Release has $version" "$edit_fix"
-  elif [[ ! "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]]; then
-    check_fail "Version" "$version isn't <major>.<minor>.<patch>" "$edit_fix"
+  elif [[ ! "$version" =~ '^[0-9]+\.[0-9]+(\.[0-9]+)?$' ]]; then
+    check_fail "Version" "$version isn't <major>.<minor> or <major>.<minor>.<patch>" "$edit_fix"
   elif [[ -n "$previous_version" && ( "$previous_version" == "$version" || "$(print -l -- "$previous_version" "$version" | sort -V | tail -n 1)" != "$version" ) ]]; then
     if [[ $channel == beta ]]; then
       check_fail "Version" "$version isn't newer than the previous stable release, $tag" \

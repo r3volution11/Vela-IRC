@@ -132,13 +132,16 @@ test('versions, tags and enclosures of stable releases and betas', () => {
   assert.equal(releaseAssetURL('1.7.0', 'beta', 2), 'https://github.com/r3volution11/Vela-IRC/releases/download/v1.7.0-beta.2/Vela.dmg')
   assert.deepEqual(parseDisplayVersion('1.7.0 Beta 2'), { version: '1.7.0', channel: 'beta', number: 2 })
   assert.deepEqual(parseDisplayVersion('1.6.1'), { version: '1.6.1' })
-  for (const bad of ['1.7.0 Alpha 1', '1.7.0 Beta', '1.7.0 Beta 0', '1.7.0-beta.2', '1.7', '']) assert.equal(parseDisplayVersion(bad), null, bad)
+  assert.deepEqual(parseDisplayVersion('2.0'), { version: '2.0' })
+  assert.deepEqual(parseDisplayVersion('2.0 Beta 1'), { version: '2.0', channel: 'beta', number: 1 })
+  assert.equal(releaseTag('2.0'), 'v2.0')
+  for (const bad of ['1.7.0 Alpha 1', '1.7.0 Beta', '1.7.0 Beta 0', '1.7.0-beta.2', '2', '1.7.0.1', '2.0.', '']) assert.equal(parseDisplayVersion(bad), null, bad)
   assert.throws(() => displayVersion('1.7.0', 'alpha', 1), /unknown channel alpha/)
   assert.throws(() => releaseTag('1.7.0', 'beta'), /needs its number/)
 })
 
 test('releases order by version, then stage: betas before their stable release', () => {
-  const order = ['1.6.1', '1.7.0 Beta 1', '1.7.0 Beta 2', '1.7.0 Beta 10', '1.7.0', '1.7.1 Beta 1', '1.10.0']
+  const order = ['1.6.1', '1.7.0 Beta 1', '1.7.0 Beta 2', '1.7.0 Beta 10', '1.7.0', '1.7.1 Beta 1', '1.10.0', '2.0 Beta 1', '2.0', '2.0.1 Beta 1', '2.0.1', '2.1']
   const releases = order.map((text) => parseDisplayVersion(text))
   for (let i = 0; i < releases.length; i++) {
     for (let j = 0; j < releases.length; j++) {
