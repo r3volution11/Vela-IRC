@@ -23,7 +23,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`away-notify`](https://ircv3.net/specs/extensions/away-notify) | Dims people in the member list when they go away. |
 | [`account-notify`](https://ircv3.net/specs/extensions/account-notify), [`account-tag`](https://ircv3.net/specs/extensions/account-tag), [`extended-join`](https://ircv3.net/specs/extensions/extended-join) | Keeps track of which account each person is logged in to. |
 | [`multi-prefix`](https://ircv3.net/specs/extensions/multi-prefix) | Knows every rank someone holds (for example both `@` and `+`). |
-| [`userhost-in-names`](https://ircv3.net/specs/extensions/userhost-in-names) | Knows everyone's host from the start, for hover details and `/ban`. |
+| [`userhost-in-names`](https://ircv3.net/specs/extensions/userhost-in-names) | Knows everyone's host from the start, for the details shown about each person and for `/ban`. |
 | [`chghost`](https://ircv3.net/specs/extensions/chghost), [`setname`](https://ircv3.net/specs/extensions/setname) | Updates hosts and real names without a fake quit and rejoin. |
 | [`invite-notify`](https://ircv3.net/specs/extensions/invite-notify) | Shows invitations to channels you're in. |
 | [`standard-replies`](https://ircv3.net/specs/extensions/standard-replies) | Shows `FAIL`, `WARN` and `NOTE` replies; failures appear in the conversation you're looking at. |
@@ -59,7 +59,7 @@ See [Connecting through a bouncer](/guide/bouncers).
 - **`ISUPPORT`**: the network name, channel types, member prefixes, case mapping (so `Nick[a]` and `nick{a}` are the same person), history limits and `CLIENTTAGDENY`.
 - **CTCP**: `ACTION` (`/me`), and automatic replies to `VERSION`, `PING`, `TIME` and `CLIENTINFO`.
 - **[mIRC](https://www.mirc.com) formatting**: bold, italic, underline, strikethrough, monospace, colors 0–98, hex colors and reverse.
-- **Reconnection** with backoff, after a dropped connection, a network change, or your Mac waking up. When the network changes under a connection (Wi-Fi to cellular, another Wi-Fi network, a VPN), Vela checks it at once with a `PING`, and reconnects within about 8 seconds if nothing answers, rather than when the keepalive gives up minutes later.
+- **Reconnection** with backoff, after a dropped connection, a network change, your Mac waking up, or Vela coming back from the background on iPhone and iPad. When the network changes under a connection (Wi-Fi to cellular, another Wi-Fi network, a VPN), Vela checks it at once with a `PING`, and reconnects within about 8 seconds if nothing answers, rather than when the keepalive gives up minutes later.
 
 ## Requested, Not Used Yet
 

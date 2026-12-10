@@ -5,12 +5,13 @@ description: Configure Vela with a VS Code-style settings.json that keeps your c
 
 # settings.json
 
-Everything you can set in Vela's Settings window, and a little more, lives in one plain-text file, `settings.json`, just like [VS Code](https://code.visualstudio.com)'s user settings. Edit it in any text editor and Vela applies your changes the moment you save.
+Everything you can set in Vela's Settings, and a little more, lives in one plain-text file, `settings.json`, just like [VS Code](https://code.visualstudio.com)'s user settings. Each Mac, iPhone and iPad has its own, and [iCloud sync](/guide/icloud-sync) can share it between them.
 
-You can also edit it without leaving Vela: the [settings editor](/customize/settings-editor) in **Settings → Advanced** lists every setting with a control for each, and its **JSON** view edits the file itself, with suggestions and checks as you type.
+On every device, the [settings editor](/customize/settings-editor) in **Settings → Advanced** lists every setting with a control for each. On a Mac, you can also edit the file itself, in any text editor or in the settings editor's **JSON** view, with suggestions and checks as you type, and Vela applies your changes the moment you save.
 
-## Opening It
+## Opening It {#opening-it}
 
+::: device mac
 To open settings.json in your default editor for JSON files:
 
 - **Theme → Open settings.json**
@@ -22,6 +23,13 @@ The file is at:
 ```text
 ~/Library/Containers/io.github.r3volution11.Vela/Data/Library/Application Support/Vela/settings.json
 ```
+:::
+
+::: device touch
+On iPhone and iPad, settings.json is inside Vela, where the Files app can't reach it, so change your settings in **Settings → Advanced**: every setting is there, with a control for each.
+
+With iCloud sync on, the settings your devices share are also in a settings.json in the Files app, under **iCloud Drive → Vela**. You can edit it in any app that edits text, and each device takes the change the next time it syncs. Settings each device keeps for itself aren't in it.
+:::
 
 ## How It Works
 
@@ -52,7 +60,7 @@ When you change a setting in Vela, in Settings, the settings editor, Settings �
 
 ```jsonc
 {
-  // Always Tokyo Night, whatever the time or macOS is doing
+  // Always Tokyo Night, whatever the time or your system is doing
   "appearance.theme": "Tokyo Night",
   "appearance.switching": "fixed",
 
@@ -153,7 +161,7 @@ Whether there's a border at all is a separate setting, [`appearance.messageBoxBo
 
 ## networks.json
 
-Your networks are kept in `networks.json` in the same folder. You can edit it by hand while Vela is quit, but the [network editor](/guide/adding-a-network) is easier. It never contains passwords: those are in your Keychain.
+Your networks are kept in `networks.json` in the same folder. On a Mac, you can edit it by hand while Vela is quit, but the [network editor](/guide/adding-a-network) is easier. It never contains passwords: those are in the keychain, and with iCloud sync, in iCloud Keychain.
 
 A bouncer network can have `pendingParts` and `pendingDetaches`: channels you removed or [left](/guide/joining-channels#through-a-bouncer) while Vela wasn't connected to the bouncer. Vela parts or detaches each on the bouncer after it next connects, then takes it off the list.
 

@@ -5,7 +5,7 @@ description: Pick one of Vela's 29 built-in themes or your own, preview them liv
 
 # Choosing a Theme
 
-Everything in Vela's window is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [29 built-in themes](/reference/built-in-themes), and you can [import](/customize/vs-code-themes), [edit](/customize/theme-editor) or [write](/customize/creating-themes) your own.
+Everything in Vela is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [29 built-in themes](/reference/built-in-themes), the same on a Mac, iPhone and iPad. You can [import](/customize/vs-code-themes) your own on any of them, and on a Mac, [edit](/customize/theme-editor) or [write](/customize/creating-themes) them too.
 
 **A theme is only colors.** It never changes your layout, fonts, sizes or spacing, so any theme works with any layout and preset, and switching themes keeps your setup. See [Colors only, by design](/customize/creating-themes#colors-only).
 
@@ -24,7 +24,7 @@ Out of the box, Vela uses **Vela Night**, its own dark theme, all the time. To s
 | **At sunrise and sunset** | The day theme from sunrise to sunset where you are, the night theme after. |
 | **At set times** | The day theme from one time to another (7:00 to 19:00 to start with), the night theme the rest of the day. The day can run through midnight. |
 
-You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in the **Theme → Switch Themes** menu and in the command palette (**Switch Themes: At Sunrise and Sunset**, and so on).
+You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in the **Theme → Switch Themes** menu (on a Mac, and in the iPad's menu bar) and in the command palette (**Switch Themes: At Sunrise and Sunset**, and so on).
 
 **Moving the switch earlier or later.** With **At sunrise and sunset**, **Switch to the day theme** and **Switch to the night theme** each move their switch up to 3 hours before or after, in quarter hours. "An hour after sunset" waits until it's truly dark. The times follow the seasons by themselves.
 
@@ -48,7 +48,7 @@ The place stays on your device: it isn't in settings.json and never goes to iClo
 
 **Using them automatically.** **Settings → Appearance → High Contrast → Use a high-contrast theme** puts Vela Night High Contrast in place of a dark theme, and Vela Day High Contrast in place of a light one:
 
-- **With Increase Contrast** (the default): while **Increase Contrast** is on in System Settings → Accessibility → Display on a Mac, or Settings → Accessibility → Display & Text Size on iPhone and iPad.
+- **With Increase Contrast** (the default): while **Increase Contrast** is on in <Device mac>**System Settings → Accessibility → Display**</Device><Device touch>**Settings → Accessibility → Display & Text Size**</Device>.
 - **Always**.
 - **Never**: your themes as they are.
 
@@ -56,20 +56,33 @@ Your chosen themes stay chosen: Settings says which one the high-contrast theme 
 
 With Increase Contrast on, or a high-contrast theme in use, Vela also draws its interface more strongly: dimmed text dims less, and borders, focus rings and the edges between panes are stronger. See [Contrast and Color](/guide/accessibility#contrast-and-color), which also covers Differentiate Without Color and color-blind-friendly nick colors.
 
-## Select Theme: The Quickest Way
+## Select Theme: The Quickest Way {#select-theme-the-quickest-way}
 
-Press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…**) and move through the list with the arrow keys. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back.
+Press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…**) and move through the list with the arrow keys. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back. On iPad, or iPhone, with a keyboard, the same keys work.
 
-Each theme in the list has a tiny picture of a window in its colors: the sidebar with its selected channel and a mention badge, and the conversation with nick colors, a link and a message that mentions you. Hover a theme's name for its author and description.
+::: device touch
+Without a keyboard, touch and hold the conversation's name at the top, choose **Commands…** and pick **Theme: Select Theme…**, or use the [theme gallery](#the-theme-gallery) in Settings.
+:::
+
+Each theme in the list has a tiny picture of a window in its colors: the sidebar with its selected channel and a mention badge, and the conversation with nick colors, a link and a message that mentions you.<Device mac> Hover a theme's name for its author and description.</Device>
 
 When themes switch, the theme you pick becomes the theme for now, the day theme by day or the night theme at night, and the other keeps its own. With **Switch themes** set to **Never**, the theme you pick is used all the time.
 
-## The Theme Gallery
+## The Theme Gallery {#the-theme-gallery}
 
-**Settings → Appearance** shows every theme as a small preview of Vela's window in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter. Hover a card for the theme's author and description. See [Previews are drawn for you](/customize/creating-themes#previews).
+**Settings → Appearance** shows every theme as a small preview of Vela in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter.<Device mac> Hover a card for the theme's author and description.</Device> See [Previews are drawn for you](/customize/creating-themes#previews).
 
+::: device mac
 - **Click** a theme to use it. It follows the same rule as Select Theme: when themes switch, it becomes the theme for now, by day or at night.
-- **Right-click** a theme for more: **Use by Day** and **Use at Night** (or **Use for Light Mode** and **Use for Dark Mode**), **Customize in Theme Editor…**, and, for your own themes, **Show in Finder** and **Delete Theme…**. Cards show **Day** and **Night** on the themes in those roles.
+- **Right-click** a theme for more: **Use by Day** and **Use at Night** (or **Use for Light Mode** and **Use for Dark Mode**), **Customize in Theme Editor…**, and, for your own themes, **Show in Finder** and **Delete Theme…**.
+:::
+
+::: device touch
+- **Tap** a theme to use it. It follows the same rule as Select Theme: when themes switch, it becomes the theme for now, by day or at night.
+- **Touch and hold** a theme for more: **Use by Day** and **Use at Night** (or **Use for Light Mode** and **Use for Dark Mode**), and, for your own themes, **Delete Theme…**.
+:::
+
+Cards show **Day** and **Night** on the themes in those roles.
 
 ## Accent Color {#accent-color}
 
@@ -78,7 +91,7 @@ When themes switch, the theme you pick becomes the theme for now, the day theme 
 Every theme has an **accent color**, used for buttons, the selected channel, links, mention highlights, focus rings and more. To use a different one, pick it from **Accent color** at the top of **Settings → Appearance → Theme**.
 
 - **The choices come from the theme itself:** its nick colors and its [mIRC](https://www.mirc.com) colors 0–15, keeping up to ten that work as an accent. A color makes the list if it isn't grey or too close to the text color, stands out against the window and sidebar, and looks different from the others. **Default**, the theme's own accent, always comes first.
-- **Hover a swatch** for its name, such as "Cyan" or "Default (Purple)". A ring marks the one in use.
+- **Each swatch has a name,** such as "Cyan" or "Default (Purple)"<Device mac>: hover it to see it</Device>. A ring marks the one in use.
 - **Everything the theme draws in its accent switches over:** buttons, selection, links, mention highlights, the sidebar selection, focus rings, the welcome screen's picture and so on. Text in the new accent is lightened or darkened as needed to stay readable (4.5:1).
 - **Text on the accent stays readable too.** On buttons, badges and the selected item in Settings, a light theme uses white whenever it reads on the new accent (4.5:1), and a dark shade of the accent when it doesn't, as on a yellow. A dark theme keeps its own text color while it reads.
 - **Colors with a meaning never change.** Errors, warnings, success, and joins, parts and quits keep their colors, even if they matched the old accent.
@@ -101,8 +114,8 @@ The message box has a quiet border that doesn't change while you type; the blink
 - **Border color** sets its color, from the theme's own colors:
   - **Default** first: the theme's own border (and, with **Accent when typing**, its accent while you type).
   - Then the theme's quiet grays, from quietest to strongest: its **Divider**, **Window Border**, **Link Preview Border**, **Placeholder** and **Secondary Text** colors, leaving out any that look like another swatch.
-  - Then its **Accent** and a few of its other colors. Hover a swatch for its name.
-  - **Custom…** opens the macOS color panel for any color, transparency included.
+  - Then its **Accent** and a few of its other colors.<Device mac> Hover a swatch for its name.</Device>
+  - **Custom…** opens the color picker for any color, transparency included.
 
 A color you choose shows whether or not you're typing, with either style, and it's grayed out with **None**. Each theme keeps its own color; when themes switch and the day and night themes differ, there are two rows, **Day border color** and **Night border color** (or **Light Mode** and **Dark Mode**).
 
@@ -112,9 +125,19 @@ A color you choose shows whether or not you're typing, with either style, and it
 
 From the [command palette](/guide/command-palette): **Typing: Message Box Border: None**, **Subtle** and **Accent When Typing**. The style is [`appearance.messageBoxBorder`](/reference/settings#appearance.messageBoxBorder) in settings.json, and the color is saved in [`appearance.colorCustomizations`](/customize/settings-json#message-box-border-color).
 
-## Your Own Themes
+## Your Own Themes {#your-own-themes}
 
-Themes you import, save from the theme editor or write yourself live in the **Themes folder**. Open it with **Theme → Reveal Themes Folder**. Drop a theme file in, and it appears in the list right away; edit one in your text editor, and Vela reloads it the moment you save.
+Themes you import, save from the theme editor or write yourself live in Vela's **Themes folder**, and show in the gallery with the built-in ones.
+
+::: device mac
+Open the folder with **Theme → Reveal Themes Folder**, or **Reveal Themes Folder** in **Settings → Appearance → Make Your Own**. Drop a theme file in, and it appears in the list right away; edit one in your text editor, and Vela reloads it the moment you save. **Import Theme…**, in the same two places, brings in Vela and VS Code themes from anywhere on your Mac.
+:::
+
+::: device touch
+To add a theme, go to **Settings → Appearance → Add Themes** and tap **Import Theme…**. The Files app opens: pick Vela or VS Code themes (`.json` or `.jsonc`), or a VS Code extension (`.vsix`). Vela copies them into its Themes folder, which the Files app can't reach, and offers to use the first one.
+
+Themes you make on a Mac come over by themselves with [iCloud sync](/guide/icloud-sync), as long as **Themes** is on under **What Syncs** on both devices. The copies your devices share are in the Files app under **iCloud Drive → Vela → Themes**, and a theme file you put there reaches each device the next time it syncs.
+:::
 
 If a theme file has a mistake, Vela keeps showing the last version that worked and explains the problem in **Settings → Appearance**. If it only has a typo, such as a misspelled token name or a key themes don't have, the theme loads and **Settings → Appearance** lists what was ignored, with the name you probably meant. See [Typos and skipped values](/customize/creating-themes#problems).
 
@@ -122,7 +145,7 @@ A theme of your own with the same file name as a built-in one (for example `nord
 
 ## Adjusting a Theme Without Editing It
 
-To change just a color or two, add `appearance.colorCustomizations` to [settings.json](/customize/settings-json#color-customizations). (The [accent color](#accent-color) and [message box border color](#message-box-border) pickers save their choices there too.) Overrides can apply to every theme or only to one:
+To change just a color or two, add `appearance.colorCustomizations` to [settings.json](/customize/settings-json#color-customizations), or use its own editor in [Settings → Advanced](/customize/settings-editor#color-customizations), on any device. (The [accent color](#accent-color) and [message box border color](#message-box-border) pickers save their choices there too.) Overrides can apply to every theme or only to one:
 
 ```jsonc
 "appearance.colorCustomizations": {
@@ -133,14 +156,22 @@ To change just a color or two, add `appearance.colorCustomizations` to [settings
 
 ## Translucency
 
-Every built-in theme is opaque, so every color is exactly as designed. A theme can set `"vibrancy"` to put parts of the window on macOS's translucent materials, so your desktop shows through, blurred:
+Every built-in theme is opaque, so every color is exactly as designed. A theme can set `"vibrancy"` to put parts of the window on translucent materials:
 
-- **`"sidebar"`:** the sidebar and the collapsed rail (or, with tab stacks, the tab bars) use the macOS sidebar material.
+- **`"sidebar"`:** the sidebar and the collapsed rail (or, with tab stacks, the tab bars) use the sidebar material.
 - **`"window"`:** the whole main window is translucent.
 
-The theme's colors tint the material, so it still looks like the theme. **Settings → Appearance → Details → Translucency** shows what the current theme uses. To try it on any theme, choose **Translucency** in the [theme editor](/customize/theme-editor), or add `"vibrancy"` for the theme in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations). With **Reduce Transparency** on in **System Settings → Accessibility → Display**, every theme is drawn opaque. See [Translucency](/customize/creating-themes#translucency).
+::: device mac
+On a Mac, these are macOS's own materials, so your desktop shows through, blurred.
+:::
+
+::: device touch
+On iPhone and iPad, nothing outside Vela shows through: these parts use the system's frosted materials instead.
+:::
+
+The theme's colors tint the material, so it still looks like the theme. **Settings → Appearance → Details → Translucency** shows what the current theme uses. To try it on any theme, add `"vibrancy"` for the theme in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations), or on a Mac, choose **Translucency** in the [theme editor](/customize/theme-editor). With **Reduce Transparency** on in <Device mac>**System Settings → Accessibility → Display**</Device><Device touch>**Settings → Accessibility → Display & Text Size**</Device>, every theme is drawn opaque. See [Translucency](/customize/creating-themes#translucency).
 
 ## What Themes Don't Change
 
 - **Layout, fonts, sizes and spacing** aren't part of themes. Set them in **Settings → Layout** and **Settings → Messages**, or pick a layout, message style and density in [Settings → Presets](/guide/presets).
-- **Menus, context menus, alerts and file pickers** are drawn by macOS. They follow the theme's light or dark type, not its colors.
+- **Menus, context menus, alerts and file pickers** are drawn by the system (macOS, iOS or iPadOS). They follow the theme's light or dark type, not its colors.

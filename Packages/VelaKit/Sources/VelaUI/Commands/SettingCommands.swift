@@ -175,17 +175,23 @@ enum SettingCommands {
     /// why.
     static let excluded: Set<String> = []
 
-    /// Settings that only mean something on the Mac.
+    /// Settings that only mean something on the Mac. The settings reference
+    /// on velairc.app marks them "Mac" (website/scripts/generate.mjs).
     static let macOnly: Set<String> = [
-        // The Dock: iPhone and iPad have only the app icon's badge, always a number.
-        "dock.badgeStyle", "dock.showOffline", "dock.bounce",
+        // The Dock: iPhone and iPad have only the app icon's badge, always a
+        // number (dock.showBadge and dock.badgeCounts drive it, so they stay).
+        "dock.badgeStyle", "dock.showOffline", "dock.bounce", "dock.bounceFor",
         // Only a Mac can show channels for adults (Settings → Networks).
         "discover.showAdultChannels",
         // Only the Mac's direct download updates itself; iPhone and iPad use the App Store.
-        "updates.checkAutomatically", "updates.installAutomatically",
+        "updates.checkAutomatically", "updates.installAutomatically", "updates.channel",
+        // UIKit's text view has no grammar checking, and the iOS keyboard
+        // applies text replacements itself, whatever this says.
+        "input.grammarCheck", "input.textReplacements",
     ]
 
-    /// Settings that only mean something on iPhone and iPad.
+    /// Settings that only mean something on iPhone and iPad. The settings
+    /// reference marks them "iPhone & iPad".
     static let touchOnly: Set<String> = [
         "sidebar.compactStyle", "sidebar.wideStyle", "navigation.panes", "navigation.panelButtons",
     ]

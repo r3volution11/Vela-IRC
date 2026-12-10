@@ -1,24 +1,43 @@
 ---
 title: Settings Editor
-description: Search, filter and change every Vela setting in Settings → Advanced, or edit settings.json in its JSON view with suggestions, inline problems and docs on hover.
+description: Search, filter and change every Vela setting in Settings → Advanced on a Mac, iPhone or iPad, and on a Mac, edit settings.json in its JSON view with suggestions and inline problems.
 ---
 
 # Settings Editor
 
-**Settings → Advanced** is Vela's settings editor, modeled on [VS Code](https://code.visualstudio.com)'s. It lists every setting Vela has, including the ones that don't have a control on another pane, each with the right control for its type. Switch to the **JSON** view to edit [settings.json](/customize/settings-json) itself, with suggestions, inline problems and docs on hover.
+**Settings → Advanced** is Vela's settings editor, modeled on [VS Code](https://code.visualstudio.com)'s. It lists every setting Vela has, including the ones that don't have a control on another pane, each with the right control for its type. On a Mac, switch to the **JSON** view to edit [settings.json](/customize/settings-json) itself, with suggestions, inline problems and docs on hover.
 
 <Screenshot src="/screenshots/settings-editor.webp" alt="Settings → Advanced in the UI view: a search field with a Modified button, category chips, then the Appearance settings, each titled like “Appearance: Theme” with its description and a control" caption="The settings editor's UI view." />
 
+::: device mac
 Both views work on the same file. A change in the UI view, or anywhere else in Settings, shows up in the JSON view, and a change you save in the JSON view applies everywhere.
+:::
+
+::: device touch
+On iPhone and iPad, the settings editor is this list; the JSON view is on the Mac. Every setting is in the list, so you never need the file itself.
+:::
 
 ## Opening It {#opening}
 
+::: device mac
 - **Settings → Advanced** (<kbd>⌘,</kbd>, then **Advanced**).
 - **Type in the Search field** at the top of the Settings sidebar. The results show in Advanced as you type, and <kbd>Return</kbd> moves you into the editor's own search field.
-- **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers, iCloud Sync and Updates panes, shows just that pane's settings. The Spotlight settings on **Integrations** are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
-- **Vela → Search Settings…**, or **Settings: Search…** in the [command palette](/guide/command-palette), opens Advanced with the search field ready, keeping your last search.
+:::
 
+::: device touch
+- **Settings → Advanced**: tap the gear at the bottom of the sidebar, then **Advanced**. With a keyboard, <kbd>⌘,</kbd> opens Settings.
+:::
+
+- **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers, iCloud Sync and Updates panes, shows just that pane's settings. The Spotlight settings on **Integrations** (**Siri & Spotlight** on iPhone and iPad) are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
+- **Vela → Search Settings…** (on a Mac, and in the iPad's menu bar), or **Settings: Search…** in the [command palette](/guide/command-palette), opens Advanced with the search field ready, keeping your last search.
+
+::: device mac
 At the top right, the **UI** | **JSON** switch changes views, and the **⋯** menu has **Open settings.json in External Editor**, **Reveal Data Folder** and [Reset All Settings…](#reset-all).
+:::
+
+::: device touch
+At the top right, the **⋯** menu has [Reset All Settings…](#reset-all).
+:::
 
 ## Finding a Setting {#search}
 
@@ -43,14 +62,20 @@ Vela from the App Store (the Mac App Store, iPhone and iPad) has no **Updates** 
 
 Settings are grouped by category. Each group's header counts its settings and links to the pane where they usually live ("Messages pane").
 
-Each row shows the setting's name ("Messages: **Layout**") and what it does. Hover the name to see its key, such as `chat.layout`. A bar on the left means the setting is in settings.json: in the accent color for a setting you've changed, in amber for a key Vela doesn't know.
+Each row shows the setting's name ("Messages: **Layout**") and what it does.<Device mac> Hover the name to see its key, such as `chat.layout`.</Device> A bar on the left means the setting is in settings.json: in the accent color for a setting you've changed, in amber for a key Vela doesn't know.
 
+::: device mac
 Hover a row and click its **⚙** button, or right-click its name, for:
+:::
+
+::: device touch
+Touch and hold a setting's name for:
+:::
 
 - **Reset Setting**, which removes it from settings.json so it goes back to its default (**Remove Setting** for an unknown key);
 - **Copy Setting ID**, such as `chat.layout`;
 - **Copy Setting as JSON**, a line ready to paste into settings.json;
-- **Edit in settings.json**, which opens the [JSON view](#json-view) with the value selected, adding the setting with its default value if it isn't in the file yet.
+- **Edit in settings.json**, on a Mac, which opens the [JSON view](#json-view) with the value selected, adding the setting with its default value if it isn't in the file yet.
 
 Changes apply immediately. Setting something back to its default removes it from settings.json, as in VS Code, so the file only ever holds what you've changed.
 
@@ -59,18 +84,18 @@ Changes apply immediately. Setting something back to its default removes it from
 | Setting | Control |
 | --- | --- |
 | **On or off** | A switch. |
-| **On, off or Same as macOS** (autocorrect, text replacements, smart quotes and dashes) | A switch with **Same as macOS** under it while it follows your Mac. Once you change it, **Use macOS Setting** goes back to following macOS. See [Following macOS](/guide/sending-messages#following-macos). |
-| **A choice** | A pop-up menu with readable names, such as **Grouped**, **Text only** or **12-hour**. Hover it to see the value as it's written in settings.json. |
-| **A number** | A field and a stepper. Hover the field for the allowed range. Type a number and press <kbd>Return</kbd>; a number out of range says "Must be between 9 and 28." and isn't saved, and <kbd>Esc</kbd> puts the old one back. |
+| **On, off or Same as the system** (autocorrect, text replacements, smart quotes and dashes) | A switch with **Same as macOS** (**Same as iOS** or **Same as iPadOS** on iPhone and iPad) under it while it follows your device's setting. Once you change it, **Use macOS Setting** (or **Use iOS Setting**, **Use iPadOS Setting**) goes back to following it. See [Following macOS](/guide/sending-messages#following-macos). |
+| **A choice** | A pop-up menu with readable names, such as **Grouped**, **Text only** or **12-hour**.<Device mac> Hover it to see the value as it's written in settings.json.</Device> |
+| **A number** | A field and a stepper.<Device mac> Hover the field for the allowed range.</Device> Type a number and press <kbd>Return</kbd> (on iPhone and iPad, leaving the field saves it too); a number out of range says "Must be between 9 and 28." and isn't saved, and <kbd>Esc</kbd> puts the old one back. |
 | **Text with suggestions** (fonts, themes, the timestamp format and the translation language) | A field holding one chip. Pick a suggestion or type your own. Fonts are shown in their own typeface, and timestamp formats with a sample time. Remove the chip (**×**) to go back to the default. |
 | **A list** (highlight words, and the channels with media turned off, blurred images or automatic translation) | A field of chips. See [below](#chips). |
-| **A list of choices** (what the Dock badge counts, and which messages bounce the Dock icon) | A field of chips offering only the setting's choices, with readable names such as **Private messages**. Anything else is refused. |
+| **A list of choices** (what the Dock or app icon badge counts, and which messages bounce the Dock icon) | A field of chips offering only the setting's choices, with readable names such as **Private messages**. Anything else is refused. |
 | **Site Rules** | The same editor as **Settings → Media → Site Rules**, with **Everything**, **Text only** or **Nothing** for each site. New sites are suggested from your rules and from links in your conversations. See [Site rules](/guide/inline-media#site-rules). |
 | **Color customizations** | Override groups. See [below](#color-customizations). |
 
 ### Lists of Chips {#chips}
 
-- **Click in the field** to see suggestions. Move with <kbd>↑</kbd> <kbd>↓</kbd> and pick one with <kbd>Return</kbd>, <kbd>Tab</kbd> or a click.
+- **<Device mac>Click</Device><Device touch>Tap</Device> in the field** to see suggestions, and <Device mac>click</Device><Device touch>tap</Device> one to pick it. With a keyboard, move with <kbd>↑</kbd> <kbd>↓</kbd> and pick one with <kbd>Return</kbd> or <kbd>Tab</kbd>.
 - **Type your own** and press <kbd>Return</kbd> or type a comma to add it. A word that's already there isn't added twice.
 - **Remove a chip** with its **×**, or press <kbd>⌫</kbd> in the empty field to remove the last one.
 - **Channels read like this:** `#vela · Libera.Chat` for one channel, and `All of Libera.Chat` for a whole network.
@@ -79,22 +104,24 @@ Changes apply immediately. Setting something back to its default removes it from
 
 [`appearance.colorCustomizations`](/customize/settings-json#color-customizations) gets an editor of its own:
 
-- **All Themes** comes first, then a group for each theme scope, such as `[Palenight]` or `[Catppuccin *]`, saying which themes it covers. The theme you're using is marked **In use**. Click a group's chevron to fold it.
-- **Each override** has its token, a color well, a hex field (`#RGB`, `#RRGGBB` or `#RRGGBBAA`) and a remove button. Hover a token to read what it colors. Tokens set by the [accent color](/customize/themes#accent-color) picker are labeled **Accent picker**; change one here and it becomes yours, so picking **Default** in Settings → Appearance leaves it alone.
+- **All Themes** comes first, then a group for each theme scope, such as `[Palenight]` or `[Catppuccin *]`, saying which themes it covers. The theme you're using is marked **In use**. <Device mac>Click</Device><Device touch>Tap</Device> a group's chevron to fold it.
+- **Each override** has its token, a color well, a hex field (`#RGB`, `#RRGGBB` or `#RRGGBBAA`) and a remove button.<Device mac> Hover a token to read what it colors.</Device> Tokens set by the [accent color](/customize/themes#accent-color) picker are labeled **Accent picker**; change one here and it becomes yours, so picking **Default** in Settings → Appearance leaves it alone.
 - **Add Override** suggests [theme tokens](/reference/theme-tokens) and starts from the theme's current color.
 - **Add Overrides for a Theme…** adds a group for a theme name or a pattern such as `Catppuccin *`.
-- **Nick colors and [mIRC](https://www.mirc.com) colors** (`nickColors`, `ircColors`) show as swatches, with an **Edit** link to change them in settings.json. **Vibrancy** is a pop-up menu.
-- **Edit in settings.json** opens the JSON view at the whole setting.
+- **Nick colors and [mIRC](https://www.mirc.com) colors** (`nickColors`, `ircColors`) show as swatches; on a Mac, an **Edit** link changes them in settings.json. **Vibrancy** is a pop-up menu.
+- **Edit in settings.json**, on a Mac, opens the JSON view at the whole setting.
 
 ### Unknown Settings {#unknown}
 
-A key Vela doesn't know, perhaps a typo or a setting from a newer version, is listed under **Unknown** with "Unknown setting. Vela keeps it but doesn't use it." Its value is shown as JSON you can edit (Vela checks it as you type), and **Remove** deletes it. The [JSON view](#problems) suggests what you might have meant.
+A key Vela doesn't know, perhaps a typo or a setting from a newer version, is listed under **Unknown** with "Unknown setting. Vela keeps it but doesn't use it." Its value is shown as JSON you can edit (Vela checks it as you type), and **Remove** deletes it. On a Mac, the [JSON view](#problems) suggests what you might have meant.
 
 ### Reset All Settings {#reset-all}
 
 **⋯ → Reset All Settings…** asks "Reset all settings to their defaults?" and says how many settings it will remove. **Reset All Settings** removes them from settings.json; **Cancel** keeps everything. Unknown keys are kept, and your networks, themes and saved message history aren't affected. **Save message history** goes back to its default, off, so new messages aren't saved until you turn it on again; the confirmation says so when it's on.
 
-## The JSON View {#json-view}
+## The JSON View <Badge text="Mac" /> {#json-view}
+
+The JSON view is on the Mac. On iPhone and iPad, change settings in the list above, or, with [iCloud sync](/guide/icloud-sync) on, edit the shared settings.json in the Files app (see [Opening it](/customize/settings-json#opening-it)).
 
 Click **JSON** to edit settings.json right in Settings. It's **JSON with Comments**, like VS Code's settings: `//` and `/* */` comments and trailing commas are fine.
 

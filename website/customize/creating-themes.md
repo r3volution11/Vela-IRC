@@ -1,11 +1,17 @@
 ---
 title: Creating Themes
-description: A step-by-step guide to making Vela themes, in the theme editor or as a JSON file of color tokens. Themes set colors only, never layout, and Vela draws their previews for you.
+description: A step-by-step guide to making Vela themes on a Mac, in the theme editor or as a JSON file of color tokens, and using them on iPhone and iPad. Themes set colors only, never layout.
+devices: [mac]
+deviceAlternative:
+  text: Choosing a Theme
+  link: /customize/themes#your-own-themes
 ---
 
 # Creating Themes
 
 A Vela theme is a small JSON file that gives a color to each part of the window. You can make one in the [theme editor](/customize/theme-editor) without seeing any JSON, or write the file yourself in any text editor. This guide covers both, step by step, from a three-color theme to one ready to share.
+
+You make themes on a Mac: the theme editor and the Themes folder you can open are there. Every theme you make works on iPhone and iPad too, and gets there by itself with iCloud sync. See [On iPhone and iPad](#iphone-and-ipad).
 
 ::: tip Themes are colors, and only colors
 A Vela theme changes **colors** (plus, optionally, whether the window is see-through) and nothing else. Unlike themes for some IRC clients or browsers, a Vela theme can't change the layout, fonts, text size, spacing, icons or how anything behaves. Those are your [settings](/customize/settings-json) and [presets](/guide/presets), so **every theme works with every layout**, and you can switch themes as often as you like without losing your setup.
@@ -92,6 +98,15 @@ Vela is sandboxed, so the Themes folder is inside its container:
 - **Vela watches the folder.** Adding, changing, renaming or deleting a file updates the gallery, and the window if it's the theme in use, within a moment.
 - **A mistake never breaks the window.** If you save a file with an error in it, Vela keeps using the last version that worked and explains the problem in **Settings → Appearance**. See [Troubleshooting](#troubleshooting).
 - **Replacing a built-in theme:** a file named like a built-in theme (for example `nord.json`) takes that theme's place in the gallery. It can still start from the original with `"include": "Nord"`.
+
+### On iPhone and iPad {#iphone-and-ipad}
+
+iPhone and iPad have no theme editor, and their Themes folder is inside Vela, where the Files app can't reach it. A theme you make on a Mac gets there in either of two ways:
+
+- **With [iCloud sync](/guide/icloud-sync).** With **Themes** on under **What Syncs**, on the Mac and on the iPhone or iPad, every theme in your Mac's Themes folder reaches your other devices, and each change you save follows. The shared copies are in iCloud Drive's **Vela** folder, under `Themes`.
+- **As a file.** Put the theme's `.json` file somewhere the Files app can reach, such as iCloud Drive, and on the iPhone or iPad go to **Settings → Appearance → Add Themes → Import Theme…** and pick it. A theme that uses `include` with another theme of yours needs that one too; [Export…](#sharing-your-theme) in the theme editor makes a file that stands on its own.
+
+Either way, the theme looks the same there, apart from [translucency](#translucency).
 
 ## Anatomy of a Theme File {#the-theme-file}
 
@@ -333,6 +348,8 @@ Both palettes also feed the [accent color](/customize/themes#accent-color) picke
 
 **Only the main window.** The Settings and Theme Editor windows are always opaque.
 
+**On iPhone and iPad,** nothing outside Vela can show through, so the same parts use the system's frosted materials instead, tinted by your colors in the same way. Reduce Transparency, in **Settings → Accessibility → Display & Text Size**, turns them off there.
+
 To try it without editing a file, use **Translucency** (**None**, **Sidebar** or **Window**) in the [theme editor](/customize/theme-editor), which previews it across Vela, or add `"vibrancy"` for that theme in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations):
 
 ```jsonc
@@ -517,7 +534,7 @@ The full mapping is in [Importing VS Code themes](/customize/vs-code-themes). Af
 
 - **Export it** from the theme editor with **Export…**. You get a `.json` file that stands on its own, with any included theme merged in.
 - **Or share the file** from your Themes folder: right-click its card and choose **Show in Finder**. If it uses `include` with another theme of yours, share that one too, or export it from the theme editor instead.
-- **To install a theme** someone sent you, choose **Theme → Import Theme…**, or drop the file in your Themes folder. Import never replaces a theme: if you already have one with that name, the new one is named "Harbor (Imported)". To update a theme you already have, replace its file in the Themes folder.
+- **To install a theme** someone sent you, choose **Theme → Import Theme…**, or drop the file in your Themes folder. On iPhone and iPad, use **Settings → Appearance → Add Themes → Import Theme…**. Import never replaces a theme: if you already have one with that name, the new one is named "Harbor (Imported)". To update a theme you already have, replace its file in the Themes folder.
 
 ### Proposing a Built-In Theme
 

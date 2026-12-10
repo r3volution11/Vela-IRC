@@ -1,19 +1,25 @@
 ---
 title: App Icon
-description: Vela's icon, a V with a star in its notch, and how to choose one of six versions of it for the Dock and app switcher, from Settings, the command palette or settings.json.
+description: Vela's icon, a V with a star in its notch, and how to choose one of its six versions, for the Dock on a Mac or the Home Screen on iPhone and iPad.
 ---
 
 # App Icon
 
 Vela's icon is a glass **V** on a navy background, with a small four-point star in its notch. *Vela* is Latin for "the sails", and it's also the name of a constellation in the southern sky; the star is a nod to it.
 
-The icon comes in six versions. The standard one, **Vela**, is what macOS shows in Finder, Spotlight and the Apps list. The other five are alternatives for the Dock.
+The icon comes in six versions. On a Mac, the standard one, **Vela**, is what macOS shows in Finder, Spotlight and the Apps list, and the other five are alternatives for the Dock. On iPhone and iPad, any of the six can be Vela's icon on your Home Screen.
 
 <Screenshot src="/screenshots/app-icons.webp" light="/screenshots/app-icons-light.webp" alt="Vela's six icons in a row: Vela (navy with a cyan V), Midnight (near-black with a pale ice V), Graphite (charcoal with a silver V), Sunrise (deep plum with a peach-to-coral V and a warm star), Paper (white with a deep blue V) and Vivid (bright blue with a white V)" caption="Vela, Midnight, Graphite, Sunrise, Paper and Vivid." />
 
-## Choosing a Dock Icon {#choosing}
+## Choosing an Icon {#choosing}
 
+::: device mac
 Go to **Settings → Appearance → Dock Icon** and click an icon. The Dock changes straight away, and Vela uses your choice each time it opens.
+:::
+
+::: device touch
+Go to **Settings → Appearance → App Icon** and tap an icon. iOS asks you to confirm the change, then your Home Screen shows the new icon.
+:::
 
 | Icon | Looks like |
 |---|---|
@@ -24,14 +30,23 @@ Go to **Settings → Appearance → Dock Icon** and click an icon. The Dock chan
 | **Paper** | White, with a deep blue V and star. |
 | **Vivid** | Bright blue, with a white V. |
 
+::: device mac
 <Screenshot src="/screenshots/settings-app-icon.webp" alt="Settings → Appearance: the Dock Icon section, between Make Your Own and Details, with the App icon row showing six small icons and a ring around Sunrise, above the note about where the icon shows" caption="Dock icon, near the bottom of Settings → Appearance." />
 
 Hover an icon for its name. A ring marks the one in use, and the row's description names it.
 
 From the [command palette](/guide/command-palette): **Appearance: Next App Icon** steps through the six (after Vivid, it's back to Vela), and **Appearance: App Icon: Vela**, **Midnight**, **Graphite**, **Sunrise**, **Paper** or **Vivid** picks one.
+:::
+
+::: device touch
+A ring marks the one in use, and the line above the icons names it.
+:::
+
+With [iCloud sync](/guide/icloud-sync) on, each device keeps its own icon, unless you turn on **App Icon** under **Settings That Sync**.
 
 ## Where Your Choice Shows {#where-it-shows}
 
+::: device mac
 The icon you choose shows in the **Dock** and the **app switcher** (<kbd>⌘Tab</kbd>) while Vela is open. Everywhere else, macOS shows the standard icon:
 
 - in **Finder**, **Spotlight**, the **Apps** list and **notifications**;
@@ -39,9 +54,15 @@ The icon you choose shows in the **Dock** and the **app switcher** (<kbd>⌘Tab<
 - for a moment as Vela opens, before it switches to your choice.
 
 That's a limit of macOS, not a setting you've missed. Mac apps can't switch icons the way iPhone and iPad apps can. While an app is running it can change its Dock icon, but the icon Finder and Spotlight show is part of the app itself. Vela never changes its own app: it's sandboxed, and its files are signed and notarized by Apple, so they stay exactly as they were installed until an [update](/guide/updates) replaces the whole app with the next signed version.
+:::
 
-## Icon & Widget Style {#icon-and-widget-style}
+::: device touch
+The icon you choose is Vela's icon everywhere on your iPhone or iPad: on the **Home Screen**, in the **App Library**, in **Spotlight** and in **Settings**, whether or not Vela is running.
+:::
 
+## Dark, Clear and Tinted Icons {#icon-and-widget-style}
+
+::: device mac
 macOS 26 lets you choose how every app icon looks, in **System Settings → Appearance → Icon & widget style**:
 
 - **Default:** full color.
@@ -54,6 +75,13 @@ The standard Vela icon is built for all four: its V and star are separate layers
 The other five icons are fixed pictures. They look the same whatever your Icon & widget style is. If you use Dark, Clear or Tinted and want the Dock to match the rest of your icons, choose **Vela**.
 
 When a network goes offline, Vela draws a small amber [offline mark](/guide/notifications#offline) on whichever icon you chose. To draw it on the standard icon, Vela shows a picture of it in the Dock, so it may not follow Dark, Clear or Tinted until the network is back and the mark goes away.
+:::
+
+::: device touch
+On iPhone and iPad, you choose how Home Screen icons look by touching and holding the Home Screen, then tapping **Edit → Customize**: **Default**, **Dark**, **Clear** or **Tinted**. All six of Vela's icons follow it.
+
+iPhone and iPad have no offline mark on the icon. Its [badge](/guide/notifications#dock-badge) counts your unread messages, as the Dock's does on a Mac.
+:::
 
 ## In settings.json {#settings-json}
 
@@ -66,4 +94,4 @@ The choice is saved in [settings.json](/customize/settings-json) as [`appearance
 }
 ```
 
-Vela picks up a change as soon as you save the file. An unknown value is ignored, and Vela shows the standard icon.
+Vela picks up a change as soon as settings.json is saved. An unknown value is ignored, and Vela shows the standard icon.

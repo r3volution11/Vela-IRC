@@ -1,7 +1,7 @@
 // Generates the reference partials the site includes, straight from the
 // app's sources, so the website can't drift from the code:
 //
-//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, SyncSettings.swift)
+//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, SyncSettings.swift), badged for the Mac or iPhone and iPad (SettingCommands.swift)
 //   _generated/presets.md        what each preset choice sets (Presets.swift)
 //   _generated/theme-tokens.md   the token reference (docs/THEMES.md, between its TOKEN TABLE markers)
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
@@ -164,8 +164,8 @@ const escapeHTML = (text) =>
   String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{\{/g, '{&#123;').replace(/\*/g, '&#42;')
 
 function settingType({ type }) {
-  // Stored as true/false; a missing key or "system" follows macOS.
-  if (type === 'SystemFollowingBool') return 'Boolean, or <code>"system"</code> to follow macOS'
+  // Stored as true/false; a missing key or "system" follows the system's own setting.
+  if (type === 'SystemFollowingBool') return 'Boolean, or <code>"system"</code> to follow the system'
   if (enums.has(type)) return `One of ${enums.get(type).map((value) => `<code>"${escapeHTML(value)}"</code>`).join(', ')}`
   const element = listEnum(type)
   if (element) return `Array of any of ${enums.get(element).map((value) => `<code>"${escapeHTML(value)}"</code>`).join(', ')}`
@@ -203,6 +203,34 @@ for (const key of numberRanges.keys()) {
   if (!settings.some((s) => s.key === key)) fail(`SettingsMetadata.numberRanges has unknown key ${key}`)
 }
 const settingKeys = new Set(settings.map((s) => s.key))
+
+// The settings that mean something on one kind of device only, as the
+// command palette knows them: `static let macOnly: Set<String> = [ … ]` and
+// `touchOnly` in SettingCommands.swift. Each gets a badge beside its key.
+const settingCommandsSwift = read('Packages/VelaKit/Sources/VelaUI/Commands/SettingCommands.swift')
+function deviceList(name) {
+  const body = settingCommandsSwift.match(new RegExp(`static let ${name}: Set<String> = \\[([\\s\\S]*?)\\n\\s*\\]`))?.[1]
+  if (body === undefined) fail(`couldn't find SettingCommands.${name}; has SettingCommands.swift changed shape?`)
+  // Leave out the comments between the keys.
+  const keys = [...body.replace(/\/\/[^\n]*/g, '').matchAll(/"([^"]+)"/g)].map((m) => m[1])
+  for (const key of keys) {
+    if (!settingKeys.has(key)) fail(`SettingCommands.${name} has unknown key ${key}`)
+  }
+  return new Set(keys)
+}
+const macOnlyKeys = deviceList('macOnly')
+const touchOnlyKeys = deviceList('touchOnly')
+if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0) fail('SettingCommands.macOnly or touchOnly is empty; has SettingCommands.swift changed shape?')
+for (const key of macOnlyKeys) {
+  if (touchOnlyKeys.has(key)) fail(`${key} is in both SettingCommands.macOnly and touchOnly`)
+}
+
+/** The badge for a setting of one kind of device, as the sidebar badges pages about one (devices.mts). */
+const deviceBadge = (key) => {
+  if (macOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac">Mac</span>'
+  if (touchOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPhone and iPad">iPhone &amp; iPad</span>'
+  return ''
+}
 
 const categoryNames = {
   appearance: 'Appearance',
@@ -245,7 +273,7 @@ for (const [category, entries] of byCategory) {
   settingsMd += `\n## ${categoryNames[category] ?? category}\n\n| Setting | Description |\n| --- | --- |\n`
   for (const s of entries) {
     const key =
-      `<a id="${s.key}" class="setting-key" href="#${s.key}"><code>${s.key}</code></a>` +
+      `<a id="${s.key}" class="setting-key" href="#${s.key}"><code>${s.key}</code></a>${deviceBadge(s.key)}` +
       `<br><span class="setting-default">Default <code>${escapeHTML(s.default)}</code></span>`
     settingsMd += `| ${key} | ${linkKeys(s.summary)}<br><span class="setting-type">${s.typeLabel}</span> |\n`
   }

@@ -89,17 +89,26 @@
 - [x] **Activity:** your mentions, highlight words and replies to you in every channel, in a list behind a bell, with a jump to each message
 - [x] **Replies to you count as mentions,** in notifications and badges too
 
-## Next release
+## Milestone 5: betas (1.6.1)
 
-- [ ] **Beta updates:** choose **Stable** or **Beta** in **Settings → Updates** to get early versions in the same Vela, with your own networks and history
+- [x] **Beta updates:** choose **Stable** or **Beta** in **Settings → Updates** to get early versions in the same Vela, with your own networks and history
+
+## Milestone 6: Vela on iPhone, iPad and the Mac App Store (2.0)
+
+- [x] **Vela on iPhone and iPad:** the same Vela, laid out for touch, with the Mac's menus and shortcuts on iPad
+- [x] **The Mac App Store edition,** beside the direct download, with Community Terms in App Store builds
+- [x] **iCloud sync** of networks, passwords, settings and themes
+- [x] **Discover and Find Channels,** **Quick Connect** for networks you haven't added, and channel links that open in Vela
+- [x] **Report, Ignore and Hide**
+- [x] **Day and night themes,** with Vela Night and its partners, and two high-contrast themes
+- [x] **Accessibility across Vela:** VoiceOver, the keyboard alone, large text, and the system's motion, contrast and color settings
+- [x] **Read markers** (`draft/read-marker`), so what you read on one device is read on the others
 
 ## Later
 
 - **Private Cloud Compute for long catch-ups** in releases (opt-in, macOS 27; built, in development builds for now), once Apple grants Vela the entitlement
 
 - **Uploads:** paste or drag images, via IRCv3 FILEHOST (soju) and a custom uploader config
-- **Distribution:** a Mac App Store build, and a beta channel for testing releases early
-- **iCloud sync** of networks, settings and themes
 - **Per-network/per-channel themes**
 - **More IRCv3:**
   - `draft/multiline`
@@ -107,4 +116,4 @@
   - Message edits once the spec is ratified
 - **IRC scripts and plugins** inside Vela
 - **DCC** file transfer and chat
-- **Accessibility:** a full VoiceOver audit and a high-contrast theme set
+- **Accessibility:** a full VoiceOver audit

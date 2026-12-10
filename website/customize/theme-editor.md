@@ -1,11 +1,15 @@
 ---
 title: Theme Editor
-description: Make your own Vela theme in the built-in theme editor, with color wells for every token, contrast warnings, nick and mIRC colors, and a live preview across the whole app.
+description: Make your own Vela theme on a Mac in the built-in theme editor, with color wells for every token, contrast warnings, nick and mIRC colors, and a live preview across the whole app.
+devices: [mac]
+deviceAlternative:
+  text: Choosing a Theme
+  link: /customize/themes#your-own-themes
 ---
 
 # Theme Editor
 
-The theme editor changes any color in Vela, with a live preview of the whole app as you go. Open it with **Theme → Theme Editor…**, **Settings → Appearance → Customize…**, or by right-clicking a theme in the gallery and choosing **Customize in Theme Editor…** to start from that theme.
+The theme editor changes any color in Vela, with a live preview of the whole app as you go. It's on the Mac; themes you make there reach your iPhone and iPad through [iCloud sync](/guide/icloud-sync), or as a file you add there (see [Your Own Themes](/customize/themes#your-own-themes)). Open it with **Theme → Theme Editor…**, **Settings → Appearance → Customize…**, or by right-clicking a theme in the gallery and choosing **Customize in Theme Editor…** to start from that theme.
 
 ## Start from a Theme
 
@@ -55,4 +59,4 @@ Closing without saving puts your previous theme back.
 Overrides from `appearance.colorCustomizations` in settings.json, including an [accent color](/customize/themes#accent-color) picked in **Settings → Appearance**, don't apply inside the editor's preview, so you always see the theme exactly as it's written.
 :::
 
-Saved themes are ordinary theme files, so you can keep refining them in a text editor. See [Creating themes](/customize/creating-themes).
+Saved themes are ordinary theme files, so you can keep refining them in a text editor. See [Creating themes](/customize/creating-themes). With iCloud sync on, and **Themes** on under **What Syncs**, each save reaches your other devices too.

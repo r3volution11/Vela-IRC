@@ -1,18 +1,20 @@
 ---
 title: Keyboard Shortcuts
-description: "Every keyboard shortcut in Vela, the native macOS IRC client: the command palette, moving around, the sidebar and tabs, messages, the member list, settings and the theme editor."
+description: "Every keyboard shortcut in Vela on a Mac, and on iPad or iPhone with a keyboard: the command palette, moving around, the sidebar and tabs, messages, the member list and settings."
 ---
 
 # Keyboard Shortcuts
 
-Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>). For using Vela from the keyboard alone, and with VoiceOver, see [Accessibility](/guide/accessibility#keyboard). For a keyboard on iPad or iPhone, see [iPhone and iPad](#iphone-and-ipad).
+Vela has the same shortcuts on a Mac and on an iPad or iPhone with a keyboard. The few that only a Mac has are marked <Badge text="Mac" />, and [iPhone and iPad](#iphone-and-ipad) has what's different there.
+
+Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>). For using Vela from the keyboard alone, and with VoiceOver, see [Accessibility](/guide/accessibility#keyboard).
 
 ## The Essentials
 
 | Action | Shortcut |
 | --- | --- |
 | Command palette | <kbd>⇧⌘P</kbd> |
-| Go to a channel or conversation | <kbd>⌘P</kbd> or <kbd>⌘K</kbd> |
+| Go to a channel or conversation | <kbd>⌘P</kbd>, or <kbd>⌘K</kbd> on a Mac |
 | Select Theme… (live preview) | <kbd>⌃⌘T</kbd> |
 | Focus the message box | <kbd>⌘L</kbd> |
 | Settings | <kbd>⌘,</kbd> |
@@ -21,8 +23,8 @@ Every command, with or without a shortcut, is also in the [command palette](/gui
 
 | Action | Shortcut |
 | --- | --- |
-| Previous tab of this network: its console, channels and conversations, wrapping around at the ends (the same list in the sidebar) | <kbd>⇧⌘[</kbd> or <kbd>⌃⇧Tab</kbd> |
-| Next tab of this network | <kbd>⇧⌘]</kbd> or <kbd>⌃Tab</kbd> |
+| Previous tab of this network: its console, channels and conversations, wrapping around at the ends (the same list in the sidebar) | <kbd>⇧⌘[</kbd>, or <kbd>⌃⇧Tab</kbd> on a Mac |
+| Next tab of this network | <kbd>⇧⌘]</kbd>, or <kbd>⌃Tab</kbd> on a Mac |
 | Previous network, on the channel or conversation you were last on there | <kbd>⌃⌘[</kbd> |
 | Next network | <kbd>⌃⌘]</kbd> |
 | Previous conversation, across every network | <kbd>⌥⌘↑</kbd> |
@@ -33,7 +35,7 @@ Every command, with or without a shortcut, is also in the [command palette](/gui
 | Channel or conversation 1–9 of the current network, in tab order (the console has no number) | <kbd>⌘1</kbd> … <kbd>⌘9</kbd> |
 | Focus the sidebar, or the tabs (**Go → Focus Sidebar** or **Focus Tabs**; the [Focus layout](/guide/presets#focus) has neither) | <kbd>⌥⌘1</kbd> |
 | Focus the messages | <kbd>⌥⌘2</kbd> |
-| Focus the message box | <kbd>⌥⌘3</kbd> or <kbd>⌘L</kbd> |
+| Focus the message box | <kbd>⌘L</kbd>, or <kbd>⌥⌘3</kbd> on a Mac |
 | Focus the member list, showing it first if it's hidden | <kbd>⌥⌘4</kbd> |
 | Next / previous area: the sidebar or tabs (unless the layout is Focus), the messages, the message box and the member list, in turn | <kbd>F6</kbd> / <kbd>⇧F6</kbd> |
 
@@ -50,7 +52,7 @@ With the sidebar or the rail focused (<kbd>⌥⌘1</kbd>). The selected row has 
 | Go to a network, channel or conversation by name | type its first letters |
 | Back to the message box | <kbd>Return</kbd> or <kbd>Esc</kbd> |
 
-Clicking a channel still takes you to its message box, as always.
+<Device mac>Clicking</Device><Device touch>Tapping</Device> a channel still takes you to its message box, as always.
 
 ## Tabs
 
@@ -63,7 +65,7 @@ With the tabs focused (<kbd>⌥⌘1</kbd>). The selected tab has a ring in your 
 | Go between the network row and the channel row | <kbd>↑</kbd> <kbd>↓</kbd> |
 | Back to the message box | <kbd>Return</kbd> or <kbd>Esc</kbd> |
 
-These also work when you reach a tab with <kbd>Tab</kbd>, with **Keyboard navigation** on in **System Settings → Keyboard**.
+On a Mac, these also work when you reach a tab with <kbd>Tab</kbd>, with **Keyboard navigation** on in **System Settings → Keyboard**.
 
 ## The Member List
 
@@ -99,7 +101,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Add Network… | <kbd>⇧⌘N</kbd> |
 | Find Channels… | <kbd>⌘J</kbd> |
 | Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×** | <kbd>⌘W</kbd> |
-| Close the window | <kbd>⇧⌘W</kbd> |
+| Close the window <Badge text="Mac" /> | <kbd>⇧⌘W</kbd> |
 | Move the channel or conversation one place left or right (up or down in the sidebar) | <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd> |
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
 | Reopen what you closed last: a channel you removed or hid, or a conversation (again to go further back) | <kbd>⇧⌘T</kbd> |
@@ -123,14 +125,14 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Move to the start / end of what you've typed | <kbd>⌘↑</kbd> / <kbd>⌘↓</kbd> |
 | Undo typing (and, after it, leaving or closing a channel) | <kbd>⌘Z</kbd> |
 | Open or close the emoji and GIF picker (**Edit → Emoji & GIFs…**) | <kbd>⇧⌘E</kbd> |
-| Emoji & Symbols (macOS) | <kbd>⌃⌘Space</kbd> |
+| Emoji & Symbols <Badge text="Mac" /> | <kbd>⌃⌘Space</kbd> |
 | Remove the GIF you picked (at the start of the message) | <kbd>Delete</kbd> |
-| Show Spelling and Grammar | <kbd>⌘:</kbd> |
-| Check Document Now (check the message's spelling) | <kbd>⌘;</kbd> |
+| Show Spelling and Grammar <Badge text="Mac" /> | <kbd>⌘:</kbd> |
+| Check Document Now (check the message's spelling) <Badge text="Mac" /> | <kbd>⌘;</kbd> |
 
 ## The Emoji and GIF Picker {#emoji-and-gifs}
 
-Press <kbd>⇧⌘E</kbd>, or click the smiley in the message field, to open the [emoji and GIF picker](/guide/emoji-and-gifs). Its search field has the keyboard.
+Press <kbd>⇧⌘E</kbd>, or <Device mac>click</Device><Device touch>tap</Device> the smiley in the message field, to open the [emoji and GIF picker](/guide/emoji-and-gifs). Its search field has the keyboard.
 
 | Action | Shortcut |
 | --- | --- |
@@ -168,15 +170,15 @@ On iPad with a keyboard, the keys are the same. A menu can't be opened from the 
 
 ## The Recap Window {#recap}
 
-In a [Recap](/guide/recap) window:
+In a [Recap](/guide/recap) window, or on iPhone and iPad, a Recap over the conversation:
 
 | Action | Shortcut |
 | --- | --- |
 | Stop writing (what's written stays) | <kbd>⌘.</kbd> |
 | Regenerate | <kbd>⌘R</kbd> |
-| Save as Markdown… | <kbd>⌘S</kbd> |
+| Save as Markdown… <Badge text="Mac" /> | <kbd>⌘S</kbd> |
 | Start a long Recap after its estimate | <kbd>Return</kbd> |
-| Close the window (and forget the Recap) | <kbd>⌘W</kbd> |
+| Close the window (and forget the Recap) | <kbd>⌘W</kbd> on a Mac; <kbd>Esc</kbd> (**Done**) on iPhone and iPad |
 
 ## Activity {#activity}
 
@@ -218,12 +220,12 @@ In [message search](/guide/automation#message-search) (**Go: Search Messages…*
 
 | Action | Shortcut |
 | --- | --- |
-| Previous / next section | <kbd>⌘[</kbd> / <kbd>⌘]</kbd> |
-| Move through the sections, when their list has the focus | <kbd>↑</kbd> <kbd>↓</kbd> |
+| Previous / next section <Badge text="Mac" /> | <kbd>⌘[</kbd> / <kbd>⌘]</kbd> |
+| Move through the sections, when their list has the focus <Badge text="Mac" /> | <kbd>↑</kbd> <kbd>↓</kbd> |
 | In **Settings → Presets**, go from row to row | <kbd>Tab</kbd> |
 | Move between the cards in a row, or to the first or the last | <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd> <kbd>End</kbd> |
 | Pick the card | <kbd>Space</kbd> or <kbd>Return</kbd> |
-| Close Settings | <kbd>⌘W</kbd> |
+| Close Settings <Badge text="Mac" /> | <kbd>⌘W</kbd> |
 
 ## The Settings Editor
 
@@ -233,8 +235,13 @@ In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 | --- | --- |
 | Search settings (UI view) | <kbd>⌘F</kbd> |
 | Clear the search | <kbd>Esc</kbd> |
-| Save settings.json (JSON view) | <kbd>⌘S</kbd> |
-| Find / find and replace (JSON view) | <kbd>⌘F</kbd> / <kbd>⌥⌘F</kbd> |
+
+In the [JSON view](/customize/settings-editor#json-view), on a Mac:
+
+| Action | Shortcut |
+| --- | --- |
+| Save settings.json | <kbd>⌘S</kbd> |
+| Find / find and replace | <kbd>⌘F</kbd> / <kbd>⌥⌘F</kbd> |
 | Next / previous match | <kbd>⌘G</kbd> / <kbd>⇧⌘G</kbd> |
 | Find the selected text | <kbd>⌘E</kbd> |
 | Show suggestions | <kbd>⌃Space</kbd>, <kbd>⌥Esc</kbd> or <kbd>F5</kbd> |
@@ -244,14 +251,27 @@ In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 
 | Action | Shortcut |
 | --- | --- |
-| Copy the image (image viewer) | <kbd>⌘C</kbd> |
+| Copy the image (image viewer) <Badge text="Mac" /> | <kbd>⌘C</kbd> |
 | Close the image viewer | <kbd>Esc</kbd> |
-| Save the theme (theme editor) | <kbd>⌘S</kbd> |
-| Close the theme editor | <kbd>⌘W</kbd> |
+| Save the theme ([theme editor](/customize/theme-editor)) <Badge text="Mac" /> | <kbd>⌘S</kbd> |
+| Close the theme editor <Badge text="Mac" /> | <kbd>⌘W</kbd> |
 
 ## iPhone and iPad {#iphone-and-ipad}
 
-Most shortcuts on this page work on iPad and iPhone with a keyboard too, and iPad lists them in its menu bar's menus. These are different or only there.
+With a keyboard, iPad and iPhone have the shortcuts on this page, apart from the ones marked <Badge text="Mac" />. iPad has Vela's menus in its menu bar, with each one's shortcut; hold <kbd>⌘</kbd> to see them.
+
+What's only on a Mac, and what to use instead:
+
+- <kbd>⌘K</kbd>: use <kbd>⌘P</kbd> to go to a conversation.
+- <kbd>⌥⌘3</kbd>: use <kbd>⌘L</kbd> for the message box.
+- <kbd>⌃Tab</kbd> and <kbd>⌃⇧Tab</kbd>: use <kbd>⇧⌘]</kbd> and <kbd>⇧⌘[</kbd> for the next and previous tab.
+- <kbd>⇧⌘W</kbd>, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘W</kbd> in Settings: Vela has one window there, and Settings is a list of panes, with **Done** to close it.
+- **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Emoji & Symbols** (<kbd>⌃⌘Space</kbd>), which are the Mac's own.
+- <kbd>⌘C</kbd> in the image viewer: tap the image, then **Copy Image**.
+- <kbd>⌘S</kbd> in a Recap: **Share** sends it as Markdown to Files, Notes or Mail.
+- The [JSON view](/customize/settings-editor#json-view) and the [theme editor](/customize/theme-editor), which are on the Mac.
+
+These are different on iPhone and iPad, or only there.
 
 With the sidebar, the tabs or the member list:
 
@@ -284,6 +304,6 @@ In the full-screen image viewer:
 | Actual size | <kbd>⌘0</kbd> |
 | Close | <kbd>Esc</kbd> |
 
-## Standard macOS Shortcuts
+## Standard macOS Shortcuts <Badge text="Mac" /> {#standard-macos-shortcuts}
 
-The usual ones work as you'd expect: <kbd>⌘Q</kbd> quits, <kbd>⌘H</kbd> hides Vela, <kbd>⌘M</kbd> minimizes the window, and <kbd>⌘C</kbd> / <kbd>⌘V</kbd> copy and paste. As in a browser, <kbd>⌘W</kbd> closes the tab in the main window and <kbd>⇧⌘W</kbd> closes the window; in other windows, such as Settings, <kbd>⌘W</kbd> closes the window.
+On a Mac, the usual ones work as you'd expect: <kbd>⌘Q</kbd> quits, <kbd>⌘H</kbd> hides Vela, <kbd>⌘M</kbd> minimizes the window, and <kbd>⌘C</kbd> / <kbd>⌘V</kbd> copy and paste. As in a browser, <kbd>⌘W</kbd> closes the tab in the main window and <kbd>⇧⌘W</kbd> closes the window; in other windows, such as Settings, <kbd>⌘W</kbd> closes the window.

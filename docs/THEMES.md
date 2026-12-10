@@ -62,11 +62,22 @@ malformed colors as you type. Vela checks too: see
 
 ## Where themes live
 
-Vela is sandboxed, so its Themes folder is inside its container:
+On a Mac, Vela is sandboxed, so its Themes folder is inside its container.
+**Theme → Reveal Themes Folder** opens it in Finder:
 
 ```text
 ~/Library/Containers/io.github.r3volution11.Vela/Data/Library/Application Support/Vela/Themes
 ```
+
+On iPhone and iPad, the Themes folder is inside Vela, where the Files app
+can't reach it, and there's no theme editor. Add a theme there with
+**Settings → Appearance → Add Themes → Import Theme…**, which picks Vela or
+VS Code themes (`.json`, `.jsonc`) or VS Code extensions (`.vsix`) in the
+Files app and copies them into the folder. With iCloud sync on (and
+**Themes** on under **What Syncs**), the themes in each device's Themes
+folder reach the others, so a theme you make on a Mac shows up on your
+iPhone and iPad by itself. The shared copies are in iCloud Drive's **Vela**
+folder, in `Themes/`, where any app on any of your devices can open them.
 
 Every `.json` or `.jsonc` file in that folder is a theme. Its **id** is the file
 name without the extension (`my-theme`); its **name** is the `name` field.
@@ -186,6 +197,12 @@ The materials follow the window's active state, like the system's sidebars:
 they're solid while the window is inactive. With **Reduce Transparency** on
 (System Settings → Accessibility → Display), every theme is drawn as
 `"none"`. The Settings and Theme Editor windows are always opaque.
+
+On iPhone and iPad, nothing outside Vela can show through, so the same
+surfaces use SwiftUI's nearest materials instead (`.regularMaterial` for the
+sidebar material, `.thinMaterial` for the window's), tinted the same way.
+Reduce Transparency (Settings → Accessibility → Display & Text Size) turns
+them off there too.
 
 The contrast checks stay meaningful: a surface on a material is measured as
 its tint over a stand-in for the least favorable desktop, the material modeled
@@ -355,7 +372,9 @@ device and never synced (see
 
 ## Importing VS Code themes
 
-Settings → Appearance → **Import Theme…** accepts:
+Settings → Appearance → **Import Theme…** (on a Mac, also **Theme → Import
+Theme…**; on iPhone and iPad, under **Add Themes**, from the Files app)
+accepts:
 
 - a VS Code color theme file (`*-color-theme.json`, comments allowed), or
 - a whole `.vsix` extension — every JSON color theme it contributes is imported,
@@ -449,10 +468,11 @@ failure). Themes with `vibrancy` are measured as described under
 
 - **System UI follows only light/dark.** The menu bar, context menus,
   sheets, alerts, file pickers, the font panel and the system color
-  picker are drawn by macOS. They follow the theme's `type`, not its colors.
-- Standard macOS controls in Settings (switches, pop-up buttons, steppers)
-  take the theme's `accent` where macOS allows tinting, and otherwise look
-  native.
+  picker are drawn by macOS (or iOS and iPadOS). They follow the theme's
+  `type`, not its colors.
+- Standard system controls in Settings (switches, pop-up buttons, steppers)
+  take the theme's `accent` where the system allows tinting, and otherwise
+  look native.
 - With `vibrancy` `"none"` (the default) every surface is exactly the color
   you set. With `"sidebar"` or `"window"`, the surfaces on a material are a
   tint over a blur of whatever is behind the window, so their final color
@@ -466,7 +486,7 @@ failure). Themes with `vibrancy` are measured as described under
 
 | Theme | Type | File | Notes |
 | --- | --- | --- | --- |
-| Vela Night | dark | `vela-night.json` | **Default.** Vela's own: Palenight's depth, turned blue, with a cyan accent. |
+| Vela Night | dark | `vela-night.json` | **Default.** Vela original: Palenight's depth, turned blue, with a cyan accent. |
 | Vela Day | light | `vela-day.json` | **Default day theme.** Vela original, Vela Night's light partner. |
 | Vela Midnight | dark | `vela-midnight.json` | Vela original. Deep blue-black, with green for your own name. |
 | Vela Noon | light | `vela-noon.json` | Vela original. Vela Midnight's light partner. |
@@ -474,6 +494,9 @@ failure). Themes with `vibrancy` are measured as described under
 | Vela Dawn | light | `vela-dawn.json` | Vela original. Vela Twilight's light partner. |
 | Vela Night High Contrast | dark | `vela-night-high-contrast.json` | Vela original. For low vision: 7:1 text and nick colors, borders on everything. |
 | Vela Day High Contrast | light | `vela-day-high-contrast.json` | Vela original. For low vision: 7:1 text and nick colors, borders on everything. |
+| Vela Graphite | dark | `vela-graphite.json` | Vela original. |
+| Vela Paper | light | `vela-paper.json` | Vela original. |
+| Vela Mist | light | `vela-mist.json` | Vela original. |
 | Palenight | dark | `palenight.json` | Inspired by Material Theme Palenight. The default before 2.0. |
 | Lighter | light | `lighter.json` | Inspired by Material Theme Lighter. The default light theme before 2.0. |
 | Oceanic | dark | `oceanic.json` | Inspired by Material Theme Oceanic. |
@@ -482,9 +505,6 @@ failure). Themes with `vibrancy` are measured as described under
 | Deepforest | dark | `deepforest.json` | Inspired by Material Theme Deepforest. |
 | Volcano | dark | `volcano.json` | Inspired by Material Theme Volcano. |
 | Sandy Beach | light | `sandy-beach.json` | Inspired by Material Theme Sandy Beach. |
-| Vela Graphite | dark | `vela-graphite.json` | Vela original. |
-| Vela Paper | light | `vela-paper.json` | Vela original. |
-| Vela Mist | light | `vela-mist.json` | Vela original. |
 | Dracula | dark | `dracula.json` | Port of Dracula for VS Code. |
 | Nord | dark | `nord.json` | Port of Nord for VS Code. |
 | Catppuccin Latte | light | `catppuccin-latte.json` | Port of Catppuccin for VS Code. |

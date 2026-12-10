@@ -5,7 +5,7 @@ description: Every slash command Vela understands, from /join, /msg and /me to /
 
 # Slash Commands
 
-Type a command in the message field and press Return. <kbd>Tab</kbd> completes command names at the start of a line. Arguments in `<angle brackets>` are required and ones in `[square brackets]` are optional.
+Type a command in the message field and press Return. <kbd>Tab</kbd> completes command names at the start of a line; on iPhone and iPad, the row above the message box offers them as you type, too. Arguments in `<angle brackets>` are required and ones in `[square brackets]` are optional.
 
 ::: tip
 Any command Vela doesn't know is **sent to the server as typed**, so `/list`, `/motd`, `/names`, `/who` and your network's own commands all work. To send a message that starts with a slash, type two: `//shrug` sends `/shrug`.
@@ -75,9 +75,9 @@ The ignore list is saved with the network; you can also edit it in the [network 
 
 | Command | Does |
 | --- | --- |
-| `/connect` | Connects this network, using its saved settings. Alias: `/server`. To add a new server, use **Add Network…** (<kbd>⇧⌘N</kbd>). |
+| `/connect` | Connects this network, using its saved settings. Alias: `/server`. To add a new server, use **Add Network…**, from the **+** at the bottom of the sidebar (or <kbd>⇧⌘N</kbd>). |
 | `/disconnect [reason]` | Disconnects from this network. |
-| `/quit [reason]` | Disconnects from this network with a quit message. It doesn't quit Vela; <kbd>⌘Q</kbd> does that. |
+| `/quit [reason]` | Disconnects from this network with a quit message. It doesn't quit Vela; on a Mac, <kbd>⌘Q</kbd> does that. |
 | `/reconnect` | Disconnects and connects again. |
 | `/raw <line>` | Sends a line to the server exactly as typed, such as `/raw PRIVMSG NickServ :help`. Alias: `/quote`. |
 
