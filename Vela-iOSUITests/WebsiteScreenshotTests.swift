@@ -30,10 +30,11 @@ final class WebsiteScreenshotTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// The demo in Palenight, the dark theme of the site's screenshots.
+    /// The demo in Palenight, the dark theme of the site's screenshots,
+    /// with its clock at the status bar's 9:41 (the script's `clock`).
     private func launch() {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--theme", "Palenight"]
+        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--theme", "Palenight"]
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 30), "the message box")

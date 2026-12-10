@@ -7,12 +7,13 @@ import VelaCore
 
 /// Dates and counts as a Recap writes them, in the window and in its
 /// Markdown. Locale and time zone are parameters so tests can fix them.
+/// `now` is the demo's time in demo mode (`DemoClock`).
 nonisolated public struct RecapFormat: Sendable {
     public var now: Date
     public var locale: Locale
     public var timeZone: TimeZone
 
-    public init(now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) {
+    public init(now: Date = DemoClock.now, locale: Locale = .current, timeZone: TimeZone = .current) {
         self.now = now
         self.locale = locale
         self.timeZone = timeZone

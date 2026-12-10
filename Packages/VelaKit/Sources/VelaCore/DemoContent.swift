@@ -8,7 +8,8 @@ import VelaIRC
 import VelaStore
 
 /// Sample networks, channels and conversations shown in demo mode
-/// (`-VelaDemoMode YES`) and SwiftUI previews. Nothing connects.
+/// (`-VelaDemoMode YES`) and SwiftUI previews. Nothing connects. Times
+/// count back from now, or from the time `--demo-clock` gives (`DemoClock`).
 enum DemoContent {
     /// Your nick in the demo.
     static let nick = "doug"
@@ -54,11 +55,11 @@ enum DemoContent {
         case "oftc": populateOFTC(session)
         case "ergotestnet": populateErgo(session)
         default:
-            session.info("Connected as \(nick)", in: session.serverBuffer)
-            session.info("Welcome to the \(network.name) IRC network, \(nick)", in: session.serverBuffer)
+            console(session, "Connected as \(nick)")
+            console(session, "Welcome to the \(network.name) IRC network, \(nick)")
         }
         if let account {
-            session.info("Authenticated as \(account) — SASL authentication successful", in: session.serverBuffer)
+            console(session, "Authenticated as \(account) — SASL authentication successful")
         }
         session.connectionState = .connected
         progress(.joining)
@@ -136,8 +137,15 @@ enum DemoContent {
         return session
     }
 
+    /// Counted back from the demo's clock (`--demo-clock`, `DemoClock`),
+    /// read for each line, so lines given the same minute keep their order.
     private static func time(_ minutesAgo: Double) -> Date {
-        Date().addingTimeInterval(-minutesAgo * 60)
+        DemoClock.now.addingTimeInterval(-minutesAgo * 60)
+    }
+
+    /// A line in the network's console, at the demo's time.
+    private static func console(_ session: NetworkSession, _ text: String, kind: ChatLineKind = .info) {
+        session.add(ChatLine(time: DemoClock.now, kind: kind, text: text), to: session.serverBuffer)
     }
 
     private static func say(
@@ -178,9 +186,9 @@ enum DemoContent {
     }
 
     private static func populateLibera(_ session: NetworkSession) {
-        session.info("Connected as doug", in: session.serverBuffer)
-        session.info("Welcome to the Libera.Chat Internet Relay Chat Network doug", in: session.serverBuffer)
-        session.info("- Libera.Chat is a free and open source community.", in: session.serverBuffer, kind: .motd)
+        console(session, "Connected as doug")
+        console(session, "Welcome to the Libera.Chat Internet Relay Chat Network doug")
+        console(session, "- Libera.Chat is a free and open source community.", kind: .motd)
 
         let vela = session.ensureBuffer(name: "#vela", kind: .channel, persist: false)
         vela.topic = "Vela — a modern, deeply themable IRC client for Mac, iPhone and iPad · https://github.com/r3volution11/Vela-IRC"
@@ -221,6 +229,7 @@ enum DemoContent {
         vela.setReaction(msgid: "demo-yt", nick: "ada", emoji: "🍿", active: true)
         vela.setReaction(msgid: "demo-yt", nick: "wren", emoji: "🍿", active: true)
         vela.setReaction(msgid: "demo-gif", nick: "kenji", emoji: "😂", active: true)
+        // On the real clock, as typing expires by it (not `DemoClock`).
         vela.typingExpiry = ["lukas": Date().addingTimeInterval(3600)]
         vela.refreshTyping()
 
@@ -313,7 +322,7 @@ enum DemoContent {
     }
 
     private static func populateOFTC(_ session: NetworkSession) {
-        session.info("Disconnected: Connection reset by peer", in: session.serverBuffer)
+        console(session, "Disconnected: Connection reset by peer")
         let debian = session.ensureBuffer(name: "#debian", kind: .channel, persist: false)
         debian.topic = "Debian GNU/Linux support"
         // Two mentions for Activity: one read, and one since.
@@ -331,7 +340,7 @@ enum DemoContent {
     }
 
     private static func populateErgo(_ session: NetworkSession) {
-        session.info("Connected as doug", in: session.serverBuffer)
+        console(session, "Connected as doug")
         let ergo = session.ensureBuffer(name: "#ergo", kind: .channel, persist: false)
         ergo.topic = "Ergo IRCd · IRCv3 testing ground"
         members([("@", "slingamn"), ("", "doug"), ("", "tester")], in: ergo, session: session)

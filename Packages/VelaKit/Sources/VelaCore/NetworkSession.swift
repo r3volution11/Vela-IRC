@@ -1430,7 +1430,8 @@ public final class NetworkSession: Identifiable {
         guard ["PRIVMSG", "NOTICE", "TAGMSG"].contains(message.command) else { return }
         var tags = message.tags
         tags["msgid"] = "demo-\(UUID().uuidString)"
-        tags["time"] = ISO8601DateFormatter().string(from: Date())
+        // The demo's time (`--demo-clock`), as its sample lines have.
+        tags["time"] = ISO8601DateFormatter().string(from: DemoClock.now)
         let echoed = IRCMessage(tags: tags, source: IRCSource(nick: nick, user: nick, host: "vela.demo"), command: message.command, params: message.params)
         // On the next turn, as a reply from a server would come.
         Task { [weak self] in self?.handle(.message(echoed, batch: nil)) }

@@ -266,7 +266,7 @@ extension AppModel {
         session.perform(.say(message), in: buffer, replyTo: nil)
         if isDemo {
             // Demo sessions have no connection to echo it back.
-            session.add(ChatLine(kind: .message, nick: session.nick, text: message, isSelf: true), to: buffer)
+            session.add(ChatLine(time: DemoClock.now, kind: .message, nick: session.nick, text: message, isSelf: true), to: buffer)
         }
     }
 

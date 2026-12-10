@@ -13,6 +13,9 @@
 #            --preset classic|modern|tabbed|focus (Vela 1.0–1.4's whole setups),
 #            --set key=value (any settings.json key), --size WxH,
 #            --snapshot-delay <seconds> (default 3; raise it for remote images),
+#            --demo-clock <H:MM> (the demo's time as it starts, 24-hour, e.g.
+#              9:41 or 21:05: its messages and the times shown against now
+#              count from it, not from the real time),
 #            --select <buffer> ("#swift" or "OFTC/#debian"), --catch-up,
 #            --activity (the Activity list open under the bell),
 #            --palette commands|buffers (the command palette open),

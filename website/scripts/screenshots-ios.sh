@@ -14,8 +14,10 @@
 # it's there) and deletes them when it ends, however it ends; it never
 # opens Simulator.app or touches any other Simulator. Every shot launches
 # the app with demo arguments and saves what the Simulator shows, with the
-# status bar at 9:41, full battery and full bars. The iPhone and the iPad
-# run side by side.
+# status bar at 9:41, full battery and full bars. The demo's clock starts
+# at 9:41 too (--demo-clock), so its messages end just before the status
+# bar's time, whenever the shots are taken. The iPhone and the iPad run
+# side by side.
 #
 # Dark shots are in Palenight, -light ones in Lighter, with the Simulator's
 # appearance to match. A message's menu and the image viewer need a touch,
@@ -27,8 +29,6 @@
 # Settings → Components) and network access: the demo's #vela shows a GIF,
 # a video and a link card that load from the web. A slow Mac may need more
 # time for each shot to settle: VELA_SHOT_SETTLE=20 (seconds; default 12).
-# The demo's messages are timed back from now, so take the shots after
-# 3 AM (between midnight and 3 AM, #vela shows a "Today" divider).
 set -euo pipefail
 zmodload zsh/parameter
 
@@ -43,14 +43,8 @@ if ! command -v cwebp >/dev/null; then
   exit 1
 fi
 
-# The demo's messages are timed back from now, #vela's over three hours:
-# before 3 AM they cross midnight, and the conversation shows a "Today"
-# divider between them.
-early=""
-if (( ${$(date +%H)#0} < 3 )); then
-  early="Before 3 AM the demo's #vela crosses midnight, so the conversation shows a Today divider. Take the shots later in the day."
-  echo "$early" >&2
-fi
+# The time on the status bar, and on the demo's clock (24-hour, HH:MM).
+clock="09:41"
 
 work="$(mktemp -d -t vela-screenshots-ios)"
 created=()                   # the Simulators this run made, by UDID
@@ -137,18 +131,18 @@ product="$derived/Build/Products/Debug-iphonesimulator/Vela.app"
 bundle_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$product/Info.plist")
 mkdir -p "$out"
 
-# status_bar <udid>: 9:41 in this Mac's time zone (the Simulator's), on
+# status_bar <udid>: $clock in this Mac's time zone (the Simulator's), on
 # the day the shots were set up, so the iPad's date stays the same; a full
 # battery (not charging) and full bars. The iPad shows the date too, and
 # gets its weekday right only just after an override of the time alone
 # (with other flags, or once an app launches, it shows "Sat Dec 9"), so
 # the time comes last, on its own, and again just before each iPad shot.
-offset=$(date -j -f '%Y-%m-%d %H:%M' '2026-12-09 09:41' +%z)
+offset=$(date -j -f '%Y-%m-%d %H:%M' "2026-12-09 $clock" +%z)
 status_bar() {
   xcrun simctl status_bar "$1" override \
     --batteryState discharging --batteryLevel 100 --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --operatorName ''
-  xcrun simctl status_bar "$1" override --time "2026-12-09T09:41:00.000$offset"
+  xcrun simctl status_bar "$1" override --time "2026-12-09T${clock}:00.000$offset"
 }
 for udid in "${created[@]}"; do
   xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -211,15 +205,15 @@ appearance() {
 }
 
 # shot <udid> <width> <name> <palenight|lighter> [demo args…]: launches the
-# demo (on #vela unless the arguments say otherwise), waits for it to
-# settle and saves the screen.
+# demo (on #vela unless the arguments say otherwise) with its clock at the
+# status bar's time, waits for it to settle and saves the screen.
 shot() {
   local udid=$1 width=$2 name=$3 theme=$4
   shift 4
   wanted "$name" || return 0
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --theme "${(C)theme}" "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --theme "${(C)theme}" "$@" >/dev/null ||
     ! sleep "$settle" ||
     ! { [[ $udid != "$ipad" ]] || { status_bar "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
@@ -239,7 +233,7 @@ shot() {
 # wait for a cold start or for the demo's images to download.
 warm_up() {
   appearance "$1" palenight
-  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --theme Palenight >/dev/null
+  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --theme Palenight >/dev/null
   sleep $(( settle + 8 ))
 }
 
@@ -352,7 +346,6 @@ ipad_job() {
 [[ -n $ipad ]] && { ipad_job & jobs_started+=($!) }
 wait
 jobs_started=()
-[[ -z $early ]] || echo "$early" >&2
 
 if [[ -s $work/failed ]]; then
   echo "Not made: $(tr '\n' ' ' <"$work/failed")" >&2

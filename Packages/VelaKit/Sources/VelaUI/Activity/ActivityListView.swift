@@ -35,7 +35,8 @@ struct ActivityListView: View {
 
     @State private var selection: UUID?
     @State private var cache = ActivityRowCache()
-    @State private var openedAt = Date()
+    /// The demo's time in demo mode (`--demo-clock`).
+    @State private var openedAt = DemoClock.now
     @State private var confirmsClear = false
     @State private var contentHeight: CGFloat?
     @LargeText private var isLargeText

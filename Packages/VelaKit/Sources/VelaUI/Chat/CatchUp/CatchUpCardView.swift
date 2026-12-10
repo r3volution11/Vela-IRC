@@ -182,13 +182,14 @@ struct CatchUpCardView: View {
     }
 
     /// A Recap of the card's stretch: since the first unread message, or,
-    /// with the New marker gone, back to the stretch's first message.
+    /// with the New marker gone, back to the stretch's first message (from
+    /// the demo's time in a demo, as the Recap counts back from it).
     private func openFullRecap() {
         let buffer = controller.buffer
         var scope = RecapActions.scope(for: buffer, intelligence: intelligence)
         if buffer.unreadMarkerAfter == nil {
             let start = card.request.lines.first?.time ?? card.anchor
-            let minutes = Int((Date().timeIntervalSince(start) / 60).rounded(.up)) + 1
+            let minutes = Int((DemoClock.now.timeIntervalSince(start) / 60).rounded(.up)) + 1
             scope.span = .last(minutes: max(1, min(minutes, 60 * 24 * 30)))
         }
         RecapActions.open(scope, openWindow: openWindow)

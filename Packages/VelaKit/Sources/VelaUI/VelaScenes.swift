@@ -225,6 +225,9 @@ final class AppInstances {
         // The scroll benchmark's media comes from local stand-ins, set up
         // before anything can fetch.
         if ScrollBenchmark.isActive { ScrollBenchmark.prepareMedia() }
+        // --demo-clock 9:41: the demo reads as if it's 9:41 today. Set
+        // before its content is made, which counts back from it.
+        if demo, let time = DemoArguments.clock(from: arguments) { DemoClock.start(at: time) }
         // --no-networks: the welcome screen of a first launch; --no-selection:
         // the demo's networks with nothing open ("Pick a conversation").
         let app = demo

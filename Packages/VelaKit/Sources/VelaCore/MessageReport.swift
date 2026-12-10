@@ -174,8 +174,9 @@ nonisolated public struct MessageReport: Sendable, Equatable, Identifiable {
 // MARK: Making reports
 
 extension NetworkSession {
-    /// A report about `line` in `buffer`.
-    public func report(_ line: ChatLine, in buffer: BufferModel, now: Date = Date()) -> MessageReport {
+    /// A report about `line` in `buffer`. A demo's reports are made at its
+    /// time (`DemoClock`), after its sample lines.
+    public func report(_ line: ChatLine, in buffer: BufferModel, now: Date = DemoClock.now) -> MessageReport {
         let nick = line.nick ?? ""
         return MessageReport(
             kind: .message,
@@ -194,7 +195,7 @@ extension NetworkSession {
 
     /// A report about `nick`, with their latest lines in `buffer` (at most
     /// ``MessageReport/personLineLimit``).
-    public func report(nick: String, userHost: String? = nil, in buffer: BufferModel, now: Date = Date()) -> MessageReport {
+    public func report(nick: String, userHost: String? = nil, in buffer: BufferModel, now: Date = DemoClock.now) -> MessageReport {
         let mapping = isupport.caseMapping
         let theirs = buffer.lines.lazy.reversed()
             .filter { $0.kind.isConversation && !$0.isRedacted && !$0.isSelf && $0.nick.map { mapping.equal($0, nick) } == true }

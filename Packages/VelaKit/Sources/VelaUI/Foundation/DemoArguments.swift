@@ -45,6 +45,11 @@ import VelaTheme
 /// Updates, the Alfred workflow as a download), and `--edition direct` as
 /// the direct download (`AppEdition.demoOverride(in:)`).
 ///
+/// `--demo-clock 9:41` dates the demo as if it's 9:41 today (24-hour,
+/// `21:05` for 9:05 PM), whatever the real time: its messages, and the
+/// times Activity, Recap and the rest show against now (`DemoClock`). For
+/// screenshots and videos whose status bar is fixed at 9:41.
+///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
@@ -93,10 +98,11 @@ enum DemoArguments {
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--palette", "--channel-list",
-                 "--topic", "--quick-connect", "--quick-connect-phase", AppEdition.demoArgument:
+                 "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
-                // by `themesDirectory(for:)`, by `compactPanel(from:)` and
-                // by `AppEdition.current`.
+                // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
+                // `clock(from:)` before the demo starts and by
+                // `AppEdition.current`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }
@@ -108,6 +114,19 @@ enum DemoArguments {
                 continue
             }
         }
+    }
+
+    /// `--demo-clock 9:41`: the time of day the demo's clock starts at
+    /// (`DemoClock`). Hours 0–23, then a colon and two digits for the
+    /// minutes ("9:41", "09:41", "21:05"); nil for anything else.
+    static func clock(from arguments: [String]) -> DemoClock.TimeOfDay? {
+        guard let index = arguments.firstIndex(of: "--demo-clock"), arguments.indices.contains(index + 1) else { return nil }
+        let parts = arguments[index + 1].split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 2, (1...2).contains(parts[0].count), parts[1].count == 2,
+              parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let hour = Int(parts[0]), let minute = Int(parts[1])
+        else { return nil }
+        return DemoClock.TimeOfDay(hour: hour, minute: minute)
     }
 
     /// `--panel sidebar` or `--panel members` opens that panel over the

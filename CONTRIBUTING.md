@@ -60,7 +60,7 @@ scripts/run-ios.sh --demo --screenshot shot.png # save what the Simulator shows
 scripts/run-ios.sh --device "My iPhone"         # your own iPhone or iPad, by name
 ```
 
-The Simulator needs no Apple account. The script runs it without opening Simulator.app; open that yourself to see and use the app. In demo mode, `-- --panel sidebar` or `-- --panel members` opens that panel on an iPhone.
+The Simulator needs no Apple account. The script runs it without opening Simulator.app; open that yourself to see and use the app. In demo mode, `-- --panel sidebar` or `-- --panel members` opens that panel on an iPhone, and `-- --demo-clock 9:41` dates the demo as if it's 9:41 today (on the Mac too): its messages end just before 9:41, as a Simulator's status bar set to 9:41 shows (`xcrun simctl status_bar <device> override --time …`, as `website/scripts/screenshots-ios.sh` does).
 
 To run on your own iPhone or iPad:
 

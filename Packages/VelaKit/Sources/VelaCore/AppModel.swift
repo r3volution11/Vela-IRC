@@ -214,8 +214,13 @@ public final class AppModel: SessionHost {
         )
         self.activityWriter = isDemo ? nil : database.map(ActivityWriter.init(database:))
         // Demo runs keep their place in a defaults domain of their own,
-        // so they never change the real one.
-        self.daylight = DaylightController(settings: settings, defaults: isDemo ? Self.demoDefaults : .standard)
+        // so they never change the real one, and switch day and night
+        // themes by the demo's clock (`--demo-clock`).
+        self.daylight = DaylightController(
+            settings: settings,
+            defaults: isDemo ? Self.demoDefaults : .standard,
+            now: isDemo ? { DemoClock.now } : Date.init
+        )
         self.discovery = ChannelDiscovery(service: isDemo ? DemoChannelSearch() : ErkstatsClient())
         activity.onChange = { [weak self] change in
             self?.saveActivity(change)

@@ -23,8 +23,9 @@ public struct RecapGatherer {
         self.app = app
     }
 
-    /// The scope's lines, as of `now`.
-    public func gather(_ scope: RecapScope, now: Date = Date()) async -> RecapInput {
+    /// The scope's lines, as of `now` (in a demo, the time of its sample
+    /// lines: `DemoClock`).
+    public func gather(_ scope: RecapScope, now: Date = DemoClock.now) async -> RecapInput {
         let request = snapshot(scope, now: now)
         return await Self.collect(request)
     }

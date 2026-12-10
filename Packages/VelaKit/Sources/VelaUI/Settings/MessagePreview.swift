@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import VelaCore
 import VelaStore
 import VelaTheme
 
@@ -43,8 +44,13 @@ struct MessageSamplePreview: View {
         Line(id: 6, kind: .emoji, nick: "alice", text: "🎉", minute: 5),
     ]
 
+    /// 2 PM today; in a demo with `--demo-clock`, minutes before its time,
+    /// as a screenshot's status bar shows it.
     private static let baseDate: Date = {
-        Calendar.current.date(bySettingHour: 14, minute: 0, second: 9, of: Date()) ?? Date()
+        if DemoClock.isSet, let minute = Calendar.current.dateInterval(of: .minute, for: DemoClock.now) {
+            return minute.start.addingTimeInterval(-6 * 60 + 9)
+        }
+        return Calendar.current.date(bySettingHour: 14, minute: 0, second: 9, of: Date()) ?? Date()
     }()
 
     var body: some View {

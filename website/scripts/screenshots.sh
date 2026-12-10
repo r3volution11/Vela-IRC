@@ -43,6 +43,12 @@ app="${app:A}"
 [[ -x "$app/Contents/MacOS/Vela" ]] || { echo "No Vela app at $app" >&2; exit 1; }
 mkdir -p "$out"
 
+# Every shot's demo starts its clock at 9:41, as the iPhone and iPad shots
+# do (screenshots-ios.sh): the messages show the same times in every shot,
+# however long the run takes, and #vela never crosses midnight into a Today
+# divider, whatever the time of day.
+clock=(--demo-clock 9:41)
+
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
 # (--no-networks, --no-selection). Remote media in the demo needs a few
@@ -54,7 +60,7 @@ shot() {
   local select=(--select "#vela")
   (( ${argv[(Ie)--select]} || ${argv[(Ie)--no-networks]} || ${argv[(Ie)--no-selection]} )) && select=()
   "$root/scripts/demo-screenshot.sh" "$app" "$work/$name.png" \
-    --size "$size" --snapshot-delay 8 "${select[@]}" "$@" >/dev/null
+    --size "$size" --snapshot-delay 8 "${clock[@]}" "${select[@]}" "$@" >/dev/null
   sips -Z "$width" "$work/$name.png" >/dev/null
   cwebp -quiet -q 82 -m 6 -sharp_yuv "$work/$name.png" -o "$out/$name.webp"
   printf '%-28s %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)"
@@ -129,7 +135,7 @@ showcase_shot() {
   while (( ${#jobstates} >= ${VELA_SHOT_JOBS:-4} )); do sleep 0.2; done
   (
     local png="$work/${name//\//-}.png"
-    if ! "$root/scripts/demo-screenshot.sh" "$app" "$png" --size "$size" "$@" >/dev/null; then
+    if ! "$root/scripts/demo-screenshot.sh" "$app" "$png" --size "$size" "${clock[@]}" "$@" >/dev/null; then
       echo "$name: snapshot failed" >&2
       exit 1
     fi
@@ -341,7 +347,7 @@ shot channel-list  1000x700 1200 --theme "Vela Night" --preset modern --channel-
 # hero window, drawn by social-card.swift.
 if (( ! ${#only} )) || (( ${only[(Ie)og-image]} )); then
   "$root/scripts/demo-screenshot.sh" "$app" "$work/og-shot.png" \
-    --size 1400x900 --snapshot-delay 8 --select "#vela" --theme Palenight --preset modern >/dev/null
+    --size 1400x900 --snapshot-delay 8 "${clock[@]}" --select "#vela" --theme Palenight --preset modern >/dev/null
   swift "$root/website/scripts/social-card.swift" \
     "$root/docs/vela-icon.png" "$work/og-shot.png" "$work/og-image.png"
   sips -s format jpeg -s formatOptions 86 "$work/og-image.png" --out "$public/og-image.jpg" >/dev/null
@@ -354,7 +360,7 @@ readme() {
   shift 2
   if (( ${#only} )) && (( ! ${only[(Ie)$name]} )); then return; fi
   "$root/scripts/demo-screenshot.sh" "$app" "$work/$name.png" \
-    --size "$size" --snapshot-delay 8 --select "#vela" "$@" >/dev/null
+    --size "$size" --snapshot-delay 8 "${clock[@]}" --select "#vela" "$@" >/dev/null
   sips -Z 1600 "$work/$name.png" --out "$root/docs/screenshots/$name.png" >/dev/null
   printf '%-28s %s\n' "$name.png" "$(du -h "$root/docs/screenshots/$name.png" | cut -f1)"
 }
