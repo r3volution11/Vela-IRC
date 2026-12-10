@@ -275,11 +275,16 @@ struct NetworkDraft: Equatable {
         return "#&!+".contains(first) ? trimmed : "#" + trimmed
     }
 
-    /// A sensible default nick from the macOS short user name.
-    static var defaultNick: String {
+    /// A sensible default nick: on the Mac, from your short user name; on
+    /// iPhone and iPad, where that's "mobile" on every device, "vela" and
+    /// four digits, the same until Vela quits.
+    static let defaultNick: String = {
+        #if os(macOS)
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-[]\\`^{}|")
         var nick = String(NSUserName().filter { allowed.contains($0) })
         while let first = nick.first, first.isNumber || first == "-" { nick.removeFirst() }
-        return nick.isEmpty ? "vela-user" : String(nick.prefix(16))
-    }
+        if !nick.isEmpty { return String(nick.prefix(16)) }
+        #endif
+        return "vela\(Int.random(in: 1000...9999))"
+    }()
 }

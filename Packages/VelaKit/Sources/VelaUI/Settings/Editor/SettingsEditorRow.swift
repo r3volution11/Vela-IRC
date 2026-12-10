@@ -228,8 +228,10 @@ struct SettingsEditorRow: View {
             menuItems
         } label: {
             // Shown, not just there, while VoiceOver runs or the keyboard
-            // is on it: a hidden view is skipped by both.
-            GearLabel(isVisible: isHovered || voiceOverEnabled || isGearFocused)
+            // is on it: a hidden view is skipped by both. Always on iPhone
+            // and iPad, where nothing hovers: an invisible button would be
+            // tapped by accident and never found on purpose.
+            GearLabel(isVisible: !Platform.isMac || isHovered || voiceOverEnabled || isGearFocused)
                 // 20 by 18 points is too small to tap reliably.
                 .touchTargetInset(6, edges: .all)
         }

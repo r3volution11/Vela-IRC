@@ -1111,16 +1111,22 @@ public final class AppModel: SessionHost {
     private static let suspendQuitReason = "Vela went to the background"
     #endif
 
-    private func systemWillSleep() {
+    // Internal, not private, so tests can sleep and wake an app without
+    // the system-wide AppLifecycle events other tests' apps would hear.
+    func systemWillSleep() {
         sessionsConnectedBeforeSleep = Set(sessions.filter { $0.connectionState != .disconnected }.map(\.id))
         for session in sessions where sessionsConnectedBeforeSleep.contains(session.id) {
             session.disconnect(reason: Self.suspendQuitReason)
         }
     }
 
-    private func systemDidWake() {
+    /// Waking the Mac, or coming back to Vela on iPhone and iPad, connects
+    /// the networks that were connected before, if Reconnect automatically
+    /// is on, as its description in Settings → Networks says.
+    func systemDidWake() {
         let toReconnect = sessionsConnectedBeforeSleep
         sessionsConnectedBeforeSleep = []
+        guard settings[.connectionAutoReconnect], !toReconnect.isEmpty else { return }
         Task {
             try? await Task.sleep(for: .seconds(2))
             for session in sessions where toReconnect.contains(session.id) { session.connect() }
