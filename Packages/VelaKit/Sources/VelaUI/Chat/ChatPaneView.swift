@@ -478,6 +478,7 @@ private struct CompactMoreMenu: View {
                     Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
                 }
             }
+            #if os(iOS)
             // Settings in every layout: with tabs or Focus there's no
             // sidebar, and so no gear.
             Button {
@@ -485,6 +486,7 @@ private struct CompactMoreMenu: View {
             } label: {
                 Label("Settings…", systemImage: "gearshape")
             }
+            #endif
         } label: {
             Image(systemName: "ellipsis.circle")
                 .font(.ui(size: 13, weight: .medium))
