@@ -13,7 +13,7 @@ Vela on iPhone and iPad has the same networks, channels and conversations as on 
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-conversation.webp" alt="Vela on iPhone: a channel filling the screen, with the sidebar button and the channel's name and topic at the top, the search, Activity and members buttons on the right, and the message box at the bottom" eager />
 
-Wherever this guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or in any layout from the conversation's name: touch and hold it and choose **Settings…**.
+Wherever this guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or in any layout from **Settings…** in the conversation's title menu: touch and hold the conversation's name.
 
 ## The Sidebar and Members on iPhone <Badge text="iPhone" /> {#iphone-panels}
 
