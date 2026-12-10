@@ -161,6 +161,17 @@ nonisolated enum TextCheckingToggle: CaseIterable, Sendable {
     case smartQuotes
     case smartDashes
 
+    /// The switches the palette lists one by one (quotes and dashes share
+    /// one). Grammar and text replacements are the Mac's: iPhone and iPad's
+    /// keyboard has no grammar check, and applies text replacements itself.
+    static var paletteToggles: [TextCheckingToggle] {
+        #if os(macOS)
+        [.spelling, .grammar, .autocorrect, .textReplacements]
+        #else
+        [.spelling, .autocorrect]
+        #endif
+    }
+
     /// Saves a menu choice. It's always an explicit value, even when it
     /// matches macOS, as a menu choice should be. Quotes and dashes share
     /// `input.smartPunctuation`.

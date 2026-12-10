@@ -18,6 +18,17 @@ public final class SettingsEditorState {
     /// Which view the editor shows.
     public var mode: Mode = .ui
 
+    /// Whether this device has the JSON view. The Mac does; iPhone and iPad
+    /// edit settings in the list only, so nothing there offers "Edit in
+    /// settings.json" (it would leave the list with nothing in its place).
+    public static let hasJSONView: Bool = {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }()
+
     /// The UI view's search text. Besides words, it understands filters:
     /// `@modified`, `@category:<SettingsCategory id>`, `@pane:<SettingsPane id>`
     /// and `@unknown`.
@@ -71,6 +82,7 @@ public final class SettingsEditorState {
 
     /// Shows the JSON view at `key`.
     public func editInJSON(_ key: String) {
+        guard Self.hasJSONView else { return }
         mode = .json
         revealKeyInJSON = key
     }

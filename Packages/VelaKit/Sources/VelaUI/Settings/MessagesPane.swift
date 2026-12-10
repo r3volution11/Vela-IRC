@@ -252,11 +252,15 @@ struct MessagesPane: View {
                 detail: "Underline misspelled words in the message box.",
                 isOn: $settings[.inputSpellCheck]
             )
+            #if os(macOS)
+            // iPhone and iPad's keyboard has no grammar check, and applies
+            // text replacements itself: these two are the Mac's.
             SettingsToggle(
                 "Check grammar",
                 detail: "Underline grammar mistakes along with spelling.",
                 isOn: $settings[.inputGrammarCheck]
             )
+            #endif
             SystemFollowingToggleRow(
                 "Correct spelling automatically",
                 detail: "Fix misspelled words as you type.",
@@ -264,6 +268,7 @@ struct MessagesPane: View {
                 system: system.autocorrect,
                 reset: { settings.reset(.inputAutocorrect) }
             )
+            #if os(macOS)
             SystemFollowingToggleRow(
                 "Use text replacements",
                 detail: "Expand the text replacements you set up in \(DeviceWords.system).",
@@ -271,7 +276,6 @@ struct MessagesPane: View {
                 system: system.textReplacements,
                 reset: { settings.reset(.inputTextReplacements) }
             ) {
-                #if os(macOS)
                 SettingsLinkButton("Edit Text Replacements…") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
                         NSWorkspace.shared.open(url)
@@ -279,8 +283,8 @@ struct MessagesPane: View {
                 }
                 .help("Open System Settings → Keyboard")
                 .accessibilityHint("Opens Keyboard settings, where text replacements are edited.")
-                #endif
             }
+            #endif
             SystemFollowingToggleRow(
                 "Smart quotes and dashes",
                 detail: "Use curly quotes, and turn double hyphens into dashes.",

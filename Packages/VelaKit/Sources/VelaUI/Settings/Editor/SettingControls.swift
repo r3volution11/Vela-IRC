@@ -354,8 +354,10 @@ struct JSONValueSummary: View {
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
-            Button("Edit in settings.json", action: edit)
-                .buttonStyle(ThemedButtonStyle())
+            if SettingsEditorState.hasJSONView {
+                Button("Edit in settings.json", action: edit)
+                    .buttonStyle(ThemedButtonStyle())
+            }
         }
     }
 }

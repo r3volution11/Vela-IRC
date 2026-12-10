@@ -247,8 +247,10 @@ struct ColorCustomizationsEditor: View {
                     addsTheme = true
                 }
                 Spacer()
-                SettingsLinkButton("Edit in settings.json", systemImage: "curlybraces") {
-                    uiState.settingsEditor.editInJSON(Self.key)
+                if SettingsEditorState.hasJSONView {
+                    SettingsLinkButton("Edit in settings.json", systemImage: "curlybraces") {
+                        uiState.settingsEditor.editInJSON(Self.key)
+                    }
                 }
             }
         }
@@ -368,7 +370,9 @@ private struct ColorOverrideRow: View {
         case .ircColors(let colors):
             swatches(colors.map { ($0.index, $0.color) })
         case .other:
-            SettingsLinkButton("Edit in settings.json", systemImage: "curlybraces", action: editInJSON)
+            if SettingsEditorState.hasJSONView {
+                SettingsLinkButton("Edit in settings.json", systemImage: "curlybraces", action: editInJSON)
+            }
         }
     }
 
@@ -391,9 +395,11 @@ private struct ColorOverrideRow: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(colors.count) colors")
-            SettingsLinkButton("Edit", systemImage: "curlybraces", action: editInJSON)
-                .help("Edit in settings.json")
-                .accessibilityLabel("Edit \(entry.token) in settings.json")
+            if SettingsEditorState.hasJSONView {
+                SettingsLinkButton("Edit", systemImage: "curlybraces", action: editInJSON)
+                    .help("Edit in settings.json")
+                    .accessibilityLabel("Edit \(entry.token) in settings.json")
+            }
         }
     }
 }

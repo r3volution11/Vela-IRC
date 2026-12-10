@@ -28,7 +28,7 @@ extension VelaCommandCatalog {
     /// macOS values.
     static func typingCommands(_ settings: SettingsStore, system: SystemTextDefaults) -> [VelaCommand] {
         let options = TextCheckingOptions(settings: settings, system: system)
-        var commands = [TextCheckingToggle.spelling, .grammar, .autocorrect, .textReplacements].map {
+        var commands = TextCheckingToggle.paletteToggles.map {
             typingCommand($0, settings: settings, system: system)
         }
         // One palette switch for both; it reads as on while either is.
@@ -109,7 +109,9 @@ struct TypingMenuItems: View {
             Divider()
             #endif
             CommandMenuToggle(commands.typingCommand(.spelling))
+            #if os(macOS)
             CommandMenuToggle(commands.typingCommand(.grammar))
+            #endif
             CommandMenuToggle(commands.typingCommand(.autocorrect))
         }
         Menu("Substitutions") {
@@ -121,7 +123,9 @@ struct TypingMenuItems: View {
             #endif
             CommandMenuToggle(commands.typingCommand(.smartQuotes))
             CommandMenuToggle(commands.typingCommand(.smartDashes))
+            #if os(macOS)
             CommandMenuToggle(commands.typingCommand(.textReplacements))
+            #endif
         }
     }
 }

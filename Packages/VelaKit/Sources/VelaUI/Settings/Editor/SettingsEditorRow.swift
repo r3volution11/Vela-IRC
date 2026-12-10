@@ -251,7 +251,9 @@ struct SettingsEditorRow: View {
         }
         Button("Copy Setting ID") { copy(entry.key) }
         Button("Copy Setting as JSON") { copy(SettingsJSONText.entry(key: entry.key, value: entry.effectiveValue)) }
-        Button("Edit in settings.json") { uiState.settingsEditor.editInJSON(entry.key) }
+        if SettingsEditorState.hasJSONView {
+            Button("Edit in settings.json") { uiState.settingsEditor.editInJSON(entry.key) }
+        }
     }
 
     @ViewBuilder
@@ -262,8 +264,10 @@ struct SettingsEditorRow: View {
         }
         Button("Copy Setting ID") { copy(entry.key) }
         Button("Copy Setting as JSON") { copy(SettingsJSONText.entry(key: entry.key, value: entry.effectiveValue)) }
-        Divider()
-        Button("Edit in settings.json") { uiState.settingsEditor.editInJSON(entry.key) }
+        if SettingsEditorState.hasJSONView {
+            Divider()
+            Button("Edit in settings.json") { uiState.settingsEditor.editInJSON(entry.key) }
+        }
     }
 
     private func copy(_ text: String) {
