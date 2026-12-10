@@ -171,7 +171,8 @@ check_app_intents() {
   # string here except Apple's own com.apple.… identifiers. JSON has no
   # quotes outside strings, so a quoted run is one string.
   local -a apple
-  apple=(${(f)"$(grep -aoiE '"[^"]*apple[^"]*"' "$actions" | grep -viE '^"com\.apple\.' | sort -u)"})
+  # (|| true: no match is the pass, and the scripts run with errexit.)
+  apple=(${(f)"$(grep -aoiE '"[^"]*apple[^"]*"' "$actions" | grep -viE '^"com\.apple\.' | sort -u || true)"})
   if (( ${#apple} )); then
     check_fail "App Intents text" "names Apple, which App Store Connect rejects (ITMS-90626): ${(j:; :)${apple[@]:0:3}}" \
       "Reword that intent's description, title or search keywords without \"Apple\" (\"on your device\" for Apple Intelligence), then build again."
