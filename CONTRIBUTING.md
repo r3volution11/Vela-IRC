@@ -137,7 +137,7 @@ How the code does it:
       -only-testing:Vela-iOSUITests/AccessibilityAuditTests
     ```
     An issue the audit gets wrong is excused in the test with its reason; fix the rest.
-  - **Mac:** the `Vela-macOS-UITests` scheme audits the main window, every Settings pane, the palette and the emoji picker. It drives the app and takes the keyboard and pointer, so it runs only in CI (the "Mac accessibility audit" job), not on your Mac. It doesn't block a merge yet.
+  - **Mac:** the `Vela-macOS-UITests` scheme audits the main window, every Settings pane, the palette and the emoji picker. It drives the app and takes the keyboard and pointer, so it runs only in CI (the "Mac accessibility audit" job), not on your Mac. It blocks a merge, as the iPhone audit does. To run it yourself, use a macOS VM (it needs Automation Mode, and runs at 1x as CI's runner does).
 
 ## Developer tools (Vela Dev)
 

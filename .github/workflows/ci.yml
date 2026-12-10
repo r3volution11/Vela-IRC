@@ -180,16 +180,11 @@ jobs:
   # runs here and nowhere else. Its scheme, Vela-macOS-UITests, is its own,
   # kept out of the Vela scheme's tests, so `xcodebuild test -scheme Vela`
   # never runs it. Signed ad hoc, as Vela Dev is without Signing.xcconfig.
-  #
-  # Not blocking yet (continue-on-error): its first runs, in a macOS 27.0
-  # VM, still find what isn't sorted out (Parent/Child mismatches the audit
-  # names no element for, a few menus it says have no press action, one
-  # paragraph's contrast). It shows as a failed job without failing the
-  # workflow; drop continue-on-error once it passes.
+  # It blocks, as the iPhone's does: what it finds is either fixed or
+  # excused in the test, narrowly and with its reason.
   mac-accessibility-audit:
     name: Mac accessibility audit
     runs-on: xcode-27
-    continue-on-error: true
     # Builds the app from scratch, then about 10 minutes of audits.
     timeout-minutes: 55
     steps:
