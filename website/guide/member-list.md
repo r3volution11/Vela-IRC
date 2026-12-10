@@ -7,27 +7,39 @@ description: Vela's channel member list, grouped by rank, with filtering, away s
 
 The member list on the right shows everyone in the current channel. Show or hide it with <kbd>⇧⌘M</kbd>, **View → Show Member List**, or the **people** icon in the channel header. Drag its edge to make it wider or narrower.
 
-On iPhone (and in a narrow iPad window), the member list slides over the conversation. Tap the **people** icon or drag it in from the right edge; it follows your finger. To put it away, tap **Hide Members** at its top left, drag it back to the right, or tap the dimmed conversation.
+::: device touch
+On iPad, the member list sits beside the conversation, as on a Mac. On iPhone, and in an iPad window too narrow for it, it slides over the conversation instead: tap the **people** icon, or swipe left on the conversation, and it follows your finger. To put it away, tap **Hide Members** at its top left, swipe it back to the right, or tap the dimmed conversation. See [Getting Around](/guide/getting-around#iphone-panels).
+
+<Screenshot device="iphone" src="/screenshots/ios/iphone-members.webp" alt="The member list panel over the conversation on iPhone: Hide Members at the top left, a Filter field, and people grouped by rank, Operators then Members" caption="The member list on iPhone." />
+:::
 
 ## Reading the List
 
 - People are grouped by rank, using the prefixes your server defines: **Owners** (`~`), **Admins** (`&`), **Operators** (`@`), **Half-ops** (`%`), **Voiced** (`+`) and **Members**. Each group's header shows how many people are in it and stays pinned while you scroll.
 - Each nick has its color from your theme (if **Colored nicknames** is on in **Settings → Messages**), the same one their messages show, so you can match people to their messages at a glance. Yours is in your own nick's color, as on your messages.
 - People who are **away** are dimmed, with a small moon.
-- Hover a name to see the full `nick!user@host`.
+- Hover a name to see the full `nick!user@host`.<Device touch> Without a pointer, **Copy Host Mask** in their user menu, or **Whois**, gives it.</Device>
 - Type in **Filter** at the top to find someone in a big channel. <kbd>Esc</kbd> clears it, and pressed again goes back to the message box.
 
 ## Doing Things with People
 
-- **Double-click** someone to open a private conversation.
-- **Click** someone to select them. **⌘-click** adds or removes people, and **⇧-click** selects everyone between.
-- **Right-click** someone (or touch and hold them on iPhone and iPad) for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite to**, **Copy Nick**, **Copy Host Mask**, **Ignore** and **Report wren…**.
+- <Device mac>**Double-click**</Device><Device touch>**Double-tap**</Device> someone to open a private conversation.
+- <Device mac>**Click** someone to select them. **⌘-click** adds or removes people, and **⇧-click** selects everyone between.</Device><Device touch>**Tap** someone to select them, one at a time.</Device>
+- <Device mac>**Right-click**</Device><Device touch>**Touch and hold**</Device> someone for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite to**, **Copy Nick**, **Copy Host Mask**, **Ignore** and **Report wren…**.
 
 If you're a half-op or higher in the channel, the menu also has the rank changes and moderation your rank allows: **Op**, **Voice** and the others, **Kick**, **Ban**, **Kick + Ban** (each with or without a reason) and, on networks that support it, **Quiet**. Anything you can't do isn't shown. See [Moderation](/guide/user-menu#moderation) for the rules.
 
+::: device mac
 Right-click anyone in a selection of several people to act on all of them: **Copy Nicks**, rank changes, kick, ban and quiet. An item shows only if you can do it to everyone selected.
 
-The same menu opens when you right-click a nick in a message, and the same [slash commands](/reference/slash-commands) work in the message field.
+The same menu opens when you right-click a nick in a message.
+:::
+
+::: device touch
+The same menu is in a message's own menu: touch and hold the message, and it's under the sender's name.
+:::
+
+The same [slash commands](/reference/slash-commands) work in the message field.
 
 ## With the Keyboard
 
@@ -35,8 +47,8 @@ Press <kbd>⌥⌘4</kbd> (**Go → Focus Member List**) to move the keyboard to 
 
 - A ring in your theme's focus color **highlights** one person: the first, or whoever you had last.
 - <kbd>↑</kbd> and <kbd>↓</kbd> move the highlight, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> a page at a time, and <kbd>Home</kbd> and <kbd>End</kbd> to the first and the last.
-- <kbd>Return</kbd> opens a private conversation with them, as a double-click does.
-- <kbd>Space</kbd> or <kbd>⇧F10</kbd> opens their user menu, the same one right-clicking opens. In a selection of several, it's the menu for everyone selected.
+- <kbd>Return</kbd> opens a private conversation with them, as a <Device mac>double-click</Device><Device touch>double-tap</Device> does.
+- <kbd>Space</kbd> or <kbd>⇧F10</kbd> opens their user menu<Device mac>, the same one right-clicking opens. In a selection of several, it's the menu for everyone selected</Device><Device touch>, listed in the command palette</Device>.
 - **Typing** goes to **Filter**. <kbd>↓</kbd> takes you back to the list.
 - <kbd>Esc</kbd> clears the filter, then goes back to the message box.
 

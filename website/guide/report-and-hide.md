@@ -18,9 +18,16 @@ Vela works like a web browser here. It doesn't run IRC networks, so it can't rem
 
 **Report Message…** is on every message from someone else, and **Report wren…** on every person:
 
-- **On a Mac:** right-click a message (or hover it and click **…**) for **Report Message…**. Right-click a nick, in a message or the [member list](/guide/member-list), for **Report wren…** in the [user menu](/guide/user-menu).
-- **On iPhone and iPad:** touch and hold a message for **Report Message…**, or a person in the member list for **Report wren…**.
-- **From the keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> shows the message's actions and <kbd>U</kbd> the sender's. On iPad they're listed in the palette. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+::: device mac
+- **With the pointer:** right-click a message (or hover it and click **…**) for **Report Message…**. Right-click a nick, in a message or the [member list](/guide/member-list), for **Report wren…** in the [user menu](/guide/user-menu).
+- **From the keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> shows the message's actions and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+:::
+
+::: device touch
+- **By touch:** touch and hold a message for **Report Message…**, or a person in the [member list](/guide/member-list) (or the name above their message) for **Report wren…** in the [user menu](/guide/user-menu).
+- **From a keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> lists the message's actions in the command palette, and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+:::
+
 - **With VoiceOver:** a message's actions include **Report Message…**, and **Actions for wren…** has **Report wren…**.
 
 Reporting a person quotes their last few messages in the conversation you're in, up to five. Report works offline too, since it sends nothing by itself.
@@ -85,7 +92,7 @@ To see it as it was, choose **Unhide Message** in the collapsed line's menu, or 
 
 ## Hidden Words {#hidden-words}
 
-Hide every message that says a word or phrase you choose. The list is in **Settings → Messages → Hidden Words**: type a word and press <kbd>Return</kbd> on a Mac (a comma adds it too), or use **Add a word or phrase** on iPhone and iPad. It's on, and empty: nothing is hidden until you add something. In settings.json it's [`chat.hiddenWords`](/reference/settings#chat.hiddenWords), and **Messages: Hidden Words…** in the [command palette](/guide/command-palette) opens the list.
+Hide every message that says a word or phrase you choose. The list is in **Settings → Messages → Hidden Words**: <Device mac>type a word and press <kbd>Return</kbd> (a comma adds it too)</Device><Device touch>use **Add a word or phrase**</Device>. It's on, and empty: nothing is hidden until you add something. In settings.json it's [`chat.hiddenWords`](/reference/settings#chat.hiddenWords), and **Messages: Hidden Words…** in the [command palette](/guide/command-palette) opens the list.
 
 - **Whole words and phrases:** `cat` hides "my cat." but not "category". A phrase matches across any spaces between its words.
 - **Case and accents don't matter:** `cafe` hides "Café" and "CAFE".
@@ -96,10 +103,7 @@ Adding a word hides the messages already there that say it, at once.
 
 ### Hide Messages Like This… {#hide-messages-like-this}
 
-A message's menu has **Hide Messages Like This…**, to add to the list from the conversation:
-
-- **On a Mac,** select a word or phrase in the message first, then right-click it: the sheet starts with what you selected.
-- **Otherwise** it lists the message's words to pick from, or you type your own.
+A message's menu has **Hide Messages Like This…**, to add to the list from the conversation. It lists the message's words to pick from, or you type your own.<Device mac> Select a word or phrase in the message first, then right-click it, and the sheet starts with what you selected.</Device>
 
 <kbd>Return</kbd> hides; <kbd>Esc</kbd> cancels. Change the list later in **Settings → Messages → Hidden Words**.
 
@@ -109,11 +113,11 @@ A message hidden by a word, or by hand, is one short line, with an eye symbol:
 
 > Hidden message from wren · **Show**
 
-Open it with a click or a tap on the line, <kbd>Return</kbd> or <kbd>Space</kbd> when it's selected with the keyboard, or VoiceOver's **Show Message**. **Show** opens just that message, for now: it isn't unhidden, and it still loads no link previews. Right-click it (or touch and hold it) for **Show Message**, **Unhide Message** (for one you hid by hand), **Report Message…** and **Ignore wren**.
+Open it with a <Device mac>click</Device><Device touch>tap</Device> on the line, <kbd>Return</kbd> or <kbd>Space</kbd> when it's selected with the keyboard, or VoiceOver's **Show Message**. **Show** opens just that message, for now: it isn't unhidden, and it still loads no link previews. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> it for **Show Message**, **Unhide Message** (for one you hid by hand), **Report Message…** and **Ignore wren**.
 
 Hidden messages stay in your history, but they never:
 
-- post a notification, bounce the Dock or play a sound;
+- post a notification, bounce the Dock icon or play a sound;
 - count as unread or as a mention;
 - go in [Activity](/guide/activity), or get spoken by **Speak new mentions**;
 - load link previews, or translate by themselves;

@@ -5,7 +5,7 @@ description: Vela's emoji and GIF picker for the message field, opened with the 
 
 # Emoji & GIFs
 
-Click the **smiley** at the right end of the message field, or press <kbd>⇧⌘E</kbd>, to open the picker. It has two tabs, **Emoji** and **GIFs**, and a search field that's ready for typing. It opens on the tab you used last.
+<Device mac>Click</Device><Device touch>Tap</Device> the **smiley** at the right end of the message field, or press <kbd>⇧⌘E</kbd>, to open the picker. It has two tabs, **Emoji** and **GIFs**, and a search field that's ready for typing. It opens on the tab you used last. On iPhone and iPad it opens over the message field, as a popover, rather than covering the conversation, and its emoji grow with your text size.
 
 With GIF search turned off (see [Turning GIFs Off](#turning-off)), the picker has emoji only, with no tabs.
 
@@ -20,19 +20,19 @@ With GIF search turned off (see [Turning GIFs Off](#turning-off)), the picker ha
 | <kbd>Esc</kbd> | Close, back to the message field |
 | <kbd>⇧⌘E</kbd> | Open or close the picker |
 
-**Edit → Emoji & GIFs…** opens it too, and so does **Message Box: Emoji & GIFs…** in the [command palette](/guide/command-palette). With GIF search turned off, they're **Emoji…**. The system's **Emoji & Symbols** viewer is still <kbd>⌃⌘Space</kbd>, and `:shortcode:` completion still works as you type (see [Tab completion](/guide/sending-messages#tab-completion)).
+**Edit → Emoji & GIFs…** opens it too (in an iPad's menu bar, with a keyboard), and so does **Message Box: Emoji & GIFs…** in the [command palette](/guide/command-palette). With GIF search turned off, they're **Emoji…**. `:shortcode:` completion still works as you type (see [Tab completion](/guide/sending-messages#tab-completion)), and so does the system's own emoji: <Device mac>the **Emoji & Symbols** viewer is still <kbd>⌃⌘Space</kbd>.</Device><Device touch>the keyboard's emoji key.</Device>
 
 ## Emoji
 
 Search by name or by a familiar word: "thumbs", "+1", "lol" or "tada". With nothing typed, your frequently used emoji come first, then every category; the icons across the top jump to one. The emoji you pick here and the ones you react with share the same **Frequently Used** list.
 
-Picking one puts it in the message field where your cursor was, and you carry on typing. The keyboard button at the bottom right opens the system's Character Viewer.
+Picking one puts it in the message field where your cursor was, and you carry on typing.<Device mac> The keyboard button at the bottom right opens the system's Character Viewer.</Device>
 
 ## GIFs
 
 The **GIFs** tab shows what's trending until you search. Type at least two letters: the search starts once you pause, or straight away when you press <kbd>Return</kbd>. Scroll down for more.
 
-Picking a GIF adds it to the message field as a small **GIF** chip. Add some words if you like, then press <kbd>Return</kbd>. To take the GIF out, click **×** on the chip, or press <kbd>Delete</kbd> at the start of the message.
+Picking a GIF adds it to the message field as a small **GIF** chip. Add some words if you like, then <Device mac>press <kbd>Return</kbd></Device><Device touch>send it</Device>. To take the GIF out, <Device mac>click</Device><Device touch>tap</Device> **×** on the chip, or press <kbd>Delete</kbd> at the start of the message.
 
 **On IRC, a GIF is a link.** Your message goes out as your words followed by the GIF's address. People whose client shows images, Vela included, see the GIF play; everyone else sees the link. In Vela, KLIPY's GIFs have a small **KLIPY** watermark in the corner, and the **via KLIPY · klipy.com** line under a GIF you sent opens the GIF's own page on klipy.com until you quit; under anyone else's KLIPY GIF, it opens klipy.com.
 
@@ -61,7 +61,7 @@ Vela has a KLIPY key built in, which everyone using Vela shares, and you don't n
 1. Sign in at [partner.klipy.com](https://partner.klipy.com).
 2. Choose **Add Platform**.
 3. Copy the key it shows.
-4. Paste it into **Your own KLIPY key** in **Settings → Media → GIFs**, and click **Save**.
+4. Paste it into **Your own KLIPY key** in **Settings → Media → GIFs**, and choose **Save**.
 
 GIPHY always needs your own key: create an app on [GIPHY's developer dashboard](https://developers.giphy.com/dashboard/), choosing **API**, and paste its key the same way.
 
@@ -72,7 +72,7 @@ Keys are kept in your Keychain, never in settings.json. **Remove** forgets yours
 | The GIFs tab says | What to do |
 | --- | --- |
 | **GIF search is busy right now** | Wait a few minutes, or use your own KLIPY key. |
-| **Can't reach KLIPY** | Check your internet connection, then click **Try Again**. |
+| **Can't reach KLIPY** | Check your internet connection, then choose **Try Again**. |
 | **KLIPY didn't accept your key** | Check the key in **Settings → Media → GIFs**. |
 | **GIFs aren't set up in this build** | This copy of Vela has no KLIPY key built in. Use your own. |
 | **GIPHY needs your own key** | Add a GIPHY key, or switch back to KLIPY. |

@@ -21,7 +21,11 @@ Pair it with **Use a monospace font** (below) for a terminal feel; the **Classic
 
 <Screenshot src="/screenshots/preset-modern.webp" alt="The Modern layout: a name and time header over consecutive messages from the same person" />
 
-Like [Slack](https://slack.com) or [Discord](https://discord.com): consecutive messages from one person share a single header with their name and the time. Hover a follow-up message to see its time in the margin. You can [move the time](#timestamp-position) too.
+Like [Slack](https://slack.com) or [Discord](https://discord.com): consecutive messages from one person share a single header with their name and the time. Hover a follow-up message to see its time: at the right edge, or in the margin with the time on the **Left** or avatars on. You can [move the time](#timestamp-position) too.
+
+::: device touch
+With no pointer to hover, follow-up messages show no time, and on iPhone they keep no room for one, so messages use the whole width of the screen. To see when one was sent, touch and hold it and choose **Select Text**: the time is at the top, under the sender's name. With a trackpad or mouse, iPad shows it on hover.
+:::
 
 Messages are grouped when they arrive within **5 minutes** of each other (**Group messages within** in Settings, `chat.groupingInterval` in settings.json). Turn on **Avatars** to show initials next to each group; they're off by default.
 
@@ -35,9 +39,9 @@ Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, 
 
 In **Settings → Messages**:
 
-- **Font** is the system font by default; choose any font installed on your Mac.
+- **Font** is the system font by default; choose any font installed on your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
 - **Use a monospace font** renders all chat text in the monospace font, like irssi or WeeChat. **Monospace font** (SF Mono by default) is also used for code and for the columns layout's fixed-width parts.
-- **Size** sets the font size, from 9 to 28 points (13 by default). **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>) change it from anywhere.
+- **Size** sets the font size, from 9 to 28 points (13 by default). **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>) change it from anywhere<Device touch>, with a keyboard. iPhone and iPad draw text a little bigger than the number (16 points for 13), and it grows and shrinks with your text size in the Settings app</Device>.
 - **Line spacing** adds space between the lines of one message (0 to 10 points, 4 by default); **Message spacing** adds space between messages and groups (0 to 24 points, 12 by default), the same in every layout. Messages one person sends in a row, within the **Group messages within** time, get no message spacing between them. A mention's highlight, the hover color and a selection cover the message itself, evenly above and below it, and not the space around it. The preview at the top of **Settings → Messages** is spaced just like the conversation. In settings.json they're [`chat.lineSpacing`](/reference/settings#chat.lineSpacing) and [`chat.messageSpacing`](/reference/settings#chat.messageSpacing). The [density](/guide/presets#density) in **Settings → Presets** (or **View → Density**) sets both at once: **Compact** (2 and 4 points), **Standard** (4 and 12) or **Comfortable** (6 and 18). It never changes the font size.
 
 ## Timestamps
@@ -46,7 +50,7 @@ In **Settings → Messages**:
 
 Turn timestamps on or off, move them (see [Timestamp position](#timestamp-position)), and choose how they read:
 
-- **Clock**: **System** (the default) follows your Mac's **24-hour time** setting in System Settings → General → Date & Time, and updates as soon as you change it. **12-hour** (`2:47 PM`) and **24-hour** (`14:47`) override it for Vela.
+- **Clock**: **System** (the default) follows the <Device mac>**24-hour time** setting in System Settings → General → Date & Time</Device><Device touch>**24-Hour Time** setting in Settings → General → Date & Time</Device>, and updates as soon as you change it. **12-hour** (`2:47 PM`) and **24-hour** (`14:47`) override it for Vela.
 - **Show seconds** adds seconds (`2:47:09 PM`, `14:47:09`).
 - **Custom format** lets you write any [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), such as `HH.mm` or `EEE HH:mm`. It starts from the format you had; turn it off to go back to the clock settings.
 
@@ -65,7 +69,7 @@ Below the settings, a sample shows what your timestamps look like.
 | **Top** | On a small line above each message | Beside the name (the default) | On a small line above the text |
 | **Bottom** | On a small line below each message | Below the group's first message | On a small line below the text |
 
-In **Modern**, only a group's first message shows its time. Hover the others to see theirs: in the margin, or at the right edge with **Right**. **Bottom** goes under the first message, the one it dates, rather than under the whole group.
+In **Modern**, only a group's first message shows its time. Hover the others to see theirs: in the margin with **Left** (or with avatars on), and otherwise at the right edge. **Bottom** goes under the first message, the one it dates, rather than under the whole group.
 
 A few details:
 
@@ -92,7 +96,7 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 - **Nick colors** chooses what happens when two people in a channel land on the same color. **Theme's colors** (the default) keeps to your theme's own colors, so they share it. **Plus shades** tells them apart: the one later in alphabetical order gets a lighter or darker shade of that color, made from your theme's colors ([`chat.nickColorSource`](/reference/settings#chat.nickColorSource)). It depends only on who's in the channel, so it's the same on every device, though someone can have a shade in one channel and not in another. A color with no clearly different shade to offer is shared, as with **Theme's colors**. Palette colors that would read as plain text are skipped, and colors in a theme's palette that look alike are nudged a little apart when the theme loads, so more of them read as different.
 - **Color-blind-friendly nick colors**, in **Settings → Accessibility**, colors nicks from a palette made for color blindness in place of your theme's. See [Color-Blind-Friendly Nick Colors](/guide/accessibility#color-blind-nick-colors).
 - **Your own nick** always has your theme's own color for it, in your messages, avatar, the member list and reply quotes alike, and nobody else is given that color or one that looks like it.
-- **Color nicks in messages** colors the nick of anyone in the channel (or the person you're talking with, in a conversation) where a message mentions them, in the same color as everywhere else. Right-clicking a colored nick opens that person's menu. It's on by default and needs **Colored nicknames**. Only whole nicks of two or more characters are colored, never inside a link or a channel name, and never over colors the sender chose. A mention of you keeps its own highlight. In settings.json it's [`chat.colorNicksInText`](/reference/settings#chat.colorNicksInText); the command palette has **Chat: Toggle Nick Colors in Messages**.
+- **Color nicks in messages** colors the nick of anyone in the channel (or the person you're talking with, in a conversation) where a message mentions them, in the same color as everywhere else. <Device mac>Right-clicking a colored nick opens that person's menu. </Device>It's on by default and needs **Colored nicknames**. Only whole nicks of two or more characters are colored, never inside a link or a channel name, and never over colors the sender chose. A mention of you keeps its own highlight. In settings.json it's [`chat.colorNicksInText`](/reference/settings#chat.colorNicksInText); the command palette has **Chat: Toggle Nick Colors in Messages**.
 - **[mIRC](https://www.mirc.com) formatting** shows bold, italic, underline, strikethrough, monospace, colors (including hex colors) and reverse text sent by other clients. Turn it off to see plain text.
 - **Large emoji** shows messages that are only emoji at a bigger size.
 - Messages that **mention you** get a tinted background and an accent bar, and so do [replies to your messages](/guide/notifications#replies). See [Notifications & highlights](/guide/notifications).
@@ -104,9 +108,25 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 - When you scroll up, **Jump to Present** brings you back to the newest messages, with a count of what arrived meanwhile. So does <kbd>Esc</kbd> in the message field, when there's no reply or paste to cancel.
 - **From the keyboard,** <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> in the message field scroll the conversation. Press <kbd>⌥⌘2</kbd> to pick a message instead: <kbd>↑</kbd> and <kbd>↓</kbd> move through the messages, skipping joins and parts, and the selected one has a highlight in your theme's selection color. Then <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>Return</kbd> opens its link, <kbd>U</kbd> opens the sender's menu, <kbd>T</kbd> translates and <kbd>Space</kbd> shows every action. <kbd>Esc</kbd> goes back to the message field. VoiceOver reads each message as you select it. See [The messages](/reference/keyboard-shortcuts#the-messages).
 - While you scroll, messages passing under the pointer don't light up or show their toolbar. The one under the pointer does as soon as you stop.
-- **Right-click** a message anywhere, its text included, or Control-click it (or hover it and click **…**) to copy its text, link or the sender's nick, message or `/whois` them, [translate it](/guide/apple-intelligence#translate-messages), or [react and reply](/guide/reactions-replies-typing). Someone else's message also has **Report Message…**, **Hide Messages Like This…** and **Ignore** for its sender: see [Report, Ignore & Hide](/guide/report-and-hide). Right-click a link to copy that link.
-- **Hidden messages** show as one line, "Hidden message from wren · Show": a message that says one of your [hidden words](/guide/report-and-hide#hidden-words) (**Settings → Messages → Hidden Words**), or one you hid. Click it, or press <kbd>Return</kbd> or <kbd>Space</kbd> with it selected, to read it. Messages from someone you [ignore](/guide/report-and-hide#ignore) aren't shown at all.
-- **Select text** in a message to copy part of it, links included: drag across it, double-click a word or triple-click the line, then press <kbd>⌘C</kbd>, or right-click it for **Copy**, **Look Up** and **Share…** along with the message's own items. A click on a link opens it right away; a drag that starts on a link selects text instead. [Link previews](/guide/inline-media#link-previews) work the same way.
+- **A message's menu** lets you copy its text, its link or the sender's nick, message or `/whois` the sender, [translate it](/guide/apple-intelligence#translate-messages), and [react and reply](/guide/reactions-replies-typing). Someone else's message also has **Report Message…**, **Hide Messages Like This…** and **Ignore** for its sender: see [Report, Ignore & Hide](/guide/report-and-hide).
+
+  ::: device mac
+  Right-click a message anywhere, its text included, or Control-click it (or hover it and click **…**). Right-click a link to copy that link.
+  :::
+
+  ::: device touch
+  Touch and hold a message. Your five most-used reactions are in a row at the top, and a message with links has **Open Link**, **Copy Link** and **Share Link…**. See [Touch and Hold](/guide/getting-around#touch-and-hold).
+  :::
+- **Hidden messages** show as one line, "Hidden message from wren · Show": a message that says one of your [hidden words](/guide/report-and-hide#hidden-words) (**Settings → Messages → Hidden Words**), or one you hid. <Device mac>Click</Device><Device touch>Tap</Device> it, or press <kbd>Return</kbd> or <kbd>Space</kbd> with it selected, to read it. Messages from someone you [ignore](/guide/report-and-hide#ignore) aren't shown at all.
+- **Select text** in a message to copy part of it, links included.
+
+  ::: device mac
+  Drag across it, double-click a word or triple-click the line, then press <kbd>⌘C</kbd>, or right-click it for **Copy**, **Look Up** and **Share…** along with the message's own items. A click on a link opens it right away; a drag that starts on a link selects text instead. [Link previews](/guide/inline-media#link-previews) work the same way.
+  :::
+
+  ::: device touch
+  Touch and hold the message and choose **Select Text**. The message opens on its own, in your theme's colors, with who sent it and when at the top: select any part of it, then copy, look it up, translate or share it from the menu that appears. **Done** closes it. A tap on a link in the conversation opens it.
+  :::
 
 ## Unread Messages
 
@@ -121,9 +141,9 @@ The same choices are in **View → Message Style** and the command palette (**Ch
 
 Messages a [bouncer](/guide/bouncers) or a server with chat history replays when Vela connects count as unread too, once they're newer than where you stopped reading, so the New line covers what you missed while Vela was closed. Replayed messages never pop up notifications or play sounds, but mentions among them go in [Activity](/guide/activity).
 
-With **Jump to first unread**, the same goes for the channel in front of you when the history arrives: after Vela reconnects (back from the background on iPhone, after your Mac wakes, or when the network changes), a conversation that was showing the newest messages moves to the New line, above what came in. If everything new fits on screen, it stays at the bottom. If you'd scrolled up, or are scrolling, it stays where you are. This works with servers and bouncers that support chat history, such as soju and Ergo.
+With **Jump to first unread**, the same goes for the channel in front of you when the history arrives: after Vela reconnects (back from the background on iPhone or iPad, after your Mac wakes, or when the network changes), a conversation that was showing the newest messages moves to the New line, above what came in. If everything new fits on screen, it stays at the bottom. If you'd scrolled up, or are scrolling, it stays where you are. This works with servers and bouncers that support chat history, such as soju and Ergo.
 
-Either way, unread counts in the sidebar, the rail and on tabs work as usual. Without the New line, the **Catch Me Up** button isn't offered, because it sits on the line; right-click the channel and choose **Catch Me Up**, or use the [command palette](/guide/command-palette), instead. See [Catch Me Up](/guide/apple-intelligence#catch-me-up).
+Either way, unread counts in the sidebar, the rail and on tabs work as usual. Without the New line, the **Catch Me Up** button isn't offered, because it sits on the line; <Device mac>right-click</Device><Device touch>touch and hold</Device> the channel and choose **Catch Me Up**, or use the [command palette](/guide/command-palette), instead. See [Catch Me Up](/guide/apple-intelligence#catch-me-up).
 
 For a classic IRC feel, where everything is simply there as it came in, choose **Show newest** and turn off the New line.
 
@@ -135,14 +155,14 @@ Each channel keeps the most recent **1,000** messages in memory (**Messages kept
 
 <Screenshot src="/screenshots/settings-history.webp" alt="Settings → Messages, from the last rows of the Typing section: the Memory section, with Messages kept in memory set to 1,000, then the History section with Save message history off, Keep messages dimmed at Forever, and Saved history reading Nothing is saved on this Mac beside a dimmed Delete Saved History… button" caption="Memory and History in Settings → Messages, as a new install has them." />
 
-**Save message history**, in **Settings → Messages → History**, decides whether messages are kept on your Mac:
+**Save message history**, in **Settings → Messages → History**, decides whether messages are kept on your device:
 
 - **Off** (the default for new installs): messages, reactions, link previews and [Activity](/guide/activity) live in memory while Vela is open. When you connect again, a [bouncer](/guide/bouncers) or a server with `chathistory` sends the latest messages, and older ones as you scroll up. Without one, a channel starts empty after a restart.
-- **On:** they're saved in a local database on your Mac, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed. Activity is saved too, so it's still there after a restart.
+- **On:** they're saved in a local database on your device, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed. Activity is saved too, so it's still there after a restart.
 
 Either way, Vela saves your channels and conversations, where you stopped reading, and whether each is muted, so unread counts, the **New** line and [Catch Me Up](/guide/apple-intelligence#catch-me-up) still work with what a bouncer replays. In settings.json it's [`history.save`](/reference/settings#history.save); in the [command palette](/guide/command-palette), **Chat: Save Message History**.
 
-**Turning it off** asks what to do with the history already saved: **Delete Saved History** removes it from your Mac, and **Keep What's Saved** leaves it, so it still shows in your channels while nothing new is added. **Delete Saved History…**, under the setting (or **Chat: Delete Saved History…** in the command palette), removes saved messages, reactions, link previews and Activity whenever you like, after asking. Your channels, read positions, settings and chat logs stay, and the messages on screen stay until you quit.
+**Turning it off** asks what to do with the history already saved: **Delete Saved History** removes it from your device, and **Keep What's Saved** leaves it, so it still shows in your channels while nothing new is added. **Delete Saved History…**, under the setting (or **Chat: Delete Saved History…** in the command palette), removes saved messages, reactions, link previews and Activity whenever you like, after asking. Your channels, read positions, settings and chat logs stay, and the messages on screen stay until you quit.
 
 To limit how much saved history is kept, set **Keep messages** (from a week to two years). Older messages are removed when Vela starts, and older Activity entries with them. By default saved history is kept forever. In settings.json it's [`history.retentionDays`](/reference/settings#history.retentionDays), which takes any number of days. It applies while history is saved, and to history you kept when you turned saving off.
 

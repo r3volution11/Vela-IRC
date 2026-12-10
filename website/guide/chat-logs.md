@@ -13,23 +13,35 @@ Chat logs are **off by default**. They're separate from Vela's [message history]
 
 Open **Settings → Messages**, scroll to **Chat Logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
 
+::: device mac
 <Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat Logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" caption="The Chat logs section of Settings → Messages." />
+:::
 
 You can also run **Chat: Save Chat Logs** from the [command palette](/guide/command-palette), or set [`logging.enabled`](/reference/settings#logging.enabled) in settings.json.
 
 ## Where Logs Go
 
+::: device mac
 By default, logs go in a `Logs` folder inside Vela's data folder:
 
 ```text
 ~/Library/Containers/io.github.r3volution11.Vela/Data/Library/Application Support/Vela/Logs/
 ```
 
-To use another folder, such as one in Documents or on an external disk, click **Choose…** next to **Folder**. Vela remembers the folder you choose, and keeps permission to use it across restarts. **Use Vela's Folder** goes back to the default. Logs already written stay where they are; Vela doesn't move them.
+To use another folder, such as one in Documents or on an external disk, click **Choose…** next to **Folder**.
+:::
 
-To open the folder, click **Reveal in Finder**, choose **File → Show Chat Logs**, or run **Chat: Show Chat Logs** from the command palette.
+::: device touch
+By default, logs go in a `Logs` folder in Vela's own folder in the Files app: **On My iPhone › Vela › Logs** (**On My iPad** on iPad). Settings shows the folder the way Files names it.
 
-If the folder you chose isn't available when Vela starts (it was deleted or moved, or it's on a disk that isn't connected), Vela saves logs in its own folder instead and says so in Settings. Connect the disk and restart Vela, or click **Choose…** to pick the folder again.
+To use another folder, such as one in iCloud Drive or on a connected drive, tap **Choose…** next to **Folder** and pick it in Files.
+:::
+
+Vela remembers the folder you choose, and keeps permission to use it across restarts. **Use Vela's Folder** goes back to the default. Logs already written stay where they are; Vela doesn't move them.
+
+To open the folder, <Device mac>click **Reveal in Finder**, choose **File → Show Chat Logs**, or run **Chat: Show Chat Logs** from the command palette.</Device><Device touch>tap **Show in Files**: the Files app opens on it.</Device>
+
+If the folder you chose isn't available when Vela starts (it was deleted or moved, or it's on a disk that isn't connected), Vela saves logs in its own folder instead and says so in Settings. Connect the disk and restart Vela, or <Device mac>click</Device><Device touch>tap</Device> **Choose…** to pick the folder again.
 
 ## How Logs Are Organized
 
@@ -47,14 +59,14 @@ Logs/
     #debian.log
 ```
 
-- **Names stay as you see them.** The few characters a Mac can't use in a file name, `/` and `:`, become `_`. A channel keeps one file whatever case its name arrives in: `#Vela` and `#vela` share `#Vela.log` or `#vela.log`, whichever came first.
+- **Names stay as you see them.** The few characters a file name can't hold, `/` and `:`, become `_`. A channel keeps one file whatever case its name arrives in: `#Vela` and `#vela` share `#Vela.log` or `#vela.log`, whichever came first.
 - **Renaming a network** in its settings renames its folder too. Two networks with the same name get `Libera.Chat` and `Libera.Chat (2)`, and each keeps its folder.
 - **Bouncer networks** each get their own folder, named after the network on the bouncer.
 - **Server messages** go in `server.log` when **Include server messages** is on. A private conversation with someone called "server" is logged as `server (query).log`.
 
 ## What a Log Looks Like
 
-Logs are UTF-8 text with one line per message or event, each starting with its date and time on your Mac's clock:
+Logs are UTF-8 text with one line per message or event, each starting with its date and time on your device's clock:
 
 ```text
 --- Log opened 2026-11-17 21:04:01 ---
@@ -107,14 +119,15 @@ A new size applies from the next line Vela writes; a smaller number of files app
 
 ## Leaving a Channel Out
 
-To stop logging a channel or conversation, right-click it and choose **Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, right-click the network and choose **Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in the command palette does the same for the channel you're in.
+To stop logging a channel or conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose **Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in the command palette does the same for the channel you're in.
 
 Settings → Messages → **Chat Logs** shows how many channels and networks aren't logged, with **Clear** to log them all again. In settings.json they're listed in [`logging.excludedBuffers`](/reference/settings#logging.excludedBuffers).
 
 ## Opening Logs in Other Apps
 
-Logs are ordinary text files, so anything that reads text works:
+Logs are ordinary text files, so anything that reads text works.
 
+::: device mac
 - **TextEdit**, **BBEdit**, **Visual Studio Code** or any other editor. Double-click a `.log` file to open it in **Console**, or right-click it and choose **Open With**.
 - **Terminal**: search every log of a network with `grep`, or watch a channel as it's written with `tail -f`:
 
@@ -123,6 +136,11 @@ Logs are ordinary text files, so anything that reads text works:
   grep -ri "release" Libera.Chat/
   tail -f "Libera.Chat/#vela.log"
   ```
+:::
+
+::: device touch
+On iPhone and iPad, find them in the Files app, and open or share them with any app that reads text.
+:::
 
 Vela writes new lines about once a second, and when it quits.
 
@@ -130,7 +148,7 @@ If Vela can't write a log, for example because the disk is full or it no longer 
 
 ## Privacy
 
-Logs are plain text on your Mac, unencrypted, readable by anything that can read your files. Vela doesn't send them anywhere. Turning off **Save message history**, or deleting saved history, doesn't touch them: turn off **Save chat logs** to stop them. If you choose a folder that syncs, such as one in iCloud Drive or Dropbox, your logs sync with it. Delete a log, or the whole `Logs` folder, whenever you like.
+Logs are plain, unencrypted text on your device<Device mac>, readable by anything that can read your files</Device>. Vela doesn't send them anywhere. Turning off **Save message history**, or deleting saved history, doesn't touch them: turn off **Save chat logs** to stop them. If you choose a folder that syncs, such as one in iCloud Drive or Dropbox, your logs sync with it. Delete a log, or the whole `Logs` folder, whenever you like.
 
 Logs in Vela's folder are removed with Vela's data when you [uninstall](/guide/install#uninstalling) it; logs in a folder you chose stay there.
 
@@ -145,4 +163,4 @@ Logs in Vela's folder are removed with Vela's data when you [uninstall](/guide/i
 | [`logging.includeServer`](/reference/settings#logging.includeServer) | Log each network's server messages in `server.log`. Off by default. |
 | [`logging.excludedBuffers`](/reference/settings#logging.excludedBuffers) | Channels and networks that aren't logged. |
 
-The folder you choose isn't in settings.json: Vela keeps it, and its permission to use it, on this Mac only.
+The folder you choose isn't in settings.json: Vela keeps it, and its permission to use it, on this device only.

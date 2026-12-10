@@ -1,6 +1,10 @@
 ---
 title: Alfred & Raycast
 description: Jump to an IRC channel or private conversation, send a message, and open Catch Me Up or a Recap from Alfred or Raycast, with Vela's workflow and extension.
+devices: [mac]
+deviceAlternative:
+  text: Siri, Shortcuts & Spotlight
+  link: /guide/siri-shortcuts
 ---
 
 # Alfred & Raycast

@@ -7,7 +7,7 @@ description: Activity lists every time someone in a channel said your nick or a 
 
 **Activity** is a list of the times someone in a channel mentioned you while you weren't looking: they said your nick or one of your [highlight words](/guide/notifications#what-counts-as-a-highlight), or replied to one of your messages. It's behind the **bell** in the channel's title bar, which counts the ones you haven't read.
 
-It's for finding the message behind a notification. Click an entry and Vela takes you to that message in its channel.
+It's for finding the message behind a notification. <Device mac>Click</Device><Device touch>Tap</Device> an entry and Vela takes you to that message in its channel.
 
 <Screenshot src="/screenshots/activity.webp" alt="Vela's window in Palenight with Activity open under the bell, which shows 2: a timeline of mentions from #vela, #ergo and #debian, newest first, with unread dots, nicks in their colors, the matched nick or word emphasized, a reply marked Replied, the Unread and All filter at the top and Mark All Read and Clear All at the bottom" caption="Activity, open from the bell in the channel header." />
 
@@ -38,9 +38,13 @@ The bell is in the channel's title bar, beside the member list button, with a co
 
 To open Activity:
 
-- click the bell;
+- <Device mac>click</Device><Device touch>tap</Device> the bell;
 - choose **Go → Activity** (<kbd>⇧⌘A</kbd>), which also closes it;
 - or open the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+
+::: device touch
+On iPhone, Activity opens under the bell too, over the conversation. When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), **Activity** is in it, with its count, and a dot on the **More** button says there's something new; Activity then opens at the top of the screen.
+:::
 
 The bell's count is drawn in your theme's `activity.badgeBackground` and `activity.badgeForeground` colors, which match the sidebar's mention badge unless your theme sets them. See [Theme tokens](/reference/theme-tokens).
 
@@ -55,7 +59,7 @@ Activity is a timeline, newest first. Each entry shows:
 
 A reply says **Replied:**, with a reply arrow.
 
-**Click an entry** to open it. Vela switches to its channel, scrolls to the message and flashes it, loading older history first if it needs to. Opening an entry marks it read.
+<Device mac>**Click an entry**</Device><Device touch>**Tap an entry**</Device> to open it. Vela switches to its channel, scrolls to the message and flashes it, loading older history first if it needs to. Opening an entry marks it read.
 
 ## Unread or All {#filter}
 
@@ -65,9 +69,9 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 
 - **Reading the channel marks its entries read.** That happens at the same moment the channel's mention badge clears, so catching up in the channel catches up Activity too.
 - **Opening an entry** marks it read.
-- **Right-click an entry** for **Mark as Read** (or **Mark as Unread**), **Remove** and **Copy Message**.
+- <Device mac>**Right-click an entry**</Device><Device touch>**Touch and hold an entry**</Device> for **Mark as Read** (or **Mark as Unread**), **Remove** and **Copy Message**.
 - **Mark All Read**, at the bottom, marks every entry read.
-- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and clicking it again clears the list. **Clear Activity** in the command palette clears without asking.
+- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and <Device mac>clicking</Device><Device touch>tapping</Device> it again clears the list. **Clear Activity** in the command palette clears without asking.
 - **Changed your mind?** **Edit → Undo** (<kbd>⌘Z</kbd>) puts back what **Clear All**, **Clear Activity** or **Remove** took out, read or unread as it was, and **Redo** (<kbd>⇧⌘Z</kbd>) takes it out again. It works with Activity open, too.
 
 ## How Long Mentions Stay {#expiry}
@@ -98,11 +102,11 @@ Marking a read mention unread stops its clock, until you read it again.
 
 Choose **View → Show Activity Button** to hide the bell, and again to bring it back, or turn off **Show Activity button** in **Settings → Notifications**. In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
 
-With the bell hidden, <kbd>⇧⌘A</kbd> still opens Activity, as a panel at the top of the window.
+With the bell hidden, <kbd>⇧⌘A</kbd>, or **Activity** in the command palette, still opens Activity, as a panel at the top of the window.
 
 ## Replies Count as Mentions {#replies}
 
-A reply to one of your messages counts as a mention, even when it doesn't say your nick. That's true everywhere, not just in Activity: it posts a notification, counts in the channel's mention badge and the Dock's badge, and gets the mention highlight in the conversation.
+A reply to one of your messages counts as a mention, even when it doesn't say your nick. That's true everywhere, not just in Activity: it posts a notification, counts in the channel's mention badge and the <Device mac>Dock's</Device><Device touch>app icon's</Device> badge, and gets the mention highlight in the conversation.
 
 It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel.
 

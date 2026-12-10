@@ -27,9 +27,9 @@ Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the mem
 
 ### Hide the Channel Title Bar
 
-With tabs at the top or the bottom, the channel title bar shows the channel's name, how many people are in it and the topic. To give that room to the conversation, right-click the title bar and choose **Hide Channel Title Bar**. The tabs move up into the title bar, next to the window buttons, and the topic moves behind the **ⓘ** button.
+With tabs at the top or the bottom, the channel title bar shows the channel's name, how many people are in it and the topic. To give that room to the conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> the title bar and choose **Hide Channel Title Bar**. The tabs move up into the title bar<Device mac>, next to the window buttons</Device>, and the topic moves behind the **ⓘ** button.
 
-To bring it back, right-click an empty part of the title bar, before or after the tabs, and choose **Show Channel Title Bar**. The tabs go back where they were, at the top or the bottom. If they've been in the title bar since you opened Vela, they go to the top. Right-clicking a tab still opens the tab's own menu.
+To bring it back, <Device mac>right-click</Device><Device touch>touch and hold</Device> an empty part of the title bar, before or after the tabs, and choose **Show Channel Title Bar**. The tabs go back where they were, at the top or the bottom. If they've been in the title bar since you opened Vela, they go to the top. A tab still has its own menu.
 
 **View → Show Channel Title Bar** does the same. It has a checkmark while the title bar is showing. Hiding the title bar is the same as choosing **Title bar** for **Placement**, so **Settings → Layout** shows the change. With the sidebar or the [Focus layout](/guide/presets#focus), the title bar always shows.
 
@@ -57,18 +57,30 @@ The row of network tabs shows each network's connection status and a badge when 
 
 ## Using Tabs
 
-- **Click** a tab to switch to it; **right-click** it for the same actions as in the sidebar (mark as read, mute, inline media, translation, Catch Me Up, leave, hide, remove, close).
+- <Device mac>**Click**</Device><Device touch>**Tap**</Device> a tab to switch to it; <Device mac>**right-click**</Device><Device touch>**touch and hold**</Device> it for the same actions as in the sidebar (mark as read, mute, inline media, translation, Catch Me Up, leave, hide, remove, close).
 - **×** takes the place of a channel or conversation tab's **#** or avatar when you point at it. On a channel, it **leaves and removes** it: the tab goes. On a private conversation, it closes the conversation. Only that spot does this: a click anywhere else on the tab switches to it, and even the narrowest tab, or one with a short name like **#dn**, leaves more than half of itself for that. A **middle-click** anywhere on a tab does the same as its **×**.
 - **Through a bouncer** (ZNC or soju), a channel's **×** leaves it only in Vela: the bouncer stays in it, **detached**, and keeps its history, and the tab stays, dimmed, so you can join again and catch up. On a detached channel, **×** **hides** the tab; the channel stays on the bouncer. To make **×** remove channels from the bouncer instead, turn on **Closing a channel removes it from the bouncer** in **Settings → Networks → Channels**. See [Through a bouncer](/guide/joining-channels#through-a-bouncer).
 - The **×**'s tooltip, and the action VoiceOver offers among each tab's actions, say what it does: **Remove Channel**, **Leave Channel**, **Hide Channel** or **Close Conversation**.
+
+  ::: device touch
+  With no pointer, there's no **×**: touch and hold the tab and choose **Leave Channel**, **Remove Channel…** or **Close Conversation** from its menu. With a trackpad or mouse, iPad shows the **×** when you point at a tab.
+  :::
 - Vela asks before leaving or removing a channel; see [Leave or remove](/guide/joining-channels#leave-or-remove) to turn that off.
-- **Closed a tab by mistake?** <kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20. A reopened tab goes back where it was.
+- **Closed a tab by mistake?** <kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20. A reopened tab goes back where it was. Without a keyboard, the [command palette](/guide/command-palette) has **Buffer: Reopen Closed Channel**, and **Reopen #channel (network)** for each one.
 - **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. **File → Close Window** is <kbd>⇧⌘W</kbd>.
-- **Drag** a tab along its row to move it: networks among networks, channels among the network's channels, and private conversations among its conversations. It passes a neighbor once its edge crosses that tab's middle, as in a browser, and <kbd>Esc</kbd> cancels. From the keyboard, <kbd>⌥⇧⌘[</kbd> and <kbd>⌥⇧⌘]</kbd> move the selected tab one place, and <kbd>⌃⌥⌘[</kbd> and <kbd>⌃⌥⌘]</kbd> move its network (also in the **Network** menu). The sidebar uses the same order. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+- **Move a tab** among its own kind: networks among networks, channels among the network's channels, and private conversations among its conversations.<Device mac> Drag it along its row: it passes a neighbor once its edge crosses that tab's middle, as in a browser, and <kbd>Esc</kbd> cancels.</Device><Device touch> Touch and hold it and choose **Move Left** or **Move Right** (**Move Network Left** or **Move Network Right** on a network): a drag scrolls the row instead.</Device> From the keyboard, <kbd>⌥⇧⌘[</kbd> and <kbd>⌥⇧⌘]</kbd> move the selected tab one place, and <kbd>⌃⌥⌘[</kbd> and <kbd>⌃⌥⌘]</kbd> move its network (also in the **Network** menu). The sidebar uses the same order. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 - <kbd>⌘1</kbd> to <kbd>⌘9</kbd> jump to the selected network's first nine channels and conversations, in the order their tabs are in. The console tab has no number.
-- <kbd>⇧⌘[</kbd> and <kbd>⇧⌘]</kbd> (or <kbd>⌃⇧Tab</kbd> and <kbd>⌃Tab</kbd>) go to the previous and next tab, wrapping around at the ends. <kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> go to the previous and next network, on the tab you were last on there.
+- <kbd>⇧⌘[</kbd> and <kbd>⇧⌘]</kbd> (or, on a Mac, <kbd>⌃⇧Tab</kbd> and <kbd>⌃Tab</kbd>) go to the previous and next tab, wrapping around at the ends. <kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> go to the previous and next network, on the tab you were last on there.
 - **With the keyboard alone**, <kbd>⌥⌘1</kbd> (**Go → Focus Tabs**) or <kbd>F6</kbd> puts the keyboard on the selected tab, with a ring in your theme's focus color. <kbd>←</kbd> and <kbd>→</kbd> select the tab beside it, <kbd>Home</kbd> and <kbd>End</kbd> the first and the last, and <kbd>↑</kbd> and <kbd>↓</kbd> go between the network row and the channel row. The keyboard stays on the tabs as you switch. <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. See [Keyboard shortcuts](/reference/keyboard-shortcuts#tabs).
 - The **+** at the end of a row joins a channel or adds a network.
+
+## Tabs on iPhone <Badge text="iPhone" /> {#iphone}
+
+On iPhone, a row shows only a few tabs. In place of the **»** menu, the channel row ends with a grid button, **All Conversations**, which opens **Conversations**: every open channel and conversation as a card, grouped by network, with its unread or mention badge and the last thing said in it. The one you're in is outlined in your accent color.
+
+<Screenshot device="iphone" src="/screenshots/ios/iphone-tab-overview.webp" alt="Conversations on iPhone: cards for each channel and private conversation under their network's name, each with its unread badge and the last message, the selected one outlined in the accent color, and Done at the top right" caption="All Conversations, from the grid button at the end of the tabs." />
+
+Tap a card to open it, or touch and hold it for the tab's menu. **Done** closes the overview. At the largest text sizes, the cards are one to a row. An iPad window too narrow for the sidebar shows the same button. See [Getting Around on iPhone and iPad](/guide/getting-around#tabs).
 
 ## When Tabs Don't Fit
 

@@ -9,15 +9,15 @@ When someone posts a link, Vela can show what's behind it right in the conversat
 
 ## What You'll See
 
-- **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show the first frame and a play button. Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click to open it in your browser or copy it.
+- **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show the first frame and a play button. <Device mac>Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click it to open it in your browser or copy it.</Device><Device touch>Tap an image to see it [full screen](#image-viewer), and touch and hold it to open it in your browser or copy it.</Device>
 - **Link previews** show a page's site name and icon, title, description and image, in [three sizes](#link-previews).
 - **GIFs from Tenor, GIPHY, Imgur and KLIPY** play inline too, on Tenor and GIPHY even when the link is to the GIF's page rather than the GIF itself. See [GIFs](#gifs).
 - **YouTube, Vimeo, Twitch, Streamable and Reddit** video links show the video's title, and (except on [Reddit](#reddit)) its thumbnail. Press **▶** to [play it right there](#videos).
-- **Video files** (`.mp4`, `.mov`) show a still frame. They never play until you click.
+- **Video files** (`.mp4`, `.mov`) show a still frame. They never play until you <Device mac>click</Device><Device touch>tap</Device>.
 
 [Supported media sites](/reference/media-sites) lists every site Vela knows, the links it recognizes on each, and what it fetches from them.
 
-Hover a message's previews and click the chevron to hide them, or right-click a preview and choose **Hide Previews**.
+<Device mac>Hover a message's previews and click the chevron to hide them, or right-click a preview and choose **Hide Previews**.</Device><Device touch>To hide a message's previews, touch and hold one and choose **Hide Previews**.</Device>
 
 The settings below are in **Settings → Media**, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
 
@@ -37,7 +37,13 @@ Pick how much a link preview shows in **Settings → Media → Link Previews**:
 
 <Screenshot src="/screenshots/media-compact.webp" alt="Minimal link previews: one line per link, with a small thumbnail" caption="Minimal link previews: one line per link." />
 
+::: device mac
 **Click anywhere on a preview** to open the page in your browser. To copy part of it instead, select its text as you would in a message: drag across the title, the description or the site name, double-click a word or triple-click a line, then press <kbd>⌘C</kbd> or right-click the selection and choose **Copy**. Dragging never opens the page. Right-click anywhere else on the preview to open or copy the link, or for its [site rules](#from-a-preview).
+:::
+
+::: device touch
+**Tap a preview** to open the page in your browser. Touch and hold it to open or copy the link, or for its [site rules](#from-a-preview).
+:::
 
 Turn off **Show link previews** to show web pages as plain links. Images and videos have settings of their own.
 
@@ -53,9 +59,9 @@ Some sites, such as [IMDb](/reference/media-sites#link-previews-behind-bot-check
 - **Honest.** The site sees WebKit, Safari's engine, because that's what loads the page. Vela never pretends to be another app and never answers a check itself.
 - **A second or two, once.** It happens only for sites that need it, one page at a time, and the preview is [kept like any other](#what-vela-fetches-and-what-that-means-for-privacy), so the page isn't loaded again. On IMDb it takes a second or so and moves about 0.7 MB, mostly the check's own script and the page itself; without the blocking it would be nearly 2 MB.
 - **When it doesn't work.** If a check doesn't let the engine through, the link keeps a plain preview with just the site's name (or none), and Vela doesn't try that link again until it restarts.
-- **Never where your settings say no:** blocked sites, adult sites, your local network, or a link waiting for you to click **Load Preview**. Sites set to **Text only** work as usual, since only text is read.
+- **Never where your settings say no:** blocked sites, adult sites, your local network, or a link waiting for you to choose **Load Preview**. Sites set to **Text only** work as usual, since only text is read.
 
-Turn it off with **Load previews from sites that need a browser** in **Settings → Media → Loading** ([`media.browserFallback`](/reference/settings#media.browserFallback)). Those sites then show just their name. Right-click a preview that was loaded this way to see **Preview Loaded with Safari's Engine** at the bottom of the menu.
+Turn it off with **Load previews from sites that need a browser** in **Settings → Media → Loading** ([`media.browserFallback`](/reference/settings#media.browserFallback)). Those sites then show just their name. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> a preview that was loaded this way to see **Preview Loaded with Safari's Engine** at the bottom of the menu.
 
 ## Videos
 
@@ -64,12 +70,12 @@ Choose how YouTube, Vimeo, Twitch, Streamable and Reddit links and video files s
 | Style | What it shows |
 | --- | --- |
 | **Player** (default) | The title and a large thumbnail with **▶**. Press it and the video plays in its place. |
-| **Compact** | One line with **▶**. The player opens underneath when you press it, or click anywhere on the line. |
+| **Compact** | One line with **▶**. The player opens underneath when you press it, or <Device mac>click</Device><Device touch>tap</Device> anywhere on the line. |
 | **Off** | No player: the link gets an ordinary link preview, or stays a plain link if link previews are off. |
 
 <Screenshot src="/screenshots/media-videos-compact.webp" alt="Compact videos: one line per video with a play button" caption="Compact videos: the player opens underneath when you press ▶." />
 
-Click a video's title, or the line above it, to open the video on its site. You can select and copy that text like a link preview's: dragging across it never opens or plays anything.
+<Device mac>Click</Device><Device touch>Tap</Device> a video's title, or the line above it, to open the video on its site.<Device mac> You can select and copy that text like a link preview's: dragging across it never opens or plays anything.</Device>
 
 The video site's player loads only when you press **▶**. See [what Vela fetches](#what-vela-fetches-and-what-that-means-for-privacy) for what happens before that.
 
@@ -77,11 +83,15 @@ From the command palette: **Media: Play Videos Inline**, **Compact Videos** and 
 
 ### Watching a Video
 
-- **Expand** a playing video with the button in its top-right corner, or right-click it and choose **Expand Video**. It fills the Vela window and keeps playing. Press <kbd>Esc</kbd>, click outside the video or click **Return** to put it back in the conversation.
-- **Full screen** still works: the player's own full-screen button uses macOS full screen.
+- **Expand** a playing video with the button in its top-right corner, or <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Expand Video**. It fills Vela's window and keeps playing. Press <kbd>Esc</kbd>, <Device mac>click</Device><Device touch>tap</Device> outside the video or choose **Return** to put it back in the conversation.
+- **Full screen** still works: the player's own full-screen button <Device mac>uses macOS full screen</Device><Device touch>fills the screen</Device>.
 - **One at a time.** Starting a video pauses any other one that's playing.
 - **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was; press play to carry on. Closing the window stops every video.
-- **×** (or **Stop Video** in the right-click menu) closes the player and brings the thumbnail back.
+- **×** (or **Stop Video** in its <Device mac>right-click </Device>menu) closes the player and brings the thumbnail back.
+
+::: device touch
+**Sound, even on silent.** A video you play has sound even with the Ring/Silent switch set to silent, as in other video apps, and music playing in another app pauses for it, and can carry on once the video stops. A GIF, which has no sound, changes nothing.
+:::
 
 Vela keeps up to three players loaded. Starting a fourth closes the one you used least recently.
 
@@ -96,14 +106,26 @@ Vela keeps up to three players loaded. Starting a fourth closes the one you used
 
 In **Settings → Media → Images**:
 
-- **Size.** **Full size** shows images inline, up to the **Maximum image height** (320 points by default); taller ones are scaled down. **Thumbnail** keeps them small; click one to see it full size.
-- **Largest image to load automatically** (10 MB by default). Bigger images show a placeholder you can click.
+- **Size.** **Full size** shows images inline, up to the **Maximum image height** (320 points by default); taller ones are scaled down. **Thumbnail** keeps them small; <Device mac>click</Device><Device touch>tap</Device> one to see it full size.
+- **Largest image to load automatically** (10 MB by default). Bigger images show a placeholder you can <Device mac>click</Device><Device touch>tap</Device> to load.
 
 Animated images play at the size they're shown, decoded in the background so scrolling stays smooth. One larger than 16 megapixels, however small its file, shows a chip that opens it in your browser instead.
 
 GIFs follow these settings too.
 
 From the command palette: **Media: Full-Size Images** and **Image Thumbnails**.
+
+### Full Screen on iPhone and iPad <Badge text="iPhone & iPad" /> {#image-viewer}
+
+On iPhone and iPad, tapping an image or a GIF shows it full screen, over everything, on your theme's window color.
+
+<Screenshot device="iphone" src="/screenshots/ios/iphone-image-viewer.webp" alt="An image full screen on iPhone: Close at the top left, and at the bottom a panel with the image's name and size, and Copy Image, Open in Browser and Share" caption="The image viewer on iPhone." />
+
+- **Zoom** by pinching, or double-tap (double-tap again to fit). Drag to look around a zoomed image.
+- **Close** it by swiping up or down, or with **Close** at the top left.
+- **Tap the image** to show or hide its buttons: **Play** or **Pause** for an animation, **Copy Image** (**Copy Link** for a GIF from a GIF site), **Open in Browser**, and **Share**, whose sheet can save the image to Photos.
+- **With a keyboard,** <kbd>⌘+</kbd> and <kbd>⌘−</kbd> zoom, <kbd>⌘0</kbd> shows the actual size and <kbd>Esc</kbd> closes it.
+- **With VoiceOver,** the image is read as the conversation reads it. Swipe up or down on it to zoom, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; the escape gesture closes it. With VoiceOver or Switch Control on, the buttons stay.
 
 ## GIFs
 
@@ -121,17 +143,17 @@ Links to GIFs on these sites play inline. On Tenor and GIPHY, so do links to the
 Any other link to a `.gif`, `.webp` or `.apng` file plays inline as an [image](#images). For every link form, see [Supported media sites](/reference/media-sites#gifs).
 
 - **Small and smooth.** These sites keep a video copy of every GIF, usually a tenth of its size or less, and Vela plays that copy: silent, looping and without controls, just like a GIF. Stickers, which have see-through backgrounds, play from the GIF itself. If the video copy can't be loaded, Vela plays the GIF instead. A KLIPY link leads only to the file it names, so a KLIPY GIF plays as it was linked: the GIF or WebP itself, or the video copy when the link is to the `.mp4`.
-- **Sized like images.** GIFs follow the [Images](#images) settings: **Full size**, up to the **Maximum image height**, or **Thumbnail**, which plays while the pointer is over it. A GIF bigger than **Largest image to load automatically** shows a chip that opens it in your browser.
-- **Pause and play** with the **GIF** badge in the corner, or by right-clicking the GIF. A GIF starts a moment after it scrolls into view, showing its first frame until then, so scrolling quickly past GIFs stays smooth. GIFs pause while they're scrolled out of view. With **Reduce Motion** turned on in macOS, they show their first frame and a play button.
-- **Click a GIF** to see it larger (<kbd>Esc</kbd> closes it). The line underneath, such as **via GIPHY · giphy.com**, says where it's from; click it to open the GIF's page in your browser, or drag across it to select it. Under a KLIPY GIF it reads **via KLIPY · klipy.com**: it opens the GIF's own page on klipy.com when you sent the GIF with [GIF search](/guide/emoji-and-gifs#gifs) since you opened Vela, and klipy.com otherwise, since a KLIPY link doesn't say which page is the GIF's.
-- **KLIPY's watermark.** KLIPY's GIFs show a small, see-through **KLIPY** in the bottom-left corner, as KLIPY asks, with the **GIF** badge beside it. Clicking it does what clicking the GIF does.
-- **Your other settings apply** as they do to images: [blur](#blur), [site rules](#site-rules), the [adult-site filter](#adult-sites), **Load previews automatically** (a **Load GIF** button until you click it) and turning media off for a channel. On a site set to **Text only**, a GIF link gets a link preview with the GIF's title and no animation.
+- **Sized like images.** GIFs follow the [Images](#images) settings: **Full size**, up to the **Maximum image height**, or **Thumbnail**, which plays while the pointer is over it<Device touch> (without a pointer, tap its **GIF** badge)</Device>. A GIF bigger than **Largest image to load automatically** shows a chip that opens it in your browser.
+- **Pause and play** with the **GIF** badge in the corner, or from the GIF's menu (<Device mac>right-click</Device><Device touch>touch and hold</Device> it). A GIF starts a moment after it scrolls into view, showing its first frame until then, so scrolling quickly past GIFs stays smooth. GIFs pause while they're scrolled out of view. With **Reduce Motion** turned on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show their first frame and a play button.
+- <Device mac>**Click a GIF** to see it larger (<kbd>Esc</kbd> closes it).</Device><Device touch>**Tap a GIF** to see it [full screen](#image-viewer).</Device> The line underneath, such as **via GIPHY · giphy.com**, says where it's from; <Device mac>click</Device><Device touch>tap</Device> it to open the GIF's page in your browser<Device mac>, or drag across it to select it</Device>. Under a KLIPY GIF it reads **via KLIPY · klipy.com**: it opens the GIF's own page on klipy.com when you sent the GIF with [GIF search](/guide/emoji-and-gifs#gifs) since you opened Vela, and klipy.com otherwise, since a KLIPY link doesn't say which page is the GIF's.
+- **KLIPY's watermark.** KLIPY's GIFs show a small, see-through **KLIPY** in the bottom-left corner, as KLIPY asks, with the **GIF** badge beside it. <Device mac>Clicking</Device><Device touch>Tapping</Device> it does the same as the rest of the GIF.
+- **Your other settings apply** as they do to images: [blur](#blur), [site rules](#site-rules), the [adult-site filter](#adult-sites), **Load previews automatically** (a **Load GIF** button until you choose it) and turning media off for a channel. On a site set to **Text only**, a GIF link gets a link preview with the GIF's title and no animation.
 
 To find the GIF behind a page or a short link, Vela fetches the page, as it does for any [link preview](#what-vela-fetches-and-what-that-means-for-privacy). A link that already says which GIF it is, such as a GIPHY page or a file on Tenor's, GIPHY's or KLIPY's servers, needs no page: Vela loads only the GIF.
 
 ## What Vela Fetches, and What That Means for Privacy
 
-To build a preview, Vela downloads the linked page or image **from your Mac**. That's how every chat app with link previews works, and it means:
+To build a preview, Vela downloads the linked page or image **from your device**. That's how every chat app with link previews works, and it means:
 
 - **The site learns your IP address**, and that someone opened the link at about that time.
 - **Vela sends no cookies** and identifies itself honestly as Vela's link previewer. It doesn't run the page's scripts; it reads only the page's title, description and image.
@@ -139,7 +161,7 @@ To build a preview, Vela downloads the linked page or image **from your Mac**. T
 - **Video links contact the video site before you press play.** When previews load automatically, Vela fetches the video's title and thumbnail from the video site (from YouTube's, Vimeo's, Streamable's or Reddit's oEmbed service, or from the Twitch page), so that site sees your IP address like any other preview. For a Reddit video, Vela also follows the link to its post and reads the video's playlist, to learn its shape and whether it has sound. The player itself, with its scripts and cookies, loads only when you press **▶**. YouTube plays from `youtube-nocookie.com`, and nothing the player stores is kept after it closes.
 - **GIF links contact the GIF site.** Vela fetches a Tenor page or short link (or a `gph.is` link) to find its GIF, then downloads the GIF's video copy from Tenor, GIPHY or Imgur (from KLIPY, the file the link names), with the same size limit and [site rules](#site-rules) as images. Downloaded GIFs are kept in a temporary folder that Vela empties each time it starts.
 - **Your local network is off-limits.** Vela never fetches previews from `localhost`, private and link-local IP addresses, or names like `router.local`, so a link in a channel can't make Vela probe devices on your network.
-- **Previews are kept,** so scrolling back doesn't fetch them again. With **Save message history** off (the default for new installs), page previews and images are kept in memory while Vela is open, and fetched again after a restart. With it on, they're cached on your Mac: page previews are refreshed after a week, and cached previews older than 30 days are deleted when Vela starts. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
+- **Previews are kept,** so scrolling back doesn't fetch them again. With **Save message history** off (the default for new installs), page previews and images are kept in memory while Vela is open, and fetched again after a restart. With it on, they're cached on your device: page previews are refreshed after a week, and cached previews older than 30 days are deleted when Vela starts. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
 
 If that's more than you want, the rest of this page shows how to turn previews off, limit them per channel or per site, hide previews of adult sites and blur images.
 
@@ -147,15 +169,23 @@ If that's more than you want, the rest of this page shows how to turn previews o
 
 ### Everywhere
 
-- **Load previews automatically.** Turn this off and Vela fetches nothing until you click a link's **Load Preview** button. Also in the command palette: **Media: Load Previews Automatically**.
+- **Load previews automatically.** Turn this off and Vela fetches nothing until you <Device mac>click</Device><Device touch>tap</Device> a link's **Load Preview** button. Also in the command palette: **Media: Load Previews Automatically**.
 - **Load previews from sites that need a browser** off keeps Vela from ever running a page's scripts: sites behind a bot check show just their name. See [Sites that need a browser](#sites-that-need-a-browser).
 - **Show link previews** off shows web pages as plain links. With **Videos** set to **Off** as well, video links stay plain links too.
 
 ### Per Channel
 
-Click the **picture icon** in a channel's header, or right-click the channel and choose **Disable Inline Media**. That channel shows plain links from then on. **Settings → Media** counts the channels you've turned off and can turn them all back on.
+::: device mac
+Click the **picture icon** in a channel's header, or right-click the channel and choose **Disable Inline Media**.
+:::
 
-To turn media off for a whole network, right-click the network in the sidebar (or its tab) and choose **Disable Inline Media on This Network**. Behind the scenes this adds `"<network id>/*"` to [`media.disabledBuffers`](/reference/settings#media.disabledBuffers) in settings.json.
+::: device touch
+Touch and hold the channel and choose **Disable Inline Media**. On iPad, the **picture icon** in the channel's header does it too. On iPhone, when the header's buttons fold into a **More** menu, it has **Turn Off Inline Media**.
+:::
+
+That channel shows plain links from then on. **Settings → Media** counts the channels you've turned off and can turn them all back on.
+
+To turn media off for a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network in the sidebar (or its tab) and choose **Disable Inline Media on This Network**. Behind the scenes this adds `"<network id>/*"` to [`media.disabledBuffers`](/reference/settings#media.disabledBuffers) in settings.json.
 
 ## Hiding Adult Sites {#adult-sites}
 
@@ -166,7 +196,7 @@ To turn media off for a whole network, right-click the network in the sidebar (o
 ### How It Works
 
 - **A list that comes with Vela.** Vela checks each link's site, and any site the link redirects to, against a list of about 42,000 adult domains bundled with the app, plus the adult-only `.xxx`, `.porn`, `.adult` and `.sex` domains. A listed domain covers its subdomains too.
-- **Checked on your Mac, never online.** Your links aren't sent anywhere to be checked, and Vela never downloads the list. It's refreshed with each new version of Vela.
+- **Checked on your device, never online.** Your links aren't sent anywhere to be checked, and Vela never downloads the list. It's refreshed with each new version of Vela.
 - **Pages that label themselves adult.** Many adult sites mark their pages with the RTA ("Restricted to Adults") label or a `rating` meta tag. When a page that isn't on the list says so, Vela shows the chip instead of its preview and loads none of its images. (Vela only finds the label by fetching the page, so the site itself is contacted.)
 - **Where the list comes from.** It's built from the open-source [Sinfonietta/hostfiles](https://github.com/Sinfonietta/hostfiles) list (MIT license). General platforms such as Reddit, X, Imgur and Tumblr are left out as a whole, although an individual adult blog on one of them may be listed. Reddit videos never show a picture before you press **▶**; see [Reddit](#reddit).
 
@@ -174,8 +204,8 @@ Turn the filter off with the switch, or run **Media: Hide Adult Site Previews** 
 
 ### When It Gets It Wrong
 
-- **A site you trust is blocked.** Click **Always Allow** on its chip. That gives the site an **Everything** [site rule](#site-rules), and your rules always beat the list. **Show Once** shows just that preview without changing your settings.
-- **An adult site gets through.** No list is complete. Right-click its preview and choose **Block Previews from ‹site›**, or [blur images](#blur) where that matters.
+- **A site you trust is blocked.** Choose **Always Allow** on its chip. That gives the site an **Everything** [site rule](#site-rules), and your rules always beat the list. **Show Once** shows just that preview without changing your settings.
+- **An adult site gets through.** No list is complete. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> its preview and choose **Block Previews from ‹site›**, or [blur images](#blur) where that matters.
 - **The list is wrong for everyone?** [Open an issue on GitHub](https://github.com/r3volution11/Vela-IRC/issues/new/choose) with the domain.
 
 ### Blocked Previews
@@ -191,11 +221,11 @@ Turn the filter off with the switch, or run **Media: Hide Adult Site Previews** 
 - **Always Allow** sets the site to **Everything**.
 - **Unblock** removes your rule for the site.
 
-Right-click a chip for the same actions, or to open or copy the link. You can also select a chip's text, such as the site's name, and copy it.
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a chip for the same actions, or to open or copy the link.<Device mac> You can also select a chip's text, such as the site's name, and copy it.</Device>
 
 ## Site Rules
 
-Site rules decide what each site may show. Add them in **Settings → Media → Site Rules**: type a domain such as `example.com` (or paste a link; Vela keeps just the domain), choose what it may show, and click **Add**.
+Site rules decide what each site may show. Add them in **Settings → Media → Site Rules**: type a domain such as `example.com` (or paste a link; Vela keeps just the domain), choose what it may show, and choose **Add**.
 
 | Rule | What it means |
 | --- | --- |
@@ -215,7 +245,7 @@ Sites without a rule follow your other settings.
 
 ### From a Preview
 
-Right-click any preview for:
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> any preview for:
 
 - **Block Previews from ‹site›**, which sets the site to **Nothing**.
 - **Previews from ‹site›**, a submenu with **Default**, **Everything**, **Text Only** and **Nothing**. **Default** removes your rule.
@@ -242,13 +272,13 @@ Rules are stored in [`media.siteRules`](/reference/settings#media.siteRules), wi
 
 ## Blur Images Until Clicked {#blur}
 
-Turn on **Blur images until clicked** (in **Settings → Media → Restrictions**) and images, GIFs, link preview images, video thumbnails and video stills stay blurred, with **Click to show**, until you click them. The first click only reveals: it doesn't open the viewer or start the video. To hide something again, right-click it and choose **Blur Again**.
+Turn on <Device mac>**Blur images until clicked**</Device><Device touch>**Blur images until tapped**</Device> (in **Settings → Media → Restrictions**) and images, GIFs, link preview images, video thumbnails and video stills stay blurred, with <Device mac>**Click to show**</Device><Device touch>**Tap to show**</Device>, until you <Device mac>click</Device><Device touch>tap</Device> them. The first <Device mac>click</Device><Device touch>tap</Device> only reveals: it doesn't open the viewer or start the video. To hide something again, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Blur Again**.
 
 <Screenshot src="/screenshots/media-blur.webp" alt="A photo of the northern lights shown blurred in the chat, with a Click to show label over it" caption="A blurred image waits for a click." />
 
-To blur only some places, right-click a channel or conversation and choose **Blur Images**, or right-click a network and choose **Blur Images on This Network**. **Settings → Media** counts them ("Blurred in 2 channels") and can clear them all.
+To blur only some places, <Device mac>right-click</Device><Device touch>touch and hold</Device> a channel or conversation and choose **Blur Images**, or a network and choose **Blur Images on This Network**. **Settings → Media** counts them ("Blurred in 2 channels") and can clear them all.
 
-From the command palette: **Media: Blur Images Until Clicked** (everywhere) and **Buffer: Blur Images** (the conversation you're in).
+From the command palette: **Media: Blur Images Until <Device mac>Clicked</Device><Device touch>Tapped</Device>** (everywhere) and **Buffer: Blur Images** (the conversation you're in).
 
 Blurring hides images on screen, but they're still downloaded: Vela makes the blurred copy from them. To keep a site's images from loading at all, set it to **Text only** or **Nothing** with a [site rule](#site-rules).
 

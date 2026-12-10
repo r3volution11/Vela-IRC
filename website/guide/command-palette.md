@@ -10,18 +10,28 @@ Vela has a [VS Code](https://code.visualstudio.com)-style palette that floats at
 | Press | To |
 | --- | --- |
 | <kbd>⇧⌘P</kbd> | Run any command |
-| <kbd>⌘P</kbd> or <kbd>⌘K</kbd> | Go to a channel, conversation or network console |
+| <kbd>⌘P</kbd> (or <kbd>⌘K</kbd> on a Mac) | Go to a channel, conversation or network console |
 | <kbd>⌃⌘T</kbd> | Select a theme, previewing each one live |
 
-They're also in the menu bar: **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**.
+They're also in the menu bar: **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**, on a Mac and in an iPad's menu bar with a keyboard.
+
+::: device touch
+With a keyboard, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open it, as on a Mac (<kbd>⌘K</kbd> is the Mac's alone). Without one:
+
+- **Touch and hold the conversation's name** at the top and choose **Commands…** or **Go to Conversation…**.
+- **In the More menu,** when the title bar's buttons fold into one (with big text, or on a narrow iPhone), **Commands…** is there too.
+- **In the [Focus layout](/guide/presets#focus),** tap the conversation's name for **Go to Conversation…**.
+
+Tap the search field to type, tap a row to choose it, and tap outside the palette to close it.
+
+<Screenshot device="iphone" src="/screenshots/ios/iphone-palette.webp" alt="The command palette on iPhone, at the top of the screen over the dimmed conversation: a search field above commands, each with a short line under its name saying what it does" caption="The command palette on iPhone." />
+:::
 
 Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
 
-On iPhone and iPad, a keyboard opens it with the same shortcuts. Without one, touch and hold the conversation's name at the top and choose **Commands…** or **Go to Conversation…**. When the title bar's buttons fold into a **More** menu (with big text, or on a narrow iPhone), **Commands…** is in it too.
-
 ## Go to a Conversation
 
-<kbd>⌘P</kbd> (or <kbd>⌘K</kbd>, if your fingers know [Slack](https://slack.com) and [Discord](https://discord.com)) lists every channel, private conversation and network console, with unread and mention badges. With nothing typed, the ones you visited most recently come first.
+<kbd>⌘P</kbd> (or, on a Mac, <kbd>⌘K</kbd>, if your fingers know [Slack](https://slack.com) and [Discord](https://discord.com)) lists every channel, private conversation and network console, with unread and mention badges. With nothing typed, the ones you visited most recently come first.
 
 Add the network's name to narrow things down: `vela libera` finds `#vela` on Libera.Chat. Type `>` to switch to commands, and <kbd>Backspace</kbd> in the empty field to switch back.
 
@@ -41,7 +51,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **Chat** | Toggle Timestamps, Timestamps on the Left / on the Right / at the Top / at the Bottom (for the layout you're using), Toggle Monospace Font, Toggle Nick Colors, Toggle Nick Colors in Messages, Toggle Avatars, Toggle mIRC Formatting, Show / Collapse / Hide Join/Part Messages, Open Channels at Newest Messages, Show New Line, Save Message History, Delete Saved History…, Save Chat Logs, Show Chat Logs |
 | **Media** | Load Previews Automatically, Toggle Link Previews, Minimal / Standard / Large Link Previews, Play Videos Inline, Compact Videos, Videos as Links, Full-Size Images, Image Thumbnails, Hide Adult Site Previews, Blur Images Until Clicked |
 | **Text** | Bigger, Smaller, Actual Size |
-| **Typing** | Check Spelling While Typing, Check Grammar, Correct Spelling Automatically, Use Text Replacements, Use Smart Quotes and Dashes, Use Writing Tools, Message Box Border: None / Subtle / Accent When Typing |
+| **Typing** | Check Spelling While Typing, Check Grammar, Correct Spelling Automatically, Use Text Replacements, Use Smart Quotes and Dashes, Use Writing Tools (Check Grammar and Use Text Replacements on a Mac only), Message Box Border: None / Subtle / Accent When Typing |
 | **Message Box** | Emoji & GIFs… (Emoji… with [GIF search](/guide/emoji-and-gifs#turning-off) off) |
 | **Theme** | Select Theme…, Switch Themes (Never, With Light and Dark Mode, At Sunrise and Sunset, At Set Times), High Contrast Theme (With Increase Contrast, Always, Never), Next Accent Color, Reset Accent Color, Open Theme Editor, Import Theme…, Reveal Themes Folder |
 | **Appearance** | Next App Icon, and App Icon: _name_ for each [Dock icon](/customize/app-icon) |
@@ -57,6 +67,10 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **iCloud** | Sync with iCloud (checked while it's on), Sync Now (while it's on) and Show Sync Settings (see [iCloud Sync](/guide/icloud-sync)) |
 | **Help** | What's New in Vela, About Vela, Check for Updates… (the direct download only) |
 
+::: device touch
+On iPhone and iPad, the palette leaves out what only the Mac has: **Toggle Full Screen**, **Open Theme Editor**, **Import Theme…** and **Reveal Themes Folder** (import themes in **Settings → Appearance** instead), **Open settings.json**, **Show Chat Logs**, the **App Icon** and **Integrations** commands, and **Updates**.
+:::
+
 **Activity**, **Mark All Activity as Read** and **Clear Activity** are there too: type "activity" to find them. See [Activity](/guide/activity).
 
 Every other switch and choice in Settings is there too, under its Settings group: see [Change a Setting](#change-a-setting).
@@ -71,11 +85,11 @@ Every setting that's a switch or a choice is in the palette, named by its group 
 
 **Settings → Accessibility**'s switches and choices are under **Accessibility:**, such as **Accessibility: Reduce Motion…** and **Accessibility: Underline Links**. See [Accessibility](/guide/accessibility#settings).
 
-Settings that only mean something on the Mac, such as the Dock's, aren't listed on iPhone and iPad. For text, numbers and lists, use **Settings: Search…** or [settings.json](/customize/settings-json).
+Settings that only mean something on the Mac, such as the Dock's, aren't listed on iPhone and iPad, and those that only mean something on iPhone and iPad, such as **Layout: Sidebar on iPhone…**, aren't listed on the Mac. For text, numbers and lists, use **Settings: Search…** or [settings.json](/customize/settings-json).
 
 ## Choose a Model
 
-**AI: Set Default Model…**, **Buffer: Catch Me Up With…** and **Buffer: Recap With…** open the palette's list of models: Apple's first (**Automatic (Apple)**, then **Apple Intelligence on this Mac**), then each provider you've added, under its name, with its recommended model marked **recommended**. The model in use is checked, and the highlight starts on it. **Return** makes it the default, or catches up or writes the Recap with it; **Esc** leaves things as they were. Apple's models aren't listed while Apple Intelligence can't run. **AI: Manage Providers…** opens **Settings → AI Providers**, where you add them. See [AI providers](/guide/ai-models).
+**AI: Set Default Model…**, **Buffer: Catch Me Up With…** and **Buffer: Recap With…** open the palette's list of models: Apple's first (**Automatic (Apple)**, then **Apple Intelligence on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>**), then each provider you've added, under its name, with its recommended model marked **recommended**. The model in use is checked, and the highlight starts on it. **Return** makes it the default, or catches up or writes the Recap with it; **Esc** leaves things as they were. Apple's models aren't listed while Apple Intelligence can't run. **AI: Manage Providers…** opens **Settings → AI Providers**, where you add them. See [AI providers](/guide/ai-models).
 
 ## Search Messages
 

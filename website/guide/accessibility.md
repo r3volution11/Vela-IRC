@@ -50,7 +50,7 @@ On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
 - **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
 - **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. VoiceOver stays in the palette and in message search while they're open; on iPhone and iPad, a two-finger scrub closes them, and on a Mac, <kbd>Esc</kbd> does.
 - **Lists have names on a Mac.** VoiceOver calls the conversation **Messages**, the member list **Members**, the lists in the command palette and message search **Results**, the emoji picker's grid **Emoji**, and the list in **Settings → Advanced** **Settings**.
-- **iPhone's tab overview** reads each card as one item, with a **Close** action.
+- **iPhone's tab overview** reads each card as one item, with an action named for what closing it does: **Remove Channel**, **Leave Channel**, **Hide Channel** or **Close Conversation**.
 - **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
 
 ### What VoiceOver Tells You {#announcements}
@@ -84,7 +84,7 @@ Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](
 
 **On iPad with a keyboard,** the same keys work:
 
-- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, and <kbd>⌥⌘4</kbd> into the member list. <kbd>F6</kbd> goes from area to area.
+- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, <kbd>⌥⌘4</kbd> into the member list, and <kbd>⌘L</kbd> to the message box (<kbd>⌥⌘3</kbd> is the Mac's). <kbd>F6</kbd> goes from area to area.
 - In them, the arrows move, typing a name jumps to it (in the member list, it filters the list), and <kbd>←</kbd> and <kbd>→</kbd> fold a network's channels away and show them again.
 - In the member list, <kbd>Space</kbd> (or <kbd>⇧F10</kbd>) lists the person's actions in the palette.
 - <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box, and <kbd>⌘.</kbd> works as <kbd>Esc</kbd> everywhere.
@@ -93,7 +93,7 @@ Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](
 
 ## Text Size {#text-size}
 
-**On iPhone and iPad,** Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail), show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open.
+**On iPhone and iPad,** Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail), show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open. Chat text keeps the size set in **Settings → Messages → Size**, and grows and shrinks with your text size from there.
 
 **On a Mac,** chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
 
@@ -165,7 +165,7 @@ Some marks are there whatever the setting: **Settings → Networks** shows a war
 | **Text → Size** | On a Mac, the size of chat text. iPhone and iPad follow your text size. ([`chat.fontSize`](/reference/settings#chat.fontSize)) |
 | **Speak new mentions** | Off by default. Only while VoiceOver runs. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions)) |
 
-**Same as macOS** under a switch (or **Same as iOS** or **Same as iPadOS**) means it follows your system's setting. Change it, and **Use macOS Setting** appears, to follow the system again. In settings.json, **Differentiate without color** and **Reduce motion** take `true`, `false` or `"system"`.
+**Same as macOS** under a switch (or **Same as iOS** or **Same as iPadOS**) means it follows your system's setting. Change it, and **Use macOS Setting** (**Use iOS Setting** or **Use iPadOS Setting** on iPhone and iPad) appears, to follow the system again. In settings.json, **Differentiate without color** and **Reduce motion** take `true`, `false` or `"system"`.
 
 **In the command palette,** type "accessibility": **Accessibility: Differentiate Without Color…** and **Accessibility: Reduce Motion…** list **Same as macOS** (**Same as iOS** on iPhone and iPad), **On** and **Off**, and **Accessibility: Underline Links**, **Accessibility: Color-Blind-Friendly Nick Colors** and **Accessibility: Speak New Mentions** turn on and off. The high-contrast choice is **Theme: High Contrast Theme**.
 

@@ -1,10 +1,11 @@
 ---
 title: Integrations
-description: Settings → Integrations lists what works with Vela, from Alfred and Raycast to Siri, Shortcuts, Spotlight, AppleScript and vela:// links, with what each needs and how to set it up.
+description: Settings → Integrations lists what works with Vela, from Alfred and Raycast to Siri, Shortcuts, Spotlight, AppleScript and vela:// links. On iPhone and iPad, it's Siri & Spotlight.
 ---
 
 # Integrations
 
+::: device mac
 **Settings → Integrations** (<kbd>⌘,</kbd>) lists the tools that work with Vela: Alfred, Raycast, Shortcuts and Siri, Spotlight, and AppleScript and `vela://` links. Each one shows its icon, what it does, buttons to set it up, and **Learn More**, which opens its guide here. Alfred and Raycast also say whether they're installed on your Mac.
 
 Everything on this pane runs on your Mac. Vela checks which apps are installed when you open the pane and when you come back to Vela, and only asks macOS, so it never sends anything anywhere.
@@ -12,8 +13,13 @@ Everything on this pane runs on your Mac. Vela checks which apps are installed w
 <Screenshot src="/screenshots/settings-integrations.webp" alt="Settings → Integrations: the Alfred card with Install Workflow…, Source Code and Learn More; the Raycast card with View on GitHub and Get Raycast; and the Shortcuts and Siri card with Open Shortcuts, things to ask Siri and every action in Shortcuts" caption="The top of Settings → Integrations." />
 
 You can also open the pane from the [command palette](/guide/command-palette): **Settings: Integrations**, or from **Settings → Intelligence**, which links here. (Siri, Shortcuts and the Spotlight settings were in **Settings → Intelligence** before Vela 1.5.)
+:::
 
-## Alfred {#alfred}
+::: device touch
+On iPhone and iPad, this pane is **Settings → Siri & Spotlight**, with [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight): the same settings as on a Mac. **Settings → Intelligence** links to it. Alfred, Raycast and AppleScript are the Mac's, but [`vela://` links and channel links](/guide/automation#links) work on iPhone and iPad too.
+:::
+
+## Alfred <Badge text="Mac" /> {#alfred}
 
 Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred), **Vela IRC** in Alfred, comes with the app. Type `vela` in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. It needs **Alfred 5 or later** with the Powerpack.
 
@@ -23,7 +29,7 @@ Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred), **Vela IRC** in Alfr
 - **Source Code** opens the workflow's repository, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow), where every release of it is published too.
 - **From the Mac App Store,** Vela doesn't come with the workflow. The card has **Download Workflow** instead, which downloads the newest release in your browser; open the download, and Alfred asks to import it. The status line says "Download the workflow from GitHub", and the palette's command is **Integrations: Download Alfred Workflow**. See [From the Mac App Store](/guide/alfred-and-raycast#alfred-app-store).
 
-## Raycast {#raycast}
+## Raycast <Badge text="Mac" /> {#raycast}
 
 Vela's [Raycast extension](/guide/alfred-and-raycast#raycast), **Vela IRC** in Raycast, searches your conversations, sends messages, catches you up and can show your mentions in the menu bar. Raycast installs extensions only from the Raycast Store.
 
@@ -33,18 +39,18 @@ Vela's [Raycast extension](/guide/alfred-and-raycast#raycast), **Vela IRC** in R
 
 ## Shortcuts and Siri {#shortcuts-and-siri}
 
-Siri and the Shortcuts app work with Vela without any setup. The card lists a few things to ask Siri (under **Ask Siri**) and every action Vela adds to Shortcuts (under **Actions in Shortcuts**), and **Open Shortcuts** opens the Shortcuts app, where Vela's actions are under **Apps**. On macOS 27 or later, Siri can also [send and draft messages](/guide/siri-shortcuts#macos-27) and knows which channel is open. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
+Siri and the Shortcuts app work with Vela without any setup. The card lists a few things to ask Siri (under **Ask Siri**) and every action Vela adds to Shortcuts (under **Actions in Shortcuts**), and **Open Shortcuts** opens the Shortcuts app, where Vela's actions are under **Apps**. On iPhone and iPad, **About Siri and Shortcuts** opens its guide here. On macOS 27 or iOS 27 and later, Siri can also [send and draft messages](/guide/siri-shortcuts#macos-27) and knows which channel is open. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 ## Spotlight {#spotlight}
 
-Spotlight finds your channels and the people you talk to in private, runs Vela's actions, and offers **Search in Vela** to search your messages. The card has Vela's two Spotlight settings:
+Spotlight finds your channels and the people you talk to in private, runs Vela's actions, and offers **Search in Vela** to search your messages. The card (the **Spotlight** section on iPhone and iPad) has Vela's two Spotlight settings:
 
 - **Show channels in Spotlight** ([`intelligence.spotlightChannels`](/reference/settings#intelligence.spotlightChannels)), on by default: channel names and the people you talk to in Spotlight's results. Names only, never messages.
 - **Search messages in Spotlight** ([`intelligence.spotlightMessages`](/reference/settings#intelligence.spotlightMessages)), off by default: lets Spotlight search your saved messages, the newest 5,000 of each network and then each new one. It needs **Save message history** ([`history.save`](/reference/settings#history.save)), so it's dimmed, and shows as off, until that's on in **Settings → Messages → History**.
 
 See [Spotlight](/guide/siri-shortcuts#spotlight) and [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).
 
-## AppleScript and vela:// Links {#applescript-and-links}
+## AppleScript and vela:// Links <Badge text="Mac" /> {#applescript-and-links}
 
 Scripts can read your networks and conversations and act on them, and `vela://` links open things in Vela. Links only show things; a script can send messages once you allow its app. See [Links & AppleScript](/guide/automation).
 
@@ -56,4 +62,4 @@ Channel links open Vela too: `vela://join?server=irc.libera.chat&channel=%23vela
 
 ## Privacy {#privacy}
 
-Nothing on this pane sends anything anywhere. Checking whether Alfred, Raycast or Script Editor is installed only asks macOS. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).
+Nothing on this pane sends anything anywhere. On a Mac, checking whether Alfred, Raycast or Script Editor is installed only asks macOS. **Learn More**, **Get Alfred**, **Get Raycast**, **Source Code** and **View on GitHub** open web pages in your browser. The Alfred workflow and the Raycast extension have no tracking of any kind; see [their privacy](/guide/alfred-and-raycast#privacy).

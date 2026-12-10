@@ -5,12 +5,12 @@ description: Vela's user menu for a nick, in the member list and in messages, wi
 
 # User Menu & Moderation
 
-Right-click someone's nick to see what you can do with them. The same menu opens from:
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> someone's nick to see what you can do with them. The same menu opens from:
 
 - the [member list](/guide/member-list);
 - a nick in a message, in every layout: the name above a message in Modern (or its avatar), `<nick>` in Classic, and the nick column in Compact columns;
-- a nick mentioned in a message's text, when that person is in the channel, or is the person you're talking with in a private conversation (with **Color nicks in messages** on, those nicks are colored);
-- a message's own menu (right-click elsewhere on the message, or click **…**), under a submenu named after the person who wrote it;
+- on a Mac, a nick mentioned in a message's text, when that person is in the channel, or is the person you're talking with in a private conversation (with **Color nicks in messages** on, those nicks are colored);
+- a message's own menu (<Device mac>right-click elsewhere on the message, or click **…**</Device><Device touch>touch and hold the message</Device>), under a submenu named after the person who wrote it;
 - the keyboard: <kbd>Space</kbd> or <kbd>⇧F10</kbd> in the [member list](/guide/member-list#with-the-keyboard), or <kbd>U</kbd> on a message you've selected with <kbd>⌥⌘2</kbd> (see [The messages](/reference/keyboard-shortcuts#the-messages)).
 
 The menu only shows what you can actually do. If your rank in the channel doesn't allow something, it isn't there. Things that need a connection, such as **Whois**, are grayed out while you're offline.
@@ -92,9 +92,9 @@ A quiet keeps someone in the channel without letting them talk. Networks do it i
 
 On other networks **Quiet** isn't shown. **Unquiet** removes a quiet with the same mask Vela would set, so a quiet someone set with another mask needs `/mode`.
 
-## Several People at Once
+## Several People at Once <Badge text="Mac" /> {#several-people-at-once}
 
-In the member list, **⌘-click** to add or remove people, and **⇧-click** to select everyone between. Right-click anyone in the selection to act on all of them:
+On a Mac, in the member list, **⌘-click** to add or remove people, and **⇧-click** to select everyone between. Right-click anyone in the selection to act on all of them:
 
 - **Copy Nicks**
 - rank changes, such as **Op** or **Devoice**

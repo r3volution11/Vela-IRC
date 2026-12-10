@@ -12,27 +12,27 @@ Vela uses Apple's built-in intelligence to help with busy channels and other lan
 - **[Translate](#translate-messages)** shows messages from other languages in yours.
 - **[Writing Tools](#writing-tools)** proofreads and rewrites what you type.
 
-Summaries, Recaps and translations are made on your Mac. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch Me Up or Recap: a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
+Summaries, Recaps and translations are made on your device. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch Me Up or Recap: a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
 
 ## What You Need {#requirements}
 
 Catch Me Up, Recap's summaries and Writing Tools use **Apple Intelligence**, so they need:
 
-- a Mac with Apple silicon;
-- Apple Intelligence turned on in **System Settings → Apple Intelligence & Siri**, with its model downloaded (macOS downloads it after you turn Apple Intelligence on);
+- <Device mac>a Mac with Apple silicon</Device><Device iphone>an iPhone 15 Pro or later</Device><Device ipad>an iPad with an M1 or A17 Pro chip or later</Device>;
+- Apple Intelligence turned on in **<Device mac>System Settings</Device><Device touch>Settings</Device> → Apple Intelligence & Siri**, with its model downloaded (<Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> downloads it after you turn Apple Intelligence on);
 - a language Apple Intelligence supports.
 
-**Translation doesn't need Apple Intelligence**, so it also works on Macs that can't run it. Neither do Catch Me Up and Recap when they use [a model of your own](/guide/ai-models).
+**Translation doesn't need Apple Intelligence**, so it also works on a Mac, iPhone or iPad that can't run it. Neither do Catch Me Up and Recap when they use [a model of your own](/guide/ai-models).
 
 ## The Settings Pane {#settings}
 
 <Screenshot src="/screenshots/settings-intelligence.webp" alt="Settings → Intelligence: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Integrations for Siri, Shortcuts and Spotlight" caption="Settings → Intelligence." />
 
-**Settings → Intelligence** is about what the features do: it has a section each for Catch Me Up, [Recap](/guide/recap), Translation and Writing Tools, then links to the two panes after it, and to [Siri, Shortcuts and Spotlight](/guide/siri-shortcuts) in **Settings → [Integrations](/guide/integrations)**. Its subtitle says where summaries are made.
+**Settings → Intelligence** is about what the features do: it has a section each for Catch Me Up, [Recap](/guide/recap), Translation and Writing Tools, then links to the two panes after it, and to [Siri, Shortcuts and Spotlight](/guide/siri-shortcuts) in **Settings → [Integrations](/guide/integrations)** (**Settings → Siri & Spotlight** on iPhone and iPad). Its subtitle says where summaries are made.
 
 The AI panes come next in the Settings sidebar:
 
-- **Settings → [AI Providers](/guide/ai-models)**: where the models come from. Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, and Ollama or LM Studio on your Mac, which Vela finds for you.
+- **Settings → [AI Providers](/guide/ai-models)**: where the models come from. Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, and, on a Mac, Ollama or LM Studio, which Vela finds for you.
 - **Settings → [AI Privacy](/guide/ai-privacy)**: what's sent where, plainly, with each provider's permission and policies.
 
 At the top of **AI Providers**, a box says whether Apple Intelligence is ready. While it isn't, and Catch Me Up or Recap uses it, **Intelligence** shows the same box, with **AI Providers** to choose a model of your own instead:
@@ -40,10 +40,10 @@ At the top of **AI Providers**, a box says whether Apple Intelligence is ready. 
 | Status | What it means |
 | --- | --- |
 | **Apple Intelligence is on** | Everything's ready. |
-| **Apple Intelligence is off** | Click **Open System Settings** and turn it on in **Apple Intelligence & Siri**. |
-| **Not available on this Mac** | Apple Intelligence needs a Mac with Apple silicon. Translation still works. |
-| **Apple Intelligence is getting ready** | macOS is still downloading the model. Catch Me Up is ready, and this box says so, as soon as the download finishes. |
-| **Language not supported yet** | Apple Intelligence doesn't support your Mac's language yet. **Open System Settings** takes you there. |
+| **Apple Intelligence is off** | <Device mac>Click **Open System Settings** and turn it on in **Apple Intelligence & Siri**.</Device><Device touch>Turn it on in **Settings → Apple Intelligence & Siri**.</Device> |
+| **Not available on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>** | Apple Intelligence needs a Mac with Apple silicon, an iPhone 15 Pro or later, or an iPad with an M1 or A17 Pro chip or later. Translation still works. |
+| **Apple Intelligence is getting ready** | <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> is still downloading the model. Catch Me Up is ready, and this box says so, as soon as the download finishes. |
+| **Language not supported yet** | Apple Intelligence doesn't support your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>'s language yet.<Device mac> **Open System Settings** takes you there.</Device> |
 
 While Apple Intelligence isn't available, the Catch Me Up settings are dimmed, unless Catch Me Up uses [a model of your own](/guide/ai-models).
 
@@ -51,10 +51,10 @@ While Apple Intelligence isn't available, the Catch Me Up settings are dimmed, u
 
 <Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch Me Up card under the New marker in #swift: “While You Were Away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" caption="Catch Me Up in #swift." />
 
-Come back to a busy channel and a **Catch Me Up** button appears at the end of the **New** marker, the line that shows where you stopped reading. Click it, and a card opens right there, under the marker:
+Come back to a busy channel and a **Catch Me Up** button appears at the end of the **New** marker, the line that shows where you stopped reading. <Device mac>Click</Device><Device touch>Tap</Device> it, and a card opens right there, under the marker:
 
 - **An overview** of what happened, written as you watch.
-- **Topics**, each with a title, who took part and a one-line summary. Click a topic to jump to its first message, which is briefly highlighted. A topic Apple Intelligence couldn't place in the conversation has no link.
+- **Topics**, each with a title, who took part and a one-line summary. <Device mac>Click</Device><Device touch>Tap</Device> a topic to jump to its first message, which is briefly highlighted. A topic Apple Intelligence couldn't place in the conversation has no link.
 - **You were mentioned**, when people said something to you.
 
 The buttons at the top of the card copy the summary (**Copy Summary**), write a new one (**Regenerate**) and close the card (**Dismiss**). The card stays until you dismiss it. Go to another channel while it's being written and it keeps going: it's there, finished, when you come back.
@@ -74,15 +74,15 @@ The **Catch Me Up** button shows when all of these are true:
 
 You can also catch up whenever you like, however little is new, even with the button or the New line turned off:
 
-- Right-click a channel or conversation (in the sidebar, the rail or the tabs) and choose **Catch Me Up**.
+- <Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation (in the sidebar, the rail or the tabs) and choose **Catch Me Up**.
 - Run **Buffer: Catch Me Up** from the [command palette](/guide/command-palette).
 - Ask Siri, "Catch Me Up in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 Without the New line, the card opens where the new messages start, just above the first one.
 
-**With nothing new,** Catch Me Up shows the summary you made earlier in that channel, until you quit Vela, so a stretch you've since read is still one click away. If there's no earlier summary, a card at the end of the conversation says there's nothing new, and when the button will be back. In the command palette, the command says which you'll get: **earlier summary** or **nothing new**.
+**With nothing new,** Catch Me Up shows the summary you made earlier in that channel, until you quit Vela, so a stretch you've since read is still there. If there's no earlier summary, a card at the end of the conversation says there's nothing new, and when the button will be back. In the command palette, the command says which you'll get: **earlier summary** or **nothing new**.
 
-**Offer Catch Me Up in busy channels** turns Catch Me Up off everywhere: the button, the right-click item and the palette command go, open cards close, and Siri says it's turned off in Vela's settings.
+**Offer Catch Me Up in busy channels** turns Catch Me Up off everywhere: the button, the menu item and the palette command go, open cards close, and Siri says it's turned off in Vela's settings.
 
 In settings.json, the switch is [`intelligence.catchUp`](/reference/settings#intelligence.catchUp) and the number is [`intelligence.catchUpThreshold`](/reference/settings#intelligence.catchUpThreshold), which takes any number.
 
@@ -107,53 +107,53 @@ The first time Catch Me Up would use a provider you haven't allowed, Vela shows 
 ### Private Cloud Compute for Long Catch-Ups {#private-cloud-compute}
 
 ::: info Private Cloud Compute is coming in a later version
-In this version of Vela, every catch-up is summarized on your Mac, and there's no Private Cloud Compute switch. Apps need Apple's permission to use Private Cloud Compute, and Vela is waiting for it. Until then, it's only in development builds.
+In this version of Vela, every catch-up is summarized on your device, and there's no Private Cloud Compute switch. Apps need Apple's permission to use Private Cloud Compute, and Vela is waiting for it. Until then, it's only in development builds.
 :::
 
-*In a later version of Vela (see above).* On macOS 27 or later, **Use Private Cloud Compute for long catch-ups** in **Settings → Intelligence** lets a long catch-up use Apple's [Private Cloud Compute](https://security.apple.com/blog/private-cloud-compute/): the larger Apple Intelligence model that runs on Apple's servers. It's **off by default**.
+*In a later version of Vela (see above).* On macOS 27 or iOS 27 and later, **Use Private Cloud Compute for long catch-ups** in **Settings → Intelligence** lets a long catch-up use Apple's [Private Cloud Compute](https://security.apple.com/blog/private-cloud-compute/): the larger Apple Intelligence model that runs on Apple's servers. It's **off by default**.
 
-- **Only long catch-ups go.** A stretch the model on your Mac reads in one pass (on macOS 27, up to a couple of hundred messages of ordinary chat) is summarized on your Mac as always. One that would take several passes goes to Private Cloud Compute, which reads far more at once, so a few hundred messages are usually read in one go: quicker, and without the parts.
+- **Only long catch-ups go.** A stretch the model on your device reads in one pass (on macOS 27, up to a couple of hundred messages of ordinary chat) is summarized on your device as always. One that would take several passes goes to Private Cloud Compute, which reads far more at once, so a few hundred messages are usually read in one go: quicker, and without the parts.
 - **What's sent:** the messages in that stretch, with their nicks (links reduced to the site they point to, as always), and your nick, so the summary can say when you were mentioned. Not the channel's or the network's name.
 - **Apple's guarantees:** the request is encrypted on its way to Private Cloud Compute, used only to write the summary, and not stored afterwards. Apple can't read it, and independent experts can check the software that runs it.
-- **Everything else stays on your Mac:** short catch-ups, translation and the rest of Vela. Vela still sends nothing to its developers.
-- **If it can't be used, your Mac does it.** When Private Cloud Compute isn't available, can't be reached, or you've reached its daily limit, the summary is made on your Mac instead, without asking. The card's footer says where each summary was made: "Summarized by Apple Intelligence with Private Cloud Compute", or "Summarized on this Mac by Apple Intelligence" with the reason Private Cloud Compute wasn't used. After a failure, Vela waits about 10 minutes before trying it again.
+- **Everything else stays on your device:** short catch-ups, translation and the rest of Vela. Vela still sends nothing to its developers.
+- **If it can't be used, your device does it.** When Private Cloud Compute isn't available, can't be reached, or you've reached its daily limit, the summary is made on your device instead, without asking. The card's footer says where each summary was made: "Summarized by Apple Intelligence with Private Cloud Compute", or "Summarized on this Mac by Apple Intelligence" with the reason Private Cloud Compute wasn't used. After a failure, Vela waits about 10 minutes before trying it again.
 - **Siri can answer long catch-ups itself** with it on. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#siri).
 
-In settings.json, it's [`intelligence.privateCloudCompute`](/reference/settings#intelligence.privateCloudCompute), which only development builds know for now. It has no effect on macOS 26.
+In settings.json, it's [`intelligence.privateCloudCompute`](/reference/settings#intelligence.privateCloudCompute), which only development builds know for now. It has no effect on macOS 26 or iOS 26.
 
-If something goes wrong, the card says why and offers **Try Again**, or **Open System Settings** when Apple Intelligence needs attention. With a model of your own, see [When something goes wrong](/guide/ai-models#problems). When people are writing in a language Apple Intelligence can't summarize yet, the card says "This conversation's language isn't supported for summaries yet." That's about the conversation, not your Mac's language, so there's nothing to change in System Settings.
+If something goes wrong, the card says why and offers **Try Again**<Device mac>, or **Open System Settings** when Apple Intelligence needs attention</Device>. With a model of your own, see [When something goes wrong](/guide/ai-models#problems). When people are writing in a language Apple Intelligence can't summarize yet, the card says "This conversation's language isn't supported for summaries yet." That's about the conversation, not your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>'s language, so there's nothing to change in <Device mac>System Settings</Device><Device touch>Settings</Device>.
 
 ::: warning Summaries can contain mistakes
-A summary can misread a conversation or leave out something that matters. Click a topic to read the messages behind it before you act on it.
+A summary can misread a conversation or leave out something that matters. Follow a topic's link to read the messages behind it before you act on it.
 :::
 
 ## Translate Messages
 
 <Screenshot src="/screenshots/ai-translate.webp" alt="#vela-offtopic with messages in Spanish, Japanese and German, each followed by its English translation and a “Translated from …” caption" caption="Automatic translation in #vela-offtopic." />
 
-When someone writes in another language, right-click the message (or hover it and click **…**) and choose **Translate**. The translation appears under the original, in a quieter color, with a caption such as **Translated from Spanish**. Click the caption for **Translate Again** and **Hide Translation**. **Hide Translation** is in the message's right-click menu too, which you also get by right-clicking the translation.
+When someone writes in another language, <Device mac>right-click the message (or hover it and click **…**)</Device><Device touch>touch and hold the message</Device> and choose **Translate**. The translation appears under the original, in a quieter color, with a caption such as **Translated from Spanish**. <Device mac>Click</Device><Device touch>Tap</Device> the caption for **Translate Again** and **Hide Translation**. **Hide Translation** is in the message's menu too<Device mac>, which you also get by right-clicking the translation</Device>.
 
-**Translate** is offered for other people's messages in a language other than the one you translate into, when macOS can translate between the two. Your own messages are never translated.
+**Translate** is offered for other people's messages in a language other than the one you translate into, when your device can translate between the two. Your own messages are never translated.
 
 With VoiceOver, use the message's **Translate** action. It's also offered on other people's messages whose language Vela hasn't checked yet; if such a message turns out to need no translation, VoiceOver says so.
 
-While Vela works, the caption reads "Translating from Spanish…". If a translation fails, it reads "Couldn't translate from Spanish"; hover it for the reason, or click it and choose **Try Again**.
+While Vela works, the caption reads "Translating from Spanish…". If a translation fails, it reads "Couldn't translate from Spanish"; <Device mac>hover it for the reason, or click it</Device><Device touch>tap it</Device> and choose **Try Again**.
 
 ### Translate a Channel Automatically {#automatic}
 
-Right-click a channel or conversation and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from the command palette. To cover every channel on a network, right-click the network and choose the same item.
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from the command palette. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
 
 - **Messages are translated as they scroll into view**, new ones included. Vela never translates a channel's whole history at once.
 - **A translation you hide stays hidden.**
-- **Languages macOS can't translate**, or whose download you declined, are skipped quietly. A declined language comes back once you translate one of its messages by hand and download it.
+- **Languages your device can't translate**, or whose download you declined, are skipped quietly. A declined language comes back once you translate one of its messages by hand and download it.
 
 **Settings → Intelligence → Translation** counts where it's on ("Translated automatically in 2 channels"), and **Clear** turns it off everywhere. In settings.json it's [`translation.autoTranslate`](/reference/settings#translation.autoTranslate).
 
 ### Languages and Downloads {#languages}
 
-**Translate into** (in **Settings → Intelligence → Translation**) starts as **Same as Mac**, your Mac's first preferred language. You can choose any language Apple supports, regional variants included. When you change it, translations on screen are redone in the new language, and the rest as they scroll back into view. In settings.json it's [`translation.language`](/reference/settings#translation.language).
+**Translate into** (in **Settings → Intelligence → Translation**) starts as **Same as <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>**, your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>'s first preferred language. You can choose any language Apple supports, regional variants included. When you change it, translations on screen are redone in the new language, and the rest as they scroll back into view. In settings.json it's [`translation.language`](/reference/settings#translation.language).
 
-The first time you translate from a language, **macOS asks to download it**. That's Apple's own prompt: macOS downloads each language once, from Apple, and translation happens on your Mac from then on.
+The first time you translate from a language, **<Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> asks to download it**. That's Apple's own prompt: each language downloads once, from Apple, and translation happens on your device from then on.
 
 ### What Can Be Translated {#translation-limits}
 
@@ -162,16 +162,16 @@ The first time you translate from a language, **macOS asks to download it**. Tha
 
 ## Writing Tools
 
-With Apple Intelligence on, Apple's **Writing Tools** can proofread or rewrite your message before you send it. Right-click in the message field and choose **Writing Tools**.
+With Apple Intelligence on, Apple's **Writing Tools** can proofread or rewrite your message before you send it. <Device mac>Right-click in the message field and choose **Writing Tools**.</Device><Device touch>Select some of your message and choose **Writing Tools** in the menu that appears.</Device>
 
-Writing Tools leaves commands, nicks, channel names, links and code alone, and its changes are one undo step. Turn it off with **Writing Tools** in **Settings → Messages → Typing**. See [Typing options](/guide/sending-messages#writing-tools).
+Writing Tools leaves commands, nicks, channel names, links and code alone<Device mac>, and its changes are one undo step</Device>. Turn it off with **Writing Tools** in **Settings → Messages → Typing**. See [Typing options](/guide/sending-messages#writing-tools).
 
 ## Privacy
 
-- **With Apple Intelligence, Catch Me Up and Recap run on your Mac,** on the model that macOS keeps on it. The messages they read and the summaries they write stay on your Mac, and summaries are kept only in memory: a Recap only as long as its window is open.
+- **With Apple Intelligence, Catch Me Up and Recap run on your device,** on the model that <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> keeps on it. The messages they read and the summaries they write stay on your device, and summaries are kept only in memory: a Recap only as long as its window is open.
 - **Apple Intelligence reads the messages and your nick,** so the summary can say what was asked of "you". It isn't told the channel's, the network's or the server's name, or who a Recap is about, and what the server itself sent a channel isn't read at all.
-- **Private Cloud Compute comes in a later version.** In it, you'll be able to send a catch-up too long for one pass on your Mac to Apple's Private Cloud Compute (macOS 27 or later, off by default): encrypted, used only to write the summary, not stored, and not readable by Apple. See [Private Cloud Compute for long catch-ups](#private-cloud-compute).
-- **Translation runs on your Mac,** with Apple's Translation framework, and so does working out a message's language. Only the language downloads come from Apple, and macOS asks before each one. Translations are kept only in memory.
+- **Private Cloud Compute comes in a later version.** In it, you'll be able to send a catch-up too long for one pass on your device to Apple's Private Cloud Compute (macOS 27 or iOS 27 and later, off by default): encrypted, used only to write the summary, not stored, and not readable by Apple. See [Private Cloud Compute for long catch-ups](#private-cloud-compute).
+- **Translation runs on your device,** with Apple's Translation framework, and so does working out a message's language. Only the language downloads come from Apple, and <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> asks before each one. Translations are kept only in memory.
 - **Writing Tools is Apple's.** Vela hands it the text in the message field, and Apple Intelligence handles it as it does in any app.
 - **Your own models get what Apple Intelligence gets,** and only once you've agreed: the messages you ask about, their nicks and your nick, never a channel's, network's or server's name. They go to the provider you chose, under its policy, or stay on your Mac with Ollama or LM Studio. With no provider added, nothing goes to one. **Settings → AI Privacy** lists each one, and takes your OK back. See [AI privacy](/guide/ai-privacy).
 - **There's no Vela server.** None of these features sends anything to Vela's developers.

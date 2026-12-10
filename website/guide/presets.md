@@ -42,11 +42,15 @@ You can also choose from:
 
 Focus takes away everything you use to move between channels, so the conversation has the whole window, with the channel's name, how many people are in it and its topic above it. Pick its card here, choose **View → Layout → Focus**, or use the **Focus** card under **Navigation** in **Settings → Layout**. To switch channels:
 
-- press <kbd>⌘P</kbd> (or <kbd>⌘K</kbd>) for **Go to Conversation…** and type a few letters of the channel (network consoles are there too);
+::: device touch
+Tap the conversation's name at the top. It opens **Go to Conversation…**, and a count beside the name says how many mentions are waiting in other conversations. With a keyboard, these work too:
+:::
+
+- press <kbd>⌘P</kbd> (or <kbd>⌘K</kbd> on a Mac) for **Go to Conversation…** and type a few letters of the channel (network consoles are there too);
 - press <kbd>⌘1</kbd>–<kbd>⌘9</kbd> for the network's first nine channels and conversations, in the order the tabs would show them;
 - use **Go → Next Unread** (<kbd>⌥⇧⌘↓</kbd>), **Next Conversation** (<kbd>⌥⌘↓</kbd>), **Next Network** (<kbd>⌃⌘]</kbd>) and the rest of the **Go** menu.
 
-With no sidebar or tabs to show unread counts, **Go to Conversation…** shows them instead, with a badge for mentions, and the [Dock icon's badge](/guide/notifications#dock-badge) and notifications tell you about new messages. The [Activity](/guide/activity) bell above the conversation lists your mentions in every channel, and takes you to each one (<kbd>⇧⌘A</kbd>). With no **+** button, add a network or find channels from the **File** menu (<kbd>⇧⌘N</kbd> and <kbd>⌘J</kbd>). What a channel's right-click menu does is in the [command palette](/guide/command-palette) too, such as **Buffer: Mute** and **Channel: Leave #channel**.
+With no sidebar or tabs to show unread counts, **Go to Conversation…** shows them instead, with a badge for mentions, and the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](/guide/notifications#dock-badge) and notifications tell you about new messages. The [Activity](/guide/activity) bell above the conversation lists your mentions in every channel, and takes you to each one (<kbd>⇧⌘A</kbd>). With no **+** button, add a network or find channels from the **File** menu (<kbd>⇧⌘N</kbd> and <kbd>⌘J</kbd>) or the command palette (**Network: Add Network…** and **Channel: Find Channels…**). What a channel's <Device mac>right-click </Device>menu does is in the [command palette](/guide/command-palette) too, such as **Buffer: Mute** and **Channel: Leave #channel**.
 
 **Go → Focus Sidebar** (<kbd>⌥⌘1</kbd>) has nothing to go to in Focus, so <kbd>F6</kbd> goes round the messages, the message box and the member list. **View → Collapse Sidebar**, **Show Channel Title Bar**, **View → Layout → Always Show Server Row**, **Network → Move Channel** and **Move Network** are for the other layouts, so they're dimmed, and the command palette leaves them out.
 
@@ -90,7 +94,7 @@ Picking a card again resets just that row's settings and leaves the other rows a
 
 ## What Each Choice Sets
 
-Every choice writes only the settings in its row. A dash means it leaves that setting alone. Click a setting to read what it does.
+Every choice writes only the settings in its row. A dash means it leaves that setting alone. Each setting links to what it does.
 
 <!--@include: ../_generated/presets.md-->
 

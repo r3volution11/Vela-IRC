@@ -5,18 +5,18 @@ description: What Vela sends to Apple Intelligence and to the AI providers you a
 
 # AI Privacy
 
-**Settings → AI Privacy** says, in plain words, what Vela sends to AI models and where. Open it with <kbd>⌘,</kbd>, run **Settings: AI Privacy** from the [command palette](/guide/command-palette), or click **AI Privacy** in **Settings → Intelligence** or on a provider in **Settings → AI Providers**.
+**Settings → AI Privacy** says, in plain words, what Vela sends to AI models and where. Open it from Settings<Device mac> (<kbd>⌘,</kbd>)</Device>, run **Settings: AI Privacy** from the [command palette](/guide/command-palette), or choose **AI Privacy** in **Settings → Intelligence** or on a provider in **Settings → AI Providers**.
 
 <Screenshot src="/screenshots/settings-ai-privacy.webp" alt="Settings → AI Privacy: Apple Intelligence for Catch Me Up and Recap, Translation and Writing Tools; What a Provider Gets: Sent, Never sent and Your keys; Your Providers, reading No providers; and Spotlight" caption="Settings → AI Privacy, with no providers added." />
 
-The short version: **until you add a provider, your messages go nowhere.** Apple Intelligence summarizes them on your Mac. Add one, and it's sent nothing until you've agreed and you ask for a summary, and then only the messages you asked about, to the model you chose. Vela has no server of its own, keeps no record of what it sends, and has no analytics.
+The short version: **until you add a provider, your messages go nowhere.** Apple Intelligence summarizes them on your device. Add one, and it's sent nothing until you've agreed and you ask for a summary, and then only the messages you asked about, to the model you chose. Vela has no server of its own, keeps no record of what it sends, and has no analytics.
 
 The pane has four parts: **Apple Intelligence**, **What a Provider Gets**, **Your Providers** and **Spotlight**.
 
 ## Apple Intelligence {#apple-intelligence}
 
-- **Catch Me Up and Recap** are summarized on your Mac by Apple Intelligence, unless you choose [a model of your own](/guide/ai-models). Apple Intelligence gets the messages and your nick, never a channel's or network's name. ([Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) for long catch-ups comes in a later version, and will be off unless you turn it on.)
-- **Translation** runs on your Mac, with Apple's Translation framework. macOS downloads each language from Apple once.
+- **Catch Me Up and Recap** are summarized on your device by Apple Intelligence, unless you choose [a model of your own](/guide/ai-models). Apple Intelligence gets the messages and your nick, never a channel's or network's name. ([Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) for long catch-ups comes in a later version, and will be off unless you turn it on.)
+- **Translation** runs on your device, with Apple's Translation framework. <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> downloads each language from Apple once.
 - **Writing Tools** is Apple's own: Apple Intelligence handles what you type in the message box as it does in any app.
 
 ## What a Provider Gets {#sent}
@@ -34,7 +34,7 @@ It's **never** sent:
 And:
 
 - **Only when you ask:** a Catch Me Up or a Recap you start, in Vela or by asking Siri to catch you up, with the model you chose. Nothing is sent in the background, and a provider that fails is never swapped for another.
-- **Its list of models** is fetched with your key and nothing else: when you test a key, save one or click **Test**, and when **Settings → AI Providers** opens and its list is missing or more than a day old.
+- **Its list of models** is fetched with your key and nothing else: when you test a key, save one or choose **Test**, and when **Settings → AI Providers** opens and its list is missing or more than a day old.
 - **Your keys** are kept in your Keychain, never in settings.json, and sent only to their own provider.
 - **What comes back** is kept only in memory: a Catch Me Up summary until you quit Vela, a Recap while its window is open. Requests carry no cookies and leave nothing on disk.
 
@@ -46,7 +46,7 @@ Each provider you've added is listed with:
 - **Whether it may be sent messages:** **Allowed**, or **Asks first**. A provider you've turned off in AI Providers says **Off**, or **Off · allowed** when your OK still stands for when you turn it back on.
 - **Its policies:** **Data Policy** and **Privacy Policy** open the provider's own pages: [OpenAI](https://openai.com/enterprise-privacy/) ([privacy policy](https://openai.com/policies/privacy-policy/)), [Anthropic](https://www.anthropic.com/legal/commercial-terms) ([privacy policy](https://www.anthropic.com/legal/privacy)) and [Google](https://aistudio.google.com/docs/terms) ([privacy policy](https://policies.google.com/privacy)).
 
-With no providers, it says **No providers**: Catch Me Up and Recap use Apple Intelligence on this Mac.
+With no providers, it says **No providers**: Catch Me Up and Recap use Apple Intelligence on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
 
 ### Allow, or Take It Back {#consent}
 
@@ -58,10 +58,10 @@ In settings.json, your OK is the `consent` of each provider in [`intelligence.pr
 
 ## Spotlight {#spotlight}
 
-**Search messages in Spotlight** is off unless you turn it on, in **Settings → [Integrations](/guide/integrations)**. On, your saved messages are in this Mac's Spotlight index, which stays on your Mac. See [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).
+**Search messages in Spotlight** is off unless you turn it on, in **Settings → [Integrations](/guide/integrations)** (**Settings → Siri & Spotlight** on iPhone and iPad). On, your saved messages are in this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>'s Spotlight index, which stays on your device. See [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).
 
-## Looking for Models on Your Mac {#local}
+## Looking for Models on Your Mac <Badge text="Mac" /> {#local}
 
-When **Settings → AI Providers** is open, Vela asks `127.0.0.1` on ports 11434 and 1234 whether Ollama or LM Studio is running, for the list of models only, and asks macOS whether either app is installed. Nothing leaves your Mac, and macOS doesn't ask about your local network for it. A server on another Mac is contacted only once you add it. See [Models on your Mac](/guide/ai-models#on-this-mac).
+On a Mac, when **Settings → AI Providers** is open, Vela asks `127.0.0.1` on ports 11434 and 1234 whether Ollama or LM Studio is running, for the list of models only, and asks macOS whether either app is installed. Nothing leaves your Mac, and macOS doesn't ask about your local network for it. A server on another computer is contacted only once you add it. iPhone and iPad never look. See [Models on your Mac](/guide/ai-models#on-this-mac).
 
 See [Privacy](/help/privacy) for everything else Vela does and doesn't do.

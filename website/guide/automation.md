@@ -8,19 +8,29 @@ description: Open channels, drafts, Catch Me Up, Recap and search with vela:// l
 Vela can be driven from outside the app in two ways:
 
 - **`vela://` links** open things in Vela: a channel, a private conversation, Catch Me Up, a Recap, message search, or a message box with text filled in. A link only ever *shows* things, so it's safe to put one anywhere: on a web page, in your notes, in an Alfred or Raycast quicklink.
-- **The AppleScript dictionary** lets a script read your networks and conversations and act: send a message, join a channel, mark things read, set yourself away. macOS asks you first, once for each app that wants to script Vela.
+- **The AppleScript dictionary**, on a Mac, lets a script read your networks and conversations and act: send a message, join a channel, mark things read, set yourself away. macOS asks you first, once for each app that wants to script Vela.
 
 For Siri, the Shortcuts app and Spotlight, see [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts). Vela's own Alfred workflow and Raycast extension, built on both, are in [Alfred & Raycast](/guide/alfred-and-raycast). **Settings → [Integrations](/guide/integrations)** has all of them, with a few links to try.
 
+Links work in Vela on the Mac, iPhone and iPad. AppleScript is the Mac's; on iPhone and iPad, the [Shortcuts app](/guide/siri-shortcuts#shortcuts) is the way to act on Vela.
+
+::: device mac
 <Screenshot src="/screenshots/settings-automation.webp" alt="The end of Settings → Integrations: the Spotlight card, then the AppleScript and vela:// Links card with Scripting version 1, Open Dictionary, and four links to try, each with a copy button" />
+:::
 
 ## vela:// Links {#links}
 
+::: device mac
 Open one from the terminal with `open`, from a browser, or from any app that opens links:
 
 ```sh
 open "vela://open?network=Libera.Chat&channel=%23vela"
 ```
+:::
+
+::: device touch
+Open one from Safari, Notes, the Shortcuts app's **Open URLs** action, or any other app that opens links.
+:::
 
 A link that opens Vela waits until your networks and conversations are back, then does what it says.
 
@@ -30,7 +40,7 @@ A link that opens Vela waits until your networks and conversations are back, the
 | `vela://open?network=Libera.Chat&channel=%23vela` | Shows a channel. |
 | `vela://open?network=Libera.Chat&nick=marisol` | Shows your private conversation with someone, starting one if there isn't one yet (as `/query` does: nothing is sent). |
 | `vela://open?id=…` | Shows a conversation by its id (the `id` AppleScript gives it). |
-| `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it. Otherwise it opens **Find Channels** on **Join by Name**, with the channel filled in, and you click **Join**. |
+| `vela://join?network=Libera.Chat&channel=%23vela` | Shows the channel if you're in it. Otherwise it opens **Find Channels** on **Join by Name**, with the channel filled in, and you choose **Join**. |
 | `vela://join/%23vela` | The same, on the network you're looking at. Channel names in messages are links like this. |
 | `vela://join?server=irc.libera.chat&channel=%23vela` | A [channel link](#channel-links): on a network you've added, the same as `join` above; on one you haven't, [Quick Connect](/guide/finding-channels#joining) for the channel. |
 | `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela` | The same, as a web link: the one **Copy Link** gives, to share. |
@@ -78,8 +88,8 @@ The first is the one to share: **Copy Link** and **Share…** give it (see [Shar
 Any web page can open a `vela://` link, so links are limited to showing things:
 
 - **A link never sends a message.** `draft` only fills the message box. It goes after anything you'd already typed there (it never replaces it), and text that starts with `/` is put in as `//…`, so pressing <kbd>Return</kbd> sends it as text rather than running a command. If you're in the middle of typing a command, the text isn't added at all.
-- **A link never joins a channel by itself.** `join` opens **Join by Name**, filled in, for you to confirm. (A channel name you click in a message, inside Vela, still joins straight away.)
-- **A link never connects by itself.** A channel link to a network you haven't added opens Quick Connect, which connects only when you click **Connect and Join**, and always with TLS. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it, so a link can't pass one server off as a network you trust.
+- **A link never joins a channel by itself.** `join` opens **Join by Name**, filled in, for you to confirm. (A channel name you <Device mac>click</Device><Device touch>tap</Device> in a message, inside Vela, still joins straight away.)
+- **A link never connects by itself.** A channel link to a network you haven't added opens Quick Connect, which connects only when you choose **Connect and Join**, and always with TLS. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it, so a link can't pass one server off as a network you trust.
 - **A link never hands anything back** to the page or app that opened it.
 - **A link Vela can't follow does nothing** but bring Vela forward with a short note saying why: an unknown channel, a name on several networks, a parameter it doesn't know (such as a tracking tag a site added) or one given twice, or a value that's too long or has control characters in it.
 - **The same link opened again within a second is ignored,** so a page can't pile up windows by opening it over and over.
@@ -90,9 +100,13 @@ Text from a link loses anything that could hide what you'd be sending: IRC forma
 Development builds of Vela answer `vela-dev://` links instead, so a `vela://` link always opens the Vela you use every day. On a Mac, only one app opens `https://velairc.app/join/` links; see [Troubleshooting](/help/troubleshooting#channel-links-open-the-browser).
 :::
 
+::: device mac
 You can try a link as Vela starts with `--open-url`, the way every link goes (for tests and screenshots): `open -a Vela --args --demo --open-url "https://velairc.app/join/?server=irc.libera.chat&channel=%23vela"`.
+:::
 
-## AppleScript {#applescript}
+## AppleScript <Badge text="Mac" /> {#applescript}
+
+AppleScript is the Mac's. On iPhone and iPad, use [Vela's actions in Shortcuts](/guide/siri-shortcuts#shortcuts) instead.
 
 Vela has an AppleScript dictionary: click **Open Dictionary** in **Settings → Integrations**, or open **Script Editor**, choose **File → Open Dictionary…** and pick Vela, to browse it. Scripts can run from Script Editor, the terminal (`osascript`), the Shortcuts app's **Run AppleScript** action, Alfred workflows and Raycast script commands.
 
@@ -235,17 +249,17 @@ Vela has its own [Alfred workflow and Raycast extension](/guide/alfred-and-rayca
 
 ## Message Search {#message-search}
 
-Vela can search your messages. **Go: Search Messages…** in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>), `vela://search`, AppleScript's `search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords) and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions) all open the same search at the top of the window.
+Vela can search your messages. **Go: Search Messages…** in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>), `vela://search`, AppleScript's `search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords) and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions) all open the same search at the top of the window. On iPhone, so does the magnifying glass in the conversation's title bar (**Search Messages** in its **More** menu, when the buttons fold into one).
 
 - **Type some words.** It finds messages that have all of them (capitals and accents don't matter), in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations have in memory, newest first, up to 100. Without saved history, it searches what's in memory.
 - **Each result** shows who said it and what, then the channel or conversation, the network and when.
-- **Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or click to show the message in its conversation, loading older history to reach it. <kbd>Esc</kbd> closes the search.
+- **Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or <Device mac>click</Device><Device touch>tap</Device> a result to show the message in its conversation, loading older history to reach it. <kbd>Esc</kbd><Device touch>, or a tap outside it,</Device> closes the search.
 - **A link or a script can search one network or conversation.** The search field then says where, such as "Search messages in #vela".
 
 Network consoles and deleted messages aren't searched. A message whose conversation you've since closed or removed can't be shown; Vela says so.
 
 ## Privacy
 
-- Links and scripts run inside Vela, on your Mac. Nothing goes anywhere but the IRC networks you send messages to.
-- Links can't send, join, run commands or read anything back. Only apps you've allowed in **Privacy & Security → Automation** can script Vela.
-- Opening a channel link sends nothing anywhere: Vela reads it on your device. Nothing connects until you click **Connect and Join** in Quick Connect, and then only to the server it shows. (Opening one from a browser loads velairc.app's page first; see [Privacy](/help/privacy#channel-links).)
+- Links and scripts run inside Vela, on your device. Nothing goes anywhere but the IRC networks you send messages to.
+- Links can't send, join, run commands or read anything back. On a Mac, only apps you've allowed in **Privacy & Security → Automation** can script Vela.
+- Opening a channel link sends nothing anywhere: Vela reads it on your device. Nothing connects until you choose **Connect and Join** in Quick Connect, and then only to the server it shows. (Opening one from a browser loads velairc.app's page first; see [Privacy](/help/privacy#channel-links).)
