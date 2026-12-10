@@ -85,6 +85,7 @@ bundle_id=io.github.r3volution11.Vela.dev
 style=Manual
 identity=$sha1
 profile=""
+profile_uuid=""
 # Vela/Vela-Dev.entitlements needs a profile that allows both.
 allows_dev_entitlements() {
   print -r -- "$1" | grep -q "iCloud.$bundle_id" && print -r -- "$1" | grep -q "com.apple.developer.associated-domains"
@@ -106,6 +107,10 @@ if [[ $name == "Developer ID Application: "* ]]; then
       continue
     fi
     profile=$(print -r -- "$plist" | plutil -extract Name raw -)
+    # By its UUID, not its name: a profile edited in your developer
+    # account keeps its name, and the old one, still installed, would
+    # match the name too.
+    profile_uuid=$(print -r -- "$plist" | plutil -extract UUID raw -)
     break
   done
 else
@@ -140,7 +145,10 @@ fi
     print -r -- "// iCloud sync's entitlements, which the provisioning profile allows."
     print -r -- "// Debug only: a local Release build is signed ad hoc, which can't carry them."
     print -r -- "VELA_ENTITLEMENTS[config=Debug] = Vela/Vela-Dev.entitlements"
-    [[ $profile == automatic ]] || print -r -- "VELA_DEV_PROFILE = $profile"
+    if [[ $profile != automatic ]]; then
+      print -r -- "// \"$profile\", by its UUID."
+      print -r -- "VELA_DEV_PROFILE = $profile_uuid"
+    fi
   fi
 } > "$file"
 
