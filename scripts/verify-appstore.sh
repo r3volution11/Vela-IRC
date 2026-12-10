@@ -51,7 +51,8 @@
 #     and digits; the key itself is never printed);
 #   • no Private Cloud Compute (development builds only for now);
 #   • its App Intents metadata has every App Shortcut, Catch Me Up and Open
-#     Channel, and the VelaIntents package (lib/release-checks.zsh);
+#     Channel, and the VelaIntents package, and its text doesn't name Apple,
+#     which App Store Connect rejects (lib/release-checks.zsh);
 #   • when it's signed: codesign --verify --deep --strict passes, it's
 #     signed for the App Store (Apple Distribution, of --team if given), and
 #     its embedded profile is an App Store profile for the bundle id (no

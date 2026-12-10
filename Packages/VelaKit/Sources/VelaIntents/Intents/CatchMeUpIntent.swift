@@ -26,18 +26,20 @@ public struct CatchMeUpIntent: AppIntent {
     // Private Cloud Compute is in development builds only for now
     // (PrivateCloudComputeAvailability), so a release doesn't mention it.
     // The description is App Intents metadata, fixed when Vela is built;
-    // scripts/verify-release.sh checks a release's.
+    // scripts/verify-release.sh checks a release's. It can't name Apple
+    // (App Store Connect rejects the build, ITMS-90626), so "on your
+    // device" stands for Apple Intelligence; check_app_intents checks.
     #if DEBUG
     public static let description = IntentDescription(
-        "Summarizes what you missed in a channel or conversation with Apple Intelligence on your device, or the model you chose in Vela's settings. Long stretches use Private Cloud Compute if you turn it on in Vela's settings, or open in Vela.",
+        "Summarizes what you missed in a channel or conversation, on your device or with the model you chose in Vela's settings. Long stretches use Private Cloud Compute if you turn it on in Vela's settings, or open in Vela.",
         categoryName: "Messages",
-        searchKeywords: ["summary", "summarize", "unread", "apple intelligence"]
+        searchKeywords: ["summary", "summarize", "unread", "ai"]
     )
     #else
     public static let description = IntentDescription(
-        "Summarizes what you missed in a channel or conversation with Apple Intelligence on your device, or the model you chose in Vela's settings. Long stretches open in Vela.",
+        "Summarizes what you missed in a channel or conversation, on your device or with the model you chose in Vela's settings. Long stretches open in Vela.",
         categoryName: "Messages",
-        searchKeywords: ["summary", "summarize", "unread", "apple intelligence"]
+        searchKeywords: ["summary", "summarize", "unread", "ai"]
     )
     #endif
     /// In the background, and in front when a long stretch opens Vela to

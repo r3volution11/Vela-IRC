@@ -34,8 +34,8 @@
 #     description of Catch Me Up, or the entitlement): it's in development
 #     builds only for now;
 #   • its App Intents metadata has every App Shortcut, Catch Me Up and Open
-#     Channel, and the VelaIntents package (check_app_intents in
-#     scripts/lib/release-checks.zsh);
+#     Channel, and the VelaIntents package, and its text doesn't name Apple
+#     (check_app_intents in scripts/lib/release-checks.zsh);
 #   • it carries the Alfred workflow Settings → Integrations installs
 #     (Resources/Vela.alfredworkflow), the one integrations/alfred-workflow.json
 #     records;

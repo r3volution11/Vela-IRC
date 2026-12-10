@@ -123,6 +123,8 @@ vela_target_setting() {
 #     (Vela/VelaShortcuts.swift) declares with AppShortcut(…);
 #   • its actions include CatchMeUpIntent and OpenChannelIntent from the
 #     VelaIntents module;
+#   • its text (descriptions, titles, search keywords, phrases) doesn't
+#     name Apple: App Store Connect rejects the build (ITMS-90626);
 #   • extract.packagedata includes the VelaIntents package
 #     (VelaIntentsPackage), which brings in the package's intents.
 # A metadata problem doesn't stop the build, so this is where it shows; a
@@ -162,6 +164,19 @@ check_app_intents() {
   else
     found=$(plutil -extract actions raw -o - "$actions" 2>/dev/null | grep -c .) || found=0
     check_pass "App Intents actions" "CatchMeUpIntent and OpenChannelIntent from VelaIntents ($found actions in all)"
+  fi
+
+  # App Store Connect rejects a build whose intent text names Apple
+  # (ITMS-90626: descriptions, titles, search keywords, phrases), so every
+  # string here except Apple's own com.apple.… identifiers. JSON has no
+  # quotes outside strings, so a quoted run is one string.
+  local -a apple
+  apple=(${(f)"$(grep -aoiE '"[^"]*apple[^"]*"' "$actions" | grep -viE '^"com\.apple\.' | sort -u)"})
+  if (( ${#apple} )); then
+    check_fail "App Intents text" "names Apple, which App Store Connect rejects (ITMS-90626): ${(j:; :)${apple[@]:0:3}}" \
+      "Reword that intent's description, title or search keywords without \"Apple\" (\"on your device\" for Apple Intelligence), then build again."
+  else
+    check_pass "App Intents text" "no mention of Apple (App Store Connect rejects it)"
   fi
 
   included=$(plutil -extract includes json -o - "$packages" 2>/dev/null) || included=""
