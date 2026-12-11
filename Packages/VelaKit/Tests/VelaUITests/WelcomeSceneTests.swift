@@ -170,7 +170,7 @@ struct WelcomeSceneTests {
     @Test func themeKindPicksTheTimeOfDay() {
         #expect(night.dark)
         #expect(!day.dark)
-        #expect(night.bg == PaintColor(ThemeColor(hex: "#28313F")!))
+        #expect(night.bg == PaintColor(ThemeColor(hex: "#282E3F")!))
         #expect(night.accent == PaintColor(ThemeColor(hex: "#1AC3FF")!))
         #expect(day.fg == PaintColor(ThemeColor(hex: "#37474F")!))
         #expect(day.secondary == PaintColor(ThemeColor(hex: "#607D8B")!))

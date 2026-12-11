@@ -486,9 +486,9 @@ failure). Themes with `vibrancy` are measured as described under
 
 | Theme | Type | File | Notes |
 | --- | --- | --- | --- |
-| Vela Night | dark | `vela-night.json` | **Default.** Vela original: Palenight's depth, turned blue, with a cyan accent. |
+| Vela Night | dark | `vela-night.json` | **Default.** Vela original: Palenight's depth, turned partway to blue (hue 226°), with a cyan accent and periwinkle highlights. |
 | Vela Day | light | `vela-day.json` | **Default day theme.** Vela original, Vela Night's light partner. |
-| Vela Midnight | dark | `vela-midnight.json` | Vela original. Deep blue-black, with green for your own name. |
+| Vela Midnight | dark | `vela-midnight.json` | Vela original. Vela Night made deeper (70% of its lightness, a little more saturated), with green for your own name. |
 | Vela Noon | light | `vela-noon.json` | Vela original. Vela Midnight's light partner. |
 | Vela Twilight | dark | `vela-twilight.json` | Vela original. Dusky blue, with lavender for mentions and your own name. |
 | Vela Dawn | light | `vela-dawn.json` | Vela original. Vela Twilight's light partner. |
