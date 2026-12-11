@@ -59,6 +59,7 @@ struct ReportSheet: View {
                 if sent { KeyboardAnnouncement.post(String(localized: "Report sent from your email app")) }
             }
             .ignoresSafeArea()
+            .sheetCorners()
         }
         #endif
     }

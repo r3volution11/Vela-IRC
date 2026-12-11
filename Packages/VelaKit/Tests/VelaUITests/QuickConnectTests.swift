@@ -809,11 +809,16 @@ extension LinkSelectionTests {
             // (how far below depends on the machine's text layout).
             try await waitUntil(timeout: .seconds(5)) {
                 Self.scrollToEnd(hosted.window)
-                return self.texts(in: hosted.window).contains("##programming")
+                // A card is one button, named for the channel first.
+                return self.texts(in: hosted.window).contains { $0.hasPrefix("##programming, ") }
             }
             #expect(erkstats.calls == ["search programming", "search coding"])
             all = texts(in: hosted.window)
-            #expect(element(labeled: "Add Libera.Chat and join ##programming", in: hosted.window) != nil, "a card's Join")
+            // The card is the button, which opens Quick Connect: no Join.
+            let card = element(labeled: "##programming, \(channelSubtitle(programming))", in: hosted.window)
+            #expect((card?.accessibilityRole?() ?? nil) == .button, "a card is one button")
+            #expect((card?.accessibilityHelp?() ?? nil) == "Opens Quick Connect to add Libera.Chat and join it.")
+            #expect(element(labeled: "Add Libera.Chat and join ##programming", in: hosted.window) == nil, "no Join button")
             #expect(!all.contains("Show Popular Channels"))
         }
 

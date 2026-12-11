@@ -55,6 +55,7 @@ struct DayNightSection: View {
             PlaceSearchView { place in
                 app.daylight.use(place)
             }
+            .sheetCorners()
         }
     }
 

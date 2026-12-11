@@ -49,6 +49,26 @@ final class ChannelListSheetTests: XCTestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 5), "Done closes it")
     }
 
+    /// A row is the button: a tap joins the channel, and the sheet closes
+    /// on it, as Find Channels does. iPhone and iPad.
+    func testTappingAChannelJoinsItAndClosesTheList() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--channel-list", "Libera.Chat"]
+        app.launch()
+        let title = app.staticTexts["Channels on Libera.Chat"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        // The list is the network's own: no network in the row's name.
+        let row = app.buttons["#archlinux, 1,561 people"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "one button, named for the channel and its people")
+        XCTAssertFalse(app.buttons["Join"].exists, "no Join buttons")
+        row.tap()
+
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "the list closes on joining")
+        let channel = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "#archlinux")).firstMatch
+        XCTAssertTrue(channel.waitForExistence(timeout: 5), "#archlinux is open")
+    }
+
     func testTheHeaderFitsAnIPhone() throws {
         try checkHeader([], shotName: "channel list")
     }

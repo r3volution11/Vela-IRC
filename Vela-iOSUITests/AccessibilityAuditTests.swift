@@ -59,6 +59,11 @@ final class AccessibilityAuditTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
+    /// A channel's card or row: one button, named for the channel first.
+    private func channel(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
+    }
+
     /// The biggest element named `label`: a panel or the palette, not a
     /// field in it that has the same name.
     private func surface(named label: String) -> XCUIElement? {
@@ -279,7 +284,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testDiscover() {
         launch(["--discover"], waitForComposer: false)
         XCTAssertTrue(app.staticTexts["What are you into?"].waitForExistence(timeout: 20), "Discover")
-        XCTAssertTrue(app.staticTexts["#linux"].waitForExistence(timeout: 5), "Largest on IRC")
+        XCTAssertTrue(channel("#linux").waitForExistence(timeout: 5), "Largest on IRC")
         // As it opens, as Settings' panes are (`auditSettingsPane`).
         audit("discover")
     }
@@ -293,7 +298,7 @@ final class AccessibilityAuditTests: XCTestCase {
         // topics on a phone, so they're scrolled to first.
         // A slow drag that holds still at the end, not a swipe: a swipe
         // flings the page, and the audit would read it still gliding.
-        let card = app.staticTexts["##programming"]
+        let card = channel("##programming")
         let window = app.windows.firstMatch
         for _ in 0..<4 where !card.exists {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
@@ -340,7 +345,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testFindChannels() {
         launch(["--find-channels"], waitForComposer: false)
         XCTAssertTrue(app.staticTexts["Find Channels"].waitForExistence(timeout: 20), "Find Channels")
-        XCTAssertTrue(app.staticTexts["#linux"].waitForExistence(timeout: 5), "the busiest on your networks")
+        XCTAssertTrue(channel("#linux").waitForExistence(timeout: 5), "the busiest on your networks")
         audit("find channels")
     }
 
@@ -390,6 +395,9 @@ struct AuditFinding {
     let navigationBars: [(title: String, frame: CGRect)]
     /// The app's frame: the screen.
     let screenFrame: CGRect
+    /// The app's scroll views: where each shows its content, and what's in
+    /// it (read only for a text, which may be scrolled out of one).
+    let scrollViews: [FrontSurface]
 
     init(_ issue: XCUIAccessibilityAuditIssue, screen: String, front: FrontSurface?, in app: XCUIApplication) {
         type = issue.auditType
@@ -403,6 +411,9 @@ struct AuditFinding {
             ? app.navigationBars.allElementsBoundByIndex.map { ($0.identifier, $0.frame) }
             : []
         screenFrame = app.frame
+        scrollViews = element?.elementType == .staticText
+            ? app.scrollViews.allElementsBoundByIndex.compactMap { view in (try? view.snapshot()).map { FrontSurface($0, element: view) } }
+            : []
     }
 
     var label: String { element?.label ?? "" }
@@ -430,6 +441,14 @@ struct AuditFinding {
         guard element != nil, elementType == .staticText, !frame.isNull else { return false }
         if !screenFrame.isEmpty && (frame.minY < screenFrame.minY || frame.maxY > screenFrame.maxY) { return true }
         return navigationBars.contains { bar in frame.minY < bar.frame.maxY && frame.maxY > bar.frame.maxY }
+    }
+
+    /// A text in a scroll view that isn't all in view: scrolled past the
+    /// view's edge, where what's beside the view (Find Channels' footer)
+    /// is drawn over it.
+    var isScrolledOutOfItsView: Bool {
+        guard element != nil, elementType == .staticText, !frame.isNull else { return false }
+        return scrollViews.contains { view in view.holds(label: label, frame: frame) && !view.frame.contains(frame) }
     }
 
     /// The label is emoji only: color pictures drawn as text.
@@ -558,6 +577,10 @@ struct AuditExemption {
             type: .contrast,
             reason: "A message scrolled partly under the status bar or a navigation bar, or off the screen: the audit measures it against the bar's glass (or nothing) over it; whole on screen, the same text is checked"
         ) { $0.isPartlyHidden },
+        AuditExemption(
+            type: .contrast,
+            reason: "A text scrolled past the edge of its list (a channel's people, under Find Channels' footer): the audit measures it against what's drawn there; scrolled into view, the same text is checked"
+        ) { $0.isScrolledOutOfItsView },
         AuditExemption(
             type: .contrast,
             reason: "Behind the panel, palette, popover or sheet in front (the conversation, dimmed and hidden from VoiceOver under a panel; the welcome screen under Quick Connect), or scrolled out of its view: the audit measures it against what covers it; the screen's own audit checks it uncovered"

@@ -175,7 +175,7 @@ flow_quick_connect() {
   record
   $V click-el Programming --role AXButton
   hold 1.4
-  $V click-el "Add Libera.Chat and join ##programming"
+  $V click-el "##programming, Libera.Chat" --contains --role AXButton
   hold 1.4
   $V type stargazer 0.12
   hold 0.8

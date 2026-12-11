@@ -39,6 +39,7 @@ struct AIPrivacyPane: View {
         }
         .sheet(item: $consent) { request in
             AIConsentSheet(request: request)
+                .sheetCorners()
         }
     }
 

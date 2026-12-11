@@ -33,11 +33,21 @@ extension DiscoveredChannel {
 
 /// Every channel on one of your networks, as it lists them (LIST): filter
 /// by name or topic, sort by people or name, and join.
+///
+/// - **On iPhone and iPad,** a sheet whose rows are buttons: a tap joins
+///   the channel (`ChannelRow`), and the sheet closes on it.
+/// - **On the Mac,** a window with a table, as Finder lists files: a
+///   click selects a channel and shows its topic beside the list, with
+///   **Join**; a double-click or Return joins it.
 struct NetworkChannelsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     let networkID: UUID
+    /// A channel to select once the list has it, by name (a Mac snapshot's
+    /// `--channel-list-select`).
+    var initialSelection: String? = nil
 
     @State private var filter = ""
     @State private var rows: [DiscoveredChannel] = []
@@ -68,6 +78,10 @@ struct NetworkChannelsView: View {
         .onChange(of: app.settings[.discoverHiddenChannels]) { refresh() }
         .onChange(of: app.settings[.discoverShowAdultChannels]) { refresh() }
         .onChange(of: app.settings[.discoverMinimumPeople]) { refresh() }
+        #if os(iOS)
+        // Joining shows the channel: the sheet's done, as Find Channels is.
+        .onChange(of: app.selectedBufferID) { dismiss() }
+        #endif
         .channelBrowserDialogs()
     }
 
@@ -294,10 +308,19 @@ struct NetworkChannelsView: View {
                 ChannelMenuItems(channel: channel)
             }
         } primaryAction: { ids in
+            // A double-click, or Return: joins it, as Join does.
             if let id = ids.first, let channel = rows.first(where: { $0.id == id }) {
                 selection = channel.id
+                join(channel)
             }
         }
+        .accessibilityHint("Double-click a channel, or press Return, to join it.")
+    }
+
+    /// Joins `channel` (or opens it), as the detail pane's Join does. It's
+    /// on this network, which you've added: never Quick Connect.
+    private func join(_ channel: DiscoveredChannel) {
+        ChannelJoining.join(channel, app: app, uiState: uiState, actions: nil)
     }
     #endif
 
@@ -315,6 +338,10 @@ struct NetworkChannelsView: View {
         let allowed = app.discovery.filtered(matching)
         hiddenCount = matching.count - allowed.count
         rows = allowed.sorted(using: sortOrder)
+        if let initialSelection, selection == nil,
+           let row = rows.first(where: { $0.name.caseInsensitiveCompare(initialSelection) == .orderedSame }) {
+            selection = row.id
+        }
     }
 }
 
@@ -348,6 +375,8 @@ private struct ChannelDetailPanel: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: 220)
+                // The one Join left: a click in the table selects, and a
+                // double-click (or Return) is no button to see.
                 ChannelJoinButton(channel: channel)
                 if let link = app.discovery.joinLink(for: channel) {
                     Button("Copy Link") { Platform.copy(link.url.absoluteString) }
@@ -368,7 +397,7 @@ private struct ChannelDetailPanel: View {
                 .foregroundStyle(theme[ThemeKey.accentText])
             } else {
                 Spacer()
-                Text("Select a channel to see its topic and join it.")
+                Text("Select a channel to see its topic. Double-click one, or press Return, to join it.")
                     .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .multilineTextAlignment(.center)

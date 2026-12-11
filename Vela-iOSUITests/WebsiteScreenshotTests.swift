@@ -216,8 +216,10 @@ final class WebsiteScreenshotTests: XCTestCase {
             // A first launch with Programming picked: its channels' cards.
             launch(["--no-networks", "--topic", "programming"], waitsForComposer: false)
             try need(app.staticTexts["Welcome to Vela"], "welcome screen", timeout: 20)
-            // On an iPhone, under the topics, with Programming picked.
-            try scroll(app.staticTexts["##programming"], to: isPad ? 0.6 : 0.56)
+            // On an iPhone, under the topics, with Programming picked: the
+            // card's top, a line above its name.
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "##programming, ")).firstMatch
+            try scroll(card, to: isPad ? 0.585 : 0.545)
 
         case "recap-lighter":
             // A Recap of #vela in Vela Day, scrolled to Topics, with More

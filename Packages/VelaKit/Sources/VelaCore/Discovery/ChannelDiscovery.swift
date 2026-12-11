@@ -333,10 +333,16 @@ public final class ChannelDiscovery {
             ?? JoinLink.known(names: [session.isupport.network, session.config.name].compactMap { $0 })
     }
 
-    /// Whether you're in `channel` now.
+    /// Whether you're in `channel` now. A view that asks sees it change
+    /// as you join: the buffer's `isJoined` once it's there, and the
+    /// session's buffers until then (its index by name isn't observed).
     public func isJoined(_ channel: DiscoveredChannel) -> Bool {
         guard let session = session(for: channel.network) else { return false }
-        return session.buffer(named: channel.name)?.isJoined ?? false
+        guard let buffer = session.buffer(named: channel.name) else {
+            _ = session.buffers.count
+            return false
+        }
+        return buffer.isJoined
     }
 
     /// One of demo mode's channels across IRC ("#python", "OFTC/#tor"),

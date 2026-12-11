@@ -103,7 +103,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list",
+            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
@@ -168,6 +168,14 @@ enum DemoArguments {
         let name = arguments[index + 1]
         return app.sessions.first { $0.displayName.caseInsensitiveCompare(name) == .orderedSame || $0.config.name.caseInsensitiveCompare(name) == .orderedSame }?.id
             ?? app.sessions.first?.id
+    }
+
+    /// `--channel-list-select "#linux"`: the channel a Mac snapshot of the
+    /// channel list (`--channel-list`) shows selected, with its topic and
+    /// Join beside the list.
+    static func channelListSelection(from arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: "--channel-list-select"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
     }
 
     /// `--topic programming`: the topic the welcome screen or Discover

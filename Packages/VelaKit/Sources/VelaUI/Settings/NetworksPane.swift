@@ -99,6 +99,7 @@ struct NetworksPane: View {
         }
         .sheet(item: $editorTarget) { target in
             NetworkEditorView(target: target)
+                .sheetCorners()
         }
         .confirmationDialog(
             "Remove “\(removalName)”?",

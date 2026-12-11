@@ -229,7 +229,7 @@ Vela doesn't run IRC networks, so, like a web browser, it helps you reach the pe
 
 ## Getting started
 
-1. Open Vela. The welcome screen finds your people: type what you're into, or pick a topic, and choose **Join…** on a channel. **Quick Connect** asks for a nickname and connects you, over TLS.
+1. Open Vela. The welcome screen finds your people: type what you're into, or pick a topic, and choose a channel. **Quick Connect** asks for a nickname and connects you, over TLS.
 2. Or bring your own network or bouncer: **Add a Network or Bouncer…** (⇧⌘N on a Mac). Pick a network such as Libera.Chat or OFTC, or enter a server, port and nickname yourself. On iPhone and iPad, Vela asks first whether to connect through a bouncer (recommended there) or directly.
 3. Choose how to sign in: SASL for most networks, a server password for ZNC, or a client certificate.
 4. Click **Add Network**. Vela connects and joins your auto-join channels. **Find Channels** (⌘J) finds more.

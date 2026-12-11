@@ -128,7 +128,7 @@ enum SnapshotSupport {
             defaultSize = CGSize(width: 700, height: 640)
         } else if let network = DemoArguments.channelListNetwork(from: arguments, in: app) {
             content = AnyView(
-                NetworkChannelsView(networkID: network)
+                NetworkChannelsView(networkID: network, initialSelection: DemoArguments.channelListSelection(from: arguments))
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             )
             defaultSize = CGSize(width: 1000, height: 700)

@@ -161,10 +161,10 @@ final class WebsiteVideoTests: XCTestCase {
         tap(app.buttons["Programming"], then: 1.2)
         // On an iPhone the topic's channels are below the screen, made as
         // they scroll in.
-        let join = app.buttons["Add Libera.Chat and join ##programming"]
-        scroll(toReveal: join)
+        let card = app.buttons["##programming, Libera.Chat · 827 people"]
+        scroll(toReveal: card)
         pause(0.5)
-        tap(join, then: 1.4)
+        tap(card, then: 1.4)
 
         let nickname = app.textFields["Nickname"]
         tap(nickname, then: 0.6)

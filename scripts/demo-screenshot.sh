@@ -22,6 +22,9 @@
 #            --no-networks (no networks: the first launch's welcome screen),
 #            --topic <id> (the welcome screen or Discover on a topic, e.g.
 #              programming, with its channels),
+#            --channel-list <network> (that network's channel list window,
+#              1000x700; --channel-list-select <channel> selects one, with
+#              its topic and Join beside the list),
 #            --quick-connect <channel> (Quick Connect for a demo channel, e.g.
 #              "##programming", drawn on its own, 480x600 unless --size is
 #              given; --quick-connect-phase connecting|joining|nick-in-use|

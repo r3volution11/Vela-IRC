@@ -31,13 +31,13 @@ Under the picture are [Discover](/guide/finding-channels#discover)'s search and 
 - **Or choose a topic,** such as Programming, Linux and Unix, Security or Music.
 - **Or <Device mac>click</Device><Device touch>tap</Device> Show Popular Channels** for the busiest channels across IRC right now.
 
-Channels show as cards, with their network, how many people are in them and their topic. **Show More** shows the rest. Nothing is looked up until you do one of these: opening Vela contacts no one. The channels come from [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC, and it gets only what you type or the topic's words (see [Privacy](/help/privacy)).
+Channels show as cards, with their network, how many people are in them and their topic. **Show More** shows the rest. A card is a button: <Device mac>click</Device><Device touch>tap</Device> it to join that channel. Nothing is looked up until you do one of these: opening Vela contacts no one. The channels come from [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC, and it gets only what you type or the topic's words (see [Privacy](/help/privacy)).
 
-<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: cards for ##programming and #swift-lang on Libera.Chat, each with its people, topic and a Join… button, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
+<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: cards for ##programming and #swift-lang on Libera.Chat, each with its people and topic, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
 
 ## 2. Join With Quick Connect {#quick-connect}
 
-<Device mac>Click</Device><Device touch>Tap</Device> a channel's **Join…** and **Quick Connect** asks how to join, before Vela connects to anything:
+<Device mac>Click</Device><Device touch>Tap</Device> a channel and **Quick Connect** asks how to join, before Vela connects to anything:
 
 - **What the network is:** how many people are on it, its website, and how Vela connects: directly to the network, and securely, encrypted with TLS, on the port it names.
 - **Nickname:** what people on that network see you as. Vela suggests the one your other networks use, or for your first<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>, and says at once if a network wouldn't take it (no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`). You can change it later in **Settings → Networks**.
@@ -52,7 +52,7 @@ Channels show as cards, with their network, how many people are in them and thei
 
 **Connect and Join** (or <Device mac><kbd>Return</kbd></Device><Device touch>the keyboard's **join** key</Device>) adds the network, shows **Connecting…** and then **Joining #channel…**, and opens the channel. **Cancel** (or <kbd>Esc</kbd><Device touch> on a keyboard</Device>) closes Quick Connect; while it's connecting, it stops, and the network isn't kept. **Use a Bouncer Instead…** opens the bouncer form instead (see [Connecting through a bouncer](/guide/bouncers)). With VoiceOver, each step and the outcome are read out.
 
-<DeviceVideo name="quick-connect" alt="Joining a channel from the welcome screen: choosing a topic, choosing a channel's Join…, checking the nickname in Quick Connect, then Connect and Join, which says Connecting… and Joining… and opens the channel" />
+<DeviceVideo name="quick-connect" alt="Joining a channel from the welcome screen: choosing a topic, choosing a channel's card, checking the nickname in Quick Connect, then Connect and Join, which says Connecting… and Joining… and opens the channel" />
 
 When it doesn't work, Quick Connect says why, in plain words, and what to do:
 

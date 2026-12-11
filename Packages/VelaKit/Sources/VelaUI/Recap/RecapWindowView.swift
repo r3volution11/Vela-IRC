@@ -194,6 +194,7 @@ struct RecapWindowContent: View {
         .environment(\.askForAIConsent, askForConsent)
         .sheet(item: $consent) { request in
             AIConsentSheet(request: request)
+                .sheetCorners()
         }
         // The first time a provider would be sent messages, ask.
         .onChange(of: session.summaryPhase, initial: true) { _, phase in
@@ -520,6 +521,7 @@ private struct RecapScopeBar: View {
                 set(span: span)
             }
             .padding(14)
+            .adaptedSheetCorners()
         }
     }
 
@@ -645,6 +647,7 @@ private struct RecapPersonButton: View {
                 isPresented = false
                 choose(person)
             }
+            .adaptedSheetCorners()
         }
     }
 

@@ -237,77 +237,88 @@ func channelSubtitle(_ channel: DiscoveredChannel, showsNetwork: Bool = true) ->
     return parts.joined(separator: " · ")
 }
 
-/// Join, Joined, or Add <network> and Join.
+/// Join, Joined, or Add <network> and Join…: the Mac's channel list window
+/// has one, under the selected channel's topic, where a click selects a
+/// channel rather than joining it. Everywhere else the channel itself is
+/// the button (`ChannelRow`, `ChannelCard`).
 struct ChannelJoinButton: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.channelBrowserActions) private var actions
-    @Environment(\.theme) private var theme
     let channel: DiscoveredChannel
-    var compact = false
 
     var body: some View {
         if app.discovery.isJoined(channel) {
-            Label("Joined", systemImage: "checkmark")
-                .font(.ui(size: 12.5))
-                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                .labelStyle(.titleAndIcon)
+            ChannelJoinedMark()
         } else {
             let isNew = app.discovery.session(for: channel.network) == nil
             // A new network opens Quick Connect first, hence the "…".
-            Button(isNew ? (compact ? "Join…" : "Add \(channel.network.name) and Join…") : "Join") {
+            Button(isNew ? "Add \(channel.network.name) and Join…" : "Join") {
                 ChannelJoining.join(channel, app: app, uiState: uiState, actions: actions)
             }
             .buttonStyle(ThemedButtonStyle(prominent: !isNew))
-            .help(isNew ? "Adds \(channel.network.name) (\(channel.network.host)) to your networks and joins \(channel.name)" : "Joins \(channel.name) on \(channel.network.name)")
+            .help(ChannelJoining.help(for: channel, app: app))
             .accessibilityLabel(isNew ? "Add \(channel.network.name) and join \(channel.name)" : "Join \(channel.name)")
         }
     }
 }
 
-/// One channel in a list: its tile, name, network and people, topic, and
-/// Join.
+/// "Joined", with a check: a channel you're in, in words as well as the
+/// mark.
+struct ChannelJoinedMark: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Label("Joined", systemImage: "checkmark")
+            .font(.ui(size: 12.5))
+            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+            .labelStyle(.titleAndIcon)
+            .fixedSize()
+    }
+}
+
+/// One channel in a list (Find Channels, a network's channels on iPhone
+/// and iPad): its tile, name, network and people, and topic, as one button
+/// that joins it (`ChannelJoining`). A channel you're in says Joined, and
+/// opens.
 struct ChannelRow: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     let channel: DiscoveredChannel
     var showsNetwork = true
-    @State private var hovering = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            ChannelTile(name: channel.name, size: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                // The network and people beside the name where there's
-                // room, under it on an iPhone.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        name
-                        subtitle
+        ChannelButton(channel: channel, shape: .row, showsNetwork: showsNetwork) {
+            HStack(alignment: .center, spacing: 12) {
+                ChannelTile(name: channel.name, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    // The network and people beside the name where there's
+                    // room, under it on an iPhone.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            name
+                            subtitle
+                        }
+                        .fixedSize()
+                        VStack(alignment: .leading, spacing: 1) {
+                            name
+                            subtitle
+                        }
                     }
-                    .fixedSize()
-                    VStack(alignment: .leading, spacing: 1) {
-                        name
-                        subtitle
+                    if !channel.topic.isEmpty {
+                        Text(channel.topic)
+                            .font(.ui(size: 12.5))
+                            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                            .lineLimit(Platform.isMac ? 1 : 2)
                     }
                 }
-                if !channel.topic.isEmpty {
-                    Text(channel.topic)
-                        .font(.ui(size: 12.5))
-                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .lineLimit(Platform.isMac ? 1 : 2)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if app.discovery.isJoined(channel) { ChannelJoinedMark() }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            ChannelJoinButton(channel: channel, compact: !Platform.isMac)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .multilineTextAlignment(.leading)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(hovering ? theme[ThemeKey.sidebarHoverBackground] : .clear, in: RoundedRectangle(cornerRadius: 8))
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .contextMenu { ChannelMenuItems(channel: channel) }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(channel.name), \(channelSubtitle(channel, showsNetwork: showsNetwork)). \(channel.topic)")
     }
 
     private var name: some View {
@@ -325,44 +336,192 @@ struct ChannelRow: View {
     }
 }
 
-/// A channel as a card, for Discover's grids.
+/// A channel as a card, for Discover's grids and the welcome screen's: one
+/// button that joins it, as `ChannelRow` does.
 struct ChannelCard: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     let channel: DiscoveredChannel
-    @State private var hovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                ChannelTile(name: channel.name, size: 38)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(channel.name)
-                        .font(.ui(size: 14.5, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.chatForeground])
-                        .lineLimit(1, largeText: 2)
-                    Text(channelSubtitle(channel))
-                        .font(.ui(size: 11.5))
-                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .lineLimit(1, largeText: 3)
+        ChannelButton(channel: channel, shape: .card) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    ChannelTile(name: channel.name, size: 38)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(channel.name)
+                            .font(.ui(size: 14.5, weight: .semibold))
+                            .foregroundStyle(theme[ThemeKey.chatForeground])
+                            .lineLimit(1, largeText: 2)
+                        Text(channelSubtitle(channel))
+                            .font(.ui(size: 11.5))
+                            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                            .lineLimit(1, largeText: 3)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if app.discovery.isJoined(channel) { ChannelJoinedMark() }
+                }
+                Text(channel.topic.isEmpty ? "No topic" : channel.topic)
+                    .font(.ui(size: 12.5))
+                    .foregroundStyle(theme[ThemeKey.chatSecondaryForeground].opacity(channel.topic.isEmpty ? 0.7 : 1))
+                    .lineLimit(2, reservesSpace: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(14)
+            .multilineTextAlignment(.leading)
+        }
+    }
+}
+
+/// A channel's row or card as one button: a tap or a click joins the
+/// channel on a network you've added (or opens it, when you're in it), or
+/// opens Quick Connect for one you haven't, as Join did. Return and Space
+/// do the same with the keyboard's focus on it. Touch and hold, or
+/// right-click, for the rest (`ChannelMenuItems`), which VoiceOver has as
+/// actions too.
+///
+/// VoiceOver reads it as one button: the channel, its network and people,
+/// then whether you're in it and its topic, and a hint that says what it
+/// does.
+struct ChannelButton<Content: View>: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.channelBrowserActions) private var actions
+    @Environment(\.openURL) private var openURL
+    let channel: DiscoveredChannel
+    let shape: ChannelButtonStyle.Shape
+    var showsNetwork = true
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let isJoined = app.discovery.isJoined(channel)
+        Button(action: join, label: content)
+            .buttonStyle(ChannelButtonStyle(shape: shape))
+            // Its own ring, which follows its rounded corners.
+            .focusEffectDisabled()
+            // Space presses it; Return too, as a list's row opens.
+            .onKeyPress(.return) {
+                join()
+                return .handled
+            }
+            .help(ChannelJoining.help(for: channel, app: app))
+            .contextMenu { ChannelMenuItems(channel: channel) }
+            .accessibilityLabel("\(channel.name), \(channelSubtitle(channel, showsNetwork: showsNetwork))")
+            .accessibilityValue([isJoined ? "Joined" : nil, channel.topic.isEmpty ? nil : channel.topic].compactMap { $0 }.joined(separator: ". "))
+            .accessibilityHint(ChannelJoining.hint(for: channel, app: app))
+            .accessibilityActions {
+                if let link = app.discovery.joinLink(for: channel) {
+                    Button("Copy Link") { Platform.copy(link.url.absoluteString) }
+                }
+                if channel.source == .erkstats, let page = ChannelJoining.erkstatsPage(for: channel) {
+                    Button("Show on erkstats.info") { openURL(page) }
+                }
+                Button("Hide This Channel") { app.discovery.hide(channel) }
+                Button("Report…") { actions?.report(channel) }
+            }
+    }
+
+    private func join() {
+        ChannelJoining.join(channel, app: app, uiState: uiState, actions: actions)
+    }
+}
+
+/// How a channel's row or card shows that it's a button, beyond the pointer
+/// and the finger:
+///
+/// - **Under the pointer** (a Mac, or an iPad with a trackpad), it's
+///   shaded, and a card's border takes the accent color.
+/// - **Pressed,** it takes the selected conversation's color, its border
+///   (a card's, or a row's then) is the accent's and thicker, and it dips
+///   a little, unless Reduce Motion is on.
+/// - **With the keyboard's focus,** a ring in the theme's focus color goes
+///   round it.
+struct ChannelButtonStyle: ButtonStyle {
+    enum Shape {
+        /// In a list: no fill or border at rest.
+        case row
+        /// In a grid: a raised card with a border.
+        case card
+    }
+
+    let shape: Shape
+
+    func makeBody(configuration: Configuration) -> some View {
+        ChannelButtonBody(shape: shape, isPressed: configuration.isPressed) {
+            configuration.label
+        }
+    }
+}
+
+/// `ChannelButtonStyle`'s look: pressed from the style, hovered and
+/// focused from the view itself.
+private struct ChannelButtonBody<Content: View>: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.reducesMotion) private var reduceMotion
+    let shape: ChannelButtonStyle.Shape
+    let isPressed: Bool
+    @ViewBuilder let content: () -> Content
+
+    @State private var isHovering = false
+
+    private var cornerRadius: CGFloat { shape == .card ? 12 : 8 }
+
+    var body: some View {
+        let hovered = isHovering && !isPressed
+        let outline = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content()
+            .background {
+                ZStack {
+                    if shape == .card { outline.fill(theme[ThemeKey.popoverBackground]) }
+                    if isPressed {
+                        outline.fill(theme[ThemeKey.sidebarActiveBackground])
+                    } else if hovered {
+                        outline.fill(theme[ThemeKey.sidebarHoverBackground])
+                    }
                 }
             }
-            Text(channel.topic.isEmpty ? "No topic" : channel.topic)
-                .font(.ui(size: 12.5))
-                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground].opacity(channel.topic.isEmpty ? 0.7 : 1))
-                .lineLimit(2, reservesSpace: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ChannelJoinButton(channel: channel, compact: true)
-        }
-        .padding(14)
-        .background(theme[ThemeKey.popoverBackground], in: RoundedRectangle(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(hovering ? theme[ThemeKey.accent].opacity(0.6) : theme[ThemeKey.popoverBorder], lineWidth: 1)
-        }
-        .onHover { hovering = $0 }
-        .contextMenu { ChannelMenuItems(channel: channel) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(channel.name), \(channelSubtitle(channel))")
+            .overlay {
+                if let border = borderKey(hovered: hovered) {
+                    outline.strokeBorder(
+                        border == ThemeKey.accent && hovered ? theme[border].opacity(0.6) : theme[border],
+                        lineWidth: isPressed ? 1.5 : 1
+                    )
+                }
+            }
+            .overlay {
+                if isFocused {
+                    outline.strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2)
+                }
+            }
+            .contentShape(outline)
+            #if os(iOS)
+            // Its own shading under an iPad's pointer, not the system's too.
+            .hoverEffectDisabled()
+            #endif
+            .scaleEffect(isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isPressed)
+            .onHover { isHovering = $0 }
+            .devTag(
+                shape == .card ? "Channel card" : "Channel row",
+                tokens: tokens(hovered: hovered)
+            )
+    }
+
+    /// A card's border at rest, the accent's under the pointer and pressed;
+    /// a row has one only while pressed.
+    private func borderKey(hovered: Bool) -> String? {
+        if isPressed || (shape == .card && hovered) { return ThemeKey.accent }
+        return shape == .card ? ThemeKey.popoverBorder : nil
+    }
+
+    private func tokens(hovered: Bool) -> [String] {
+        var keys: [String] = []
+        if isPressed { keys.append(ThemeKey.sidebarActiveBackground) } else if hovered { keys.append(ThemeKey.sidebarHoverBackground) }
+        if shape == .card { keys.append(ThemeKey.popoverBackground) }
+        if let border = borderKey(hovered: hovered) { keys.append(border) }
+        if isFocused { keys.append(ThemeKey.focusBorder) }
+        return keys
     }
 }
 
@@ -412,6 +571,27 @@ enum ChannelJoining {
                 uiState.automationNotice = AutomationNotice(message: "Couldn't join \(channel.name): \(error.localizedDescription)")
             }
         }
+    }
+
+    /// What a tap or a click on the channel does, for VoiceOver's hint:
+    /// "Opens the channel." when you're in it, "Joins the channel." on a
+    /// network you've added, "Opens Quick Connect to add Libera.Chat and
+    /// join it." on one you haven't.
+    static func hint(for channel: DiscoveredChannel, app: AppModel) -> String {
+        if app.discovery.isJoined(channel) { return "Opens the channel." }
+        if app.discovery.session(for: channel.network) == nil {
+            return "Opens Quick Connect to add \(channel.network.name) and join it."
+        }
+        return "Joins the channel."
+    }
+
+    /// The same for the pointer's tooltip, naming the channel.
+    static func help(for channel: DiscoveredChannel, app: AppModel) -> String {
+        if app.discovery.isJoined(channel) { return "Shows \(channel.name) on \(channel.network.name)" }
+        if app.discovery.session(for: channel.network) == nil {
+            return "Adds \(channel.network.name) (\(channel.network.host)) to your networks and joins \(channel.name)"
+        }
+        return "Joins \(channel.name) on \(channel.network.name)"
     }
 
     /// The channel's page on erkstats.info.
@@ -506,6 +686,7 @@ struct ChannelBrowserDialogs: ViewModifier {
                 // again for a new text size: it follows the size itself.
                 QuickConnectSheet(model: request.model)
                     .rebuildsForTextSize()
+                    .sheetCorners()
             }
             // Quick Connect gone for good (closed, or its screen went): a
             // join it had under way stops.

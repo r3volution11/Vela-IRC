@@ -34,19 +34,21 @@ final class QuickConnectTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Vela"].waitForExistence(timeout: 20), "the welcome screen")
         XCTAssertTrue(app.textFields["Rust, retro computing, jazz, Debian, chess…"].exists, "the search leads")
         XCTAssertTrue(app.buttons["Show Popular Channels"].exists, "nothing loads until asked")
-        XCTAssertFalse(app.staticTexts["##programming"].exists)
+        XCTAssertFalse(app.buttons["##programming, Libera.Chat · 827 people"].exists)
         shot("welcome")
 
         app.buttons["Programming"].tap()
-        let join = app.buttons["Add Libera.Chat and join ##programming"]
+        // The card is the button: a tap opens Quick Connect, as Join did.
+        let card = app.buttons["##programming, Libera.Chat · 827 people"]
         // Under the topics, below the screen on an iPhone since the
         // welcome's "Add it…" line: the cards are made as they scroll in.
-        for _ in 0..<3 where !join.waitForExistence(timeout: 2) { app.swipeUp() }
-        XCTAssertTrue(join.waitForExistence(timeout: 5), "the topic's channels, as cards")
+        for _ in 0..<3 where !card.waitForExistence(timeout: 2) { app.swipeUp() }
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the topic's channels, as cards")
         XCTAssertFalse(app.buttons["Show Popular Channels"].exists)
+        XCTAssertFalse(app.buttons["Add Libera.Chat and join ##programming"].exists, "no Join button on the card")
         shot("welcome, a topic")
-        if !join.isHittable { app.swipeUp() }
-        join.tap()
+        if !card.isHittable { app.swipeUp() }
+        card.tap()
 
         XCTAssertTrue(quickConnectTitle(in: app).waitForExistence(timeout: 5), "Quick Connect")
         XCTAssertTrue(app.textFields["Nickname"].exists)
@@ -165,11 +167,11 @@ final class QuickConnectTests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("swift")
-        // On hackint, which the demo hasn't added.
-        let join = app.buttons["Add hackint and join #swift"]
-        XCTAssertTrue(join.waitForExistence(timeout: 5), "another network's channel")
-        if !join.isHittable { app.swipeUp() }
-        join.tap()
+        // On hackint, which the demo hasn't added: the row is the button.
+        let row = app.buttons["#swift, hackint · 41 people"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "another network's channel")
+        if !row.isHittable { app.swipeUp() }
+        row.tap()
         let title = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Join #swift on hackint")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "Quick Connect, over Find Channels")
         typeNick("visitor", in: app)

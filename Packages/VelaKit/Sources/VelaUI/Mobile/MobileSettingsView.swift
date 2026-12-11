@@ -77,6 +77,7 @@ struct MobileSettingsView: View {
             set: { uiState.showsWhatsNew = $0 }
         )) {
             WhatsNewView()
+                .sheetCorners()
         }
         // The palette's "Settings: Search…" and links into Settings ask for
         // a pane through shared state, as on the Mac.

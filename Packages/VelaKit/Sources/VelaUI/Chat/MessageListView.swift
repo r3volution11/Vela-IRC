@@ -247,6 +247,7 @@ struct MessageListView: View {
         // environment below, so its links open as the list's do.
         .sheet(item: Binding(get: { controller.selectingText }, set: { controller.selectingText = $0 })) { line in
             MessageTextSheet(line: line)
+                .sheetCorners()
         }
         #endif
         .environment(controller)

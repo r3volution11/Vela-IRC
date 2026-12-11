@@ -111,9 +111,11 @@ struct MobileRootView: View {
         }
         .sheet(isPresented: $uiState.showsSettings) {
             MobileSettingsView()
+                .sheetCorners()
         }
         .sheet(isPresented: $uiState.showsTabOverview) {
             CompactTabOverview()
+                .sheetCorners()
         }
         // From Settings (About), What's New comes over Settings, from its
         // sheet (`MobileSettingsView`): only one sheet can come from here.
@@ -122,6 +124,7 @@ struct MobileRootView: View {
             set: { uiState.showsWhatsNew = $0 }
         )) {
             WhatsNewView()
+                .sheetCorners()
         }
         // A Recap over the conversation, from its buttons, the palette or
         // Siri. Another sheet in the way closes first.
@@ -131,6 +134,7 @@ struct MobileRootView: View {
         )) { presentation in
             RecapSheetView(presentation: presentation)
                 .presentationDetents([.large])
+                .sheetCorners()
         }
         // A network's channels (All Channels on …).
         .sheet(item: Binding(

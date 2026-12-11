@@ -61,16 +61,19 @@ private struct MainWindowSupport: ViewModifier {
                 SpotlightActivity.open(activity, app: app, uiState: uiState)
             }
             .sheet(item: $uiState.networkEditor) { target in
-                #if os(iOS)
-                // Adding asks first: through a bouncer, or directly.
-                switch target {
-                case .new: AddNetworkSheet()
-                case .newBouncer: AddNetworkSheet(choice: .bouncer)
-                case .existing: NetworkEditorView(target: target)
+                Group {
+                    #if os(iOS)
+                    // Adding asks first: through a bouncer, or directly.
+                    switch target {
+                    case .new: AddNetworkSheet()
+                    case .newBouncer: AddNetworkSheet(choice: .bouncer)
+                    case .existing: NetworkEditorView(target: target)
+                    }
+                    #else
+                    NetworkEditorView(target: target)
+                    #endif
                 }
-                #else
-                NetworkEditorView(target: target)
-                #endif
+                .sheetCorners()
             }
             .sheet(item: $uiState.joinChannelNetwork) { networkID in
                 // A sheet is outside the window `MobileRootView` lays out
@@ -80,18 +83,23 @@ private struct MainWindowSupport: ViewModifier {
                 FindChannelsSheet(networkID: networkID)
                     .rebuildsForTextSize()
                     .channelBrowserDialogs()
+                    .sheetCorners()
             }
             .sheet(item: $uiState.kickRequest) { request in
                 KickReasonSheet(request: request)
+                    .sheetCorners()
             }
             .sheet(item: $uiState.reportRequest) { request in
                 ReportSheet(request: request)
+                    .sheetCorners()
             }
             .sheet(item: $uiState.hideWordsRequest) { request in
                 HideWordsSheet(request: request)
+                    .sheetCorners()
             }
             .sheet(item: $uiState.aiConsent) { request in
                 AIConsentSheet(request: request)
+                    .sheetCorners()
             }
             .confirmationDialog(
                 "Remove \(uiState.networkPendingRemoval.flatMap { app.session(for: $0)?.displayName } ?? "network")?",

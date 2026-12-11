@@ -262,7 +262,9 @@ extension View {
 
     /// A sheet's corners on iPhone and iPad: rounded less than the system's
     /// (which follow the screen's own deep corners), so a sheet's title and
-    /// buttons aren't crowded by them. Nothing on the Mac.
+    /// buttons aren't crowded by them. Every sheet's content has it, where
+    /// the sheet is presented (`SheetCornersTests` checks). Nothing on the
+    /// Mac, whose sheets the system draws.
     func sheetCorners() -> some View {
         #if os(iOS)
         presentationCornerRadius(SheetCorners.radius)
@@ -270,12 +272,23 @@ extension View {
         self
         #endif
     }
+
+    /// A popover's content that iPhone shows as a sheet (one without
+    /// `presentationCompactAdaptation(.popover)`): a sheet's corners there,
+    /// as `sheetCorners()`. An iPad's popover keeps its own.
+    func adaptedSheetCorners() -> some View {
+        #if os(iOS)
+        presentationCornerRadius(UIDevice.current.userInterfaceIdiom == .phone ? SheetCorners.radius : nil)
+        #else
+        self
+        #endif
+    }
 }
 
-/// The corner radius of Vela's sheets on iPhone and iPad (`sheetCorners()`).
-/// For now only a network's channel list has it.
+/// The corner radius of every sheet in Vela on iPhone and iPad
+/// (`sheetCorners()`).
 enum SheetCorners {
-    static let radius: CGFloat = 16
+    static let radius: CGFloat = 10
 }
 
 extension Font {
