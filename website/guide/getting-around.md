@@ -129,7 +129,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 - **Drag the messages down** to put the keyboard away.
 - **The keyboard comes up** when you tap the message box, or choose **Reply** or **Mention**. Switching conversations doesn't bring it up, so it doesn't cover the messages you came to read.
 - **A row of suggestions** over the message box completes nicks, `#channels`, `/commands` and `:emoji:` as you type, in place of the Mac's <kbd>Tab</kbd>. See [Tab Completion](/guide/sending-messages#tab-completion).
-- **To move a channel or a network,** touch and hold it and choose **Move Up** or **Move Down** (**Move Left** and **Move Right** with tabs), or **Move Network Up** and **Move Network Down**. A drag on the list scrolls it rather than moving what's under your finger. To arrange several networks at once, use **Change Order…** in **Settings → Networks**, a list you rearrange by dragging handles. The order is the same everywhere: see [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+- **To move a channel or a network,** touch and hold it and choose **Move Up** or **Move Down** (**Move Left** and **Move Right** with tabs), or **Move Network Up** and **Move Network Down**. A drag on the list scrolls it rather than moving what's under your finger. To arrange several networks at once, go to **Settings → Networks**, touch and hold a network and drag it up or down; the others make room as you go. The order is the same everywhere: see [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 
 ## Settings {#settings}
 

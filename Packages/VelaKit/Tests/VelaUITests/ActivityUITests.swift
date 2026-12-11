@@ -308,20 +308,6 @@ struct UndoNoticeTimerTests {
     @Test func voiceOverSaysWhatHappenedAndThatItCanBeUndone() {
         #expect(UndoNoticeTimer.announcement("Left #vela") == "Left #vela. Undo available.")
     }
-
-    /// Settings → Networks → Change Order's list, dropping a row before
-    /// another (`onMove`), lands where `moveNetwork(_:toIndex:)` puts it.
-    @Test func aListMoveLandsWhereTheRowWasDropped() {
-        // [a, b, c, d]: b dropped before d → [a, c, b, d], b at 2.
-        #expect(ListMove.targetIndex(from: 1, to: 3) == 2)
-        // d dropped before a → first.
-        #expect(ListMove.targetIndex(from: 3, to: 0) == 0)
-        // a dropped at the end (after d) → last.
-        #expect(ListMove.targetIndex(from: 0, to: 4) == 3)
-        // Dropped where it was.
-        #expect(ListMove.targetIndex(from: 2, to: 2) == 2)
-        #expect(ListMove.targetIndex(from: 2, to: 3) == 2)
-    }
 }
 
 // MARK: - Commands

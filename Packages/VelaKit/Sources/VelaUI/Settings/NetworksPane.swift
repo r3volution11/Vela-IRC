@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import UniformTypeIdentifiers
 import VelaCore
 import VelaIRC
 import VelaStore
@@ -23,8 +24,10 @@ struct NetworksPane: View {
     @State private var pendingRemoval: UUID?
     @State private var reorder = ReorderController<UUID>(axis: .vertical, coordinateSpace: "settings.networks")
     #if os(iOS)
-    /// Change Order…: the networks in a list with handles to drag.
-    @State private var showsOrder = false
+    /// Touch and hold a network, then drag it: the order changes in place.
+    @State private var touchReorder = NetworkTouchReorder()
+    /// The list's height, which keeps a dragged network inside it.
+    @State private var listHeight: CGFloat = 0
     #endif
 
     var body: some View {
@@ -97,11 +100,6 @@ struct NetworksPane: View {
         .sheet(item: $editorTarget) { target in
             NetworkEditorView(target: target)
         }
-        #if os(iOS)
-        .sheet(isPresented: $showsOrder) {
-            NetworkOrderSheet()
-        }
-        #endif
         .confirmationDialog(
             "Remove “\(removalName)”?",
             isPresented: Binding(
@@ -159,34 +157,69 @@ struct NetworksPane: View {
     /// networks. The card's hairlines would stay put while rows slide, so
     /// each row draws the line above it instead.
     private func networkList(_ groups: [NetworkGroup]) -> some View {
-        VStack(spacing: 0) {
+        #if os(iOS)
+        let groups = touchReorder.arranged(groups, id: \.id)
+        #endif
+        return VStack(spacing: 0) {
             ForEach(groups) { group in
                 groupView(group, isFirst: group.id == groups.first?.id)
             }
         }
         .coordinateSpace(.named(reorder.coordinateSpace))
+        #if os(iOS)
+        // The network being dragged, under the finger, above its gap.
+        .overlay(alignment: .top) {
+            if let lifted = touchReorder.lifted, let dragged = touchReorder.dragged,
+               let configs = draggedConfigs(dragged, in: groups) {
+                liftedNetwork(configs)
+                    .offset(y: min(max(0, lifted.top), max(0, listHeight - lifted.height)))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        // The whole list is the drop target, so the finger's place is in
+        // the coordinates the rows' frames are in: all of it, the gap the
+        // dragged network leaves included (a hidden view takes no drops,
+        // and the drag would leave the list each time it opened one).
+        .contentShape(Rectangle())
+        .onDrop(of: [.plainText], delegate: NetworkReorderDropDelegate(
+            drag: touchReorder, frames: reorder, reduceMotion: reduceMotion
+        ) { id, index in
+            app.moveNetwork(id, toIndex: index)
+        })
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
+        #endif
     }
 
     private func groupView(_ group: NetworkGroup, isFirst: Bool) -> some View {
         // Orphaned bouncer networks have no place among the top level.
         let siblings = group.isOrphan ? [] : app.networkSiblings(of: group.id).map(\.id)
         let lifted = reorder.isDragging(group.id)
+        #if os(iOS)
+        let children = touchReorder.arranged(group.children, id: \.id)
+        #else
+        let children = group.children
+        #endif
         return VStack(spacing: 0) {
-            row(for: group.network)
-                .accessibilityMoveActions(axis: .vertical, index: siblings.firstIndex(of: group.id) ?? 0, count: siblings.count) {
-                    move(group.id, by: $0)
-                }
+            row(for: group.network, siblings: siblings)
                 // Dragged by its own row; its bouncer networks' rows are
                 // their own handles (handles can't nest).
                 .reorderHandle(group.id, siblings: siblings, in: reorder, isEnabled: !group.isOrphan) { id, index in
                     app.moveNetwork(id, toIndex: index)
                 }
-            ForEach(group.children) { child in
+                #if os(iOS)
+                .touchReorderable(group.id, siblings: siblings, drag: touchReorder)
+                #endif
+            ForEach(children) { child in
                 childRow(child)
             }
         }
         .overlay(alignment: .top) { RowHairline(isHidden: isFirst || lifted) }
         .modifier(DragLift(isActive: lifted))
+        #if os(iOS)
+        // The bouncer and its networks leave a gap where they'd drop.
+        .opacity(touchReorder.isGap(group.id) ? 0 : 1)
+        #endif
         // The whole block moves, so the bouncer's networks come along.
         .reorderPart(of: group.id, in: reorder, part: "block")
     }
@@ -194,27 +227,71 @@ struct NetworksPane: View {
     private func childRow(_ config: NetworkConfig) -> some View {
         let siblings = app.networkSiblings(of: config.id).map(\.id)
         let lifted = reorder.isDragging(config.id)
-        return row(for: config)
-            .accessibilityMoveActions(axis: .vertical, index: siblings.firstIndex(of: config.id) ?? 0, count: siblings.count) {
-                move(config.id, by: $0)
-            }
+        return row(for: config, siblings: siblings)
+            #if os(iOS)
+            .touchReorderable(config.id, siblings: siblings, drag: touchReorder)
+            #endif
             .overlay(alignment: .top) { RowHairline(isHidden: lifted) }
             .modifier(DragLift(isActive: lifted))
+            #if os(iOS)
+            .opacity(touchReorder.isGap(config.id) ? 0 : 1)
+            #endif
             .reorderable(config.id, siblings: siblings, in: reorder) { id, index in
                 app.moveNetwork(id, toIndex: index)
             }
     }
 
-    private func row(for config: NetworkConfig) -> some View {
-        NetworkRow(
+    /// A network's row, with Move Up and Move Down for VoiceOver and Full
+    /// Keyboard Access (and in its menu on iPhone and iPad) when it has
+    /// `siblings` to move among.
+    private func row(for config: NetworkConfig, siblings: [UUID]) -> some View {
+        let index = siblings.firstIndex(of: config.id)
+        return NetworkRow(
             config: config,
             session: app.session(for: config.id),
             isSelected: selection == config.id,
+            moves: index.map { NetworkRowMoves(index: $0, count: siblings.count) { move(config.id, by: $0) } },
             select: { selection = config.id },
             edit: { editorTarget = .existing(config.id) },
             remove: { pendingRemoval = config.id }
         )
+        .accessibilityMoveActions(axis: .vertical, index: index ?? 0, count: index == nil ? 0 : siblings.count) {
+            move(config.id, by: $0)
+        }
     }
+
+    #if os(iOS)
+    /// The network `id` and, for a bouncer, its networks, as the list shows
+    /// them during a drag.
+    private func draggedConfigs(_ id: UUID, in groups: [NetworkGroup]) -> [NetworkConfig]? {
+        if let group = groups.first(where: { $0.id == id }) {
+            return [group.network] + touchReorder.arranged(group.children, id: \.id)
+        }
+        return groups.lazy.flatMap(\.children).first { $0.id == id }.map { [$0] }
+    }
+
+    /// A dragged network under the finger: its row (a bouncer's with its
+    /// networks under it) lifted off the card, as the Mac draws one.
+    private func liftedNetwork(_ configs: [NetworkConfig]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(configs) { config in
+                if config.id != configs.first?.id {
+                    SettingsHairline().padding(.leading, 14)
+                }
+                NetworkRow(
+                    config: config,
+                    session: app.session(for: config.id),
+                    isSelected: selection == config.id,
+                    moves: nil,
+                    select: {},
+                    edit: {},
+                    remove: {}
+                )
+            }
+        }
+        .modifier(TouchLift())
+    }
+    #endif
 
     /// Move Up/Down for VoiceOver and Full Keyboard Access.
     private func move(_ id: UUID, by offset: Int) {
@@ -242,9 +319,9 @@ struct NetworksPane: View {
     }
 
     #if os(macOS)
-    private static let listFooter = "Double-click a network to edit it, or drag it to change the order. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it."
+    private static let listFooter = "Double-click a network to edit it, or drag it to change the order. Control-click a network for more. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it."
     #else
-    private static let listFooter = "Double-tap a network to edit it. Change Order… rearranges them. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it."
+    private static let listFooter = "Double-tap a network to edit it, or touch and hold it for more. To change the order, touch and hold a network, then drag it. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it."
     #endif
 
     private func toolbar(entries: [NetworkConfig]) -> some View {
@@ -274,16 +351,6 @@ struct NetworksPane: View {
             .fixedSize()
             .themedDisabled(selected == nil || selected?.isBouncerChild == true)
             .help(selected?.isBouncerChild == true ? "Networks provided by a bouncer are managed by the bouncer." : "Remove the selected network")
-            #if os(iOS)
-            // Dragging the rows here would fight the page's scrolling: a
-            // list of its own, with handles, as iOS reorders.
-            if NetworkOrderSheet.hasOrder(in: app) {
-                Button("Change Order…") { showsOrder = true }
-                    .buttonStyle(ThemedButtonStyle())
-                    .fixedSize()
-                    .accessibilityHint("Opens the networks in a list you can rearrange")
-            }
-            #endif
             if !isCompactWidth {
                 Spacer()
             }
@@ -346,10 +413,40 @@ private struct DragLift: ViewModifier {
     }
 
     private var shadowColor: Color {
+        DragLift.shadowColor(theme)
+    }
+
+    static func shadowColor(_ theme: ResolvedTheme) -> Color {
         theme.kind == .dark
             ? theme[ThemeKey.settingsBackground].opacity(0.6)
             : theme[ThemeKey.settingsBorder]
     }
+}
+
+#if os(iOS)
+/// A network dragged by touch, under the finger: a card of its own, with
+/// the rows' rounded corners (`NetworkRow`'s background), its border on top
+/// and a shadow, a little bigger, as iOS lifts what it drags.
+private struct TouchLift: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        content
+            .background(theme[ThemeKey.settingsControlBackground], in: shape)
+            .overlay(shape.strokeBorder(theme[ThemeKey.settingsBorder]))
+            .shadow(color: DragLift.shadowColor(theme), radius: 12, y: 4)
+            .scaleEffect(1.02)
+    }
+}
+#endif
+
+/// Where a network is among those it moves with, and how to move it one
+/// place: its menu's Move Network Up and Down on iPhone and iPad.
+private struct NetworkRowMoves {
+    let index: Int
+    let count: Int
+    let move: (Int) -> Void
 }
 
 /// One network: status, name, server and nick.
@@ -359,6 +456,7 @@ private struct NetworkRow: View {
     let config: NetworkConfig
     let session: NetworkSession?
     let isSelected: Bool
+    let moves: NetworkRowMoves?
     let select: () -> Void
     let edit: () -> Void
     let remove: () -> Void
@@ -404,33 +502,60 @@ private struct NetworkRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .settingsRowHighlight(isSelected ? theme[ThemeKey.accent].opacity(0.15) : nil)
+        #if os(iOS)
+        // The card's own color, rounded as it is: unseen on the card, but
+        // what a touch and hold lifts is a card, not the row's text on the
+        // system's white or black.
+        .background(theme[ThemeKey.settingsControlBackground], in: Self.liftShape)
+        .contentShape(.contextMenuPreview, Self.liftShape)
+        #endif
         .contentShape(Rectangle())
         .onTapGesture(count: 2) {
             select()
             edit()
         }
         .onTapGesture(count: 1, perform: select)
-        .contextMenu {
-            if let session {
-                if session.connectionState == .disconnected {
-                    Button("Connect") { session.connect() }
-                } else {
-                    Button("Disconnect") { session.disconnect() }
-                    Button("Reconnect") { session.reconnect() }
-                }
-                Divider()
-            }
-            Button("Edit…", action: edit)
-            if !config.isBouncerChild {
-                Button("Remove…", role: .destructive, action: remove)
-            }
-        }
+        .contextMenu { menu }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(config.name.isEmpty ? config.host : config.name), \(status.spoken)")
         .accessibilityValue(subtitle)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { select() }
         .accessibilityAction(named: "Edit", edit)
+    }
+
+    #if os(iOS)
+    private static let liftShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+    #endif
+
+    /// Touch and hold (or right-click): Edit Network… first, as the Edit…
+    /// button under the list, then the sidebar's network items, in its
+    /// words.
+    @ViewBuilder
+    private var menu: some View {
+        Button("Edit Network…", action: edit)
+        if let session {
+            Divider()
+            if session.connectionState == .disconnected {
+                Button("Connect") { session.connect() }
+            } else {
+                Button("Disconnect") { session.disconnect() }
+                Button("Reconnect") { session.reconnect() }
+            }
+        }
+        #if os(iOS)
+        if let moves, moves.count > 1 {
+            Divider()
+            Button("Move Network Up", systemImage: "arrow.up") { moves.move(-1) }
+                .disabled(moves.index == 0)
+            Button("Move Network Down", systemImage: "arrow.down") { moves.move(1) }
+                .disabled(moves.index == moves.count - 1)
+        }
+        #endif
+        if !config.isBouncerChild {
+            Divider()
+            Button("Remove Network…", role: .destructive, action: remove)
+        }
     }
 
     private func statusLabel(_ status: NetworkRowStatus) -> some View {

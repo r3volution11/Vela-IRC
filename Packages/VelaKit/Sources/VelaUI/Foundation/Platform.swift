@@ -259,6 +259,23 @@ extension View {
             .presentationBackground(color)
         #endif
     }
+
+    /// A sheet's corners on iPhone and iPad: rounded less than the system's
+    /// (which follow the screen's own deep corners), so a sheet's title and
+    /// buttons aren't crowded by them. Nothing on the Mac.
+    func sheetCorners() -> some View {
+        #if os(iOS)
+        presentationCornerRadius(SheetCorners.radius)
+        #else
+        self
+        #endif
+    }
+}
+
+/// The corner radius of Vela's sheets on iPhone and iPad (`sheetCorners()`).
+/// For now only a network's channel list has it.
+enum SheetCorners {
+    static let radius: CGFloat = 16
 }
 
 extension Font {

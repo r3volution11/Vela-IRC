@@ -17,15 +17,16 @@
 # iPad.
 #
 # It builds Vela for the Simulator once (Debug, in build/ios-screenshots,
-# named "Vela" rather than "Vela Dev", as the iPad's status bar shows it),
-# then makes Simulators of its own on the newest iOS runtime (27.2 when
-# it's there) and deletes them when it ends, however it ends; it never
-# opens Simulator.app or touches any other Simulator. Every shot launches
-# the app with demo arguments and saves what the Simulator shows, with the
+# named "Vela" rather than "Vela Dev", as the App Store's is), then makes
+# Simulators of its own on the newest iOS runtime (27.2 when it's there)
+# and deletes them when it ends, however it ends; it never opens
+# Simulator.app or touches any other Simulator. Every shot launches the
+# app with demo arguments and saves what the Simulator shows, with the
 # status bar at 9:41, full battery and full bars. The demo's clock starts
 # at 9:41 too (--demo-clock), so its messages end just before the status
 # bar's time, whenever the shots are taken. The iPhone and the iPad run
-# side by side, the iPad in landscape.
+# side by side, the iPad in landscape and set to Full Screen Apps, so Vela
+# fills its screen with no window corner to resize it by (full_screen).
 #
 # Shots are in Vela's own themes, Vela Night and (for -light and day
 # shots) Vela Day, with the Modern preset, as the Mac's are, and the
@@ -150,7 +151,7 @@ shots=(
   'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 4980 --set logging.enabled=true'
   # Networks: Connection, then Channels. Notifications: the app icon's
   # badge, the Mac's Dock section's counterpart, and Highlight Words.
-  'settings-channels          iphone night  --settings-pane networks --settings-scroll 430'
+  'settings-channels          iphone night  --settings-pane networks --settings-scroll 447'
   'settings-channels          ipad   night  --settings-pane networks --settings-scroll 410'
   'settings-dock              iphone night  --settings-pane notifications --settings-scroll 350'
   'settings-dock              ipad   night  --settings-pane notifications --settings-scroll 300'
@@ -311,8 +312,21 @@ status_bar() {
     --cellularMode active --cellularBars 4 --operatorName ''
   status_time "$1"
 }
+# full_screen <udid>: an iPad set to Full Screen Apps (Settings →
+# Multitasking & Gestures) rather than Windowed Apps, a new Simulator's
+# setting, where Vela runs in a window and iPadOS draws the corner that
+# resizes it at the screen's bottom right, in every shot. Full screen, the
+# app fills the screen with no corner and no window controls. SpringBoard
+# reads it as it starts, so the iPad starts again.
+full_screen() {
+  xcrun simctl spawn "$1" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool false
+  xcrun simctl shutdown "$1"
+  xcrun simctl boot "$1"
+  xcrun simctl bootstatus "$1" -b >/dev/null
+}
 for udid in "${created[@]}"; do
   xcrun simctl bootstatus "$udid" -b >/dev/null
+  [[ $udid == "$ipad" ]] && full_screen "$udid"
   xcrun simctl install "$udid" "$product"
   status_bar "$udid"
 done

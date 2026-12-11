@@ -16,16 +16,17 @@
 # Every device has all ten.
 #
 # iPhone and iPad: it builds Vela for the Simulator (Debug, in
-# build/ios-videos, named "Vela" as the iPad's status bar shows it), makes
+# build/ios-videos, named "Vela" as the App Store's is), makes
 # Simulators of its own on the newest iOS runtime (27.2 when it's there)
 # and deletes them when it ends, however it ends; it never opens
 # Simulator.app or touches another Simulator. The status bar reads 9:41
 # with a full battery, and the demo's clock starts at 9:41 too. The iPad is
-# in landscape. Vela-iOSUITests/WebsiteVideoTests drives each flow like a
-# person, with pauses to follow it by, and writes a line to a file of
-# markers as each flow is ready to start and as it ends; this script
-# records the Simulator's screen (simctl io recordVideo, H.264) from one to
-# the other. The iPhone and the iPad run side by side.
+# in landscape, set to Full Screen Apps, so Vela fills its screen with no
+# window corner to resize it by. Vela-iOSUITests/WebsiteVideoTests drives
+# each flow like a person, with pauses to follow it by, and writes a line
+# to a file of markers as each flow is ready to start and as it ends; this
+# script records the Simulator's screen (simctl io recordVideo, H.264) from
+# one to the other. The iPhone and the iPad run side by side.
 #
 # Mac: videos-mac.sh records in the vela-27.0 VM, so nothing shows or takes
 # the focus on this Mac (see its notes).
@@ -186,8 +187,22 @@ print(runtime or "-", iphone or "-", ipad or "-")
       --cellularMode active --cellularBars 4 --operatorName ''
     status_time "$1"
   }
+  # full_screen <udid>: an iPad set to Full Screen Apps (Settings →
+  # Multitasking & Gestures) rather than Windowed Apps, a new Simulator's
+  # setting, where Vela runs in a window and iPadOS draws the corner that
+  # resizes it at the screen's bottom right, in every frame. Full screen,
+  # the app fills the screen with no corner and no window controls.
+  # SpringBoard reads it as it starts, so the iPad starts again. (An iPad
+  # of yours, VELA_VIDEO_IPAD, is left as it is: set it yourself.)
+  full_screen() {
+    xcrun simctl spawn "$1" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool false
+    xcrun simctl shutdown "$1"
+    xcrun simctl boot "$1"
+    xcrun simctl bootstatus "$1" -b >/dev/null
+  }
   for udid in "${simulators[@]}"; do
     xcrun simctl bootstatus "$udid" -b >/dev/null
+    [[ $udid == "$ipad" ]] && (( ${created[(Ie)$udid]} )) && full_screen "$udid"
     # Vela Night is dark: the keyboard and the system's sheets match it.
     xcrun simctl ui "$udid" appearance dark
     status_bar "$udid"

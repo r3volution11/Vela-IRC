@@ -116,7 +116,12 @@ struct NetworkChannelsView: View {
             #endif
         }
         .padding(.horizontal, 16)
+        #if os(iOS)
+        .padding(.top, Self.sheetTopInset)
+        .padding(.bottom, 10)
+        #else
         .padding(.vertical, 10)
+        #endif
         #if os(macOS)
         .padding(.leading, 70)
         .background(theme[ThemeKey.titleBarBackground])
@@ -164,8 +169,13 @@ struct NetworkChannelsView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.top, Self.sheetTopInset)
+        .padding(.bottom, 10)
     }
+
+    /// Room above the title and Done, so they sit clear of the sheet's
+    /// rounded top corners rather than tucked into them.
+    private static let sheetTopInset: CGFloat = 20
 
     private var doneButton: some View {
         Button("Done") { dismiss() }

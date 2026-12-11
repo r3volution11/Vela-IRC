@@ -139,6 +139,7 @@ struct MobileRootView: View {
         )) { presentation in
             NetworkChannelsView(networkID: presentation.networkID)
                 .presentationDetents([.large])
+                .sheetCorners()
         }
         .onAppear {
             RecapWindowRouter.shared?.installPresenter { [uiState] value in

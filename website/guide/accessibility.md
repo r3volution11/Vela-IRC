@@ -53,7 +53,7 @@ This page is organized by need. The settings it names are also in the [command p
 - **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. VoiceOver stays in the palette and in message search while they're open; on iPhone and iPad, a two-finger scrub closes them, and on a Mac, <kbd>Esc</kbd> does.
 - **Lists have names on a Mac.** VoiceOver calls the conversation **Messages**, the member list **Members**, the lists in the command palette and message search **Results**, the emoji picker's grid **Emoji**, and the list in **Settings → Advanced** **Settings**.
 - **iPhone's tab overview** reads each card as one item, with an action named for what closing it does: **Remove Channel**, **Leave Channel**, **Hide Channel** or **Close Conversation**.
-- **Settings → Networks → Change Order…** on iPhone and iPad has **Move Up** and **Move Down** on each network, besides its drag handle.
+- **Settings → Networks** has **Move Up** and **Move Down** on each network, besides dragging it. On iPhone and iPad, its menu (touch and hold) has them too, as **Move Network Up** and **Move Network Down**.
 - **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
 
 ### What VoiceOver Tells You {#announcements}

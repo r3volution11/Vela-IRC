@@ -62,6 +62,26 @@ struct ReorderLayout<ID: Hashable> {
         return index
     }
 
+    /// The index among `ids` that `dragged` would land at with the finger
+    /// at `location` along the axis (a system drag on iPhone and iPad,
+    /// where the list shows the move as it goes): past every other sibling
+    /// whose middle is before the finger. Only the others count, so moving
+    /// it doesn't change the answer: it stays put until the finger crosses
+    /// a sibling's middle in its new place.
+    func dropIndex(for dragged: ID, at location: CGFloat) -> Int? {
+        guard let from = ids.firstIndex(of: dragged) else { return nil }
+        var index = 0
+        for (position, id) in ids.enumerated() where id != dragged {
+            if let span = spans[id] {
+                if (span.lowerBound + span.upperBound) / 2 < location { index += 1 }
+            } else if position < from {
+                // Not laid out yet: it keeps its side.
+                index += 1
+            }
+        }
+        return index
+    }
+
     /// How far sibling `id` shifts while `dragged` is proposed at `target`:
     /// the dragged item's length plus the gap after it, toward the slot it left.
     func offset(of id: ID, dragging dragged: ID, to target: Int) -> CGFloat {
@@ -181,7 +201,19 @@ final class ReorderController<ID: Hashable> {
         if partFrames[id]?.isEmpty == true { partFrames[id] = nil }
     }
 
-    private func span(of id: ID) -> ClosedRange<CGFloat>? {
+    /// Where `dragged` would land among `siblings` (in the order they're
+    /// shown) with the finger at `location` in `coordinateSpace`, by the
+    /// frames its items registered (`ReorderLayout.dropIndex(for:at:)`):
+    /// for a system drag on iPhone and iPad, which moves nothing itself.
+    func dropIndex(of dragged: ID, among siblings: [ID], at location: CGPoint) -> Int? {
+        var spans: [ID: ClosedRange<CGFloat>] = [:]
+        for sibling in siblings { spans[sibling] = span(of: sibling) }
+        let layout = ReorderLayout(ids: siblings, spans: spans)
+        return layout.dropIndex(for: dragged, at: axis == .vertical ? location.y : location.x)
+    }
+
+    /// Item `id`'s extent along the axis: the union of its views' frames.
+    func span(of id: ID) -> ClosedRange<CGFloat>? {
         guard let frames = partFrames[id]?.values, let first = frames.first else { return nil }
         let union = frames.dropFirst().reduce(first) { $0.union($1) }
         return axis == .vertical ? union.minY...union.maxY : union.minX...union.maxX
