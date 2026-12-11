@@ -6,6 +6,7 @@
 #   scripts/release-store.sh                  # archive, export and check both; uploads nothing
 #   scripts/release-store.sh --upload         # the same, then upload both to App Store Connect
 #   scripts/release-store.sh --platform ios   # only the iPhone and iPad app (mac: only the Mac's)
+#   scripts/release-store.sh --upload --notes whats-new.txt   # with What to Test from a file
 #
 # Both are Vela <version> (<build>): the MARKETING_VERSION and
 # CURRENT_PROJECT_VERSION of the Vela, Vela-AppStore and Vela-iOS targets,
@@ -31,8 +32,13 @@
 #   4. Checks both with scripts/verify-appstore.sh, and stops if a check
 #      fails.
 #   5. With --upload, exports both again with destination upload, which
-#      sends them to App Store Connect, and says what it uploaded. Apple then
-#      processes them for TestFlight and emails you.
+#      sends them to App Store Connect, and says what it uploaded.
+#   6. After an upload, tags the commit testflight/<version>-<build>, with
+#      the build's What to Test as the tag's message (--notes, else drafted
+#      from the commits since the last build's tag), and runs
+#      scripts/testflight.sh: it waits for Apple to process the builds
+#      (usually within half an hour), writes their What to Test and adds
+#      them to Vela Team. --no-testflight leaves that for later.
 # A summary of every check ends the output.
 #
 # Signing is automatic: xcodebuild signs in to App Store Connect with the
@@ -64,6 +70,12 @@
 #                         has passed. Needs a clean checkout.
 #   --platform <ios|mac>  Only the iPhone and iPad app, or only the Mac App
 #                         Store edition (default: both).
+#   --notes <file>        With --upload: What to Test, for TestFlight and the
+#                         tag (default: drafted from git, as
+#                         scripts/testflight.sh does).
+#   --no-testflight       With --upload: tag the commit, but don't wait for
+#                         processing or send the build to Vela Team; run
+#                         scripts/testflight.sh for that later.
 #
 # Environment overrides:
 #   VELA_TEAM_ID          Apple Developer Team ID (default: from the Apple
@@ -92,16 +104,23 @@ cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/klipy.zsh
 source scripts/lib/appstore-connect.zsh
+source scripts/lib/testflight.zsh
 
 usage() { sed -n '2,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 fail() { print -P "%F{red}error:%f $1" >&2; exit 1; }
 note() { print -P "    %F{yellow}note:%f $1"; }
 
 upload=0
+testflight=1
+notes=""
 platforms=(ios mac)
 while (( $# )); do
   case "$1" in
     --upload) upload=1; shift ;;
+    --notes)
+      (( $# >= 2 )) || { print -u2 -r -- "--notes needs a file."; exit 2; }
+      notes=$2; shift 2 ;;
+    --no-testflight) testflight=0; shift ;;
     --platform)
       [[ $# -ge 2 && ( "$2" == ios || "$2" == mac ) ]] || { print -u2 -r -- "--platform needs ios or mac."; exit 2; }
       platforms=("$2"); shift 2 ;;
@@ -109,6 +128,15 @@ while (( $# )); do
     *) print -u2 -r -- "Unknown option: $1 (see --help)"; exit 2 ;;
   esac
 done
+
+# What to Test is read now: build/store is emptied before the builds.
+notes_text=""
+if [[ -n "$notes" ]]; then
+  (( upload )) || fail "--notes goes with --upload: it's the uploaded build's What to Test."
+  [[ -r "$notes" ]] || fail "Can't read $notes (--notes)."
+  notes_text=$(<"$notes")
+  [[ -n "${notes_text//[[:space:]]/}" ]] || fail "$notes is empty (--notes)."
+fi
 
 project=Vela.xcodeproj/project.pbxproj
 bundle_id=io.github.r3volution11.Vela
@@ -236,28 +264,12 @@ print "    GIF key:      \"$klipy_item\" ($klipy_vault, $klipy_op_account)"
 # ---------------------------------------------------------------- API key
 # lib/appstore-connect.zsh: the key ID, the issuer ID and the .p8, checked
 # without printing any of them.
-asc_find_key_attachment \
-  || fail "The App Store Connect API key's item, $(asc_where), $asc_attachment_problem (docs/RELEASING.md, \"Store Releases\")."
-attachment=$asc_attachment
-key_id=$(asc_read_field "$asc_key_id_field" 2>/dev/null) \
-  || fail "Couldn't read the \"$asc_key_id_field\" field of $(asc_where). Check the label (VELA_ASC_KEY_ID_FIELD), and that 1Password is unlocked."
-problem=$(asc_key_id_problem "$key_id")
-[[ -z "$problem" ]] || fail "The key ID in the \"$asc_key_id_field\" field of $(asc_where) $problem."
-if [[ "$attachment" == AuthKey_*.p8 && "$attachment" != "AuthKey_$key_id.p8" ]]; then
-  fail "The key ID in the \"$asc_key_id_field\" field of $(asc_where) isn't the one in the name of its .p8 file (AuthKey_<key id>.p8). Copy it from App Store Connect → Users and Access → Integrations."
-fi
-issuer_id=$(asc_read_field "$asc_issuer_id_field" 2>/dev/null) \
-  || fail "Couldn't read the \"$asc_issuer_id_field\" field of $(asc_where). Check the label (VELA_ASC_ISSUER_ID_FIELD), and that 1Password is unlocked."
-problem=$(asc_issuer_problem "$issuer_id")
-[[ -z "$problem" ]] || fail "The issuer ID in the \"$asc_issuer_id_field\" field of $(asc_where) $problem."
 key_dir=$(umask 077; mktemp -d -t vela-asc)
-key_file="$key_dir/AuthKey.p8"
-asc_write_key "$attachment" "$key_file" \
-  || fail "Couldn't read the .p8 file attached to $(asc_where). Is 1Password unlocked?"
-problem=$(asc_private_key_problem "$key_file")
-[[ -z "$problem" ]] || fail "The private key attached to $(asc_where) $problem."
+asc_prepare_key "$key_dir" || fail "$asc_key_problem"
+key_file=$asc_key_file
+key_id=$asc_key_id
+issuer_id=$asc_issuer_id
 auth=(-authenticationKeyPath "$key_file" -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer_id")
-unset problem attachment
 print "    API key:      \"$asc_item\" ($asc_vault, $asc_op_account), for this run only"
 
 # ---------------------------------------------------------------- archive
@@ -381,6 +393,7 @@ print -P "    %B%F{cyan}Uploading Vela $version ($build_number) to App Store Con
 print "    Build $build_number can't be uploaded again for these platforms once App Store Connect has it."
 export_options "$out/ExportOptions-upload.plist" upload
 uploaded=()
+uploaded_platforms=()
 for p in $platforms; do
   log="$out/upload-$p.log"
   print "    Uploading for $platform_name[$p] (xcodebuild's output goes to $log)…"
@@ -391,18 +404,68 @@ for p in $platforms; do
       -allowProvisioningUpdates "${auth[@]}" > "$log" 2>&1; then
     check_pass "$platform_name[$p]" "Vela $version ($build_number) uploaded to App Store Connect"
     uploaded+=("$platform_name[$p]")
+    uploaded_platforms+=("$p")
   else
     reason=$(grep -iE 'error' "$log" | tail -n 3 | tr '\n' ' ' | sed 's/ *$//' || true)
     check_fail "$platform_name[$p]" "the upload failed${reason:+: $reason}" \
       "Read $log. If App Store Connect already has build $build_number for this platform, bump CURRENT_PROJECT_VERSION in the Vela, Vela-AppStore and Vela-iOS targets, commit, and run this again; to upload only this one, add --platform $p."
   fi
 done
+
+# ---------------------------------------------------------------- TestFlight
+# The commit's tag, testflight/<version>-<build>, keeps What to Test in git
+# (lib/testflight.zsh); scripts/testflight.sh waits for Apple to process
+# the builds, writes What to Test and adds them to Vela Team, signed in
+# with this run's copy of the API key.
+sent=none
+if (( ${#uploaded_platforms} )); then
+  check_section "TestFlight"
+  tag=$(testflight_tag "$version" "$build_number")
+  notes_file="$out/whats-new.txt"
+  if [[ -n "$notes_text" ]]; then
+    print -r -- "$notes_text" > "$notes_file"
+  else
+    testflight_draft_notes HEAD > "$notes_file"
+  fi
+  if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+    check_skip "Tag" "$tag is already there, so it's kept"
+  elif git tag -a "$tag" -F "$notes_file" HEAD 2>/dev/null; then
+    check_pass "Tag" "$tag on $commit, with What to Test as its message (git push origin $tag)"
+  else
+    check_fail "Tag" "couldn't make $tag" "git tag -a $tag -F $notes_file $commit"
+  fi
+  if (( ! testflight )); then
+    check_skip "Vela Team" "--no-testflight: scripts/testflight.sh --build $build_number sends it once Apple has processed it"
+    sent=later
+  else
+    only=()
+    (( ${#uploaded_platforms} == ${#platforms} && ${#platforms} == 2 )) || only=(--platform "$uploaded_platforms[1]")
+    if VELA_ASC_KEY_PATH=$key_file VELA_ASC_KEY_ID=$key_id VELA_ASC_ISSUER_ID=$issuer_id \
+        scripts/testflight.sh --version "$version" --build "$build_number" "${only[@]}" --notes "$notes_file"; then
+      check_pass "Vela Team" "Vela $version ($build_number) is in TestFlight, with What to Test"
+      sent=yes
+    elif (( $? == 3 )); then
+      check_skip "Vela Team" "Apple was still processing it after an hour: run scripts/testflight.sh --build $build_number later"
+      sent=later
+    else
+      check_fail "Vela Team" "sending it to TestFlight failed (above)" \
+        "Run scripts/testflight.sh --build $build_number once it's fixed; the upload itself went through."
+      sent=failed
+    fi
+  fi
+fi
+
 show_summary
 print
 if (( ${#uploaded} == ${#platforms} )); then
   print -P "%F{green}✓ Uploaded Vela $version ($build_number) to App Store Connect for ${(j: and :)names}.%f"
-  print "  Apple processes it for TestFlight (usually within half an hour) and emails you when it's ready."
+  case $sent in
+    yes) print "  It's in TestFlight's Vela Team, with What to Test." ;;
+    later) print "  scripts/testflight.sh --build $build_number sends it to Vela Team once Apple has processed it." ;;
+    failed) print "  It isn't in Vela Team yet: scripts/testflight.sh --build $build_number, once the failure above is fixed." ;;
+  esac
   print "  Export compliance is already answered: Info.plist says ITSAppUsesNonExemptEncryption = false."
+  [[ $sent == failed ]] && exit 1
   exit 0
 fi
 if (( ${#uploaded} )); then

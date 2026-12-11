@@ -122,3 +122,51 @@ asc_private_key_problem() {
     print -r -- "isn't readable only by you"
   fi
 }
+
+# asc_prepare_key <dir>: reads the key ID, the issuer ID and the .p8 from
+# 1Password and checks them, and writes the .p8 to <dir>/AuthKey.p8, mode
+# 600 (<dir> comes from mktemp -d; the caller deletes it). Sets
+# asc_key_file, asc_key_id and asc_issuer_id; or, when something's wrong,
+# asc_key_problem (a whole message, never a value) and fails.
+typeset -g asc_key_file="" asc_key_id="" asc_issuer_id="" asc_key_problem=""
+asc_prepare_key() {
+  local dir=$1 attachment problem
+  asc_key_file="" asc_key_id="" asc_issuer_id="" asc_key_problem=""
+  if ! asc_find_key_attachment; then
+    asc_key_problem="The App Store Connect API key's item, $(asc_where), $asc_attachment_problem (docs/RELEASING.md, \"Store Releases\")."
+    return 1
+  fi
+  attachment=$asc_attachment
+  if ! asc_key_id=$(asc_read_field "$asc_key_id_field" 2>/dev/null); then
+    asc_key_problem="Couldn't read the \"$asc_key_id_field\" field of $(asc_where). Check the label (VELA_ASC_KEY_ID_FIELD), and that 1Password is unlocked."
+    return 1
+  fi
+  problem=$(asc_key_id_problem "$asc_key_id")
+  if [[ -n "$problem" ]]; then
+    asc_key_problem="The key ID in the \"$asc_key_id_field\" field of $(asc_where) $problem."
+    return 1
+  fi
+  if [[ "$attachment" == AuthKey_*.p8 && "$attachment" != "AuthKey_$asc_key_id.p8" ]]; then
+    asc_key_problem="The key ID in the \"$asc_key_id_field\" field of $(asc_where) isn't the one in the name of its .p8 file (AuthKey_<key id>.p8). Copy it from App Store Connect → Users and Access → Integrations."
+    return 1
+  fi
+  if ! asc_issuer_id=$(asc_read_field "$asc_issuer_id_field" 2>/dev/null); then
+    asc_key_problem="Couldn't read the \"$asc_issuer_id_field\" field of $(asc_where). Check the label (VELA_ASC_ISSUER_ID_FIELD), and that 1Password is unlocked."
+    return 1
+  fi
+  problem=$(asc_issuer_problem "$asc_issuer_id")
+  if [[ -n "$problem" ]]; then
+    asc_key_problem="The issuer ID in the \"$asc_issuer_id_field\" field of $(asc_where) $problem."
+    return 1
+  fi
+  if ! asc_write_key "$attachment" "$dir/AuthKey.p8"; then
+    asc_key_problem="Couldn't read the .p8 file attached to $(asc_where). Is 1Password unlocked?"
+    return 1
+  fi
+  problem=$(asc_private_key_problem "$dir/AuthKey.p8")
+  if [[ -n "$problem" ]]; then
+    asc_key_problem="The private key attached to $(asc_where) $problem."
+    return 1
+  fi
+  asc_key_file="$dir/AuthKey.p8"
+}

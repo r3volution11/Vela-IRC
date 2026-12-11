@@ -735,13 +735,17 @@ For the **iPhone and iPad app**:
 
 ## Store Releases
 
-2.0 comes out on the App Store on the same day as the DMG: the iPhone and iPad app and the Mac App Store edition, in one App Store Connect record, "Vela IRC" (bundle id `io.github.r3volution11.Vela`, iOS and macOS, a universal purchase). `scripts/release-store.sh` builds both for App Store Connect, checks them, and with `--upload` uploads them. `scripts/release.sh` still builds the DMG; neither script needs the other.
+2.0 comes out on the App Store on the same day as the DMG: the iPhone and iPad app and the Mac App Store edition, in one App Store Connect record, "Vela IRC" (bundle id `io.github.r3volution11.Vela`, iOS and macOS, a universal purchase). `scripts/release-store.sh` builds both for App Store Connect, checks them, and with `--upload` uploads them and sends them to TestFlight. `scripts/release.sh` still builds the DMG; neither script needs the other.
 
 ```sh
 scripts/release-store.sh                  # archive, export and check both; uploads nothing
-scripts/release-store.sh --upload         # the same, then upload both to App Store Connect
+scripts/release-store.sh --upload         # the same, then upload both and send them to TestFlight
+scripts/release-store.sh --upload --notes whats-new.txt   # with What to Test from a file
 scripts/release-store.sh --platform ios   # only the iPhone and iPad app (mac: only the Mac's)
+scripts/testflight.sh --history           # the builds App Store Connect has
 ```
+
+Uploading is never automatic: a build goes up when you run `--upload`, so a run whose tests took longer on one platform doesn't send a build before it's ready.
 
 ### Store Setup
 
@@ -776,7 +780,8 @@ Once, on top of the [one-time setup](#one-time-setup) for the DMG:
 4. **Exports** each for App Store Connect (method `app-store-connect`, destination `export`): Xcode signs them with Apple Distribution and an App Store profile, and the Mac's package with the installer certificate. Nothing is sent to App Store Connect. The results are `build/store/export-ios/Vela.ipa` and `build/store/export-mac/Vela.pkg`; xcodebuild's output is in `export-ios.log` and `export-mac.log`.
 5. **Checks** both exports with [`scripts/verify-appstore.sh`](#checking-a-store-build) (`--team` is your team), and stops if a check fails.
 6. With `--upload`, **uploads** them: it prints a line naming the version, build and platforms it's uploading, exports both archives again with destination `upload`, which signs them the same way and sends them to App Store Connect, and prints a PASS or FAIL line for each platform (`build/store/upload-ios.log`, `upload-mac.log`). If one upload fails and the other goes through, run it again with `--platform` for the one that failed (with a new build number if App Store Connect got the build after all).
-7. Prints a summary of every check.
+7. **Tags and sends** what it uploaded ([TestFlight](#testflight)): the commit gets the tag `testflight/<version>-<build>`, with What to Test as its message, and `scripts/testflight.sh` waits for Apple to process the builds, writes their What to Test and makes sure Vela Team has them. `--no-testflight` stops after the tag.
+8. Prints a summary of every check.
 
 Without `--upload`, it does everything but the upload, and says so: run it whenever you want to know a store build would go through. It does talk to the developer account, to make the profiles (below).
 
@@ -784,11 +789,32 @@ Without `--upload`, it does everything but the upload, and says so: run it whene
 
 **Nothing secret is left behind:** the `.p8` is gone when the script ends, the GIF key is only in the apps (as in every copy of Vela), and neither key is in `build/store`'s logs. Xcode keeps its own logs of each export in your temporary folder (the `.xcdistributionlogs` path at the top of `export-*.log`); they hold the short-lived sign-in tokens it made from the key (they expire after 20 minutes), never the key.
 
+### TestFlight
+
+`scripts/testflight.sh` sends an uploaded build to TestFlight, for the iPhone and iPad app and the Mac App Store edition. `release-store.sh --upload` runs it; run it yourself to send a build again, or one whose wait ran out:
+
+```sh
+scripts/testflight.sh                     # this checkout's version and build
+scripts/testflight.sh --build 10          # another build of this version
+scripts/testflight.sh --notes notes.txt   # What to Test from a file
+scripts/testflight.sh --history           # the newest 20 builds (--history 50 for more)
+scripts/testflight.sh --dry-run           # what it would do, changing nothing
+```
+
+1. **Waits** for App Store Connect to list each build and finish processing it (up to an hour; `--wait <minutes>` changes that), and says when each one is processed. If Apple can't process one, it stops and says so, as the email does.
+2. **What to Test.** It writes the build's What to Test (English, up to 4,000 characters), which testers see in the TestFlight app: `--notes`, else the message of the build's tag, else, for this checkout's build, a list drafted from git (below). It prints the notes first. Run again with the same notes, it changes nothing.
+3. **Vela Team.** It makes sure the internal group **Vela Team** has the build (`--group` or `VELA_TESTFLIGHT_GROUP` names another). Vela Team gets every build on its own (its automatic distribution is on), so today this only checks; if that's ever turned off, the script adds the build itself. It won't send a build to an external group: an external group's first build of a version goes to Beta App Review, so add those in App Store Connect.
+4. **Says whether testers can install it**, or what TestFlight is waiting for (such as export compliance).
+
+It signs in with the same App Store Connect API key as `release-store.sh` (the Admin role covers TestFlight), from 1Password, written to a private temporary folder for the run and deleted when it ends; `release-store.sh` hands it its own copy. The API calls are `scripts/lib/testflight.swift`'s. Exit status 3 means Apple was still processing the build when the wait ran out: run it again later.
+
+**What to Test and the tags.** Every upload's commit gets an annotated tag, `testflight/<version>-<build>` (such as `testflight/2.0-10`), whose message is that build's What to Test. TestFlight keeps builds for 90 days; the tags keep the record for good, and `git tag -l 'testflight/*' -n99` reads it. Push them with `git push origin <tag>`; nothing runs on them (release scripts only look at `v*` tags). Without `--notes`, What to Test is drafted from the subjects of the commits since the last build's tag that change the app (`scripts/lib/testflight.zsh`): commits that touch only the site, docs, tests, scripts or design files are left out, and so are the "Build N:", "Site:" and "Demo:" ones. A draft is a list of commit subjects; for a build people will try, write the notes and pass `--notes`.
+
 ### After Uploading
 
-1. **Processing.** App Store Connect processes each build, usually within half an hour, and emails you when it's ready (or what's wrong with it, such as a missing privacy reason). It then shows under **TestFlight** for each platform.
+1. **Processing.** App Store Connect processes each build, usually within half an hour, and emails you when it's ready (or what's wrong with it, such as a missing privacy reason). It then shows under **TestFlight** for each platform. `release-store.sh` waits for it and sends it on ([TestFlight](#testflight)).
 2. **Export compliance** is already answered: `ITSAppUsesNonExemptEncryption` = false in both apps' `Info.plist` means App Store Connect doesn't ask, and the build doesn't wait on it.
-3. **TestFlight.** Internal testers can install a processed build right away. External testers need Beta App Review for the first build of a version.
+3. **Testers.** Vela Team (internal) can install a processed build right away. External testers need Beta App Review for the first build of a version.
 4. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
 5. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
 
@@ -797,6 +823,7 @@ Without `--upload`, it does everything but the upload, and says so: run it whene
 - **The targets' versions differ:** set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` to the same in all three targets ([Build Numbers](#build-numbers)).
 - **1Password:** unlock it, and check the item's labels match (or set the `VELA_ASC_*` variables). The script says which field or file it couldn't read, never its value.
 - **The export waits a long time:** macOS is probably asking for your login keychain password so `codesign` can use the Apple Distribution or installer certificate's key. Enter it and click **Always Allow**.
+- **Sending to TestFlight fails:** the upload itself went through. `scripts/testflight.sh` prints App Store Connect's own words for what went wrong; fix it, then run `scripts/testflight.sh --build <n>`. If Apple couldn't process the build, its email says why, and the fix needs a new build number.
 - **The archive or export fails on signing:** read `build/store/archive-*.log` or `export-*.log`. "No profiles" or "no devices" means this Mac or an iPhone or iPad isn't registered; an error about the API key means its role isn't Admin, or it was revoked.
 - **The upload fails:** read `build/store/upload-*.log`. "The bundle version must be higher" or "Redundant Binary Upload" means App Store Connect already has this build number: bump it ([Build Numbers](#build-numbers)). "No suitable application records were found" means the app record, its bundle id or the platform isn't set up in App Store Connect.
 
