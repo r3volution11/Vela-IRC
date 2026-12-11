@@ -1,11 +1,11 @@
 ---
 title: Choosing a Theme
-description: Pick one of Vela's 29 built-in themes or your own, preview them live (⌃⌘T), switch between day and night themes at sunrise and sunset or set times, and change accents.
+description: Pick one of Vela's 29 built-in themes or your own on a Mac, iPhone or iPad, preview them live, switch between day and night themes at sunrise and sunset or set times, and change accents.
 ---
 
 # Choosing a Theme
 
-Everything in Vela is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [29 built-in themes](/reference/built-in-themes), the same on a Mac, iPhone and iPad. You can [import](/customize/vs-code-themes) your own on any of them, and on a Mac, [edit](/customize/theme-editor) or [write](/customize/creating-themes) them too.
+Everything in Vela is drawn from a theme: the title bar, sidebar, tabs, conversation, message field, member list, link previews, badges and even the colors of nicknames. Vela comes with [29 built-in themes](/reference/built-in-themes), the same on a Mac, iPhone and iPad. You can [import](/customize/vs-code-themes) your own on any of them<Device mac>, and [edit](/customize/theme-editor) or [write](/customize/creating-themes) them too</Device><Device touch>. To make one, use the [theme editor](/customize/theme-editor) on a Mac: what you make there reaches your iPhone and iPad (see [Your Own Themes](#your-own-themes))</Device>.
 
 **A theme is only colors.** It never changes your layout, fonts, sizes or spacing, so any theme works with any layout and preset, and switching themes keeps your setup. See [Colors only, by design](/customize/creating-themes#colors-only).
 
@@ -15,16 +15,18 @@ Everything in Vela is drawn from a theme: the title bar, sidebar, tabs, conversa
 
 ## Day and Night {#day-and-night}
 
+<DeviceVideo name="themes" alt="Vela changing themes: the whole app takes on a new theme at once, from the sidebar and the conversation to the message box" />
+
 Out of the box, Vela uses **Vela Night**, its own dark theme, all the time. To switch between a day theme and a night theme instead, choose how in **Settings → Appearance → Day and Night → Switch themes**:
 
 | Switch themes | What happens |
 | --- | --- |
 | **Never** | One theme, whatever the time or your device's appearance. The default. |
-| **With Light and Dark Mode** | The day theme in Light Mode and the night theme in Dark Mode, as macOS, iOS or iPadOS switches. |
+| **With Light and Dark Mode** | The day theme in Light Mode and the night theme in Dark Mode, as <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> switches. |
 | **At sunrise and sunset** | The day theme from sunrise to sunset where you are, the night theme after. |
 | **At set times** | The day theme from one time to another (7:00 to 19:00 to start with), the night theme the rest of the day. The day can run through midnight. |
 
-You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in the **Theme → Switch Themes** menu (on a Mac, and in the iPad's menu bar) and in the command palette (**Switch Themes: At Sunrise and Sunset**, and so on).
+You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in the [command palette](/guide/command-palette) (**Switch Themes: At Sunrise and Sunset**, and so on)<Device mac>, and in the **Theme → Switch Themes** menu</Device><Device ipad>, and in **Theme → Switch Themes** in the iPad's menu bar</Device>.
 
 **Moving the switch earlier or later.** With **At sunrise and sunset**, **Switch to the day theme** and **Switch to the night theme** each move their switch up to 3 hours before or after, in quarter hours. "An hour after sunset" waits until it's truly dark. The times follow the seasons by themselves.
 
@@ -52,25 +54,35 @@ The place stays on your device: it isn't in settings.json and never goes to iClo
 - **Always**.
 - **Never**: your themes as they are.
 
-Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. **Theme → High Contrast Theme** and the palette have the same choices, and **Settings → Accessibility** has the same setting.
+Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. The command palette has the same choices<Device mac>, and so does **Theme → High Contrast Theme**</Device><Device ipad>, and so does **Theme → High Contrast Theme** in the iPad's menu bar</Device>. **Settings → Accessibility** has the same setting.
 
 With Increase Contrast on, or a high-contrast theme in use, Vela also draws its interface more strongly: dimmed text dims less, and borders, focus rings and the edges between panes are stronger. See [Contrast and Color](/guide/accessibility#contrast-and-color), which also covers Differentiate Without Color and color-blind-friendly nick colors.
 
 ## Select Theme: The Quickest Way {#select-theme-the-quickest-way}
 
-Press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…**) and move through the list with the arrow keys. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back. On iPad, or iPhone, with a keyboard, the same keys work.
+::: device mac
+Press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…**) and move through the list with the arrow keys. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back.
+:::
 
-::: device touch
-Without a keyboard, touch and hold the conversation's name at the top, choose **Commands…** and pick **Theme: Select Theme…**, or use the [theme gallery](#the-theme-gallery) in Settings.
+::: device iphone
+Touch and hold the conversation's name at the top, choose **Commands…**, and pick **Theme: Select Theme…**. Tap a theme to use it.
+
+With a keyboard, press <kbd>⌃⌘T</kbd> and move through the list with the arrow keys instead. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back.
+:::
+
+::: device ipad
+Touch and hold the conversation's name at the top, choose **Commands…**, and pick **Theme: Select Theme…**. Tap a theme to use it.
+
+With a keyboard, press <kbd>⌃⌘T</kbd> (or choose **Theme → Select Theme…** in the menu bar) and move through the list with the arrow keys instead. The whole app takes on each theme as you go, so you can judge it on your own conversations. Press **Return** to keep it, or **Esc** to go back.
 :::
 
 Each theme in the list has a tiny picture of a window in its colors: the sidebar with its selected channel and a mention badge, and the conversation with nick colors, a link and a message that mentions you.<Device mac> Hover a theme's name for its author and description.</Device>
 
-When themes switch, the theme you pick becomes the theme for now, the day theme by day or the night theme at night, and the other keeps its own. With **Switch themes** set to **Never**, the theme you pick is used all the time.
+When themes switch, the theme you pick becomes the theme for now, the day theme by day or the night theme at night, and the other keeps its own. With **Switch themes** set to **Never**, the theme you pick is used all the time.<Device touch> You can also pick a theme in the [theme gallery](#the-theme-gallery), in Settings.</Device>
 
 ## The Theme Gallery {#the-theme-gallery}
 
-**Settings → Appearance** shows every theme as a small preview of Vela in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter.<Device mac> Hover a card for the theme's author and description.</Device> See [Previews are drawn for you](/customize/creating-themes#previews).
+<Device mac>Open Settings with <kbd>⌘,</kbd>.</Device><Device touch>To open Settings, tap the gear at the bottom of the sidebar, or touch and hold the conversation's name and choose **Settings…**.</Device> **Settings → Appearance** shows every theme as a small preview of Vela in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter.<Device mac> Hover a card for the theme's author and description.</Device> See [Previews are drawn for you](/customize/creating-themes#previews).
 
 ::: device mac
 - **Click** a theme to use it. It follows the same rule as Select Theme: when themes switch, it becomes the theme for now, by day or at night.
@@ -86,7 +98,7 @@ Cards show **Day** and **Night** on the themes in those roles.
 
 ## Accent Color {#accent-color}
 
-<Screenshot src="/screenshots/settings-accent.webp" alt="Settings → Appearance: the Presets rows of little pictures, the Message Box section with its Border and Border color rows, then the Accent color row above the theme gallery, with round swatches from Palenight's colors and a ring around Cyan, and the first row of theme cards" caption="Accent color, at the top of the theme gallery." />
+<Screenshot src="/screenshots/settings-accent.webp" alt="Settings → Appearance: the Presets rows of little pictures, the Message Box section with its Border and Border color rows, then the Accent color row above the theme gallery, with round swatches from Palenight's colors and a ring around Cyan, and the first row of theme cards" alt-iphone="Settings → Appearance on iPhone: the Accent color row, with round swatches from Palenight's colors and a ring around Cyan, above the first theme cards" alt-ipad="Settings → Appearance on iPad: the Accent color row, with round swatches from Palenight's colors and a ring around Cyan, above the theme gallery" caption="Accent color, at the top of the theme gallery." />
 
 Every theme has an **accent color**, used for buttons, the selected channel, links, mention highlights, focus rings and more. To use a different one, pick it from **Accent color** at the top of **Settings → Appearance → Theme**.
 
@@ -169,9 +181,9 @@ On a Mac, these are macOS's own materials, so your desktop shows through, blurre
 On iPhone and iPad, nothing outside Vela shows through: these parts use the system's frosted materials instead.
 :::
 
-The theme's colors tint the material, so it still looks like the theme. **Settings → Appearance → Details → Translucency** shows what the current theme uses. To try it on any theme, add `"vibrancy"` for the theme in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations), or on a Mac, choose **Translucency** in the [theme editor](/customize/theme-editor). With **Reduce Transparency** on in <Device mac>**System Settings → Accessibility → Display**</Device><Device touch>**Settings → Accessibility → Display & Text Size**</Device>, every theme is drawn opaque. See [Translucency](/customize/creating-themes#translucency).
+The theme's colors tint the material, so it still looks like the theme. **Settings → Appearance → Details → Translucency** shows what the current theme uses. To try it on any theme, add `"vibrancy"` for the theme in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations)<Device touch>: in [Settings → Advanced](/customize/settings-editor#color-customizations), choose **Add Override**, then `vibrancy`, and pick from its menu</Device><Device mac>, or choose **Translucency** in the [theme editor](/customize/theme-editor)</Device>. With **Reduce Transparency** on in <Device mac>**System Settings → Accessibility → Display**</Device><Device touch>**Settings → Accessibility → Display & Text Size**</Device>, every theme is drawn opaque. See [Translucency](/customize/creating-themes#translucency).
 
 ## What Themes Don't Change
 
 - **Layout, fonts, sizes and spacing** aren't part of themes. Set them in **Settings → Layout** and **Settings → Messages**, or pick a layout, message style and density in [Settings → Presets](/guide/presets).
-- **Menus, context menus, alerts and file pickers** are drawn by the system (macOS, iOS or iPadOS). They follow the theme's light or dark type, not its colors.
+- **Menus, context menus, alerts and file pickers** are drawn by <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device>. They follow the theme's light or dark type, not its colors.

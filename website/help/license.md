@@ -35,7 +35,7 @@ Vela was made with the help of AI. Its source code is open, so anyone can read e
 | [Security](https://developer.apple.com/documentation/security) | The Keychain for passwords, and client certificates for TLS and SASL EXTERNAL |
 | [WebKit](https://developer.apple.com/documentation/webkit) | The YouTube, Vimeo, Twitch and Streamable players, which load only when you press play, and previews of [sites that need a browser](/guide/inline-media#sites-that-need-a-browser) |
 | [AVKit](https://developer.apple.com/documentation/avkit) and [AVFoundation](https://developer.apple.com/documentation/avfoundation) | Playing links to video files |
-| [Image I/O](https://developer.apple.com/documentation/imageio) and [Core Image](https://developer.apple.com/documentation/coreimage) | Decoding images and animated GIFs, and blurring media until you click it |
+| [Image I/O](https://developer.apple.com/documentation/imageio) and [Core Image](https://developer.apple.com/documentation/coreimage) | Decoding images and animated GIFs, and blurring media until you <Device mac>click</Device><Device touch>tap</Device> it |
 | [User Notifications](https://developer.apple.com/documentation/usernotifications) | Notifications for highlights and private messages |
 | [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Catch Me Up summaries, from the Apple Intelligence model on your device |
 | [Translation](https://developer.apple.com/documentation/translation) | Translating messages on your device |
@@ -43,16 +43,16 @@ Vela was made with the help of AI. Its source code is open, so anyone can read e
 | [App Intents](https://developer.apple.com/documentation/appintents) | Siri and Shortcuts actions |
 | [Core Spotlight](https://developer.apple.com/documentation/corespotlight) | Your channels, people and (if you turn it on) messages in Spotlight |
 
-Vela also uses [Observation](https://developer.apple.com/documentation/observation), [Uniform Type Identifiers](https://developer.apple.com/documentation/uniformtypeidentifiers), [Core Services](https://developer.apple.com/documentation/coreservices) (to watch theme and settings files for changes), and [Link Presentation](https://developer.apple.com/documentation/linkpresentation) and [GeoToolbox](https://developer.apple.com/documentation/geotoolbox) for Siri's message actions.
+Vela also uses [Observation](https://developer.apple.com/documentation/observation), [Uniform Type Identifiers](https://developer.apple.com/documentation/uniformtypeidentifiers), [Core Services](https://developer.apple.com/documentation/coreservices) (on the Mac, to watch theme and settings files for changes), and [Link Presentation](https://developer.apple.com/documentation/linkpresentation) and [GeoToolbox](https://developer.apple.com/documentation/geotoolbox) for Siri's message actions.
 
 ## Libraries {#libraries}
 
 | Component | What Vela uses it for | License |
 | --- | --- | --- |
 | [GRDB.swift](https://github.com/groue/GRDB.swift) by Gwendal Roué | The local message database and its full-text search | MIT |
-| [SQLite](https://www.sqlite.org), the copy that comes with macOS | The database engine underneath GRDB | [Public domain](https://www.sqlite.org/copyright.html) |
+| [SQLite](https://www.sqlite.org), the copy that comes with macOS, iOS and iPadOS | The database engine underneath GRDB | [Public domain](https://www.sqlite.org/copyright.html) |
 | [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) by Thomas Zoechling | Importing `.vsix` theme extensions | MIT |
-| [Sparkle](https://sparkle-project.org) by the Sparkle Project | [Updates](/guide/updates): checking for new versions, checking their signatures and installing them | [MIT](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE), with the licenses of the code it includes (bsdiff, sais-lite, ed25519 and others) |
+| [Sparkle](https://sparkle-project.org) by the Sparkle Project | [Updates](/guide/updates) in Vela for Mac downloaded from this site: checking for new versions, checking their signatures and installing them | [MIT](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE), with the licenses of the code it includes (bsdiff, sais-lite, ed25519 and others) |
 | [Savage](https://github.com/r3volution11/Savage) by Doug C. Hardester | Drawing the welcome screen's picture, on screen and as SVG | MIT |
 
 ## Data {#data}

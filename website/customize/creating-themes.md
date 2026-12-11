@@ -2,8 +2,8 @@
 title: Creating Themes
 description: A step-by-step guide to making Vela themes on a Mac, in the theme editor or as a JSON file of color tokens, and using them on iPhone and iPad. Themes set colors only, never layout.
 devices: [mac]
-deviceAlternative:
-  text: Choosing a Theme
+alternative:
+  text: Adding Your Own Themes
   link: /customize/themes#your-own-themes
 ---
 
@@ -481,7 +481,7 @@ swift run vela-theme-tool preview path/to/harbor.json harbor.png  # render a moc
 
 Vela draws your theme's preview card for you from its colors; there's nothing to make. A theme has no thumbnail or screenshot to provide, and no key for one.
 
-<Screenshot src="/screenshots/settings-themes.webp" alt="Settings → Appearance: two rows of theme cards (Solarized Light, Tokyo Night and Vela Graphite, then Vela Mist, Vela Paper and Volcano), each a miniature window in its own colors, then the System appearance section and the Make Your Own section with Customize…, Import Theme… and Reveal Themes Folder" caption="Every card is drawn from the theme's own colors." />
+<Screenshot src="/screenshots/settings-themes.webp" devices="mac" alt="Settings → Appearance: two rows of theme cards (Solarized Light, Tokyo Night and Vela Graphite, then Vela Mist, Vela Paper and Volcano), each a miniature window in its own colors, then the System appearance section and the Make Your Own section with Customize…, Import Theme… and Reveal Themes Folder" caption="Every card is drawn from the theme's own colors." />
 
 Each card in **Settings → Appearance** is a miniature of Vela's window, drawn live in that theme:
 
@@ -573,7 +573,7 @@ Vela explains what's wrong, and keeps using the last version of the file that wo
 
 ### Settings → Appearance Says "Parts of my-theme.json were ignored" {#problems}
 
-<Screenshot src="/screenshots/settings-theme-problems.webp" alt="Settings → Appearance: the Make Your Own section, then a red callout titled Parts of harbor.json were ignored, listing that fontSize isn't a theme key because themes only contain colors, that glass isn't a vibrancy value and the three valid values, and that colors.sidebar.backgroud isn't a theme color token with the suggestion sidebar.background, then The rest of the theme works and a Show in Finder button, and the Dock icon section below it" caption="A theme file with three mistakes. The theme still loads." />
+<Screenshot src="/screenshots/settings-theme-problems.webp" devices="mac" alt="Settings → Appearance: the Make Your Own section, then a red callout titled Parts of harbor.json were ignored, listing that fontSize isn't a theme key because themes only contain colors, that glass isn't a vibrancy value and the three valid values, and that colors.sidebar.backgroud isn't a theme color token with the suggestion sidebar.background, then The rest of the theme works and a Show in Finder button, and the Dock icon section below it" caption="A theme file with three mistakes. The theme still loads." />
 
 The theme loaded and works, but Vela skipped part of the file: a key or token name it doesn't know (usually a typo) or a value it can't use. Everything else in the file is used. The same list shows at the top of the [theme editor](/customize/theme-editor) when you open the theme there, and `vela-theme-tool check` prints it too. The theme's card gets a small warning triangle.
 

@@ -5,7 +5,7 @@ description: The complete list of Vela theme color tokens, with what each one co
 
 # Theme Tokens
 
-Every color in Vela comes from one of these tokens. Use them in a [theme file](/customize/creating-themes)'s `colors`, in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations), or find them in the [theme editor](/customize/theme-editor).
+Every color in Vela comes from one of these tokens. Use them in a [theme file](/customize/creating-themes)'s `colors`, in [`appearance.colorCustomizations`](/customize/settings-json#color-customizations), or, on a Mac, find them in the [theme editor](/customize/theme-editor).
 
 Defaults are written as expressions over other tokens:
 

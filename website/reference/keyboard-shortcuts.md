@@ -7,6 +7,14 @@ description: "Every keyboard shortcut in Vela on a Mac, and on iPad or iPhone wi
 
 Vela has the same shortcuts on a Mac and on an iPad or iPhone with a keyboard. The few that only a Mac has are marked <Badge text="Mac" />, and [iPhone and iPad](#iphone-and-ipad) has what's different there.
 
+::: device iphone
+On iPhone, these shortcuts need a keyboard: a Magic Keyboard or any Bluetooth keyboard. Without one, everything here is a tap or a touch and hold away: touch and hold the conversation's name and choose **Commands…** for the command palette, and see [Getting Around on iPhone and iPad](/guide/getting-around) for the rest. The shortcuts that work differently on iPhone are under [iPhone and iPad](#iphone-and-ipad).
+:::
+
+::: device ipad
+On iPad, these shortcuts work with a keyboard: a Magic Keyboard, a Smart Keyboard or any Bluetooth keyboard. The iPad's menu bar has Vela's menus, with each one's shortcut; hold <kbd>⌘</kbd> to see them. Without a keyboard, see [Getting Around on iPhone and iPad](/guide/getting-around). The shortcuts that work differently on iPad are under [iPhone and iPad](#iphone-and-ipad).
+:::
+
 Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>). For using Vela from the keyboard alone, and with VoiceOver, see [Accessibility](/guide/accessibility#keyboard).
 
 ## The Essentials
@@ -65,7 +73,7 @@ With the tabs focused (<kbd>⌥⌘1</kbd>). The selected tab has a ring in your 
 | Go between the network row and the channel row | <kbd>↑</kbd> <kbd>↓</kbd> |
 | Back to the message box | <kbd>Return</kbd> or <kbd>Esc</kbd> |
 
-On a Mac, these also work when you reach a tab with <kbd>Tab</kbd>, with **Keyboard navigation** on in **System Settings → Keyboard**.
+<Device mac>These also work when you reach a tab with <kbd>Tab</kbd>, with **Keyboard navigation** on in **System Settings → Keyboard**.</Device>
 
 ## The Member List
 
@@ -106,8 +114,8 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
 | Reopen what you closed last: a channel you removed or hid, or a conversation (again to go further back) | <kbd>⇧⌘T</kbd> |
 | [Recap](/guide/recap) the channel or conversation you're in, or the whole network from its console (**Go → Recap…**) | <kbd>⇧⌘R</kbd> |
-| Undo leaving, removing, hiding or closing, right after, or removing or clearing [Activity](/guide/activity) entries (Edit → Undo) | <kbd>⌘Z</kbd> |
-| Redo it | <kbd>⇧⌘Z</kbd> |
+| Undo leaving, removing, hiding or closing, right after, or removing or clearing [Activity](/guide/activity) entries (Edit → Undo) <Badge text="Mac" /> | <kbd>⌘Z</kbd> |
+| Redo it <Badge text="Mac" /> | <kbd>⇧⌘Z</kbd> |
 | Cancel dragging a network, channel or tab (it goes back where it was) | <kbd>Esc</kbd> |
 
 ## The Message Field
@@ -123,7 +131,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Scroll the messages up or down a page | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> or <kbd>fn↑</kbd> / <kbd>fn↓</kbd> |
 | Scroll to the oldest message loaded / the newest | <kbd>Home</kbd> / <kbd>End</kbd> or <kbd>fn←</kbd> / <kbd>fn→</kbd> |
 | Move to the start / end of what you've typed | <kbd>⌘↑</kbd> / <kbd>⌘↓</kbd> |
-| Undo typing (and, after it, leaving or closing a channel) | <kbd>⌘Z</kbd> |
+| Undo typing<Device mac> (and, after it, leaving or closing a channel)</Device> | <kbd>⌘Z</kbd> |
 | Open or close the emoji and GIF picker (**Edit → Emoji & GIFs…**) | <kbd>⇧⌘E</kbd> |
 | Emoji & Symbols <Badge text="Mac" /> | <kbd>⌃⌘Space</kbd> |
 | Remove the GIF you picked (at the start of the message) | <kbd>Delete</kbd> |
@@ -166,11 +174,13 @@ Press <kbd>⌥⌘2</kbd> (**Go → Focus Messages**), or <kbd>F6</kbd> until you
 
 Typing anything else goes back to the message field and types it there.
 
-On iPad with a keyboard, the keys are the same. A menu can't be opened from the keyboard there, so <kbd>Space</kbd>, <kbd>U</kbd>, and <kbd>Return</kbd> on a message with several links list their choices in the palette instead: the arrows move, typing narrows the list, <kbd>Return</kbd> chooses and <kbd>Esc</kbd> goes back to the message, still selected.
+::: device touch
+On iPhone and iPad with a keyboard, the keys are the same. A menu can't be opened from the keyboard there, so <kbd>Space</kbd>, <kbd>U</kbd>, and <kbd>Return</kbd> on a message with several links list their choices in the palette instead: the arrows move, typing narrows the list, <kbd>Return</kbd> chooses and <kbd>Esc</kbd> goes back to the message, still selected.
+:::
 
 ## The Recap Window {#recap}
 
-In a [Recap](/guide/recap) window, or on iPhone and iPad, a Recap over the conversation:
+In <Device mac>a [Recap](/guide/recap) window</Device><Device touch>a [Recap](/guide/recap), over the conversation</Device>:
 
 | Action | Shortcut |
 | --- | --- |
@@ -178,11 +188,11 @@ In a [Recap](/guide/recap) window, or on iPhone and iPad, a Recap over the conve
 | Regenerate | <kbd>⌘R</kbd> |
 | Save as Markdown… <Badge text="Mac" /> | <kbd>⌘S</kbd> |
 | Start a long Recap after its estimate | <kbd>Return</kbd> |
-| Close the window (and forget the Recap) | <kbd>⌘W</kbd> on a Mac; <kbd>Esc</kbd> (**Done**) on iPhone and iPad |
+| Close <Device mac>the window</Device><Device touch>it</Device> (and forget the Recap) | <Device mac><kbd>⌘W</kbd></Device><Device touch><kbd>Esc</kbd> (**Done**)</Device> |
 
 ## Activity {#activity}
 
-In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the channel's title bar):
+In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the conversation's title bar):
 
 | Action | Shortcut |
 | --- | --- |
@@ -190,8 +200,8 @@ In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the channel's
 | Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
 | Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
-| Undo removing or clearing (**Edit → Undo**) | <kbd>⌘Z</kbd> |
-| Redo it | <kbd>⇧⌘Z</kbd> |
+| Undo removing or clearing (**Edit → Undo**) <Badge text="Mac" /> | <kbd>⌘Z</kbd> |
+| Redo it <Badge text="Mac" /> | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> or <kbd>⇧⌘A</kbd> |
 
 ## In the Palette
@@ -256,9 +266,9 @@ In the [JSON view](/customize/settings-editor#json-view), on a Mac:
 | Save the theme ([theme editor](/customize/theme-editor)) <Badge text="Mac" /> | <kbd>⌘S</kbd> |
 | Close the theme editor <Badge text="Mac" /> | <kbd>⌘W</kbd> |
 
-## iPhone and iPad {#iphone-and-ipad}
+## iPhone and iPad <Badge text="iPhone & iPad" /> {#iphone-and-ipad}
 
-With a keyboard, iPad and iPhone have the shortcuts on this page, apart from the ones marked <Badge text="Mac" />. iPad has Vela's menus in its menu bar, with each one's shortcut; hold <kbd>⌘</kbd> to see them.
+With a keyboard, iPad and iPhone have the shortcuts on this page, apart from the ones marked <Badge text="Mac" />.<Device ipad> The menu bar has Vela's menus, with each one's shortcut; hold <kbd>⌘</kbd> to see them.</Device><Device iphone> iPhone has no menu bar: the command palette (<kbd>⇧⌘P</kbd>) lists every command.</Device>
 
 What's only on a Mac, and what to use instead:
 
@@ -269,6 +279,7 @@ What's only on a Mac, and what to use instead:
 - **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Emoji & Symbols** (<kbd>⌃⌘Space</kbd>), which are the Mac's own.
 - <kbd>⌘C</kbd> in the image viewer: tap the image, then **Copy Image**.
 - <kbd>⌘S</kbd> in a Recap: **Share** sends it as Markdown to Files, Notes or Mail.
+- <kbd>⌘Z</kbd> and <kbd>⇧⌘Z</kbd> after leaving, removing or closing a channel, or in Activity: there, Undo is for typing. To bring back a channel you removed or hid, or a conversation you closed, use **Reopen Closed Channel** (<kbd>⇧⌘T</kbd>); to join a channel you left, choose **Join Channel** in its menu.
 - The [JSON view](/customize/settings-editor#json-view) and the [theme editor](/customize/theme-editor), which are on the Mac.
 
 These are different on iPhone and iPad, or only there.

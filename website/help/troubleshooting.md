@@ -11,7 +11,19 @@ Ask in **#vela** on **Libera.Chat**, Vela's own channel. See [Where can I get he
 
 ## Can't Connect {#cant-connect}
 
-Start with the network's **server console**: <Device mac>click</Device><Device touch>tap</Device> the network's name in the sidebar (or its first tab; in the [Focus layout](/guide/presets#focus), <Device mac>press <kbd>⌘P</kbd></Device><Device touch>tap the conversation's name at the top</Device> and choose the network's console). Vela writes connection errors there.
+Start with the network's **server console**, where Vela writes connection errors:
+
+::: device mac
+Click the network's name in the sidebar, or its first tab. In the [Focus layout](/guide/presets#focus), press <kbd>⌘P</kbd> and choose the network's console.
+:::
+
+::: device iphone
+Swipe right for the sidebar and tap the network's name, or tap the network's first tab. In the [Focus layout](/guide/presets#focus), tap the conversation's name at the top and choose the network's console.
+:::
+
+::: device ipad
+Tap the network's name in the sidebar, or its first tab. In the [Focus layout](/guide/presets#focus), tap the conversation's name at the top and choose the network's console.
+:::
 
 **TLS turned on for a plain-text port, or off for a TLS port.** This is the most common cause. Most networks use **6697 with TLS** and **6667 without**. Bouncers use whatever port their listener was configured with, and some listeners have TLS turned off. If the connection hangs and times out, try toggling **Use TLS** in the network's settings (<Device mac>right-click</Device><Device touch>touch and hold</Device> it → **Edit Network…**).
 
@@ -45,7 +57,7 @@ While it's away, Vela isn't in your channels: it misses what's said there, it ca
 
 Check these, roughly in order:
 
-- **Is media off for this channel?** Look at the picture icon in the channel header, or <Device mac>right-click</Device><Device touch>touch and hold</Device> the channel. See [Inline media & privacy](/guide/inline-media#per-channel).
+- **Is media off for this channel?** <Device mac>Look at the picture icon in the channel header, or right-click the channel.</Device><Device ipad>Look at the picture icon in the channel header, or touch and hold the channel.</Device><Device iphone>Touch and hold the channel in the sidebar: its menu says **Enable Inline Media** while media is off.</Device> See [Inline media & privacy](/guide/inline-media#per-channel).
 - **Settings → Media.** Is **Load previews automatically** on? If it's off, <Device mac>click</Device><Device touch>tap</Device> a link's **Load Preview** button instead. **Show link previews** can also be off on its own, and with **Videos** set to **Off** there's no player.
 - **A blocked preview.** A small chip such as "Adult site · preview blocked" or "Blocked site" says why; <Device mac>click</Device><Device touch>tap</Device> **Show Once** or **Always Allow**. See [Blocked previews](/guide/inline-media#blocked-previews).
 - **Site rules.** Does **Settings → Media → Site Rules** set the site to **Nothing** or **Text only**, or is **Only load previews from sites listed here** on? See [Site rules](/guide/inline-media#site-rules).
@@ -74,7 +86,7 @@ They need the server, and any bouncer in between, to support IRCv3 message tags.
 - Check **Settings → Notifications** in Vela.
 - Vela doesn't notify you about the conversation you're looking at while Vela is in front.
 - Muted channels only notify you when someone mentions you.
-- Messages a [bouncer](/guide/bouncers) replays when Vela connects never notify you. Mentions among them are in [Activity](/guide/activity)<Device mac> (<kbd>⇧⌘A</kbd>)</Device>, which lists every mention in your channels, banner or not.
+- Messages a [bouncer](/guide/bouncers) replays when Vela connects never notify you. Mentions among them are in [Activity](/guide/activity)<Device mac> (<kbd>⇧⌘A</kbd>)</Device><Device touch> (the bell at the top of the conversation)</Device>, which lists every mention in your channels, banner or not.
 
 ::: device touch
 On iPhone and iPad, Vela notifies you only while it's connected: while it's open, and for 25 seconds after you switch to another app. It has no push notifications, so nothing comes while it's been in the background for longer, or after it's closed. See [Vela Leaves IRC in the Background](#background).
@@ -96,10 +108,16 @@ You're probably using the **Focus** layout, which shows only the conversation.
 Switch channels with <kbd>⌘P</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, or bring the sidebar or tabs back with **View → Layout → Sidebar** (or **Tabs on Top**, or **Tabs in Title Bar**).
 :::
 
-::: device touch
-Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**.
+::: device iphone
+Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, touch and hold the conversation's name and choose **Settings…**.
 
-On iPhone, the sidebar slides in over the conversation: swipe right, or tap the sidebar button at the top left. **Sidebar and member buttons**, in **Settings → Layout**, shows that button.
+With the Sidebar layout, the sidebar stays out of sight until you want it: swipe right on the conversation, or tap the sidebar button at the top left. If that button is gone, turn on **Sidebar and member buttons** in **Settings → Layout → iPhone and Narrow Windows**.
+:::
+
+::: device ipad
+Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, touch and hold the conversation's name and choose **Settings…**.
+
+If the sidebar is a thin rail of icons, it's collapsed: tap the sidebar button at its top to bring it back. In a window too narrow for the panes side by side, the sidebar is a panel over the conversation, as on iPhone: swipe right for it.
 :::
 
 See [Focus](/guide/presets#focus).
@@ -110,15 +128,19 @@ See [Focus](/guide/presets#focus).
 **Check Settings → Messages → Typing.** Autocorrect, text replacements, and smart quotes and dashes follow your Mac's keyboard settings until you change them in Vela (or in the **Edit** menu, or by right-clicking the message field). After that, they stay the way you set them. Click **Use macOS Setting** to follow macOS again.
 :::
 
-::: device touch
-**Check Settings → Messages → Typing.** Autocorrect, text replacements, and smart quotes and dashes follow **Settings → General → Keyboard** until you change them in Vela. After that, they stay the way you set them. Tap **Use iOS Setting** (**Use iPadOS Setting** on iPad) to follow the system again.
+::: device iphone
+**Check Settings → Messages → Typing.** Autocorrect, and smart quotes and dashes, follow **Settings → General → Keyboard** in the Settings app until you change them in Vela. After that, they stay the way you set them. Tap **Use iOS Setting** to follow iOS again. Text replacements are the keyboard's own: set them up in **Settings → General → Keyboard → Text Replacement**.
+:::
+
+::: device ipad
+**Check Settings → Messages → Typing.** Autocorrect, and smart quotes and dashes, follow **Settings → General → Keyboard** in the Settings app until you change them in Vela. After that, they stay the way you set them. Tap **Use iPadOS Setting** to follow iPadOS again. Text replacements are the keyboard's own: set them up in **Settings → General → Keyboard → Text Replacement**.
 :::
 
 **Some words are never corrected on purpose:** commands, nicks of people in the conversation, `#channels`, links, `:emoji:` codes and `` `code` ``. See [What's never corrected](/guide/sending-messages#irc-safe).
 
 ## Catch Me Up Doesn't Appear {#catch-me-up}
 
-- **Is Apple Intelligence ready?** The box at the top of **Settings → AI Providers** says. Catch Me Up needs <Device mac>a Mac with Apple silicon, Apple Intelligence turned on in System Settings</Device><Device touch>an iPhone or iPad that supports Apple Intelligence, with it turned on in Settings</Device>, its model downloaded, and a supported language. See [What you need](/guide/apple-intelligence#requirements).
+- **Is Apple Intelligence ready?** The box at the top of **Settings → AI Providers** says. Catch Me Up needs <Device mac>a Mac with Apple silicon, Apple Intelligence turned on in System Settings</Device><Device iphone>an iPhone that supports Apple Intelligence, with it turned on in the Settings app</Device><Device ipad>an iPad that supports Apple Intelligence, with it turned on in the Settings app</Device>, its model downloaded, and a supported language. See [What you need](/guide/apple-intelligence#requirements).
 - **Are enough messages new?** The button waits for 25 new messages by default (**Show the button after**). To catch up on fewer, <Device mac>right-click</Device><Device touch>touch and hold</Device> the channel and choose **Catch Me Up**.
 - **Is Offer Catch Me Up in busy channels on?** Turned off, it removes Catch Me Up everywhere: the button, the channel's menu, the command palette and Siri.
 - **Is anything new?** The button sits on the **New** marker, so it only appears in a channel with messages you haven't read. **Catch Me Up** in the channel's menu or the command palette works either way: with nothing new, it shows the summary you made there earlier, or says there's nothing new and when the button will be back.
@@ -179,7 +201,7 @@ Open Vela once, so macOS registers its actions. If Vela's actions still don't ap
 :::
 
 ::: device touch
-Open Vela once, so iOS or iPadOS registers its actions.
+Open Vela once, so <Device iphone>iOS</Device><Device ipad>iPadOS</Device> registers its actions.
 :::
 
 See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#troubleshooting).
@@ -238,6 +260,10 @@ Click **Open JSON View** to fix it right there: the [JSON view](/customize/setti
 Saved settings.json in another editor while you had unsaved changes in the JSON view? The view says **settings.json changed on disk.** Choose **Reload** to take the other version, or **Keep My Changes** to keep yours and save over it. See [Unsaved changes](/customize/settings-editor#unsaved).
 :::
 
+::: device touch
+On iPhone and iPad, only Vela writes its own settings.json, so a mistake usually comes from the shared copy in iCloud Drive. **Settings → iCloud Sync** then says "settings.json in iCloud isn't valid, so it waits until it's fixed.", and your settings stay as they are until then. Fix the file in the Files app, under **iCloud Drive → Vela**, or on a Mac.
+:::
+
 ## Where Vela Keeps Your Files {#where-files-live}
 
 ::: device mac
@@ -266,8 +292,12 @@ On iPhone and iPad, these are inside Vela, where only Vela can open them:
 **Settings → Advanced → ⋯ → Reveal Data Folder** opens it in Finder. Passwords, channel keys and API keys are in your keychain (in iCloud Keychain, if you sync them), and client certificates in your login keychain, all under `io.github.r3volution11.Vela`.
 :::
 
-::: device touch
-Chat logs are the exception: unless you chose another folder, they're in the Files app, under **On My iPhone → Vela → Logs** (**On My iPad** on iPad). **Show in Files**, under **Chat Logs** in **Settings → Messages**, opens them. Passwords, channel keys and API keys are in Vela's keychain (in iCloud Keychain, if you sync them), and client certificates stay on the device.
+::: device iphone
+Chat logs are the exception: unless you chose another folder, they're in the Files app, under **On My iPhone → Vela → Logs**. **Show in Files**, under **Chat Logs** in **Settings → Messages**, opens them. Passwords, channel keys and API keys are in Vela's keychain (in iCloud Keychain, if you sync them), and client certificates stay on the iPhone.
+:::
+
+::: device ipad
+Chat logs are the exception: unless you chose another folder, they're in the Files app, under **On My iPad → Vela → Logs**. **Show in Files**, under **Chat Logs** in **Settings → Messages**, opens them. Passwords, channel keys and API keys are in Vela's keychain (in iCloud Keychain, if you sync them), and client certificates stay on the iPad.
 :::
 
 ## Resetting Vela {#reset}
@@ -282,6 +312,7 @@ Chat logs are the exception: unless you chose another folder, they're in the Fil
 
 ::: device touch
 
+- **Reset one setting**: in **Settings → Advanced**, tap the **⚙** beside it (or touch and hold its name) and choose **Reset Setting**.
 - **Reset all settings** to their defaults: choose **Settings → Advanced → ⋯ → [Reset All Settings…](/customize/settings-editor#reset-all)**. Your networks, themes and history stay, and so do keys Vela doesn't know.
 - **Start completely fresh**: delete Vela (touch and hold its icon on the Home Screen, then choose **Remove App** and **Delete App**), and install it again from the App Store. That removes its networks, themes, settings, message history and chat logs kept in Vela's folder. If you sync with [iCloud](/guide/icloud-sync), turning sync on again brings back what's in iCloud.
 
@@ -323,9 +354,15 @@ Yes. Vela is free and open source under the [Mozilla Public License 2.0](/help/l
 
 ### Does Vela Update Itself?
 
-It depends on where it came from. Vela from the App Store (the Mac App Store, iPhone and iPad) has no updater of its own: the App Store updates it, and it has no **Settings → Updates** or Beta channel. See [Mac App Store or Direct Download](/guide/install#editions).
+::: device mac
+It depends on where it came from. Vela from the Mac App Store has no updater of its own: the App Store updates it, and it has no **Settings → Updates** or Beta channel. See [Mac App Store or Direct Download](/guide/install#editions).
 
 Vela for Mac downloaded from velairc.app updates itself, from version 1.1. It checks once a day and offers a new version when you open Vela; **Vela → Check for Updates…** checks right away, and **Settings → Updates** turns the checks off, installs updates automatically or gets betas too. Vela 1.0 has no updater, so it never offers 1.1: download the new version from the [Install](/guide/install#from-1-0) page and replace the old one, once. After that, updates come to you. See [Updates](/guide/updates).
+:::
+
+::: device touch
+The App Store updates it, as it does your other apps. Vela for iPhone and iPad has no updater of its own, and no **Settings → Updates** or Beta channel.
+:::
 
 ### An Update Won't Install <Badge text="Mac" /> {#an-update-won-t-install}
 
@@ -339,7 +376,7 @@ Vela from the Mac App Store has no betas, so it says "A newer Vela changed your 
 
 ### Can I Search My Messages?
 
-Yes. Run **Search Messages…** from the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device> to search your saved history and what your open channels hold. See [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
+Yes. <Device mac>Run **Search Messages…** from the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>)</Device><Device iphone>Tap the magnifying glass at the top of the conversation, or run **Search Messages…** from the [command palette](/guide/command-palette),</Device><Device ipad>Run **Search Messages…** from the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**, or press <kbd>⇧⌘P</kbd> on a keyboard)</Device> to search your saved history and what your open channels hold. See [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
 
 ### Can I Sync Vela Between My Devices? {#sync}
 

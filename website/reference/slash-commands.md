@@ -5,7 +5,7 @@ description: Every slash command Vela understands, from /join, /msg and /me to /
 
 # Slash Commands
 
-Type a command in the message field and press Return. <kbd>Tab</kbd> completes command names at the start of a line; on iPhone and iPad, the row above the message box offers them as you type, too. Arguments in `<angle brackets>` are required and ones in `[square brackets]` are optional.
+Type a command in the message field and send it<Device mac> with <kbd>Return</kbd></Device><Device touch>: tap **send** on the keyboard, or press <kbd>Return</kbd> on a hardware keyboard</Device>. <Device mac><kbd>Tab</kbd> completes command names at the start of a line.</Device><Device touch>The row of suggestions above the message box offers command names as you type; with a keyboard, <kbd>Tab</kbd> completes them too.</Device> Arguments in `<angle brackets>` are required and ones in `[square brackets]` are optional.
 
 ::: tip
 Any command Vela doesn't know is **sent to the server as typed**, so `/list`, `/motd`, `/names`, `/who` and your network's own commands all work. To send a message that starts with a slash, type two: `//shrug` sends `/shrug`.
@@ -30,10 +30,10 @@ Any command Vela doesn't know is **sent to the server as typed**, so `/list`, `/
 | Command | Does |
 | --- | --- |
 | `/join <#channel>[,#other] [keys]` | Joins one or more channels, with keys if they need them: `/join #a,#b keyA,keyB`. A channel you left goes back on the network's auto-join list, joined with its key if you don't type one. Through a bouncer, it reattaches a detached channel and shows a hidden one. Alias: `/j`. |
-| `/part [#channel] [reason]` | Leaves the current (or named) channel, like **Leave Channel** on a network without a bouncer: it stays in the list, dimmed, and comes off the auto-join list, so Vela stops rejoining it. Through a bouncer it really parts too, so the bouncer forgets the channel; to keep it on the bouncer, use **Leave Channel**, which detaches it. It never asks first, and <kbd>⌘Z</kbd> joins it again. Alias: `/leave`. |
+| `/part [#channel] [reason]` | Leaves the current (or named) channel, like **Leave Channel** on a network without a bouncer: it stays in the list, dimmed, and comes off the auto-join list, so Vela stops rejoining it. Through a bouncer it really parts too, so the bouncer forgets the channel; to keep it on the bouncer, use **Leave Channel**, which detaches it. It never asks first. <Device mac><kbd>⌘Z</kbd> joins it again.</Device><Device touch>To join it again, choose **Join Channel** in its menu.</Device> Alias: `/leave`. |
 | `/topic [#channel] [new topic]` | Shows the topic, or sets it if you add text. |
 | `/invite <nick> [#channel]` | Invites someone to the current (or named) channel. |
-| `/close` | Removes the current channel, like **Remove Channel…** (leaving it, and taking it off the network's auto-join list; a bouncer forgets it too), or closes the current conversation. It never asks first. <kbd>⌘Z</kbd> or <kbd>⇧⌘T</kbd> brings it back. Alias: `/wc`. |
+| `/close` | Removes the current channel, like **Remove Channel…** (leaving it, and taking it off the network's auto-join list; a bouncer forgets it too), or closes the current conversation. It never asks first. <Device mac><kbd>⌘Z</kbd> or <kbd>⇧⌘T</kbd> brings it back.</Device><Device touch>**Reopen Closed Channel**, in the command palette, brings it back.</Device> Alias: `/wc`. |
 | `/clear` | Clears the messages shown in this channel. Your stored history isn't deleted. |
 
 ## You

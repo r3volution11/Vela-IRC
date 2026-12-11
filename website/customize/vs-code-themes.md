@@ -12,25 +12,30 @@ Choose **Theme → Import Theme…**, pick the file, and Vela switches to it rig
 :::
 
 ::: device touch
-Go to **Settings → Appearance → Add Themes** and tap **Import Theme…**. Pick the file in the Files app, then tap **Use** on the theme Vela imported.
+Save the theme file to the Files app first (see [Where to Find Theme Files](#where-to-find-theme-files)). Then open **Settings** from the gear at the bottom of the sidebar, go to **Appearance → Add Themes** and tap **Import Theme…**. Pick the file in the Files app, then tap **Use** on the theme Vela imported.
 :::
 
 ## What You Can Import
 
 - **A VS Code color theme file**: `something-color-theme.json`. Comments are fine.
 - **A whole extension**: a `.vsix` file. Every color theme in it is imported, named the way the extension names them, and themes that build on a base file are followed.
-- **A Vela theme** (`.json` or `.jsonc`), which is added to your Themes folder. Import saves it in Vela's own format, so its comments and formatting aren't kept; to keep them, put the file in the Themes folder yourself, on a Mac.
+- **A Vela theme** (`.json` or `.jsonc`), which is added to your Themes folder. Import saves it in Vela's own format, so its comments and formatting aren't kept<Device mac>; to keep them, put the file in the Themes folder yourself</Device>.
 
-Imported themes are written into your Themes folder as ordinary Vela themes, so you can edit them afterwards on a Mac, in the [theme editor](/customize/theme-editor) or a text editor. With [iCloud sync](/guide/icloud-sync) on, a theme you import on one device reaches your others. If a name clashes with a theme you already have, the import gets " (Imported)" added.
+Imported themes are written into your Themes folder as ordinary Vela themes, so you can edit them afterwards<Device touch> on a Mac,</Device> in the [theme editor](/customize/theme-editor) or a text editor. With [iCloud sync](/guide/icloud-sync) on, a theme you import on one device reaches your others. If a name clashes with a theme you already have, the import gets " (Imported)" added.
 
-## Where to Find Theme Files
+## Where to Find Theme Files {#where-to-find-theme-files}
 
 - **The Visual Studio Marketplace.** On a theme's page, **Download Extension** saves its `.vsix`.
 - **[Open VSX](https://open-vsx.org).** Each extension has a download link for its `.vsix`.
-- **Your own VS Code.** Installed extensions are in `~/.vscode/extensions/`; a theme's `.json` files are usually in its `themes` folder.
 - **GitHub.** Most themes publish their source, often with ready-made `.json` theme files.
 
-On iPhone and iPad, save the file to the Files app first: download it in Safari, or put it in iCloud Drive from your Mac.
+::: device mac
+Your own VS Code has them too: installed extensions are in `~/.vscode/extensions/`, and a theme's `.json` files are usually in its `themes` folder.
+:::
+
+::: device touch
+Download the file in Safari, and it's saved in the Files app, in **Downloads**. Or put it in iCloud Drive from your Mac: themes from your own VS Code are in `~/.vscode/extensions/`, usually in each extension's `themes` folder.
+:::
 
 ## How Colors Are Mapped
 
@@ -62,4 +67,4 @@ A few details:
 - **Terminal colors become [mIRC](https://www.mirc.com) colors** the way terminal IRC clients map them, and the **nick palette** uses the theme's colored terminal entries, topped up from its syntax colors when there aren't enough.
 - **Readability comes first.** Imported text colors that would be hard to read in Vela (VS Code line numbers are often deliberately faint) are dropped so Vela derives a readable one, and accent-colored text is lightened or darkened to reach a 4.5:1 contrast ratio.
 
-After importing, open it in the [theme editor](/customize/theme-editor) on a Mac and check the **Contrast Issues** filter for anything worth a tweak.
+After importing, open it in the [theme editor](/customize/theme-editor)<Device touch> on a Mac</Device> and check the **Contrast Issues** filter for anything worth a tweak.

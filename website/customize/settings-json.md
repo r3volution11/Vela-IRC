@@ -26,7 +26,7 @@ The file is at:
 :::
 
 ::: device touch
-On iPhone and iPad, settings.json is inside Vela, where the Files app can't reach it, so change your settings in **Settings → Advanced**: every setting is there, with a control for each.
+On iPhone and iPad, settings.json is inside Vela, where the Files app can't reach it, so change your settings in [Settings → Advanced](/customize/settings-editor): every setting is there, with a control for each. Open Settings from the gear at the bottom of the sidebar.
 
 With iCloud sync on, the settings your devices share are also in a settings.json in the Files app, under **iCloud Drive → Vela**. You can edit it in any app that edits text, and each device takes the change the next time it syncs. Settings each device keeps for itself aren't in it.
 :::
@@ -161,7 +161,7 @@ Whether there's a border at all is a separate setting, [`appearance.messageBoxBo
 
 ## networks.json
 
-Your networks are kept in `networks.json` in the same folder. On a Mac, you can edit it by hand while Vela is quit, but the [network editor](/guide/adding-a-network) is easier. It never contains passwords: those are in the keychain, and with iCloud sync, in iCloud Keychain.
+Your networks are kept in `networks.json` in the same folder.<Device mac> You can edit it by hand while Vela is quit, but the [network editor](/guide/adding-a-network) is easier.</Device><Device touch> Change your networks in the [network editor](/guide/adding-a-network): the file is inside Vela, where the Files app can't reach it.</Device> It never contains passwords: those are in the keychain, and with iCloud sync, in iCloud Keychain.
 
 A bouncer network can have `pendingParts` and `pendingDetaches`: channels you removed or [left](/guide/joining-channels#through-a-bouncer) while Vela wasn't connected to the bouncer. Vela parts or detaches each on the bouncer after it next connects, then takes it off the list.
 

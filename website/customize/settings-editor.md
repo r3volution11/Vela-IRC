@@ -5,9 +5,9 @@ description: Search, filter and change every Vela setting in Settings → Advanc
 
 # Settings Editor
 
-**Settings → Advanced** is Vela's settings editor, modeled on [VS Code](https://code.visualstudio.com)'s. It lists every setting Vela has, including the ones that don't have a control on another pane, each with the right control for its type. On a Mac, switch to the **JSON** view to edit [settings.json](/customize/settings-json) itself, with suggestions, inline problems and docs on hover.
+**Settings → Advanced** is Vela's settings editor, modeled on [VS Code](https://code.visualstudio.com)'s. It lists every setting Vela has, including the ones that don't have a control on another pane, each with the right control for its type.<Device mac> Switch to the **JSON** view to edit [settings.json](/customize/settings-json) itself, with suggestions, inline problems and docs on hover.</Device>
 
-<Screenshot src="/screenshots/settings-editor.webp" alt="Settings → Advanced in the UI view: a search field with a Modified button, category chips, then the Appearance settings, each titled like “Appearance: Theme” with its description and a control" caption="The settings editor's UI view." />
+<Screenshot src="/screenshots/settings-editor.webp" alt="Settings → Advanced in the UI view: a search field with a Modified button, category chips, then the Appearance settings, each titled like “Appearance: Theme” with its description and a control" alt-iphone="Settings → Advanced on iPhone: a search field with a Modified button, category chips, then the Appearance settings, each titled like “Appearance: Theme” with its description, and its control under it unless it's a switch" alt-ipad="Settings → Advanced on iPad: a search field with a Modified button, category chips, then the Appearance settings, each titled like “Appearance: Theme” with its description and a control" caption="The settings editor's UI view." caption-iphone="The settings editor on iPhone." caption-ipad="The settings editor on iPad." />
 
 ::: device mac
 Both views work on the same file. A change in the UI view, or anywhere else in Settings, shows up in the JSON view, and a change you save in the JSON view applies everywhere.
@@ -24,12 +24,16 @@ On iPhone and iPad, the settings editor is this list; the JSON view is on the Ma
 - **Type in the Search field** at the top of the Settings sidebar. The results show in Advanced as you type, and <kbd>Return</kbd> moves you into the editor's own search field.
 :::
 
-::: device touch
-- **Settings → Advanced**: tap the gear at the bottom of the sidebar, then **Advanced**. With a keyboard, <kbd>⌘,</kbd> opens Settings.
+::: device iphone
+- **Settings → Advanced**: swipe right for the sidebar, tap the gear at its bottom, then **Advanced**. With tabs or in Focus, touch and hold the conversation's name and choose **Settings…**. With a keyboard, <kbd>⌘,</kbd> opens Settings.
 :::
 
-- **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers, iCloud Sync and Updates panes, shows just that pane's settings. The Spotlight settings on **Integrations** (**Siri & Spotlight** on iPhone and iPad) are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
-- **Vela → Search Settings…** (on a Mac, and in the iPad's menu bar), or **Settings: Search…** in the [command palette](/guide/command-palette), opens Advanced with the search field ready, keeping your last search.
+::: device ipad
+- **Settings → Advanced**: tap the gear at the bottom of the sidebar, then **Advanced**. With tabs or in Focus, touch and hold the conversation's name and choose **Settings…**. With a keyboard, <kbd>⌘,</kbd> opens Settings.
+:::
+
+- **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers, iCloud Sync<Device mac> and Updates</Device> panes, shows just that pane's settings. The Spotlight settings on <Device mac>**Integrations**</Device><Device touch>**Siri & Spotlight**</Device> are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
+- **Settings: Search…** in the [command palette](/guide/command-palette)<Device mac>, or **Vela → Search Settings…**,</Device><Device ipad>, or **Vela → Search Settings…** in the iPad's menu bar,</Device> opens Advanced with the search field ready, keeping your last search.
 
 ::: device mac
 At the top right, the **UI** | **JSON** switch changes views, and the **⋯** menu has **Open settings.json in External Editor**, **Reveal Data Folder** and [Reset All Settings…](#reset-all).
@@ -41,7 +45,7 @@ At the top right, the **⋯** menu has [Reset All Settings…](#reset-all).
 
 ## Finding a Setting {#search}
 
-Type in **Search settings, or type @ for filters**. Words match a setting's title, key, description and current value, so `font`, `chat.clock` and `columns` all find something. The field counts the matches ("12 settings"). <kbd>⌘F</kbd> jumps to it and <kbd>Esc</kbd> clears it.
+Type in **Search settings, or type @ for filters**. Words match a setting's title, key, description and current value, so `font`, `chat.clock` and `columns` all find something. The field counts the matches ("12 settings").<Device touch> With a keyboard,</Device> <kbd>⌘F</kbd> jumps to it and <kbd>Esc</kbd> clears it.
 
 Type `@` for filters, which you can combine with words and with each other:
 
@@ -52,9 +56,15 @@ Type `@` for filters, which you can combine with words and with each other:
 | `@category:chat` | One category, by its id or its name: `appearance`, `layout`, `chat` (or `messages`), `typing`, `history`, `media`, `gifs`, `notifications`, `connection`, `moderation`, `intelligence`, `aiProviders`, `updates` and `sync`. |
 | `@pane:messages` | The settings on one pane: `appearance`, `layout`, `messages`, `media`, `networks`, `notifications`, `intelligence`, `aiProviders`, `sync` or `updates`. This is what **Show in Settings Editor** uses. |
 
-The chips under the field do the same for categories: **All**, **Appearance**, **Layout**, **Messages**, **Typing**, **History**, **Media**, **GIFs**, **Notifications**, **Connection**, **Moderation**, **Intelligence**, **AI Providers**, **Updates** and **iCloud Sync**. An **Unknown** chip, with a warning sign, appears when settings.json has keys Vela doesn't know.
+The chips under the field do the same for categories: **All**, **Appearance**, **Layout**, **Messages**, **Typing**, **History**, **Media**, **GIFs**, **Notifications**, **Connection**, **Moderation**, **Intelligence**, **AI Providers**<Device mac>, **Updates**</Device> and **iCloud Sync**. An **Unknown** chip, with a warning sign, appears when settings.json has keys Vela doesn't know.
 
-Vela from the App Store (the Mac App Store, iPhone and iPad) has no **Updates** pane, and the settings editor leaves out the `updates` settings too: the App Store updates Vela. settings.json keeps them as they are, for the [direct download](/guide/install#editions) on the same Mac.
+::: device mac
+Vela from the Mac App Store has no **Updates** pane, and the settings editor leaves out the `updates` settings too: the App Store updates Vela. settings.json keeps them as they are, for the [direct download](/guide/install#editions) on the same Mac.
+:::
+
+::: device touch
+There's no **Updates** category: the App Store updates Vela on iPhone and iPad, so the settings editor leaves out the `updates` settings. If settings.json has them (from a Mac, through [iCloud sync](/guide/icloud-sync)), they stay as they are.
+:::
 
 <Screenshot src="/screenshots/settings-editor-modified.webp" alt="The settings editor filtered with @modified: the Modified button is on, with a count of 22, and the list shows only the Appearance and Layout settings that are set in settings.json, each with an accent bar on its left" caption="@modified: only what's set in settings.json." />
 
@@ -69,7 +79,7 @@ Hover a row and click its **⚙** button, or right-click its name, for:
 :::
 
 ::: device touch
-Touch and hold a setting's name for:
+Tap the **⚙** beside a setting's name, or touch and hold the name, for:
 :::
 
 - **Reset Setting**, which removes it from settings.json so it goes back to its default (**Remove Setting** for an unknown key);
@@ -84,9 +94,9 @@ Changes apply immediately. Setting something back to its default removes it from
 | Setting | Control |
 | --- | --- |
 | **On or off** | A switch. |
-| **On, off or Same as the system** (autocorrect, text replacements, smart quotes and dashes) | A switch with **Same as macOS** (**Same as iOS** or **Same as iPadOS** on iPhone and iPad) under it while it follows your device's setting. Once you change it, **Use macOS Setting** (or **Use iOS Setting**, **Use iPadOS Setting**) goes back to following it. See [Following macOS](/guide/sending-messages#following-macos). |
+| **On, off or Same as the system** (autocorrect, text replacements, smart quotes and dashes) | A switch with **Same as <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device>** under it while it follows your device's setting. Once you change it, **Use <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> Setting** goes back to following it. See [Following macOS](/guide/sending-messages#following-macos). |
 | **A choice** | A pop-up menu with readable names, such as **Grouped**, **Text only** or **12-hour**.<Device mac> Hover it to see the value as it's written in settings.json.</Device> |
-| **A number** | A field and a stepper.<Device mac> Hover the field for the allowed range.</Device> Type a number and press <kbd>Return</kbd> (on iPhone and iPad, leaving the field saves it too); a number out of range says "Must be between 9 and 28." and isn't saved, and <kbd>Esc</kbd> puts the old one back. |
+| **A number** | A field and a stepper.<Device mac> Hover the field for the allowed range.</Device> Type a number and press <kbd>Return</kbd><Device touch> (leaving the field saves it too)</Device>; a number out of range says "Must be between 9 and 28." and isn't saved, and <kbd>Esc</kbd> puts the old one back. |
 | **Text with suggestions** (fonts, themes, the timestamp format and the translation language) | A field holding one chip. Pick a suggestion or type your own. Fonts are shown in their own typeface, and timestamp formats with a sample time. Remove the chip (**×**) to go back to the default. |
 | **A list** (highlight words, and the channels with media turned off, blurred images or automatic translation) | A field of chips. See [below](#chips). |
 | **A list of choices** (what the Dock or app icon badge counts, and which messages bounce the Dock icon) | A field of chips offering only the setting's choices, with readable names such as **Private messages**. Anything else is refused. |
@@ -121,11 +131,13 @@ A key Vela doesn't know, perhaps a typo or a setting from a newer version, is li
 
 ## The JSON View <Badge text="Mac" /> {#json-view}
 
+::: device touch
 The JSON view is on the Mac. On iPhone and iPad, change settings in the list above, or, with [iCloud sync](/guide/icloud-sync) on, edit the shared settings.json in the Files app (see [Opening it](/customize/settings-json#opening-it)).
+:::
 
-Click **JSON** to edit settings.json right in Settings. It's **JSON with Comments**, like VS Code's settings: `//` and `/* */` comments and trailing commas are fine.
+On a Mac, click **JSON** to edit settings.json right in Settings. It's **JSON with Comments**, like VS Code's settings: `//` and `/* */` comments and trailing commas are fine.
 
-<Screenshot src="/screenshots/settings-json.webp" alt="The JSON view with Defaults on: the read-only Default Settings on the left, each setting under a comment describing it, and settings.json on the right with comments, a squiggle under a misspelled key and another under a bad value, and “2 problems” in the bottom bar" caption="The JSON view, with the default settings alongside." />
+<Screenshot src="/screenshots/settings-json.webp" devices="mac" alt="The JSON view with Defaults on: the read-only Default Settings on the left, each setting under a comment describing it, and settings.json on the right with comments, a squiggle under a misspelled key and another under a bad value, and “2 problems” in the bottom bar" caption="The JSON view, with the default settings alongside." />
 
 **Changes apply when you save** (<kbd>⌘S</kbd>), not as you type. Text uses your chat's monospace font, a point smaller than your chat text (between 11 and 16 points), with line numbers, and long lines wrap.
 
@@ -162,7 +174,7 @@ macOS uses <kbd>⌃Space</kbd> to switch input sources when you have more than o
 
 ### Suggestions {#suggestions}
 
-<Screenshot src="/screenshots/settings-json-complete.webp" alt="Suggestions after typing “media.” on a new line: media.autoLoad, media.showLinkCards, media.linkPreviewSize and other media settings, each with its title, and below the list the highlighted setting's description and default" caption="Suggestions for a setting name." />
+<Screenshot src="/screenshots/settings-json-complete.webp" devices="mac" alt="Suggestions after typing “media.” on a new line: media.autoLoad, media.showLinkCards, media.linkPreviewSize and other media settings, each with its title, and below the list the highlighted setting's description and default" caption="Suggestions for a setting name." />
 
 Suggestions appear as you type: after a `"` where a setting name goes, after a `:`, inside a string, and after `[` in a list. Use <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>) to move, <kbd>Return</kbd> or <kbd>Tab</kbd> to insert, or click one. <kbd>Esc</kbd> closes the list.
 
@@ -174,7 +186,7 @@ Suggestions appear as you type: after a `"` where a setting name goes, after a `
 
 ### Problems {#problems}
 
-<Screenshot src="/screenshots/settings-json-problems.webp" alt="A card under the misspelled key “chat.fontSzie” reading “Unknown setting. Did you mean “chat.fontSize”?” with a Change to “chat.fontSize” button, and the problems list open at the bottom with a warning and an error, each with its line and column" caption="Hover a problem for a fix, or open the problems list." />
+<Screenshot src="/screenshots/settings-json-problems.webp" devices="mac" alt="A card under the misspelled key “chat.fontSzie” reading “Unknown setting. Did you mean “chat.fontSize”?” with a Change to “chat.fontSize” button, and the problems list open at the bottom with a warning and an error, each with its line and column" caption="Hover a problem for a fix, or open the problems list." />
 
 Vela checks the file as you type. Each problem gets a squiggle under it and a dot beside its line number: red for errors, amber for warnings and gray for notes. Hover a squiggle to read it; for an unknown key with a likely match, click **Change to “…”** to fix it.
 
@@ -195,7 +207,7 @@ Unknown tokens and malformed colors inside `appearance.colorCustomizations` are 
 
 ### Docs on Hover {#hover}
 
-<Screenshot src="/screenshots/settings-json-hover.webp" alt="A card under “history.retentionDays”: History: Keep Messages (Days), marked Modified, with the key, a description, Default 0 and Type “Whole number from 0 to 3650”" caption="Hover a setting to read about it." />
+<Screenshot src="/screenshots/settings-json-hover.webp" devices="mac" alt="A card under “history.retentionDays”: History: Keep Messages (Days), marked Modified, with the key, a description, Default 0 and Type “Whole number from 0 to 3650”" caption="Hover a setting to read about it." />
 
 Hover a setting's name for its title and key, what it does, its default, and its type or allowed values. **Modified** means it's set in your settings.json. Hovering a theme token in `appearance.colorCustomizations` says what it colors.
 

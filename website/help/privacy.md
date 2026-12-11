@@ -30,13 +30,13 @@ Vela only makes connections for things you've set up or turned on, on every devi
 
 Vela never fetches previews from your local network (`localhost`, private IP addresses, `.local` names), so a link in a channel can't make your Mac, iPhone or iPad probe your router or other devices.
 
-**You're in control of previews.** Turn them off, make them click-to-load, disable them per channel, hide adult sites, blur images until clicked, or set rules for individual sites. See [Inline media & privacy](/guide/inline-media#controlling-media).
+**You're in control of previews.** Turn them off, make them load only when you <Device mac>click</Device><Device touch>tap</Device> them, disable them per channel, hide adult sites, blur images until you <Device mac>click</Device><Device touch>tap</Device> them, or set rules for individual sites. See [Inline media & privacy](/guide/inline-media#controlling-media).
 
 **GIFs are a link.** A GIF you send goes out as its address, and the clients of the people in the channel that show images load it from KLIPY or GIPHY, as with any link. GIPHY's links include a tracking token that its terms don't let Vela remove, so it goes to everyone who loads the GIF; KLIPY's don't. (A GIF link someone else posts is a link like any other: its preview loads from the GIF's site, under your [preview settings](/guide/inline-media#gifs).)
 
 **You can turn GIF search off.** Turn off **Search GIFs** in **Settings → Media → GIFs** ([`gifs.enabled`](/reference/settings#gifs.enabled)): the **GIFs** tab goes away, and Vela never contacts a GIF service. See [Emoji & GIFs](/guide/emoji-and-gifs#privacy).
 
-**Crash reports come only from Apple, and only if you allow them.** Vela has no crash reporter of its own. If you choose to share analytics with app developers, in **Privacy & Security → Analytics & Improvements** (System Settings on a Mac, the Settings app on iPhone and iPad), Apple may pass Vela's developers its anonymous crash reports for Vela from the App Store.
+**Crash reports come only from Apple, and only if you allow them.** Vela has no crash reporter of its own. If you choose to share analytics with app developers, in **Privacy & Security → Analytics & Improvements** (<Device mac>in System Settings</Device><Device touch>in the Settings app</Device>), Apple may pass Vela's developers its anonymous crash reports for Vela from the App Store.
 
 ## Apple Intelligence, Translation and Siri {#apple-intelligence}
 
@@ -46,7 +46,7 @@ Vela never fetches previews from your local network (`localhost`, private IP add
 - **Translation languages come from Apple.** The first time you translate from a language, your Mac, iPhone or iPad asks to download it, and downloads it from Apple once.
 - **A Recap is kept only while it's open.** It reads messages Vela already has (and, with **Save message history** on, your saved history), tells Apple Intelligence (or your own model) the messages and your nick but no channel, network or person's name, and is forgotten when you close it. **Copy as Markdown** and **Save as Markdown…** are the only ways to keep one. A Recap's log uses no Apple Intelligence. See [Recap](/guide/recap#privacy).
 - **Writing Tools is Apple's.** When you use it, Vela hands it the text in the message field, and Apple Intelligence handles it as it does in any app.
-- **Spotlight gets names only, unless you turn on messages:** your channel names, the nicks of people you talk to in private, and their networks. Turn off **Show channels in Spotlight** (in **Settings → Integrations** on a Mac, **Settings → Siri & Spotlight** on iPhone and iPad) to remove them from Spotlight's results. Your messages reach Spotlight only if you turn on **Search messages in Spotlight** (off by default, and only while message history is saved); turning it off, or deleting saved history, removes them. Spotlight's index stays on your device. See [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight). On macOS 27 and iOS 27 or later, the same names are also kept for Siri, hidden from Spotlight's results, so Siri can find a channel or a nick when you ask it to send a message; the setting doesn't remove those. See [Spotlight](/guide/siri-shortcuts#spotlight).
+- **Spotlight gets names only, unless you turn on messages:** your channel names, the nicks of people you talk to in private, and their networks. Turn off **Show channels in Spotlight** (in <Device mac>**Settings → Integrations**</Device><Device touch>**Settings → Siri & Spotlight**</Device>) to remove them from Spotlight's results. Your messages reach Spotlight only if you turn on **Search messages in Spotlight** (off by default, and only while message history is saved); turning it off, or deleting saved history, removes them. Spotlight's index stays on your device. See [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight). On macOS 27 and iOS 27 or later, the same names are also kept for Siri, hidden from Spotlight's results, so Siri can find a channel or a nick when you ask it to send a message; the setting doesn't remove those. See [Spotlight](/guide/siri-shortcuts#spotlight).
 - **Siri learns where you send messages.** When you send one, Vela tells Siri which channel it went to, so Siri can suggest it later; it never shares the text. What you say to Siri is handled by Siri, under Apple's privacy policy. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#privacy).
 
 ## AI Providers {#ai-providers}
@@ -89,7 +89,7 @@ Vela can switch between your day and night themes [at sunrise and sunset](/custo
 - **Your location is used only if you choose Your Location** under **Place**. Your Mac, iPhone or iPad then asks you once. Vela asks for reduced accuracy (about a city), takes one fix, and refreshes it about once a day while themes switch at sunrise and sunset.
 - **The place stays on your device,** in Vela's preferences. It isn't in settings.json, doesn't go to iCloud, and isn't sent anywhere.
 - **Searching for a city** sends only what you type to Apple's geocoder, when you press **Search**.
-- **To stop,** choose **Time Zone** or **Choose a Place…**, or turn off Vela in **Privacy & Security → Location Services** (in System Settings on a Mac, the Settings app on iPhone and iPad).
+- **To stop,** choose **Time Zone** or **Choose a Place…**, or turn off Vela in **Privacy & Security → Location Services** (<Device mac>in System Settings</Device><Device touch>in the Settings app</Device>).
 
 ## Links, Scripts, Alfred and Raycast {#automation}
 
@@ -106,7 +106,7 @@ Vela can switch between your day and night themes [at sunrise and sunset](/custo
 - **Where Vela opens the link, the page doesn't load.** With Vela installed (and opened once), your Mac, iPhone or iPad hands the link straight to Vela. Opened anywhere else, the link loads velairc.app's page in your browser, as any web page does: see [Channel links on this website](#channel-links).
 - **Copy Link and Share… make the link on your device** and send nothing. The link never has your bouncer's address. See [Share a Channel](/guide/joining-channels#share).
 
-## Updates {#updates}
+## Updates <Badge text="Mac" /> {#updates}
 
 This is about Vela for Mac downloaded from this site. On iPhone and iPad, and in Vela from the Mac App Store, the App Store installs updates, and Vela never checks for them itself.
 
@@ -159,7 +159,7 @@ Everything stays on your Mac, iPhone or iPad, inside Vela's own container, apart
   - Turning it off asks whether to delete what's already saved. **Delete Saved History…**, under the setting, deletes it any time.
   - [Activity](/guide/activity), the list of your mentions behind the bell, follows the same setting: saved with your history while it's on, kept only in memory while it's off, and deleted with your saved history.
 - **Your channels and where you stopped reading,** saved either way: each channel and conversation you have open, its read position, whether it's muted, its place in the sidebar and whether to rejoin it, and which channels you've left (on a [bouncer](/guide/bouncers), detached or hidden). That's how unread counts, the **New** line and Catch Me Up work after a restart. No messages are part of it.
-- **Chat logs**, only if you turn them on (they're off by default). They're separate from message history: plain-text copies of your channels and conversations, unencrypted, in Vela's folder or one you choose, that Vela never loads back. On iPhone and iPad, Vela's folder is **On My iPhone › Vela › Logs** (**On My iPad** on an iPad) in the Files app. Vela never sends them anywhere, but a folder you choose may sync if it's in iCloud Drive or a similar service. See [Chat logs](/guide/chat-logs#privacy).
+- **Chat logs**, only if you turn them on (they're off by default). They're separate from message history: plain-text copies of your channels and conversations, unencrypted, in Vela's folder or one you choose, that Vela never loads back. <Device iphone>On iPhone, Vela's folder is **On My iPhone › Vela › Logs** in the Files app.</Device><Device ipad>On iPad, Vela's folder is **On My iPad › Vela › Logs** in the Files app.</Device> Vela never sends them anywhere, but a folder you choose may sync if it's in iCloud Drive or a similar service. See [Chat logs](/guide/chat-logs#privacy).
 - **Link previews and images** you've loaded, while message history is saved: page previews in the database, refreshed after a week (cached previews older than 30 days are deleted when Vela starts), and images in Vela's cache folder. With history off, they're kept in memory and loaded again after a restart.
 - **Drafts** you haven't sent, in memory while Vela is open.
 - **Settings, networks and themes** as plain files. With iCloud sync on, a `Sync` folder beside them keeps the copies from the last sync, to tell what changed since.
@@ -173,7 +173,15 @@ Everything stays on your Mac, iPhone or iPad, inside Vela's own container, apart
 
 Outside Vela's container, your Mac, iPhone or iPad keeps your channel and conversation names in Spotlight's index (as search results unless you turn off **Show channels in Spotlight**, and on macOS 27 and iOS 27 or later also hidden from results, for Siri), your saved messages there too if you turn on **Search messages in Spotlight**, the translation languages you've downloaded, and the notifications you allow until you clear them from Notification Center.
 
-Vela is sandboxed: it can only reach its own container and files you choose, such as a theme you import or a folder for chat logs. On a Mac, see [where files live](/help/troubleshooting#where-files-live) and [how to remove everything](/guide/install#uninstalling). On iPhone and iPad, deleting Vela deletes its container, with your settings, history and the chat logs in its own folder.
+Vela is sandboxed: it can only reach its own container and files you choose, such as a theme you import or a folder for chat logs.
+
+::: device mac
+On a Mac, see [where files live](/help/troubleshooting#where-files-live) and [how to remove everything](/guide/install#uninstalling).
+:::
+
+::: device touch
+On iPhone and iPad, deleting Vela deletes its container, with your settings, history and the chat logs in its own folder.
+:::
 
 ## This Website {#this-website}
 
