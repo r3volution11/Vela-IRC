@@ -67,44 +67,44 @@ shot() {
 }
 
 # Home page: the hero in the default dark and light themes.
-shot home-palenight 1400x900 1600 --theme Palenight --preset modern
-shot home-lighter   1400x900 1600 --theme Lighter   --preset modern
+shot home-palenight 1400x900 1600 --theme "Vela Night" --preset modern
+shot home-lighter   1400x900 1600 --theme "Vela Day"  --preset modern
 
 # First launch: the welcome screen (Find Your People) before any network is
 # added, at night in the default dark theme and by day in the light one;
 # with a topic's channels; and Quick Connect, drawn on its own (a sheet
 # isn't in the window's view tree), also with its "I have an account" login
 # open.
-shot welcome-palenight 1280x800 1400 --theme Palenight --preset modern --no-networks
-shot welcome-lighter   1280x800 1400 --theme Lighter   --preset modern --no-networks
+shot welcome-palenight 1280x800 1400 --theme "Vela Night" --preset modern --no-networks
+shot welcome-lighter   1280x800 1400 --theme "Vela Day"  --preset modern --no-networks
 shot welcome-topic     1280x800 1400 --theme "Vela Night" --preset modern --no-networks --topic programming
 shot quick-connect     480x580  960  --theme "Vela Night" --preset modern --quick-connect "##programming"
 shot quick-connect-login 480x760 1240 --theme "Vela Night" --preset modern --quick-connect "##programming" --quick-connect-login
 
-# Whole setups, all in Palenight so they compare at a glance: Vela 1.0–1.4's
+# Whole setups, all in Vela Night so they compare at a glance: Vela 1.0–1.4's
 # presets (--preset), still used across the guide for a sidebar with Modern
 # messages, Classic IRC, tabs on top and tabs in the title bar with Columns.
 # Settings → Presets itself is the settings-presets pane shot below.
 for preset in classic modern tabbed focus; do
-  shot "preset-$preset" 1280x800 1400 --theme Palenight --preset "$preset"
+  shot "preset-$preset" 1280x800 1400 --theme "Vela Night" --preset "$preset"
 done
 # The Focus layout (Settings → Presets): no sidebar and no tabs.
-shot layout-focus 1280x800 1400 --theme Palenight --preset modern --layout focus
+shot layout-focus 1280x800 1400 --theme "Vela Night" --preset modern --layout focus
 
 # Message layouts (the grouped layout is preset-modern).
-shot layout-classic 1280x800 1400 --theme Palenight --preset modern --set chat.layout=classic
-shot layout-columns 1280x800 1400 --theme Palenight --preset modern --set chat.layout=columns
+shot layout-classic 1280x800 1400 --theme "Vela Night" --preset modern --set chat.layout=classic
+shot layout-columns 1280x800 1400 --theme "Vela Night" --preset modern --set chat.layout=columns
 # Modern with each group's time at the right edge (chat.timestampPosition.grouped).
-shot timestamps-right 1280x800 1400 --theme Palenight --preset modern --set chat.timestampPosition.grouped=right
+shot timestamps-right 1280x800 1400 --theme "Vela Night" --preset modern --set chat.timestampPosition.grouped=right
 
 # Tab stacks: placements and roundness (top + 0.5 is preset-tabbed).
-shot tabs-title-bar 1280x800 1400 --theme Palenight --preset tabbed --set tabs.placement=titleBar
-shot tabs-bottom    1280x800 1400 --theme Palenight --preset tabbed --set tabs.placement=bottom
-shot tabs-square    1280x800 1400 --theme Palenight --preset tabbed --set tabs.roundness=0
-shot tabs-pill      1280x800 1400 --theme Palenight --preset tabbed --set tabs.roundness=1
+shot tabs-title-bar 1280x800 1400 --theme "Vela Night" --preset tabbed --set tabs.placement=titleBar
+shot tabs-bottom    1280x800 1400 --theme "Vela Night" --preset tabbed --set tabs.placement=bottom
+shot tabs-square    1280x800 1400 --theme "Vela Night" --preset tabbed --set tabs.roundness=0
+shot tabs-pill      1280x800 1400 --theme "Vela Night" --preset tabbed --set tabs.roundness=1
 
 # The collapsed sidebar (rail).
-shot sidebar-rail   1280x800 1400 --theme Palenight --preset modern --set sidebar.collapsed=true
+shot sidebar-rail   1280x800 1400 --theme "Vela Night" --preset modern --set sidebar.collapsed=true
 
 # The command palette (⇧⌘P), each command with what it does.
 shot command-palette 1280x800 1400 --theme "Vela Night" --preset modern --palette commands
@@ -189,40 +189,40 @@ wait
 # Inline media. media-compact is #vela with every preview at its smallest;
 # the rest show the demo's #media channel (a Vimeo video, an ESO article and
 # links to an adult and a blocked site) or its blurred #vela-offtopic.
-shot media-compact        1280x800 1400 --theme Palenight --preset modern \
+shot media-compact        1280x800 1400 --theme "Vela Night" --preset modern \
   --set media.linkPreviewSize=minimal --set media.videos=compact --set media.imageSize=thumbnail
-shot media-link-standard  1280x800 1400 --theme Palenight --preset modern --select "#media"
-shot media-link-large     1280x800 1400 --theme Palenight --preset modern --select "#media" \
+shot media-link-standard  1280x800 1400 --theme "Vela Night" --preset modern --select "#media"
+shot media-link-large     1280x800 1400 --theme "Vela Night" --preset modern --select "#media" \
   --set media.linkPreviewSize=large
-shot media-videos-compact 1280x800 1400 --theme Palenight --preset modern --select "#media" \
+shot media-videos-compact 1280x800 1400 --theme "Vela Night" --preset modern --select "#media" \
   --set media.videos=compact
-shot media-restrictions   1280x800 1400 --theme Palenight --preset modern --select "#media" \
+shot media-restrictions   1280x800 1400 --theme "Vela Night" --preset modern --select "#media" \
   --set media.blurImages=true
-shot media-blur           1280x800 1400 --theme Palenight --preset modern --select "#vela-offtopic" \
+shot media-blur           1280x800 1400 --theme "Vela Night" --preset modern --select "#vela-offtopic" \
   --set 'translation.autoTranslate=[]'
 # #macdev's two unread lines are GIFs from GIPHY and Tenor; open at the newest
 # so both are in view. Each shows its first frame (the snapshot can't draw video).
-shot media-gifs           1280x800 1400 --theme Palenight --preset modern --select "#macdev" \
+shot media-gifs           1280x800 1400 --theme "Vela Night" --preset modern --select "#macdev" \
   --set chat.openAt=newest
 
 # Apple Intelligence: a Catch Me Up card (the demo's summaries are canned)
 # and #vela-offtopic's Spanish, Japanese and German lines, translated.
-shot ai-catch-up  1280x800 1400 --theme Palenight --preset modern --select "#swift" \
+shot ai-catch-up  1280x800 1400 --theme "Vela Night" --preset modern --select "#swift" \
   --set intelligence.catchUpThreshold=1 --catch-up
-shot ai-translate 1280x800 1400 --theme Palenight --preset modern --select "#vela-offtopic"
+shot ai-translate 1280x800 1400 --theme "Vela Night" --preset modern --select "#vela-offtopic"
 
-# Recap: Libera.Chat's last four hours (canned results), and in Lighter,
+# Recap: Libera.Chat's last four hours (canned results), and in Vela Day,
 # #vela's, scrolled down to More detail on its first topic and For you.
-shot recap-palenight 780x1000 1100 --theme Palenight --preset modern --recap --recap-place network --recap-span 240
-shot recap-lighter   780x1000 1100 --theme Lighter --preset modern --recap --recap-span 240 \
+shot recap-palenight 780x1000 1100 --theme "Vela Night" --preset modern --recap --recap-place network --recap-span 240
+shot recap-lighter   780x1000 1100 --theme "Vela Day" --preset modern --recap --recap-span 240 \
   --recap-detail --settings-scroll 290
 
 # Activity: the bell's list of mentions, highlight words and replies, open
 # under the bell in #vela's header.
-shot activity 1280x800 1400 --theme Palenight --preset modern --activity
+shot activity 1280x800 1400 --theme "Vela Night" --preset modern --activity
 
 # A theme accent other than the default, in the main window.
-shot accent-cyan  1280x800 1400 --theme Palenight --preset modern --accent Cyan
+shot accent-cyan  1280x800 1400 --theme "Vela Night" --preset modern --accent Cyan
 
 # Settings panes, 820 points wide; the heights crop each shot to whole
 # sections. --settings-scroll scrolls the pane down first, and a large number
@@ -231,7 +231,7 @@ shot accent-cyan  1280x800 1400 --theme Palenight --preset modern --accent Cyan
 pane() {
   local name=$1 size=$2 pane=$3
   shift 3
-  shot "$name" "$size" 1200 --theme Palenight --preset modern --settings-pane "$pane" "$@"
+  shot "$name" "$size" 1200 --theme "Vela Night" --preset modern --settings-pane "$pane" "$@"
 }
 # Settings → Presets: the window layouts, message styles and densities, down
 # to the preview.
@@ -310,7 +310,7 @@ offset() { local index=${1[(i)$2]}; print $(( index - 1 )) }   # where $2 starts
 json() {
   local name=$1 size=$2
   shift 2
-  shot "$name" "$size" 1400 --theme Palenight --preset modern --settings-pane advanced \
+  shot "$name" "$size" 1400 --theme "Vela Night" --preset modern --settings-pane advanced \
     --settings-mode json --settings-json-text "$settings_json" "$@"
 }
 json settings-json          1040x620 --settings-json-defaults
@@ -347,7 +347,7 @@ shot channel-list  1000x700 1200 --theme "Vela Night" --preset modern --channel-
 # hero window, drawn by social-card.swift.
 if (( ! ${#only} )) || (( ${only[(Ie)og-image]} )); then
   "$root/scripts/demo-screenshot.sh" "$app" "$work/og-shot.png" \
-    --size 1400x900 --snapshot-delay 8 "${clock[@]}" --select "#vela" --theme Palenight --preset modern >/dev/null
+    --size 1400x900 --snapshot-delay 8 "${clock[@]}" --select "#vela" --theme "Vela Night" --preset modern >/dev/null
   swift "$root/website/scripts/social-card.swift" \
     "$root/docs/vela-icon.png" "$work/og-shot.png" "$work/og-image.png"
   sips -s format jpeg -s formatOptions 86 "$work/og-image.png" --out "$public/og-image.jpg" >/dev/null
@@ -364,7 +364,7 @@ readme() {
   sips -Z 1600 "$work/$name.png" --out "$root/docs/screenshots/$name.png" >/dev/null
   printf '%-28s %s\n' "$name.png" "$(du -h "$root/docs/screenshots/$name.png" | cut -f1)"
 }
-readme modern-palenight     1400x900 --theme Palenight       --preset modern
+readme modern-palenight     1400x900 --theme "Vela Night"       --preset modern
 readme classic-graphite     1400x900 --theme "Vela Graphite" --preset classic
-readme focus-tabs-palenight 1280x800 --theme Palenight       --preset focus
-readme tabbed-lighter       1280x800 --theme Lighter         --preset tabbed
+readme focus-tabs-palenight 1280x800 --theme "Vela Night"       --preset focus
+readme tabbed-lighter       1280x800 --theme "Vela Day"        --preset tabbed
