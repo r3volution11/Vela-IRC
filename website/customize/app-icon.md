@@ -9,7 +9,7 @@ Vela's icon is a glass **V** on a navy background, with a small four-point star 
 
 The icon comes in six versions.<Device mac> The standard one, **Vela**, is what macOS shows in Finder, Spotlight and the Apps list, and the other five are alternatives for the Dock.</Device><Device iphone> Any of the six can be Vela's icon on your iPhone's Home Screen.</Device><Device ipad> Any of the six can be Vela's icon on your iPad's Home Screen.</Device>
 
-<Screenshot src="/screenshots/app-icons.webp" light="/screenshots/app-icons-light.webp" alt="Vela's six icons in a row: Vela (navy with a cyan V), Midnight (near-black with a pale ice V), Graphite (charcoal with a silver V), Sunrise (deep plum with a peach-to-coral V and a warm star), Paper (white with a deep blue V) and Vivid (bright blue with a white V)" caption="Vela, Midnight, Graphite, Sunrise, Paper and Vivid." />
+<Screenshot shared src="/screenshots/app-icons.webp" light="/screenshots/app-icons-light.webp" alt="Vela's six icons in a row: Vela (navy with a cyan V), Midnight (near-black with a pale ice V), Graphite (charcoal with a silver V), Sunrise (deep plum with a peach-to-coral V and a warm star), Paper (white with a deep blue V) and Vivid (bright blue with a white V)" caption="Vela, Midnight, Graphite, Sunrise, Paper and Vivid." />
 
 ## Choosing an Icon {#choosing}
 

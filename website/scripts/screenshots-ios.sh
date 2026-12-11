@@ -107,9 +107,7 @@ shots=(
   # The demo answers for erkstats.info offline.
   'discover                   both   night  --discover'
   'find-channels              both   night  --find-channels'
-  # Not on iPhone yet: its sheet's header (NetworkChannelsView) wraps its
-  # title and buttons a few letters to a line at an iPhone's width.
-  'channel-list               ipad   night  --channel-list Libera.Chat'
+  'channel-list               both   night  --channel-list Libera.Chat'
   # Inline media. media-compact is #vela with every preview at its
   # smallest; the rest show #media (a Vimeo video, an ESO article and links
   # to an adult and a blocked site), the blurred #vela-offtopic, or

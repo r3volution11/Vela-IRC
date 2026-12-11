@@ -42,6 +42,8 @@ const props = defineProps<{
   altIpad?: string
   captionIphone?: string
   captionIpad?: string
+  /** Artwork, not a screen (the app icons): the same picture on every device, never labeled or flagged. */
+  shared?: boolean
 }>()
 
 const { frontmatter, page } = useData()
@@ -57,6 +59,9 @@ const covered = computed<readonly Device[]>(() => {
 const only = computed(() => (props.devices ? parseDevices(props.devices, `${page.value.relativePath}: <Screenshot src="${props.src}" devices="${props.devices}">`) : undefined))
 
 const shots = computed((): { variants: ShotVariant[]; missing: string[] } => {
+  if (props.shared) {
+    return { variants: [{ device: 'mac', src: props.src, light: props.light, devices: [...DEVICES], fallbackFor: [] }], missing: [] }
+  }
   if (props.device || isTouchShot(props.src)) {
     const device: Device = props.device ?? (/\/ipad-[^/]*$/.test(props.src) ? 'ipad' : /\/iphone-[^/]*$/.test(props.src) ? 'iphone' : 'mac')
     return { variants: [{ device, src: props.src, light: props.light, devices: only.value ?? [...DEVICES], fallbackFor: [] }], missing: [] }
