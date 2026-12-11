@@ -190,26 +190,6 @@ enum SnapshotSupport {
         }
     }
 
-    /// The Recap `--recap` shows: the selected buffer (or `--recap-place`),
-    /// since the first unread message (or `--recap-span`).
-    private static func recapScope(app: AppModel) -> RecapScope {
-        let buffer = app.selectedBuffer
-        var place: RecapScope.Place = buffer.map { $0.kind == .server ? .network($0.id.networkID) : .buffer($0.id) } ?? .everywhere
-        switch value(after: "--recap-place") {
-        case "network": if let id = buffer?.id.networkID ?? app.sessions.first?.id { place = .network(id) }
-        case "everywhere": place = .everywhere
-        default: break
-        }
-        var span = RecapScope.Span.sinceUnread
-        switch value(after: "--recap-span") {
-        case "today": span = .today
-        case "unread", nil: break
-        case let minutes?: if let count = Int(minutes) { span = .last(minutes: count) }
-        }
-        let output: RecapScope.Output = value(after: "--recap-output") == "log" ? .log : .summary
-        return RecapScope(place: place, person: value(after: "--recap-person"), span: span, output: output)
-    }
-
     /// Switches the theme in use to its accent swatch called `name` ("Cyan",
     /// or "Default"), writing settings the way the accent picker does.
     private static func selectAccent(named name: String, app: AppModel, themeStore: ThemeStore) {
@@ -279,6 +259,32 @@ enum SnapshotSupport {
         override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
     #endif
+
+    /// The Recap `--recap` shows: the selected buffer (or `--recap-place`),
+    /// since the first unread message (or `--recap-span`), as a summary
+    /// (or `--recap-output log`). The demo's iPhone and iPad sheet reads
+    /// it too, as a log unless `--recap-output summary` (`AppInstances`).
+    static func recapScope(app: AppModel, defaultOutput: RecapScope.Output = .summary) -> RecapScope {
+        let buffer = app.selectedBuffer
+        var place: RecapScope.Place = buffer.map { $0.kind == .server ? .network($0.id.networkID) : .buffer($0.id) } ?? .everywhere
+        switch value(after: "--recap-place") {
+        case "network": if let id = buffer?.id.networkID ?? app.sessions.first?.id { place = .network(id) }
+        case "everywhere": place = .everywhere
+        default: break
+        }
+        var span = RecapScope.Span.sinceUnread
+        switch value(after: "--recap-span") {
+        case "today": span = .today
+        case "unread", nil: break
+        case let minutes?: if let count = Int(minutes) { span = .last(minutes: count) }
+        }
+        let output: RecapScope.Output = switch value(after: "--recap-output") {
+        case "log": .log
+        case "summary": .summary
+        default: defaultOutput
+        }
+        return RecapScope(place: place, person: value(after: "--recap-person"), span: span, output: output)
+    }
 
     private static func value(after flag: String) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }

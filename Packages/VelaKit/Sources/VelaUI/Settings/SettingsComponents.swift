@@ -89,6 +89,9 @@ struct SettingsPage<Content: View>: View {
                 #endif
             }
             .scrollIndicators(.automatic)
+            #if os(iOS)
+            .modifier(DemoSettingsScroll())
+            #endif
             .background(theme[ThemeKey.settingsBackground])
             .devTag("Settings page", tokens: [ThemeKey.settingsBackground, ThemeKey.settingsForeground])
             // A section asked for from elsewhere ("Use Your Own Key in
@@ -105,6 +108,32 @@ struct SettingsPage<Content: View>: View {
         }
     }
 }
+
+#if os(iOS)
+/// Demo mode's `--settings-scroll <points>` on iPhone and iPad, as a Mac
+/// snapshot's: the Settings pane `--settings-pane` opens is scrolled down
+/// that far once it's laid out, or to its end for 9999 or more (for the
+/// website's screenshots, `website/scripts/screenshots-ios.sh`). Nothing
+/// without the argument.
+private struct DemoSettingsScroll: ViewModifier {
+    static let offset: CGFloat? = DemoArguments.settingsScroll(from: ProcessInfo.processInfo.arguments)
+
+    @State private var position = ScrollPosition(edge: .top)
+
+    func body(content: Content) -> some View {
+        if let offset = Self.offset {
+            content
+                .scrollPosition($position)
+                .task {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    if offset >= 9999 { position.scrollTo(edge: .bottom) } else { position.scrollTo(y: offset) }
+                }
+        } else {
+            content
+        }
+    }
+}
+#endif
 
 extension SettingsPage {
     /// The title and the sections, one under the other. On iPhone and iPad

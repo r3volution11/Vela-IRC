@@ -271,9 +271,11 @@ final class AppInstances {
             uiState.showsTabOverview = arguments.contains("--tab-overview")
             if arguments.contains("--add-network") { uiState.networkEditor = .new }
             // --recap: the open conversation's Recap, as its log (no Apple
-            // Intelligence needed), in its sheet.
-            if arguments.contains("--recap"), let buffer = app.selectedBufferID {
-                uiState.recap = RecapPresentation(value: RecapWindowValue(scope: RecapScope(place: .buffer(buffer), output: .log)))
+            // Intelligence needed), in its sheet; --recap-place,
+            // --recap-span, --recap-person and --recap-output summary as on
+            // the Mac (the demo's summaries are canned).
+            if arguments.contains("--recap"), app.selectedBufferID != nil {
+                uiState.recap = RecapPresentation(value: RecapWindowValue(scope: SnapshotSupport.recapScope(app: app, defaultOutput: .log)))
             }
             if arguments.contains("--add-bouncer") { uiState.networkEditor = .newBouncer }
             if let pane = DemoArguments.settingsPane(from: arguments) {

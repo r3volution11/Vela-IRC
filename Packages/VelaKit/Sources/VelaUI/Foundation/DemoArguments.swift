@@ -34,9 +34,13 @@ import VelaTheme
 /// the demo's network and opens the channel.
 ///
 /// On iPhone and iPad, `--panel sidebar` or `--panel members` opens that
-/// panel over the conversation, `--settings-pane <id>` opens Settings,
+/// panel over the conversation, `--settings-pane <id>` opens Settings
+/// (`--settings-scroll <points>` scrolls its pane down, as on the Mac),
 /// `--tab-overview` the tabs' overview and `--add-network` the network
-/// editor. With `--settings-pane aiProviders`, `--add-provider` opens the
+/// editor. `--recap` opens the open conversation's Recap sheet, as its
+/// log; `--recap-place network`, `--recap-span 240` and `--recap-output
+/// summary` change it as they do a Mac snapshot's (`SnapshotSupport`).
+/// With `--settings-pane aiProviders`, `--add-provider` opens the
 /// sheet that adds an AI provider (on the Mac too).
 ///
 /// Demo mode skips the Community Terms of App Store builds;
@@ -97,7 +101,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--palette", "--channel-list",
+            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--palette", "--channel-list",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
@@ -207,6 +211,16 @@ enum DemoArguments {
     static func settingsPane(from arguments: [String]) -> SettingsPane? {
         guard let index = arguments.firstIndex(of: "--settings-pane"), arguments.indices.contains(index + 1) else { return nil }
         return SettingsPane(rawValue: arguments[index + 1])
+    }
+
+    /// `--settings-scroll 900` scrolls the Settings pane `--settings-pane`
+    /// opens down 900 points, or to its end for 9999 (iPhone and iPad, in
+    /// demo mode; on the Mac, snapshots read it, `SnapshotSupport`).
+    static func settingsScroll(from arguments: [String]) -> CGFloat? {
+        guard arguments.contains("--demo"), let index = arguments.firstIndex(of: "--settings-scroll"),
+              arguments.indices.contains(index + 1), let points = Double(arguments[index + 1]), points > 0
+        else { return nil }
+        return CGFloat(points)
     }
 
     /// `--palette buffers` or `--palette commands` opens the command palette

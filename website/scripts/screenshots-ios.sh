@@ -6,7 +6,15 @@
 #   website/scripts/screenshots-ios.sh                    # build, then shoot everything
 #   website/scripts/screenshots-ios.sh iphone-sidebar ipad-rail
 #                                                         # only the named shots
+#   website/scripts/screenshots-ios.sh settings-typing    # a Mac shot's name: its iPhone and iPad shots
 #   website/scripts/screenshots-ios.sh iphone             # every iPhone shot (or ipad, or hero)
+#   website/scripts/screenshots-ios.sh --list             # every shot's name, and nothing else
+#
+# The site shows a Mac screenshot's iPhone and iPad versions by name:
+# screenshots/<name>.webp has ios/iphone-<name>.webp and ios/ipad-<name>.webp
+# (`shots` and `touch_shots` below; a Mac shot with no line there is the
+# Mac's alone). Other shots, such as iphone-sidebar, are only on iPhone or
+# iPad.
 #
 # It builds Vela for the Simulator once (Debug, in build/ios-screenshots,
 # named "Vela" rather than "Vela Dev", as the iPad's status bar shows it),
@@ -17,13 +25,17 @@
 # status bar at 9:41, full battery and full bars. The demo's clock starts
 # at 9:41 too (--demo-clock), so its messages end just before the status
 # bar's time, whenever the shots are taken. The iPhone and the iPad run
-# side by side.
+# side by side, the iPad in landscape.
 #
-# Dark shots are in Palenight, -light ones in Lighter, with the Simulator's
-# appearance to match. A message's menu and the image viewer need a touch,
-# so Vela-iOSUITests/WebsiteScreenshotTests takes those, and turns the
-# iPad to landscape for its shots. Each shot is scaled to 1170 pixels wide
-# (iPhone) or 1640 (iPad) and encoded as WebP.
+# Shots are in Vela's own themes, Vela Night and (for -light and day
+# shots) Vela Day, with the Modern preset, as the Mac's are, and the
+# Simulator's appearance to match. A Settings pane scrolled down is a
+# launch argument (--settings-scroll, in points, as on the Mac); shots that
+# need a touch (a message's menu, Activity under the bell, an accent or
+# icon picked, a scrolled conversation) are
+# Vela-iOSUITests/WebsiteScreenshotTests', taken after the others, on both
+# Simulators at once. Each shot is scaled
+# to 1170 pixels wide (iPhone) or 1640 (iPad) and encoded as WebP.
 #
 # Needs cwebp (`brew install webp`), an iOS Simulator runtime (Xcode →
 # Settings → Components) and network access: the demo's #vela shows a GIF,
@@ -37,6 +49,184 @@ out="$root/website/public/screenshots/ios"
 derived="$root/build/ios-screenshots"
 settle=${VELA_SHOT_SETTLE:-12}
 only=("$@")
+
+# The shots a launch can reach, one per line: <name> <devices> <theme>
+# [demo arguments…]. A name that starts with iphone-, ipad- or hero- is
+# the file's name; any other is a Mac shot's (screenshots.sh), made as
+# iphone-<name> and ipad-<name>. Devices: iphone, ipad or both. Theme:
+# night (Vela Night), day (Vela Day) or a theme's name. Every shot also
+# gets --preset modern and shows #vela unless its arguments say otherwise.
+shots=(
+  # The conversation: the demo's #vela, with a GIF, reactions, a mention
+  # and a link card. The heroes are the home page's.
+  'iphone-conversation        iphone night'
+  'iphone-conversation-light  iphone day'
+  'hero-iphone                iphone night'
+  'hero-iphone-light          iphone day'
+  'ipad-wide                  ipad   night'
+  'ipad-wide-light            ipad   day'
+  'hero-ipad                  ipad   night'
+  'hero-ipad-light            ipad   day'
+  'preset-modern              both   night'
+  # The sidebar's and the member list's panels over the conversation, and
+  # the tabs' overview, every open conversation as a card.
+  'iphone-sidebar             iphone night  --panel sidebar'
+  'iphone-members             iphone night  --panel members'
+  'iphone-tab-overview        iphone night  --tab-overview'
+  # The iPad's sidebar collapsed to a rail; Rail and Channels; floating
+  # panes. On iPhone, the rail at the screen's edge.
+  'ipad-rail                  ipad   night  --set sidebar.collapsed=true'
+  'ipad-rail-and-channels     ipad   night  --set sidebar.wideStyle=railAndChannels'
+  'ipad-floating              ipad   night  --set navigation.panes=floating'
+  'sidebar-rail               ipad   night  --set sidebar.collapsed=true'
+  'sidebar-rail               iphone night  --set sidebar.compactStyle=rail'
+  # Message layouts, timestamps on the right, and Focus.
+  'layout-classic             both   night  --set chat.layout=classic'
+  'layout-columns             both   night  --set chat.layout=columns'
+  'timestamps-right           both   night  --set chat.timestampPosition.grouped=right'
+  'layout-focus               both   night  --layout focus'
+  # Tab stacks: at the top, in the title bar (on iPhone, its header) and
+  # at the bottom; square and pill-shaped.
+  'preset-tabbed              both   night  --preset tabbed'
+  'tabs-title-bar             both   night  --preset tabbed --set tabs.placement=titleBar'
+  'tabs-bottom                both   night  --preset tabbed --set tabs.placement=bottom'
+  'tabs-square                both   night  --preset tabbed --set tabs.roundness=0'
+  'tabs-pill                  both   night  --preset tabbed --set tabs.roundness=1'
+  'theme-tokyo-night          both   "Tokyo Night"'
+  # The command palette, with its commands.
+  'command-palette            both   night  --palette commands'
+  # First launch: Find Your People by night and by day, and Quick Connect
+  # over it, with its login open too. Adding a network or a bouncer.
+  'welcome-palenight          both   night  --no-networks'
+  'welcome-lighter            both   day    --no-networks'
+  'quick-connect              both   night  --no-networks --quick-connect "##programming"'
+  'quick-connect-login        both   night  --no-networks --quick-connect "##programming" --quick-connect-login'
+  'add-network                both   night  --add-network'
+  'add-bouncer                both   night  --add-bouncer'
+  # Finding channels: Discover, Find Channels and a network's channels.
+  # The demo answers for erkstats.info offline.
+  'discover                   both   night  --discover'
+  'find-channels              both   night  --find-channels'
+  # Not on iPhone yet: its sheet's header (NetworkChannelsView) wraps its
+  # title and buttons a few letters to a line at an iPhone's width.
+  'channel-list               ipad   night  --channel-list Libera.Chat'
+  # Inline media. media-compact is #vela with every preview at its
+  # smallest; the rest show #media (a Vimeo video, an ESO article and links
+  # to an adult and a blocked site), the blurred #vela-offtopic, or
+  # #macdev's GIFs from GIPHY and Tenor.
+  'media-compact              both   night  --set media.linkPreviewSize=minimal --set media.videos=compact --set media.imageSize=thumbnail'
+  'media-link-standard        both   night  --select "#media"'
+  'media-link-large           both   night  --select "#media" --set media.linkPreviewSize=large'
+  'media-videos-compact       ipad   night  --select "#media" --set media.videos=compact'
+  'media-restrictions         both   night  --select "#media" --set media.blurImages=true'
+  'media-blur                 both   night  --select "#vela-offtopic" --set "translation.autoTranslate=[]"'
+  'media-gifs                 both   night  --select "#macdev" --set chat.openAt=newest'
+  # Apple Intelligence: a Catch Me Up card (the demo's summaries are
+  # canned), translated lines, and a Recap of Libera.Chat's last four hours.
+  'ai-catch-up                both   night  --select "#swift" --set intelligence.catchUpThreshold=1 --catch-up'
+  'ai-translate               both   night  --select "#vela-offtopic"'
+  'recap-palenight            both   night  --recap --recap-place network --recap-span 240 --recap-output summary'
+  # Settings, at the top of a pane. Updates isn't one on iPhone and iPad
+  # (the App Store updates Vela), so asking for it opens Settings' list.
+  # Integrations is Siri & Spotlight there.
+  'iphone-settings            iphone night  --settings-pane updates'
+  'settings-presets           both   night  --settings-pane presets'
+  'settings-appearance-presets both  night  --settings-pane appearance'
+  'settings-intelligence      both   night  --settings-pane intelligence'
+  'settings-ai-providers      both   night  --settings-pane aiProviders'
+  'settings-ai-privacy        both   night  --settings-pane aiPrivacy'
+  'settings-siri              both   night  --settings-pane integrations'
+  'settings-accessibility     both   night  --settings-pane accessibility'
+  'settings-editor            both   night  --settings-pane advanced'
+  # Settings scrolled down to a section, by --settings-scroll points: an
+  # iPhone's page is longer than an iPad's (narrower), so each has its own.
+  # Messages: Timestamps; Typing; Memory and History, as a new install has
+  # them; the end of History and Chat Logs, turned on.
+  'settings-timestamps        iphone night  --settings-pane messages --settings-scroll 1900'
+  'settings-timestamps        ipad   night  --settings-pane messages --settings-scroll 2150'
+  'settings-typing            iphone night  --settings-pane messages --settings-scroll 3930'
+  'settings-typing            ipad   night  --settings-pane messages --settings-scroll 4000'
+  'settings-history           iphone night  --settings-pane messages --settings-scroll 4500'
+  'settings-history           ipad   night  --settings-pane messages --settings-scroll 4465'
+  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5040 --set logging.enabled=true'
+  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 4980 --set logging.enabled=true'
+  # Networks: Connection, then Channels. Notifications: the app icon's
+  # badge, the Mac's Dock section's counterpart, and Highlight Words.
+  'settings-channels          iphone night  --settings-pane networks --settings-scroll 430'
+  'settings-channels          ipad   night  --settings-pane networks --settings-scroll 410'
+  'settings-dock              iphone night  --settings-pane notifications --settings-scroll 350'
+  'settings-dock              ipad   night  --settings-pane notifications --settings-scroll 300'
+  # Appearance: the last theme cards, then Day and Night; and Add Themes,
+  # with what Settings says about a theme file with three mistakes
+  # (screenshot-themes/harbor.json; THEMES is that folder), then App Icon.
+  'settings-themes            iphone night  --settings-pane appearance --settings-scroll 3240'
+  'settings-themes            ipad   night  --settings-pane appearance --settings-scroll 2390'
+  'settings-theme-problems    iphone night  --settings-pane appearance --settings-scroll 4210 --themes-dir THEMES'
+  'settings-theme-problems    ipad   night  --settings-pane appearance --settings-scroll 3165 --themes-dir THEMES'
+)
+
+# The shots that need a touch, taken by WebsiteScreenshotTests (its
+# take(_:) says how): <name> <devices>, named as above. app-icon is
+# settings-app-icon under the name the guide gives the Home Screen icon.
+touch_shots=(
+  'message-menu               iphone'
+  'image-viewer               iphone'
+  'media-videos-compact       iphone'
+  'activity                   both'
+  'accent-cyan                both'
+  'settings-accent            both'
+  'settings-app-icon          both'
+  'app-icon                   both'
+  'settings-editor-modified   both'
+  'welcome-topic              both'
+  'recap-lighter              both'
+)
+
+# file_name <name> <device>: the shot's file name, without .webp.
+file_name() {
+  [[ $1 == (iphone|ipad|hero)-* ]] && print -r -- "$1" || print -r -- "$2-$1"
+}
+
+# devices_of <devices>: iphone, ipad, or both of them.
+devices_of() {
+  [[ $1 == both ]] && print iphone ipad || print -r -- "$1"
+}
+
+# wanted <file name> <name>: whether to make that shot. Device names
+# ("iphone", "ipad") and "hero" pick groups; a Mac shot's name picks its
+# iPhone and iPad shots.
+wanted() {
+  (( ! ${#only} )) && return 0
+  local file=$1 name=$2 group=${1%%-*}
+  [[ $group == hero ]] && (( ${only[(Ie)${${1#hero-}%%-*}]} )) && return 0
+  (( ${only[(Ie)$file]} || ${only[(Ie)$name]} || ${only[(Ie)$group]} ))
+}
+
+# Every file and name the tables make, for checking the names asked for.
+known=(iphone ipad hero)
+for line in "${shots[@]}" "${touch_shots[@]}"; do
+  words=(${(Q)${(z)line}})
+  known+=("${words[1]}")
+  for device in $(devices_of "${words[2]}"); do known+=("$(file_name "${words[1]}" "$device")"); done
+done
+if [[ ${only[1]:-} == --list ]]; then
+  print -l -- ${(u)${known:#(iphone|ipad|hero)}} | grep -E '^(iphone|ipad|hero)-' | sort
+  exit 0
+fi
+for name in "${only[@]}"; do
+  if (( ! ${known[(Ie)$name]} )); then
+    echo "No shot named $name (website/scripts/screenshots-ios.sh --list)." >&2
+    exit 2
+  fi
+done
+
+need_iphone=0 need_ipad=0
+for line in "${shots[@]}" "${touch_shots[@]}"; do
+  words=(${(Q)${(z)line}})
+  for device in $(devices_of "${words[2]}"); do
+    wanted "$(file_name "${words[1]}" "$device")" "${words[1]}" && { [[ $device == iphone ]] && need_iphone=1 || need_ipad=1 }
+  done
+done
 
 if ! command -v cwebp >/dev/null; then
   echo "cwebp not found. Install it with: brew install webp" >&2
@@ -59,30 +249,6 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
-
-# wanted <name>: whether to make that shot. Device names ("iphone", "ipad")
-# and "hero" pick groups.
-wanted() {
-  (( ! ${#only} )) && return 0
-  local name=$1 group=${1%%-*}
-  [[ $group == hero ]] && (( ${only[(Ie)${${1#hero-}%%-*}]} )) && return 0
-  (( ${only[(Ie)$name]} || ${only[(Ie)$group]} ))
-}
-
-iphone_shots=(iphone-conversation iphone-conversation-light iphone-sidebar iphone-members
-  iphone-tab-overview iphone-message-menu iphone-image-viewer iphone-welcome iphone-quick-connect
-  iphone-palette iphone-settings hero-iphone hero-iphone-light)
-ipad_shots=(ipad-wide ipad-wide-light ipad-rail ipad-rail-and-channels ipad-floating
-  hero-ipad hero-ipad-light)
-for name in "${only[@]}"; do
-  if [[ $name != (iphone|ipad|hero) ]] && (( ! ${iphone_shots[(Ie)$name]} && ! ${ipad_shots[(Ie)$name]} )); then
-    echo "No shot named $name." >&2
-    exit 2
-  fi
-done
-need_iphone=0 need_ipad=0
-for name in "${iphone_shots[@]}"; do wanted "$name" && need_iphone=1; done
-for name in "${ipad_shots[@]}"; do wanted "$name" && need_ipad=1; done
 
 # The newest plain iOS runtime (27.2 when installed), and the newest
 # iPhone 17 Pro and iPad Pro 13-inch.
@@ -138,11 +304,14 @@ mkdir -p "$out"
 # (with other flags, or once an app launches, it shows "Sat Dec 9"), so
 # the time comes last, on its own, and again just before each iPad shot.
 offset=$(date -j -f '%Y-%m-%d %H:%M' "2026-12-09 $clock" +%z)
+status_time() {
+  xcrun simctl status_bar "$1" override --time "2026-12-09T${clock}:00.000$offset"
+}
 status_bar() {
   xcrun simctl status_bar "$1" override \
     --batteryState discharging --batteryLevel 100 --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --operatorName ''
-  xcrun simctl status_bar "$1" override --time "2026-12-09T${clock}:00.000$offset"
+  status_time "$1"
 }
 for udid in "${created[@]}"; do
   xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -190,32 +359,65 @@ sys.exit(0 if max(previous[x * bpp:x * bpp + 3]) <= 4 else 1)
 ' "$1"
 }
 
+# upright <png>: a UI test's screenshot of a landscape iPad is stored
+# portrait, with an EXIF orientation saying how to turn it; cwebp ignores
+# that, so the pixels are turned instead.
+upright() {
+  local angle
+  angle=$(python3 -I -c '
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+pos, exif = 8, b""
+while pos < len(data):
+    length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+    if kind == b"eXIf": exif = data[pos + 8:pos + 8 + length]
+    pos += 12 + length
+orientation = 1
+if exif[:2] in (b"MM", b"II"):
+    order = ">" if exif[:2] == b"MM" else "<"
+    ifd = struct.unpack(order + "I", exif[4:8])[0]
+    for i in range(struct.unpack(order + "H", exif[ifd:ifd + 2])[0]):
+        entry = exif[ifd + 2 + 12 * i:ifd + 14 + 12 * i]
+        if struct.unpack(order + "H", entry[:2])[0] == 0x0112:
+            orientation = struct.unpack(order + "H", entry[8:10])[0]
+print({3: 180, 6: 90, 8: 270}.get(orientation, 0))
+' "$1")
+  (( angle )) && sips -r "$angle" "$1" >/dev/null
+  return 0
+}
+
 # save <png> <name> <width>: scales a capture and encodes it as WebP.
 save() {
   local png=$1 name=$2 width=$3
   sips --resampleWidth "$width" "$png" >/dev/null
   cwebp -quiet -q 82 -m 6 -sharp_yuv "$png" -o "$out/$name.webp"
-  printf '%-30s %4d KB\n' "$name.webp" $(( ($(stat -f %z "$out/$name.webp") + 512) / 1024 ))
+  printf '%-36s %4d KB\n' "$name.webp" $(( ($(stat -f %z "$out/$name.webp") + 512) / 1024 ))
 }
 
-# appearance <udid> <palenight|lighter>: the Simulator's light or dark
-# appearance, for the theme.
+# look <udid> <theme>: the theme's name for --theme, and the Simulator's
+# light or dark appearance to match it.
+theme_name() {
+  case $1 in
+    night) print "Vela Night" ;;
+    day) print "Vela Day" ;;
+    *) print -r -- "$1" ;;
+  esac
+}
 appearance() {
-  xcrun simctl ui "$1" appearance "$([[ $2 == lighter ]] && echo light || echo dark)"
+  xcrun simctl ui "$1" appearance "$([[ $2 == day ]] && echo light || echo dark)"
 }
 
-# shot <udid> <width> <name> <palenight|lighter> [demo args…]: launches the
-# demo (on #vela unless the arguments say otherwise) with its clock at the
-# status bar's time, waits for it to settle and saves the screen.
+# shot <udid> <width> <name> <theme> [demo args…]: launches the demo (on
+# #vela unless the arguments say otherwise) with its clock at the status
+# bar's time, waits for it to settle and saves the screen.
 shot() {
   local udid=$1 width=$2 name=$3 theme=$4
   shift 4
-  wanted "$name" || return 0
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --demo-clock "$clock" --theme "${(C)theme}" "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
     ! sleep "$settle" ||
-    ! { [[ $udid != "$ipad" ]] || { status_bar "$udid" && sleep 1.5 } } ||
+    ! { [[ $udid != "$ipad" ]] || { status_time "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
     echo "$name: no screenshot from the Simulator" >&2
     echo "$name" >>"$work/failed"
@@ -232,27 +434,45 @@ shot() {
 # warm_up <udid>: a first launch, unrecorded, so the shots after it don't
 # wait for a cold start or for the demo's images to download.
 warm_up() {
-  appearance "$1" palenight
-  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --theme Palenight >/dev/null
+  appearance "$1" night
+  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" \
+    --theme "Vela Night" --preset modern >/dev/null
   sleep $(( settle + 8 ))
 }
 
-# ui_tests <udid> <test…>: runs WebsiteScreenshotTests' tests on that
-# Simulator, then saves the screenshots they attach (a few takes of each
-# shot, <name>-take1…) as $work/<name>-take<n>.png.
+# ui_tests <test> [shot…]: runs one of WebsiteScreenshotTests' tests on
+# the Simulators the shots are for (both at once), asking testShots for
+# those shots, then saves the screenshots they attach (a few takes of each
+# shot, <name>-take1…) as $work/<name>-take<n>.png. Meanwhile the iPad's
+# time is set again and again, for its weekday (see status_bar).
 ui_tests() {
-  local udid=$1
+  local test=$1
   shift
-  local result="$work/tests-$udid.xcresult" only_testing=()
-  for test in "$@"; do only_testing+=("-only-testing:Vela-iOSUITests/WebsiteScreenshotTests/$test"); done
-  if ! TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1 xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
-      -configuration Debug -destination "id=$udid" -derivedDataPath "$derived" \
-      -resultBundlePath "$result" "${only_testing[@]}" test-without-building >"$work/tests-$udid.log" 2>&1; then
-    grep -E "error:|failed|Test Case .* (failed|skipped)" "$work/tests-$udid.log" | head -20 >&2 || true
+  local result="$work/tests-$test.xcresult" destinations=() keeper=""
+  if [[ $test == testShots ]]; then
+    (( ${argv[(I)iphone-*]} )) && destinations+=(-destination "id=$iphone")
+    (( ${argv[(I)ipad-*]} )) && destinations+=(-destination "id=$ipad")
+  else
+    destinations=(-destination "id=$ipad")
+  fi
+  if [[ -n $ipad ]]; then
+    { while true; do status_time "$ipad" 2>/dev/null; sleep 2; done } &
+    keeper=$!
+    jobs_started+=($keeper)
+  fi
+  if ! TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1 TEST_RUNNER_VELA_WEBSITE_SHOTS="$*" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
+      -configuration Debug "${destinations[@]}" -derivedDataPath "$derived" \
+      -resultBundlePath "$result" "-only-testing:Vela-iOSUITests/WebsiteScreenshotTests/$test" \
+      test-without-building >"$work/tests-$test.log" 2>&1; then
+    grep -E "error:|failed|Test Case .* (failed|skipped)" "$work/tests-$test.log" | head -30 >&2 || true
+  fi
+  if [[ -n $keeper ]]; then
+    kill "$keeper" 2>/dev/null || true
+    jobs_started=(${jobs_started:#$keeper})
   fi
   [[ -d $result ]] || return 0
-  xcrun xcresulttool export attachments --path "$result" --output-path "$work/attachments-$udid" >/dev/null 2>&1 &&
-    [[ -f $work/attachments-$udid/manifest.json ]] || return 0
+  xcrun xcresulttool export attachments --path "$result" --output-path "$work/attachments-$test" >/dev/null 2>&1 &&
+    [[ -f $work/attachments-$test/manifest.json ]] || return 0
   python3 -I -c '
 import json, os, shutil, sys
 folder, work = sys.argv[1:]
@@ -260,18 +480,23 @@ for test in json.load(open(os.path.join(folder, "manifest.json"))):
     for attachment in test["attachments"]:
         name = attachment["suggestedHumanReadableName"].rsplit("_", 2)[0]
         shutil.copy(os.path.join(folder, attachment["exportedFileName"]), os.path.join(work, name + ".png"))
-' "$work/attachments-$udid" "$work"
+' "$work/attachments-$test" "$work"
 }
 
 # test_shot <name> <width>: saves the first take of a shot a UI test took
-# that doesn't show the Dynamic Island (or the first, if they all do).
+# that doesn't show the Dynamic Island (or the first, if they all do); an
+# iPad's first take, turned upright.
 test_shot() {
   local name=$1 width=$2
-  wanted "$name" || return 0
   local takes=("$work/$name"-take<->.png(Nn)) take
   if (( ${#takes} )); then
-    for take in "${takes[@]}"; do island "$take" || break; done
-    island "$take" && take=${takes[1]}
+    if [[ $name == ipad-* ]]; then
+      take=${takes[1]}
+      upright "$take"
+    else
+      for take in "${takes[@]}"; do island "$take" || break; done
+      island "$take" && take=${takes[1]}
+    fi
     save "$take" "$name" "$width"
   else
     echo "$name: WebsiteScreenshotTests took no screenshot (see above)" >&2
@@ -279,12 +504,12 @@ test_shot() {
   fi
 }
 
-# The iPad turns to landscape first, through a UI test, before the iPhone's
-# shots start: one xcodebuild at a time.
+# The iPad turns to landscape first, through a UI test, before the
+# Simulators' shots start: one xcodebuild at a time.
 if [[ -n $ipad ]]; then
   echo "Turning the iPad to landscape…"
-  appearance "$ipad" palenight
-  ui_tests "$ipad" testTurnIPadToLandscape
+  appearance "$ipad" night
+  ui_tests testTurnIPadToLandscape
   orientation=$(xcrun simctl io "$ipad" enumerate 2>/dev/null | awk -F': ' '/UI Orientation/ { print $2; exit }')
   if [[ $orientation != Landscape* ]]; then
     echo "The iPad didn't turn to landscape (it's $orientation)." >&2
@@ -292,60 +517,41 @@ if [[ -n $ipad ]]; then
   fi
 fi
 
-iphone_job() {
-  local d=$iphone w=1170
-  warm_up "$d"
-  # The conversation: the demo's #vela, with a GIF, reactions, a mention
-  # and a link card.
-  shot "$d" $w iphone-conversation       palenight
-  shot "$d" $w iphone-conversation-light lighter
-  shot "$d" $w hero-iphone               palenight
-  shot "$d" $w hero-iphone-light         lighter
-  # The sidebar's and the member list's panels, over the conversation.
-  shot "$d" $w iphone-sidebar            palenight --panel sidebar
-  shot "$d" $w iphone-members            palenight --panel members
-  # The tabs' overview: every open conversation as a card.
-  shot "$d" $w iphone-tab-overview       palenight --tab-overview
-  # First launch: Find Your People, and Quick Connect over it.
-  shot "$d" $w iphone-welcome            palenight --no-networks
-  shot "$d" $w iphone-quick-connect      palenight --no-networks --quick-connect "##programming"
-  # The command palette, with its commands.
-  shot "$d" $w iphone-palette            palenight --palette commands
-  # Settings' list of panes. Updates isn't one of them on iPhone (the App
-  # Store updates Vela), so asking for it opens Settings at the list.
-  shot "$d" $w iphone-settings           palenight --settings-pane updates
-  # A message's menu and the image viewer, from WebsiteScreenshotTests.
-  local tests=()
-  wanted iphone-message-menu && tests+=(testMessageMenu)
-  wanted iphone-image-viewer && tests+=(testImageViewer)
-  if (( ${#tests} )); then
-    appearance "$d" palenight
-    ui_tests "$d" "${tests[@]}"
-    test_shot iphone-message-menu $w
-    test_shot iphone-image-viewer $w
-  fi
+# device_job <iphone|ipad> <udid> <width>: the device's shots from `shots`.
+device_job() {
+  local device=$1 udid=$2 width=$3 line words devices file started=0
+  for line in "${shots[@]}"; do
+    words=(${(Q)${(z)line}})
+    devices=($(devices_of "${words[2]}"))
+    (( ${devices[(Ie)$device]} )) || continue
+    file=$(file_name "${words[1]}" "$device")
+    wanted "$file" "${words[1]}" || continue
+    (( started++ )) || warm_up "$udid"
+    shot "$udid" "$width" "$file" "${words[3]}" "${(@)${(@)words[4,-1]}/#%THEMES/$root/website/scripts/screenshot-themes}"
+  done
 }
 
-ipad_job() {
-  local d=$ipad w=1640
-  warm_up "$d"
-  # Landscape: the sidebar, #vela and the member list side by side.
-  shot "$d" $w ipad-wide              palenight
-  shot "$d" $w ipad-wide-light        lighter
-  shot "$d" $w hero-ipad              palenight
-  shot "$d" $w hero-ipad-light        lighter
-  # The sidebar collapsed to a rail of networks and channels.
-  shot "$d" $w ipad-rail              palenight --set sidebar.collapsed=true
-  # Rail and Channels: the networks' icons, and one network's channels.
-  shot "$d" $w ipad-rail-and-channels palenight --set sidebar.wideStyle=railAndChannels
-  # Floating panes: the sidebar and the member list as rounded panels.
-  shot "$d" $w ipad-floating          palenight --set navigation.panes=floating
-}
-
-[[ -n $iphone ]] && { iphone_job & jobs_started+=($!) }
-[[ -n $ipad ]] && { ipad_job & jobs_started+=($!) }
+[[ -n $iphone ]] && { device_job iphone "$iphone" 1170 & jobs_started+=($!) }
+[[ -n $ipad ]] && { device_job ipad "$ipad" 1640 & jobs_started+=($!) }
 wait
 jobs_started=()
+
+# Then the shots that need a touch, on both Simulators at once.
+touch_files=()
+for line in "${touch_shots[@]}"; do
+  words=(${(Q)${(z)line}})
+  for device in $(devices_of "${words[2]}"); do
+    file=$(file_name "${words[1]}" "$device")
+    wanted "$file" "${words[1]}" && touch_files+=("$file")
+  done
+done
+if (( ${#touch_files} )); then
+  echo "Taking ${#touch_files} shots in WebsiteScreenshotTests…"
+  ui_tests testShots "${touch_files[@]}"
+  for file in "${touch_files[@]}"; do
+    test_shot "$file" $([[ $file == ipad-* ]] && echo 1640 || echo 1170)
+  done
+fi
 
 if [[ -s $work/failed ]]; then
   echo "Not made: $(tr '\n' ' ' <"$work/failed")" >&2
