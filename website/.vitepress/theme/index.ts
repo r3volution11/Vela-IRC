@@ -16,8 +16,9 @@ import AnalyticsSettings from './components/AnalyticsSettings.vue'
 import JoinChannel from './components/JoinChannel.vue'
 import Device from './components/Device.vue'
 import DeviceBar from './components/DeviceBar.vue'
-import DeviceSwitch from './components/DeviceSwitch.vue'
+import DeviceVideo from './components/DeviceVideo.vue'
 import { initAnalytics } from './analytics'
+import { installDeviceState } from './deviceState'
 import './vela.css'
 
 export default {
@@ -27,14 +28,9 @@ export default {
       'home-hero-actions-after': () => h(HomeRequirements),
       'home-hero-after': () => h(HomeHeroShot),
       'nav-bar-content-after': () => h(NavDownload),
-      // Which device's steps the pages show (devices.mts): above a page's
-      // title, and in the phone-width menu.
+      // Showing Steps For, above a page's title (devices.mts). Never in the
+      // nav bar or its phone-width menu, which stay free for a language menu.
       'doc-before': () => h(DeviceBar),
-      'nav-screen-content-after': () =>
-        h('div', { class: 'device-nav-screen' }, [
-          h('p', { class: 'device-bar-label', 'aria-hidden': 'true' }, 'Showing Steps For'),
-          h(DeviceSwitch, { label: 'Showing Steps For' }),
-        ]),
       'layout-bottom': () => h(ConsentBanner),
     })
   },
@@ -47,6 +43,10 @@ export default {
     app.component('AnalyticsSettings', AnalyticsSettings)
     app.component('JoinChannel', JoinChannel)
     app.component('Device', Device)
+    app.component('DeviceVideo', DeviceVideo)
+
+    // The visitor's device and the one each page shows (deviceState.ts).
+    if (inBrowser) installDeviceState(router)
 
     // The website's analytics (never the app's: it has none). Loads only on
     // velairc.app, and only once allowed; see analytics.ts.

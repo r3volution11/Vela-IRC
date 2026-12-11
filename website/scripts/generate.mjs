@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { KNOWN_NETWORKS_SOURCE, parseKnownNetworks } from './known-networks.mjs'
+import { imageSize, mp4Info } from './media.mjs'
 
 const website = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repo = join(website, '..')
@@ -477,27 +478,14 @@ for (const tweak of showcase.tweaks) {
 }
 if (missingShots) warn(`${missingShots} layout showcase screenshot(s) missing; run website/scripts/screenshots.sh`)
 
-// ─── Image sizes ─────────────────────────────────────────────────────────
-
-/** Pixel size of a WebP or PNG file, from its header. */
-function imageSize(bytes) {
-  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') {
-    const chunk = bytes.toString('ascii', 12, 16)
-    if (chunk === 'VP8 ') return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff }
-    if (chunk === 'VP8L') {
-      const bits = bytes.readUInt32LE(21)
-      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }
-    }
-    if (chunk === 'VP8X') return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 }
-  }
-  if (bytes.readUInt32BE(0) === 0x89504e47) return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
-  return undefined
-}
+// ─── Image and clip sizes ────────────────────────────────────────────────
 
 const imageSizes = {}
-// The top level, screenshots/ and its folders (ios/…), but not the layout
-// showcase's 270 shots: it sizes those itself, and every entry here ships
-// in the site's JavaScript.
+// The top level, screenshots/ and its folders (ios/…), and videos/ (the
+// clips and their posters), but not the layout showcase's 270 shots: it
+// sizes those itself, and every entry here ships in the site's JavaScript.
+// An entry is also how <Screenshot> and <DeviceVideo> know that a device's
+// own picture or clip exists (theme/deviceRules.ts).
 const showcaseFolders = new Set(['layouts', 'tweaks'])
 const screenshotFolders = existsSync(join(website, 'public', 'screenshots'))
   ? readdirSync(join(website, 'public', 'screenshots'), { withFileTypes: true })
@@ -505,12 +493,14 @@ const screenshotFolders = existsSync(join(website, 'public', 'screenshots'))
       .map((entry) => `screenshots/${entry.name}`)
       .sort()
   : []
-for (const dir of ['', 'screenshots', ...screenshotFolders]) {
+for (const dir of ['', 'screenshots', ...screenshotFolders, 'videos']) {
   const full = join(website, 'public', dir)
   if (!existsSync(full)) continue
-  for (const file of readdirSync(full).filter((f) => /\.(webp|png)$/.test(f)).sort()) {
-    const size = imageSize(readFileSync(join(full, file)))
-    if (size) imageSizes[dir ? `${dir}/${file}` : file] = size
+  for (const file of readdirSync(full).filter((f) => /\.(webp|png|mp4)$/.test(f)).sort()) {
+    const bytes = readFileSync(join(full, file))
+    const size = file.endsWith('.mp4') ? mp4Info(bytes) : imageSize(bytes)
+    if (size?.width && size?.height) imageSizes[dir ? `${dir}/${file}` : file] = { width: size.width, height: size.height }
+    else if (file.endsWith('.mp4')) warn(`public/${dir}/${file} has no video track the site can read; clips are H.264 MP4s`)
   }
 }
 writeFileSync(join(out, 'image-sizes.json'), JSON.stringify(imageSizes, null, 2))

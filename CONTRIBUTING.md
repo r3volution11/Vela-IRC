@@ -283,7 +283,7 @@ velairc.app uses Google Analytics. **The app has none, and must never get any:**
 
 ## Writing for Mac, iPhone and iPad
 
-velairc.app has one guide for all three devices. A visitor sees the steps for their own device, picked from their browser and changed with the **Showing Steps For** switch at the top of a page (`website/.vitepress/devices.mts`). Write each page once and set apart only what differs:
+velairc.app has one guide for all three devices, a little like a site in several languages: one page per topic, and each visitor sees the steps, screenshots and clips for their own device. It's picked from their browser the first time, remembered from page to page in that browser, and changed with **Showing Steps For** (Mac · iPhone · iPad) at the top of a page. A link can choose it too: `https://velairc.app/guide/tab-stacks?device=ipad` (the page remembers it and takes it out of the address). Write each page once and set apart only what differs:
 
 ```md
 To find a channel by name:
@@ -299,14 +299,26 @@ Tap **Discover** at the top of the sidebar.
 Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 ```
 
-- **Devices:** `mac`, `iphone`, `ipad`, and `touch` for iPhone and iPad together. They combine (`::: device mac ipad`). A misspelled device fails the build, so a block can't vanish by accident.
+- **Devices:** `mac`, `iphone`, `ipad`, and `touch` for iPhone and iPad together. They combine (`::: device mac ipad`, `<Device iphone ipad>`). A misspelled device fails the build or `npm run docs:check`, so nothing can vanish by accident.
 - **Only what differs.** Everything outside a block shows on every device. Keep shared explanations outside, and keep blocks to the steps themselves.
 - **No headings inside a block** (the "On this page" outline would link to hidden headings), and no `<Device>` in a heading (it changes the anchor). A section about one device keeps a visible heading with a badge, `## Tabs on iPhone <Badge text="iPhone" />`, and its text outside any block.
-- **A page about one device** says so in its frontmatter: `devices: [mac]` or `devices: [touch]`. The sidebar shows a badge, and visitors on other devices get a note; add `deviceAlternative: { text: …, link: … }` to point them somewhere useful.
+- **A page that leaves out a device** lists the ones it covers in its frontmatter, and where to go instead (left out, `devices` means all three):
+
+  ```yaml
+  devices: [mac]
+  alternatives:
+    iphone: { text: Siri & Shortcuts, link: /guide/siri-shortcuts }
+    ipad: { text: Siri & Shortcuts, link: /guide/siri-shortcuts }
+  ```
+
+  `alternative: { text, link }` is the same page for every missing device (`touch:` works as a key too). Without one, the note just says what the page is about. The page gets a tag in the sidebar, where it's dimmed (still in place) for visitors on the other devices; they see the page for its first device, with a note at the top ("This page is about the Mac. On iPhone, see Siri & Shortcuts."), and the missing devices are off in Showing Steps For, saying the same when hovered, focused or tapped. (`deviceAlternative` is the old name of `alternative`.)
+- **Showing Steps For** appears on every page with something that changes with the device: a device block, `<Device>`, `<Screenshot>`, `<DeviceVideo>` or `devices:`. Pages with none (the reference tables, Changelog, Terms) don't show it, as it would change nothing.
 - **Words:** "click" and "right-click" (or "Control-click") in Mac steps; "tap", "touch and hold" and "swipe" in touch steps. Keys in `<kbd>` use the Mac's symbols, which iPad keyboards share.
-- **Screenshots:** iPhone and iPad shots go in `website/public/screenshots/ios/` (`website/scripts/screenshots-ios.sh`) and take a frame with `<Screenshot device="iphone">` or `device="ipad"`.
+- **Screenshots:** `<Screenshot src="/screenshots/<name>.webp" alt="…" caption="…" />` names the Mac's picture; the iPhone and iPad versions are found by name, `screenshots/ios/iphone-<name>.webp` and `ios/ipad-<name>.webp` (made by `website/scripts/screenshots-ios.sh`), framed like the device. With `light="/screenshots/<other>.webp"`, the light versions follow the same rule (`ios/iphone-<other>.webp`). `alt-iphone`, `alt-ipad`, `caption-iphone` and `caption-ipad` describe them when the Mac's words don't fit. `devices="mac"` marks a screen only the Mac has (the theme editor); a screenshot inside a device block takes the block's devices. A device whose picture isn't made yet shows the Mac's, labeled "On the Mac". A picture already made for one device, `<Screenshot device="iphone" src="/screenshots/ios/iphone-….webp">`, shows as it is, to everyone (put it in a device block, or give it `devices`, to keep it to that device).
+- **Clips:** `<DeviceVideo name="quick-connect" alt="…" caption="…" />` shows `website/public/videos/mac-quick-connect.mp4`, `iphone-…` or `ipad-…` for the visitor's device, each with its poster, the same name in `.webp`; `devices` and the `alt-`/`caption-` props work as for screenshots, and `label` names it on its Play/Pause button (by default from `name`: "Quick Connect"). Make them short, silent, looping H.264 MP4s with the index first (`ffmpeg … -c:v libx264 -pix_fmt yuv420p -an -movflags +faststart`). A clip loads only once it's on screen, plays while it's there, and waits for **Play** under Reduce Motion.
+- **Check what's missing:** `npm run docs:check` lists, as warnings, every screenshot and clip a page should have for a device it covers but doesn't yet; `npm run docs:check -- --strict-media` fails on them (and on clips with sound, not H.264 or not ready to stream).
 - **Never rename a page or change an anchor the apps link to** (`help/privacy#updates`, `guide/bouncers#why-a-bouncer`, `guide/siri-shortcuts#spotlight`, `guide/alfred-and-raycast#alfred` and `#raycast`, `help/license#built-with`, `guide/icloud-sync`, `/terms`, `/join/`); pin a changed heading's old anchor with `{#id}`.
-- **Search engines and visitors on other computers** see every device's steps, each labeled, so a page must read well that way too.
+- **Search engines, visitors on other computers and browsers without JavaScript** see every device's steps, screenshots and clips, each labeled, so a page must read well that way too.
 
 ## Contributing a theme
 

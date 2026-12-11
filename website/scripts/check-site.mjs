@@ -4,25 +4,40 @@
 // download and the App Store, and every App Store badge has its words for
 // screen readers; no page loads Google's tag before its consent check runs;
 // the sitemap lists every page; the files GitHub Pages needs are present;
-// the app's update feed (appcast.xml) is valid; and channel links have
-// their page (/join/) and the association file that opens them in Vela.
+// the app's update feed (appcast.xml) is valid; channel links have their
+// page (/join/) and the association file that opens them in Vela; and the
+// guide's devices (device-checks.mjs): device names are real, notes for
+// other devices point to real pages, and every device a page covers has its
+// own screenshots and clips.
 //
 //   npm run docs:build && npm run docs:check
+//   npm run docs:check -- --strict-media
+//
+// A missing iPhone or iPad screenshot or clip is a warning, as they're made
+// separately from the pages; --strict-media makes it an error, as are clips
+// that aren't silent H.264 MP4s that can start playing straight away.
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkAppcast } from './appcast.mjs'
 import { checkAppSiteAssociation } from './app-site-association.mjs'
+import { brokenLink, describeMissing, lintDeviceSource, missingMedia, noteLinks } from './device-checks.mjs'
+import { clipProblems, mp4Info } from './media.mjs'
 
 const SITE = 'https://velairc.app'
 const DOWNLOAD_URL = 'https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg'
 /** Vela on the App Store: iPhone, iPad and the Mac App Store edition (theme/constants.ts). */
 const APP_STORE_URL = 'https://apps.apple.com/app/id6844703471'
-const dist = join(dirname(fileURLToPath(import.meta.url)), '..', '.vitepress', 'dist')
+const website = join(dirname(fileURLToPath(import.meta.url)), '..')
+const dist = join(website, '.vitepress', 'dist')
+const strictMedia = process.argv.includes('--strict-media')
 
 const problems = []
 const problem = (page, message) => problems.push(`${page}: ${message}`)
+const warnings = []
+/** Missing or unfit media: a warning, or with --strict-media a problem. */
+const mediaProblem = (where, message) => (strictMedia ? problems : warnings).push(`${where}: ${message}`)
 
 if (!existsSync(dist)) {
   console.error('check-site: no build found; run `npm run docs:build` first')
@@ -99,10 +114,20 @@ for (const file of pages) {
     if (src.startsWith('/') && !existsSync(join(dist, decodeURIComponent(src)))) problem(page, `shows ${src}, which isn't in public/`)
   }
 
-  // Every screenshot a page shows is in the build (a missing iPhone or iPad
-  // shot would otherwise show as a broken image).
-  for (const [, src] of html.matchAll(/\ssrc="(\/screenshots\/[^"?#]+)"/g)) {
+  // Every screenshot and clip poster a page shows is in the build (a
+  // missing one would otherwise show as a broken image).
+  for (const [, src] of html.matchAll(/\ssrc="(\/(?:screenshots|videos)\/[^"?#]+)"/g)) {
     if (!existsSync(join(dist, decodeURIComponent(src)))) problem(page, `shows ${src}, which isn't in public/`)
+  }
+
+  // Each device a page covers has its own screenshots and clips
+  // (<Screenshot> and <DeviceVideo> list what they're missing).
+  for (const path of new Set(missingMedia(html))) mediaProblem(page, describeMissing(path))
+
+  // "On iPhone, see …" leads to a real page (a page's `alternatives`).
+  for (const href of noteLinks(html)) {
+    const broken = brokenLink(dist, href)
+    if (broken) problem(page, `its note for other devices links to ${broken}; fix alternatives: in its frontmatter`)
   }
 
   // Google's tag is loaded by theme/analytics.ts once a visitor may be
@@ -137,8 +162,35 @@ if (!existsSync(association)) problems.push('.well-known/apple-app-site-associat
 else for (const problem of checkAppSiteAssociation(readFileSync(association, 'utf8'))) problems.push(`.well-known/apple-app-site-association: ${problem}`)
 if (!existsSync(join(dist, 'join', 'index.html'))) problems.push('join/index.html, where channel links land without Vela, is missing')
 
+// Device names in the pages' sources, misspellings the build can't see
+// included (<Device mac iphnoe>).
+function markdownFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name.startsWith('.') || ['node_modules', '_generated', 'public', 'scripts'].includes(entry.name)) return []
+    const path = join(dir, entry.name)
+    return entry.isDirectory() ? markdownFiles(path) : entry.name.endsWith('.md') ? [path] : []
+  })
+}
+for (const file of markdownFiles(website)) {
+  const lint = lintDeviceSource(readFileSync(file, 'utf8'), relative(website, file))
+  problems.push(...lint.problems)
+  warnings.push(...lint.warnings)
+}
+
+// Clips are silent H.264 MP4s that can start playing before they've all
+// downloaded (CONTRIBUTING.md, Writing for Mac, iPhone and iPad).
+const videos = join(dist, 'videos')
+if (existsSync(videos)) {
+  for (const name of readdirSync(videos).filter((name) => name.endsWith('.mp4')).sort()) {
+    for (const message of clipProblems(mp4Info(readFileSync(join(videos, name))))) mediaProblem(`videos/${name}`, message)
+  }
+}
+
+if (warnings.length) {
+  console.warn(`check-site: ${warnings.length} warning(s)${strictMedia ? '' : ' (missing media fails with --strict-media)'}\n  ${warnings.join('\n  ')}`)
+}
 if (problems.length) {
   console.error(`check-site: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`)
   process.exit(1)
 }
-console.log(`check-site: ${pages.length} pages OK`)
+console.log(`check-site: ${pages.length} pages OK${warnings.length ? `, ${warnings.length} warning(s)` : ''}`)

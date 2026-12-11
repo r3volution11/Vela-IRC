@@ -1,7 +1,7 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { buildPageHead, REPO_URL, SITE } from './seo.mts'
 import { repoLinks } from './repoLinks.mts'
-import { DEVICE_HEAD_SCRIPT, deviceBlocks, withDeviceBadges } from './devices.mts'
+import { checkPageDevices, DEVICE_HEAD_SCRIPT, deviceBlocks, pageDeviceHead, withDeviceBadges } from './devices.mts'
 
 // One sidebar for the whole site, grouped by what a page is for. seo.mts
 // walks it for each page's breadcrumbs and takes the first entry that links
@@ -113,8 +113,12 @@ export default defineConfig({
     component: { inlineTags: ['Device'] },
   },
 
-  // Canonical URL, social tags and schema.org data for every page (seo.mts)
-  transformHead: (context) => buildPageHead(context, sidebar),
+  // Canonical URL, social tags and schema.org data for every page (seo.mts),
+  // and for a page about some devices, which device it shows (devices.mts).
+  transformHead: (context) => [...buildPageHead(context, sidebar), ...pageDeviceHead(context.pageData)],
+
+  // A misspelled device in a page's `devices:` or `alternatives:` fails the build.
+  transformPageData: (pageData) => checkPageDevices(pageData),
 
   head: [
     // Which device's steps to show, set before the page paints (devices.mts).
@@ -156,7 +160,8 @@ export default defineConfig({
       { text: 'Changelog', link: '/changelog' },
     ],
 
-    // Pages about only some devices get a badge (their `devices:` frontmatter).
+    // Pages about only some devices get a tag (their `devices:` frontmatter),
+    // and are dimmed for visitors on the others (devices.mts).
     sidebar: withDeviceBadges(sidebar),
 
     outline: { level: [2, 3] },

@@ -238,6 +238,20 @@ html:not(.dark) .dark-only {
   display: none !important;
 }
 
+/* <Screenshot> and <DeviceVideo>: each device's version in a figure of
+   its own (deviceRules.ts), one of which shows once the device is known. */
+.vela-shots {
+  margin: 24px 0;
+}
+
+.vela-shots:empty {
+  display: none;
+}
+
+.vela-shots > .vela-shot {
+  margin-block: 0;
+}
+
 .vela-shot {
   margin: 24px 0;
 }
@@ -260,8 +274,8 @@ html:not(.dark) .dark-only {
   text-align: center;
 }
 
-/* An iPhone or iPad screenshot (<Screenshot device="iphone">): a simple
-   drawn frame, sized like the device next to the page's text. */
+/* An iPhone or iPad screenshot or clip: a simple drawn frame, sized like
+   the device next to the page's text. */
 .vela-shot--device {
   margin-inline: auto;
 }
@@ -274,31 +288,174 @@ html:not(.dark) .dark-only {
   max-width: 560px;
 }
 
-.vela-shot--device img {
+.vela-shot--device img,
+.vela-shot--device .device-video__frame {
   box-sizing: border-box;
   border: 7px solid #1d1d1f;
   outline: none;
 }
 
-.vela-shot--iphone img {
+.vela-shot--iphone img,
+.vela-shot--iphone .device-video__frame {
   border-radius: 34px;
 }
 
-.vela-shot--ipad img {
+.vela-shot--ipad img,
+.vela-shot--ipad .device-video__frame {
   border-radius: 22px;
 }
 
-.dark .vela-shot--device img {
+.dark .vela-shot--device img,
+.dark .vela-shot--device .device-video__frame {
   border-color: #4a4a4e;
 }
 
-/* ── Devices (devices.mts) ───────────────────────────────────────────── */
+/* "On iPhone" over a picture: while every device's shows (no device
+   known), and over the Mac's picture standing in for a device whose own
+   isn't made yet. */
+.vela-shot__label {
+  display: none;
+}
 
-/* Steps for devices other than the visitor's. With no device set (search
-   engines, other computers, no JavaScript), every block shows. */
-html[data-device='mac'] .device-only:not([data-devices~='mac']),
-html[data-device='iphone'] .device-only:not([data-devices~='iphone']),
-html[data-device='ipad'] .device-only:not([data-devices~='ipad']) {
+html:not([data-showing]) .vela-shot__label,
+.vela-shot__label--always,
+html[data-showing='iphone'] [data-fallback~='iphone'] > .vela-shot__label,
+html[data-showing='ipad'] [data-fallback~='ipad'] > .vela-shot__label {
+  display: block;
+}
+
+.vp-doc .vela-shot__label {
+  margin: 0 0 8px;
+}
+
+/* Inside a device block, its own label ("On the Mac") already says whose
+   picture it is. */
+html:not([data-showing]) .device-block .vela-shots:not(.vela-shots--several) > .vela-shot:not([data-fallback]) > .vela-shot__label:not(.vela-shot__label--always) {
+  display: none;
+}
+
+/* Every device's picture at once: the Mac's across the page, then iPhone's
+   and iPad's side by side, smaller, where there's room. */
+html:not([data-showing]) .vela-shots--several {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 28px 24px;
+}
+
+html:not([data-showing]) .vela-shots--several > .vela-shot {
+  flex: 1 1 100%;
+  margin-inline: 0;
+}
+
+html:not([data-showing]) .vela-shots--several > .vela-shot--iphone {
+  flex: 0 1 220px;
+}
+
+html:not([data-showing]) .vela-shots--several > .vela-shot--ipad {
+  flex: 1 1 320px;
+  max-width: 440px;
+}
+
+/* A clip (<DeviceVideo>, VideoClip.vue): the poster until it plays, and a
+   Play/Pause button that's always there. */
+.device-video__frame {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: var(--vela-shot-shadow);
+}
+
+.device-video:not(.vela-shot--device) .device-video__frame {
+  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 10%, transparent);
+  outline-offset: -1px;
+}
+
+.device-video__screen {
+  position: relative;
+  background: var(--vp-c-bg-soft);
+}
+
+.vela-shot .device-video__poster,
+.device-video__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  object-fit: cover;
+}
+
+.device-video__video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.device-video__screen--started .device-video__video {
+  opacity: 1;
+}
+
+.device-video__toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: rgba(20, 22, 32, 0.72);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.vela-shot--iphone .device-video__toggle {
+  right: 14px;
+  bottom: 14px;
+}
+
+.device-video__toggle:hover {
+  background: rgba(20, 22, 32, 0.86);
+}
+
+.device-video__toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--vp-c-brand-1);
+}
+
+@media (pointer: coarse) {
+  .device-video__toggle {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 20px;
+  }
+}
+
+@media (forced-colors: active) {
+  .device-video__toggle {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}
+
+/* ── Devices (devices.mts, deviceRules.ts) ───────────────────────────── */
+
+/* <html data-device> is the visitor's device; <html data-showing> is the
+   one the page shows: the same, unless the page doesn't cover theirs. With
+   no device known (search engines, other computers, no JavaScript), neither
+   is set and every block shows, labeled. */
+html[data-showing='mac'] .device-only:not([data-devices~='mac']),
+html[data-showing='iphone'] .device-only:not([data-devices~='iphone']),
+html[data-showing='ipad'] .device-only:not([data-devices~='ipad']) {
   display: none !important;
 }
 
@@ -308,12 +465,12 @@ html[data-device='ipad'] .device-only:not([data-devices~='ipad']) {
   margin: 16px 0;
 }
 
-html:not([data-device]) .device-block {
+html:not([data-showing]) .device-block {
   padding-left: 14px;
   border-left: 3px solid var(--vp-c-divider);
 }
 
-html[data-device] .device-block {
+html[data-showing] .device-block {
   margin: 0;
 }
 
@@ -324,7 +481,7 @@ html[data-device] .device-block {
   font-weight: 600;
 }
 
-html[data-device] .device-label {
+html[data-showing] .device-block > .device-label {
   display: none;
 }
 
@@ -334,18 +491,19 @@ html[data-device] .device-label {
 
 /* Inline words for some devices: "⌘J (Mac) / Discover (iPhone and iPad)"
    while every device shows. */
-html:not([data-device]) .device-inline::after {
+html:not([data-showing]) .device-inline::after {
   content: ' (' attr(data-label) ')';
   color: var(--vp-c-text-2);
 }
 
-html:not([data-device]) .device-inline + .device-inline::before {
+html:not([data-showing]) .device-inline + .device-inline::before {
   content: ' / ';
   color: var(--vp-c-text-2);
 }
 
-/* Above a page's title: its device badge, and the switch. */
+/* Above a page's title: its device tag, and Showing Steps For. */
 .device-bar {
+  position: relative;
   margin: 0 0 20px;
 }
 
@@ -361,7 +519,13 @@ html:not([data-device]) .device-inline + .device-inline::before {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  margin-left: auto;
+}
+
+/* Beside the page's tag where there's room; under it, from the left, on a phone. */
+@media (min-width: 640px) {
+  .device-bar-switch {
+    margin-left: auto;
+  }
 }
 
 .device-bar-label {
@@ -391,7 +555,48 @@ html:not([data-device]) .device-inline + .device-inline::before {
   vertical-align: 1px;
 }
 
+/* A sidebar page that doesn't cover the visitor's device: dimmed, but in
+   place and still a link, with its tag (so not by color alone), and still
+   4.5:1 against the sidebar. */
+:root {
+  --vela-dimmed-text: #5a707b;
+}
+
+.dark {
+  --vela-dimmed-text: var(--vp-c-text-3);
+}
+
+html[data-device='mac'] .sidebar-devices:not([data-devices~='mac']),
+html[data-device='iphone'] .sidebar-devices:not([data-devices~='iphone']),
+html[data-device='ipad'] .sidebar-devices:not([data-devices~='ipad']) {
+  color: var(--vela-dimmed-text);
+  font-weight: 400;
+}
+
+html[data-device='mac'] .sidebar-devices:not([data-devices~='mac']) .device-badge,
+html[data-device='iphone'] .sidebar-devices:not([data-devices~='iphone']) .device-badge,
+html[data-device='ipad'] .sidebar-devices:not([data-devices~='ipad']) .device-badge {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  color: var(--vela-dimmed-text);
+}
+
+/* The current page keeps its accent color, dimmed or not. */
+.VPSidebarItem.is-active > .item .sidebar-devices {
+  color: inherit;
+}
+
+@media (prefers-contrast: more) {
+  html[data-device] .sidebar-devices {
+    color: inherit !important;
+  }
+}
+
+/* "This page is about the Mac. On iPhone, see …": for the visitor's
+   device when the page doesn't cover it, or every device's when it isn't
+   known. */
 .device-note {
+  display: none;
   margin: 12px 0 0;
   padding: 10px 14px;
   border-radius: 8px;
@@ -401,9 +606,21 @@ html:not([data-device]) .device-inline + .device-inline::before {
   line-height: 1.6;
 }
 
+html:not([data-device]) .device-note[data-for='none'],
+html[data-device='mac'] .device-note[data-for~='mac'],
+html[data-device='iphone'] .device-note[data-for~='iphone'],
+html[data-device='ipad'] .device-note[data-for~='ipad'] {
+  display: block;
+}
+
 .device-note a {
   color: var(--vp-c-brand-1);
   text-decoration: underline;
+}
+
+/* Showing Steps For: Mac · iPhone · iPad (DeviceSwitch.vue). */
+.device-switch-wrap {
+  position: relative;
 }
 
 .device-switch {
@@ -432,12 +649,25 @@ html:not([data-device]) .device-inline + .device-inline::before {
   outline-offset: 1px;
 }
 
-/* The chosen device, from the attribute the head script sets, so it's
-   right before the switch has mounted. Not by color alone: it's raised and
-   bold. */
-html[data-device='mac'] .device-switch button[data-device='mac'],
-html[data-device='iphone'] .device-switch button[data-device='iphone'],
-html[data-device='ipad'] .device-switch button[data-device='ipad'] {
+/* A device the page has no instructions for: off, and its popover says so. */
+.device-switch button[aria-disabled='true'] {
+  color: var(--vela-dimmed-text);
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  cursor: help;
+}
+
+.device-switch button[aria-disabled='true']:hover {
+  color: var(--vp-c-text-2);
+}
+
+/* The device the page shows, from the attribute the head script sets, so
+   it's right before the switch has mounted. Not by color alone: it's
+   raised and bold. */
+html[data-showing='mac'] .device-switch button[data-device='mac'],
+html[data-showing='iphone'] .device-switch button[data-device='iphone'],
+html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   background: var(--vp-c-bg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
   color: var(--vp-c-text-1);
@@ -455,27 +685,78 @@ html[data-device='ipad'] .device-switch button[data-device='ipad'] {
     border-color: var(--vp-c-text-2);
   }
 
-  html[data-device='mac'] .device-switch button[data-device='mac'],
-  html[data-device='iphone'] .device-switch button[data-device='iphone'],
-  html[data-device='ipad'] .device-switch button[data-device='ipad'] {
+  .device-switch button[aria-disabled='true'] {
+    color: var(--vp-c-text-2);
+  }
+
+  html[data-showing='mac'] .device-switch button[data-device='mac'],
+  html[data-showing='iphone'] .device-switch button[data-device='iphone'],
+  html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
     outline: 1px solid var(--vp-c-text-1);
   }
 }
 
 @media (forced-colors: active) {
-  html[data-device='mac'] .device-switch button[data-device='mac'],
-  html[data-device='iphone'] .device-switch button[data-device='iphone'],
-  html[data-device='ipad'] .device-switch button[data-device='ipad'] {
+  html[data-showing='mac'] .device-switch button[data-device='mac'],
+  html[data-showing='iphone'] .device-switch button[data-device='iphone'],
+  html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
     outline: 2px solid CanvasText;
+  }
+
+  .device-switch button[aria-disabled='true'] {
+    color: GrayText;
   }
 }
 
-.device-nav-screen {
-  margin-top: 24px;
+/* Why a device is off, under the switch, its arrow at the button. */
+.device-why {
+  position: absolute;
+  top: calc(100% + 10px);
+  z-index: 30;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  line-height: 1.55;
+  visibility: hidden;
 }
 
-.device-nav-screen .device-bar-label {
-  margin-bottom: 8px;
+.device-why--ready {
+  visibility: visible;
+}
+
+.device-why::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: calc(var(--device-why-arrow, 50%) - 5px);
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--vp-c-divider);
+  border-left: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-elv);
+  transform: rotate(45deg);
+}
+
+.device-why p {
+  margin: 0;
+}
+
+.device-why a {
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+  .device-why {
+    border-color: CanvasText;
+  }
 }
 
 /* ── Nav ─────────────────────────────────────────────────────────────── */
