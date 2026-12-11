@@ -799,6 +799,8 @@ scripts/testflight.sh                     # this checkout's version and build
 scripts/testflight.sh --build 10          # another build of this version
 scripts/testflight.sh --notes notes.txt   # What to Test from a file
 scripts/testflight.sh --history           # the newest 20 builds (--history 50 for more)
+scripts/testflight.sh --testers           # who's in Vela Team: invited, accepted or installed
+scripts/testflight.sh --add-tester <email>  # add an App Store Connect user to Vela Team
 scripts/testflight.sh --dry-run           # what it would do, changing nothing
 ```
 
@@ -806,6 +808,8 @@ scripts/testflight.sh --dry-run           # what it would do, changing nothing
 2. **What to Test.** It writes the build's What to Test (English, up to 4,000 characters), which testers see in the TestFlight app: `--notes`, else the message of the build's tag, else, for this checkout's build, a list drafted from git (below). It prints the notes first. Run again with the same notes, it changes nothing.
 3. **Vela Team.** It makes sure the internal group **Vela Team** has the build (`--group` or `VELA_TESTFLIGHT_GROUP` names another). Vela Team gets every build on its own (its automatic distribution is on), so today this only checks; if that's ever turned off, the script adds the build itself. It won't send a build to an external group: an external group's first build of a version goes to Beta App Review, so add those in App Store Connect.
 4. **Says whether testers can install it**, or what TestFlight is waiting for (such as export compliance).
+
+**Testers.** A build reaches only the people in the group. `--testers` lists them, and how far each has got (invited, accepted, installed), with the App Store Connect users who could join; an internal group takes only App Store Connect users. `--add-tester <email>` adds one, and Apple emails them the invitation. Each tester accepts it once, in TestFlight on an iPhone, iPad or Mac (TestFlight is in the App Store and the Mac App Store); Vela then shows in TestFlight on every device signed in to that Apple Account. On a Mac, the TestFlight build is the Mac App Store edition, with the same bundle id as the DMG's Vela: it replaces that copy and uses its data.
 
 It signs in with the same App Store Connect API key as `release-store.sh` (the Admin role covers TestFlight), from 1Password, written to a private temporary folder for the run and deleted when it ends; `release-store.sh` hands it its own copy. The API calls are `scripts/lib/testflight.swift`'s. Exit status 3 means Apple was still processing the build when the wait ran out: run it again later.
 

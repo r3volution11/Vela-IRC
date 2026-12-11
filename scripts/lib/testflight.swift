@@ -8,6 +8,8 @@
 // writes its What to Test notes and adds it to a group of testers.
 //
 //   swift testflight.swift history --bundle-id <id> [--group <name>] [--limit <n>]
+//   swift testflight.swift testers --bundle-id <id> --group <name>
+//   swift testflight.swift add-tester --bundle-id <id> --group <name> --email <address>
 //   swift testflight.swift send --bundle-id <id> --version <x.y> --build <n>
 //         --platform IOS[,MAC_OS] --group <name> --notes <file>
 //         [--wait <seconds>] [--dry-run]
@@ -37,8 +39,8 @@ func say(_ line: String) {
 // ---------------------------------------------------------------- arguments
 
 let command = CommandLine.arguments.dropFirst().first ?? ""
-guard ["history", "send"].contains(command) else {
-    fail("say history or send (scripts/testflight.sh runs this)", status: 2)
+guard ["history", "testers", "add-tester", "send"].contains(command) else {
+    fail("say history, testers, add-tester or send (scripts/testflight.sh runs this)", status: 2)
 }
 let (options, dryRun): ([String: String], Bool) = {
     var arguments = Array(CommandLine.arguments.dropFirst(2))
@@ -223,6 +225,101 @@ func history() async throws {
     }
 }
 
+// ---------------------------------------------------------------- testers
+
+/// The group's testers, and how far each has got: invited (the email is
+/// waiting), accepted, or installed.
+func testers() async throws {
+    let app = try await appID(bundleID: option("bundle-id"))
+    let name = option("group")
+    guard let found = try await group(named: name, app: app) else {
+        fail("App Store Connect has no TestFlight group named \(name) for this app")
+    }
+    let kind = attributes(found)["isInternalGroup"] as? Bool == true ? "internal" : "external"
+    let people = items(try await api("GET", "/v1/betaGroups/\(id(found))/betaTesters", query: [
+        ("fields[betaTesters]", "firstName,lastName,email,inviteType,state"), ("limit", "200"),
+    ]))
+    say("\(name) (\(kind)): \(people.count) tester\(people.count == 1 ? "" : "s")")
+    for person in people {
+        let info = attributes(person)
+        let fullName = [info["firstName"], info["lastName"]].compactMap { $0 as? String }.filter { !$0.isEmpty }.joined(separator: " ")
+        var line = "    \(fullName.isEmpty ? "(no name)" : fullName) <\(info["email"] as? String ?? "no email")>"
+        line += ": \(describeTester(info["state"] as? String))"
+        say(line)
+    }
+    // Testers of the app who aren't in the group, so an empty group isn't
+    // mistaken for nobody testing.
+    let inGroup = Set(people.map(id))
+    let others = items(try await api("GET", "/v1/betaTesters", query: [
+        ("filter[apps]", app), ("fields[betaTesters]", "firstName,lastName,email,inviteType,state"), ("limit", "200"),
+    ])).filter { !inGroup.contains(id($0)) }
+    if !others.isEmpty {
+        say("Testers of this app outside \(name): \(others.count)")
+        for person in others {
+            let info = attributes(person)
+            say("    <\(info["email"] as? String ?? "no email")>: \(describeTester(info["state"] as? String))")
+        }
+    }
+    // An internal group takes only App Store Connect users.
+    if kind == "internal" {
+        let emails = Set((people + others).compactMap { (attributes($0)["email"] as? String)?.lowercased() })
+        let users = items(try await api("GET", "/v1/users", query: [
+            ("fields[users]", "firstName,lastName,username,roles"), ("limit", "200"),
+        ])).filter { !emails.contains((attributes($0)["username"] as? String ?? "").lowercased()) }
+        if !users.isEmpty {
+            say("App Store Connect users who could join \(name) (scripts/testflight.sh --add-tester <email>):")
+            for user in users {
+                let info = attributes(user)
+                let fullName = [info["firstName"], info["lastName"]].compactMap { $0 as? String }.joined(separator: " ")
+                say("    \(fullName) <\(info["username"] as? String ?? "?")>")
+            }
+        }
+    }
+}
+
+/// Adds an App Store Connect user to an internal group as a tester. Apple
+/// emails them the invitation, which they accept in TestFlight.
+func addTester() async throws {
+    let app = try await appID(bundleID: option("bundle-id"))
+    let name = option("group"), email = option("email")
+    guard let found = try await group(named: name, app: app) else {
+        fail("App Store Connect has no TestFlight group named \(name) for this app")
+    }
+    let users = items(try await api("GET", "/v1/users", query: [
+        ("filter[username]", email), ("fields[users]", "firstName,lastName,username"),
+    ]))
+    let user = users.first.map(attributes)
+    if attributes(found)["isInternalGroup"] as? Bool == true, user == nil {
+        fail("\(email) isn't an App Store Connect user, and \(name) is an internal group: add them in Users and Access first")
+    }
+    if dryRun {
+        say("    would add \(email) to \(name); Apple would email the invitation")
+        return
+    }
+    try await api("POST", "/v1/betaTesters", body: ["data": [
+        "type": "betaTesters",
+        "attributes": [
+            "email": email,
+            "firstName": user?["firstName"] as? String ?? "",
+            "lastName": user?["lastName"] as? String ?? "",
+        ],
+        "relationships": ["betaGroups": ["data": [["type": "betaGroups", "id": id(found)]]]],
+    ]])
+    say("    \(email) is in \(name). Apple emails the invitation: open it on an iPhone, iPad or Mac with TestFlight.")
+}
+
+func describeTester(_ state: String?) -> String {
+    switch state {
+    case "INVITED": "invited; the invitation hasn't been accepted yet"
+    case "ACCEPTED": "accepted; hasn't installed a build yet"
+    case "INSTALLED": "installed a build"
+    case "NOT_INVITED": "added, but not invited yet"
+    case "REVOKED": "removed"
+    case let other?: other.lowercased()
+    case nil: "state unknown"
+    }
+}
+
 // ---------------------------------------------------------------- send
 
 /// The build of this version and number for a platform, or nil while App
@@ -348,6 +445,8 @@ func send() async throws {
 do {
     switch command {
     case "history": try await history()
+    case "testers": try await testers()
+    case "add-tester": try await addTester()
     default: try await send()
     }
 } catch {

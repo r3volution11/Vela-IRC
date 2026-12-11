@@ -13,6 +13,8 @@
 #   scripts/testflight.sh --build 10          # another build of this version
 #   scripts/testflight.sh --notes notes.txt   # What to Test from a file
 #   scripts/testflight.sh --history           # the builds App Store Connect has
+#   scripts/testflight.sh --testers           # who's in the group, and who has accepted
+#   scripts/testflight.sh --add-tester <email>  # add an App Store Connect user to the group
 #   scripts/testflight.sh --dry-run           # what it would do, changing nothing
 #
 # What to Test (up to 4,000 characters) is --notes; else the message of the
@@ -36,6 +38,11 @@
 #   --history [<n>]       Instead, list the newest n builds (default: 20):
 #                         version, platform, when, state, and whether
 #                         they're in the group
+#   --testers             Instead, list the group's testers (invited, accepted
+#                         or installed) and the App Store Connect users who
+#                         could join it
+#   --add-tester <email>  Instead, add that App Store Connect user to the
+#                         group; Apple emails them the invitation
 #   --dry-run             Say what it would do; change and wait for nothing
 #
 # The App Store Connect API key is release-store.sh's, from 1Password
@@ -61,7 +68,7 @@ wrong() { print -u2 -r -- "$1 (see --help)"; exit 2; }
 project=Vela.xcodeproj/project.pbxproj
 bundle_id=io.github.r3volution11.Vela
 version="" build="" notes="" group="${VELA_TESTFLIGHT_GROUP:-Vela Team}"
-wait_minutes=60 show_history=0 history_limit=20 dry_run=0
+wait_minutes=60 show_history=0 history_limit=20 dry_run=0 show_testers=0 add_tester=""
 platforms=(ios mac)
 while (( $# )); do
   case "$1" in
@@ -76,6 +83,8 @@ while (( $# )); do
     --history)
       show_history=1; shift
       if [[ $# -ge 1 && "$1" == <1-> ]]; then history_limit=$1; shift; fi ;;
+    --testers) show_testers=1; shift ;;
+    --add-tester) (( $# >= 2 )) || wrong "--add-tester needs an email address"; add_tester=$2; shift 2 ;;
     --dry-run) dry_run=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) wrong "Unknown option: $1" ;;
@@ -107,6 +116,18 @@ if [[ -z "${VELA_ASC_KEY_PATH:-}" || -z "${VELA_ASC_KEY_ID:-}" || -z "${VELA_ASC
 fi
 api=(swift scripts/lib/testflight.swift)
 
+if [[ -n "$add_tester" ]]; then
+  step "Adding a tester to $group"
+  dry=()
+  (( dry_run )) && dry=(--dry-run)
+  "${api[@]}" add-tester --bundle-id "$bundle_id" --group "$group" --email "$add_tester" "${dry[@]}"
+  exit 0
+fi
+if (( show_testers )); then
+  step "TestFlight testers"
+  "${api[@]}" testers --bundle-id "$bundle_id" --group "$group"
+  exit 0
+fi
 if (( show_history )); then
   step "The builds App Store Connect has (newest first)"
   "${api[@]}" history --bundle-id "$bundle_id" --group "$group" --limit "$history_limit"

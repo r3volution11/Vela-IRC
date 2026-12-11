@@ -31,7 +31,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `release.sh` | Builds a signed, notarized Vela.dmg; `--publish` tags and publishes the release |
 | `make-dmg.sh` | Makes the disk image (`release.sh` runs it) |
 | `release-store.sh` | Builds for the App Store; `--upload` uploads to App Store Connect, tags the commit and runs `testflight.sh` |
-| `testflight.sh` | Waits for App Store Connect to process an upload, writes its What to Test and checks the TestFlight group |
+| `testflight.sh` | Waits for App Store Connect to process an upload, writes its What to Test and checks the TestFlight group; lists and adds testers |
 | `klipy-key.sh` | Writes the GIF search key from the password manager into the git-ignored `Config/Secrets.xcconfig` |
 | `sparkle-key.sh` | Manages the update signing key |
 
