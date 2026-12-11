@@ -1,4 +1,8 @@
 #!/bin/zsh
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
 # Sends a build that's been uploaded to App Store Connect to TestFlight:
 # waits for Apple to process it, writes its What to Test notes and adds it
 # to the Vela Team group, for the iPhone and iPad app and the Mac App Store
@@ -50,7 +54,7 @@ source scripts/lib/release-checks.zsh
 source scripts/lib/appstore-connect.zsh
 source scripts/lib/testflight.zsh
 
-usage() { sed -n '2,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
+usage() { sed -n '6,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 fail() { print -P "%F{red}error:%f $1" >&2; exit 1; }
 wrong() { print -u2 -r -- "$1 (see --help)"; exit 2; }
 

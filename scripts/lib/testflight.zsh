@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
 # Shared by scripts/testflight.sh and scripts/release-store.sh (sourced, not
 # run): the tag that marks each upload, and What to Test drafted from git.
 #

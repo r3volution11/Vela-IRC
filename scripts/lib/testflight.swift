@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // The App Store Connect API calls behind scripts/testflight.sh (run with
 // `swift`, not on its own): it lists the builds App Store Connect has, and
 // sends an uploaded build to TestFlight: waits for Apple to process it,

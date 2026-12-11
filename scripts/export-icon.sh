@@ -22,6 +22,12 @@
 # `website/scripts/screenshots.sh <path to Vela.app> og-image`.
 set -euo pipefail
 
+case "${1:-}" in
+  -h|--help) sed -n '5,/^set -euo/p' "${0:A}" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
+  "") ;;
+  *) print -u2 -r -- "Unknown option: $1 (see --help)"; exit 2 ;;
+esac
+
 root=${0:A:h:h}
 icon="$root/Vela/AppIcon.icon"
 public="$root/website/public"

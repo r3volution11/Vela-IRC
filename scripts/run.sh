@@ -20,7 +20,12 @@ cd "${0:A:h}/.."
 configuration=Release
 args=()
 for arg in "$@"; do
-  if [[ "$arg" == "--debug" || "$arg" == "--dev" ]]; then configuration=Debug; else args+=("$arg"); fi
+  case "$arg" in
+    # Every other argument goes to the app, so --help must stop here.
+    -h|--help) sed -n '2,/^set -euo/p' "${0:A}" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
+    --debug|--dev) configuration=Debug ;;
+    *) args+=("$arg") ;;
+  esac
 done
 
 echo "Building Vela ($configuration)…"
