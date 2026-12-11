@@ -163,10 +163,11 @@ else for (const problem of checkAppSiteAssociation(readFileSync(association, 'ut
 if (!existsSync(join(dist, 'join', 'index.html'))) problems.push('join/index.html, where channel links land without Vela, is missing')
 
 // Device names in the pages' sources, misspellings the build can't see
-// included (<Device mac iphnoe>).
+// included (<Device mac iphnoe>). README.md and AGENTS.md are notes about
+// the site, not pages (srcExclude in config.mts).
 function markdownFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name.startsWith('.') || ['node_modules', '_generated', 'public', 'scripts'].includes(entry.name)) return []
+    if (entry.name.startsWith('.') || ['node_modules', '_generated', 'public', 'scripts', 'README.md', 'AGENTS.md'].includes(entry.name)) return []
     const path = join(dir, entry.name)
     return entry.isDirectory() ? markdownFiles(path) : entry.name.endsWith('.md') ? [path] : []
   })

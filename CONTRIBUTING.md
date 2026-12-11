@@ -1,6 +1,6 @@
 # Contributing to Vela
 
-Thanks for helping build Vela! This guide covers the basics.
+Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.md) is the short version: what "done" means, the rules that always apply, and what only the maintainer runs. Most coding agents read it on their own, along with the `AGENTS.md` files in `Packages/VelaKit/`, `website/` and `scripts/`.
 
 ## Getting started
 
@@ -49,6 +49,25 @@ xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=i
 
 Install a Simulator runtime first (Xcode → Settings → Components, or `xcodebuild -downloadPlatform iOS`). VelaUI builds for iOS too, though its tests are Mac-only for now; CI builds the whole iOS app.
 
+**Test runs make no sound.** The hosted UI tests open real windows (offscreen) and send them keys and commands, and one with nothing to do beeps: Tab with no completion, an arrow past the end of the message list, a command nothing handles. So:
+
+- **App code beeps through `Beep`:** `Beep.play()` (`VelaUI/Foundation/Beep.swift`), never `NSSound.beep()` or `NSBeep()` itself. `SilentTestRunTests` fails when a file in `Packages/VelaKit/Sources` or `Vela/` beeps directly.
+- **The test run silences every beep once,** as the test bundle loads and before any test runs, so suites need no setup. `VelaTestSupport` (`Packages/VelaKit/Tests/VelaTestSupport`) turns `Beep` off, and AppKit's alert sound too: AppKit beeps by itself, through `NSBeep()`, for a key or a command nothing handles. `VelaUITests` links it; a new test target that opens windows or sends keys should too. `SilentTestRunTests` fails if the run isn't silent.
+- **No test relies on a real beep.** To count beeps, swap the hook and put it back afterwards (`Beep.sound = { … }`), or a controller's own, like `MessageListController.beep`.
+- **For work that's about sound,** keep it on: `VELA_TEST_SOUNDS=1 swift test --package-path Packages/VelaKit`.
+
+**Waits count running time.** A test that waits for something checks for it on the main actor with `RunningDeadline` from `VelaTestKit` (`Packages/VelaKit/Tests/VelaTestKit`; `waitUntil` in `VelaCoreTests` wraps it), never with a bare sleep or a wall-clock deadline. A target's tests run at once and share the main actor, so under load a test can wait seconds for a turn there, and a wall-clock limit runs out though nothing it watched was slow.
+
+**Sent clicks bring their own modifier keys.** SwiftUI's selectable text takes a click's modifiers from the keyboard as it is (`NSEvent.modifierFlags`), not from the event, so a click a test sends while you hold ⌘ or ⇧ (working on something else during a run) selects like a ⌘- or ⇧-click. Hosted tests that click text send their events with `withKeyboardModifiers(event.modifierFlags) { NSApp.sendEvent(event) }` (`VelaUITests`), which stands in the event's own modifiers while it's handled.
+
+A test that saves to the real login keychain (under a throwaway service of its own, never Vela's) takes the `.savesToLoginKeychain` trait from `VelaTestKit`. It skips the test where the keychain is locked, as over SSH in a test VM, where every save fails with "User interaction is not allowed".
+
+To check that a run is silent, watch the alert sounds macOS plays while it runs. There's one line per sound, naming the process that asked for it (`swiftpm-testing-helper` or `xctest` for a test run). Look for `Incoming Request`: the `audio file path` line appears only when the sound is first loaded, not for every beep.
+
+```sh
+/usr/bin/log stream --style compact --predicate 'process == "systemsoundserverd" AND eventMessage CONTAINS "Incoming Request"'
+```
+
 ## Running on iPhone and iPad
 
 The iPhone and iPad app, coming in Vela 2.0, is the `Vela-iOS` scheme. Like the Mac's Debug builds, it's **Vela Dev**, a separate app from the App Store's Vela. `scripts/run-ios.sh` builds and runs it without opening Xcode:
@@ -91,25 +110,6 @@ When you write shared code:
 - Name both platforms in an availability check: `#available(macOS 27, iOS 27, *)`.
 
 See [Platforms](docs/ARCHITECTURE.md#platforms).
-
-**Test runs make no sound.** The hosted UI tests open real windows (offscreen) and send them keys and commands, and one with nothing to do beeps: Tab with no completion, an arrow past the end of the message list, a command nothing handles. So:
-
-- **App code beeps through `Beep`:** `Beep.play()` (`VelaUI/Foundation/Beep.swift`), never `NSSound.beep()` or `NSBeep()` itself. `SilentTestRunTests` fails when a file in `Packages/VelaKit/Sources` or `Vela/` beeps directly.
-- **The test run silences every beep once,** as the test bundle loads and before any test runs, so suites need no setup. `VelaTestSupport` (`Packages/VelaKit/Tests/VelaTestSupport`) turns `Beep` off, and AppKit's alert sound too: AppKit beeps by itself, through `NSBeep()`, for a key or a command nothing handles. `VelaUITests` links it; a new test target that opens windows or sends keys should too. `SilentTestRunTests` fails if the run isn't silent.
-- **No test relies on a real beep.** To count beeps, swap the hook and put it back afterwards (`Beep.sound = { … }`), or a controller's own, like `MessageListController.beep`.
-- **For work that's about sound,** keep it on: `VELA_TEST_SOUNDS=1 swift test --package-path Packages/VelaKit`.
-
-**Waits count running time.** A test that waits for something checks for it on the main actor with `RunningDeadline` from `VelaTestKit` (`Packages/VelaKit/Tests/VelaTestKit`; `waitUntil` in `VelaCoreTests` wraps it), never with a bare sleep or a wall-clock deadline. A target's tests run at once and share the main actor, so under load a test can wait seconds for a turn there, and a wall-clock limit runs out though nothing it watched was slow.
-
-**Sent clicks bring their own modifier keys.** SwiftUI's selectable text takes a click's modifiers from the keyboard as it is (`NSEvent.modifierFlags`), not from the event, so a click a test sends while you hold ⌘ or ⇧ (working on something else during a run) selects like a ⌘- or ⇧-click. Hosted tests that click text send their events with `withKeyboardModifiers(event.modifierFlags) { NSApp.sendEvent(event) }` (`VelaUITests`), which stands in the event's own modifiers while it's handled.
-
-A test that saves to the real login keychain (under a throwaway service of its own, never Vela's) takes the `.savesToLoginKeychain` trait from `VelaTestKit`. It skips the test where the keychain is locked, as over SSH in a test VM, where every save fails with "User interaction is not allowed".
-
-To check that a run is silent, watch the alert sounds macOS plays while it runs. There's one line per sound, naming the process that asked for it (`swiftpm-testing-helper` or `xctest` for a test run). Look for `Incoming Request`: the `audio file path` line appears only when the sound is first loaded, not for every beep.
-
-```sh
-/usr/bin/log stream --style compact --predicate 'process == "systemsoundserverd" AND eventMessage CONTAINS "Incoming Request"'
-```
 
 ## Accessibility
 
@@ -318,7 +318,7 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 - **Clips:** `<DeviceVideo name="quick-connect" alt="…" caption="…" />` shows `website/public/videos/mac-quick-connect.mp4`, `iphone-…` or `ipad-…` for the visitor's device, each with its poster, the same name in `.webp`; `devices` and the `alt-`/`caption-` props work as for screenshots, and `label` names it on its Play/Pause button (by default from `name`: "Quick Connect"). Make them short, silent, looping H.264 MP4s with the index first (`ffmpeg … -c:v libx264 -pix_fmt yuv420p -an -movflags +faststart`). A clip loads only once it's on screen, plays while it's there, and waits for **Play** under Reduce Motion.
 - **Check what's missing:** `npm run docs:check` lists, as warnings, every screenshot and clip a page should have for a device it covers but doesn't yet; `npm run docs:check -- --strict-media` fails on them (and on clips with sound, not H.264 or not ready to stream).
 - **Recording the clips:** `website/scripts/videos.sh` records all of them from demo mode, or `videos.sh discover` one flow on every device, `videos.sh ipad-tabs mac` single clips and whole devices. `Vela-iOSUITests/WebsiteVideoTests` plays each iPhone and iPad flow at a person's pace on Simulators of the script's own while it records the screen; the Mac's run in the vela-27.0 Tart VM (`website/scripts/videos-mac.sh`, flows in `video-tools/mac-flows.zsh`), so nothing takes the focus on your Mac. Every clip is in Vela Night at 9:41, H.264 with no sound, its end faded into its first frame so it loops. The scripts set their iPad Simulator to Full Screen Apps, so neither clips nor screenshots show iPadOS's window corner. A new flow is a `WebsiteVideoTests` test and a `mac-flows.zsh` function, plus its name in both scripts.
-- **Never rename a page or change an anchor the apps link to** (`help/privacy#updates`, `guide/bouncers#why-a-bouncer`, `guide/siri-shortcuts#spotlight`, `guide/alfred-and-raycast#alfred` and `#raycast`, `help/license#built-with`, `guide/icloud-sync`, `/terms`, `/join/`); pin a changed heading's old anchor with `{#id}`.
+- **Never rename a page or change an anchor that something outside the site links to.** The apps link to `guide/alfred-and-raycast` (`#alfred`, `#raycast`), `guide/automation` (`#errors`), `guide/beta`, `guide/bouncers#why-a-bouncer`, `guide/icloud-sync`, `guide/install`, `guide/integrations#irc-links`, `guide/siri-shortcuts` (`#spotlight`), `guide/updates`, `help/license` (`#built-with`), `help/privacy` (`#updates`), `/changelog`, `/support`, `/terms` and `/join/`, and every copy of Vela checks `/appcast.xml` for updates. The Alfred workflow and the Raycast extension also link to `guide/automation#applescript` and `#links`. To find them all again: `grep -rhoE 'velairc\.app/[A-Za-z0-9_./#-]*' Vela Vela-iOS Packages/VelaKit/Sources | sort -u`, and the same in the extensions' repositories. Pin a changed heading's old anchor with `{#id}`.
 - **Search engines, visitors on other computers and browsers without JavaScript** see every device's steps, screenshots and clips, each labeled, so a page must read well that way too.
 
 ## Contributing a theme

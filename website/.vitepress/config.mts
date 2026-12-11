@@ -104,8 +104,9 @@ export default defineConfig({
   lastUpdated: true,
 
   // Reference partials come from the app's sources (scripts/generate.mjs);
-  // they're included into pages, not pages themselves.
-  srcExclude: ['_generated/**', 'scripts/**', 'README.md'],
+  // they're included into pages, not pages themselves. README.md and
+  // AGENTS.md are notes for people and agents working on the site.
+  srcExclude: ['_generated/**', 'scripts/**', 'README.md', 'AGENTS.md'],
 
   sitemap: {
     hostname: SITE,
@@ -113,7 +114,7 @@ export default defineConfig({
 
   markdown: {
     // Code in Vela Day and Vela Night: the Vela Theme for VS Code
-    // (github.com/r3volution11/Vela-VS-Code-Theme), copied into code-themes/.
+    // (github.com/r3volution11/vela-vscode-theme), copied into code-themes/.
     theme: { light: codeTheme('vela-day'), dark: codeTheme('vela-night') },
     image: { lazyLoading: true },
     config: (md) => md.use(repoLinks).use(deviceBlocks),

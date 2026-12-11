@@ -370,7 +370,7 @@ Ask in **#vela** on **Libera.Chat**, Vela's own channel: server `irc.libera.chat
 
 ## Contributing
 
-Contributions are welcome, especially themes. See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a map of the code. The [roadmap](ROADMAP.md) lists what's planned next, including image uploads and per-channel themes.
+Contributions are welcome, especially themes. See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a map of the code. [AGENTS.md](AGENTS.md) is the short list of what a change needs before it's done and what only the maintainer runs. Coding agents read it, and its folder-level companions, on their own; it reads just as well without one. The [roadmap](ROADMAP.md) lists what's planned next, including image uploads and per-channel themes.
 
 ### Working across Vela and the extensions
 

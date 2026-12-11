@@ -1,0 +1,58 @@
+# VelaKit
+
+Almost all of Vela's code lives here: nine modules, two command-line tools and their tests. [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) maps the modules and follows a message from the socket to the screen. This file is what to keep in mind while changing them; the root [AGENTS.md](../../AGENTS.md) applies too.
+
+## Concurrency
+
+- **Swift 6, strict concurrency.** VelaCore, VelaIntelligence, VelaIntents and VelaUI default to `@MainActor`. Protocol, storage and media code is nonisolated or actor-based.
+- **Keep the main thread for the UI.** Parsing, disk, image decoding and downsampling, and link previews happen off it ([What Leaves the Main Thread](../../docs/ARCHITECTURE.md#what-leaves-the-main-thread)).
+
+## Views
+
+- **Colors come from theme tokens** (`theme[ThemeKey.…]`). A new surface gets a token in `ThemeRegistry`, with dark and light defaults. Then regenerate the schema and the token table, which `ThemeSchemaTests` compare with the registry. From this folder:
+  - `swift run vela-theme-tool schema > ../../schemas/vela-theme.schema.json`;
+  - `swift run vela-theme-tool tokens`, pasted between the markers in `docs/THEMES.md`.
+- **Tag new surfaces for the inspector** with `.devTag("Name", tokens: […])`, after their padding and background. It costs nothing in Release.
+- **Size text with `.font(.ui(size:))`,** never `.font(.system(size:))`, so it follows Dynamic Type on iPhone and iPad. What a finger taps is at least 44 points tall there.
+- **Read Vela's accessibility answers, not the system's:** `\.reducesMotion`, `\.differentiatesWithoutColor`, `\.underlinesLinks` and `\.increasesContrast`. Dim and strengthen through `ContrastStrength`, and say what changes out of sight with `StatusAnnouncement` ([Accessibility](../../CONTRIBUTING.md#accessibility)).
+- **Use the platform layer before AppKit or UIKit:** `PlatformColor`, `Platform.open(_:)`, `Platform.copy(_:)` and `.linkPointer()`. Mac-only code goes behind `#if os(macOS)`, an availability check names both platforms (`#available(macOS 27, iOS 27, *)`), and a button that would do nothing on iOS isn't shown there.
+- **Automation modes never take the focus.** Demo, benchmark and screenshot modes don't call `NSApp.activate` or `makeKeyAndOrderFront`; a window that must stay visible uses `orderFrontRegardless()`.
+
+## Lists That Scroll
+
+The message list, the member list and the sidebar must stay smooth on a 2019 Intel Mac and an 8 GB M1.
+
+- **No per-row extras:** avoid geometry readers, `onGeometryChange`, AppKit overlays, formatters and rebuilding attributed text in a row. Cache by line id and the inputs that matter, and do work when it's needed (at right-click, not on every draw).
+- **Don't let observation reach every row.** Row bodies read raw storage where [Patterns That Keep Scrolling Cheap](../../docs/ARCHITECTURE.md#patterns-that-keep-scrolling-cheap) says so, and scroll bookkeeping stays `@ObservationIgnored`.
+- **Media:** decode off the main thread, pause offscreen players and animations, and size caches with `MemoryBudget`.
+- **Measure before and after** with `scripts/benchmark-scroll.sh`, and on iOS `scripts/benchmark-scroll-ios.sh`. Compare full runs, not a sweep alone: a sweep starts with cold caches. A change to how the list scrolls (its position, anchors or stack) also gets `scripts/fuzz-message-list.sh` on macOS 26, in a VM.
+
+## Settings
+
+- **A setting is a `SettingKey`** in `VelaStore/SettingKeys.swift`, listed in `SettingsCatalog.all`, with its pane, title and ranges in `SettingsMetadata.swift` ([Settings and Their Metadata](../../docs/ARCHITECTURE.md#settings-and-their-metadata)). The settings editor, the default settings file and velairc.app's settings reference all come from these: run `npm run generate` in `website/` after adding or changing one.
+- **People's files keep working.** Renaming or removing a key needs a `SettingsMigration` rule, and a change that would break people's files waits for a major version, called out in the CHANGELOG.
+- **Decide whether it syncs.** `SyncScope` and `SyncGroup` in `VelaStore/Sync/SyncSettings.swift` say which keys iCloud sync shares, and which a device can keep for itself.
+- **`settings.json` is edited in place,** keeping people's comments and formatting (`SettingsFileWriter`): never rewrite the whole file.
+
+## Intelligence
+
+- **On the device first.** Catch Me Up, Recap and translation run on Apple Intelligence; the AI providers people add themselves are optional.
+- **Prompts carry only what the model needs:** the message lines, the user's own nick where "you" needs it, and the instructions. Never a channel or network name, which can trip safety checks on its own and is metadata the model doesn't need. `CatchUpEngineTests.promptsNeverNameTheChannelOrNetwork` and `RecapPrivacyTests` guard it; keep a test like them for any new prompt.
+
+## Media Sites
+
+`VelaMedia/MediaSites.swift` is the source of truth for the sites whose links Vela shows inline. It feeds velairc.app's Supported Media Sites page, the offline `MediaSitesTests` and the live checks. To add or change a site, follow [Media sites](../../CONTRIBUTING.md#media-sites).
+
+## Tests
+
+- **One target per module** (`Tests/<Module>Tests`). `VelaTestKit` has the shared helpers (`RunningDeadline`, the `.savesToLoginKeychain` trait); `VelaTestSupport` silences the run.
+- **Hosted UI tests** (`VelaUITests`) open real windows offscreen and send them keys and clicks. Clicks go through `withKeyboardModifiers(event.modifierFlags) { NSApp.sendEvent(event) }`, so a key someone holds while working doesn't change them.
+- **Keychain tests** use a throwaway service of their own, never Vela's.
+- **Mind both platforms:** `xcodebuild test -scheme VelaKit-Core` runs every module but VelaUI on an iPhone Simulator, as CI does, and it hides Swift Testing's failure details. Reproduce a failure there locally. VelaUI builds for iOS only as part of the `Vela-iOS` app (`xcodebuild build -project ../../Vela.xcodeproj -scheme Vela-iOS -destination 'platform=iOS Simulator,name=iPhone 17'`).
+
+### Test Quirks
+
+- **CI's Mac has Reduce Motion and Reduce Transparency on,** and is a 3-core virtual Mac with about 7 GB, so `MemoryBudget` halves its caches. Reproduce a CI-only failure with `hosted.app.settings[.accessibilityReduceMotion] = .on` (and Reduce Transparency or Differentiate Without Color as fits), and slow a run down with `taskpolicy -b swift test …`. CI's iOS Simulator has both settings off.
+- **macOS 26 draws selectable text two ways:** as `TextInteraction` views, or as `SwiftUI.SelectionTextField`, which tracks the mouse in its own loop. Synthetic clicks on the second can hang, and tests that look for `TextInteraction` fail with it, so such tests are limited to macOS 27 and later.
+- **The iOS Simulator's keyboard:** `typeKey(.return)` and `typeKey(.escape)` never reach the app. Send ⌘. for Esc (UIKit turns it into `UIKeyCommand.inputEscape`), and tap a row for Return. `typeText` switches to the on-screen keyboard; afterwards hardware `typeKey` presses stop arriving, and later tests act as if a hardware keyboard is attached. Type with `typeKey`, letter by letter.
+- **`UserDefaults` is shared** between `swift test` runs that run at the same time, so a test that reads it can fail when two runs overlap.

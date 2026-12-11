@@ -112,8 +112,9 @@ The checks catch what can be checked. Deciding the version, writing the changelo
    - *Checked:* you're on `main`, nothing is uncommitted, `origin/main` has your commit, and CI passed for exactly that commit. The checks also run the package tests, build and check the website, compare the generated files with the code, check the media sites against the real sites, and check that scrolling costs no more than the [scroll benchmark](#scroll-benchmark)'s baseline allows.
 6. **Check the docs and screenshots.** Every user-facing change is documented on the site. If the UI changed, re-shoot with `website/scripts/screenshots.sh` and commit the images. *Not checked.*
 7. **Try the Release build yourself:** `scripts/run.sh`, then use it for a bit. Release builds are optimized, and occasionally behave differently from the Debug build you develop with. *Not checked.*
-8. **Do the [accessibility pass](#accessibility-pass-before-a-release)** on the Mac, an iPhone and an iPad. *Not checked.*
-9. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
+8. **Test on the older systems.** Run the package tests on the oldest macOS Vela supports (the newest 26.x) and on 27.0, in virtual machines ([Tart](https://tart.run) images come with Xcode), since your Mac and CI's runner have newer versions. A bug that shows only on an older version gets fixed before the release, not listed as a known issue. Never copy `Config/Secrets.xcconfig` into a VM. *Not checked.*
+9. **Do the [accessibility pass](#accessibility-pass-before-a-release)** on the Mac, an iPhone and an iPad. *Not checked.*
+10. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
    - *Checked:* before it builds anything, `--publish` checks that the changelog section has entries, or that the `--notes` file isn't empty.
 
 ## Accessibility pass before a release
