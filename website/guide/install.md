@@ -86,9 +86,15 @@ Already use Vela on a Mac? Turn on [iCloud sync](/guide/icloud-sync) on both to 
 
 ## Updating
 
-The direct download of Vela for Mac updates itself, from version 1.1. It checks for a new version once a day and offers it when you open Vela, never in the middle of a conversation; **Vela → Check for Updates…** checks right away. See [Updates](/guide/updates) for the settings and what a check sends.
+::: device mac
+Vela downloaded from this site updates itself, from version 1.1. It checks for a new version once a day and offers it when you open Vela, never in the middle of a conversation. **Vela → Check for Updates…** checks right away. See [Updates](/guide/updates) for the settings and what a check sends.
 
-Vela from the Mac App Store, and on iPhone and iPad, updates through the App Store instead, like any app from it.
+Vela from the Mac App Store updates through the App Store instead, like any app from it.
+:::
+
+::: device touch
+The App Store keeps Vela up to date, like any app from it: by itself, with automatic app updates on, or when you tap **Update** on Vela's page in the App Store. Vela on iPhone and iPad has no update settings of its own and no beta versions.
+:::
 
 The first time a new version opens, **What's New in Vela** shows what changed in it, with anything you need to know first, such as a setting that works differently now. The [changelog](/changelog) lists what changed in every release.
 
@@ -100,7 +106,7 @@ Press <kbd>Return</kbd> or <kbd>Esc</kbd> to close it, and choose **Help → Wha
 Tap **Continue** to close it. To see it again, tap **What's New** in **Settings → About Vela**, or choose **Help: What's New in Vela** in the [command palette](/guide/command-palette).
 :::
 
-### From Vela 1.0 {#from-1-0}
+### From Vela 1.0 <Badge text="Mac" /> {#from-1-0}
 
 Vela 1.0 for Mac has no updater, so it never offers a new version, and its **Vela** menu has no **Check for Updates…**. Update it by hand once, and from then on Vela updates itself:
 
@@ -135,7 +141,9 @@ With [iCloud sync](/guide/icloud-sync) on, what you shared stays in your iCloud 
 
 ## Building from Source
 
-Vela is open source. If you'd rather build it yourself, you need Xcode 27 or later:
+Vela is open source. If you'd rather build it yourself, you need a Mac with Xcode 27 or later.
+
+::: device mac
 
 ```sh
 git clone https://github.com/r3volution11/Vela-IRC.git
@@ -144,3 +152,16 @@ scripts/run.sh          # builds and launches build/Vela.app
 ```
 
 See the [README](https://github.com/r3volution11/Vela-IRC#building-from-source) for details.
+:::
+
+::: device touch
+
+```sh
+git clone https://github.com/r3volution11/Vela-IRC.git
+cd Vela-IRC
+scripts/run-ios.sh --demo                 # the iPhone Simulator, with sample content
+scripts/run-ios.sh --device "My iPhone"   # your own iPhone or iPad, by name
+```
+
+What you build is Vela Dev, a separate app from the App Store's Vela. Running it on your own iPhone or iPad needs Developer Mode on it and your Apple Account in Xcode: see [Running on iPhone and iPad](https://github.com/r3volution11/Vela-IRC/blob/main/CONTRIBUTING.md#running-on-iphone-and-ipad).
+:::

@@ -1,6 +1,6 @@
 ---
 title: Command Palette & Quick Switcher
-description: Run any Vela command from the keyboard with the command palette (⇧⌘P), jump to any channel or conversation with the quick switcher (⌘P or ⌘K), and preview themes live with Select Theme (⌃⌘T).
+description: Run any Vela command with the command palette (⇧⌘P, or Commands… on iPhone and iPad), jump to any channel or conversation (⌘P), and preview themes live with Select Theme (⌃⌘T).
 ---
 
 # Command Palette & Quick Switcher
@@ -13,7 +13,9 @@ Vela has a [VS Code](https://code.visualstudio.com)-style palette that floats at
 | <kbd>⌘P</kbd> (or <kbd>⌘K</kbd> on a Mac) | Go to a channel, conversation or network console |
 | <kbd>⌃⌘T</kbd> | Select a theme, previewing each one live |
 
-They're also in the menu bar: **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**, on a Mac and in an iPad's menu bar with a keyboard.
+::: device mac ipad
+They're also in the menu bar<Device ipad> (on iPad, with a keyboard)</Device>: **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**.
+:::
 
 ::: device touch
 With a keyboard, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open it, as on a Mac (<kbd>⌘K</kbd> is the Mac's alone). Without one:
@@ -23,11 +25,11 @@ With a keyboard, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open
 - **In the [Focus layout](/guide/presets#focus),** tap the conversation's name for **Go to Conversation…**.
 
 Tap the search field to type, tap a row to choose it, and tap outside the palette to close it.
-
-<Screenshot device="iphone" src="/screenshots/ios/iphone-palette.webp" alt="The command palette on iPhone, at the top of the screen over the dimmed conversation: a search field above commands, each with a short line under its name saying what it does" caption="The command palette on iPhone." />
 :::
 
 Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
+
+<DeviceVideo name="command-palette" alt="Using the command palette: opening it, typing a few letters to find a command, choosing it, then going to another channel with Go to Conversation" />
 
 ## Go to a Conversation
 
@@ -37,9 +39,9 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 
 ## Run a Command
 
-<Screenshot src="/screenshots/command-palette.webp" alt="The command palette in Vela Night over a conversation: a Type a command field above rows such as AI: Manage Providers…, AI: Set Default Model… with Automatic (Apple) on the right, and Appearance: App Icon: Vela, checked, each with a short line under its name saying what it does" caption="The command palette (⇧⌘P)." />
+<Screenshot src="/screenshots/command-palette.webp" alt="The command palette in Vela Night over a conversation: a Type a command field above rows such as AI: Manage Providers…, AI: Set Default Model… with Automatic (Apple) on the right, and Appearance: App Icon: Vela, checked, each with a short line under its name saying what it does" alt-iphone="The command palette on iPhone, at the top of the screen over the dimmed conversation: a search field above commands, each with a short line under its name saying what it does" alt-ipad="The command palette on iPad, at the top of the screen over the dimmed conversation: a search field above commands, each with a short line under its name saying what it does, and its shortcut on the right" caption="The command palette (⇧⌘P)." caption-iphone="The command palette on iPhone." caption-ipad="The command palette on iPad." />
 
-<kbd>⇧⌘P</kbd> lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Under each name, a short sentence says what it does; VoiceOver reads it after the name. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
+<kbd>⇧⌘P</kbd><Device touch> (or **Commands…**)</Device> lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Under each name, a short sentence says what it does; VoiceOver reads it after the name. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
 
 | Category | Commands |
 | --- | --- |
@@ -93,10 +95,14 @@ Settings that only mean something on the Mac, such as the Dock's, aren't listed 
 
 ## Search Messages
 
-**Go: Search Messages…** opens message search at the top of the window, where the palette was. Type a few words to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. See [Message search](/guide/automation#message-search).
+**Go: Search Messages…** opens message search at the top of the window, where the palette was.<Device iphone> So does the magnifying glass at the top of the conversation.</Device> Type a few words to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. See [Message search](/guide/automation#message-search).
 
 ## Select a Theme
 
 <kbd>⌃⌘T</kbd> (or **Theme → Select Theme…**) lists every theme. As you move through the list, the whole app switches to the highlighted theme, so you can see it on your own conversations. **Return** keeps it; **Esc** goes back to the theme you had.
+
+::: device touch
+Without a keyboard, choose **Theme: Select Theme…** in the palette and tap a theme to use it. **Settings → Appearance** has every theme too, as a gallery.
+:::
 
 Your own themes are marked **custom**, and the theme in use is marked **current**. When themes switch between day and night, the theme you pick becomes the theme for now, by day or at night, and switching stays on. See [Choosing a theme](/customize/themes).

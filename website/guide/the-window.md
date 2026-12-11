@@ -2,14 +2,14 @@
 title: The Window
 description: A tour of Vela's main window on the Mac, the sidebar and its collapsible rail, tab stacks, arranging networks and channels, the conversation header, the member list and unread badges.
 devices: [mac]
-deviceAlternative:
+alternative:
   text: Getting Around on iPhone and iPad
   link: /guide/getting-around
 ---
 
 # The Window
 
-<Screenshot src="/screenshots/preset-modern.webp" alt="Vela's main window: the sidebar on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list, in Palenight." eager />
+<Screenshot src="/screenshots/preset-modern.webp" devices="mac" alt="Vela's main window: the sidebar on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list, in Palenight." eager />
 
 Vela's window has up to three panes: **navigation** on the left (or tabs along the top, or none in the Focus layout), the **conversation** in the middle and the **member list** on the right. Every part of it, down to the title bar, is drawn with your [theme](/customize/themes).
 
@@ -36,7 +36,7 @@ Drag the sidebar's edge to resize it, and drag networks and channels to [rearran
 
 ## The Rail
 
-<Screenshot src="/screenshots/sidebar-rail.webp" alt="The collapsed sidebar: a thin rail with the window buttons stacked vertically, the sidebar and Discover buttons under them, then network initials and channel tiles, and + at the bottom" caption="Collapsed to a rail. The window buttons stack vertically to fit." />
+<Screenshot src="/screenshots/sidebar-rail.webp" devices="mac" alt="The collapsed sidebar: a thin rail with the window buttons stacked vertically, the sidebar and Discover buttons under them, then network initials and channel tiles, and + at the bottom" caption="Collapsed to a rail. The window buttons stack vertically to fit." />
 
 Collapse the sidebar with <kbd>⌃⌘S</kbd>, **View → Collapse Sidebar** or the sidebar button at its top, and it becomes a thin rail:
 
@@ -85,6 +85,8 @@ The messages work from the keyboard too. Press <kbd>⌥⌘2</kbd> to select one,
 The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it.
 
 ## Moving Around
+
+<DeviceVideo name="navigation" alt="Moving around Vela's window on a Mac: picking channels in the sidebar, collapsing it to the rail and floating it open by resting the pointer on it, then going to a conversation with Go to Conversation (⌘P)" />
 
 | To | Press |
 | --- | --- |

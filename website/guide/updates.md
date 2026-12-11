@@ -2,9 +2,9 @@
 title: Updates
 description: Vela for Mac from velairc.app updates itself. How it checks, when it offers a new version, installing automatically, getting stable versions or betas, and what a check sends.
 devices: [mac]
-deviceAlternative:
-  text: Install on iPhone and iPad
-  link: /guide/install#iphone-and-ipad
+alternative:
+  text: Updating on iPhone and iPad
+  link: /guide/install#updating
 ---
 
 # Updates
@@ -48,7 +48,7 @@ With **Check for updates automatically** on, Vela checks once a day, in the back
 
 ## Settings
 
-<Screenshot src="/screenshots/settings-updates.webp" alt="Settings → Updates: Vela 1.5.0 with “Vela is up to date. Last checked 2 hours ago.” and a Check for Updates button, then the Automatic Updates section with Check for updates automatically on and Install updates automatically off, and a What an Update Check Sends link" caption="Settings → Updates." />
+<Screenshot src="/screenshots/settings-updates.webp" devices="mac" alt="Settings → Updates: Vela 1.5.0 with “Vela is up to date. Last checked 2 hours ago.” and a Check for Updates button, then the Automatic Updates section with Check for updates automatically on and Install updates automatically off, and a What an Update Check Sends link" caption="Settings → Updates." />
 
 Open **Settings → Updates**.
 

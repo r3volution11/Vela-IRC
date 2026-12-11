@@ -5,11 +5,15 @@ description: Vela's emoji and GIF picker for the message field, opened with the 
 
 # Emoji & GIFs
 
-<Device mac>Click</Device><Device touch>Tap</Device> the **smiley** at the right end of the message field, or press <kbd>⇧⌘E</kbd>, to open the picker. It has two tabs, **Emoji** and **GIFs**, and a search field that's ready for typing. It opens on the tab you used last. On iPhone and iPad it opens over the message field, as a popover, rather than covering the conversation, and its emoji grow with your text size.
+<Device mac>Click the **smiley** at the right end of the message field, or press <kbd>⇧⌘E</kbd>, to open the picker.</Device><Device touch>Tap the **smiley** at the right end of the message field (or, with a keyboard, press <kbd>⇧⌘E</kbd>) to open the picker. It opens over the message field, as a popover, rather than covering the conversation, and its emoji grow with your text size.</Device> It has two tabs, **Emoji** and **GIFs**, and a search field that's ready for typing. It opens on the tab you used last.
 
 With GIF search turned off (see [Turning GIFs Off](#turning-off)), the picker has emoji only, with no tabs.
 
 ## From the Keyboard {#keys}
+
+::: device touch
+With a keyboard attached to your iPhone or iPad, these keys work as on a Mac. Without one, tap an emoji or a GIF to pick it, tap **Emoji** or **GIFs** to switch, and tap outside the picker to close it.
+:::
 
 | Key | Does |
 | --- | --- |

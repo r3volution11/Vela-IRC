@@ -5,19 +5,21 @@ description: Find Your People, Vela's welcome screen. Search channels by what yo
 
 # First Launch
 
-The first time you open Vela (on a Mac, an iPhone or an iPad), it says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
+The first time you open Vela, it says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
 
-::: info From the App Store, the Community Terms come first
-On iPhone and iPad, and in Vela from the Mac App Store, the first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. <Device mac>Click</Device><Device touch>Tap</Device> **Agree**, or press <kbd>Return</kbd>, to go on to the welcome; **Read the Community Terms** opens them on this site. On a Mac, if you open Settings first, it shows them there instead. Vela doesn't connect to any network until you agree, and it asks once on each device. Later, **About Vela** links to them. Vela downloaded from this site doesn't show them.
+:::: info From the App Store, the Community Terms come first
+::: device mac
+In Vela from the Mac App Store, the first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Click **Agree**, or press <kbd>Return</kbd>, to go on to the welcome. If you open Settings first, it shows them there instead. Vela downloaded from this site doesn't show them.
 :::
 
-::: device mac ipad
-<Screenshot src="/screenshots/welcome-palenight.webp" light="/screenshots/welcome-lighter.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…" caption="The welcome screen in Palenight, or in Lighter while this site is light." />
+::: device touch
+The first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Tap **Agree** to go on to the welcome.
 :::
 
-::: device iphone
-<Screenshot device="iphone" src="/screenshots/ios/iphone-welcome.webp" alt="The welcome screen on iPhone: the picture of the river valley above “Welcome to Vela”, “Find a channel to start, or bring your own network.” and “Have a network or bouncer? Add it…”, then the search field and the topic buttons" caption="The welcome screen on iPhone." />
-:::
+**Read the Community Terms** opens them on this site. Vela doesn't connect to any network until you agree, and it asks once on each device. Later, **About Vela** links to them.
+::::
+
+<Screenshot src="/screenshots/welcome-palenight.webp" light="/screenshots/welcome-lighter.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…" alt-iphone="The welcome screen on iPhone: the picture of the river valley above “Welcome to Vela”, “Find a channel to start, or bring your own network.” and “Have a network or bouncer? Add it…”, then the search field and the topic buttons" alt-ipad="The welcome screen on iPad: the picture of the river valley across the top, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…" caption="The welcome screen in Palenight, or in Lighter while this site is light." caption-iphone="The welcome screen on iPhone." caption-ipad="The welcome screen on iPad." />
 
 At the top is a picture of a river winding through a mountain valley, drawn in your theme's colors. With a dark theme it's night, with a full moon, Vela's stars and a stargazer at a telescope. With a light theme it's day, with a kayaker paddling toward the sun. Later, when no conversation is open, the same picture says **Pick a Conversation**.
 
@@ -38,23 +40,19 @@ Channels show as cards, with their network, how many people are in them and thei
 <Device mac>Click</Device><Device touch>Tap</Device> a channel's **Join…** and **Quick Connect** asks how to join, before Vela connects to anything:
 
 - **What the network is:** how many people are on it, its website, and how Vela connects: directly to the network, and securely, encrypted with TLS, on the port it names.
-- **Nickname:** what people on that network see you as. Vela suggests the one your other networks use<Device mac>, or one from your user name</Device>, and says at once if a network wouldn't take it (no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`). You can change it later in **Settings → Networks**.
+- **Nickname:** what people on that network see you as. Vela suggests the one your other networks use, or for your first<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>, and says at once if a network wouldn't take it (no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`). You can change it later in **Settings → Networks**.
 - **I Have an Account on *network*:** if you've registered there, open it to log in as Vela connects (SASL), with your **Account** (your nickname, until you change it) and **Password**. It's folded until you open it, except on hackint, where logging in works no other way, and Quick Connect says so on networks that expect registered users to log in, such as Libera.Chat and Ergo. Vela logs in only while it's open and has a password: close it again to join without logging in. It isn't offered on networks without logins as you connect, such as EFnet (no accounts) and OFTC (which logs you in through NickServ or a client certificate instead).
 - **A tip** about registering your nickname, for the networks Vela knows: who to register with (usually NickServ), the command, a link to the network's own guide, and its help channel.
 
-::: device mac ipad
-<Screenshot src="/screenshots/quick-connect.webp" alt="Quick Connect: “Join ##programming on Libera.Chat”, a line saying Libera.Chat is an IRC network and how many people are on it, that Vela connects to irc.libera.chat directly and securely on port 6697 with TLS, a link to its website, a Nickname field, “I Have an Account on Libera.Chat”, folded, with a line saying Libera.Chat expects registered users to log in as they connect, a tip about registering with NickServ with the command and a link to Libera.Chat's guide, and the buttons Use a Bouncer Instead…, Cancel and Connect and Join" caption="Quick Connect, before it connects." />
-:::
-
-::: device iphone
-<Screenshot device="iphone" src="/screenshots/ios/iphone-quick-connect.webp" alt="Quick Connect on iPhone: the channel it joins and its network, how Vela connects, a Nickname field, “I Have an Account”, folded, a tip about registering your nickname, and the Connect and Join button" caption="Quick Connect on iPhone, before it connects." />
-:::
+<Screenshot src="/screenshots/quick-connect.webp" alt="Quick Connect: “Join ##programming on Libera.Chat”, a line saying Libera.Chat is an IRC network and how many people are on it, that Vela connects to irc.libera.chat directly and securely on port 6697 with TLS, a link to its website, a Nickname field, “I Have an Account on Libera.Chat”, folded, with a line saying Libera.Chat expects registered users to log in as they connect, a tip about registering with NickServ with the command and a link to Libera.Chat's guide, and the buttons Use a Bouncer Instead…, Cancel and Connect and Join" alt-iphone="Quick Connect on iPhone: the channel it joins and its network, how Vela connects, a Nickname field, “I Have an Account”, folded, a tip about registering your nickname, and the Connect and Join button" caption="Quick Connect, before it connects." />
 
 <Screenshot src="/screenshots/quick-connect-login.webp" alt="Quick Connect for ##programming on Libera.Chat with “I Have an Account on Libera.Chat” open: an Account field holding the nickname, a Password field, and a line saying Vela keeps the password in the Keychain and sends it only to Libera.Chat, encrypted" caption="Logging in to your account as Vela connects." />
 
-Return in **Account** goes on to **Password** while it's empty, rather than joining without logging in. **Account** and **Password** work with Password AutoFill, so you can fill them in from the Passwords app on iPhone, iPad and Mac. With a login, Vela saves it as the network editor does: the account with the network, and the password in your Keychain, never in a file. It's sent only to that network, encrypted with TLS. On a network that doesn't offer encryption, Quick Connect warns that the password would be sent unencrypted. You can change the login later in **Settings → Networks**, under [Authentication](/guide/adding-a-network#authentication).
+<Device mac>Return in **Account**</Device><Device touch>The keyboard's **next** key in **Account**</Device> goes on to **Password** while it's empty, rather than joining without logging in. **Account** and **Password** work with Password AutoFill, so you can fill them in from the Passwords app on iPhone, iPad and Mac. With a login, Vela saves it as the network editor does: the account with the network, and the password in your Keychain, never in a file. It's sent only to that network, encrypted with TLS. On a network that doesn't offer encryption, Quick Connect warns that the password would be sent unencrypted. You can change the login later in **Settings → Networks**, under [Authentication](/guide/adding-a-network#authentication).
 
-**Connect and Join** (or Return) adds the network, shows **Connecting…** and then **Joining #channel…**, and opens the channel. **Cancel** (or Esc) closes Quick Connect; while it's connecting, it stops, and the network isn't kept. **Use a Bouncer Instead…** opens the bouncer form instead (see [Connecting through a bouncer](/guide/bouncers)). With VoiceOver, each step and the outcome are read out.
+**Connect and Join** (or <Device mac><kbd>Return</kbd></Device><Device touch>the keyboard's **join** key</Device>) adds the network, shows **Connecting…** and then **Joining #channel…**, and opens the channel. **Cancel** (or <kbd>Esc</kbd><Device touch> on a keyboard</Device>) closes Quick Connect; while it's connecting, it stops, and the network isn't kept. **Use a Bouncer Instead…** opens the bouncer form instead (see [Connecting through a bouncer](/guide/bouncers)). With VoiceOver, each step and the outcome are read out.
+
+<DeviceVideo name="quick-connect" alt="Joining a channel from the welcome screen: choosing a topic, choosing a channel's Join…, checking the nickname in Quick Connect, then Connect and Join, which says Connecting… and Joining… and opens the channel" />
 
 When it doesn't work, Quick Connect says why, in plain words, and what to do:
 
@@ -86,7 +84,7 @@ Or press <kbd>⇧⌘N</kbd>. Choose a well-known network such as Libera.Chat or 
 :::
 
 ::: device touch
-With a keyboard, <kbd>⇧⌘N</kbd> does the same. Vela asks first how to connect: **Through a Bouncer**, recommended because Vela [leaves IRC while it's in the background](/guide/bouncers#why-a-bouncer), or **Directly to a Network**. Fill in the form and tap **Add Bouncer** or **Add Network**, and Vela connects right away.
+Vela asks first how to connect: **Through a Bouncer**, recommended because Vela [leaves IRC while it's in the background](/guide/bouncers#why-a-bouncer), or **Directly to a Network**. Fill in the form and tap **Add Bouncer** or **Add Network**, and Vela connects right away. With a keyboard, <kbd>⇧⌘N</kbd> opens it too.
 :::
 
 [Adding a network](/guide/adding-a-network) explains every field, and [Connecting through a bouncer](/guide/bouncers) covers [ZNC](https://znc.in) and [soju](https://soju.im).
@@ -98,20 +96,24 @@ Where iCloud is available, the welcome screen also offers **Sync with iCloud**: 
 ## 5. Join More Channels {#join-more}
 
 ::: device mac
-Press <kbd>⌘J</kbd> for **Find Channels** and type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel).
+Press <kbd>⌘J</kbd> (**File → Find Channels…**) for **Find Channels**.
 :::
 
-::: device touch
-Tap **+** at the bottom of the sidebar and choose **Find Channels…** (with a keyboard, <kbd>⌘J</kbd>). Type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel).
+::: device iphone
+Swipe right on the conversation for the sidebar (or tap the sidebar button at the top left), tap **+** at its bottom and choose **Find Channels…**.
 :::
 
-**Discover**, the compass at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
+::: device ipad
+Tap **+** at the bottom of the sidebar and choose **Find Channels…**, or with a keyboard, press <kbd>⌘J</kbd>.
+:::
+
+Type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel). **Discover**, the compass at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
 
 ## 6. Make It Yours (Optional) {#make-it-yours}
 
 Out of the box, Vela uses **Vela Night**, its own dark theme (Settings → Appearance can switch between light and dark with the system instead), uses a sidebar for navigation and groups messages under each sender's name. If that's not you:
 
-- **Pick a layout and a style.** Open **Settings** → **Presets** and choose a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus), a message style (Modern, Classic IRC or Columns) and a density (Compact, Standard or Comfortable), in any combination. Presets never change your theme. See [Presets](/guide/presets).
+- **Pick a layout and a style.** Open **Settings** (<Device mac><kbd>⌘,</kbd></Device><Device touch>the gear at the bottom of the sidebar</Device>) → **Presets** and choose a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus), a message style (Modern, Classic IRC or Columns) and a density (Compact, Standard or Comfortable), in any combination. Presets never change your theme. See [Presets](/guide/presets).
 - **Pick a theme.** <Device mac>Press <kbd>⌃⌘T</kbd> and move through the list with the arrow keys. Each theme previews live; Return keeps it.</Device><Device touch>Tap one in the gallery in **Settings → Appearance**: it applies at once.</Device> Then try a different [accent color](/customize/themes#accent-color) or a quieter [message box border](/customize/themes#message-box-border) in **Settings → Appearance**. See [Choosing a theme](/customize/themes).
 - **Fine-tune anything** in Settings. Every change applies immediately, and every option is also a key in [settings.json](/customize/settings-json). To find a setting fast, type in the **Search** field <Device mac>at the top of the Settings sidebar</Device><Device touch>in **Settings → Advanced**</Device>.
 
@@ -122,7 +124,7 @@ Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).
 :::
 
 ::: device touch
-Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name and choose **Settings…** (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, and **About Vela** is at the bottom.
+Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name at the top and choose **Settings…** (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, and **About Vela** is at the bottom. **Done** closes Settings.
 :::
 
 Settings has these panes:

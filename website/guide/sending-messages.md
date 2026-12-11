@@ -5,15 +5,17 @@ description: Vela's message field, with the send button, emoji and GIF picker, T
 
 # Sending Messages
 
+::: device mac
 Type in the message field at the bottom of the window and press **Return** to send. Press <kbd>⌘L</kbd> to jump to the field from anywhere.
+:::
 
 ::: device touch
-Tap the message field to bring up the keyboard, and tap its **send** key to send. Drag the messages down to put the keyboard away. Switching conversations doesn't bring the keyboard up by itself, so it doesn't cover what you came to read; **Reply** and **Mention** do.
+Tap the message field at the bottom of the screen to bring up the keyboard, type, and tap the keyboard's **send** key to send. Drag the messages down to put the keyboard away. Switching conversations doesn't bring the keyboard up by itself, so it doesn't cover what you came to read; **Reply** and **Mention** do. With a keyboard attached, **Return** sends, and <kbd>⌘L</kbd> goes to the field from anywhere.
 :::
 
 At the right end of the field are two buttons:
 
-- **Emoji & GIFs**, the smiley, opens a picker for emoji and GIFs. So does <kbd>⇧⌘E</kbd>. A GIF you pick is sent as its link, after anything you type. See [Emoji & GIFs](/guide/emoji-and-gifs).
+- **Emoji & GIFs**, the smiley, opens a picker for emoji and GIFs. So does <kbd>⇧⌘E</kbd><Device touch> with a keyboard</Device>. A GIF you pick is sent as its link, after anything you type. See [Emoji & GIFs](/guide/emoji-and-gifs).
 - **Send**, the arrow in a circle, sends, just like <kbd>Return</kbd>. With nothing typed, <Device mac>clicking</Device><Device touch>tapping</Device> it does nothing. If you only use <kbd>Return</kbd>, turn off **Show the send button** in **Settings → Messages → Typing**.
 
 Both buttons are your theme's accent color while you're typing in the message field (or the picker is open), and muted otherwise.
@@ -87,7 +89,7 @@ If you're offline, or you've left the channel, the field says so (**Offline — 
 
 ## Typing Options {#typing}
 
-<Screenshot src="/screenshots/settings-typing.webp" alt="Settings → Messages → Typing: switches for spelling, grammar, autocorrect, text replacements, smart quotes and dashes, Writing Tools, the send button and typing indicators, some marked Same as macOS, then the Memory section" caption="Settings → Messages → Typing." />
+<Screenshot src="/screenshots/settings-typing.webp" alt="Settings → Messages → Typing: switches for spelling, grammar, autocorrect, text replacements, smart quotes and dashes, Writing Tools, the send button and typing indicators, some marked Same as macOS, then the Memory section" alt-iphone="Settings → Messages → Typing on iPhone: switches for spelling, autocorrect, smart quotes and dashes, Writing Tools, the send button and typing indicators, some marked Same as iOS" alt-ipad="Settings → Messages → Typing on iPad: switches for spelling, autocorrect, smart quotes and dashes, Writing Tools, the send button and typing indicators, some marked Same as iPadOS" caption="Settings → Messages → Typing." />
 
 Your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> can check and correct what you type in the message field, as it does in Mail or Notes, and Vela makes sure it never breaks IRC. The switches are in **Settings → Messages → Typing**:
 
@@ -124,9 +126,9 @@ They follow the keyboard's switches in **Settings → General → Keyboard**. Un
 Turn one off in Vela and the message field doesn't do it, whatever the keyboard's settings say. A **Use iOS Setting** button (**Use iPadOS Setting** on iPad) appears under it to go back.
 :::
 
-### The Edit Menu {#edit-menu}
+### The Edit Menu <Badge text="Mac & iPad" /> {#edit-menu}
 
-The same switches are in **Edit → Spelling and Grammar** (**Check Spelling While Typing**, **Check Grammar With Spelling**, **Correct Spelling Automatically**) and **Edit → Substitutions** (**Smart Quotes**, **Smart Dashes**, **Text Replacement**), on a Mac and in an iPad's menu bar with a keyboard, which leaves out **Check Grammar With Spelling** and **Text Replacement**. On a Mac, they're also in the **Spelling and Grammar** and **Substitutions** submenus when you right-click the message field. Whichever you use:
+The same switches are in **Edit → Spelling and Grammar** (**Check Spelling While Typing**, **Check Grammar With Spelling**, **Correct Spelling Automatically**) and **Edit → Substitutions** (**Smart Quotes**, **Smart Dashes**, **Text Replacement**), on a Mac and in an iPad's menu bar with a keyboard, which leaves out **Check Grammar With Spelling** and **Text Replacement**. On iPhone, use **Settings → Messages → Typing** or the command palette. On a Mac, they're also in the **Spelling and Grammar** and **Substitutions** submenus when you right-click the message field. Whichever you use:
 
 - **The change is saved to your settings,** so it applies in every channel and is still set the next time you open Vela.
 - **It's always an explicit on or off.** To follow the system again, <Device mac>click **Use macOS Setting**</Device><Device touch>tap **Use iOS Setting**</Device> in **Settings → Messages → Typing**.

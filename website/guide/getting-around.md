@@ -2,18 +2,30 @@
 title: Getting Around on iPhone and iPad
 description: How Vela fits iPhone and iPad, from the sidebar and member panels to tabs, the iPad's wide layout and rail, touch and hold, and a keyboard.
 devices: [iphone, ipad]
-deviceAlternative:
+alternative:
   text: The Window
   link: /guide/the-window
 ---
 
 # Getting Around on iPhone and iPad {#getting-around}
 
-Vela on iPhone and iPad has the same networks, channels and conversations as on the Mac, laid out for touch. On iPhone, the conversation fills the screen, and the sidebar and the member list are panels that slide over it. On iPad, they sit side by side with it, as in a Mac window.
+Vela on iPhone and iPad has the same networks, channels and conversations as on the Mac, laid out for touch.
 
-<Screenshot device="iphone" src="/screenshots/ios/iphone-conversation.webp" alt="Vela on iPhone: a channel filling the screen, with the sidebar button and the channel's name and topic at the top, the search, Activity and members buttons on the right, and the message box at the bottom" eager />
+::: device iphone
+On iPhone, the conversation fills the screen, and the sidebar and the member list are panels that slide over it: swipe right for the sidebar, and left for the people in the channel.
 
-Wherever this guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or in any layout from **Settings…** in the conversation's title menu: touch and hold the conversation's name.
+<Screenshot device="iphone" src="/screenshots/ios/iphone-conversation.webp" light="/screenshots/ios/iphone-conversation-light.webp" alt="Vela on iPhone: a channel filling the screen, with the sidebar button and the channel's name and topic at the top, the search, Activity and members buttons on the right, and the message box at the bottom" eager />
+:::
+
+::: device ipad
+On iPad, the sidebar, the conversation and the member list sit side by side, as in a Mac window. In a narrow window, such as beside another app, it works like iPhone.
+
+<Screenshot device="ipad" src="/screenshots/ios/ipad-wide.webp" light="/screenshots/ios/ipad-wide-light.webp" alt="Vela on iPad: the sidebar with networks and channels on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list on iPad." eager />
+:::
+
+<DeviceVideo name="navigation" alt="Getting around Vela: opening the sidebar, picking a channel, showing the people in it and putting them away again" />
+
+Wherever a guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or in any layout from **Settings…** in the conversation's title menu: touch and hold the conversation's name.
 
 ## The Sidebar and Members on iPhone <Badge text="iPhone" /> {#iphone-panels}
 
@@ -46,16 +58,28 @@ At the top of the conversation are its name, how many people are in it and its t
 
 - **Tap the name or the topic** to read the whole topic, or to change it when you may. See [The Conversation](/guide/the-window#the-conversation).
 - **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
-- **On iPhone,** the buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Commands…**, **Turn Off Inline Media** and **Settings…** too.
-- **On iPad,** the buttons are the Mac's: inline media, the member list and the bell.
+
+::: device iphone
+The buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Commands…**, **Turn Off Inline Media** and **Settings…** too.
+:::
+
+::: device ipad
+The buttons on the right are the Mac's: **Inline Media**, the **people** button that shows or hides the member list, and [Activity](/guide/activity)'s bell. In a window too narrow for the panes, they're iPhone's: **Search Messages**, the bell and the **people** button.
+:::
 
 ## Tabs and the Tab Overview {#tabs}
 
 Choose **Tabs** under **Navigation** in **Settings → Layout**, or a tabs layout in **Settings → Presets**, and your networks and channels are [tab stacks](/guide/tab-stacks) instead of a sidebar. Tap a tab to switch to it, and touch and hold it for its menu.
 
-On iPhone, a row shows only a few tabs, so the grid button at the end of the channel row, **All Conversations**, opens **Conversations**: every open channel and conversation as a card, by network, with what's unread and the last thing said. Tap a card to open it, touch and hold it for its menu, or tap **Done**.
+::: device iphone
+A row shows only a few tabs, so the grid button at the end of the channel row, **All Conversations**, opens **Conversations**: every open channel and conversation as a card, by network, with what's unread and the last thing said. Tap a card to open it, touch and hold it for its menu, or tap **Done**.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-tab-overview.webp" alt="Conversations on iPhone: cards for each channel and private conversation under their network's name, each with its unread badge and the last message, the selected one outlined in the accent color, and Done at the top right" caption="All Conversations, from the grid button at the end of the tabs." />
+:::
+
+::: device ipad
+When a row runs out of room, it scrolls, and a **»** menu at its end lists every tab, as on a Mac. In a window too narrow for the sidebar, the row ends in iPhone's **All Conversations** button instead, which shows every open channel and conversation as a card.
+:::
 
 ## Focus {#focus}
 
@@ -64,8 +88,6 @@ The [Focus](/guide/presets#focus) layout has no sidebar and no tabs. Tap the con
 ## The Wide Layout on iPad <Badge text="iPad" /> {#ipad}
 
 On iPad, the sidebar, the conversation and the member list sit side by side, as on the Mac (and so they do on the biggest iPhones held sideways). The **people** button in the title bar shows or hides the member list, and dragging its edge makes it wider or narrower.
-
-<Screenshot device="ipad" src="/screenshots/ios/ipad-wide.webp" alt="Vela on iPad: the sidebar with networks and channels on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list on iPad." />
 
 **Settings → Layout → iPad** has two choices:
 

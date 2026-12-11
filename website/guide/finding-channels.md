@@ -7,15 +7,29 @@ description: Find IRC channels about what you're into with Discover, search with
 
 Vela helps you find channels to join in three ways: **Discover** for browsing, **Find Channels**<Device mac> (<kbd>⌘J</kbd>)</Device> for a quick search, and **All Channels** for everything a network lists. They use only public information: your networks' own channel lists, and [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC. Vela keeps no list of its own and doesn't pick or promote channels.
 
-<Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people, topic and a Join button" caption="Discover, from the compass beside the sidebar button." />
+<Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people, topic and a Join button" alt-iphone="Discover on iPhone: “What are you into?” above the search field, topic buttons such as Programming, Linux and Unix and Security, and cards for the largest channels on IRC, one above another, each with its network, people, topic and a Join button" caption="Discover, from the compass beside the sidebar button." caption-iphone="Discover on iPhone." caption-ipad="Discover on iPad." />
 
 ## Discover {#discover}
 
-**Discover** is the compass at the top of the sidebar, beside the button that <Device mac>collapses it (on the rail, it's under that button)</Device><Device touch>collapses or hides it</Device>. It shows in place of the conversation, the compass stays highlighted while it does, and choosing any conversation leaves it. It's also in the **+** menu<Device mac>, **File → Discover**</Device> and the command palette.
+**Discover** shows channels in place of the conversation. The compass stays highlighted while it does, and choosing any conversation leaves it.
+
+::: device mac
+Click the compass at the top of the sidebar, beside the button that collapses it (on the rail, it's under that button). It's also in the sidebar's **+** menu, in **File → Discover** and in the [command palette](/guide/command-palette).
+:::
+
+::: device iphone
+Swipe right on the conversation for the sidebar (or tap the sidebar button at the top left), and tap the compass at its top. With **Sidebar: Rail**, in **Settings → Layout**, the compass is at the bottom of the rail, with **+** and the gear. It's also in the **+** menu and the [command palette](/guide/command-palette).
+:::
+
+::: device ipad
+Tap the compass at the top of the sidebar, beside the button that collapses it. On the collapsed rail it's under that button, and with **Rail and Channels**, in **Settings → Layout**, it's at the bottom of the rail, with **+** and the gear. It's also in the **+** menu, the [command palette](/guide/command-palette) and, with a keyboard, the menu bar's **File → Discover**.
+:::
 
 ::: device touch
-With your networks' icons in a rail (**Rail** on iPhone, or **Rail and Channels** on iPad, in **Settings → Layout**), the compass is at the bottom of the rail, with **+** and the gear. On iPad, when the sidebar is collapsed to a narrow rail, it's under the button that opens the sidebar again.
+With tabs, the **+** at the end of the tab row has it too.
 :::
+
+<DeviceVideo name="discover" alt="Browsing Discover: opening it from the compass, choosing the Programming topic, scrolling through its channels' cards, then searching for a word and joining a channel from the results" />
 
 - **What are you into?** Type anything: a language, a distribution, a hobby, a band. Vela searches the names and topics of your networks' channels on your device, and channels across IRC through erkstats.info.
 - **Topics** such as Programming, Linux and Unix, Security, Music or Anime and Manga each search erkstats.info for their words, so what shows is what networks themselves say about their channels.
@@ -36,7 +50,7 @@ With your networks' icons in a rail (**Rail** on iPhone, or **Rail and Channels*
 - Before you type, it shows the busiest channels on your networks and the largest on IRC.
 - **Join by Name…** joins a channel by its name, with an optional key, the way Join Channel did. A `vela://join` link opens it filled in.
 
-<Screenshot src="/screenshots/find-channels.webp" alt="The Find Channels sheet: a search field, buttons for All, each network and Other Networks, and the busiest channels on your networks with Join buttons" caption="Find Channels (⌘J)." />
+<Screenshot src="/screenshots/find-channels.webp" alt="The Find Channels sheet: a search field, buttons for All, each network and Other Networks, and the busiest channels on your networks with Join buttons" caption="Find Channels (⌘J)." caption-iphone="Find Channels on iPhone." caption-ipad="Find Channels on iPad." />
 
 ## All Channels on a Network {#all-channels}
 
@@ -50,16 +64,14 @@ Touch and hold a network and choose **All Channels on …** (or **Network: All C
 
 Vela asks the network for its list once and keeps it for 15 minutes; **Refresh** asks again. A big network such as Libera.Chat lists thousands of channels in a few seconds, and some networks make you wait a minute after you connect before they'll list them.
 
-::: device mac
-<Screenshot src="/screenshots/channel-list.webp" alt="Channels on Libera.Chat: a table of channels with their people and topics, sorted by people, a filter field and Refresh" caption="Every channel on a network, on a Mac." />
-:::
+<Screenshot src="/screenshots/channel-list.webp" alt="Channels on Libera.Chat: a table of channels with their people and topics, sorted by people, a filter field and Refresh" alt-iphone="Channels on Libera.Chat in a sheet on iPhone: a filter field, Refresh and Done at the top, then channels busiest first, each with its people and topic" alt-ipad="Channels on Libera.Chat in a sheet on iPad: a filter field, Refresh and Done at the top, then channels busiest first, each with its people and topic" caption="Every channel on a network, on a Mac." caption-iphone="Every channel on a network, on iPhone." caption-ipad="Every channel on a network, on iPad." />
 
 ## Joining {#joining}
 
 **Join** joins a channel on a network you've added and opens it. A channel on a network you haven't added says **Join…** (on a card) or **Add *network* and Join…**, and opens **Quick Connect** first:
 
 - It says what the network is (how many people are on it, and its website) and how Vela connects: directly, and securely, with TLS on the port it names. For the networks Vela knows (Libera.Chat, OFTC, the Ergo testnet, Rizon, EFnet and hackint), the address, port and website are Vela's own, checked against the network's site; for others, they come from erkstats.info.
-- It asks for your nickname, suggesting the one your networks use most<Device mac> (or one from your user name)</Device>, and checks it as you type.
+- It asks for your nickname, suggesting the one your networks use most (or for your first,<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>), and checks it as you type.
 - **I Have an Account on *network*** logs you in to your account as Vela connects, with your account and password; the password goes in your Keychain and only to that network.
 - It tips you off about registering your nickname, with the network's guide and help channel when Vela knows them.
 - **Connect and Join** adds the network, connects, joins the channel and opens it, saying **Connecting…** and **Joining…** as it goes. **Use a Bouncer Instead…** opens the bouncer form.

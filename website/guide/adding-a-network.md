@@ -9,17 +9,27 @@ description: Add an IRC network to Vela, with presets for Libera.Chat, OFTC and 
 Choose **File → Add Network…** (<kbd>⇧⌘N</kbd>), click **+** at the bottom of the sidebar, or go to **Settings → Networks**. The **Add Network** sheet opens.
 :::
 
+::: device iphone
+Swipe right on the conversation for the sidebar (or tap the sidebar button at the top left), then tap **+** at its bottom and choose **Add Network…**.
+:::
+
+::: device ipad
+Tap **+** at the bottom of the sidebar and choose **Add Network…**, or with a keyboard, press <kbd>⇧⌘N</kbd>.
+:::
+
 ::: device touch
-Tap **+** at the bottom of the sidebar and choose **Add Network…** (with a keyboard, <kbd>⇧⌘N</kbd>). Vela asks first how to connect:
+With tabs, the **+** at the end of the tab row has it too. Vela asks first how to connect:
 
 - **Through a Bouncer** (recommended) opens a short form for a soju or ZNC bouncer. See [Connecting through a bouncer](/guide/bouncers#adding-one-on-iphone-and-ipad).
 - **Directly to a Network** opens the **Add Network** form this page describes.
 
 Each form has **Back**, to choose again. **Add Network…** in **Settings → Networks** opens the **Add Network** form straight away.
+
+<Screenshot src="/screenshots/ios/iphone-add-network.webp" device="iphone" alt="Add a Network on iPhone: “How should Vela connect?” above two cards, Through a Bouncer, marked Recommended, which says a bouncer stays in your channels while Vela is closed, and Directly to a Network, then a What's a bouncer? link and Cancel" caption="On iPhone and iPad, Vela asks how to connect first." />
 :::
 
 ::: tip The quick way
-<Device mac>Click</Device><Device touch>Tap</Device> **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. Check the nickname<Device mac> (Vela suggests one from your Mac user name)</Device> and <Device mac>click</Device><Device touch>tap</Device> **Add Network**.
+<Device mac>Click</Device><Device touch>Tap</Device> **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. Check the nickname (Vela suggests<Device mac> one from your Mac user name</Device><Device touch> one such as `vela4821`</Device>) and <Device mac>click</Device><Device touch>tap</Device> **Add Network**.
 :::
 
 Presets are included for **Libera.Chat**, **OFTC**, **Ergo Testnet**, **Rizon**, **EFnet** and **hackint**, with the addresses and ports each network gives on its own website. EFnet's servers use self-signed certificates, so its preset accepts them (**Allow invalid certificates** is on): the connection is still encrypted, but Vela can't verify it's really EFnet. For anything else, fill in the fields yourself. To join a channel you've found on a network you haven't added, [Quick Connect](/guide/first-launch#quick-connect) fills all this in for you.
@@ -125,7 +135,7 @@ Right-click a network in the sidebar, or use the **Network** menu, to **Connect*
 :::
 
 ::: device touch
-Touch and hold a network in the sidebar to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**, or to move it with **Move Network Up** and **Move Network Down** (**Move Network Left** and **Move Network Right** with tabs). **Settings → Networks** lists them all; double-tap one to edit it, or drag it to change the order your networks appear in.
+Touch and hold a network in the sidebar (or its tab) to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**, or to move it with **Move Network Up** and **Move Network Down** (**Move Network Left** and **Move Network Right** with tabs). **Settings → Networks** lists them all: double-tap one to edit it, or touch and hold it to connect, edit or remove it.
 :::
 
 If you change the address, port, TLS, nickname or SASL login while connected, Vela reconnects for you. For other changes, such as a new password, choose **Reconnect** in the network's menu. A network that stopped because it [turned your login down](#login-turned-down) connects again as soon as you save a new login, a new password included.

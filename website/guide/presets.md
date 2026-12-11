@@ -5,7 +5,7 @@ description: Pick Vela's window layout, message style (Modern, Classic IRC or Co
 
 # Presets
 
-**Settings → Presets** sets up Vela's window in three choices that combine freely:
+**Settings → Presets** sets up Vela's <Device mac>window</Device><Device touch>screen</Device> in three choices that combine freely. <Device mac>Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name and choose **Settings…**.</Device> You choose:
 
 - a **window layout**: where your networks and channels live;
 - a **message style**: how each message is laid out;
@@ -21,9 +21,12 @@ The cards work from the keyboard: <kbd>Tab</kbd> goes from row to row, <kbd>←<
 
 You can also choose from:
 
-- the **View** menu: **View → Layout**, **View → Message Style** and **View → Density**, with a checkmark next to the choice your settings match. **View → Layout** also has **Tabs at Bottom** and **Always Show Server Row** (with tabs only), and **View → Message Style** has **Show**, **Collapse** and **Hide Join/Part Messages**.
-- the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type "layout", "message style" or "density" to list them.
+- the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>: **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type "layout", "message style" or "density" to list them.
 - the **Presets** section at the top of **Settings → Appearance**: a row each for **Window Layout**, **Message Style** and **Density**, with the same pictures, smaller, and **Customized** beside a row when no choice matches. They work from the keyboard like the cards. **All Presets** brings you here.
+
+::: device mac ipad
+The **View** menu<Device ipad>, in the menu bar with a keyboard,</Device> has them too: **View → Layout**, **View → Message Style** and **View → Density**, with a checkmark next to the choice your settings match. **View → Layout** also has **Tabs at Bottom** and **Always Show Server Row** (with tabs only), and **View → Message Style** has **Show**, **Collapse** and **Hide Join/Part Messages**.
+:::
 
 <Screenshot src="/screenshots/settings-appearance-presets.webp" alt="The Presets section at the top of Settings → Appearance: rows of little 8-bit pictures for the window layouts, message styles and densities, with Sidebar, Modern and Standard selected" />
 
@@ -33,14 +36,22 @@ You can also choose from:
 | --- | --- |
 | **Sidebar** | Networks and channels in a list on the left, which can fold down to an icon rail (<kbd>⌃⌘S</kbd>). Vela's default. |
 | **Tabs on Top** | Browser-style [tab stacks](/guide/tab-stacks) under the channel title bar: a row of networks over a row of channels. |
-| **Tabs in Title Bar** | Compact tabs in the title bar, beside the window buttons. The topic moves behind the **ⓘ** button. The most room for the conversation with tabs. |
+| **Tabs in Title Bar** | Compact tabs in the title bar<Device mac>, beside the window buttons</Device>. The topic moves behind the **ⓘ** button. The most room for the conversation with tabs. |
 | **Focus** | No sidebar and no tabs: just the conversation, with the channel's name and topic above it. |
+
+::: device iphone
+On iPhone, the conversation fills the screen whichever you choose. **Sidebar** is a panel you swipe in from the left, or a rail of your networks with **Sidebar: Rail** in **Settings → Layout**. With tabs, a row shows a few at a time, and **All Conversations** at its end shows them all. See [Getting Around on iPhone and iPad](/guide/getting-around).
+:::
+
+::: device ipad
+On iPad, **Settings → Layout** has two more choices: **Rail and Channels**, a rail of your networks with one network's channels beside it, and **Floating** panes, a little in from the screen's edges. See [The Wide Layout on iPad](/guide/getting-around#ipad).
+:::
 
 ### Focus
 
 <Screenshot src="/screenshots/layout-focus.webp" alt="The Focus layout: no sidebar and no tabs, only the channel's name, member count and topic above the conversation, with the member list on the right" caption="Focus, with the member list showing." />
 
-Focus takes away everything you use to move between channels, so the conversation has the whole window, with the channel's name, how many people are in it and its topic above it. Pick its card here, choose **View → Layout → Focus**, or use the **Focus** card under **Navigation** in **Settings → Layout**. To switch channels:
+Focus takes away everything you use to move between channels, so the conversation has the whole window, with the channel's name, how many people are in it and its topic above it. Pick its card here, <Device mac>choose **View → Layout → Focus**, </Device>or use the **Focus** card under **Navigation** in **Settings → Layout**. To switch channels:
 
 ::: device touch
 Tap the conversation's name at the top. It opens **Go to Conversation…**, and a count beside the name says how many mentions are waiting in other conversations. With a keyboard, these work too:
@@ -50,15 +61,17 @@ Tap the conversation's name at the top. It opens **Go to Conversation…**, and 
 - press <kbd>⌘1</kbd>–<kbd>⌘9</kbd> for the network's first nine channels and conversations, in the order the tabs would show them;
 - use **Go → Next Unread** (<kbd>⌥⇧⌘↓</kbd>), **Next Conversation** (<kbd>⌥⌘↓</kbd>), **Next Network** (<kbd>⌃⌘]</kbd>) and the rest of the **Go** menu.
 
-With no sidebar or tabs to show unread counts, **Go to Conversation…** shows them instead, with a badge for mentions, and the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](/guide/notifications#dock-badge) and notifications tell you about new messages. The [Activity](/guide/activity) bell above the conversation lists your mentions in every channel, and takes you to each one (<kbd>⇧⌘A</kbd>). With no **+** button, add a network or find channels from the **File** menu (<kbd>⇧⌘N</kbd> and <kbd>⌘J</kbd>) or the command palette (**Network: Add Network…** and **Channel: Find Channels…**). What a channel's <Device mac>right-click </Device>menu does is in the [command palette](/guide/command-palette) too, such as **Buffer: Mute** and **Channel: Leave #channel**.
+With no sidebar or tabs to show unread counts, **Go to Conversation…** shows them instead, with a badge for mentions, and the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](/guide/notifications#dock-badge) and notifications tell you about new messages. The [Activity](/guide/activity) bell above the conversation lists your mentions in every channel, and takes you to each one (<kbd>⇧⌘A</kbd>). With no **+** button, add a network or find channels from the<Device mac> **File** menu (<kbd>⇧⌘N</kbd> and <kbd>⌘J</kbd>) or the</Device> command palette (**Network: Add Network…** and **Channel: Find Channels…**). What a channel's <Device mac>right-click </Device>menu does is in the [command palette](/guide/command-palette) too, such as **Buffer: Mute** and **Channel: Leave #channel**.
 
+::: device mac ipad
 **Go → Focus Sidebar** (<kbd>⌥⌘1</kbd>) has nothing to go to in Focus, so <kbd>F6</kbd> goes round the messages, the message box and the member list. **View → Collapse Sidebar**, **Show Channel Title Bar**, **View → Layout → Always Show Server Row**, **Network → Move Channel** and **Move Network** are for the other layouts, so they're dimmed, and the command palette leaves them out.
+:::
 
 Earlier versions of Vela don't know Focus: if one of them reads your settings.json, it shows the sidebar.
 
 ### Tabs at the Bottom
 
-Tabs can also sit at the bottom, above the message box (**View → Layout → Tabs at Bottom**, or **Settings → Layout → Placement**). It isn't one of the four cards, so the Window Layout row says **Customized** while they're there.
+Tabs can also sit at the bottom, above the message box (<Device mac>**View → Layout → Tabs at Bottom**, or </Device>**Settings → Layout → Placement**). It isn't one of the four cards, so the Window Layout row says **Customized** while they're there.
 
 ## Message Style
 
@@ -84,7 +97,7 @@ The **Layout** cards in **Settings → Messages** change only the layout, not th
 
 Standard is Vela's default. Compact fits the most messages on screen while keeping Modern's groups apart; Comfortable is for easy reading. For tighter spacing still, set it in **Settings → Messages** (the row then shows **Customized**).
 
-**Density never changes your font size**, so it never undoes a size you chose yourself. Change that with **View → Bigger** (<kbd>⌘+</kbd>) and **Smaller** (<kbd>⌘−</kbd>), or in **Settings → Messages**.
+**Density never changes your font size**, so it never undoes a size you chose yourself. Change that <Device mac>with **View → Bigger** (<kbd>⌘+</kbd>) and **Smaller** (<kbd>⌘−</kbd>), or </Device>in **Settings → Messages**<Device touch>, or with your text size in the Settings app</Device>.
 
 ## Customized
 

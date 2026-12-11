@@ -35,7 +35,9 @@ This page is organized by need. The settings it names are also in the [command p
 
 **A hidden message** (one that says a [hidden word](/guide/report-and-hide#hidden-words), or that you hid) is read as "Hidden message from wren", never its text, with **Show Message**, **Report Message…** and **Ignore** as actions. The **Messages** rotor names it the same way, and the **Mentions** and **Links** rotors skip it.
 
-On a Mac, <kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
+::: device mac
+<kbd>VO-Shift-M</kbd> opens a message's menu, as a right-click does.
+:::
 
 **Rotors.** The **Messages** and **Mentions** rotors go from one message, or one mention of you, to the next, and VoiceOver's own **Links** rotor goes to messages with links. They work while you read the conversation, and with the keyboard in the messages (<kbd>⌥⌘2</kbd>), where they move the selection.
 
@@ -72,30 +74,49 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 - **Link previews** add "with image: …" when the description says something the title doesn't, or "image blurred" while a [blurred image](/guide/inline-media) is hidden, with a **Show Image** action.
 - **The image viewer** reads the image the same way.
 
-**The image viewer on iPhone and iPad** works without gestures. With VoiceOver, swipe up or down on the image to zoom in or out, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; a two-finger scrub closes it. Its buttons stay on screen while VoiceOver or Switch Control is on. With a keyboard, <kbd>Esc</kbd> closes it and <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> zoom.
+::: device touch
+**The image viewer works without gestures.** With VoiceOver, swipe up or down on the image to zoom in or out, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; a two-finger scrub closes it. Its buttons stay on screen while VoiceOver or Switch Control is on. With a keyboard, <kbd>Esc</kbd> closes it and <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> zoom.
+:::
 
 ## Keyboard {#keyboard}
 
 Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](/reference/keyboard-shortcuts) lists every key.
 
-**On a Mac,** <kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+::: device mac
+<kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 
 **With keyboard navigation on** (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> also reaches the tabs, the edges of the panes and the rows of lists in Settings. In a list such as highlight words or the ignore list, <kbd>Space</kbd> selects an entry and <kbd>Delete</kbd> removes it.
+:::
 
-**On iPad with a keyboard,** the same keys work:
+::: device ipad
+With a keyboard, the Mac's keys work:
 
-- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, <kbd>⌥⌘4</kbd> into the member list, and <kbd>⌘L</kbd> to the message box (<kbd>⌥⌘3</kbd> is the Mac's). <kbd>F6</kbd> goes from area to area.
+- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, <kbd>⌥⌘2</kbd> into the messages, <kbd>⌥⌘4</kbd> into the member list, and <kbd>⌘L</kbd> to the message box (<kbd>⌥⌘3</kbd> is the Mac's). <kbd>F6</kbd> goes from area to area.
 - In them, the arrows move, typing a name jumps to it (in the member list, it filters the list), and <kbd>←</kbd> and <kbd>→</kbd> fold a network's channels away and show them again.
+- In the messages, single keys act on the selected message, as on a Mac: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> lists every action in the palette. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 - In the member list, <kbd>Space</kbd> (or <kbd>⇧F10</kbd>) lists the person's actions in the palette.
 - <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box, and <kbd>⌘.</kbd> works as <kbd>Esc</kbd> everywhere.
 
-**On iPhone, and in a narrow iPad window,** the sidebar and the members are panels over the conversation. <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, and <kbd>Esc</kbd> puts them away. With VoiceOver, a two-finger scrub closes a panel. At the top of the sidebar's panel, **Discover** is beside **Hide Networks and Channels**; **Settings** is at the bottom.
+In a window too narrow for the panes side by side, the sidebar and the members are panels over the conversation, as on iPhone. <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, and <kbd>Esc</kbd> puts them away.
+:::
+
+::: device iphone
+The sidebar and the members are panels over the conversation. With a keyboard, <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, <kbd>⌘L</kbd> goes to the message box, and <kbd>Esc</kbd> puts them away. In them, the arrows move and typing a name jumps to it. <kbd>⌘.</kbd> works as <kbd>Esc</kbd> everywhere.
+:::
+
+::: device touch
+With VoiceOver, a two-finger scrub closes a panel. At the top of the sidebar's panel, **Discover** is beside **Hide Networks and Channels**; **Settings** is at the bottom.
+:::
 
 ## Text Size {#text-size}
 
-**On iPhone and iPad,** Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail), show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open. Chat text keeps the size set in **Settings → Messages → Size**, and grows and shrinks with your text size from there.
+::: device touch
+Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar and the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail), show their name large when you touch and hold them (the Large Content Viewer). When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open. Chat text keeps the size set in **Settings → Messages → Size**, and grows and shrinks with your text size from there.
+:::
 
-**On a Mac,** chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
+::: device mac
+Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
+:::
 
 ## Motion and Transparency {#motion}
 
@@ -153,7 +174,7 @@ Some marks are there whatever the setting: **Settings → Networks** shows a war
 
 ## Settings → Accessibility {#settings}
 
-<Screenshot src="/screenshots/settings-accessibility.webp" alt="Settings → Accessibility in Vela Night: High Contrast with Use a high-contrast theme set to With Increase Contrast; Color with switches for Differentiate without color (marked Same as macOS), Underline links and Color-blind-friendly nick colors; Motion with Reduce motion (Same as macOS); Text with the chat text size at 13 pt; and VoiceOver with Speak new mentions" caption="Settings → Accessibility on a Mac." />
+<Screenshot src="/screenshots/settings-accessibility.webp" alt="Settings → Accessibility in Vela Night: High Contrast with Use a high-contrast theme set to With Increase Contrast; Color with switches for Differentiate without color (marked Same as macOS), Underline links and Color-blind-friendly nick colors; Motion with Reduce motion (Same as macOS); Text with the chat text size at 13 pt; and VoiceOver with Speak new mentions" alt-iphone="Settings → Accessibility on iPhone: High Contrast with Use a high-contrast theme; Color with switches for Differentiate without color (marked Same as iOS), Underline links and Color-blind-friendly nick colors; Motion with Reduce motion (Same as iOS); Text, saying Vela follows your text size; and VoiceOver with Speak new mentions" alt-ipad="Settings → Accessibility on iPad: High Contrast with Use a high-contrast theme; Color with switches for Differentiate without color (marked Same as iPadOS), Underline links and Color-blind-friendly nick colors; Motion with Reduce motion (Same as iPadOS); Text, saying Vela follows your text size; and VoiceOver with Speak new mentions" caption="Settings → Accessibility on a Mac." caption-iphone="Settings → Accessibility on iPhone." caption-ipad="Settings → Accessibility on iPad." />
 
 | Setting | What it does |
 | --- | --- |

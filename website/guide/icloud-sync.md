@@ -20,11 +20,11 @@ It's off until you turn it on, on each device. Nothing goes anywhere but your ow
 
 On each device you want to share with, do one of these:
 
-- Open **Settings → iCloud Sync** and turn on **Sync with iCloud**.
+- Open **Settings → iCloud Sync** and turn on **Sync with iCloud**. <Device mac>Settings is **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Settings is the gear at the bottom of the sidebar.</Device>
 - On the welcome screen of a new install, choose **Sync with iCloud**, under **Add a Network or Bouncer…**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
 - In the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **iCloud: Sync with iCloud**.
 
-The device needs to be signed in to iCloud, with iCloud Drive on.
+The device needs to be signed in to iCloud, with iCloud Drive on: see <Device mac>**System Settings → *your name* → iCloud**</Device><Device touch>**Settings → *your name* → iCloud**</Device>.
 
 The first time a device syncs, iCloud's settings win where they differ from the device's, and the networks and themes in iCloud are added to the device's own. Its own networks and themes go to iCloud too, except that a network already in iCloud (the same server, port and nick) is joined to it rather than added twice. After that, each change goes everywhere.
 

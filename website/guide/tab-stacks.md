@@ -1,6 +1,6 @@
 ---
 title: Tab Stacks
-description: Use Vivaldi-style two-level tab stacks in Vela instead of the sidebar, placed at the top, in the title bar or above the message field, with corners from square to pill.
+description: Use Vivaldi-style two-level tab stacks instead of the sidebar, at the top, in the title bar or above the message field, with corners from square to pill, and every tab as a card on iPhone.
 ---
 
 # Tab Stacks
@@ -9,19 +9,19 @@ Instead of a sidebar, Vela can show your networks and channels as **two rows of 
 
 <Screenshot src="/screenshots/preset-tabbed.webp" alt="Tab stacks at the top of the window: a row of networks above a row of channels, with the selected tab merging into the conversation" caption="Tabs at the top." eager />
 
-Turn them on by choosing **Tabs on Top** or **Tabs in Title Bar** in **Settings → Presets** or **View → Layout** (see [Window Layout](/guide/presets#window-layout)), or the **Tabs** card under **Navigation** in **Settings → Layout**. The settings in its **Tabs** section apply while you use tabs.
+Turn them on by choosing **Tabs on Top** or **Tabs in Title Bar** in **Settings → Presets**<Device mac> or **View → Layout**</Device> (see [Window Layout](/guide/presets#window-layout)), or the **Tabs** card under **Navigation** in **Settings → Layout**. The settings in its **Tabs** section apply while you use tabs.
 
 ## Placement
 
-Put the tab stacks where they suit you, in **Settings → Layout → Placement** or **View → Layout**:
+Put the tab stacks where they suit you, in **Settings → Layout → Placement**<Device mac> or **View → Layout**</Device>:
 
 - **Top** (`top`), just below the channel header. The selected tab merges into the conversation, like a browser tab.
-- **Title bar** (`titleBar`), next to the window buttons. Your networks become a compact segmented group with the channel tabs beside them, and the topic moves into a popover behind the **ⓘ** button. This saves the most room.
+- **Title bar** (`titleBar`), <Device mac>next to the window buttons</Device><Device touch>at the top, in place of the channel's title</Device>. Your networks become a compact segmented group with the channel tabs beside them, and the topic moves into a popover behind the **ⓘ** button. This saves the most room.
 - **Bottom** (`bottom`), just above the message field, with tabs hanging from the conversation. It isn't one of the window layouts in **Settings → Presets**, which says **Customized** while the tabs are at the bottom.
 
 Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the member list button.
 
-<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" caption="In the title bar." />
+<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tab stacks at the top of the screen on iPhone, in place of the channel's title: networks in a segmented group, then channel tabs" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />
 
@@ -31,7 +31,7 @@ With tabs at the top or the bottom, the channel title bar shows the channel's na
 
 To bring it back, <Device mac>right-click</Device><Device touch>touch and hold</Device> an empty part of the title bar, before or after the tabs, and choose **Show Channel Title Bar**. The tabs go back where they were, at the top or the bottom. If they've been in the title bar since you opened Vela, they go to the top. A tab still has its own menu.
 
-**View → Show Channel Title Bar** does the same. It has a checkmark while the title bar is showing. Hiding the title bar is the same as choosing **Title bar** for **Placement**, so **Settings → Layout** shows the change. With the sidebar or the [Focus layout](/guide/presets#focus), the title bar always shows.
+<Device mac>**View → Show Channel Title Bar** does the same. It has a checkmark while the title bar is showing. </Device>Hiding the title bar is the same as choosing **Title bar** for **Placement**, so **Settings → Layout** shows the change. With the sidebar or the [Focus layout](/guide/presets#focus), the title bar always shows.
 
 With VoiceOver, the channel's name in the title bar has a **Hide Channel Title Bar** action, and the channel tabs in the title bar have **Show Channel Title Bar**.
 
@@ -45,7 +45,7 @@ With VoiceOver, the channel's name in the title bar has a **Hide Channel Title B
 
 ## The Network Row
 
-The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row).
+The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it<Device mac>, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row)</Device>.
 
 ## More Options
 
@@ -57,6 +57,8 @@ The row of network tabs shows each network's connection status and a badge when 
 
 ## Using Tabs
 
+<DeviceVideo name="tabs" alt="Using tab stacks: switching networks in the top row and channels in the row below, opening a tab's menu, and moving a tab to a new place" />
+
 - <Device mac>**Click**</Device><Device touch>**Tap**</Device> a tab to switch to it; <Device mac>**right-click**</Device><Device touch>**touch and hold**</Device> it for the same actions as in the sidebar (mark as read, mute, inline media, translation, Catch Me Up, leave, hide, remove, close).
 - **×** takes the place of a channel or conversation tab's **#** or avatar when you point at it. On a channel, it **leaves and removes** it: the tab goes. On a private conversation, it closes the conversation. Only that spot does this: a click anywhere else on the tab switches to it, and even the narrowest tab, or one with a short name like **#dn**, leaves more than half of itself for that. A **middle-click** anywhere on a tab does the same as its **×**.
 - **Through a bouncer** (ZNC or soju), a channel's **×** leaves it only in Vela: the bouncer stays in it, **detached**, and keeps its history, and the tab stays, dimmed, so you can join again and catch up. On a detached channel, **×** **hides** the tab; the channel stays on the bouncer. To make **×** remove channels from the bouncer instead, turn on **Closing a channel removes it from the bouncer** in **Settings → Networks → Channels**. See [Through a bouncer](/guide/joining-channels#through-a-bouncer).
@@ -66,13 +68,16 @@ The row of network tabs shows each network's connection status and a badge when 
   With no pointer, there's no **×**: touch and hold the tab and choose **Leave Channel**, **Remove Channel…** or **Close Conversation** from its menu. With a trackpad or mouse, iPad shows the **×** when you point at a tab.
   :::
 - Vela asks before leaving or removing a channel; see [Leave or remove](/guide/joining-channels#leave-or-remove) to turn that off.
-- **Closed a tab by mistake?** <kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20. A reopened tab goes back where it was. Without a keyboard, the [command palette](/guide/command-palette) has **Buffer: Reopen Closed Channel**, and **Reopen #channel (network)** for each one.
-- **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. **File → Close Window** is <kbd>⇧⌘W</kbd>.
+- **Closed a tab by mistake?** <Device mac><kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20.</Device><Device touch>**Reopen Closed Channel**, in the [command palette](/guide/command-palette), reopens removed and hidden channels and closed conversations, newest first, and the palette has **Reopen #channel (network)** for each of the last 20. On iPad, the menu bar's **File** menu has them too (<kbd>⇧⌘T</kbd>).</Device> A reopened tab goes back where it was.
 - **Move a tab** among its own kind: networks among networks, channels among the network's channels, and private conversations among its conversations.<Device mac> Drag it along its row: it passes a neighbor once its edge crosses that tab's middle, as in a browser, and <kbd>Esc</kbd> cancels.</Device><Device touch> Touch and hold it and choose **Move Left** or **Move Right** (**Move Network Left** or **Move Network Right** on a network): a drag scrolls the row instead.</Device> From the keyboard, <kbd>⌥⇧⌘[</kbd> and <kbd>⌥⇧⌘]</kbd> move the selected tab one place, and <kbd>⌃⌥⌘[</kbd> and <kbd>⌃⌥⌘]</kbd> move its network (also in the **Network** menu). The sidebar uses the same order. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 - <kbd>⌘1</kbd> to <kbd>⌘9</kbd> jump to the selected network's first nine channels and conversations, in the order their tabs are in. The console tab has no number.
 - <kbd>⇧⌘[</kbd> and <kbd>⇧⌘]</kbd> (or, on a Mac, <kbd>⌃⇧Tab</kbd> and <kbd>⌃Tab</kbd>) go to the previous and next tab, wrapping around at the ends. <kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> go to the previous and next network, on the tab you were last on there.
 - **With the keyboard alone**, <kbd>⌥⌘1</kbd> (**Go → Focus Tabs**) or <kbd>F6</kbd> puts the keyboard on the selected tab, with a ring in your theme's focus color. <kbd>←</kbd> and <kbd>→</kbd> select the tab beside it, <kbd>Home</kbd> and <kbd>End</kbd> the first and the last, and <kbd>↑</kbd> and <kbd>↓</kbd> go between the network row and the channel row. The keyboard stays on the tabs as you switch. <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. See [Keyboard shortcuts](/reference/keyboard-shortcuts#tabs).
 - The **+** at the end of a row joins a channel or adds a network.
+
+::: device mac
+**File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. **File → Close Window** is <kbd>⇧⌘W</kbd>.
+:::
 
 ## Tabs on iPhone <Badge text="iPhone" /> {#iphone}
 

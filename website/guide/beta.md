@@ -2,9 +2,9 @@
 title: Beta Versions
 description: Try the next version of Vela for Mac early. What a beta is, the risk to your saved data, how to get betas in Settings → Updates, going back to stable, and where to get the newest beta.
 devices: [mac]
-deviceAlternative:
-  text: Install on iPhone and iPad
-  link: /guide/install#iphone-and-ipad
+alternative:
+  text: Updating on iPhone and iPad
+  link: /guide/install#updating
 ---
 
 # Beta Versions
