@@ -9,7 +9,7 @@ When someone posts a link, Vela can show what's behind it right in the conversat
 
 ## What You'll See
 
-- **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show the first frame and a play button. <Device mac>Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click it to open it in your browser or copy it.</Device><Device touch>Tap an image to see it [full screen](#image-viewer), and touch and hold it to open it in your browser or copy it.</Device>
+- **Images** (JPEG, PNG, WebP and others) appear inline. Animated **GIF, APNG and WebP** play inline; with **Reduce Motion** on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show the first frame and a play button. <Device mac>Click an image to open it full size (<kbd>Esc</kbd> closes it). Right-click it to open it in your browser or copy it.</Device><Device touch>Tap an image to see it [full screen](#image-viewer). Touch and hold it for **Open in Browser** and **Copy Image**.</Device>
 - **Link previews** show a page's site name and icon, title, description and image, in [three sizes](#link-previews).
 - **GIFs from Tenor, GIPHY, Imgur and KLIPY** play inline too, on Tenor and GIPHY even when the link is to the GIF's page rather than the GIF itself. See [GIFs](#gifs).
 - **YouTube, Vimeo, Twitch, Streamable and Reddit** video links show the video's title, and (except on [Reddit](#reddit)) its thumbnail. Press **▶** to [play it right there](#videos).
@@ -17,9 +17,17 @@ When someone posts a link, Vela can show what's behind it right in the conversat
 
 [Supported media sites](/reference/media-sites) lists every site Vela knows, the links it recognizes on each, and what it fetches from them.
 
-<Device mac>Hover a message's previews and click the chevron to hide them, or right-click a preview and choose **Hide Previews**.</Device><Device touch>To hide a message's previews, touch and hold one and choose **Hide Previews**.</Device>
+::: device mac
+To hide a message's previews, hover them and click the chevron at their top right, or right-click a preview and choose **Hide Previews**.
+:::
 
-The settings below are in **Settings → Media**, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
+::: device touch
+To hide a message's previews, touch and hold one and choose **Hide Previews**. On iPad with a trackpad or mouse, a chevron at the previews' top right does it too, as on a Mac.
+:::
+
+They fold into one line, **Preview hidden**: <Device mac>click</Device><Device touch>tap</Device> it to show them again.
+
+The settings below are in **Settings → Media**<Device touch> (Settings is the gear at the bottom of the sidebar; see [Settings](/guide/getting-around#settings))</Device>, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
 
 ## Link Previews
 
@@ -30,7 +38,7 @@ Pick how much a link preview shows in **Settings → Media → Link Previews**:
 | Size | What it shows |
 | --- | --- |
 | **Minimal** | One line: the site, the title and a tiny thumbnail. |
-| **Standard** (default) | The title and two lines of description beside a thumbnail. In a narrow window the thumbnail drops out rather than squeezing the text. |
+| **Standard** (default) | The title and two lines of description beside a thumbnail. Where there's little room, the thumbnail drops out rather than squeezing the text. |
 | **Large** | A full card with a longer description and a large image underneath, like [Discord](https://discord.com) or [Slack](https://slack.com). |
 
 <Screenshot src="/screenshots/media-link-large.webp" alt="A Large link preview: a full card with the page's image underneath" caption="Large link previews." />
@@ -42,7 +50,7 @@ Pick how much a link preview shows in **Settings → Media → Link Previews**:
 :::
 
 ::: device touch
-**Tap a preview** to open the page in your browser. Touch and hold it to open or copy the link, or for its [site rules](#from-a-preview).
+**Tap a preview** to open the page in your browser. Touch and hold it for **Open Link** and **Copy Link**, its [site rules](#from-a-preview) and **Hide Previews**.
 :::
 
 Turn off **Show link previews** to show web pages as plain links. Images and videos have settings of their own.
@@ -83,15 +91,21 @@ From the command palette: **Media: Play Videos Inline**, **Compact Videos** and 
 
 ### Watching a Video
 
-- **Expand** a playing video with the button in its top-right corner, or <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Expand Video**. It fills Vela's window and keeps playing. Press <kbd>Esc</kbd>, <Device mac>click</Device><Device touch>tap</Device> outside the video or choose **Return** to put it back in the conversation.
-- **Full screen** still works: the player's own full-screen button <Device mac>uses macOS full screen</Device><Device touch>fills the screen</Device>.
-- **One at a time.** Starting a video pauses any other one that's playing.
-- **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was; press play to carry on. Closing the window stops every video.
-- **×** (or **Stop Video** in its <Device mac>right-click </Device>menu) closes the player and brings the thumbnail back.
+::: device mac
+- **Expand** a playing video with the button in its top-right corner, or right-click it and choose **Expand Video**. It fills Vela's window and keeps playing. Press <kbd>Esc</kbd>, click outside the video or choose **Return** to put it back in the conversation.
+- **Full screen** still works: the player's own full-screen button uses macOS full screen.
+- **×** (or **Stop Video** in its right-click menu) closes the player and brings the thumbnail back.
+:::
 
 ::: device touch
-**Sound, even on silent.** A video you play has sound even with the Ring/Silent switch set to silent, as in other video apps, and music playing in another app pauses for it, and can carry on once the video stops. A GIF, which has no sound, changes nothing.
+- **Expand** a playing video with the button in its top-right corner, or touch and hold it and choose **Expand Video**. It fills Vela's screen and keeps playing. Tap outside the video, or **Return**, to put it back in the conversation.
+- **Full screen** still works: the player's own full-screen button fills the screen.
+- **×** (or **Stop Video** when you touch and hold it) closes the player and brings the thumbnail back.
+- **Sound, even on silent.** A video you play has sound even with the Ring/Silent switch set to silent, as in other video apps, and music playing in another app pauses for it, and can carry on once the video stops. A GIF, which has no sound, changes nothing.
 :::
+
+- **One at a time.** Starting a video pauses any other one that's playing.
+- **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was; press play to carry on.<Device mac> Closing the window stops every video.</Device>
 
 Vela keeps up to three players loaded. Starting a fourth closes the one you used least recently.
 
@@ -106,7 +120,7 @@ Vela keeps up to three players loaded. Starting a fourth closes the one you used
 
 In **Settings → Media → Images**:
 
-- **Size.** **Full size** shows images inline, up to the **Maximum image height** (320 points by default); taller ones are scaled down. **Thumbnail** keeps them small; <Device mac>click</Device><Device touch>tap</Device> one to see it full size.
+- **Size.** **Full size** shows images inline, up to the **Maximum image height** (320 points by default); taller ones are scaled down. **Thumbnail** keeps them small; <Device mac>click one to see it full size</Device><Device touch>tap one to see it full screen</Device>.
 - **Largest image to load automatically** (10 MB by default). Bigger images show a placeholder you can <Device mac>click</Device><Device touch>tap</Device> to load.
 
 Animated images play at the size they're shown, decoded in the background so scrolling stays smooth. One larger than 16 megapixels, however small its file, shows a chip that opens it in your browser instead.
@@ -117,7 +131,9 @@ From the command palette: **Media: Full-Size Images** and **Image Thumbnails**.
 
 ### Full Screen on iPhone and iPad <Badge text="iPhone & iPad" /> {#image-viewer}
 
-On iPhone and iPad, tapping an image or a GIF shows it full screen, over everything, on your theme's window color.
+On iPhone and iPad, tapping an image or a GIF shows it full screen, over everything, on your theme's window color. **Open Image Viewer**, when you touch and hold it, does the same.
+
+<DeviceVideo name="image-viewer" alt="An image in a channel is tapped and opens full screen. A pinch zooms in, a double-tap fits it again, a tap shows Copy Image, Open in Browser and Share, and a swipe down closes it." />
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-image-viewer.webp" alt="An image full screen on iPhone: Close at the top left, and at the bottom a panel with the image's name and size, and Copy Image, Open in Browser and Share" caption="The image viewer on iPhone." />
 
@@ -126,6 +142,8 @@ On iPhone and iPad, tapping an image or a GIF shows it full screen, over everyth
 - **Tap the image** to show or hide its buttons: **Play** or **Pause** for an animation, **Copy Image** (**Copy Link** for a GIF from a GIF site), **Open in Browser**, and **Share**, whose sheet can save the image to Photos.
 - **With a keyboard,** <kbd>⌘+</kbd> and <kbd>⌘−</kbd> zoom, <kbd>⌘0</kbd> shows the actual size and <kbd>Esc</kbd> closes it.
 - **With VoiceOver,** the image is read as the conversation reads it. Swipe up or down on it to zoom, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; the escape gesture closes it. With VoiceOver or Switch Control on, the buttons stay.
+
+On a Mac, clicking an image opens it full size over Vela's window; <kbd>Esc</kbd>, or a click outside it, closes it.
 
 ## GIFs
 
@@ -143,8 +161,8 @@ Links to GIFs on these sites play inline. On Tenor and GIPHY, so do links to the
 Any other link to a `.gif`, `.webp` or `.apng` file plays inline as an [image](#images). For every link form, see [Supported media sites](/reference/media-sites#gifs).
 
 - **Small and smooth.** These sites keep a video copy of every GIF, usually a tenth of its size or less, and Vela plays that copy: silent, looping and without controls, just like a GIF. Stickers, which have see-through backgrounds, play from the GIF itself. If the video copy can't be loaded, Vela plays the GIF instead. A KLIPY link leads only to the file it names, so a KLIPY GIF plays as it was linked: the GIF or WebP itself, or the video copy when the link is to the `.mp4`.
-- **Sized like images.** GIFs follow the [Images](#images) settings: **Full size**, up to the **Maximum image height**, or **Thumbnail**, which plays while the pointer is over it<Device touch> (without a pointer, tap its **GIF** badge)</Device>. A GIF bigger than **Largest image to load automatically** shows a chip that opens it in your browser.
-- **Pause and play** with the **GIF** badge in the corner, or from the GIF's menu (<Device mac>right-click</Device><Device touch>touch and hold</Device> it). A GIF starts a moment after it scrolls into view, showing its first frame until then, so scrolling quickly past GIFs stays smooth. GIFs pause while they're scrolled out of view. With **Reduce Motion** turned on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show their first frame and a play button.
+- **Sized like images.** GIFs follow the [Images](#images) settings: **Full size**, up to the **Maximum image height**, or **Thumbnail**, which plays while the pointer is over it. <Device touch>Without a pointer, touch and hold a thumbnail and choose **Play Animation**, or tap it to watch it full screen. </Device>A GIF bigger than **Largest image to load automatically** shows a chip that opens it in your browser.
+- **Pause and play** with the **GIF** badge in the corner of a full-size GIF, or with **Pause Animation** and **Play Animation** in the GIF's menu (<Device mac>right-click</Device><Device touch>touch and hold</Device> it). A GIF starts a moment after it scrolls into view, showing its first frame until then, so scrolling quickly past GIFs stays smooth. GIFs pause while they're scrolled out of view. With **Reduce Motion** turned on (in your system's settings or [Settings → Accessibility](/guide/accessibility#motion)), they show their first frame and a play button.
 - <Device mac>**Click a GIF** to see it larger (<kbd>Esc</kbd> closes it).</Device><Device touch>**Tap a GIF** to see it [full screen](#image-viewer).</Device> The line underneath, such as **via GIPHY · giphy.com**, says where it's from; <Device mac>click</Device><Device touch>tap</Device> it to open the GIF's page in your browser<Device mac>, or drag across it to select it</Device>. Under a KLIPY GIF it reads **via KLIPY · klipy.com**: it opens the GIF's own page on klipy.com when you sent the GIF with [GIF search](/guide/emoji-and-gifs#gifs) since you opened Vela, and klipy.com otherwise, since a KLIPY link doesn't say which page is the GIF's.
 - **KLIPY's watermark.** KLIPY's GIFs show a small, see-through **KLIPY** in the bottom-left corner, as KLIPY asks, with the **GIF** badge beside it. <Device mac>Clicking</Device><Device touch>Tapping</Device> it does the same as the rest of the GIF.
 - **Your other settings apply** as they do to images: [blur](#blur), [site rules](#site-rules), the [adult-site filter](#adult-sites), **Load previews automatically** (a **Load GIF** button until you choose it) and turning media off for a channel. On a site set to **Text only**, a GIF link gets a link preview with the GIF's title and no animation.
@@ -179,8 +197,12 @@ If that's more than you want, the rest of this page shows how to turn previews o
 Click the **picture icon** in a channel's header, or right-click the channel and choose **Disable Inline Media**.
 :::
 
-::: device touch
-Touch and hold the channel and choose **Disable Inline Media**. On iPad, the **picture icon** in the channel's header does it too. On iPhone, when the header's buttons fold into a **More** menu, it has **Turn Off Inline Media**.
+::: device iphone
+Touch and hold the channel in the sidebar (or its tab) and choose **Disable Inline Media**. When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), it has **Turn Off Inline Media** for the channel you're in.
+:::
+
+::: device ipad
+Tap the **picture icon** in the channel's header, or touch and hold the channel in the sidebar (or its tab) and choose **Disable Inline Media**. In a window too narrow for the icon, when the title bar's buttons fold into a **More** menu, it has **Turn Off Inline Media**.
 :::
 
 That channel shows plain links from then on. **Settings → Media** counts the channels you've turned off and can turn them all back on.
@@ -189,7 +211,7 @@ To turn media off for a whole network, <Device mac>right-click</Device><Device t
 
 ## Hiding Adult Sites {#adult-sites}
 
-**Hide previews of adult sites** (in **Settings → Media → Restrictions**) is on by default. Links to adult sites stay clickable, but Vela doesn't preview them: it fetches no page, image, thumbnail or player from the site. A quiet chip says why instead.
+**Hide previews of adult sites** (in **Settings → Media → Restrictions**) is on by default. Links to adult sites stay <Device mac>clickable</Device><Device touch>tappable</Device>, but Vela doesn't preview them: it fetches no page, image, thumbnail or player from the site. A quiet chip says why instead.
 
 <Screenshot src="/screenshots/media-restrictions.webp" alt="Blocked previews: chips reading “Adult site · preview blocked” and “Blocked site”, each with Show Once and a second button, above a link preview whose thumbnail is blurred" caption="Blocked previews show a chip saying why." />
 
@@ -272,9 +294,15 @@ Rules are stored in [`media.siteRules`](/reference/settings#media.siteRules), wi
 
 ## Blur Images Until Clicked {#blur}
 
-Turn on <Device mac>**Blur images until clicked**</Device><Device touch>**Blur images until tapped**</Device> (in **Settings → Media → Restrictions**) and images, GIFs, link preview images, video thumbnails and video stills stay blurred, with <Device mac>**Click to show**</Device><Device touch>**Tap to show**</Device>, until you <Device mac>click</Device><Device touch>tap</Device> them. The first <Device mac>click</Device><Device touch>tap</Device> only reveals: it doesn't open the viewer or start the video. To hide something again, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Blur Again**.
+::: device mac
+Turn on **Blur images until clicked** (in **Settings → Media → Restrictions**) and images, GIFs, link preview images, video thumbnails and video stills stay blurred, with **Click to show**, until you click them. The first click only reveals: it doesn't open the viewer or start the video. To hide something again, right-click it and choose **Blur Again**.
+:::
 
-<Screenshot src="/screenshots/media-blur.webp" alt="A photo of the northern lights shown blurred in the chat, with a Click to show label over it" caption="A blurred image waits for a click." />
+::: device touch
+Turn on **Blur images until tapped** (in **Settings → Media → Restrictions**) and images, GIFs, link preview images, video thumbnails and video stills stay blurred, with **Tap to show**, until you tap them. The first tap only reveals: it doesn't open the viewer or start the video. Touching and holding a blurred image offers **Show Image** too. To hide something again, touch and hold it and choose **Blur Again**.
+:::
+
+<Screenshot src="/screenshots/media-blur.webp" alt="A photo of the northern lights shown blurred in the chat, with a Click to show label over it" alt-iphone="A photo of the northern lights shown blurred in the chat, with a Tap to show label over it" alt-ipad="A photo of the northern lights shown blurred in the chat, with a Tap to show label over it" caption="A blurred image waits for a click." caption-iphone="A blurred image waits for a tap." caption-ipad="A blurred image waits for a tap." />
 
 To blur only some places, <Device mac>right-click</Device><Device touch>touch and hold</Device> a channel or conversation and choose **Blur Images**, or a network and choose **Blur Images on This Network**. **Settings → Media** counts them ("Blurred in 2 channels") and can clear them all.
 

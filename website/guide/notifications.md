@@ -1,9 +1,13 @@
 ---
 title: Notifications & Highlights
-description: How Vela notifies you about mentions, replies and private messages, highlight words, muting channels, the app icon's badge on iPhone and iPad, and the Dock icon's badge, offline mark and bouncing.
+description: How Vela notifies you about mentions, replies and private messages, highlight words, muting channels, the badge on the Dock or app icon, and the Dock's offline mark and bouncing.
 ---
 
 # Notifications & Highlights
+
+::: device touch
+On iPhone and iPad, Vela notifies you while it's open, and for about 25 seconds after you leave it: it has no push notifications. See [On iPhone and iPad](#iphone-and-ipad).
+:::
 
 ## What Counts as a Highlight
 
@@ -11,8 +15,8 @@ A message **highlights** you when it contains your current nickname, or one of y
 
 Add highlight words in two places:
 
-- **Settings → Notifications → Highlight Words** apply on every network.
-- A network's own **Highlight Words** (<Device mac>right-click</Device><Device touch>touch and hold</Device> it → **Edit Network…**) apply only there.
+- **Settings → Notifications → Highlight Words** apply on every network. Type one in **Add a word or phrase** and <Device mac>press <kbd>Return</kbd> or click **+**</Device><Device touch>tap **+**</Device>. To take one out, <Device mac>click</Device><Device touch>tap</Device> it, then **−**.
+- A network's own **Highlight Words** (<Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose **Edit Network…**) apply only there.
 
 Changes to your highlight words apply right away, on networks you're already connected to as well.
 
@@ -20,7 +24,7 @@ Highlighted messages get a tinted background and an accent bar in the conversati
 
 ### Replies to You {#replies}
 
-A reply to one of your messages counts as a mention too, even when it doesn't say your nick. It posts a notification, counts in the channel's mention badge and the [<Device mac>Dock</Device><Device touch>app icon's</Device> badge](#dock-badge), gets the mention highlight in the conversation and goes in [Activity](/guide/activity).
+A reply to one of your messages counts as a mention too, even when it doesn't say your nick. It posts a notification, counts in the channel's mention badge and the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](#dock-badge), gets the mention highlight in the conversation and goes in [Activity](/guide/activity).
 
 It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel. See [Replies](/guide/reactions-replies-typing#replies).
 
@@ -33,13 +37,21 @@ Vela posts a notification for:
 - **Highlights**, when someone mentions you.
 - **Private messages**, every message in a one-to-one conversation.
 
-You don't get notified about the conversation you're looking at while Vela is in front. <Device mac>Click</Device><Device touch>Tap</Device> a notification to jump straight to its message in the conversation.<Device mac> If you closed Vela's window, it opens again.</Device> The first time Vela has something to tell you, <Device mac>macOS</Device><Device touch>iOS</Device> asks whether to allow notifications.
+You don't get notified about the conversation you're looking at while Vela is in front. <Device mac>Click</Device><Device touch>Tap</Device> a notification to jump straight to its message in the conversation.<Device mac> If you closed Vela's window, it opens again.</Device> The first time Vela has something to tell you, <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> asks whether to allow notifications.
 
-Turn either kind off, or turn off the sound, in **Settings → Notifications**. Banner style, lock screen previews and Focus filters are up to <Device mac>macOS</Device><Device touch>iOS</Device>: **Open Notification Settings…** opens <Device mac>them in System Settings</Device><Device touch>Vela's page in the Settings app</Device>. Turning off **Highlights** stops the banners only: mentions still count in badges and go in [Activity](/guide/activity).
+Turn either kind off, or turn off **Play a sound**, in **Settings → Notifications**. Turning off **Highlights** stops the banners only: mentions still count in badges and go in [Activity](/guide/activity).
 
-Missed a banner, or dismissed it too soon? The bell in the channel's title bar opens [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>), a list of your mentions in every channel. <Device mac>Click</Device><Device touch>Tap</Device> one to go to its message.
+::: device mac
+Banner style, lock screen previews and Focus filters are up to macOS: **Open Notification Settings…**, at the end of **Settings → Notifications**, opens them in System Settings.
+:::
 
-On macOS 27 and iOS 27, you can ask Siri to "reply to this" while a notification from Vela is showing. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#macos-27).
+::: device touch
+Banner style, lock screen previews and Focus filters are up to the system: **Open Notification Settings…**, at the end of Vela's **Settings → Notifications**, opens Vela's page in the Settings app.
+:::
+
+Missed a banner, or dismissed it too soon? The bell in the channel's title bar opens [Activity](/guide/activity)<Device mac> (<kbd>⇧⌘A</kbd>)</Device>, a list of your mentions in every channel. <Device mac>Click</Device><Device touch>Tap</Device> one to go to its message.
+
+On <Device mac>macOS 27</Device><Device iphone>iOS 27</Device><Device ipad>iPadOS 27</Device> and later, you can ask Siri to "reply to this" while a notification from Vela is showing. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#macos-27).
 
 ## On iPhone and iPad <Badge text="iPhone & iPad" /> {#iphone-and-ipad}
 
@@ -51,36 +63,37 @@ Vela has no push notifications. It connects to IRC itself, from your iPhone or i
 
 ## Muting a Channel
 
-<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation and choose **Mute**. A muted channel:
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation<Device touch> in the sidebar or the tabs</Device> and choose **Mute**. A muted channel:
 
 - doesn't count toward unread totals, and shows a **bell with a slash** instead of an unread count;
 - doesn't notify you, **except when someone mentions you**. Mentions always get through, and go in [Activity](/guide/activity);
-- never counts toward the [Dock badge](#dock-badge) (or the app icon's badge on iPhone and iPad) and never bounces the Dock icon, mentions included.
+- never counts toward the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](#dock-badge)<Device mac> and never bounces the Dock icon</Device>, mentions included.
 
 Choose **Unmute** to undo it.
 
 ## Unread Counts
 
 - The sidebar and tabs show how many messages you haven't read in each channel, and a separate accent-colored badge for mentions and private messages.
-- Messages a [bouncer](/guide/bouncers) replays when Vela connects count too, in these badges and the Dock's, when they're newer than where you stopped reading. They're counted quietly: no banners, sounds or Dock bounces for old messages. Mentions among them go in [Activity](/guide/activity), so you can find them.
-- The Dock icon (the app icon on iPhone and iPad) shows a badge too: see [The Badge](#dock-badge).
-- **Mark as Read** (<Device mac>right-click</Device><Device touch>touch and hold</Device> a channel) or **Mark All as Read** (in the **Go** menu or the [command palette](/guide/command-palette)) clears them.
+- Messages a [bouncer](/guide/bouncers) replays when Vela connects count too, in these badges and the <Device mac>Dock icon's</Device><Device touch>app icon's</Device>, when they're newer than where you stopped reading. They're counted quietly: no banners, sounds<Device mac> or Dock bounces</Device> for old messages. Mentions among them go in [Activity](/guide/activity), so you can find them.
+- The <Device mac>Dock icon</Device><Device touch>app icon on your Home Screen</Device> shows a badge too: see [The Badge](#dock-badge).
+- **Mark as Read** (<Device mac>right-click</Device><Device touch>touch and hold</Device> a channel) clears one channel.
+- **Mark All as Read** clears them all. <Device mac>It's in the **Go** menu and the [command palette](/guide/command-palette).</Device><Device iphone>It's in the [command palette](/guide/command-palette): touch and hold the conversation's name and choose **Commands…**.</Device><Device ipad>It's in the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**), and with a keyboard, in the **Go** menu.</Device>
 - Ask Siri "Check my Vela mentions" to hear where you're mentioned, or run **Check Mentions** in [Shortcuts](/guide/siri-shortcuts#shortcuts).
-- <kbd>⌥⇧⌘↓</kbd> jumps to the next channel with unread messages, and <kbd>⌥⇧⌘↑</kbd> to the previous one.
+- <Device touch>With a keyboard, </Device><kbd>⌥⇧⌘↓</kbd> jumps to the next channel with unread messages, and <kbd>⌥⇧⌘↑</kbd> to the previous one.
 
 Prefer a calmer sidebar? Turn off **Settings → Layout → Unread counts** and channels show a small dot instead of a number (accent-colored for mentions).
 
-## The Dock Icon {#dock}
+## The Dock and Home Screen Icon {#dock}
 
 ::: device mac
 Vela's Dock icon can show a badge counting what you haven't read, a mark when a network goes offline, and bounce when someone wants you. Choose all of it in **Settings → Notifications → Dock**.
-
-<Screenshot src="/screenshots/settings-dock.webp" alt="Settings → Notifications: the Dock section, with the badge switch on, Count set to Mentions and highlight words and Private messages, Style set to 99+, the offline mark switch on beside a small Vela icon wearing the amber mark, and Bounce the Dock icon set to Off, then the Highlight words section" caption="The Dock section of Settings → Notifications." />
 :::
 
 ::: device touch
-On iPhone and iPad, Vela's app icon has the badge, on the Home Screen and in the App Library. Choose what it counts in **Settings → Notifications → App Icon Badge**. The offline mark and bouncing are the Mac's.
+Vela's app icon has a badge counting what you haven't read, on the Home Screen and in the App Library. Choose what it counts in **Settings → Notifications → App Icon Badge**. The Mac's offline mark and bouncing aren't on iPhone and iPad.
 :::
+
+<Screenshot src="/screenshots/settings-dock.webp" devices="mac" alt="Settings → Notifications: the Dock section, with the badge switch on, Count set to Mentions and highlight words and Private messages, Style set to 99+, the offline mark switch on beside a small Vela icon wearing the amber mark, and Bounce the Dock icon set to Off, then the Highlight words section" caption="The Dock section of Settings → Notifications." />
 
 ### The Badge {#dock-badge}
 
@@ -103,13 +116,13 @@ The default, **Mentions and highlight words** plus **Private messages**, is what
 :::
 
 ::: device touch
-The app icon's badge is always the number, and it shows once notifications are allowed for Vela.
+The app icon's badge is always the number. It shows once notifications are allowed for Vela, which Vela asks for with its first notification.
 :::
 
-Turn the badge off or on from the [command palette](/guide/command-palette) too, with **Notifications: Show Dock Badge**.
+Turn the badge off or on from the [command palette](/guide/command-palette) too, with **Notifications: Show Dock Badge**<Device touch> (on iPhone and iPad, it's the app icon's)</Device>.
 
 ::: tip Badge not showing?
-<Device mac>macOS can hide app badges. If Vela's never appears, check that **Badge application icon** is on for Vela in **System Settings → Notifications**.</Device><Device touch>The badge needs notifications allowed for Vela. If it never appears, check Vela in **Settings → Notifications**: **Open Notification Settings…**, in Vela's **Settings → Notifications**, takes you there.</Device>
+<Device mac>macOS can hide app badges. If Vela's never appears, check that **Badge application icon** is on for Vela in **System Settings → Notifications**.</Device><Device touch>The badge needs notifications allowed for Vela. If it never appears, check that **Badges** is on for Vela in the Settings app's **Notifications**: **Open Notification Settings…**, in Vela's **Settings → Notifications**, takes you there.</Device>
 :::
 
 ### When a Network Is Offline <Badge text="Mac" /> {#offline}

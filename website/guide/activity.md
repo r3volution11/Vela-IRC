@@ -9,7 +9,7 @@ description: Activity lists every time someone in a channel said your nick or a 
 
 It's for finding the message behind a notification. <Device mac>Click</Device><Device touch>Tap</Device> an entry and Vela takes you to that message in its channel.
 
-<Screenshot src="/screenshots/activity.webp" alt="Vela's window in Palenight with Activity open under the bell, which shows 2: a timeline of mentions from #vela, #ergo and #debian, newest first, with unread dots, nicks in their colors, the matched nick or word emphasized, a reply marked Replied, the Unread and All filter at the top and Mark All Read and Clear All at the bottom" caption="Activity, open from the bell in the channel header." />
+<Screenshot src="/screenshots/activity.webp" alt="Vela's window in Palenight with Activity open under the bell, which shows 2: a timeline of mentions from #vela, #ergo and #debian, newest first, with unread dots, nicks in their colors, the matched nick or word emphasized, a reply marked Replied, the Unread and All filter at the top and Mark All Read and Clear All at the bottom" alt-iphone="Activity open under the bell on iPhone, over the conversation: a timeline of mentions, newest first, with unread dots, nicks in their colors and the matched nick or word emphasized, the Unread and All filter at the top and Mark All Read and Clear All at the bottom" alt-ipad="Activity open under the bell on iPad: a timeline of mentions, newest first, with unread dots, nicks in their colors and the matched nick or word emphasized, the Unread and All filter at the top and Mark All Read and Clear All at the bottom" caption="Activity, open from the bell in the channel header." />
 
 ## What's in It {#what-counts}
 
@@ -23,7 +23,7 @@ A mention that arrives while you're looking at its channel isn't recorded: you'v
 
 These are recorded too:
 
-- **Mentions a bouncer replays.** When a [bouncer](/guide/bouncers), or a server with chat history, replays what you missed, mentions newer than where you stopped reading go in Activity. Replayed messages still don't post banners or play sounds, so Activity is where you find them.
+- **Mentions a bouncer replays.** When a [bouncer](/guide/bouncers), or a server with chat history, replays what you missed, mentions newer than where you stopped reading go in Activity. Replayed messages still don't post banners or play sounds, so Activity is where you find them.<Device touch> On iPhone and iPad, that's how you find what was said while Vela was [away](/guide/notifications#iphone-and-ipad).</Device>
 - **Mentions in muted channels.** Mentions already get through a [mute](/guide/notifications#muting-a-channel) to notify you, and they go in Activity too.
 - **Mentions with banners turned off.** **Highlights** in **Settings → Notifications** ([`notifications.highlights`](/reference/settings#notifications.highlights)) only turns the banners on or off. Activity records mentions either way.
 
@@ -38,13 +38,30 @@ The bell is in the channel's title bar, beside the member list button, with a co
 
 To open Activity:
 
-- <Device mac>click</Device><Device touch>tap</Device> the bell;
+::: device mac
+- click the bell;
 - choose **Go → Activity** (<kbd>⇧⌘A</kbd>), which also closes it;
 - or open the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
-
-::: device touch
-On iPhone, Activity opens under the bell too, over the conversation. When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), **Activity** is in it, with its count, and a dot on the **More** button says there's something new; Activity then opens at the top of the screen.
 :::
+
+::: device iphone
+- tap the bell: Activity opens under it, over the conversation;
+- or open the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+
+When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), **Activity** is in it, with its count, and a dot on the **More** button says there's something new. Activity then opens at the top of the screen.
+
+With a keyboard, <kbd>⇧⌘A</kbd> opens and closes it.
+:::
+
+::: device ipad
+- tap the bell: Activity opens under it;
+- with a keyboard, choose **Go → Activity** in the menu bar, or press <kbd>⇧⌘A</kbd>, which also closes it;
+- or open the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**, or press <kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+
+In a window too narrow for the title bar's buttons, they fold into a **More** menu, as on iPhone: **Activity** is in it, with its count, and a dot on **More** says there's something new.
+:::
+
+<DeviceVideo name="activity" alt="The bell in the title bar shows 2. Tapping it opens Activity, a list of mentions newest first; tapping an entry switches to its channel, scrolls to the message and flashes it." />
 
 The bell's count is drawn in your theme's `activity.badgeBackground` and `activity.badgeForeground` colors, which match the sidebar's mention badge unless your theme sets them. See [Theme tokens](/reference/theme-tokens).
 
@@ -69,10 +86,17 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 
 - **Reading the channel marks its entries read.** That happens at the same moment the channel's mention badge clears, so catching up in the channel catches up Activity too.
 - **Opening an entry** marks it read.
-- <Device mac>**Right-click an entry**</Device><Device touch>**Touch and hold an entry**</Device> for **Mark as Read** (or **Mark as Unread**), **Remove** and **Copy Message**.
+- <Device mac>**Right-click an entry**</Device><Device touch>**Touch and hold an entry**</Device> for **Mark as Read** (or **Mark as Unread**), **Copy Message** and **Remove**.
 - **Mark All Read**, at the bottom, marks every entry read.
 - **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and <Device mac>clicking</Device><Device touch>tapping</Device> it again clears the list. **Clear Activity** in the command palette clears without asking.
+
+::: device mac
 - **Changed your mind?** **Edit → Undo** (<kbd>⌘Z</kbd>) puts back what **Clear All**, **Clear Activity** or **Remove** took out, read or unread as it was, and **Redo** (<kbd>⇧⌘Z</kbd>) takes it out again. It works with Activity open, too.
+:::
+
+::: device touch
+- **There's no undo** on iPhone and iPad: what **Clear All**, **Clear Activity** and **Remove** take out stays out. To keep an entry without its dot, choose **Mark as Read** instead.
+:::
 
 ## How Long Mentions Stay {#expiry}
 
@@ -87,6 +111,7 @@ Marking a read mention unread stops its clock, until you read it again.
 
 ## From the Keyboard {#keyboard}
 
+::: device mac
 | Action | Shortcut |
 | --- | --- |
 | Open or close Activity (**Go → Activity**) | <kbd>⇧⌘A</kbd> |
@@ -98,15 +123,21 @@ Marking a read mention unread stops its clock, until you read it again.
 | Redo it | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> |
 
+:::
+
+::: device touch
+With a keyboard, <kbd>⇧⌘A</kbd> opens and closes Activity<Device ipad> (**Go → Activity** in the menu bar)</Device>. Moving through the entries with the arrow keys is on the Mac; on iPhone and iPad, tap an entry, or use VoiceOver.
+:::
+
 ## Hide the Bell {#hide-the-bell}
 
-Choose **View → Show Activity Button** to hide the bell, and again to bring it back, or turn off **Show Activity button** in **Settings → Notifications**. In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
+<Device mac>Choose **View → Show Activity Button** to hide the bell, and again to bring it back, or turn off **Show Activity button** in **Settings → Notifications**.</Device><Device iphone>Turn off **Show Activity button** in **Settings → Notifications** to hide the bell, and on again to bring it back.</Device><Device ipad>Turn off **Show Activity button** in **Settings → Notifications** to hide the bell, and on again to bring it back. With a keyboard, **View → Show Activity Button** in the menu bar does it too.</Device> In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
 
-With the bell hidden, <kbd>⇧⌘A</kbd>, or **Activity** in the command palette, still opens Activity, as a panel at the top of the window.
+With the bell hidden, **Activity** in the command palette<Device mac>, or <kbd>⇧⌘A</kbd>,</Device><Device touch>, or <kbd>⇧⌘A</kbd> with a keyboard,</Device> still opens Activity, as a panel at the top of the <Device mac>window</Device><Device touch>screen</Device>.
 
 ## Replies Count as Mentions {#replies}
 
-A reply to one of your messages counts as a mention, even when it doesn't say your nick. That's true everywhere, not just in Activity: it posts a notification, counts in the channel's mention badge and the <Device mac>Dock's</Device><Device touch>app icon's</Device> badge, and gets the mention highlight in the conversation.
+A reply to one of your messages counts as a mention, even when it doesn't say your nick. That's true everywhere, not just in Activity: it posts a notification, counts in the channel's mention badge and the <Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge, and gets the mention highlight in the conversation.
 
 It needs a server or bouncer that supports IRCv3 replies (`+draft/reply`) and message IDs. Vela recognizes a reply to you when your original message is still loaded in the channel.
 
@@ -126,7 +157,7 @@ Activity keeps the newest 500 entries, and [mentions leave on their own](#expiry
 
 Entries also go when what they point to does:
 
-- **Removing or hiding a channel**, or removing a network, removes its entries. Bringing the channel back with **Edit → Undo** or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) brings its entries back too. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
+- **Removing or hiding a channel**, or removing a network, removes its entries. Bringing the channel back with <Device mac>**Edit → Undo** or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>)</Device><Device touch>**Reopen Closed Channel**, in the command palette (or <kbd>⇧⌘T</kbd> with a keyboard),</Device> brings its entries back too. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
 - **A message its sender deletes** (on servers that support [message deletion](/guide/reactions-replies-typing#deleting-your-messages)) disappears from Activity.
 
 See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-device).

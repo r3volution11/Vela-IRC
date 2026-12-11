@@ -11,11 +11,9 @@ Chat logs are **off by default**. They're separate from Vela's [message history]
 
 ## Turning Logs On
 
-Open **Settings → Messages**, scroll to **Chat Logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
+Open **Settings → Messages**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (tap the gear at the bottom of the sidebar, then **Messages**)</Device>, scroll to **Chat Logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
 
-::: device mac
-<Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat Logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" caption="The Chat logs section of Settings → Messages." />
-:::
+<Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat Logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" alt-iphone="Settings → Messages on iPhone: the Chat Logs section, with Save chat logs on, the folder set to Vela's folder, On My iPhone › Vela › Logs, with Choose… and Show in Files buttons under it, then Start a new file at, Files to keep, Include channel events and Include server messages" alt-ipad="Settings → Messages on iPad: the Chat Logs section, with Save chat logs on, the folder set to Vela's folder, On My iPad › Vela › Logs, with Choose… and Show in Files buttons, then Start a new file at, Files to keep, Include channel events and Include server messages" caption="The Chat logs section of Settings → Messages." />
 
 You can also run **Chat: Save Chat Logs** from the [command palette](/guide/command-palette), or set [`logging.enabled`](/reference/settings#logging.enabled) in settings.json.
 
@@ -31,13 +29,19 @@ By default, logs go in a `Logs` folder inside Vela's data folder:
 To use another folder, such as one in Documents or on an external disk, click **Choose…** next to **Folder**.
 :::
 
-::: device touch
-By default, logs go in a `Logs` folder in Vela's own folder in the Files app: **On My iPhone › Vela › Logs** (**On My iPad** on iPad). Settings shows the folder the way Files names it.
+::: device iphone
+By default, logs go in a `Logs` folder in Vela's own folder in the Files app: **On My iPhone › Vela › Logs**. Settings shows the folder the way Files names it.
+
+To use another folder, such as one in iCloud Drive or on a connected drive, tap **Choose…** under **Folder** and pick it in Files.
+:::
+
+::: device ipad
+By default, logs go in a `Logs` folder in Vela's own folder in the Files app: **On My iPad › Vela › Logs**. Settings shows the folder the way Files names it.
 
 To use another folder, such as one in iCloud Drive or on a connected drive, tap **Choose…** next to **Folder** and pick it in Files.
 :::
 
-Vela remembers the folder you choose, and keeps permission to use it across restarts. **Use Vela's Folder** goes back to the default. Logs already written stay where they are; Vela doesn't move them.
+Vela remembers the folder you choose, and keeps permission to use it across restarts. **Use Vela's Folder**, under the folder's name, goes back to the default. Logs already written stay where they are; Vela doesn't move them.
 
 To open the folder, <Device mac>click **Reveal in Finder**, choose **File → Show Chat Logs**, or run **Chat: Show Chat Logs** from the command palette.</Device><Device touch>tap **Show in Files**: the Files app opens on it.</Device>
 
@@ -139,7 +143,8 @@ Logs are ordinary text files, so anything that reads text works.
 :::
 
 ::: device touch
-On iPhone and iPad, find them in the Files app, and open or share them with any app that reads text.
+- **The Files app:** open **On My iPhone** (or **On My iPad**) **› Vela › Logs**, or tap **Show in Files** in Vela's settings, then a network's folder. Tap a `.log` file to read it, or touch and hold it to **Share** it or open it in another app.
+- **Any app that reads text,** such as a text editor from the App Store, can open them from Files.
 :::
 
 Vela writes new lines about once a second, and when it quits.
@@ -150,7 +155,7 @@ If Vela can't write a log, for example because the disk is full or it no longer 
 
 Logs are plain, unencrypted text on your device<Device mac>, readable by anything that can read your files</Device>. Vela doesn't send them anywhere. Turning off **Save message history**, or deleting saved history, doesn't touch them: turn off **Save chat logs** to stop them. If you choose a folder that syncs, such as one in iCloud Drive or Dropbox, your logs sync with it. Delete a log, or the whole `Logs` folder, whenever you like.
 
-Logs in Vela's folder are removed with Vela's data when you [uninstall](/guide/install#uninstalling) it; logs in a folder you chose stay there.
+Logs in Vela's folder are removed with Vela's data when you [uninstall](/guide/install#uninstalling) it<Device touch> (deleting the app removes its folder in Files)</Device>; logs in a folder you chose stay there.
 
 ## Settings
 

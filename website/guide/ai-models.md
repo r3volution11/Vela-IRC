@@ -7,9 +7,16 @@ description: Use OpenAI, Anthropic (Claude), Google Gemini, or Ollama or LM Stud
 
 [Catch Me Up](/guide/apple-intelligence#catch-me-up) and [Recap](/guide/recap) use Apple Intelligence on your device by default. You can also have them written by a model of your own choosing:
 
-- **A model on your Mac**, with [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai): free, no key, no account, and nothing leaves your Mac. Vela on the Mac finds them for you.
+::: device mac
+- **A model on your Mac**, with [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai): free, no key, no account, and nothing leaves your Mac. Vela finds them for you.
 - **OpenAI**, **Anthropic (Claude)** or **Google Gemini**, with your own API key. Usage is billed by the provider to your account; Gemini has a free tier, with limits.
 - **Another server that speaks OpenAI's API**, on your network or elsewhere.
+:::
+
+::: device touch
+- **OpenAI**, **Anthropic (Claude)** or **Google Gemini**, with your own API key. Usage is billed by the provider to your account; Gemini has a free tier, with limits.
+- **A server that speaks OpenAI's API**, on your network or elsewhere, such as [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) on a computer at home. iPhone and iPad don't run those apps themselves: see [A Model on Your Network](#from-iphone-and-ipad).
+:::
 
 **Nothing changes until you add one.** Apple Intelligence stays the default (**Automatic (Apple)**) until you choose another model, and with no provider added, Vela never contacts one.
 
@@ -19,14 +26,15 @@ A model of your own also works where Apple Intelligence can't run (on an Intel M
 
 ## Settings → AI Providers {#settings}
 
-<Screenshot src="/screenshots/settings-ai-providers.webp" alt="Settings → AI Providers: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), the Providers section with no providers yet, and On this Mac with links to ollama.com and lmstudio.ai" caption="Settings → AI Providers before you add a provider." />
+<Screenshot src="/screenshots/settings-ai-providers.webp" alt="Settings → AI Providers: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), the Providers section with no providers yet, and On this Mac with links to ollama.com and lmstudio.ai" alt-iphone="Settings → AI Providers on iPhone: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), and the Providers section with no providers yet" alt-ipad="Settings → AI Providers on iPad: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), and the Providers section with no providers yet" caption="Settings → AI Providers before you add a provider." />
 
-Open **Settings → AI Providers**<Device mac> (<kbd>⌘,</kbd>)</Device>, or run **AI: Manage Providers…** or **Settings: AI Providers** from the [command palette](/guide/command-palette). From top to bottom:
+Open **Settings → AI Providers**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar)</Device>, or run **AI: Manage Providers…** or **Settings: AI Providers** from the [command palette](/guide/command-palette). From top to bottom:
 
-- **Apple Intelligence:** a box that says whether it's ready on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device><Device mac>, with **Open System Settings** when it needs turning on</Device>.
+- **Apple Intelligence:** a box that says whether it's ready on this <Device mac>Mac, with **Open System Settings** when it needs turning on</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
 - **Default Model:** the model Catch Me Up and Recap use, **Automatic (Apple)** until you choose another. See [Choose a model](#choose).
 - **Providers:** the ones you've added. With none yet, **Add a Provider…** walks you through adding OpenAI, Anthropic or Gemini; **Add Provider**, at the top of the section, adds any kind. See [Add OpenAI, Anthropic or Gemini](#add) and [Other servers](#local-servers).
-- **On This Mac:** Ollama or LM Studio, found for you, on a Mac only. See [Models on your Mac](#on-this-mac).
+
+<Device mac>Last comes **On This Mac**: Ollama or LM Studio, found for you. See [Models on your Mac](#on-this-mac).</Device><Device touch>The Mac's **On This Mac**, which finds Ollama and LM Studio, isn't on iPhone and iPad.</Device>
 
 Each feature's own model is in **Settings → Intelligence**, in the feature's section; what each provider is sent, and whether it may be, is in **Settings → [AI Privacy](/guide/ai-privacy)**.
 
@@ -34,7 +42,7 @@ Demo mode never goes online, so providers can't be added there: **Providers** sa
 
 ## Models on Your Mac <Badge text="Mac" /> {#on-this-mac}
 
-iPhone and iPad don't run Ollama or LM Studio, so their **AI Providers** has no **On This Mac**. To use a model running on a computer on your network from them, add its server as [another server](#local-servers), at its address on your network.
+iPhone and iPad don't run Ollama or LM Studio, so their **AI Providers** has no **On This Mac**: see [A Model on Your Network](#from-iphone-and-ipad).
 
 When **Settings → AI Providers** opens on a Mac, Vela looks for [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) on your Mac ("Looking for Ollama and LM Studio…"), and **On This Mac** says what it found:
 
@@ -52,6 +60,16 @@ When **Settings → AI Providers** opens on a Mac, Vela looks for [Ollama](https
 After **Connect**, a sheet asks "Send messages to Ollama?". It shows what Ollama or LM Studio will be sent (it stays on your Mac), and whether Catch Me Up and Recap should use it: **Use it for Catch Me Up and Recap** makes the model you pick the default. **Allow** gives your OK. **Not Now** keeps it connected, and Vela asks the first time it's used.
 
 A model on your Mac can take a while to answer on a slower Mac: the server loads it first, then reads the messages. Vela waits up to 5 minutes for it to start answering. See [Other servers](#local-servers) for its **Context**.
+
+## A Model on Your Network <Badge text="iPhone & iPad" /> {#from-iphone-and-ipad}
+
+iPhone and iPad can't run a model with Ollama or LM Studio themselves, but they can use one running on a Mac or another computer at home, over your network:
+
+1. **On that computer, let the server answer other devices,** not just its own. In LM Studio, turn on **Serve on Local Network** in its **Developer** tab. For Ollama, set `OLLAMA_HOST` to `0.0.0.0` and restart it (see [Ollama's FAQ](https://github.com/ollama/ollama/blob/main/docs/faq.md#how-do-i-configure-ollama-server)).
+2. **In Vela,** open **Settings → AI Providers**, choose **Add Provider → Other OpenAI-Compatible Server**, and fill in its **Name** and **Address**: the computer's name or IP address on your network, with the server's port, such as `http://mac-mini.local:11434/v1` for Ollama or `http://192.168.1.20:1234/v1` for LM Studio. Choose **Save**.
+3. **Choose Test.** The first time, iOS asks whether Vela may find devices on your local network: choose **Allow**.
+
+Then pick its model, and allow it to be sent messages (see [The First Time](#consent)). Its **Context** matters, as for any server: see [Other Servers](#local-servers). Away from home, Vela can't reach it, so Catch Me Up and Recap say they couldn't connect.
 
 ## Add OpenAI, Anthropic or Gemini {#add}
 
@@ -131,12 +149,18 @@ What's sent, what never is, and how to take your OK back are in [AI privacy](/gu
 
 Vela talks to any server with OpenAI's Chat Completions API and its model list (`/v1/models`): Ollama, LM Studio, llama.cpp's server, vLLM and others. To add one by hand, choose **Add Provider**, then:
 
-- **Ollama on This Mac** or **LM Studio on This Mac** (on a Mac): adds it at its usual address (`http://127.0.0.1:11434/v1` or `http://127.0.0.1:1234/v1`) and opens its row. Choose **Test** to list its models.
+::: device mac
+- **Ollama on This Mac** or **LM Studio on This Mac**: adds it at its usual address (`http://127.0.0.1:11434/v1` or `http://127.0.0.1:1234/v1`) and opens its row. Choose **Test** to list its models.
 - **Other OpenAI-Compatible Server**: adds a "Custom server" with no address yet, and opens its row. Fill in its **Name** and **Address**, choose **Save**, then **Test**.
+:::
+
+::: device touch
+**Other OpenAI-Compatible Server**. It adds a "Custom server" with no address yet, and opens its row. Fill in its **Name** and **Address**, choose **Save**, then **Test**.
+:::
 
 On the server's row:
 
-- **Address:** the server's API address, such as `http://127.0.0.1:11434/v1` for Ollama or `http://127.0.0.1:1234/v1` for LM Studio on your Mac. Typing `localhost:11434` is enough: Vela adds `http://` and `/v1`.
+- **Address:** the server's API address, <Device mac>such as `http://127.0.0.1:11434/v1` for Ollama or `http://127.0.0.1:1234/v1` for LM Studio on your Mac. Typing `localhost:11434` is enough</Device><Device touch>such as `http://mac-mini.local:11434/v1` for Ollama on a Mac called mac-mini. Typing `mac-mini.local:11434` is enough</Device>: Vela adds `http://` and `/v1`.
 - **http or https:** over plain http, use `localhost`, a `.local` name or an IP address. Any other name needs https.
 - **On your network:** the first time Vela connects to a server on another computer, <Device mac>macOS</Device><Device touch>iOS</Device> asks whether Vela may find devices on your local network. Choose **Allow**; you can change it later in **<Device mac>System Settings</Device><Device touch>Settings</Device> → Privacy & Security → Local Network**.<Device mac> Servers on your own Mac don't need it.</Device>
 - **Context:** how much the server reads at once, in tokens: 4,096 unless you change it, up to 131,072. Set it to the context length the server loads models with. Local servers often load models with a short context and quietly drop what doesn't fit, so Vela reads a long stretch in parts that fit.
@@ -178,7 +202,7 @@ The card or Recap says what happened, with **Try Again**, **Try with Apple Intel
 
 **Vela never falls back to another provider on its own.** If your chosen model can't do it, you decide what to try instead.
 
-**Ollama or LM Studio isn't found?** Make sure it's running: Ollama's icon is in the menu bar, and LM Studio's server is on in its **Developer** tab. Vela looks on their usual ports (11434 and 1234); for another port, add it by hand under [Other servers](#local-servers). A key that doesn't pass **Test Connection**: see [Troubleshooting](/help/troubleshooting#api-key).
+<Device mac>**Ollama or LM Studio isn't found?** Make sure it's running: Ollama's icon is in the menu bar, and LM Studio's server is on in its **Developer** tab. Vela looks on their usual ports (11434 and 1234); for another port, add it by hand under [Other servers](#local-servers).</Device><Device touch>**Can't reach a server on your network?** Check that it's running, that it listens on your network and not just on its own computer (see [A Model on Your Network](#from-iphone-and-ipad)), and that Vela may use your local network, in **Settings → Privacy & Security → Local Network**.</Device> A key that doesn't pass **Test Connection**: see [Troubleshooting](/help/troubleshooting#api-key).
 
 ## In settings.json {#settings-json}
 

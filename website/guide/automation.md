@@ -14,9 +14,7 @@ For Siri, the Shortcuts app and Spotlight, see [Siri, Shortcuts & Spotlight](/gu
 
 Links work in Vela on the Mac, iPhone and iPad. AppleScript is the Mac's; on iPhone and iPad, the [Shortcuts app](/guide/siri-shortcuts#shortcuts) is the way to act on Vela.
 
-::: device mac
-<Screenshot src="/screenshots/settings-automation.webp" alt="The end of Settings → Integrations: the Spotlight card, then the AppleScript and vela:// Links card with Scripting version 1, Open Dictionary, and four links to try, each with a copy button" />
-:::
+<Screenshot src="/screenshots/settings-automation.webp" devices="mac" alt="The end of Settings → Integrations: the Spotlight card, then the AppleScript and vela:// Links card with Scripting version 1, Open Dictionary, and four links to try, each with a copy button" />
 
 ## vela:// Links {#links}
 
@@ -26,10 +24,12 @@ Open one from the terminal with `open`, from a browser, or from any app that ope
 ```sh
 open "vela://open?network=Libera.Chat&channel=%23vela"
 ```
+
+**Settings → Integrations → AppleScript and vela:// Links** has a few to try, each with a button to copy it.
 :::
 
 ::: device touch
-Open one from Safari, Notes, the Shortcuts app's **Open URLs** action, or any other app that opens links.
+Open one from Safari, Notes, the Shortcuts app's **Open URLs** action, or any other app that opens links. Tap a link in a note or a message, or type one in Safari's address bar; Safari asks before it opens Vela.
 :::
 
 A link that opens Vela waits until your networks and conversations are back, then does what it says.
@@ -46,7 +46,7 @@ A link that opens Vela waits until your networks and conversations are back, the
 | `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela` | The same, as a web link: the one **Copy Link** gives, to share. |
 | `vela://catchup?network=Libera.Chat&channel=%23vela` | Opens the conversation with its [Catch Me Up](/guide/apple-intelligence#catch-me-up) card. Without a conversation, the unmuted one with the most unread messages; with nothing unread, Vela says you're all caught up. If Catch Me Up is turned off or can't run, it shows the conversation with a note saying why. |
 | `vela://recap?network=Libera.Chat&channel=%23vela&span=today` | Opens a [Recap](/guide/recap). Every parameter is optional: `vela://recap` is every network since your first unread message. |
-| `vela://draft?network=Libera.Chat&channel=%23vela&text=Hello%20all` | Puts the text in the conversation's message box. You press <kbd>Return</kbd> to send it. |
+| `vela://draft?network=Libera.Chat&channel=%23vela&text=Hello%20all` | Puts the text in the conversation's message box. You <Device mac>press <kbd>Return</kbd></Device><Device touch>tap send</Device> to send it. |
 | `vela://search?q=release%20notes` | Opens [message search](#message-search) with the words. |
 
 ### Parameters
@@ -108,7 +108,7 @@ Vela reads them as the [IRC URL draft](https://datatracker.ietf.org/doc/html/dra
 
 Any web page can open a `vela://` or `irc://` link, so links are limited to showing things:
 
-- **A link never sends a message.** `draft` only fills the message box. It goes after anything you'd already typed there (it never replaces it), and text that starts with `/` is put in as `//…`, so pressing <kbd>Return</kbd> sends it as text rather than running a command. If you're in the middle of typing a command, the text isn't added at all.
+- **A link never sends a message.** `draft` only fills the message box. It goes after anything you'd already typed there (it never replaces it), and text that starts with `/` is put in as `//…`, so sending it sends it as text rather than running a command. If you're in the middle of typing a command, the text isn't added at all.
 - **A link never joins a channel by itself.** `join` opens **Join by Name**, filled in, for you to confirm. (A channel name you <Device mac>click</Device><Device touch>tap</Device> in a message, inside Vela, still joins straight away.)
 - **A link never connects by itself.** A channel link or an IRC link to a network you haven't added opens Quick Connect, which connects only when you choose **Connect and Join** (or **Connect**), and always with TLS first. Only an `irc://` link can connect without encryption, and only once the secure connection failed and you choose **Connect Without Encryption**. For a server Vela doesn't know, Quick Connect names the network by the server's address and says Vela doesn't know it, so a link can't pass one server off as a network you trust.
 - **A link never hands anything back** to the page or app that opened it.
@@ -270,11 +270,28 @@ Vela has its own [Alfred workflow and Raycast extension](/guide/alfred-and-rayca
 
 ## Message Search {#message-search}
 
-Vela can search your messages. **Go: Search Messages…** in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>), `vela://search`, AppleScript's `search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords) and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions) all open the same search at the top of the window. On iPhone, so does the magnifying glass in the conversation's title bar (**Search Messages** in its **More** menu, when the buttons fold into one).
+Vela can search your messages. These all open the same search, at the top of the <Device mac>window</Device><Device touch>screen</Device>:
+
+::: device mac
+- **Go: Search Messages…** in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>);
+- `vela://search`, AppleScript's `search` and Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords);
+- the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
+:::
+
+::: device iphone
+- the **magnifying glass** in the conversation's title bar (**Search Messages** in its **More** menu, when the buttons fold into one);
+- **Go: Search Messages…** in the [command palette](/guide/command-palette): touch and hold the conversation's name and choose **Commands…**;
+- `vela://search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
+:::
+
+::: device ipad
+- **Go: Search Messages…** in the [command palette](/guide/command-palette): touch and hold the conversation's name and choose **Commands…**, or press <kbd>⇧⌘P</kbd> with a keyboard. (In a window too narrow for the panes side by side, the title bar has a **magnifying glass** for it, as on iPhone.)
+- `vela://search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
+:::
 
 - **Type some words.** It finds messages that have all of them (capitals and accents don't matter), in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations have in memory, newest first, up to 100. Without saved history, it searches what's in memory.
 - **Each result** shows who said it and what, then the channel or conversation, the network and when.
-- **Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or <Device mac>click</Device><Device touch>tap</Device> a result to show the message in its conversation, loading older history to reach it. <kbd>Esc</kbd><Device touch>, or a tap outside it,</Device> closes the search.
+- <Device mac>**Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or click a result</Device><Device touch>**Tap a result** (or, with a keyboard, move with <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Return</kbd>)</Device> to show the message in its conversation, loading older history to reach it. <Device mac><kbd>Esc</kbd> closes the search.</Device><Device touch>A tap outside the search, or <kbd>Esc</kbd>, closes it.</Device>
 - **A link or a script can search one network or conversation.** The search field then says where, such as "Search messages in #vela".
 
 Network consoles and deleted messages aren't searched. A message whose conversation you've since closed or removed can't be shown; Vela says so.

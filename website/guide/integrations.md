@@ -10,14 +10,16 @@ description: Settings → Integrations lists what works with Vela, from Alfred a
 
 Everything on this pane runs on your Mac. Vela checks which apps are installed, and which one opens IRC links, when you open the pane and when you come back to Vela, and only asks macOS, so it never sends anything anywhere.
 
-<Screenshot src="/screenshots/settings-integrations.webp" alt="Settings → Integrations: the Alfred card with Install Workflow…, Source Code and Learn More; the Raycast card with View on GitHub and Get Raycast; and the Shortcuts and Siri card with Open Shortcuts, things to ask Siri and every action in Shortcuts" caption="The top of Settings → Integrations." />
-
 You can also open the pane from the [command palette](/guide/command-palette): **Settings: Integrations**, or from **Settings → Intelligence**, which links here. (Siri, Shortcuts and the Spotlight settings were in **Settings → Intelligence** before Vela 1.5.)
 :::
 
 ::: device touch
-On iPhone and iPad, this pane is **Settings → Siri & Spotlight**, with [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight): the same settings as on a Mac. **Settings → Intelligence** links to it. Alfred, Raycast and AppleScript are the Mac's, but [`vela://` links and channel links](/guide/automation#links) work on iPhone and iPad too, and so do [IRC links](/guide/joining-channels#irc-links), though there's no choosing the app that opens them.
+On iPhone and iPad, this pane is **Settings → Siri & Spotlight**: tap the gear at the bottom of the sidebar, then **Siri & Spotlight**. **Settings → Intelligence** links to it too. It has two sections, [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight), with the same settings as on a Mac.
+
+Alfred, Raycast and AppleScript are the Mac's. [`vela://` links, channel links and IRC links](#links-on-iphone-and-ipad) work on iPhone and iPad too.
 :::
+
+<Screenshot src="/screenshots/settings-integrations.webp" devices="mac" alt="Settings → Integrations: the Alfred card with Install Workflow…, Source Code and Learn More; the Raycast card with View on GitHub and Get Raycast; and the Shortcuts and Siri card with Open Shortcuts, things to ask Siri and every action in Shortcuts" caption="The top of Settings → Integrations." />
 
 ## Alfred <Badge text="Mac" /> {#alfred}
 
@@ -39,16 +41,24 @@ Vela's [Raycast extension](/guide/alfred-and-raycast#raycast), **Vela IRC** in R
 
 ## Shortcuts and Siri {#shortcuts-and-siri}
 
-Siri and the Shortcuts app work with Vela without any setup. The card lists a few things to ask Siri (under **Ask Siri**) and every action Vela adds to Shortcuts (under **Actions in Shortcuts**), and **Open Shortcuts** opens the Shortcuts app, where Vela's actions are under **Apps**. On iPhone and iPad, **About Siri and Shortcuts** opens its guide here. On macOS 27 or iOS 27 and later, Siri can also [send and draft messages](/guide/siri-shortcuts#macos-27) and knows which channel is open. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
+Siri and the Shortcuts app work with Vela without any setup. <Device mac>The card</Device><Device touch>The **Siri and Shortcuts** section</Device> lists a few things to ask Siri (under **Ask Siri**) and every action Vela adds to Shortcuts (under **Actions in Shortcuts**), and **Open Shortcuts** opens the Shortcuts app, where Vela's actions are under **Apps**. <Device mac>**Learn More** opens its guide here.</Device><Device touch>**About Siri and Shortcuts** opens its guide here.</Device> On <Device mac>macOS 27</Device><Device iphone>iOS 27</Device><Device ipad>iPadOS 27</Device> and later, Siri can also [send and draft messages](/guide/siri-shortcuts#macos-27) and knows which channel is open. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 ## Spotlight {#spotlight}
 
-Spotlight finds your channels and the people you talk to in private, runs Vela's actions, and offers **Search in Vela** to search your messages. The card (the **Spotlight** section on iPhone and iPad) has Vela's two Spotlight settings:
+Spotlight finds your channels and the people you talk to in private, runs Vela's actions, and offers **Search in Vela** to search your messages. <Device mac>The card</Device><Device touch>The **Spotlight** section</Device> has Vela's two Spotlight settings:
 
 - **Show channels in Spotlight** ([`intelligence.spotlightChannels`](/reference/settings#intelligence.spotlightChannels)), on by default: channel names and the people you talk to in Spotlight's results. Names only, never messages.
 - **Search messages in Spotlight** ([`intelligence.spotlightMessages`](/reference/settings#intelligence.spotlightMessages)), off by default: lets Spotlight search your saved messages, the newest 5,000 of each network and then each new one. It needs **Save message history** ([`history.save`](/reference/settings#history.save)), so it's dimmed, and shows as off, until that's on in **Settings → Messages → History**.
 
-See [Spotlight](/guide/siri-shortcuts#spotlight) and [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).
+See [Spotlight](/guide/siri-shortcuts#spotlight) and [Messages in Spotlight](/guide/siri-shortcuts#messages-in-spotlight).<Device touch> **About Spotlight**, under the section, opens that guide.</Device>
+
+## Links on iPhone and iPad <Badge text="iPhone & iPad" /> {#links-on-iphone-and-ipad}
+
+iPhone and iPad have no Integrations card for links, but they open them all the same:
+
+- **`vela://` links** open things in Vela from Safari, Notes, the Shortcuts app's **Open URLs** action or any other app: a channel, a private conversation, Catch Me Up, a Recap, message search, or text for the message box. See [`vela://` Links](/guide/automation#links).
+- **Channel links**, such as `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela`, open Vela rather than the web page. **Copy Link** and **Share…** in a channel's menu give one. See [Channel Links](/guide/automation#channel-links).
+- **IRC links** (`irc://` and `ircs://`) open Vela too. With another IRC app on your iPhone or iPad, iOS chooses which one opens them, and has no setting to change it. IRC links in Vela's own messages always open in Vela. See [IRC Links](/guide/joining-channels#irc-links).
 
 ## AppleScript and vela:// Links <Badge text="Mac" /> {#applescript-and-links}
 

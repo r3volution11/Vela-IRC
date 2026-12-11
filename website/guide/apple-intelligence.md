@@ -8,11 +8,11 @@ description: Catch up on busy IRC channels with on-device Apple Intelligence sum
 Vela uses Apple's built-in intelligence to help with busy channels and other languages:
 
 - **[Catch Me Up](#catch-me-up)** summarizes what you missed in a channel.
-- **[Recap](/guide/recap)** writes a fuller report of a channel, a network or everything, for anyone or one person, over any span, in a window of its own.
+- **[Recap](/guide/recap)** writes a fuller report of a channel, a network or everything, for anyone or one person, over any span, <Device mac>in a window of its own</Device><Device touch>over the conversation</Device>.
 - **[Translate](#translate-messages)** shows messages from other languages in yours.
 - **[Writing Tools](#writing-tools)** proofreads and rewrites what you type.
 
-Summaries, Recaps and translations are made on your device. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch Me Up or Recap: a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
+Summaries, Recaps and translations are made on your device. Vela doesn't send your conversations to Apple, to a server of its own or anywhere else, unless you choose [a model of your own](/guide/ai-models) for Catch Me Up or Recap: <Device mac>a model on your Mac with Ollama or LM Studio, or OpenAI, Anthropic or Google Gemini</Device><Device touch>OpenAI, Anthropic or Google Gemini, or a model on a computer on your network</Device>. See [Privacy](#privacy) and [AI privacy](/guide/ai-privacy) for the details. ([Private Cloud Compute](#private-cloud-compute) for long catch-ups, which you'll be able to turn on, comes in a later version.)
 
 ## What You Need {#requirements}
 
@@ -26,11 +26,11 @@ Catch Me Up, Recap's summaries and Writing Tools use **Apple Intelligence**, so 
 
 ## The Settings Pane {#settings}
 
-<Screenshot src="/screenshots/settings-intelligence.webp" alt="Settings → Intelligence: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Integrations for Siri, Shortcuts and Spotlight" caption="Settings → Intelligence." />
+<Screenshot src="/screenshots/settings-intelligence.webp" alt="Settings → Intelligence: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Integrations for Siri, Shortcuts and Spotlight" alt-iphone="Settings → Intelligence on iPhone: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Siri & Spotlight" alt-ipad="Settings → Intelligence on iPad: the Catch Me Up section, with Offer Catch Me Up in busy channels on and Show the button after 25 new messages; the Recap section with Offer Recap on; Translation; Writing Tools; links to AI Providers and AI Privacy; and a link to Siri & Spotlight" caption="Settings → Intelligence." />
 
-**Settings → Intelligence** is about what the features do: it has a section each for Catch Me Up, [Recap](/guide/recap), Translation and Writing Tools, then links to the two panes after it, and to [Siri, Shortcuts and Spotlight](/guide/siri-shortcuts) in **Settings → [Integrations](/guide/integrations)** (**Settings → Siri & Spotlight** on iPhone and iPad). Its subtitle says where summaries are made.
+Open it from Settings<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch>, the gear at the bottom of the sidebar</Device>. **Settings → Intelligence** is about what the features do: it has a section each for Catch Me Up, [Recap](/guide/recap), Translation and Writing Tools, then links to the two panes after it, and to [Siri, Shortcuts and Spotlight](/guide/siri-shortcuts) in <Device mac>**Settings → [Integrations](/guide/integrations)**</Device><Device touch>**Settings → [Siri & Spotlight](/guide/integrations)**</Device>. Its subtitle says where summaries are made.
 
-The AI panes come next in the Settings sidebar:
+The AI panes come next in <Device mac>the Settings sidebar</Device><Device touch>Settings' list</Device>:
 
 - **Settings → [AI Providers](/guide/ai-models)**: where the models come from. Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, and, on a Mac, Ollama or LM Studio, which Vela finds for you.
 - **Settings → [AI Privacy](/guide/ai-privacy)**: what's sent where, plainly, with each provider's permission and policies.
@@ -49,7 +49,7 @@ While Apple Intelligence isn't available, the Catch Me Up settings are dimmed, u
 
 ## Catch Me Up
 
-<Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch Me Up card under the New marker in #swift: “While You Were Away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" caption="Catch Me Up in #swift." />
+<Screenshot src="/screenshots/ai-catch-up.webp" alt="A Catch Me Up card under the New marker in #swift: “While You Were Away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this Mac, and an Open Full Recap button" alt-iphone="A Catch Me Up card under the New marker in #swift on iPhone: “While You Were Away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this iPhone, and an Open Full Recap button" alt-ipad="A Catch Me Up card under the New marker in #swift on iPad: “While You Were Away · 4 messages”, a one-line overview, a topic with who took part, a note that it was summarized on this iPad, and an Open Full Recap button" caption="Catch Me Up in #swift." />
 
 Come back to a busy channel and a **Catch Me Up** button appears at the end of the **New** marker, the line that shows where you stopped reading. <Device mac>Click</Device><Device touch>Tap</Device> it, and a card opens right there, under the marker:
 
@@ -57,9 +57,11 @@ Come back to a busy channel and a **Catch Me Up** button appears at the end of t
 - **Topics**, each with a title, who took part and a one-line summary. <Device mac>Click</Device><Device touch>Tap</Device> a topic to jump to its first message, which is briefly highlighted. A topic Apple Intelligence couldn't place in the conversation has no link.
 - **You were mentioned**, when people said something to you.
 
+<DeviceVideo name="catch-up" alt="In a busy channel, the Catch Me Up button at the end of the New line is chosen. A card opens under it and fills in as it's written: an overview, then topics with who took part. Choosing a topic jumps to its first message." />
+
 The buttons at the top of the card copy the summary (**Copy Summary**), write a new one (**Regenerate**) and close the card (**Dismiss**). The card stays until you dismiss it. Go to another channel while it's being written and it keeps going: it's there, finished, when you come back.
 
-**Open Full Recap**, under the card, opens a [Recap](/guide/recap) of the same messages: a fuller report in a window of its own, with what was decided, who said they'd do what, the links shared and **More detail** on anything. Use it when there's more than a card covers.
+**Open Full Recap**, under the card, opens a [Recap](/guide/recap) of the same messages: a fuller report <Device mac>in a window of its own</Device><Device touch>over the conversation</Device>, with what was decided, who said they'd do what, the links shared and **More detail** on anything. Use it when there's more than a card covers.
 
 **Messages your bouncer replays count as new.** When Vela connects to ZNC, soju or a server with chat history, the messages it replays from while you were away count as unread once they're newer than where you stopped reading, so the New line and Catch Me Up cover them. See [Bouncers](/guide/bouncers).
 
@@ -75,7 +77,7 @@ The **Catch Me Up** button shows when all of these are true:
 You can also catch up whenever you like, however little is new, even with the button or the New line turned off:
 
 - <Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation (in the sidebar, the rail or the tabs) and choose **Catch Me Up**.
-- Run **Buffer: Catch Me Up** from the [command palette](/guide/command-palette).
+- Run **Buffer: Catch Me Up** from the [command palette](/guide/command-palette)<Device touch> (touch and hold the conversation's name and choose **Commands…**)</Device>.
 - Ask Siri, "Catch Me Up in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 Without the New line, the card opens where the new messages start, just above the first one.
@@ -96,9 +98,9 @@ The first time Catch Me Up would use a provider you haven't allowed, Vela shows 
 
 - **The new messages, actions and notices** after the New marker (or where it would be, with the New line off). Joins, parts, other events, deleted messages, and anything the server, the network or a bouncer sent the channel itself (a server notice, say) are left out, and links are reduced to the site they point to.
 - **At most the latest 600.** For a longer stretch, the card says "Covers the latest 600 messages." A [Recap](/guide/recap) reads up to 2,000.
-- **It takes a while.** On a fast Mac, about 10 seconds for a few dozen messages and about a minute for 600, most of it spent reading the parts. A slower Mac, or one on macOS 26.0–26.3 (whose model reads less at a time), can take a few minutes for a long stretch. You can go to another channel meanwhile.
+- **It takes a while.** On a fast Mac, about 10 seconds for a few dozen messages and about a minute for 600, most of it spent reading the parts. A slower <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>, or one on <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> 26.0–26.3 (whose model reads less at a time), can take a few minutes for a long stretch. You can go to another channel meanwhile.
 - **Long stretches are read in parts.** The card counts them ("Reading… 3 of 8"), then says "Writing the summary…" until the first words appear. Before that, a short stretch says "Reading 40 messages…".
-- **One summary at a time.** Ask in several channels and they're summarized in turn, in the order you asked, so a Mac with 8 GB of memory isn't running several at once. A card waiting its turn says so ("Waiting… 1 summary ahead"); dismiss it to take it out of line. A summary [Siri](/guide/siri-shortcuts#siri) is waiting for goes next.
+- **One summary at a time.** Ask in several channels and they're summarized in turn, in the order you asked, so your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> isn't running several at once. A card waiting its turn says so ("Waiting… 1 summary ahead"); dismiss it to take it out of line. A summary [Siri](/guide/siri-shortcuts#siri) is waiting for goes next.
 - **Words never disappear.** If Apple Intelligence has to redo a pass (it ran out of room, say), what it wrote stays on the card, dimmed, with "Finishing…", until the new words arrive.
 - **Heated channels are summarized too, neutrally.** Politics, arguments and name-calling are described as what was said and by whom, without taking sides or repeating the insults.
 - **A part it won't summarize is skipped,** which is now rare. Apple Intelligence's safety checks can still decline part of a conversation. The rest is still summarized, and the card says how many messages it skipped. Only when it declines all of it does the card say it couldn't summarize the conversation.
@@ -116,7 +118,7 @@ In this version of Vela, every catch-up is summarized on your device, and there'
 - **What's sent:** the messages in that stretch, with their nicks (links reduced to the site they point to, as always), and your nick, so the summary can say when you were mentioned. Not the channel's or the network's name.
 - **Apple's guarantees:** the request is encrypted on its way to Private Cloud Compute, used only to write the summary, and not stored afterwards. Apple can't read it, and independent experts can check the software that runs it.
 - **Everything else stays on your device:** short catch-ups, translation and the rest of Vela. Vela still sends nothing to its developers.
-- **If it can't be used, your device does it.** When Private Cloud Compute isn't available, can't be reached, or you've reached its daily limit, the summary is made on your device instead, without asking. The card's footer says where each summary was made: "Summarized by Apple Intelligence with Private Cloud Compute", or "Summarized on this Mac by Apple Intelligence" with the reason Private Cloud Compute wasn't used. After a failure, Vela waits about 10 minutes before trying it again.
+- **If it can't be used, your device does it.** When Private Cloud Compute isn't available, can't be reached, or you've reached its daily limit, the summary is made on your device instead, without asking. The card's footer says where each summary was made: "Summarized by Apple Intelligence with Private Cloud Compute", or "Summarized on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> by Apple Intelligence" with the reason Private Cloud Compute wasn't used. After a failure, Vela waits about 10 minutes before trying it again.
 - **Siri can answer long catch-ups itself** with it on. See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts#siri).
 
 In settings.json, it's [`intelligence.privateCloudCompute`](/reference/settings#intelligence.privateCloudCompute), which only development builds know for now. It has no effect on macOS 26 or iOS 26.
@@ -141,7 +143,7 @@ While Vela works, the caption reads "Translating from Spanish…". If a translat
 
 ### Translate a Channel Automatically {#automatic}
 
-<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from the command palette. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation in the sidebar or the tabs and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from the command palette. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
 
 - **Messages are translated as they scroll into view**, new ones included. Vela never translates a channel's whole history at once.
 - **A translation you hide stays hidden.**
@@ -168,12 +170,12 @@ Writing Tools leaves commands, nicks, channel names, links and code alone<Device
 
 ## Privacy
 
-- **With Apple Intelligence, Catch Me Up and Recap run on your device,** on the model that <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> keeps on it. The messages they read and the summaries they write stay on your device, and summaries are kept only in memory: a Recap only as long as its window is open.
+- **With Apple Intelligence, Catch Me Up and Recap run on your device,** on the model that <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> keeps on it. The messages they read and the summaries they write stay on your device, and summaries are kept only in memory: a Recap only as long as its <Device mac>window</Device><Device touch>sheet</Device> is open.
 - **Apple Intelligence reads the messages and your nick,** so the summary can say what was asked of "you". It isn't told the channel's, the network's or the server's name, or who a Recap is about, and what the server itself sent a channel isn't read at all.
 - **Private Cloud Compute comes in a later version.** In it, you'll be able to send a catch-up too long for one pass on your device to Apple's Private Cloud Compute (macOS 27 or iOS 27 and later, off by default): encrypted, used only to write the summary, not stored, and not readable by Apple. See [Private Cloud Compute for long catch-ups](#private-cloud-compute).
 - **Translation runs on your device,** with Apple's Translation framework, and so does working out a message's language. Only the language downloads come from Apple, and <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> asks before each one. Translations are kept only in memory.
 - **Writing Tools is Apple's.** Vela hands it the text in the message field, and Apple Intelligence handles it as it does in any app.
-- **Your own models get what Apple Intelligence gets,** and only once you've agreed: the messages you ask about, their nicks and your nick, never a channel's, network's or server's name. They go to the provider you chose, under its policy, or stay on your Mac with Ollama or LM Studio. With no provider added, nothing goes to one. **Settings → AI Privacy** lists each one, and takes your OK back. See [AI privacy](/guide/ai-privacy).
+- **Your own models get what Apple Intelligence gets,** and only once you've agreed: the messages you ask about, their nicks and your nick, never a channel's, network's or server's name. They go to the provider you chose, under its policy<Device mac>, or stay on your Mac with Ollama or LM Studio</Device><Device touch>, or to the server you added on your network</Device>. With no provider added, nothing goes to one. **Settings → AI Privacy** lists each one, and takes your OK back. See [AI privacy](/guide/ai-privacy).
 - **There's no Vela server.** None of these features sends anything to Vela's developers.
 
 See [Privacy](/help/privacy) for everything else Vela does and doesn't do.

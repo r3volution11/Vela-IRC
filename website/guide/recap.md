@@ -9,14 +9,14 @@ A **Recap** is a report of what was said while you were away, in a window of its
 
 [Catch Me Up](/guide/apple-intelligence#catch-me-up) is the quick version: a small card for one channel's unread messages. A Recap is for when there's more to catch up on, or you want to look back on purpose.
 
-<Screenshot src="/screenshots/recap-palenight.webp" alt="A Recap window in the Palenight theme: “Recap of Libera.Chat”, a bar with Who, Where and When and a Summary or Log switch, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More Detail" caption="A Recap of a network, in Palenight." />
+<Screenshot src="/screenshots/recap-palenight.webp" alt="A Recap window in the Palenight theme: “Recap of Libera.Chat”, a bar with Who, Where and When and a Summary or Log switch, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More Detail" alt-iphone="A Recap over the conversation on iPhone, in the Palenight theme: “Recap of Libera.Chat” with Done at the top, Who, Where and When in a row with Summary and Log under them, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More Detail" alt-ipad="A Recap over the conversation on iPad, in the Palenight theme: “Recap of Libera.Chat” with Done at the top, a bar with Who, Where and When and a Summary or Log switch, then an Overview of short bullets and Topics, each with who took part, a link to where it starts and More Detail" caption="A Recap of a network, in Palenight." />
 
 ## Open a Recap {#open}
 
-- **Go → Recap…** (<kbd>⇧⌘R</kbd>) recaps the channel or conversation you're in. From a network's console, it recaps the whole network.
+- <Device mac>**Go → Recap…** (<kbd>⇧⌘R</kbd>)</Device><Device iphone>With a keyboard, <kbd>⇧⌘R</kbd></Device><Device ipad>With a keyboard, **Go → Recap…** in the menu bar (<kbd>⇧⌘R</kbd>)</Device> recaps the channel or conversation you're in. From a network's console, it recaps the whole network.
 - <Device mac>**Right-click**</Device><Device touch>**Touch and hold**</Device> a channel or conversation in the sidebar, the rail or the tabs and choose **Recap…**, or a network and choose **Recap Network…**.
 - <Device mac>**Right-click a person**</Device><Device touch>**Touch and hold a person**</Device> in the member list, or <Device mac>a nick in a message</Device><Device touch>the name above their message</Device>, and choose **Recap Conversations with alice…**.
-- In the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
+- In the [command palette](/guide/command-palette) (<Device mac><kbd>⇧⌘P</kbd></Device><Device touch>touch and hold the conversation's name and choose **Commands…**</Device>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
 - On a [Catch Me Up card](/guide/apple-intelligence#catch-me-up), choose **Open Full Recap**.
 - Ask Siri: "Recap #vela in Vela", "Recap today in Vela" or "Open a recap in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
@@ -24,9 +24,15 @@ A **Recap** is a report of what was said while you were away, in a window of its
 You can have several Recaps open at once. Opening the same Recap again brings its window to the front.
 :::
 
-::: device touch
-A Recap opens as a sheet over the conversation, from the same places: the channel's menu, Catch Me Up's **Open Full Recap**, the command palette, <kbd>⇧⌘R</kbd> with a keyboard, and Siri. One Recap shows at a time. **Done** closes it, and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else, in place of the Mac's **Save as Markdown…**. On iPhone, **Who**, **Where** and **When** scroll sideways when they don't fit, with **Summary** and **Log** under them.
+::: device iphone
+A Recap opens as a sheet over the conversation. One Recap shows at a time: opening another takes its place. **Done**, at the top right, closes it, and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else. **Who**, **Where** and **When** scroll sideways when they don't fit, with **Summary** and **Log** under them.
 :::
+
+::: device ipad
+A Recap opens as a sheet over the conversation. One Recap shows at a time: opening another takes its place. **Done**, at the top right, closes it (<kbd>Esc</kbd> with a keyboard), and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else.
+:::
+
+<DeviceVideo name="recap" alt="A Recap of a network opens. Its overview and topics fill in as they're written, and More Detail opens a few more points under one topic." />
 
 ## What It Covers {#scope}
 
@@ -60,7 +66,11 @@ The switch at the right of the bar shows the Recap two ways.
 
 ## Go to the Messages {#jump}
 
-Every topic, note and link has a time link, such as **2:14 PM in #vela ↗**. <Device mac>Click</Device><Device touch>Tap</Device> it and the main window shows that channel, scrolls to the message and highlights it, loading older saved history first if it needs to. In a log, <Device mac>hover a message and click its arrow, or double-click it</Device><Device touch>double-tap a message</Device>.
+Every topic, note and link has a time link, such as **2:14 PM in #vela ↗**. <Device mac>Click it and the main window shows that channel</Device><Device touch>Tap it and Vela shows that channel</Device>, scrolls to the message and highlights it, loading older saved history first if it needs to. In a log, <Device mac>hover a message and click its arrow, or double-click it</Device><Device iphone>double-tap a message</Device><Device ipad>double-tap a message (or, with a trackpad or mouse, click the arrow beside it)</Device>.
+
+::: device touch
+The Recap stays open over the conversation while Vela goes there: tap **Done** to read the message. That closes the Recap, so copy or share it first if you want to keep it.
+:::
 
 ## More Detail {#more-detail}
 
@@ -79,7 +89,7 @@ The buttons at the top of the Recap:
 | **Copy as Markdown** | | Copies the Recap (or the log) as Markdown, with any **More Detail** you opened. |
 | <Device mac>**Save as Markdown…**</Device><Device touch>**Share as Markdown**</Device> | <Device mac><kbd>⌘S</kbd></Device> | <Device mac>Saves the same as a `.md` file, wherever you choose.</Device><Device touch>Sends the same to Files, Notes, Mail or any other app, from the share sheet.</Device> |
 
-The shortcuts work with a keyboard on iPhone and iPad too.
+<Device mac>The shortcuts work with a keyboard on iPhone and iPad too.</Device><Device touch>With a keyboard, the shortcuts work as on a Mac. **Share** has none.</Device>
 
 ## How Long It Takes {#limits}
 
@@ -87,7 +97,7 @@ The shortcuts work with a keyboard on iPhone and iPad too.
 - **Up to 10,000 messages are gathered,** the newest, for the log and for **For You** and **Links Shared**.
 - **A long Recap asks first,** such as "About 2 minutes on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>." or "About 2 minutes with Ollama.", and says which model reads how many messages ("llama3 (Ollama) reads 2,000 messages in one pass."). Choose **Start**, or **Show Log** to read the messages instead. The estimate gets better as Vela learns how fast your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> is.
 - **You can keep using Vela meanwhile.** A Recap runs at low priority, and you can **Stop** it any time.
-- **One summary at a time.** Recaps, More Detail and Catch Me Up take turns with Apple Intelligence, so a Mac with 8 GB of memory never runs two at once. A Recap waiting its turn says "Waiting for another summary to finish…". A Recap with a model of your own doesn't wait.
+- **One summary at a time.** Recaps, More Detail and Catch Me Up take turns with Apple Intelligence, so your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> never runs two at once. A Recap waiting its turn says "Waiting for another summary to finish…". A Recap with a model of your own doesn't wait.
 - **Long lines are cut,** and links are reduced to the site they point to, as for Catch Me Up.
 - **A part the model won't summarize is skipped,** and the Recap says how many messages it left out, instead of failing.
 - **[Private Cloud Compute](/guide/apple-intelligence#private-cloud-compute) comes in a later version.** When it does, a long Recap will be able to use it, as a long catch-up will.

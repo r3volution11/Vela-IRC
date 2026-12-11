@@ -8,10 +8,9 @@ description: Vela's user menu for a nick, in the member list and in messages, wi
 <Device mac>Right-click</Device><Device touch>Touch and hold</Device> someone's nick to see what you can do with them. The same menu opens from:
 
 - the [member list](/guide/member-list);
-- a nick in a message, in every layout: the name above a message in Modern (or its avatar), `<nick>` in Classic, and the nick column in Compact columns;
-- on a Mac, a nick mentioned in a message's text, when that person is in the channel, or is the person you're talking with in a private conversation (with **Color nicks in messages** on, those nicks are colored);
+- <Device mac>a nick in a message, in every layout: the name above a message in Modern (or its avatar), `<nick>` in Classic, and the nick column in Compact columns. So does a nick mentioned in a message's text, when that person is in the channel, or is the person you're talking with in a private conversation (with **Color nicks in messages** on, those nicks are colored);</Device><Device touch>a nick in a message: the name above a message in Modern (or its avatar), and the nick column in Compact columns. In Classic, where the nick is part of the line, use the message's own menu (below);</Device>
 - a message's own menu (<Device mac>right-click elsewhere on the message, or click **…**</Device><Device touch>touch and hold the message</Device>), under a submenu named after the person who wrote it;
-- the keyboard: <kbd>Space</kbd> or <kbd>⇧F10</kbd> in the [member list](/guide/member-list#with-the-keyboard), or <kbd>U</kbd> on a message you've selected with <kbd>⌥⌘2</kbd> (see [The messages](/reference/keyboard-shortcuts#the-messages)).
+- <Device touch>with a keyboard, </Device><kbd>Space</kbd> or <kbd>⇧F10</kbd> in the [member list](/guide/member-list#with-the-keyboard), or <kbd>U</kbd> on a message you've selected with <kbd>⌥⌘2</kbd> (see [The messages](/reference/keyboard-shortcuts#the-messages))<Device touch>. There, the menu's items are listed in the command palette</Device>.
 
 The menu only shows what you can actually do. If your rank in the channel doesn't allow something, it isn't there. Things that need a connection, such as **Whois**, are grayed out while you're offline.
 
@@ -25,6 +24,7 @@ The menu only shows what you can actually do. If your rank in the channel doesn'
 | **Ping** | Sends a CTCP PING. When they answer, Vela shows how long it took, such as "Ping reply from wren: 84 ms". |
 | **CTCP** | **Version** (which client they use), **Time** (their clock) and **Client Info** (which CTCP requests their client answers). |
 | **Invite to** | Your other channels on this network that they aren't in. |
+| **Recap Conversations with wren…** | A [Recap](/guide/recap) of what they said, what was said to them and your private conversation, while Recap is on. |
 | **Copy Nick** | Copies their nick. |
 | **Copy Host Mask** | Copies `nick!user@host`, when Vela knows it. |
 | **Ignore** / **Unignore** | Hides everything they say on this network, or stops hiding it. See [Ignore](/guide/report-and-hide#ignore). |
@@ -47,7 +47,7 @@ If you're a half-op or higher in the channel, the menu also has rank changes and
 | **Voice** / **Devoice** | Gives or takes voice (`+v`). |
 | **Make Admin**, **Make Owner** | Higher ranks, on networks that have them (`+a`, `+q`). |
 | **Kick** | Removes them from the channel, with your default kick reason. |
-| **Kick with Reason…** | Asks for a reason first. Return kicks; Esc cancels. |
+| **Kick with Reason…** | Asks for a reason first. <Device mac><kbd>Return</kbd> kicks; <kbd>Esc</kbd> cancels.</Device><Device touch>**Kick** kicks; **Cancel** doesn't.</Device> |
 | **Ban** | Bans their mask (see [Ban masks](#ban-masks)). |
 | **Kick + Ban** | Bans them, then kicks them, with your default reason. |
 | **Kick + Ban with Reason…** | The same, asking for a reason first. |
@@ -80,7 +80,7 @@ If Vela doesn't know someone's host yet, it asks the server first. If the server
 
 **Kick** and **Kick + Ban** use the reason in **Settings → Networks → Moderation → Kick reason** ([`moderation.kickReason`](/reference/settings#moderation.kickReason)). It's empty by default, which gives no reason; most servers then show your nick. `/kick` and `/kickban` use it too when you don't type a reason.
 
-**Kick with Reason…** and **Kick + Ban with Reason…** open a small sheet with that reason filled in, so you can change it for this kick. Clearing it kicks with no reason.
+**Kick with Reason…** and **Kick + Ban with Reason…** open a small sheet, "Kick wren from #vela", with that reason filled in, so you can change it for this kick. Clearing it kicks with no reason.
 
 ### Quiets
 
@@ -101,6 +101,8 @@ On a Mac, in the member list, **⌘-click** to add or remove people, and **⇧-c
 - **Kick**, **Ban**, **Kick + Ban** (with or without a reason), **Quiet** and **Unquiet**
 
 An item shows only if you can do it to everyone selected. Rank changes go out together, as many per line as the network allows (`+ooo wren ada theo`).
+
+On iPhone and iPad, the member list selects one person at a time. To act on several, give the [slash commands](#slash-commands) several nicks: `/op wren ada theo` or `/ban wren ada`.
 
 ## Slash Commands
 

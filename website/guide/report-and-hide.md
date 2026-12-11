@@ -24,8 +24,8 @@ Vela works like a web browser here. It doesn't run IRC networks, so it can't rem
 :::
 
 ::: device touch
-- **By touch:** touch and hold a message for **Report Message…**, or a person in the [member list](/guide/member-list) (or the name above their message) for **Report wren…** in the [user menu](/guide/user-menu).
-- **From a keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> lists the message's actions in the command palette, and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+- **By touch:** touch and hold a message for **Report Message…**, near the end of its menu. Touch and hold a person in the [member list](/guide/member-list), or the name above their message, for **Report wren…** in the [user menu](/guide/user-menu); it's also in the message's menu, under the sender's name.
+- **With a keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> lists the message's actions in the command palette, and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 :::
 
 - **With VoiceOver:** a message's actions include **Report Message…**, and **Actions for wren…** has **Report wren…**.
@@ -45,7 +45,7 @@ What isn't found isn't shown, and Vela never makes up a contact. When it finds n
 
 ### The Email
 
-**Email … Staff…** opens a new email in your own email app (on a Mac, Mail's own window when Mail is your email app), to that address, filled in with:
+<Device mac>**Email … Staff…** opens a new email in your own email app (Mail's own window, when Mail is your email app), to that address, filled in with:</Device><Device touch>**Email … Staff…** opens a new email over the Report sheet, when Mail has an account set up, or else in your own email app, to that address, filled in with:</Device>
 
 - a line at the top for you to say what's wrong;
 - the message (for a person, their latest messages there), without formatting codes;
@@ -54,9 +54,9 @@ What isn't found isn't shown, and Vela never makes up a contact. When it finds n
 - the network's name and the server's address;
 - when it was said and when you reported it, in UTC.
 
-Nothing is sent until you send it, from your email app, to the address you chose. Change or delete anything first.
+Nothing is sent until you send it<Device mac>, from your email app,</Device> to the address you chose. Change or delete anything first.<Device touch> **Cancel** in the email puts it away without sending it.</Device>
 
-With no email app set up, the sheet says so and offers **Copy Report**, which copies the address, subject and text, and **Copy Address**, to send it from wherever you write email.
+With no email app set up, the sheet says so (**No Email App**) and offers **Copy Report**, which copies the address, subject and text, and **Copy Address**, to send it from wherever you write email.
 
 ### Vela's Own Support Isn't for Reports
 
@@ -92,7 +92,17 @@ To see it as it was, choose **Unhide Message** in the collapsed line's menu, or 
 
 ## Hidden Words {#hidden-words}
 
-Hide every message that says a word or phrase you choose. The list is in **Settings → Messages → Hidden Words**: <Device mac>type a word and press <kbd>Return</kbd> (a comma adds it too)</Device><Device touch>use **Add a word or phrase**</Device>. It's on, and empty: nothing is hidden until you add something. In settings.json it's [`chat.hiddenWords`](/reference/settings#chat.hiddenWords), and **Messages: Hidden Words…** in the [command palette](/guide/command-palette) opens the list.
+Hide every message that says a word or phrase you choose. The list is in **Settings → Messages → Hidden Words**:
+
+::: device mac
+Type a word and press <kbd>Return</kbd> (a comma adds it too). To take one out, click its **×**.
+:::
+
+::: device touch
+Type a word or phrase in **Add a word or phrase**, and tap **+** (or press <kbd>Return</kbd>). To take one out, tap it, then tap **−**.
+:::
+
+It's on, and empty: nothing is hidden until you add something. In settings.json it's [`chat.hiddenWords`](/reference/settings#chat.hiddenWords), and **Messages: Hidden Words…** in the [command palette](/guide/command-palette) opens the list.
 
 - **Whole words and phrases:** `cat` hides "my cat." but not "category". A phrase matches across any spaces between its words.
 - **Case and accents don't matter:** `cafe` hides "Café" and "CAFE".
@@ -103,9 +113,9 @@ Adding a word hides the messages already there that say it, at once.
 
 ### Hide Messages Like This… {#hide-messages-like-this}
 
-A message's menu has **Hide Messages Like This…**, to add to the list from the conversation. It lists the message's words to pick from, or you type your own.<Device mac> Select a word or phrase in the message first, then right-click it, and the sheet starts with what you selected.</Device>
+A message's menu (<Device mac>right-click it</Device><Device touch>touch and hold it</Device>) has **Hide Messages Like This…**, to add to the list from the conversation. It lists the message's words to pick from, or you type your own.<Device mac> Select a word or phrase in the message first, then right-click it, and the sheet starts with what you selected.</Device>
 
-<kbd>Return</kbd> hides; <kbd>Esc</kbd> cancels. Change the list later in **Settings → Messages → Hidden Words**.
+**Hide** (or <kbd>Return</kbd>) hides; **Cancel** (or <kbd>Esc</kbd>) doesn't. Change the list later in **Settings → Messages → Hidden Words**.
 
 ## Hidden Messages {#hidden-messages}
 
@@ -113,11 +123,11 @@ A message hidden by a word, or by hand, is one short line, with an eye symbol:
 
 > Hidden message from wren · **Show**
 
-Open it with a <Device mac>click</Device><Device touch>tap</Device> on the line, <kbd>Return</kbd> or <kbd>Space</kbd> when it's selected with the keyboard, or VoiceOver's **Show Message**. **Show** opens just that message, for now: it isn't unhidden, and it still loads no link previews. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> it for **Show Message**, **Unhide Message** (for one you hid by hand), **Report Message…** and **Ignore wren**.
+Open it with a <Device mac>click</Device><Device touch>tap</Device> on the line, <kbd>Return</kbd> or <kbd>Space</kbd> when it's selected with <Device mac>the</Device><Device touch>a</Device> keyboard, or VoiceOver's **Show Message**. **Show** opens just that message, for now: it isn't unhidden, and it still loads no link previews. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> it for **Show Message**, **Unhide Message** (for one you hid by hand), **Report Message…** and **Ignore wren**.
 
 Hidden messages stay in your history, but they never:
 
-- post a notification, bounce the Dock icon or play a sound;
+- post a notification, <Device mac>bounce the Dock icon </Device>or play a sound;
 - count as unread or as a mention;
 - go in [Activity](/guide/activity), or get spoken by **Speak new mentions**;
 - load link previews, or translate by themselves;

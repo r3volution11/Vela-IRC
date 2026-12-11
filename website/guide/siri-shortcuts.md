@@ -7,11 +7,9 @@ description: Ask Siri to catch you up, check mentions or send a message, use Vel
 
 Vela works with Siri, the Shortcuts app and Spotlight without any setup. Ask Siri what you missed, send a quick message, set yourself away from a shortcut, or open a channel from Spotlight. To drive Vela from Alfred, Raycast or a script, see [Links & AppleScript](/guide/automation).
 
-Their settings are in <Device mac>**Settings → Integrations**, under **Shortcuts and Siri** and **Spotlight**, beside Alfred, Raycast and AppleScript (see [Integrations](/guide/integrations))</Device><Device touch>**Settings → Siri & Spotlight**</Device>.
+Their settings are in <Device mac>**Settings → Integrations** (<kbd>⌘,</kbd>), under **Shortcuts and Siri** and **Spotlight**, beside Alfred, Raycast and AppleScript (see [Integrations](/guide/integrations))</Device><Device touch>**Settings → Siri & Spotlight**: tap the gear at the bottom of the sidebar, then **Siri & Spotlight** (see [Integrations](/guide/integrations))</Device>.
 
-::: device mac
-<Screenshot src="/screenshots/settings-siri.webp" alt="Settings → Integrations, scrolled to the Shortcuts and Siri card, with Open Shortcuts, things to ask Siri and the actions in Shortcuts, and the Spotlight card with Show channels in Spotlight on and Search messages in Spotlight dimmed until message history is saved" />
-:::
+<Screenshot src="/screenshots/settings-siri.webp" alt="Settings → Integrations, scrolled to the Shortcuts and Siri card, with Open Shortcuts, things to ask Siri and the actions in Shortcuts, and the Spotlight card with Show channels in Spotlight on and Search messages in Spotlight dimmed until message history is saved" alt-iphone="Settings → Siri & Spotlight on iPhone: the Siri and Shortcuts section with things to ask Siri and the actions in Shortcuts, Open Shortcuts and About Siri and Shortcuts, then the Spotlight section with Show channels in Spotlight on and Search messages in Spotlight dimmed until message history is saved" alt-ipad="Settings → Siri & Spotlight on iPad: the Siri and Shortcuts section with things to ask Siri and the actions in Shortcuts, Open Shortcuts and About Siri and Shortcuts, then the Spotlight section with Show channels in Spotlight on and Search messages in Spotlight dimmed until message history is saved" />
 
 ## Ask Siri {#siri}
 
@@ -51,7 +49,7 @@ In the **Shortcuts** app, search for "Vela" to find its actions, or <Device mac>
 
 | Action | Parameters | What it does |
 | --- | --- | --- |
-| **Open Channel** | Channel | Brings Vela to the front and shows the channel or conversation, opening the window if it's closed. |
+| **Open Channel** | Channel | Brings Vela to the front and shows the channel or conversation<Device mac>, opening the window if it's closed</Device>. |
 | **Open Private Conversation** | Person | Shows your private conversation with someone: one that's open, one you closed since Vela started (it's reopened), or a new one, as `/query` starts. |
 | **Search Messages** | Search For | Brings Vela to the front with [message search](/guide/automation#message-search) open on your words, across all your networks. |
 | **Send Message** | Message, Channel | Sends the message and replies "Sent to #vela on Libera.Chat." Text that starts with `/` is sent as it is, not run as a command. |
@@ -92,6 +90,10 @@ The setting covers what Spotlight shows, not what Siri knows. On macOS 27 and iO
 On macOS 26 and later, Spotlight runs Vela's [Shortcuts actions](#shortcuts) itself: type "Send Message", "Catch Me Up", "Open Recap", "Join Channel", "Set Away", "Mark All as Read" or "Search Messages" (or words like "DM", "afk" or "find") and fill in what it asks, without opening Shortcuts.
 :::
 
+::: device touch
+Spotlight suggests Vela's [Shortcuts actions](#shortcuts) as you type their names, such as "Send Message", "Catch Me Up" or "Set Away". Tap one to run it; Siri asks for anything it needs.
+:::
+
 **Search in Vela**: type what you're looking for in Spotlight and choose **Search in Vela** (or the **Search Messages** action) to open Vela's [message search](/guide/automation#message-search) with those words.
 
 ### Messages in Spotlight {#messages-in-spotlight}
@@ -101,7 +103,7 @@ You can also let Spotlight search your messages. It's off unless you turn it on:
 - **Turning it on** adds the newest 5,000 saved messages of each network, in the background. After that, each message is added as Vela saves it. Messages, actions and notices in channels and private conversations are added; joins, parts, network consoles and deleted messages aren't, and neither are saved messages of conversations you no longer have open.
 - **Choose a result** to open its conversation scrolled to that message (or to the conversation, if the message is further back than Vela can load).
 - **Spotlight forgets them** when you turn the setting off, turn off **Save message history** or delete saved history. Removing a channel, closing a private conversation or removing a network removes its messages, and a message its sender deletes is removed too. With **Keep messages** set, they leave Spotlight when Vela would delete them.
-- **It costs almost nothing while you chat.** Vela adds messages in batches, away from what draws the window, and never more than 2,000 from one batch (a bouncer replaying thousands of lines at once adds its newest).
+- **It costs almost nothing while you chat.** Vela adds messages in batches, away from what draws the conversation, and never more than 2,000 from one batch (a bouncer replaying thousands of lines at once adds its newest).
 
 ## With the New Siri in macOS 27 and iOS 27 {#macos-27}
 
