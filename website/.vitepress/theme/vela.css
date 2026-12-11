@@ -295,24 +295,24 @@ html:not(.dark) .dark-only {
 
 .vela-shot--device img,
 .vela-shot--device .device-video__frame {
+  /* Just the screen, as on the home page: its rounded corners, with the
+     hairline and shadow the Mac's pictures have. No drawn bezel (Doug,
+     2026-12-10). */
   box-sizing: border-box;
-  border: 7px solid #1d1d1f;
-  outline: none;
+  border: 0;
+  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 12%, transparent);
+  outline-offset: -1px;
+  box-shadow: var(--vela-shot-shadow);
 }
 
 .vela-shot--iphone img,
 .vela-shot--iphone .device-video__frame {
-  border-radius: 34px;
+  border-radius: 13% / 6%;
 }
 
 .vela-shot--ipad img,
 .vela-shot--ipad .device-video__frame {
-  border-radius: 22px;
-}
-
-.dark .vela-shot--device img,
-.dark .vela-shot--device .device-video__frame {
-  border-color: #4a4a4e;
+  border-radius: 2.6% / 3.5%;
 }
 
 /* "On iPhone" over a picture: while every device's shows (no device
@@ -568,7 +568,9 @@ html:not([data-showing]) .device-inline + .device-inline::before {
 }
 
 .dark {
-  --vela-dimmed-text: var(--vp-c-text-3);
+  /* Dimmer than the theme's secondary text (Doug, 2026-12-10), down to
+     4.52:1 on the sidebar. Light mode's #5a707b is already at 4.55:1. */
+  --vela-dimmed-text: #818cb0;
 }
 
 html[data-device='mac'] .sidebar-devices:not([data-devices~='mac']),
@@ -658,8 +660,6 @@ html[data-device='ipad'] .device-note[data-for~='ipad'] {
 .device-switch button[aria-disabled='true'] {
   color: var(--vela-dimmed-text);
   font-weight: 400;
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
   cursor: help;
 }
 
