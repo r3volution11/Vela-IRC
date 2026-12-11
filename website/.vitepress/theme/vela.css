@@ -1,60 +1,62 @@
 /*
  * velairc.app in Vela's own default themes.
  *
- * Light mode is Lighter and dark mode is Palenight; every color below is a
- * token value from Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/
- * lighter.json and palenight.json (the token name is noted where useful).
+ * Light mode is Vela Day and dark mode is Vela Night, Vela 2.0's defaults;
+ * every color below is a token value from
+ * Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/vela-day.json and
+ * vela-night.json (the token name is noted where useful), or worked out
+ * from them (the soft tints from the accent, pressed buttons 14% darker).
  */
 
-/* ── Lighter (light) ─────────────────────────────────────────────────── */
+/* ── Vela Day (light) ────────────────────────────────────────────────── */
 
 :root {
   --vp-font-family-base: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto,
     ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --vp-font-family-mono: 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 
-  --vp-c-bg: #fafafa; /* window.background */
-  --vp-c-bg-alt: #eef1f2; /* sidebar.background */
+  --vp-c-bg: #fbfcfe; /* window.background */
+  --vp-c-bg-alt: #eef0f2; /* sidebar.background */
   --vp-c-bg-elv: #ffffff; /* popover.background */
-  --vp-c-bg-soft: #f0f3f4; /* reaction.background */
+  --vp-c-bg-soft: #f0f2f4; /* reaction.background */
 
-  --vp-c-text-1: #37474f; /* chat.foreground */
-  --vp-c-text-2: #4b626d; /* sidebar.foreground */
-  --vp-c-text-3: #6b828d; /* sidebar.secondaryForeground */
-  --vela-heading: #1f2a30; /* sidebar.activeForeground */
+  --vp-c-text-1: #354251; /* chat.foreground */
+  --vp-c-text-2: #3f5062; /* sidebar.foreground */
+  --vp-c-text-3: #5b6c7e; /* sidebar.secondaryForeground */
+  --vela-heading: #1d2732; /* sidebar.activeForeground */
 
-  --vp-c-border: #dce3e6; /* input.border */
-  --vp-c-divider: #e2e7ea; /* pane.divider */
-  --vp-c-gutter: #e2e7ea;
+  --vp-c-border: #dbe1e7; /* input.border */
+  --vp-c-divider: #e1e6eb; /* pane.divider */
+  --vp-c-gutter: #e1e6eb; /* pane.divider */
 
-  --vp-c-brand-1: #00737c; /* accentText */
-  --vp-c-brand-2: #00666e; /* chat.mention */
-  --vp-c-brand-3: #2a7f85; /* accent */
-  --vp-c-brand-soft: rgba(42, 127, 133, 0.14);
+  --vp-c-brand-1: #0077a1; /* accentText */
+  --vp-c-brand-2: #0077a1; /* chat.mention */
+  --vp-c-brand-3: #0079a4; /* accent */
+  --vp-c-brand-soft: rgba(0, 121, 164, 0.14);
 
   --vp-button-brand-border: transparent;
   --vp-button-brand-text: #ffffff; /* button.foreground */
-  --vp-button-brand-bg: #2a7f85; /* button.background */
+  --vp-button-brand-bg: #0079a4; /* button.background */
   --vp-button-brand-hover-border: transparent;
   --vp-button-brand-hover-text: #ffffff;
-  --vp-button-brand-hover-bg: #267278; /* button.hoverBackground */
+  --vp-button-brand-hover-bg: #006a90; /* button.hoverBackground */
   --vp-button-brand-active-border: transparent;
   --vp-button-brand-active-text: #ffffff;
-  --vp-button-brand-active-bg: #22666a;
-  --vp-button-alt-bg: #e6ebed; /* button.secondaryBackground */
-  --vp-button-alt-text: #37474f; /* button.secondaryForeground */
-  --vp-button-alt-hover-bg: #dce3e6;
-  --vp-button-alt-hover-text: #263238;
+  --vp-button-brand-active-bg: #00688d;
+  --vp-button-alt-bg: #e5e9ee; /* button.secondaryBackground */
+  --vp-button-alt-text: #354251; /* button.secondaryForeground */
+  --vp-button-alt-hover-bg: #d7dce1;
+  --vp-button-alt-hover-text: #1d2732;
 
-  --vp-c-tip-1: #00737c;
-  --vp-c-tip-2: #00666e;
-  --vp-c-tip-3: #2a7f85;
-  --vp-c-tip-soft: rgba(42, 127, 133, 0.12);
+  --vp-c-tip-1: #0077a1;
+  --vp-c-tip-2: #0077a1;
+  --vp-c-tip-3: #0079a4;
+  --vp-c-tip-soft: rgba(0, 121, 164, 0.12);
   --vp-c-note-1: #3f6aa6; /* chat.link */
   --vp-c-note-soft: rgba(63, 106, 166, 0.1);
   --vp-c-warning-1: #8c6200;
   --vp-c-warning-2: #7a5500;
-  --vp-c-warning-3: #e09b12; /* status.warning */
+  --vp-c-warning-3: #ba7f00; /* status.warning */
   --vp-c-warning-soft: rgba(224, 155, 18, 0.14);
   --vp-c-danger-1: #c62828;
   --vp-c-danger-2: #b71c1c;
@@ -62,66 +64,69 @@
   --vp-c-danger-soft: rgba(229, 57, 53, 0.1);
 
   --vp-code-color: #7e4ba5; /* chat.codeForeground */
-  --vp-code-bg: rgba(84, 110, 122, 0.09);
-  --vp-code-block-bg: #eef1f2; /* chat.codeBackground */
-  --vp-code-block-divider-color: #e2e7ea;
-  --vp-code-copy-code-bg: #f4f6f7;
-  --vp-code-tab-bg: #eef1f2;
+  --vp-code-bg: rgba(53, 66, 81, 0.08); /* chat.foreground at 8% */
+  --vp-code-block-bg: #eef0f2; /* chat.codeBackground */
+  --vp-code-block-divider-color: #e1e6eb;
+  --vp-code-copy-code-bg: #ffffff;
+  --vp-code-tab-bg: #eef0f2;
 
-  --vp-sidebar-bg-color: #eef1f2;
-  --vp-nav-bg-color: #fafafa;
-  --vp-local-search-bg: #fafafa;
+  --vp-sidebar-bg-color: #eef0f2;
+  --vp-nav-bg-color: #fbfcfe;
+  --vp-local-search-bg: #fbfcfe;
   --vp-local-search-result-bg: #ffffff;
   --vp-local-search-highlight-bg: var(--vp-c-brand-soft);
 
   --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, #00838f 10%, #3f6aa6 90%);
-  --vp-home-hero-image-background-image: radial-gradient(circle at 35% 40%, rgba(42, 127, 133, 0.55), transparent 60%),
-    radial-gradient(circle at 65% 60%, rgba(106, 66, 216, 0.35), transparent 60%);
+  --vp-home-hero-name-background: linear-gradient(120deg, #0077a1 10%, #3f6aa6 90%);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 35% 40%, rgba(0, 121, 164, 0.55), transparent 60%),
+    radial-gradient(circle at 65% 60%, rgba(63, 106, 166, 0.35), transparent 60%);
   --vp-home-hero-image-filter: blur(56px);
 
   --vela-selection: rgba(128, 203, 196, 0.4); /* chat.selectionBackground */
-  --vela-shot-shadow: 0 1px 2px rgba(38, 50, 56, 0.08), 0 12px 32px -8px rgba(38, 50, 56, 0.22);
-  --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(42, 127, 133, 0.22), transparent 70%);
+  --vela-shot-shadow: 0 1px 2px rgba(53, 66, 81, 0.08), 0 12px 32px -8px rgba(53, 66, 81, 0.22);
+  --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(0, 121, 164, 0.22), transparent 70%);
 }
 
-/* ── Palenight (dark) ────────────────────────────────────────────────── */
+/* ── Vela Night (dark) ───────────────────────────────────────────────── */
 
 .dark {
-  --vp-c-bg: #292d3e; /* window.background */
-  --vp-c-bg-alt: #222534; /* sidebar.background */
-  --vp-c-bg-elv: #2e3247; /* popover.background */
-  --vp-c-bg-soft: #2f3347; /* embed.background */
+  --vp-c-bg: #282e3f; /* window.background */
+  --vp-c-bg-alt: #222634; /* sidebar.background */
+  --vp-c-bg-elv: #2d3348; /* popover.background */
+  --vp-c-bg-soft: #2e3548; /* embed.background */
 
-  --vp-c-text-1: #bfc7d5; /* chat.foreground */
-  --vp-c-text-2: #a6accd; /* sidebar.foreground */
-  --vp-c-text-3: #8a91b4; /* chat.secondaryForeground */
+  --vp-c-text-1: #bec4d6; /* chat.foreground */
+  --vp-c-text-2: #a5afce; /* sidebar.foreground */
+  --vp-c-text-3: #8993b5; /* chat.secondaryForeground */
   --vela-heading: #eeffff; /* sidebar.unreadForeground */
 
-  --vp-c-border: #3a3f58; /* embed.border */
-  --vp-c-divider: #363a50; /* chat.dayDivider */
-  --vp-c-gutter: #1f2232; /* pane.divider */
+  --vp-c-border: #394159; /* embed.border */
+  --vp-c-divider: #353b51; /* chat.dayDivider */
+  --vp-c-gutter: #1f2332; /* pane.divider */
 
-  --vp-c-brand-1: #c792ea; /* accentText */
-  --vp-c-brand-2: #ddb8f5; /* chat.mention */
-  --vp-c-brand-3: #c792ea; /* accent */
-  --vp-c-brand-soft: rgba(199, 146, 234, 0.16);
+  --vp-c-brand-1: #1ac3ff; /* accentText */
+  --vp-c-brand-2: #1ac3ff; /* chat.mention */
+  --vp-c-brand-3: #1ac3ff; /* accent */
+  --vp-c-brand-soft: rgba(26, 195, 255, 0.16);
 
-  --vp-button-brand-text: #1f1b2e; /* button.foreground */
-  --vp-button-brand-bg: #c792ea; /* button.background */
-  --vp-button-brand-hover-text: #1f1b2e;
-  --vp-button-brand-hover-bg: #d4a8f0; /* button.hoverBackground */
-  --vp-button-brand-active-text: #1f1b2e;
-  --vp-button-brand-active-bg: #b97fe0;
-  --vp-button-alt-bg: #363a51; /* button.secondaryBackground */
-  --vp-button-alt-text: #d5dbee; /* button.secondaryForeground */
-  --vp-button-alt-hover-bg: #3e4361;
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #07151e; /* button.foreground */
+  --vp-button-brand-bg: #1ac3ff; /* button.background */
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #07151e;
+  --vp-button-brand-hover-bg: #5dd5ff; /* button.hoverBackground */
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: #07151e;
+  --vp-button-brand-active-bg: #16a8db;
+  --vp-button-alt-bg: #353c52; /* button.secondaryBackground */
+  --vp-button-alt-text: #d4deef; /* button.secondaryForeground */
+  --vp-button-alt-hover-bg: #42495f;
   --vp-button-alt-hover-text: #eeffff;
 
-  --vp-c-tip-1: #c792ea;
-  --vp-c-tip-2: #ddb8f5;
-  --vp-c-tip-3: #c792ea;
-  --vp-c-tip-soft: rgba(199, 146, 234, 0.13);
+  --vp-c-tip-1: #1ac3ff;
+  --vp-c-tip-2: #1ac3ff;
+  --vp-c-tip-3: #1ac3ff;
+  --vp-c-tip-soft: rgba(26, 195, 255, 0.13);
   --vp-c-note-1: #82aaff; /* chat.link */
   --vp-c-note-soft: rgba(130, 170, 255, 0.12);
   --vp-c-warning-1: #ffcb6b; /* status.warning */
@@ -134,24 +139,24 @@
   --vp-c-danger-soft: rgba(255, 83, 112, 0.13);
 
   --vp-code-color: #c3e88d; /* chat.codeForeground */
-  --vp-code-bg: #202331; /* chat.codeBackground */
-  --vp-code-block-bg: #202331;
-  --vp-code-block-divider-color: #1b1e2b;
-  --vp-code-copy-code-bg: #2e3247;
-  --vp-code-tab-bg: #202331;
+  --vp-code-bg: #202431; /* chat.codeBackground */
+  --vp-code-block-bg: #202431; /* chat.codeBackground */
+  --vp-code-block-divider-color: #1f2332;
+  --vp-code-copy-code-bg: #2d3348;
+  --vp-code-tab-bg: #202431;
 
-  --vp-sidebar-bg-color: #222534;
-  --vp-nav-bg-color: #292d3e;
-  --vp-local-search-bg: #292d3e;
-  --vp-local-search-result-bg: #2e3247;
+  --vp-sidebar-bg-color: #222634;
+  --vp-nav-bg-color: #282e3f;
+  --vp-local-search-bg: #282e3f;
+  --vp-local-search-result-bg: #2d3348;
 
-  --vp-home-hero-name-background: linear-gradient(120deg, #c792ea 10%, #82aaff 90%);
-  --vp-home-hero-image-background-image: radial-gradient(circle at 35% 40%, rgba(199, 146, 234, 0.55), transparent 60%),
+  --vp-home-hero-name-background: linear-gradient(120deg, #1ac3ff 10%, #82aaff 90%);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 35% 40%, rgba(26, 195, 255, 0.55), transparent 60%),
     radial-gradient(circle at 65% 60%, rgba(130, 170, 255, 0.4), transparent 60%);
 
-  --vela-selection: rgba(113, 124, 180, 0.4); /* chat.selectionBackground */
+  --vela-selection: rgba(111, 128, 182, 0.4); /* chat.selectionBackground */
   --vela-shot-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 48px -12px rgba(0, 0, 0, 0.6);
-  --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(199, 146, 234, 0.22), transparent 70%);
+  --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(26, 195, 255, 0.22), transparent 70%);
 }
 
 ::selection {
