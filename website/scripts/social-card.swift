@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Draws velairc.app's 1200×630 social card (Open Graph / Twitter): the app
-// icon, name and tagline on Palenight, beside a demo-mode screenshot.
+// icon, name and tagline on Vela Night, beside a demo-mode screenshot.
 //
 //   swift website/scripts/social-card.swift <icon.png> <screenshot.png> <out.png>
 //
@@ -43,13 +43,13 @@ NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 NSGraphicsContext.current?.imageInterpolation = .high
 
-// Palenight ground with a lavender glow behind the text and a blue one
-// behind the window.
-color("#292D3E").setFill()
+// Vela Night ground with a periwinkle glow (its highlight color) behind the
+// text and a cyan one (its accent) behind the window.
+color("#282E3F").setFill()
 NSRect(x: 0, y: 0, width: width, height: height).fill()
-NSGradient(colors: [color("#C792EA", 0.30), color("#C792EA", 0)])?
+NSGradient(colors: [color("#A9B4FF", 0.26), color("#A9B4FF", 0)])?
     .draw(fromCenter: NSPoint(x: 150, y: 560), radius: 0, toCenter: NSPoint(x: 150, y: 560), radius: 560, options: [])
-NSGradient(colors: [color("#82AAFF", 0.18), color("#82AAFF", 0)])?
+NSGradient(colors: [color("#1AC3FF", 0.16), color("#1AC3FF", 0)])?
     .draw(fromCenter: NSPoint(x: 1000, y: 120), radius: 0, toCenter: NSPoint(x: 1000, y: 120), radius: 620, options: [])
 
 // The window, bleeding off the right edge, with a soft shadow.
@@ -90,13 +90,13 @@ let paragraph = NSMutableParagraphStyle()
 paragraph.lineSpacing = 4
 NSAttributedString(string: "A modern, deeply themable IRC client for Mac, iPhone and iPad", attributes: [
     .font: NSFont.systemFont(ofSize: 30, weight: .medium),
-    .foregroundColor: color("#BFC7D5"),
+    .foregroundColor: color("#BEC4D6"),
     .paragraphStyle: paragraph,
 ]).draw(with: NSRect(x: 72, y: 126, width: 440, height: 134), options: [.usesLineFragmentOrigin])
 
 NSAttributedString(string: "velairc.app", attributes: [
     .font: NSFont.systemFont(ofSize: 24, weight: .semibold),
-    .foregroundColor: color("#C792EA"),
+    .foregroundColor: color("#1AC3FF"),
 ]).draw(at: NSPoint(x: 72, y: 82))
 
 NSGraphicsContext.restoreGraphicsState()
