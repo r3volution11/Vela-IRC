@@ -105,7 +105,7 @@ export const softwareApplication = {
   downloadUrl: DOWNLOAD_URL,
   installUrl: `${SITE}/guide/install`,
   releaseNotes: `${SITE}/changelog`,
-  screenshot: `${SITE}/screenshots/home-palenight.webp`,
+  screenshot: `${SITE}/screenshots/home-night.webp`,
   image: `${SITE}/og-image.jpg`,
   license: 'https://www.mozilla.org/MPL/2.0/',
   isAccessibleForFree: true,

@@ -26,12 +26,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/modern-palenight.png" alt="Vela in Palenight with the sidebar and Modern messages: grouped messages, an inline GIF, reactions and a link card" width="100%">
+  <img src="docs/screenshots/modern-night.png" alt="Vela in Vela Night with the sidebar and Modern messages: grouped messages, an inline GIF, reactions and a link card" width="100%">
 </p>
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/focus-tabs-palenight.png" alt="Tabs in the title bar as pills, with Columns messages"></td>
+    <td><img src="docs/screenshots/focus-tabs-night.png" alt="Tabs in the title bar as pills, with Columns messages"></td>
     <td><img src="docs/screenshots/classic-graphite.png" alt="Classic IRC messages in Vela Graphite: monospace one-line messages"></td>
   </tr>
   <tr>

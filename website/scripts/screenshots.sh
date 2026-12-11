@@ -7,7 +7,7 @@
 #
 #   website/scripts/screenshots.sh                  # build Release, then shoot everything
 #   website/scripts/screenshots.sh build/Vela.app   # use an existing build
-#   website/scripts/screenshots.sh build/Vela.app theme-nord home-palenight
+#   website/scripts/screenshots.sh build/Vela.app theme-nord home-night
 #                                                   # only the named shots
 #   website/scripts/screenshots.sh build/Vela.app layouts tweaks
 #                                                   # only the home page's layout showcase
@@ -67,16 +67,16 @@ shot() {
 }
 
 # Home page: the hero in the default dark and light themes.
-shot home-palenight 1400x900 1600 --theme "Vela Night" --preset modern
-shot home-lighter   1400x900 1600 --theme "Vela Day"  --preset modern
+shot home-night 1400x900 1600 --theme "Vela Night" --preset modern
+shot home-day   1400x900 1600 --theme "Vela Day"  --preset modern
 
 # First launch: the welcome screen (Find Your People) before any network is
 # added, at night in the default dark theme and by day in the light one;
 # with a topic's channels; and Quick Connect, drawn on its own (a sheet
 # isn't in the window's view tree), also with its "I have an account" login
 # open.
-shot welcome-palenight 1280x800 1400 --theme "Vela Night" --preset modern --no-networks
-shot welcome-lighter   1280x800 1400 --theme "Vela Day"  --preset modern --no-networks
+shot welcome-night 1280x800 1400 --theme "Vela Night" --preset modern --no-networks
+shot welcome-day   1280x800 1400 --theme "Vela Day"  --preset modern --no-networks
 shot welcome-topic     1280x800 1400 --theme "Vela Night" --preset modern --no-networks --topic programming
 shot quick-connect     480x580  960  --theme "Vela Night" --preset modern --quick-connect "##programming"
 shot quick-connect-login 480x760 1240 --theme "Vela Night" --preset modern --quick-connect "##programming" --quick-connect-login
@@ -213,8 +213,8 @@ shot ai-translate 1280x800 1400 --theme "Vela Night" --preset modern --select "#
 
 # Recap: Libera.Chat's last four hours (canned results), and in Vela Day,
 # #vela's, scrolled down to More detail on its first topic and For you.
-shot recap-palenight 780x1000 1100 --theme "Vela Night" --preset modern --recap --recap-place network --recap-span 240
-shot recap-lighter   780x1000 1100 --theme "Vela Day" --preset modern --recap --recap-span 240 \
+shot recap-night 780x1000 1100 --theme "Vela Night" --preset modern --recap --recap-place network --recap-span 240
+shot recap-day   780x1000 1100 --theme "Vela Day" --preset modern --recap --recap-span 240 \
   --recap-detail --settings-scroll 290
 
 # Activity: the bell's list of mentions, highlight words and replies, open
@@ -364,7 +364,7 @@ readme() {
   sips -Z 1600 "$work/$name.png" --out "$root/docs/screenshots/$name.png" >/dev/null
   printf '%-28s %s\n' "$name.png" "$(du -h "$root/docs/screenshots/$name.png" | cut -f1)"
 }
-readme modern-palenight     1400x900 --theme "Vela Night"       --preset modern
+readme modern-night         1400x900 --theme "Vela Night"       --preset modern
 readme classic-graphite     1400x900 --theme "Vela Graphite" --preset classic
-readme focus-tabs-palenight 1280x800 --theme "Vela Night"       --preset focus
-readme tabbed-lighter       1280x800 --theme "Vela Day"        --preset tabbed
+readme focus-tabs-night     1280x800 --theme "Vela Night"       --preset focus
+readme tabbed-day           1280x800 --theme "Vela Day"        --preset tabbed

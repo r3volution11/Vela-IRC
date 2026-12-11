@@ -3,7 +3,7 @@
 // device's version.
 //
 //   <Screenshot src="/screenshots/settings-dock.webp" alt="…" caption="…" />
-//   <Screenshot src="/screenshots/home-palenight.webp" light="/screenshots/home-lighter.webp" alt="…" />
+//   <Screenshot src="/screenshots/home-night.webp" light="/screenshots/home-day.webp" alt="…" />
 //   <Screenshot src="/screenshots/theme-editor.webp" devices="mac" alt="…" />
 //   <Screenshot src="/screenshots/ios/iphone-conversation.webp" device="iphone" alt="…" />
 //

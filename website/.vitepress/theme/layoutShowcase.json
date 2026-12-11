@@ -1,7 +1,7 @@
 {
   "$comment": "The home page's layout showcase (components/LayoutShowcase.vue). Its screenshots come from scripts/screenshots.sh, which reads this file too; scripts/generate.mjs checks it and warns about missing shots. Window layouts, message styles and densities come from Presets.swift (_generated/presets.json).",
-  "themes": ["palenight", "lighter", "dracula", "gruvbox-dark", "vela-paper"],
-  "defaultThemes": { "dark": "palenight", "light": "lighter" },
+  "themes": ["vela-night", "vela-day", "dracula", "gruvbox-dark", "vela-paper"],
+  "defaultThemes": { "dark": "vela-night", "light": "vela-day" },
   "tweaks": [
     {
       "id": "sidebar",

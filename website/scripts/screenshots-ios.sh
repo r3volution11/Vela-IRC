@@ -98,8 +98,8 @@ shots=(
   'command-palette            both   night  --palette commands'
   # First launch: Find Your People by night and by day, and Quick Connect
   # over it, with its login open too. Adding a network or a bouncer.
-  'welcome-palenight          both   night  --no-networks'
-  'welcome-lighter            both   day    --no-networks'
+  'welcome-night          both   night  --no-networks'
+  'welcome-day            both   day    --no-networks'
   'quick-connect              both   night  --no-networks --quick-connect "##programming"'
   'quick-connect-login        both   night  --no-networks --quick-connect "##programming" --quick-connect-login'
   'add-network                both   night  --add-network'
@@ -124,7 +124,7 @@ shots=(
   # canned), translated lines, and a Recap of Libera.Chat's last four hours.
   'ai-catch-up                both   night  --select "#swift" --set intelligence.catchUpThreshold=1 --catch-up'
   'ai-translate               both   night  --select "#vela-offtopic"'
-  'recap-palenight            both   night  --recap --recap-place network --recap-span 240 --recap-output summary'
+  'recap-night            both   night  --recap --recap-place network --recap-span 240 --recap-output summary'
   # Settings, at the top of a pane. Updates isn't one on iPhone and iPad
   # (the App Store updates Vela), so asking for it opens Settings' list.
   # Integrations is Siri & Spotlight there.
@@ -178,7 +178,7 @@ touch_shots=(
   'app-icon                   both'
   'settings-editor-modified   both'
   'welcome-topic              both'
-  'recap-lighter              both'
+  'recap-day              both'
 )
 
 # file_name <name> <device>: the shot's file name, without .webp.

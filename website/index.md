@@ -91,8 +91,8 @@ Presets never change your theme, and the same picks work on iPhone and iPad, [fi
 <ShowcaseRow
   eyebrow="Inline Media"
   title="Links That Show What's Behind Them"
-  src="/screenshots/home-palenight.webp"
-  light="/screenshots/home-lighter.webp"
+  src="/screenshots/home-night.webp"
+  light="/screenshots/home-day.webp"
   alt="An animated GIF and a link card with the page's title, description and image, shown inline in a conversation"
   link="/guide/inline-media"
   linkText="Inline Media & Privacy"

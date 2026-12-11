@@ -9,7 +9,7 @@ alternative:
 
 # The Window
 
-<Screenshot src="/screenshots/preset-modern.webp" devices="mac" alt="Vela's main window: the sidebar on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list, in Palenight." eager />
+<Screenshot src="/screenshots/preset-modern.webp" devices="mac" alt="Vela's main window: the sidebar on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list, in Vela Night." eager />
 
 Vela's window has up to three panes: **navigation** on the left (or tabs along the top, or none in the Focus layout), the **conversation** in the middle and the **member list** on the right. Every part of it, down to the title bar, is drawn with your [theme](/customize/themes).
 

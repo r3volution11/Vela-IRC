@@ -119,7 +119,7 @@ The link cards for [Swift.org](https://www.swift.org/blog/) and the [IRCv3 speci
 
 ## This Website {#this-website}
 
-Built with [VitePress](https://vitepress.dev), which runs on [Vue](https://vuejs.org) and [Vite](https://vite.dev), with code highlighting by [Shiki](https://shiki.style) and search by [MiniSearch](https://github.com/lucaong/minisearch), all MIT-licensed. It's styled in Vela's own Palenight and Lighter themes, and its images are [WebP](https://developers.google.com/speed/webp). The App Store badges are Apple's own, from [Apple Marketing Tools](https://toolbox.marketingtools.apple.com), used as Apple's guidelines ask. The site's source is in the [`website` folder](https://github.com/r3volution11/Vela-IRC/tree/main/website) of the Vela repository; if something here is wrong or unclear, **Suggest a change to this page** at the bottom of any page.
+Built with [VitePress](https://vitepress.dev), which runs on [Vue](https://vuejs.org) and [Vite](https://vite.dev), with code highlighting by [Shiki](https://shiki.style) and search by [MiniSearch](https://github.com/lucaong/minisearch), all MIT-licensed. It's styled in Vela's own Vela Night and Vela Day themes, and its images are [WebP](https://developers.google.com/speed/webp). The App Store badges are Apple's own, from [Apple Marketing Tools](https://toolbox.marketingtools.apple.com), used as Apple's guidelines ask. The site's source is in the [`website` folder](https://github.com/r3volution11/Vela-IRC/tree/main/website) of the Vela repository; if something here is wrong or unclear, **Suggest a change to this page** at the bottom of any page.
 
 ## Trademarks
 

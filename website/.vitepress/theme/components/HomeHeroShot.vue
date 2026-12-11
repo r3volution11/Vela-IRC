@@ -12,8 +12,8 @@ import { withBase } from 'vitepress'
 import { imageSize } from '../imageSizes'
 
 const mac = {
-  dark: '/screenshots/home-palenight.webp',
-  light: '/screenshots/home-lighter.webp',
+  dark: '/screenshots/home-night.webp',
+  light: '/screenshots/home-day.webp',
   alt: 'Vela on a Mac with the Modern Chat preset: networks and channels in the sidebar, grouped messages with an inline GIF, reactions and a link card, and the member list',
 }
 const ipad = {
