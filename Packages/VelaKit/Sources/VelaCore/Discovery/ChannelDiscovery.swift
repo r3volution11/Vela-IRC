@@ -408,6 +408,11 @@ public final class ChannelDiscovery {
     /// channel before giving up.
     public static let joinTimeout: Duration = .seconds(20)
 
+    /// How long joining waits when it's given no `timeout`:
+    /// ``joinTimeout``. Tests on a busy machine wait longer, since a
+    /// stalled runner can take that long to answer.
+    var defaultTimeout: Duration = ChannelDiscovery.joinTimeout
+
     /// The network `channel` is on, as Vela would add it: Vela's own
     /// values for a network it knows (``KnownNetworks``), erkstats.info's
     /// otherwise.
@@ -450,7 +455,7 @@ public final class ChannelDiscovery {
         key: String? = nil,
         nick: String? = nil,
         login: Login? = nil,
-        timeout: Duration = ChannelDiscovery.joinTimeout,
+        timeout: Duration? = nil,
         progress: (JoinStep) -> Void = { _ in }
     ) async throws -> BufferModel {
         guard let app else { throw AppActionError.unknownNetwork }
@@ -465,7 +470,7 @@ public final class ChannelDiscovery {
             return await DemoContent.quickConnect(channel, network: network, nick: nick, account: demoAccount(login, nick: nick), app: app, progress: progress)
         }
         let session = try add(network, nick: nick, login: login, channel: channel.name, key: key)
-        guard let buffer = try await finish(joining: channel.name, on: session, timeout: timeout, progress: progress) else {
+        guard let buffer = try await finish(joining: channel.name, on: session, timeout: timeout ?? defaultTimeout, progress: progress) else {
             throw AppActionError.unknownNetwork
         }
         return buffer
@@ -486,7 +491,7 @@ public final class ChannelDiscovery {
         to given: DiscoveryNetwork,
         nick: String? = nil,
         login: Login? = nil,
-        timeout: Duration = ChannelDiscovery.joinTimeout,
+        timeout: Duration? = nil,
         progress: (JoinStep) -> Void = { _ in }
     ) async throws -> NetworkSession {
         guard let app else { throw AppActionError.unknownNetwork }
@@ -497,7 +502,7 @@ public final class ChannelDiscovery {
             return await DemoContent.quickConnect(to: network, nick: nick, account: demoAccount(login, nick: nick), app: app, progress: progress)
         }
         let session = try add(network, nick: nick, login: login)
-        _ = try await finish(joining: nil, on: session, timeout: timeout, progress: progress)
+        _ = try await finish(joining: nil, on: session, timeout: timeout ?? defaultTimeout, progress: progress)
         return session
     }
 
@@ -516,7 +521,7 @@ public final class ChannelDiscovery {
         nick: String,
         login: Login? = nil,
         address: DiscoveryNetwork? = nil,
-        timeout: Duration = ChannelDiscovery.joinTimeout,
+        timeout: Duration? = nil,
         progress: (JoinStep) -> Void = { _ in }
     ) async throws -> BufferModel {
         guard let app else { throw AppActionError.unknownNetwork }
@@ -532,7 +537,7 @@ public final class ChannelDiscovery {
         } else if session.isConnected, session.buffer(named: channel.name)?.isJoined != true {
             _ = try await app.join(channel.name, on: session.id, key: nil)
         }
-        guard let buffer = try await finish(joining: channel.name, on: session, timeout: timeout, progress: progress) else {
+        guard let buffer = try await finish(joining: channel.name, on: session, timeout: timeout ?? defaultTimeout, progress: progress) else {
             throw AppActionError.unknownNetwork
         }
         return buffer
@@ -547,14 +552,14 @@ public final class ChannelDiscovery {
         nick: String,
         login: Login? = nil,
         address: DiscoveryNetwork? = nil,
-        timeout: Duration = ChannelDiscovery.joinTimeout,
+        timeout: Duration? = nil,
         progress: (JoinStep) -> Void = { _ in }
     ) async throws -> NetworkSession {
         guard let app else { throw AppActionError.unknownNetwork }
         let session = try prepareRetry(on: networkID, nick: nick, login: login, address: address)
         if app.isDemo { return session }
         if session.connectionState == .disconnected { session.connect() }
-        _ = try await finish(joining: nil, on: session, timeout: timeout, progress: progress)
+        _ = try await finish(joining: nil, on: session, timeout: timeout ?? defaultTimeout, progress: progress)
         return session
     }
 

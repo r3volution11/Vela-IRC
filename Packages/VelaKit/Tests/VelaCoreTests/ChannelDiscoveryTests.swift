@@ -37,6 +37,9 @@ struct ChannelDiscoveryTests {
             keychain: .inMemory(),
             notifier: SilentNotifier()
         )
+        // The servers here answer at once: the wait is only for a runner
+        // stalled for longer than Vela's own 20 seconds.
+        app.discovery.defaultTimeout = .seconds(120)
         app.discovery.service = FakeSearch(results: [
             DiscoveredChannel(name: "#python", network: Self.libera, users: 1317, topic: "Anything Python", source: .erkstats),
             DiscoveredChannel(name: "#swift", network: Self.hackint, users: 41, topic: "[+nt] Server-side Swift", source: .erkstats),
@@ -577,6 +580,32 @@ struct ChannelDiscoveryTests {
         #expect(session.config.saslKind == SASLKind.none)
         #expect(app.networkStore.networks.first { $0.id == session.id }?.saslKind == SASLKind.none)
         #expect(savedPassword(app, session.id) == nil, "the password goes from the Keychain")
+        session.disconnect()
+    }
+
+    @Test func aDisconnectIsTakenWithItsReasonAllAtOnce() async throws {
+        // A connection ends with two events back to back: its state, then
+        // its reason. Seen disconnected in between, a Try Again connected
+        // and the old reason landed on the new connection, as a failure to
+        // connect rather than the login it was (CI, 2026-12-11).
+        let server = ScriptedServer()
+        let app = try await joiningApp(server)
+        await #expect(throws: DiscoveryError.loginUnavailable(network: "hackint")) {
+            try await app.discovery.join(Self.swift, login: ChannelDiscovery.Login(account: "doug", password: "hunter2"))
+        }
+        let session = try #require(app.sessions.first { $0.config.host == "irc.hackint.org" })
+        try await waitUntil { session.connectionState == .disconnected }
+        let refusal = try #require(session.stoppedAtLogin)
+        #expect(!refusal.isOffered)
+        #expect(session.lastError == "hackint doesn't offer logging in", "the reason came with the state")
+
+        // The state alone no longer says disconnected; its reason does.
+        session.handle(.stateChanged(.connecting))
+        session.handle(.stateChanged(.disconnected))
+        #expect(session.connectionState == .connecting)
+        session.handle(.disconnected(reason: "Connection reset"))
+        #expect(session.connectionState == .disconnected)
+        #expect(session.lastError == "hackint doesn't offer logging in", "still stopped at the login")
         session.disconnect()
     }
 

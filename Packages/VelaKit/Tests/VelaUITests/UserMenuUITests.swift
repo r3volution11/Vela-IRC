@@ -475,12 +475,16 @@ extension LinkSelectionTests {
 
             func click(_ nick: String, _ modifiers: NSEvent.ModifierFlags = [], count: Int = 1) async throws {
                 let point = try rowPoint(nick, of: vela, in: hosted)
+                // Each event 30 ms after the last by its timestamp, whatever
+                // a busy runner makes the real gap: a double-click stays one.
+                var timestamp = ProcessInfo.processInfo.systemUptime
                 for clickCount in 1...count {
                     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                         Self.eventNumber += 1
+                        timestamp += 0.03
                         NSApp.sendEvent(NSEvent.mouseEvent(
                             with: type, location: point, modifierFlags: modifiers,
-                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: hosted.window.windowNumber,
+                            timestamp: timestamp, windowNumber: hosted.window.windowNumber,
                             context: nil, eventNumber: Self.eventNumber, clickCount: clickCount, pressure: type == .leftMouseUp ? 0 : 1
                         )!)
                         try await Task.sleep(for: .milliseconds(30))

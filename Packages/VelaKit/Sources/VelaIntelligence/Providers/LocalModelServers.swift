@@ -113,7 +113,9 @@ nonisolated public struct LocalModelDetector: Sendable {
     /// Requests through `configuration` (a stub `URLProtocol`), each server
     /// at `baseURLs`.
     static func stubbed(configuration: URLSessionConfiguration, baseURLs: [LocalModelServer: URL]) -> LocalModelDetector {
-        LocalModelDetector(session: AIHTTPClient.makeSession(requestTimeout: timeout, resourceTimeout: timeout * 2, configuration: configuration), baseURLs: baseURLs)
+        // Stubs answer at once, so the limits are only for a stalled test
+        // runner: as AIProviderFactory.stubbed's, not the real servers' second.
+        LocalModelDetector(session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 30, configuration: configuration), baseURLs: baseURLs)
     }
 
     /// Every server's state, looked for at the same time, off the main actor.

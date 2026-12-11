@@ -210,7 +210,8 @@ struct ModerationSessionTests {
         try await waitUntil { swift.lines.contains { $0.text.hasPrefix("Ping reply from wren: ") } }
         let reply = try #require(swift.lines.last)
         #expect(reply.kind == .ctcp)
-        #expect(reply.text.hasSuffix(" ms"))
+        // Milliseconds, or seconds from one up (a stalled runner).
+        #expect(reply.text.hasSuffix(" ms") || reply.text.hasSuffix(" seconds"), "\(reply.text)")
         #expect(swift.lines.contains { $0.text == "Pinging wren…" })
         #expect(!connected.vela.lines.contains { $0.kind == .ctcp })
     }

@@ -530,6 +530,12 @@ public final class NetworkSession: Identifiable {
     func handle(_ event: IRCClientEvent) {
         switch event {
         case .stateChanged(let state):
+            // Disconnecting comes as this and then `.disconnected`, with its
+            // reason, right after. The session takes it from the second, all
+            // at once: disconnected any sooner, a Try Again could connect in
+            // between, and the old connection's reason (with no login
+            // refusal, which connecting clears) would land on the new one.
+            guard state != .disconnected else { break }
             connectionState = state
             if state == .connecting {
                 info("Connecting to \(config.host):\(config.port)\(config.useTLS ? " (TLS)" : "")…", in: serverBuffer)
