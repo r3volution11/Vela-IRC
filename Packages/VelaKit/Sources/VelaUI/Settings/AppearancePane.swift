@@ -250,6 +250,8 @@ struct AppearancePane: View {
                     }
                     .contextMenu { contextMenu(for: info) }
                     .accessibilityActions { themeActions(for: info) }
+                    // A card a demo can open Settings at (--settings-section vela-day).
+                    .id(info.id)
                 }
             }
             .padding(12)

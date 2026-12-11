@@ -1,0 +1,300 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// vinput: a person's mouse and keyboard for website/scripts/videos-mac.sh,
+// run inside the macOS VM over SSH (never on your own Mac: it moves the
+// real pointer). The pointer glides to where it clicks, and text is typed a
+// key at a time, so a recording reads like someone using Vela. Elements are
+// found by their accessibility label, so a flow needn't know coordinates.
+//
+//   vinput move <x> <y> [seconds]       glide the pointer (screen points)
+//   vinput click <x> <y>                glide there, then click (also
+//                                       double-click, right-click)
+//   vinput click-el <label> [options]   glide to an element, then click (also
+//                                       double-click-el; move-el only glides)
+//   vinput find <label> [options]       print the element's "x y w h"
+//   vinput dump [depth] [app]           an app's elements, for finding labels
+//   vinput scroll <lines> [steps]       scroll where the pointer is
+//   vinput type <text> [seconds/key]    type, a key at a time
+//   vinput key <combo>                  e.g. cmd+shift+p, return, escape, down
+//   vinput wait-el <label> [options]    wait (up to 10 s) for an element
+//   vinput now                          the time, in seconds
+//   vinput display [<w> <h>]            the screen's size in points, or set
+//                                       it to that HiDPI size (this login only)
+//
+// Options for an element: --role AXButton, --contains (a label containing
+// the text, not equal to it), --nth N (the Nth match, from 1), --window N
+// (only that window, from 1, front to back), --offset dx,dy (from the
+// element's center), --app <name> (default Vela).
+// An element's label is its title, description, value or identifier.
+
+import AppKit
+import ApplicationServices
+import Foundation
+
+setvbuf(stdout, nil, _IONBF, 0)
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data("vinput: \(message)\n".utf8))
+    exit(1)
+}
+
+// MARK: The pointer
+
+func pointer() -> CGPoint { CGEvent(source: nil)?.location ?? .zero }
+
+func post(_ type: CGEventType, at point: CGPoint, button: CGMouseButton = .left, clicks: Int64 = 1) {
+    let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: button)!
+    event.setIntegerValueField(.mouseEventClickState, value: clicks)
+    event.post(tap: .cghidEventTap)
+}
+
+/// Glides the pointer along an eased curve, at 60 moves a second.
+func glide(to target: CGPoint, seconds: Double? = nil, dragging: Bool = false) {
+    let start = pointer()
+    let distance = hypot(target.x - start.x, target.y - start.y)
+    let duration = seconds ?? min(0.9, max(0.35, Double(distance) / 1100))
+    let steps = max(1, Int(duration * 60))
+    for step in 1...steps {
+        let t = Double(step) / Double(steps)
+        let eased = t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
+        let point = CGPoint(x: start.x + (target.x - start.x) * eased, y: start.y + (target.y - start.y) * eased)
+        post(dragging ? .leftMouseDragged : .mouseMoved, at: point)
+        usleep(useconds_t(duration / Double(steps) * 1_000_000))
+    }
+}
+
+func click(at point: CGPoint, count: Int = 1, right: Bool = false) {
+    glide(to: point)
+    usleep(120_000)
+    for n in 1...count {
+        post(right ? .rightMouseDown : .leftMouseDown, at: point, button: right ? .right : .left, clicks: Int64(n))
+        usleep(70_000)
+        post(right ? .rightMouseUp : .leftMouseUp, at: point, button: right ? .right : .left, clicks: Int64(n))
+        if n < count { usleep(90_000) }
+    }
+}
+
+// MARK: The keyboard
+
+let keyCodes: [String: CGKeyCode] = [
+    "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12,
+    "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23,
+    "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31, "u": 32, "[": 33, "i": 34,
+    "p": 35, "l": 37, "j": 38, "'": 39, "k": 40, ";": 41, "\\": 42, ",": 43, "/": 44, "n": 45, "m": 46,
+    ".": 47, "`": 50, "return": 36, "tab": 48, "space": 49, "delete": 51, "escape": 53, "left": 123,
+    "right": 124, "down": 125, "up": 126, "home": 115, "end": 119, "pageup": 116, "pagedown": 121,
+]
+
+func press(_ combo: String) {
+    var flags: CGEventFlags = []
+    var key = ""
+    for part in combo.lowercased().split(separator: "+").map(String.init) {
+        switch part {
+        case "cmd", "command": flags.insert(.maskCommand)
+        case "shift": flags.insert(.maskShift)
+        case "opt", "option", "alt": flags.insert(.maskAlternate)
+        case "ctrl", "control": flags.insert(.maskControl)
+        default: key = part
+        }
+    }
+    guard let code = keyCodes[key] else { fail("no key named \(key)") }
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
+        event.flags = flags
+        event.post(tap: .cghidEventTap)
+        usleep(30_000)
+    }
+}
+
+func type(_ text: String, perKey: Double) {
+    for character in text {
+        let units = Array(String(character).utf16)
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!
+            event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            event.flags = []
+            event.post(tap: .cghidEventTap)
+            usleep(20_000)
+        }
+        // A little unevenly, as people type.
+        usleep(useconds_t(perKey * Double.random(in: 0.7...1.3) * 1_000_000))
+    }
+}
+
+// MARK: Accessibility
+
+func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
+    var value: AnyObject?
+    return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+}
+
+func string(_ element: AXUIElement, _ name: String) -> String? {
+    attribute(element, name) as? String
+}
+
+func frame(_ element: AXUIElement) -> CGRect? {
+    guard let position = attribute(element, kAXPositionAttribute), let size = attribute(element, kAXSizeAttribute) else { return nil }
+    var point = CGPoint.zero, extent = CGSize.zero
+    AXValueGetValue(position as! AXValue, .cgPoint, &point)
+    AXValueGetValue(size as! AXValue, .cgSize, &extent)
+    return CGRect(origin: point, size: extent)
+}
+
+func labels(_ element: AXUIElement) -> [String] {
+    [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXIdentifierAttribute]
+        .compactMap { string(element, $0) }.filter { !$0.isEmpty }
+}
+
+func children(_ element: AXUIElement) -> [AXUIElement] {
+    (attribute(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []
+}
+
+func application(named name: String) -> AXUIElement {
+    guard AXIsProcessTrusted() else { fail("not allowed to use accessibility") }
+    let app = NSWorkspace.shared.runningApplications.first { $0.localizedName == name || $0.executableURL?.lastPathComponent == name }
+    guard let app else { fail("\(name) isn't running") }
+    return AXUIElementCreateApplication(app.processIdentifier)
+}
+
+struct Query {
+    var label = ""
+    var role: String?
+    var contains = false
+    var nth = 1
+    var window: Int?
+    var offset = CGPoint.zero
+    var app = "Vela"
+
+    init(_ arguments: ArraySlice<String>) {
+        var iterator = arguments.makeIterator()
+        while let argument = iterator.next() {
+            switch argument {
+            case "--role": role = iterator.next()
+            case "--contains": contains = true
+            case "--nth": nth = Int(iterator.next() ?? "1") ?? 1
+            case "--window": window = Int(iterator.next() ?? "1")
+            case "--app": app = iterator.next() ?? app
+            case "--offset":
+                let parts = (iterator.next() ?? "0,0").split(separator: ",").compactMap { Double($0) }
+                if parts.count == 2 { offset = CGPoint(x: parts[0], y: parts[1]) }
+            default: label = argument
+            }
+        }
+    }
+
+    func matches(_ element: AXUIElement) -> Bool {
+        if let role, string(element, kAXRoleAttribute) != role { return false }
+        return labels(element).contains { contains ? $0.localizedCaseInsensitiveContains(label) : $0 == label }
+    }
+
+    /// The matching elements, breadth first, front window first.
+    func find() -> [AXUIElement] {
+        let root = application(named: app)
+        var windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if let window { windows = windows.indices.contains(window - 1) ? [windows[window - 1]] : [] }
+        // Menus and popovers outside the windows too, when not asked for one window.
+        var queue = window == nil ? windows + children(root).filter { child in !windows.contains { CFEqual($0, child) } } : windows
+        var found: [AXUIElement] = []
+        var visited = 0
+        while !queue.isEmpty, visited < 20_000 {
+            let element = queue.removeFirst()
+            visited += 1
+            if matches(element) {
+                found.append(element)
+                if found.count >= nth { break }
+            }
+            queue.append(contentsOf: children(element))
+        }
+        return found
+    }
+
+    func rect(waiting seconds: Double = 0) -> CGRect? {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            let found = find()
+            if found.count >= nth, let rect = frame(found[nth - 1]), rect.width > 0 { return rect }
+            if seconds > 0 { usleep(200_000) }
+        } while Date() < deadline
+        return nil
+    }
+}
+
+func dump(_ element: AXUIElement, depth: Int, maxDepth: Int) {
+    let role = string(element, kAXRoleAttribute) ?? "?"
+    let text = labels(element).map { "\"\($0.prefix(70))\"" }.joined(separator: " ")
+    let box = frame(element).map { String(format: "%.0f,%.0f %.0fx%.0f", $0.minX, $0.minY, $0.width, $0.height) } ?? ""
+    print(String(repeating: "  ", count: depth) + "\(role) \(text) [\(box)]")
+    guard depth < maxDepth else { return }
+    for child in children(element) { dump(child, depth: depth + 1, maxDepth: maxDepth) }
+}
+
+// MARK: Commands
+
+let arguments = CommandLine.arguments
+guard arguments.count >= 2 else { fail("no command") }
+func number(_ index: Int) -> Double {
+    guard arguments.indices.contains(index), let value = Double(arguments[index]) else { fail("expected a number") }
+    return value
+}
+
+switch arguments[1] {
+case "now":
+    print(String(format: "%.3f", Date().timeIntervalSince1970))
+case "move":
+    glide(to: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil)
+case "click":
+    click(at: CGPoint(x: number(2), y: number(3)))
+case "double-click":
+    click(at: CGPoint(x: number(2), y: number(3)), count: 2)
+case "right-click":
+    click(at: CGPoint(x: number(2), y: number(3)), right: true)
+case "find", "click-el", "double-click-el", "move-el", "wait-el":
+    let query = Query(arguments.dropFirst(2))
+    let waiting: Double = arguments[1] == "find" ? 0 : 10
+    guard let rect = query.rect(waiting: waiting) else { fail("no element \"\(query.label)\"") }
+    let point = CGPoint(x: rect.midX + query.offset.x, y: rect.midY + query.offset.y)
+    switch arguments[1] {
+    case "click-el": click(at: point)
+    case "double-click-el": click(at: point, count: 2)
+    case "move-el": glide(to: point)
+    default: print(String(format: "%.0f %.0f %.0f %.0f", rect.minX, rect.minY, rect.width, rect.height))
+    }
+case "dump":
+    let root = application(named: arguments.count > 3 ? arguments[3] : "Vela")
+    dump(root, depth: 0, maxDepth: arguments.count > 2 ? Int(arguments[2]) ?? 12 : 12)
+case "scroll":
+    // Lines down (negative: up), in small pixel steps, like a trackpad.
+    let lines = number(2)
+    let steps = arguments.count > 3 ? Int(number(3)) : 24
+    let pixels = Int32(lines * 16 / Double(steps))
+    for _ in 0..<steps {
+        CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -pixels, wheel2: 0, wheel3: 0)?
+            .post(tap: .cghidEventTap)
+        usleep(16_000)
+    }
+case "type":
+    type(arguments[2], perKey: arguments.count > 3 ? number(3) : 0.11)
+case "key":
+    press(arguments[2])
+case "display":
+    let display = CGMainDisplayID()
+    guard arguments.count > 3 else {
+        let mode = CGDisplayCopyDisplayMode(display)!
+        print(mode.width, mode.height)
+        break
+    }
+    let (width, height) = (Int(number(2)), Int(number(3)))
+    let options = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
+    let modes = (CGDisplayCopyAllDisplayModes(display, options) as? [CGDisplayMode]) ?? []
+    guard let mode = modes.first(where: { $0.width == width && $0.height == height && $0.pixelWidth == width * 2 }) else {
+        fail("no \(width)×\(height) HiDPI mode; set the VM's display first (tart set <vm> --display \(width)x\(height))")
+    }
+    var config: CGDisplayConfigRef?
+    CGBeginDisplayConfiguration(&config)
+    CGConfigureDisplayWithDisplayMode(config, display, mode, nil)
+    guard CGCompleteDisplayConfiguration(config, .forSession) == .success else { fail("couldn't change the display") }
+default:
+    fail("unknown command \(arguments[1])")
+}

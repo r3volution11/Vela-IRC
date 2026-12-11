@@ -281,6 +281,9 @@ final class AppInstances {
             if let pane = DemoArguments.settingsPane(from: arguments) {
                 uiState.settingsEditor.requestedPane = pane
                 uiState.showsSettings = true
+                if let section = DemoArguments.settingsSection(from: arguments) {
+                    uiState.settingsSectionReveal = SettingsReveal(pane: pane, section: section)
+                }
             }
         }
         #endif

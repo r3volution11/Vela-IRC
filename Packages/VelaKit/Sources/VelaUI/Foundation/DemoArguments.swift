@@ -41,7 +41,9 @@ import VelaTheme
 /// log; `--recap-place network`, `--recap-span 240` and `--recap-output
 /// summary` change it as they do a Mac snapshot's (`SnapshotSupport`).
 /// With `--settings-pane aiProviders`, `--add-provider` opens the
-/// sheet that adds an AI provider (on the Mac too).
+/// sheet that adds an AI provider (on the Mac too). `--settings-section
+/// <id>` scrolls that pane to a section, or to a theme card on Appearance
+/// (`vela-day`), for the site's videos.
 ///
 /// Demo mode skips the Community Terms of App Store builds;
 /// `--community-terms` shows them (Agree isn't remembered). On the Mac,
@@ -101,7 +103,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--palette", "--channel-list",
+            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
@@ -223,6 +225,13 @@ enum DemoArguments {
         return CGFloat(points)
     }
 
+    /// `--settings-section vela-day`: where the pane `--settings-pane` opens
+    /// is scrolled to (a section's or a theme card's id; iPhone and iPad).
+    static func settingsSection(from arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: "--settings-section"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
     /// `--palette buffers` or `--palette commands` opens the command palette
     /// (iPhone and iPad).
     static func commandPalette(from arguments: [String]) -> CommandPaletteMode? {
@@ -235,16 +244,19 @@ enum DemoArguments {
     }
 
     /// `--select "#ergo"` or `--select "OFTC/#debian"` picks the initial buffer.
+    /// Each `--select` picks one in turn, so the last is open and an
+    /// earlier one on another network is where that network's tabs open
+    /// (`--select "Ergo Testnet/#ergo" --select "#vela"`).
     @MainActor
     static func selectBuffer(from arguments: [String], in app: AppModel) {
-        guard let index = arguments.firstIndex(of: "--select"), arguments.indices.contains(index + 1) else { return }
-        let spec = arguments[index + 1]
-        let parts = spec.split(separator: "/", maxSplits: 1).map(String.init)
-        let (networkName, bufferName) = parts.count == 2 ? (parts[0], parts[1]) : (nil, parts[0])
-        for session in app.sessions where networkName.map({ session.displayName.caseInsensitiveCompare($0) == .orderedSame }) ?? true {
-            if let buffer = session.buffer(named: bufferName) ?? (bufferName == "*" ? session.serverBuffer : nil) {
-                app.select(buffer)
-                return
+        for index in arguments.indices where arguments[index] == "--select" && arguments.indices.contains(index + 1) {
+            let parts = arguments[index + 1].split(separator: "/", maxSplits: 1).map(String.init)
+            let (networkName, bufferName) = parts.count == 2 ? (parts[0], parts[1]) : (nil, parts[0])
+            for session in app.sessions where networkName.map({ session.displayName.caseInsensitiveCompare($0) == .orderedSame }) ?? true {
+                if let buffer = session.buffer(named: bufferName) ?? (bufferName == "*" ? session.serverBuffer : nil) {
+                    app.select(buffer)
+                    break
+                }
             }
         }
     }

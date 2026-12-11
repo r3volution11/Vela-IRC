@@ -1,0 +1,365 @@
+#!/bin/zsh
+# The Mac flows of velairc.app's videos, run inside the macOS VM by
+# videos-mac.sh (never on your own Mac: it drives the real pointer and
+# keyboard). Each flow launches Vela Dev's demo in a 1280×800 window,
+# records it with screencapture while vinput clicks and types like a
+# person, and leaves the recording at <out.mov>, with the part of the
+# screen it shows (x,y,w,h in points) in <out.mov>.rect.
+#
+#   zsh mac-flows.zsh <flow> <out.mov>
+#   zsh mac-flows.zsh setup      # the VM's settings for recording (once)
+#   zsh mac-flows.zsh restore    # the VM's settings as they were
+#
+# setup keeps the settings it changes in ~/vtools/saved-settings, and
+# restore puts them back: Reduce Motion and Reduce Transparency off (so
+# Vela animates as it does for most people), no keyboard-navigation focus
+# rings, scroll bars only while scrolling, the Dock hidden (so a 1280×800
+# window fits), and the screen at 1440×900 points.
+set -uo pipefail
+zmodload zsh/datetime
+
+tools=${0:A:h}
+theme=${VELA_VIDEO_THEME:-Vela Night}  # every flow's theme (videos-mac.sh passes it)
+V=$tools/vinput
+app=~/Applications/"Vela Dev.app"
+saved=$tools/saved-settings
+window=(80 60 1280 800)            # the main window: x y width height
+park=(180 640)                     # where the pointer rests: the sidebar, below its rows
+
+# MARK: The VM's settings
+
+dock_autohide() {
+  osascript -e "tell application \"System Events\" to set autohide of dock preferences to $1" >/dev/null
+}
+
+setup() {
+  if [[ ! -f $saved ]]; then
+    {
+      print "keyboardUIMode=$(defaults read -g AppleKeyboardUIMode 2>/dev/null)"
+      print "scrollBars=$(defaults read -g AppleShowScrollBars 2>/dev/null)"
+      print "reduceMotion=$(defaults read com.apple.universalaccess reduceMotion 2>/dev/null)"
+      print "reduceTransparency=$(defaults read com.apple.universalaccess reduceTransparency 2>/dev/null)"
+      print "dockAutohide=$(defaults read com.apple.dock autohide 2>/dev/null)"
+      print "display=$($V display | tr ' ' x)"
+    } >"$saved"
+  fi
+  defaults write -g AppleKeyboardUIMode -int 0
+  defaults write -g AppleShowScrollBars -string WhenScrolling
+  defaults write com.apple.universalaccess reduceMotion -bool false
+  defaults write com.apple.universalaccess reduceTransparency -bool false
+  dock_autohide true
+  $V display 1440 900
+}
+
+restore() {
+  [[ -f $saved ]] || return 0
+  local key value
+  while IFS='=' read -r key value; do
+    case $key in
+      keyboardUIMode) [[ -n $value ]] && defaults write -g AppleKeyboardUIMode -int $value || defaults delete -g AppleKeyboardUIMode 2>/dev/null ;;
+      scrollBars) [[ -n $value ]] && defaults write -g AppleShowScrollBars -string $value || defaults delete -g AppleShowScrollBars 2>/dev/null ;;
+      reduceMotion) defaults write com.apple.universalaccess reduceMotion -bool $([[ $value == 1 ]] && echo true || echo false) ;;
+      reduceTransparency) defaults write com.apple.universalaccess reduceTransparency -bool $([[ $value == 1 ]] && echo true || echo false) ;;
+      dockAutohide)
+        [[ $value == 1 ]] && dock_autohide true || dock_autohide false
+        [[ -z $value ]] && defaults delete com.apple.dock autohide 2>/dev/null ;;
+      # Only where that size is still offered: a VM whose display
+      # videos-mac.sh changed gets it back from Tart when it stops.
+      display) [[ -n $value ]] && { $V display ${value%x*} ${value#*x} 2>/dev/null || true } ;;
+    esac
+  done <"$saved"
+  rm -f "$saved"
+}
+
+# MARK: Helpers
+
+# launch [demo args…]: Vela Dev's demo, fresh, its window placed and sized.
+launch() {
+  quit_vela
+  open -a "$app" --args --demo --demo-clock 9:41 --theme "$theme" "$@"
+  local i
+  for i in {1..80}; do
+    osascript -e 'tell application "System Events" to tell process "Vela" to get name of window 1' >/dev/null 2>&1 && break
+    sleep 0.25
+  done
+  sleep 0.5
+  place_window 1 "${window[@]}"
+  # Let the demo's images and link cards load. The message list lays
+  # itself out again for its new size only when something moves over it,
+  # so the pointer passes over it first, not while recording.
+  sleep 3
+  $V move 700 450 0.3
+  sleep 0.5
+  $V move $park 0.3
+  sleep ${settle:-5}
+}
+
+quit_vela() {
+  pkill -x Vela 2>/dev/null || true
+  local i
+  for i in {1..50}; do pgrep -x Vela >/dev/null || break; sleep 0.1; done
+}
+
+# place_window <index or title> <x> <y> <w> <h>
+place_window() {
+  local target="window $1"
+  [[ $1 != <-> ]] && target="window \"$1\""
+  osascript -e "tell application \"System Events\" to tell process \"Vela\" to tell $target to set {position, size} to {{$2, $3}, {$4, $5}}" >/dev/null
+}
+
+# window_frame <title>: "x y w h" of that window.
+window_frame() {
+  osascript -e "tell application \"System Events\" to tell process \"Vela\" to get {position, size} of window \"$1\"" | tr -d ' ' | tr ',' ' '
+}
+
+# wait_window <title>: until Vela has that window (up to 10 s).
+wait_window() {
+  local i
+  for i in {1..40}; do
+    osascript -e "tell application \"System Events\" to tell process \"Vela\" to get name of window \"$1\"" >/dev/null 2>&1 && return 0
+    sleep 0.25
+  done
+  echo "$flow: no window \"$1\"" >&2
+  return 1
+}
+
+# scroll_to <y> <element args…>: scrolls (the pointer must be over the
+# scroll view) until the element's top is near y.
+scroll_to() {
+  local target=$1
+  shift
+  local i top
+  for i in {1..8}; do
+    top=$($V wait-el "$@" | cut -d' ' -f2)
+    [[ -n $top ]] || return 1
+    (( top > target - 12 && top < target + 12 )) && return 0
+    $V scroll $(( (top - target) / 16.0 )) 12
+    sleep 0.8
+  done
+}
+
+recorder= started_at=
+# record [x y w h]: starts recording that part of the screen (the main
+# window unless given), with the pointer and its clicks.
+record() {
+  local rect=(${@:-${window[@]}})
+  print -r -- "${(j:,:)rect}" >"$out.rect"
+  rm -f "$out"
+  screencapture -x -v -k -R"${(j:,:)rect}" "$out" &
+  recorder=$! started_at=$EPOCHREALTIME
+  sleep 1.3                         # still, before anything moves
+}
+
+# finish [seconds]: holds still, then stops recording. A recording has
+# frames only where the screen changed, so a still end would be cut short:
+# <out.mov>.length says how long it really ran, for videos-mac.sh to hold
+# the last frame that long.
+finish() {
+  sleep ${1:-1.6}
+  print -r -- $(( EPOCHREALTIME - started_at )) >"$out.length"
+  kill -INT $recorder 2>/dev/null || true
+  wait $recorder 2>/dev/null || true
+  recorder=
+  sleep 0.5
+}
+
+hold() { sleep $1 }
+rest() { $V move $park }            # the pointer back to its resting place
+
+# MARK: The flows
+
+# Find Your People: a topic, a channel, Quick Connect, a nickname, and the
+# channel open.
+flow_quick_connect() {
+  launch --no-networks
+  record
+  $V click-el Programming --role AXButton
+  hold 1.4
+  $V click-el "Add Libera.Chat and join ##programming"
+  hold 1.4
+  $V type stargazer 0.12
+  hold 0.8
+  $V click-el "Connect and Join"
+  rest
+  finish 3.6
+}
+
+# Discover from the sidebar, a search, and a topic.
+flow_discover() {
+  launch
+  record
+  $V click-el Discover --role AXButton
+  hold 1.2
+  $V click-el "Rust, retro computing, jazz, Debian, chess…" --role AXTextField
+  hold 0.3
+  $V type swift 0.15
+  rest
+  hold 1.6
+  $V click-el "Linux and Unix" --role AXButton
+  rest
+  finish 2.2
+}
+
+# A channel in the sidebar, then the sidebar collapsed to a rail, the rail
+# floating the sidebar out while the pointer's on it, a channel there, and
+# the sidebar kept open again.
+flow_navigation() {
+  launch
+  record
+  $V click-el "#swift" --role AXButton
+  hold 1.3
+  $V click-el "Collapse Sidebar"
+  hold 1.4
+  $V move-el "#vela" --role AXButton
+  hold 1.2
+  # The floating sidebar's #vela, over the rail's.
+  $V click-el "#vela" --role AXButton --nth 2
+  hold 1.0
+  $V click-el "Keep Sidebar Open"
+  rest
+  finish 1.8
+}
+
+# Tabs on top: a channel, another network's stack and a channel there, and
+# back.
+flow_tabs() {
+  park=(1270 720)                  # the member list, below its rows
+  launch --layout tabsOnTop
+  record
+  $V click-el "#swift" --role AXButton
+  hold 1.1
+  $V click-el "Ergo Testnet" --role AXButton
+  hold 0.8
+  $V click-el "#ergo" --role AXButton
+  hold 1.2
+  $V click-el "Libera.Chat" --role AXButton
+  hold 0.9
+  $V click-el "#vela" --role AXButton
+  rest
+  finish 1.5
+}
+
+# lukas's aurora in #vela-offtopic, full size, and closed. (The Mac's
+# viewer shows an image fitted to the window; it has no zoom.) The demo
+# blurs that channel's images and translates its lines; not here.
+flow_image_viewer() {
+  launch --select "#vela-offtopic" --set 'media.blurredBuffers=[]' --set 'translation.autoTranslate=[]'
+  local image=("Image: 1280px-Aurora" --contains --role AXButton)
+  $V move 700 450 0.1
+  scroll_to 228 "${image[@]}"
+  rest
+  sleep 2.5                         # no hover left over, and no tooltip
+  record
+  $V click-el "${image[@]}"
+  $V move 720 700 0.7
+  hold 2.8
+  $V click-el Close --role AXButton
+  rest
+  finish 1.8
+}
+
+# Catch Me Up on #swift's unread messages (the demo's summaries are canned).
+flow_catch_up() {
+  launch --set intelligence.catchUpThreshold=1
+  record
+  $V click-el "#swift" --role AXButton
+  hold 1.4
+  $V click-el "Catch Me Up" --role AXButton
+  rest
+  finish 4.5
+}
+
+# Recap: how far back, then the whole network (canned summaries). Records
+# the Recap window.
+flow_recap() {
+  launch
+  $V key cmd+shift+r
+  wait_window "Recap of #vela" || return 1
+  sleep 1.5
+  local frame=($(window_frame "Recap of #vela"))
+  park=($(( frame[1] + 420 )) $(( frame[2] + 620 )))
+  rest
+  sleep 1
+  record $frame
+  $V click-el "4 hours" --role AXButton
+  rest
+  hold 3.2
+  $V click-el "Where: #vela" --role AXMenuButton --nth 2
+  hold 0.9
+  $V click-el Libera.Chat --role AXMenuItem
+  rest
+  finish 5.5
+}
+
+# The command palette: a search, and a command.
+flow_command_palette() {
+  launch
+  record
+  $V key cmd+shift+p
+  hold 1.0
+  $V type "member list" 0.13
+  hold 1.3
+  $V click-el "View: Toggle Member List" --contains --role AXButton
+  rest
+  finish 2
+}
+
+# Settings → Appearance over the window: a few themes, then back to the
+# flows' own (Vela Night).
+flow_themes() {
+  launch
+  $V key cmd+,
+  local i
+  for i in {1..40}; do
+    osascript -e 'tell application "System Events" to tell process "Vela" to get name of window 1' 2>/dev/null | grep -q Settings && break
+    sleep 0.25
+  done
+  place_window 1 310 90 820 740
+  $V click-el Appearance --role AXButton --window 1
+  sleep 1
+  $V move 820 500 0.1
+  $V scroll 90 30
+  sleep 1.5
+  scroll_to 300 "Vela Day, light theme" --role AXButton
+  park=(420 740)                   # Settings' sidebar, below its panes
+  rest
+  sleep 2
+  record
+  local card
+  for card in "Vela Day, light theme" "Tokyo Night, dark theme" "Vela Dawn, light theme"; do
+    $V click-el "$card" --role AXButton
+    rest
+    hold 1.1
+  done
+  $V click-el "$theme," --contains --role AXButton   # back to where it started
+  rest
+  finish 1.4
+}
+
+# Activity: the bell, and a reply in another network's channel.
+flow_activity() {
+  launch
+  record
+  $V click-el "Activity, 2 unread" --role AXButton
+  hold 1.8
+  $V click-el "slingamn replied to you" --contains --role AXButton
+  rest
+  finish 2.4
+}
+
+flow=$1 out=${2:-}
+case $flow in
+  setup) setup; exit ;;
+  restore) quit_vela; restore; exit ;;
+esac
+fn=flow_${flow//-/_}
+(( $+functions[$fn] )) || { echo "No flow named $flow" >&2; exit 2 }
+[[ -n $out ]] || { echo "usage: mac-flows.zsh <flow> <out.mov>" >&2; exit 2 }
+# A step that fails (an element that never appears) ends the flow, and
+# the recording with it, rather than leaving a clip of the wrong thing.
+trap '[[ -n $recorder ]] && kill -INT $recorder 2>/dev/null; quit_vela' EXIT
+setopt err_exit
+$fn
+setopt no_err_exit
+quit_vela
+[[ -s $out ]] || { echo "$flow: nothing recorded" >&2; exit 1 }
