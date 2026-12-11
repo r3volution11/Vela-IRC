@@ -111,14 +111,7 @@ struct TabScroller<ID: Hashable, Content: View>: View {
     private func revealTarget(animated: Bool) {
         guard reorder?.isDragging != true,
               scroll.overflows, let target, let frame = frames.frames[AnyHashable(target)] else { return }
-        let visible = fadeLength...(scroll.containerWidth - fadeLength)
-        var delta: CGFloat = 0
-        if frame.minX < visible.lowerBound {
-            delta = frame.minX - visible.lowerBound
-        } else if frame.maxX > visible.upperBound {
-            // A tab wider than the view keeps its leading edge in view.
-            delta = min(frame.maxX - visible.upperBound, frame.minX - visible.lowerBound)
-        }
+        let delta = TabReveal.delta(minX: frame.minX, maxX: frame.maxX, containerWidth: scroll.containerWidth, fadeLength: fadeLength)
         guard abs(delta) > 0.5 else { return }
         let x = min(max(0, scroll.offset + delta), scroll.contentWidth - scroll.containerWidth)
         withAnimation(animated ? .snappy(duration: 0.25) : nil) {
@@ -228,4 +221,24 @@ private struct ScrollState: Equatable {
     var overflows: Bool { contentWidth > containerWidth + 0.5 }
     var canScrollBackward: Bool { overflows && offset > 0.5 }
     var canScrollForward: Bool { overflows && offset + containerWidth < contentWidth - 0.5 }
+}
+
+/// How far a tab row scrolls to bring a tab clear of its edge fades.
+enum TabReveal {
+    /// The least distance (negative is backward) that brings a tab from
+    /// `minX` to `maxX`, in the row's visible coordinates, clear of the
+    /// fades at both ends of a row `containerWidth` wide; 0 when it's
+    /// already clear. A tab wider than the space between the fades keeps
+    /// its leading edge in view. A row narrower than its two fades, as it
+    /// can be for a moment while it's laid out (an iPhone's first layout
+    /// crashed here, 2026-12-10, building `fadeLength...width - fadeLength`
+    /// backwards), has no room to reveal anything: 0.
+    static func delta(minX: CGFloat, maxX: CGFloat, containerWidth: CGFloat, fadeLength: CGFloat) -> CGFloat {
+        let lower = fadeLength
+        let upper = containerWidth - fadeLength
+        guard upper > lower else { return 0 }
+        if minX < lower { return minX - lower }
+        if maxX > upper { return min(maxX - upper, minX - lower) }
+        return 0
+    }
 }

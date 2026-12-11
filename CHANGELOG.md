@@ -145,6 +145,7 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **Hide This Message,** after reporting one: it stays collapsed on this device, even when a bouncer replays it. **Unhide Message** in its menu shows it again.
   - **Hidden Words.** Messages from others that say a word or phrase you choose, in **Settings → Messages → Hidden Words**, show as one line, "Hidden message from wren · Show", which opens with a click or tap, Return or Space, or VoiceOver's **Show Message**. Whole words, whatever their case or accents, in channels and private conversations. It's on, and empty until you add a word. Hidden messages never notify, count as unread, go in Activity, load link previews, or go to Catch Me Up, Recap or an AI provider. New setting: [`chat.hiddenWords`](https://velairc.app/reference/settings#chat.hiddenWords), also **Messages: Hidden Words…** in the command palette.
   - **Hide Messages Like This…** in a message's menu adds to the list: on a Mac, from the text you selected; otherwise from a word you pick in the message, or type.
+- **Fixed: a crash in rows of tabs.** A row of tabs that was, for a moment, narrower than the fades at its edges (as while an iPhone lays it out) could stop Vela. It had been there since tab stacks came in 1.6.
 
 ## Unreleased
 
