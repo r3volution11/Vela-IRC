@@ -287,46 +287,42 @@ enum MessageJump {
 
 // MARK: - Notice
 
-/// Shows ``UIState/automationNotice`` at the top of the main window.
+/// Shows ``UIState/automationNotice`` at the top of the main window. On
+/// iPhone and iPad it's one of the window's notices (`MobileNotices`).
 struct AutomationNoticeOverlay: View {
     @Environment(UIState.self) private var uiState
-    @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .top) {
             if let notice = uiState.automationNotice {
-                HStack(spacing: 8) {
-                    Image(systemName: "link")
-                        .font(.ui(size: 11, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.accentText])
-                        .accessibilityHidden(true)
-                    Text(notice.message)
-                        .font(.ui(size: 12))
-                        .foregroundStyle(theme[ThemeKey.popoverForeground])
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(theme[ThemeKey.popoverBackground]))
-                .overlay(Capsule().strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: 1))
-                .devTag("Automation notice", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder])
-                .padding(.top, PaletteMetrics.topInset)
-                .padding(.horizontal, 24)
-                .frame(maxWidth: 520)
-                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-                .onTapGesture { uiState.automationNotice = nil }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isStaticText)
-                .task(id: notice.id) {
-                    AccessibilityNotification.Announcement(notice.message).post()
-                    try? await Task.sleep(for: AutomationNotice.duration)
-                    if uiState.automationNotice?.id == notice.id { uiState.automationNotice = nil }
-                }
+                AutomationNoticeCapsule(notice: notice)
+                    .padding(.top, PaletteMetrics.topInset)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: 520)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: uiState.automationNotice)
+    }
+}
+
+/// One ``AutomationNotice``: said by VoiceOver as it comes, gone after a
+/// few seconds or a tap.
+struct AutomationNoticeCapsule: View {
+    @Environment(UIState.self) private var uiState
+    let notice: AutomationNotice
+
+    var body: some View {
+        NoticeCapsule(systemImage: "link", message: notice.message, devName: "Automation notice")
+            .onTapGesture { uiState.automationNotice = nil }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isStaticText)
+            .task(id: notice.id) {
+                AccessibilityNotification.Announcement(notice.message).post()
+                try? await Task.sleep(for: AutomationNotice.duration)
+                if uiState.automationNotice?.id == notice.id { uiState.automationNotice = nil }
+            }
     }
 }

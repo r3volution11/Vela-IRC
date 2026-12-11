@@ -75,6 +75,52 @@ struct RecapWindowView: View {
     }
 }
 
+#if os(iOS)
+/// A Recap as a sheet on iPhone and iPad. Its report lives in the
+/// presentation, not here, so it outlives the sheet: a link to a message
+/// puts the sheet away and keeps the Recap for Back to Recap
+/// (``UIState/parkedRecap``); Done, or a swipe down, closes it for good,
+/// as closing the Mac's window does.
+struct RecapSheetView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(IntelligenceServices.self) private var intelligence
+    @Environment(UIState.self) private var uiState
+    let presentation: RecapPresentation
+
+    var body: some View {
+        Group {
+            if let session = presentation.session {
+                RecapWindowContent(
+                    session: session,
+                    choosesPerson: Binding(get: { presentation.choosesPerson }, set: { presentation.choosesPerson = $0 })
+                )
+                .environment(\.recapScrollMemory, presentation)
+            } else {
+                Color.clear
+            }
+        }
+        .onAppear(perform: begin)
+        .onDisappear {
+            // Put away for a message, or showing again: kept.
+            guard uiState.parkedRecap !== presentation, uiState.recap !== presentation else { return }
+            presentation.close()
+        }
+    }
+
+    private func begin() {
+        guard presentation.session == nil else { return }
+        let session = RecapWindowView.makeSession(presentation.value.scope, app: app, intelligence: intelligence, model: presentation.value.model)
+        presentation.session = session
+        session.start()
+    }
+}
+
+extension EnvironmentValues {
+    /// Where a Recap sheet's document keeps how far it was scrolled.
+    @Entry var recapScrollMemory: RecapPresentation? = nil
+}
+#endif
+
 /// A Recap window's content for demo screenshots (`--recap`): canned
 /// results, started at once, and More detail opened on the first topic
 /// with `--recap-detail`.

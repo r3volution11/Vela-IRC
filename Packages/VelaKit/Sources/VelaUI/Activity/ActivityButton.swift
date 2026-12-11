@@ -43,6 +43,9 @@ struct ActivityButton: View {
                 isActive: isShown || ActivitySnapshot.isRequested,
                 accessibilityLabel: ActivityFormat.buttonAccessibilityLabel(unread: unread)
             ) {
+                // A tap: the list leaves the keyboard where it is, unless
+                // one is attached (⇧⌘A takes it, `activityWantsKeyboard`).
+                uiState.activityWantsKeyboard = false
                 uiState.isActivityShown.toggle()
             }
             .devTag(

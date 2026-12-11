@@ -68,7 +68,7 @@ The row of network tabs shows each network's connection status and a badge when 
   With no pointer, there's no **×**: touch and hold the tab and choose **Leave Channel**, **Remove Channel…** or **Close Conversation** from its menu. With a trackpad or mouse, iPad shows the **×** when you point at a tab.
   :::
 - Vela asks before leaving or removing a channel; see [Leave or remove](/guide/joining-channels#leave-or-remove) to turn that off.
-- **Closed a tab by mistake?** <Device mac><kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20.</Device><Device touch>**Reopen Closed Channel**, in the [command palette](/guide/command-palette), reopens removed and hidden channels and closed conversations, newest first, and the palette has **Reopen #channel (network)** for each of the last 20. On iPad, the menu bar's **File** menu has them too (<kbd>⇧⌘T</kbd>).</Device> A reopened tab goes back where it was.
+- **Closed a tab by mistake?** <Device mac><kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20.</Device><Device touch>Tap **Undo** in the notice that shows for a few seconds (or press <kbd>⌘Z</kbd> with a keyboard) to put it back right away. **Reopen Closed Channel**, in the [command palette](/guide/command-palette), reopens removed and hidden channels and closed conversations, newest first, and the palette has **Reopen #channel (network)** for each of the last 20. On iPad, the menu bar's **File** menu has them too (<kbd>⇧⌘T</kbd>).</Device> A reopened tab goes back where it was.
 - **Move a tab** among its own kind: networks among networks, channels among the network's channels, and private conversations among its conversations.<Device mac> Drag it along its row: it passes a neighbor once its edge crosses that tab's middle, as in a browser, and <kbd>Esc</kbd> cancels.</Device><Device touch> Touch and hold it and choose **Move Left** or **Move Right** (**Move Network Left** or **Move Network Right** on a network): a drag scrolls the row instead.</Device> From the keyboard, <kbd>⌥⇧⌘[</kbd> and <kbd>⌥⇧⌘]</kbd> move the selected tab one place, and <kbd>⌃⌥⌘[</kbd> and <kbd>⌃⌥⌘]</kbd> move its network (also in the **Network** menu). The sidebar uses the same order. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 - <kbd>⌘1</kbd> to <kbd>⌘9</kbd> jump to the selected network's first nine channels and conversations, in the order their tabs are in. The console tab has no number.
 - <kbd>⇧⌘[</kbd> and <kbd>⇧⌘]</kbd> (or, on a Mac, <kbd>⌃⇧Tab</kbd> and <kbd>⌃Tab</kbd>) go to the previous and next tab, wrapping around at the ends. <kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> go to the previous and next network, on the tab you were last on there.
@@ -77,6 +77,14 @@ The row of network tabs shows each network's connection status and a badge when 
 
 ::: device mac
 **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. **File → Close Window** is <kbd>⇧⌘W</kbd>.
+:::
+
+::: device ipad
+With a keyboard, **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu bar's item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. With a sheet such as Settings, or Activity, in front, it leaves the tab behind alone.
+:::
+
+::: device iphone
+With a keyboard, <kbd>⌘W</kbd> does what the selected tab's **×** does, asking first where that asks: it removes, leaves or hides the channel, or closes the conversation.
 :::
 
 ## Tabs on iPhone <Badge text="iPhone" /> {#iphone}

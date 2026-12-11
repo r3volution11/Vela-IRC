@@ -448,6 +448,7 @@ private struct CompactMoreMenu: View {
         let unread = app.activity.unreadCount
         Menu {
             Button {
+                uiState.activityWantsKeyboard = false
                 uiState.isActivityShown.toggle()
             } label: {
                 Label(unread > 0 ? "Activity (\(unread))" : "Activity", systemImage: "bell")

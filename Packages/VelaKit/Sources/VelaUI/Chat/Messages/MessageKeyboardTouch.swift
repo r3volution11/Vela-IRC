@@ -167,7 +167,7 @@ final class MessageKeyView: UIView {
         let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
         escape.wantsPriorityOverSystemBehavior = true
         // F6 and ⇧F6, which the menus' shortcut doesn't match on iOS.
-        return [escape] + AreaCycleKeys.commands
+        return [escape] + AreaCycleKeys.commands + UndoKeys.commands
     }
 
     // A turn later, as SwiftUI misses changes made right in a key

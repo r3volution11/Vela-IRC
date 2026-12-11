@@ -30,6 +30,16 @@ struct NotificationsPane: View {
         (.hour, "1 hour"), (.day, "1 day"), (.threeDays, "3 days"), (.week, "1 week"), (.month, "30 days"), (.forever, "Forever"),
     ]
 
+    /// Where the list opens without the bell: the Mac's Go menu; on iPhone
+    /// and iPad the command palette (and the iPad menu bar's Go menu, with a
+    /// keyboard).
+    static var activityButtonDetail: String {
+        let shortcut = ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.activity)
+        return Platform.isMac
+            ? "A bell beside the channel buttons, with a count of unread mentions. Go → Activity (\(shortcut)) opens the list either way."
+            : "A bell beside the channel buttons, with a count of unread mentions. Activity in the command palette (or \(shortcut) with a keyboard) opens the list either way."
+    }
+
     var body: some View {
         @Bindable var settings = app.settings
 
@@ -74,11 +84,11 @@ struct NotificationsPane: View {
 
             SettingsSection(
                 "Activity",
-                footer: "Activity lists the mentions of your nick, your highlight words and replies to you in channels, newest first. Clicking one shows its message. Mentions leave on their own after the times above."
+                footer: "Activity lists the mentions of your nick, your highlight words and replies to you in channels, newest first. \(Platform.isMac ? "Clicking" : "Tapping") one shows its message. Mentions leave on their own after the times above."
             ) {
                 SettingsToggle(
                     "Show Activity button",
-                    detail: "A bell beside the channel buttons, with a count of unread mentions. Go → Activity (\(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.activity))) opens the list either way.",
+                    detail: Self.activityButtonDetail,
                     isOn: $settings[.activityShowButton]
                 )
                 SettingsMenuRow(

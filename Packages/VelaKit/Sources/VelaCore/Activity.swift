@@ -387,6 +387,7 @@ extension AppModel {
         registerActivityUndo("Remove from Activity") { app in
             app.undoRemovingActivity([entry], named: "Remove from Activity") { $0.removeActivity(id) }
         }
+        offerUndo("Remove from Activity", message: "Removed from Activity")
     }
 
     /// Clear All and Clear Activity: empties Activity. Edit → Undo puts
@@ -398,6 +399,7 @@ extension AppModel {
         registerActivityUndo("Clear Activity") { app in
             app.undoRemovingActivity(cleared, named: "Clear Activity") { $0.clearActivity() }
         }
+        offerUndo("Clear Activity", message: cleared.count == 1 ? "Cleared Activity" : "Cleared \(cleared.count) entries from Activity")
     }
 
     /// Puts `entries` back; redo runs `redo`.
@@ -412,6 +414,7 @@ extension AppModel {
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: activity) { [weak self] _ in
             guard let self else { return }
+            self.undoOfferUsed()
             action(self)
         }
         undoManager.setActionName(name)

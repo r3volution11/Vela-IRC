@@ -137,7 +137,7 @@ enum SettingCommands {
         #if os(macOS)
         "Same as macOS"
         #else
-        "Same as iOS"
+        "Same as \(DeviceWords.system)"
         #endif
     }
 

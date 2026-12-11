@@ -1507,6 +1507,29 @@ final class ComposerUITextView: UITextView {
         (super.keyCommands ?? []) + AreaCycleKeys.commands
     }
 
+    /// ⌘Z or ⇧⌘Z (`redo`) on the window's undo stack (leaving, removing
+    /// and closing; Activity's Remove and Clear All) while the message box
+    /// has nothing of its own to undo or redo. Its typing has a stack of
+    /// its own, as text views on iOS do, so typing is undone first, as on
+    /// the Mac; after that, ⌘Z goes on to what you did in the window. The
+    /// text view takes ⌘Z as a key press, before any key command, so it's
+    /// caught there (`pressesBegan`). Returns whether it undid anything.
+    private func undoInWindow(redo: Bool) -> Bool {
+        guard let shared = window?.undoManager, shared !== undoManager else { return false }
+        if redo {
+            guard undoManager?.canRedo != true, shared.canRedo else { return false }
+            shared.redo()
+        } else {
+            guard undoManager?.canUndo != true, shared.canUndo else { return false }
+            shared.undo()
+        }
+        return true
+    }
+
+    @objc private func redoInWindow() {
+        window?.undoManager?.redo()
+    }
+
     func takeNewlineRequest() -> Bool {
         defer { newlineRequested = false }
         return newlineRequested
@@ -1590,6 +1613,8 @@ final class ComposerUITextView: UITextView {
             handled = coordinator.parent.actions.scrollMessages(.top)
         case .keyboardEnd:
             handled = coordinator.parent.actions.scrollMessages(.present)
+        case .keyboardZ where modifiers == .command || modifiers == [.command, .shift]:
+            handled = undoInWindow(redo: modifiers.contains(.shift))
         default:
             handled = false
         }

@@ -5,6 +5,7 @@
 #if os(macOS)
 import AppKit
 #else
+import GameController
 import UIKit
 #endif
 import SwiftUI
@@ -16,8 +17,11 @@ import VelaTheme
 /// window: mentions of your nick, your highlight words and replies to you,
 /// newest first, with an Unread / All filter. Clicking an entry shows its
 /// message (`AppModel.open(_:)`, which marks it read). ↑ and ↓ move the
-/// selection, Return opens, Delete removes and Esc closes; each entry's
-/// context menu marks it read or unread, copies it or removes it.
+/// selection, Return opens, Delete removes and Esc closes, on the Mac and
+/// on iPhone and iPad with a keyboard; each entry's context menu marks it
+/// read or unread, copies it or removes it. On iPhone and iPad an Undo
+/// notice shows in the list after Remove or Clear All, for a few seconds
+/// (the Mac has Edit → Undo).
 ///
 /// Made only while the list is open; each row's text is made once, as it
 /// first scrolls into view (`ActivityRowCache`), and the list stays lazy
@@ -80,6 +84,16 @@ struct ActivityListView: View {
             } else {
                 list(shown)
             }
+            #if os(iOS)
+            // Here rather than at the top of the window, which the list
+            // covers (a popover takes a tap outside it to close).
+            if takesFocus, let offer = app.undoOffer {
+                UndoNotice(offer: offer)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity)
+            }
+            #endif
             Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
             footer(store)
         }
@@ -89,6 +103,11 @@ struct ActivityListView: View {
             if takesFocus {
                 #if os(macOS)
                 ActivityKeyCatcher { handle($0) }
+                #else
+                // With a keyboard attached, or opened from one (⇧⌘A):
+                // without one, taking it would put the on-screen keyboard
+                // away for nothing.
+                ActivityKeyCatcher(takesFocus: GCKeyboard.coalesced != nil || uiState.activityWantsKeyboard) { handle($0) }
                 #endif
             }
         }
@@ -320,8 +339,11 @@ struct ActivityListView: View {
             if let selection, ids.contains(selection) { remove(selection) }
             return true
         case .undo, .redo:
-            // The list is its own window; the undo stack is the main
-            // window's, where Clear All and Remove put themselves.
+            // On the Mac the list is its own window; the undo stack is the
+            // main window's, where Clear All and Remove put themselves. On
+            // iPhone and iPad it's the same window's, which the keys reach
+            // through UIKit's Undo and Redo; any that come here are undone
+            // here, the same way.
             guard let undoManager = app.undoManager else { return false }
             if key == .undo, undoManager.canUndo { undoManager.undo() }
             if key == .redo, undoManager.canRedo { undoManager.redo() }
@@ -538,6 +560,29 @@ enum ActivityKey: Equatable {
     /// ⌘Z and ⇧⌘Z: Edit → Undo and Redo, on the main window's stack.
     case undo, redo
 
+    /// A key from a hardware keyboard on iPad and iPhone, by its USB HID
+    /// usage (`UIKey.keyCode`) and the modifiers held: the Mac's keys.
+    /// Apart from UIKit, so tests on the Mac can check it.
+    init?(hidUsage: Int, modifiers: NavigationModifiers) {
+        switch hidUsage {
+        case 0x52 where modifiers.isEmpty: self = .up
+        case 0x51 where modifiers.isEmpty: self = .down
+        case 0x4B where modifiers.isEmpty: self = .pageUp
+        case 0x4E where modifiers.isEmpty: self = .pageDown
+        case 0x4A where modifiers.isEmpty: self = .home
+        case 0x4D where modifiers.isEmpty: self = .end
+        // Return, Enter on a keypad, and the other Return some keyboards send.
+        case 0x28 where modifiers.isEmpty, 0x58 where modifiers.isEmpty, 0x9E where modifiers.isEmpty: self = .open
+        // Delete (⌘Delete too, as in Finder), and Forward Delete.
+        case 0x2A where modifiers.isEmpty || modifiers == .command, 0x4C where modifiers.isEmpty: self = .remove
+        case 0x29 where modifiers.isEmpty: self = .close
+        // Z.
+        case 0x1D where modifiers == .command: self = .undo
+        case 0x1D where modifiers == [.command, .shift]: self = .redo
+        default: return nil
+        }
+    }
+
     #if os(macOS)
     init?(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
@@ -607,5 +652,138 @@ final class ActivityKeyView: NSView, KeyboardNavigationView {
 
     // The rows are what VoiceOver reads.
     override func isAccessibilityElement() -> Bool { false }
+}
+#else
+/// iPhone and iPad with a keyboard: takes the keyboard when the list opens
+/// and turns the keys it gets into ``ActivityKey``s, as the Mac's does.
+/// Invisible and never hit: taps go to the rows. ↑, ↓, Return and Esc
+/// are key commands too, with names, so holding ⌘ lists them; Delete is
+/// the menu bar's Edit → Delete, enabled here.
+private struct ActivityKeyCatcher: UIViewRepresentable {
+    let takesFocus: Bool
+    let onKey: (ActivityKey) -> Bool
+
+    func makeUIView(context: Context) -> ActivityKeyUIView {
+        let view = ActivityKeyUIView()
+        view.takesFocus = takesFocus
+        view.onKey = onKey
+        return view
+    }
+
+    func updateUIView(_ view: ActivityKeyUIView, context: Context) {
+        view.onKey = onKey
+        // Back from an entry's menu, which took the keyboard while it was
+        // open (the list changes as it closes: Mark as Read, Remove).
+        if takesFocus { DispatchQueue.main.async { view.reclaimFocus() } }
+    }
+
+    static func dismantleUIView(_ view: ActivityKeyUIView, coordinator: ()) {
+        view.onKey = { _ in false }
+    }
+}
+
+final class ActivityKeyUIView: UIView {
+    var onKey: (ActivityKey) -> Bool = { _ in false }
+    var takesFocus = true
+    /// Keys handled here, whose releases UIKit mustn't see either.
+    private var handledPresses: Set<UIKeyboardHIDUsage> = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+
+    /// Takes the keyboard again if nothing that edits text has it.
+    func reclaimFocus() {
+        guard takesFocus, window != nil, !isFirstResponder else { return }
+        if UIResponder.velaFirstResponder is UITextInput { return }
+        _ = becomeFirstResponder()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard let window, takesFocus else { return }
+        // After the popover or panel is in place.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window === window else { return }
+            _ = self.becomeFirstResponder()
+        }
+    }
+
+    // MARK: Keys
+
+    /// Named, for the list of shortcuts that holding ⌘ shows; Esc first,
+    /// before the popover or a panel takes it.
+    override var keyCommands: [UIKeyCommand]? {
+        func command(_ title: String, _ input: String, _ flags: UIKeyModifierFlags = [], _ action: Selector) -> UIKeyCommand {
+            let command = UIKeyCommand(title: title, action: action, input: input, modifierFlags: flags)
+            command.wantsPriorityOverSystemBehavior = true
+            return command
+        }
+        return [
+            command("Previous Entry", UIKeyCommand.inputUpArrow, [], #selector(previousEntry)),
+            command("Next Entry", UIKeyCommand.inputDownArrow, [], #selector(nextEntry)),
+            command("Show Message", "\r", [], #selector(openEntry)),
+            command("Close Activity", UIKeyCommand.inputEscape, [], #selector(closeList)),
+        ]
+    }
+
+    /// Delete: the menu bar's Edit → Delete, which UIKit gives the key to
+    /// before it's ever a press, so it's this view's to enable.
+    override func delete(_ sender: Any?) {
+        run(.remove)
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(delete(_:)) { return true }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    @objc private func previousEntry() { run(.up) }
+    @objc private func nextEntry() { run(.down) }
+    @objc private func openEntry() { run(.open) }
+    @objc private func closeList() { run(.close) }
+
+    private func run(_ key: ActivityKey) {
+        KeyCommandActions.run { [weak self] in _ = self?.onKey(key) }
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var unhandled: Set<UIPress> = []
+        for press in presses {
+            if let key = press.key,
+               let activityKey = ActivityKey(hidUsage: key.keyCode.rawValue, modifiers: NavigationModifiers(key.modifierFlags)),
+               onKey(activityKey) {
+                handledPresses.insert(key.keyCode)
+            } else {
+                unhandled.insert(press)
+            }
+        }
+        if !unhandled.isEmpty { super.pressesBegan(unhandled, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = presses.filter { press in
+            guard let code = press.key?.keyCode else { return true }
+            return handledPresses.remove(code) == nil
+        }
+        if !rest.isEmpty { super.pressesEnded(rest, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let rest = presses.filter { press in
+            guard let code = press.key?.keyCode else { return true }
+            return handledPresses.remove(code) == nil
+        }
+        if !rest.isEmpty { super.pressesCancelled(rest, with: event) }
+    }
 }
 #endif

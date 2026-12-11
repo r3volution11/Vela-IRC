@@ -34,6 +34,42 @@ final class RecapSheetTests: XCTestCase {
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 5), "back to the conversation")
     }
 
+    /// A line's link (a double tap in the log) puts the sheet away to show
+    /// the message, as the Mac brings the main window forward; Back to
+    /// Recap shows the same Recap again, and Done forgets it.
+    func testAJumpShowsTheMessageAndBackToRecapReturns() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--recap"]
+        app.launch()
+
+        // The sheet, by its Share button: "Recap of #vela" is Back to
+        // Recap's name too.
+        let sheet = app.buttons["Share as Markdown"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20), "the Recap sheet")
+        // Nothing unread: it asks how far back.
+        let span = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'week'")).firstMatch
+        if span.waitForExistence(timeout: 3) { span.tap() }
+
+        let line = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'morning all'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "a line of the log")
+        line.doubleTap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the sheet is put away for the message")
+        let back = app.buttons["Back to Recap"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "Back to Recap")
+        XCTAssertTrue(app.staticTexts["Recap of #vela"].exists, "named for the Recap")
+        XCTAssertTrue(app.buttons["Close Recap"].exists, "and a way to let it go")
+        shot("back to recap")
+
+        back.tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "the Recap again")
+        XCTAssertFalse(back.exists, "no Back to Recap over its own sheet")
+
+        app.buttons["Done"].tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "closed")
+        XCTAssertFalse(back.waitForExistence(timeout: 2), "Done forgets it")
+    }
+
     func testRecapFromTheChannelMenu() {
         continueAfterFailure = false
         let app = XCUIApplication()

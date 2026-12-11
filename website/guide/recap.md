@@ -25,11 +25,11 @@ You can have several Recaps open at once. Opening the same Recap again brings it
 :::
 
 ::: device iphone
-A Recap opens as a sheet over the conversation. One Recap shows at a time: opening another takes its place. **Done**, at the top right, closes it, and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else. **Who**, **Where** and **When** scroll sideways when they don't fit, with **Summary** and **Log** under them.
+A Recap opens as a sheet over the conversation. One Recap shows at a time: opening another takes its place. **Done**, at the top right, closes it, and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else. **Who**, **Where** and **When** scroll sideways when they don't fit, with **Summary** and **Log** under them. Opening the same Recap again while it's kept for **Back to Recap** (see [Go to the messages](#jump)) shows it as it was.
 :::
 
 ::: device ipad
-A Recap opens as a sheet over the conversation. One Recap shows at a time: opening another takes its place. **Done**, at the top right, closes it (<kbd>Esc</kbd> with a keyboard), and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else.
+A Recap opens as a sheet over the conversation. One Recap shows at a time: opening another takes its place. **Done**, at the top right, closes it (<kbd>Esc</kbd> with a keyboard), and **Share** sends it as Markdown to Files, Notes, Mail or anywhere else. Opening the same Recap again while it's kept for **Back to Recap** (see [Go to the messages](#jump)) shows it as it was.
 :::
 
 <DeviceVideo name="recap" alt="A Recap of a network opens. Its overview and topics fill in as they're written, and More Detail opens a few more points under one topic." />
@@ -68,8 +68,12 @@ The switch at the right of the bar shows the Recap two ways.
 
 Every topic, note and link has a time link, such as **2:14 PM in #vela ↗**. <Device mac>Click it and the main window shows that channel</Device><Device touch>Tap it and Vela shows that channel</Device>, scrolls to the message and highlights it, loading older saved history first if it needs to. In a log, <Device mac>hover a message and click its arrow, or double-click it</Device><Device iphone>double-tap a message</Device><Device ipad>double-tap a message (or, with a trackpad or mouse, click the arrow beside it)</Device>.
 
+::: device mac
+The Recap stays open in its window, behind the main one, so you can go back to it and follow the next link.
+:::
+
 ::: device touch
-The Recap stays open over the conversation while Vela goes there: tap **Done** to read the message. That closes the Recap, so copy or share it first if you want to keep it.
+The Recap moves out of the way to show the message, and Vela keeps it: **Back to Recap**, at the top of the screen, shows it again just as you left it, scrolled to where you were, without writing it again. Tap its **×** to let the Recap go. Opening another Recap takes its place.
 :::
 
 ## More Detail {#more-detail}
@@ -117,7 +121,7 @@ The first time a Recap would use a provider you haven't allowed, Vela shows what
 - **Apple Intelligence reads the messages and your nick,** so it can say what was asked of "you". It isn't told any channel's, network's or server's name, or who the Recap is about. Several conversations are told apart by number only, and what the server itself sent a channel isn't read at all.
 - **It runs on your device,** on the Apple Intelligence model the system keeps there.
 - **A model of your own gets the same,** and only once you've agreed: the messages and their nicks, and your nick, never a channel's, network's or server's name, or who the Recap is about. See [AI privacy](/guide/ai-privacy).
-- **Nothing is saved.** A Recap lives in its <Device mac>window</Device><Device touch>sheet</Device>: closing it stops it and forgets it. Copy and <Device mac>Save</Device><Device touch>Share</Device> as Markdown are the only ways to keep one.
+- **Nothing is saved.** A Recap lives in its <Device mac>window</Device><Device touch>sheet</Device>: closing it<Device touch> (**Done**, or **×** on **Back to Recap**)</Device> stops it and forgets it. Copy and <Device mac>Save</Device><Device touch>Share</Device> as Markdown are the only ways to keep one.
 - **A log uses no AI model at all.**
 
 See [Privacy](/help/privacy) for everything else.

@@ -303,21 +303,30 @@ extension AppModel {
     }
 
     /// Registers an undo (or, while undoing, a redo) named `name` that runs
-    /// `action` with the buffer's id.
-    private func registerUndo(_ name: String, for id: BufferID, _ action: @escaping (AppModel, BufferID) -> Void) {
+    /// `action` with the buffer's id. One you did yourself becomes the
+    /// ``undoOffer``, named for the buffer (`bufferName`, or its name now).
+    private func registerUndo(
+        _ name: String,
+        for id: BufferID,
+        bufferName: String? = nil,
+        _ action: @escaping (AppModel, BufferID) -> Void
+    ) {
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: undoTarget(for: id)) { [weak self] _ in
             guard let self else { return }
+            self.undoOfferUsed()
             action(self, id)
         }
         undoManager.setActionName(name)
+        let shown = bufferName ?? session(for: id.networkID)?.buffer(id: id)?.name ?? id.foldedName
+        offerUndo(name, message: Self.undoMessage(name, name: shown), bufferID: id)
     }
 
     /// Edit → Undo Remove Channel (Hide Channel, Close Conversation). The
     /// action carries its own copy of `closed`, so it works even after the
     /// list has let go of it.
     private func registerUndoClose(_ closed: ClosedBuffer) {
-        registerUndo(Self.undoName(closed), for: closed.id) { app, _ in app.undoClose(closed) }
+        registerUndo(Self.undoName(closed), for: closed.id, bufferName: closed.name) { app, _ in app.undoClose(closed) }
     }
 
     /// Puts a closed buffer back exactly as it was: selected only if it was.
@@ -344,6 +353,7 @@ extension AppModel {
 
     /// Removes the undo and redo of closing or leaving `id`.
     private func dropUndo(for id: BufferID) {
+        if undoOffer?.bufferID == id { undoOffer = nil }
         guard let target = closeUndoTargets.removeValue(forKey: id) else { return }
         undoManager?.removeAllActions(withTarget: target)
     }

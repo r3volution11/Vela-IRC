@@ -22,6 +22,10 @@ struct NetworksPane: View {
     @State private var editorTarget: NetworkEditorTarget?
     @State private var pendingRemoval: UUID?
     @State private var reorder = ReorderController<UUID>(axis: .vertical, coordinateSpace: "settings.networks")
+    #if os(iOS)
+    /// Change Order…: the networks in a list with handles to drag.
+    @State private var showsOrder = false
+    #endif
 
     var body: some View {
         let groups = networkGroups
@@ -32,7 +36,7 @@ struct NetworksPane: View {
             subtitle: "The IRC networks and bouncers Vela connects to. Passwords, channel keys and certificates are kept in your Keychain.",
             pane: .networks
         ) {
-            SettingsSection(footer: "\(Self.editGesture) a network to edit it, or drag it to change the order. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it.") {
+            SettingsSection(footer: Self.listFooter) {
                 if groups.isEmpty {
                     emptyState
                 } else {
@@ -60,12 +64,14 @@ struct NetworksPane: View {
                 )
                 SettingsToggle(
                     "Ask before removing a channel",
-                    detail: "Removing takes it out of the list and off the network's auto-join list, and your bouncer forgets it. File → Recently Closed brings it back.",
+                    detail: "Removing takes it out of the list and off the network's auto-join list, and your bouncer forgets it. \(ChannelActions.bringsBackRemoved)",
                     isOn: $settings[.channelsConfirmRemove]
                 )
                 SettingsToggle(
                     "Closing a channel removes it from the bouncer",
-                    detail: "Through ZNC or soju, a tab's × and middle-click remove the channel, so the bouncer leaves it too, instead of keeping it there, detached.",
+                    detail: Platform.isMac
+                        ? "Through ZNC or soju, a tab's × and middle-click remove the channel, so the bouncer leaves it too, instead of keeping it there, detached."
+                        : "Through ZNC or soju, a tab's × and ⌘W remove the channel, so the bouncer leaves it too, instead of keeping it there, detached.",
                     isOn: $settings[.channelsBouncerCloseRemoves]
                 )
             }
@@ -91,6 +97,11 @@ struct NetworksPane: View {
         .sheet(item: $editorTarget) { target in
             NetworkEditorView(target: target)
         }
+        #if os(iOS)
+        .sheet(isPresented: $showsOrder) {
+            NetworkOrderSheet()
+        }
+        #endif
         .confirmationDialog(
             "Remove “\(removalName)”?",
             isPresented: Binding(
@@ -231,9 +242,9 @@ struct NetworksPane: View {
     }
 
     #if os(macOS)
-    private static let editGesture = "Double-click"
+    private static let listFooter = "Double-click a network to edit it, or drag it to change the order. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it."
     #else
-    private static let editGesture = "Double-tap"
+    private static let listFooter = "Double-tap a network to edit it. Change Order… rearranges them. Networks provided by a soju bouncer appear under their bouncer, follow its connection settings and move with it."
     #endif
 
     private func toolbar(entries: [NetworkConfig]) -> some View {
@@ -263,6 +274,16 @@ struct NetworksPane: View {
             .fixedSize()
             .themedDisabled(selected == nil || selected?.isBouncerChild == true)
             .help(selected?.isBouncerChild == true ? "Networks provided by a bouncer are managed by the bouncer." : "Remove the selected network")
+            #if os(iOS)
+            // Dragging the rows here would fight the page's scrolling: a
+            // list of its own, with handles, as iOS reorders.
+            if NetworkOrderSheet.hasOrder(in: app) {
+                Button("Change Order…") { showsOrder = true }
+                    .buttonStyle(ThemedButtonStyle())
+                    .fixedSize()
+                    .accessibilityHint("Opens the networks in a list you can rearrange")
+            }
+            #endif
             if !isCompactWidth {
                 Spacer()
             }

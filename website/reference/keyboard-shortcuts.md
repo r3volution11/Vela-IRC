@@ -108,14 +108,14 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | --- | --- |
 | Add Network… | <kbd>⇧⌘N</kbd> |
 | Find Channels… | <kbd>⌘J</kbd> |
-| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×** | <kbd>⌘W</kbd> |
+| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>, nor while a sheet or Activity is in front</Device> | <kbd>⌘W</kbd> |
 | Close the window <Badge text="Mac" /> | <kbd>⇧⌘W</kbd> |
 | Move the channel or conversation one place left or right (up or down in the sidebar) | <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd> |
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
 | Reopen what you closed last: a channel you removed or hid, or a conversation (again to go further back) | <kbd>⇧⌘T</kbd> |
 | [Recap](/guide/recap) the channel or conversation you're in, or the whole network from its console (**Go → Recap…**) | <kbd>⇧⌘R</kbd> |
-| Undo leaving, removing, hiding or closing, right after, or removing or clearing [Activity](/guide/activity) entries (Edit → Undo) <Badge text="Mac" /> | <kbd>⌘Z</kbd> |
-| Redo it <Badge text="Mac" /> | <kbd>⇧⌘Z</kbd> |
+| Undo leaving, removing, hiding or closing, right after, or removing or clearing [Activity](/guide/activity) entries<Device mac> (Edit → Undo)</Device><Device touch>, once any typing in the message box is undone</Device> | <kbd>⌘Z</kbd> |
+| Redo it | <kbd>⇧⌘Z</kbd> |
 | Cancel dragging a network, channel or tab (it goes back where it was) | <kbd>Esc</kbd> |
 
 ## The Message Field
@@ -131,7 +131,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Scroll the messages up or down a page | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> or <kbd>fn↑</kbd> / <kbd>fn↓</kbd> |
 | Scroll to the oldest message loaded / the newest | <kbd>Home</kbd> / <kbd>End</kbd> or <kbd>fn←</kbd> / <kbd>fn→</kbd> |
 | Move to the start / end of what you've typed | <kbd>⌘↑</kbd> / <kbd>⌘↓</kbd> |
-| Undo typing<Device mac> (and, after it, leaving or closing a channel)</Device> | <kbd>⌘Z</kbd> |
+| Undo typing (and, after it, leaving or closing a channel) | <kbd>⌘Z</kbd> |
 | Open or close the emoji and GIF picker (**Edit → Emoji & GIFs…**) | <kbd>⇧⌘E</kbd> |
 | Emoji & Symbols <Badge text="Mac" /> | <kbd>⌃⌘Space</kbd> |
 | Remove the GIF you picked (at the start of the message) | <kbd>Delete</kbd> |
@@ -198,10 +198,11 @@ In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the conversat
 | --- | --- |
 | Move through the entries | <kbd>↑</kbd> <kbd>↓</kbd> |
 | Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
+| Move a page at a time | <kbd>Page Up</kbd> <kbd>Page Down</kbd> |
 | Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
-| Undo removing or clearing (**Edit → Undo**) <Badge text="Mac" /> | <kbd>⌘Z</kbd> |
-| Redo it <Badge text="Mac" /> | <kbd>⇧⌘Z</kbd> |
+| Undo removing or clearing<Device mac> (**Edit → Undo**)</Device> | <kbd>⌘Z</kbd> |
+| Redo it | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> or <kbd>⇧⌘A</kbd> |
 
 ## In the Palette
@@ -279,7 +280,6 @@ What's only on a Mac, and what to use instead:
 - **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Emoji & Symbols** (<kbd>⌃⌘Space</kbd>), which are the Mac's own.
 - <kbd>⌘C</kbd> in the image viewer: tap the image, then **Copy Image**.
 - <kbd>⌘S</kbd> in a Recap: **Share** sends it as Markdown to Files, Notes or Mail.
-- <kbd>⌘Z</kbd> and <kbd>⇧⌘Z</kbd> after leaving, removing or closing a channel, or in Activity: there, Undo is for typing. To bring back a channel you removed or hid, or a conversation you closed, use **Reopen Closed Channel** (<kbd>⇧⌘T</kbd>); to join a channel you left, choose **Join Channel** in its menu.
 - The [JSON view](/customize/settings-editor#json-view) and the [theme editor](/customize/theme-editor), which are on the Mac.
 
 These are different on iPhone and iPad, or only there.

@@ -89,7 +89,7 @@ struct LayoutPane: View {
             ) {
                 SettingsSegmentedRow(
                     title: "Placement",
-                    detail: "Title bar puts tabs beside the window buttons; the topic moves to a popover. You can also \(DeviceWords.openMenu) the channel title bar to hide it.",
+                    detail: "Title bar puts tabs \(Platform.isMac ? "beside the window buttons" : "in the bar at the top"); the topic moves to a popover. You can also \(DeviceWords.openMenu) the channel title bar to hide it.",
                     selection: $settings[.tabsPlacement],
                     options: [(.top, "Top"), (.titleBar, "Title bar"), (.bottom, "Bottom")]
                 )
@@ -121,7 +121,7 @@ struct LayoutPane: View {
                     format: SettingsFormat.points
                 )
                 SettingsToggle("Unread badges", detail: "Show unread and mention counts on tabs.", isOn: $settings[.tabsShowUnreadBadges])
-                SettingsToggle("Close buttons", detail: "A × takes the place of a tab's # or avatar when you point at it.", isOn: $settings[.tabsShowCloseButtons])
+                SettingsToggle("Close buttons", detail: Platform.isMac ? "A × takes the place of a tab's # or avatar when you point at it." : "A × takes the place of a tab's # or avatar when you point at it with a trackpad or mouse.", isOn: $settings[.tabsShowCloseButtons])
             }
             .opacity(usesTabs ? 1 : 0.6)
 
@@ -131,7 +131,7 @@ struct LayoutPane: View {
             ) {
                 SettingsToggle(
                     "Collapse to icon rail",
-                    detail: "Show only network icons; hover to expand.",
+                    detail: Platform.isMac ? "Show only network icons; hover to expand." : "Show only network icons; swipe right on them, or point at them, to expand.",
                     isOn: $settings[.sidebarCollapsed]
                 )
                 SettingsSliderRow(

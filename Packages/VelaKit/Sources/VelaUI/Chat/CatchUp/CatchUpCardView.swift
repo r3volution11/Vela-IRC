@@ -149,7 +149,7 @@ struct CatchUpCardView: View {
                         Button("Open Full Recap") { openFullRecap() }
                             .buttonStyle(CatchUpCapsuleButtonStyle())
                             .help(Self.fullRecapHelp(messageCount: card.messageCount))
-                            .accessibilityHint("Opens a fuller report of these messages in a window of its own")
+                            .accessibilityHint("Opens a fuller report of these messages\(Self.windowNote)")
                     }
                     if showsChangeMenu {
                         AIModelChangeMenu(current: currentModel, font: .system(size: max(10, style.fontSize - 2), weight: .semibold)) { choice in
@@ -175,10 +175,18 @@ struct CatchUpCardView: View {
 
     /// The card covers the latest 600 messages, six topics and three
     /// mentions; a Recap goes further.
+    /// A Recap opens in a window of its own on the Mac, a sheet on iPhone
+    /// and iPad.
+    #if os(macOS)
+    nonisolated private static let windowNote = ", in a window of its own"
+    #else
+    nonisolated private static let windowNote = ""
+    #endif
+
     nonisolated static func fullRecapHelp(messageCount: Int) -> String {
         messageCount > CatchUpRequest.maximumLines
             ? "This card covers the latest \(CatchUpRequest.maximumLines) of \(messageCount.formatted()) messages. A Recap covers more, with decisions, follow-ups and links."
-            : "A fuller report of these messages, with decisions, follow-ups and links, in a window of its own."
+            : "A fuller report of these messages, with decisions, follow-ups and links\(windowNote)."
     }
 
     /// A Recap of the card's stretch: since the first unread message, or,

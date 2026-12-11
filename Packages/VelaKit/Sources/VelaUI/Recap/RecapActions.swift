@@ -23,10 +23,36 @@ struct RecapWindowValue: Codable, Hashable {
     var model: AIModelChoice?
 }
 
-/// A Recap shown as a sheet on iPhone and iPad.
-struct RecapPresentation: Identifiable {
+/// A Recap shown as a sheet on iPhone and iPad (``UIState/recap``), with
+/// its report: made as the sheet first shows, and kept while the sheet is
+/// put away for a message the Recap links to (``UIState/parkedRecap``),
+/// so Back to Recap shows it as it was. Closing it (Done) forgets it, as
+/// closing the Mac's window does.
+@MainActor
+@Observable
+final class RecapPresentation: Identifiable {
     let id = UUID()
-    var value: RecapWindowValue
+    let value: RecapWindowValue
+    /// The report, once the sheet has shown.
+    var session: RecapSession?
+    /// Its Who picker was open ("Recap Conversations with…").
+    var choosesPerson: Bool
+    /// How far down the document was scrolled, so Back to Recap shows the
+    /// part the link was in. Not observed: it changes as it scrolls.
+    @ObservationIgnored var scrollOffset: CGFloat = 0
+    /// Where the document goes as it shows again after a jump.
+    @ObservationIgnored var restoreOffset: CGFloat?
+
+    init(value: RecapWindowValue) {
+        self.value = value
+        choosesPerson = value.choosesPerson
+    }
+
+    /// Stops whatever it's writing and lets the report go.
+    func close() {
+        session?.close()
+        session = nil
+    }
 }
 
 /// Opening Recaps, naming them, jumping from them to a message, and Copy
@@ -152,10 +178,20 @@ enum RecapActions {
     /// Shows `reference`'s message in the main window: selects its channel,
     /// scrolls to the message and highlights it. A message older than
     /// what's loaded is loaded from saved history first.
+    ///
+    /// On the Mac the Recap stays open in its window, behind the main one.
+    /// On iPhone and iPad its sheet closes to show the message, and the
+    /// Recap is kept: Back to Recap, at the top of the window, shows it
+    /// again as it was (``UIState/parkRecapForJump()``).
     static func jump(to reference: RecapReference, app: AppModel, uiState: UIState, openWindow: OpenWindowAction) {
         guard let (session, buffer) = app.lookup(reference.conversation) else { return }
+        #if os(macOS)
         app.select(buffer)
         openWindow(id: WindowID.main)
+        #else
+        uiState.parkRecapForJump()
+        app.select(buffer)
+        #endif
         MessageJump.jump(to: LineReference(id: reference.lineID, time: reference.time), in: buffer, session: session, uiState: uiState)
     }
 

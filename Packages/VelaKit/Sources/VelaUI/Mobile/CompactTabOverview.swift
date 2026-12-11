@@ -65,6 +65,15 @@ struct CompactTabOverview: View {
             }
             .id(dynamicTypeSize)
             .background(theme[ThemeKey.sidebarBackground])
+            // Undo after closing a card's conversation: here, over the
+            // window's own notices, which the overview covers.
+            .overlay(alignment: .bottom) {
+                if let offer = app.undoOffer {
+                    UndoNotice(offer: offer)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 16)
+                }
+            }
             .navigationTitle("Conversations")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

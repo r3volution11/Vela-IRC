@@ -135,7 +135,7 @@ Right-click a network in the sidebar, or use the **Network** menu, to **Connect*
 :::
 
 ::: device touch
-Touch and hold a network in the sidebar (or its tab) to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**, or to move it with **Move Network Up** and **Move Network Down** (**Move Network Left** and **Move Network Right** with tabs). **Settings → Networks** lists them all: double-tap one to edit it, or touch and hold it to connect, edit or remove it.
+Touch and hold a network in the sidebar (or its tab) to **Connect**, **Disconnect**, **Reconnect**, **Edit Network…** or **Remove Network…**, or to move it with **Move Network Up** and **Move Network Down** (**Move Network Left** and **Move Network Right** with tabs). **Settings → Networks** lists them all: double-tap one to edit it, or touch and hold it to connect, edit or remove it. To change the order your networks appear in, tap **Change Order…** under the list: drag a network by its handle (VoiceOver has **Move Up** and **Move Down** on each), and tap **Done**. A bouncer's networks move with it, and have their own section for their order among themselves.
 :::
 
 If you change the address, port, TLS, nickname or SASL login while connected, Vela reconnects for you. For other changes, such as a new password, choose **Reconnect** in the network's menu. A network that stopped because it [turned your login down](#login-turned-down) connects again as soon as you save a new login, a new password included.

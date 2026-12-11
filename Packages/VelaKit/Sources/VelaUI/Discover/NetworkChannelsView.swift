@@ -73,37 +73,128 @@ struct NetworkChannelsView: View {
 
     private var title: String { "Channels on \(session?.displayName ?? "this network")" }
 
+    #if os(iOS)
+    /// An iPhone's width: the header in rows rather than one.
+    @CompactWidth private var isCompactWidth
+    /// The accessibility text sizes.
+    @LargeText private var isLargeText
+    #endif
+
+    @ViewBuilder
     private var header: some View {
+        #if os(macOS)
+        wideHeader
+        #else
+        Group {
+            if isCompactWidth || isLargeText {
+                stackedHeader
+            } else {
+                wideHeader
+            }
+        }
+        .background(theme[ThemeKey.titleBarBackground])
+        #endif
+    }
+
+    /// The title, the filter, the count and the buttons in a row: the
+    /// Mac's window, and an iPad with room.
+    private var wideHeader: some View {
         HStack(spacing: 12) {
-            Text(title)
-                .font(.ui(size: 15, weight: .semibold))
-                .foregroundStyle(theme[ThemeKey.titleBarForeground])
-                .accessibilityAddTraits(.isHeader)
+            titleText
+                #if os(iOS)
+                .lineLimit(1)
+                .layoutPriority(1)
+                #endif
             ChannelSearchField(text: $filter, placeholder: "Filter by name or topic")
                 .frame(maxWidth: 300)
             Spacer(minLength: 8)
-            Text(status)
-                .font(.ui(size: 12))
-                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+            statusText
                 .lineLimit(1)
-            Button("Refresh") {
-                if let session { app.discovery.loadList(for: session, force: true) }
-            }
-            .buttonStyle(ThemedButtonStyle())
-            .disabled(list?.isLoading ?? true)
+            refreshButton
             #if !os(macOS)
-            Button("Done") { dismiss() }
-                .buttonStyle(ThemedButtonStyle(prominent: true))
+            doneButton
             #endif
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         #if os(macOS)
         .padding(.leading, 70)
-        #endif
         .background(theme[ThemeKey.titleBarBackground])
-        #if os(macOS)
         .background(ThemedWindowConfigurator(theme: theme, backgroundKey: ThemeKey.titleBarBackground, title: title, tallTitleBar: true))
+        #endif
+    }
+
+    #if os(iOS)
+    /// On an iPhone, or at the accessibility text sizes: the title with
+    /// Done, as a sheet's bar has them, then the filter with Refresh, then
+    /// the count. The buttons keep their size; the title gets the rest of
+    /// the row, cut short at the end if a network's name is that long
+    /// (VoiceOver reads it whole). At the largest sizes the buttons take a
+    /// row of their own above the title, which wraps by whole words.
+    private var stackedHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if isLargeText {
+                HStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    refreshButton
+                    doneButton
+                }
+                titleText
+                    .fixedSize(horizontal: false, vertical: true)
+                ChannelSearchField(text: $filter, placeholder: "Filter by name or topic")
+                    .frame(maxWidth: .infinity)
+            } else {
+                HStack(alignment: .center, spacing: 10) {
+                    titleText
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    doneButton
+                }
+                HStack(spacing: 10) {
+                    ChannelSearchField(text: $filter, placeholder: "Filter by name or topic")
+                        .frame(maxWidth: .infinity)
+                    refreshButton
+                }
+            }
+            if !status.isEmpty {
+                statusText
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private var doneButton: some View {
+        Button("Done") { dismiss() }
+            .buttonStyle(ThemedButtonStyle(prominent: true))
+            .fixedSize()
+    }
+    #endif
+
+    private var titleText: some View {
+        Text(title)
+            .font(.ui(size: 15, weight: .semibold))
+            .foregroundStyle(theme[ThemeKey.titleBarForeground])
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var statusText: some View {
+        Text(status)
+            .font(.ui(size: 12))
+            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+    }
+
+    private var refreshButton: some View {
+        Button("Refresh") {
+            if let session { app.discovery.loadList(for: session, force: true) }
+        }
+        .buttonStyle(ThemedButtonStyle())
+        .disabled(list?.isLoading ?? true)
+        #if os(iOS)
+        .fixedSize()
         #endif
     }
 

@@ -22,7 +22,7 @@ struct IntelligenceRecapSection: View {
             if intelligence.models.hasChoices || settings.isSet(.intelligenceRecapModel) {
                 AIModelSettingRow(
                     title: "Model",
-                    detail: "Which model writes a Recap's summary. The window's Change Model menu tries another.",
+                    detail: "Which model writes a Recap's summary. A Recap's Change Model menu tries another.",
                     key: .intelligenceRecapModel,
                     followsDefault: true
                 )
@@ -32,7 +32,13 @@ struct IntelligenceRecapSection: View {
         }
     }
 
-    static let detail = "Go → Recap… (⇧⌘R), the \(DeviceWords.contextMenu)s, the command palette, the Catch Me Up card and Siri."
+    /// Where Recap is: the Mac's Go menu; on iPhone and iPad the
+    /// channel's menu and the palette (an iPad's menu bar has Go → Recap…
+    /// too, with a keyboard).
+    static let detail = Platform.isMac
+        ? "Go → Recap… (⇧⌘R), the \(DeviceWords.contextMenu)s, the command palette, the Catch Me Up card and Siri."
+        : "The menus of channels, conversations and networks, the command palette, the Catch Me Up card and Siri\(DeviceWords.device == "iPad" ? "; with a keyboard, Go → Recap… (⇧⌘R)" : "")."
 
-    static let footer = "A report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a span you pick. Summaries are made on this \(DeviceWords.device), or by the model you chose; a log needs no model. Nothing is saved: a Recap lasts as long as its window."
+    /// A Recap is a window on the Mac, a sheet on iPhone and iPad.
+    static let footer = "A report of what was said in a channel, on a network or everywhere, by anyone or one person, since your first unread message or over a span you pick. Summaries are made on this \(DeviceWords.device), or by the model you chose; a log needs no model. Nothing is saved: a Recap lasts as long as its \(Platform.isMac ? "window" : "sheet"), and Done forgets it."
 }

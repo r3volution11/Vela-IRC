@@ -166,9 +166,10 @@ struct AIPrivacyPane: View {
                     ? "On: your saved messages are in this \(DeviceWords.device)'s Spotlight index, which stays on this \(DeviceWords.device)."
                     : "Off unless you turn it on. Spotlight's index stays on this \(DeviceWords.device)."
             ) {
-                SettingsLinkButton("Integrations", systemImage: SettingsPane.integrations.systemImage) { navigate(.integrations) }
+                // Integrations on the Mac, Siri & Spotlight on iPhone and iPad.
+                SettingsLinkButton(SettingsPane.integrations.title, systemImage: SettingsPane.integrations.systemImage) { navigate(.integrations) }
                     .fixedSize()
-                    .accessibilityHint("Opens Settings → Integrations, where Spotlight's settings are")
+                    .accessibilityHint("Opens Settings → \(SettingsPane.integrations.title), where Spotlight's settings are")
             }
         }
     }

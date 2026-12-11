@@ -38,6 +38,7 @@ extension VelaCommandCatalog {
         }
         uiState.commandPalette = nil
         uiState.messageSearch = nil
+        uiState.activityWantsKeyboard = true
         uiState.isActivityShown = true
         bringForward()
     }

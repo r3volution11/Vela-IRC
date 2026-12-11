@@ -470,7 +470,7 @@ final class KeyboardFocusUIView: UIView {
     override var keyCommands: [UIKeyCommand]? {
         let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
         escape.wantsPriorityOverSystemBehavior = true
-        return [escape] + AreaCycleKeys.commands
+        return [escape] + AreaCycleKeys.commands + UndoKeys.commands
     }
 
     @objc private func escapePressed() {
@@ -559,9 +559,36 @@ enum AreaCycleKeys {
     }
 }
 
+/// ⌘Z and ⇧⌘Z (Undo, Redo) from the views that take the keyboard without
+/// being text: the areas, the messages, and `UndoResponder`. A text view
+/// handles them itself (its typing first, then up the responder chain),
+/// but nothing does for these on iPhone, nor on iPad unless the menu bar's
+/// Undo is enabled for them. They undo on the window's undo manager, where
+/// leaving, removing and closing and Activity's Remove and Clear All are
+/// registered (`AppModel.undoManager`).
+@MainActor
+enum UndoKeys {
+    static var commands: [UIKeyCommand] {
+        [
+            UIKeyCommand(input: "z", modifierFlags: .command, action: #selector(UIResponder.velaUndo(_:))),
+            UIKeyCommand(input: "z", modifierFlags: [.command, .shift], action: #selector(UIResponder.velaRedo(_:))),
+        ]
+    }
+}
+
 // The key commands' actions, for whichever view has the focus. Prefixed:
 // UIResponder is UIKit's.
 extension UIResponder {
+    @objc(vela_undo:) func velaUndo(_ sender: Any?) {
+        guard let undoManager, undoManager.canUndo else { return }
+        undoManager.undo()
+    }
+
+    @objc(vela_redo:) func velaRedo(_ sender: Any?) {
+        guard let undoManager, undoManager.canRedo else { return }
+        undoManager.redo()
+    }
+
     @objc(vela_focusNextArea:) func velaFocusNextArea(_ sender: Any?) {
         KeyCommandActions.run { AreaCycleKeys.perform?(true) }
     }

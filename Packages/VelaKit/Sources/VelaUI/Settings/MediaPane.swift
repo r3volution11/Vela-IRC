@@ -26,7 +26,7 @@ struct MediaPane: View {
             SettingsSection("Loading") {
                 SettingsToggle(
                     "Load previews automatically",
-                    detail: "Show images and link previews as messages arrive. When off, click a link's preview button to load it.",
+                    detail: "Show images and link previews as messages arrive. When off, \(DeviceWords.click) a link's preview button to load it.",
                     isOn: $settings[.mediaAutoLoad]
                 )
                 SettingsToggle(
@@ -92,7 +92,7 @@ struct MediaPane: View {
             SettingsSection("Images") {
                 SettingsSegmentedRow(
                     title: "Size",
-                    detail: "Thumbnails keep images and GIFs small; click one to see it full size.",
+                    detail: "Thumbnails keep images and GIFs small; \(DeviceWords.click) one to see it full size.",
                     selection: $settings[.mediaImageSize],
                     options: [(.full, "Full size"), (.thumbnail, "Thumbnail")]
                 )
@@ -125,7 +125,7 @@ struct MediaPane: View {
 
             SettingsSection(
                 "Restrictions",
-                footer: "For exceptions, click “Show Once” or “Always Allow” on a blocked preview, or add a site rule below."
+                footer: "For exceptions, \(DeviceWords.click) “Show Once” or “Always Allow” on a blocked preview, or add a site rule below."
             ) {
                 SettingsToggle(
                     "Hide previews of adult sites",

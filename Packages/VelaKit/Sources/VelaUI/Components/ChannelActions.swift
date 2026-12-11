@@ -156,9 +156,18 @@ enum ChannelActions {
             let network = session?.displayName ?? "the network"
             let bouncer = session?.isBouncer ?? false
             return bouncer
-                ? "Your bouncer leaves it too and forgets it, and it's taken out of the list and \(network)'s channels. File → Recently Closed brings it back."
-                : "It's taken out of the list and \(network)'s channels. File → Recently Closed brings it back."
+                ? "Your bouncer leaves it too and forgets it, and it's taken out of the list and \(network)'s channels. \(bringsBackRemoved)"
+                : "It's taken out of the list and \(network)'s channels. \(bringsBackRemoved)"
         }
+    }
+
+    /// Where a removed channel comes back from: the Mac's File menu, and on
+    /// iPhone and iPad the command palette (an iPad's menu bar has File →
+    /// Recently Closed too, but a phone has none).
+    static var bringsBackRemoved: String {
+        Platform.isMac
+            ? "File → Recently Closed brings it back."
+            : "Undo, or Reopen Closed Channel in the command palette, brings it back."
     }
 
     static func confirmTitle(_ action: ChannelConfirmation.Action) -> String {

@@ -42,7 +42,7 @@ struct GIFSettingsSection: View {
         ) {
             SettingsToggle(
                 "Search GIFs",
-                detail: "A GIFs tab next to Emoji in the message box's picker (⇧⌘E). A GIF is sent as its link.",
+                detail: "A GIFs tab next to Emoji in the message box's picker\(Platform.isMac ? " (⇧⌘E)" : ""). A GIF is sent as its link.",
                 isOn: $settings[.gifsEnabled]
             )
             if settings[.gifsEnabled] {

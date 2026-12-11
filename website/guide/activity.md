@@ -95,7 +95,7 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 :::
 
 ::: device touch
-- **There's no undo** on iPhone and iPad: what **Clear All**, **Clear Activity** and **Remove** take out stays out. To keep an entry without its dot, choose **Mark as Read** instead.
+- **Changed your mind?** Tap **Undo** in the notice that shows for a few seconds after **Clear All**, **Clear Activity** or **Remove**, in the list while it's open, to put back what they took out, read or unread as it was. With the on-screen keyboard down, you can also swipe left with three fingers, or shake your <Device iphone>iPhone</Device><Device ipad>iPad</Device> (with **Shake to Undo** on, in **Settings → Accessibility → Touch**), or press <kbd>⌘Z</kbd> with a keyboard; <kbd>⇧⌘Z</kbd> takes it out again. With VoiceOver, the notice stays while VoiceOver is on it.
 :::
 
 ## How Long Mentions Stay {#expiry}
@@ -111,23 +111,19 @@ Marking a read mention unread stops its clock, until you read it again.
 
 ## From the Keyboard {#keyboard}
 
-::: device mac
+<Device touch>With a keyboard on iPhone or iPad, Activity's keys are the Mac's.</Device>
+
 | Action | Shortcut |
 | --- | --- |
-| Open or close Activity (**Go → Activity**) | <kbd>⇧⌘A</kbd> |
+| Open or close Activity<Device mac ipad> (**Go → Activity**)</Device> | <kbd>⇧⌘A</kbd> |
 | Move through the entries | <kbd>↑</kbd> <kbd>↓</kbd> |
 | Jump to the top or bottom | <kbd>Home</kbd> <kbd>End</kbd> |
+| Move a page at a time | <kbd>Page Up</kbd> <kbd>Page Down</kbd> |
 | Go to the message (the newest, if none is selected) | <kbd>Return</kbd> |
 | Remove the entry | <kbd>Delete</kbd> |
-| Undo removing or clearing (**Edit → Undo**) | <kbd>⌘Z</kbd> |
+| Undo removing or clearing<Device mac> (**Edit → Undo**)</Device> | <kbd>⌘Z</kbd> |
 | Redo it | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> |
-
-:::
-
-::: device touch
-With a keyboard, <kbd>⇧⌘A</kbd> opens and closes Activity<Device ipad> (**Go → Activity** in the menu bar)</Device>. Moving through the entries with the arrow keys is on the Mac; on iPhone and iPad, tap an entry, or use VoiceOver.
-:::
 
 ## Hide the Bell {#hide-the-bell}
 

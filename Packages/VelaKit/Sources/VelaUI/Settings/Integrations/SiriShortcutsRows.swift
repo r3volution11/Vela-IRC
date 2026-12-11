@@ -4,6 +4,7 @@
 
 import SwiftUI
 import VelaCore
+import VelaFoundation
 import VelaStore
 import VelaTheme
 
@@ -22,7 +23,7 @@ struct SiriSpotlightPane: View {
         SettingsPage("Siri & Spotlight", subtitle: Self.subtitle, pane: .integrations) {
             SettingsSection(
                 "Siri and Shortcuts",
-                footer: "There's nothing to set up. On iOS 27 or later, Siri can also send and draft messages, and knows which channel is open, so “reply to this” works."
+                footer: "There's nothing to set up. On \(DeviceWords.system) 27 or later, Siri can also send and draft messages, and knows which channel is open, so “reply to this” works."
             ) {
                 SiriPhrasesRow(phrases: ShortcutsIntegration.phrases)
                 ShortcutsActionsRow(titles: ShortcutsIntegration.actionTitles)

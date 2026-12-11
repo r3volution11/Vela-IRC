@@ -260,6 +260,68 @@ struct ActivityListTests {
         #expect(try key(36, "\r", modifiers: .option) == nil)
         #expect(try key(0, "a") == nil)
     }
+
+    /// The same keys from a keyboard on iPad and iPhone, by USB HID usage,
+    /// as UIKit sends them (`ActivityKeyUIView`).
+    @Test func keysForTheListFromAnIPadKeyboard() {
+        func key(_ usage: Int, _ modifiers: NavigationModifiers = []) -> ActivityKey? {
+            ActivityKey(hidUsage: usage, modifiers: modifiers)
+        }
+        #expect(key(0x52) == .up)
+        #expect(key(0x51) == .down)
+        #expect(key(0x4B) == .pageUp)
+        #expect(key(0x4E) == .pageDown)
+        #expect(key(0x4A) == .home)
+        #expect(key(0x4D) == .end)
+        #expect(key(0x28) == .open)
+        #expect(key(0x58) == .open)
+        #expect(key(0x2A) == .remove)
+        #expect(key(0x2A, .command) == .remove)
+        #expect(key(0x4C) == .remove)
+        #expect(key(0x29) == .close)
+        #expect(key(0x1D, .command) == .undo)
+        #expect(key(0x1D, [.command, .shift]) == .redo)
+        // A plain Z types nothing here; ⇧↑ and ⌥Return are someone else's.
+        #expect(key(0x1D) == nil)
+        #expect(key(0x52, .shift) == nil)
+        #expect(key(0x28, .option) == nil)
+        #expect(key(0x04) == nil)
+    }
+}
+
+/// iPhone and iPad's Undo notice (`UndoNotice`): how long it stays, and
+/// what VoiceOver says. The notice itself is checked by the iOS UI tests
+/// (UndoTouchTests).
+@MainActor
+@Suite("Undo notice")
+struct UndoNoticeTimerTests {
+    @Test func itStaysLongerWithVoiceOverAndNotWhileHeld() {
+        #expect(UndoNoticeTimer.wait(isHeld: false, wasHeld: false, voiceOver: false) == .seconds(5))
+        #expect(UndoNoticeTimer.wait(isHeld: false, wasHeld: false, voiceOver: true) == .seconds(10))
+        // VoiceOver's cursor or the pointer on it: it waits.
+        #expect(UndoNoticeTimer.wait(isHeld: true, wasHeld: false, voiceOver: true) == nil)
+        #expect(UndoNoticeTimer.wait(isHeld: true, wasHeld: true, voiceOver: false) == nil)
+        // Let go: a moment more, not the whole time again.
+        #expect(UndoNoticeTimer.wait(isHeld: false, wasHeld: true, voiceOver: true) == .seconds(3))
+    }
+
+    @Test func voiceOverSaysWhatHappenedAndThatItCanBeUndone() {
+        #expect(UndoNoticeTimer.announcement("Left #vela") == "Left #vela. Undo available.")
+    }
+
+    /// Settings → Networks → Change Order's list, dropping a row before
+    /// another (`onMove`), lands where `moveNetwork(_:toIndex:)` puts it.
+    @Test func aListMoveLandsWhereTheRowWasDropped() {
+        // [a, b, c, d]: b dropped before d → [a, c, b, d], b at 2.
+        #expect(ListMove.targetIndex(from: 1, to: 3) == 2)
+        // d dropped before a → first.
+        #expect(ListMove.targetIndex(from: 3, to: 0) == 0)
+        // a dropped at the end (after d) → last.
+        #expect(ListMove.targetIndex(from: 0, to: 4) == 3)
+        // Dropped where it was.
+        #expect(ListMove.targetIndex(from: 2, to: 2) == 2)
+        #expect(ListMove.targetIndex(from: 2, to: 3) == 2)
+    }
 }
 
 // MARK: - Commands

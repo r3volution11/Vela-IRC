@@ -2,9 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Mac-only: AppKit key-event monitors and window lookup.
-#if os(macOS)
-
 #if os(macOS)
 import AppKit
 #else
@@ -13,6 +10,7 @@ import UIKit
 import SwiftUI
 import VelaCore
 
+#if os(macOS)
 /// Hands the main window's undo manager to `AppModel`, so leaving or
 /// removing a channel and closing a conversation go on the same undo stack
 /// as typing in the message box: ⌘Z undoes whatever you did last, as in any
@@ -46,5 +44,41 @@ struct WindowUndoManagerBridge: NSViewRepresentable {
         }
     }
 }
+#else
+/// Hands the scene's window's undo manager to `AppModel` on iPhone and
+/// iPad, so leaving, removing and closing channels and conversations, and
+/// removing or clearing Activity, can be undone as on the Mac: with ⌘Z and
+/// ⇧⌘Z or Edit → Undo and Redo on a keyboard, with the system's gestures
+/// (three fingers, or shaking), and with the Undo button Vela shows after
+/// each (`UndoNoticeOverlay`).
+struct WindowUndoManagerBridge: UIViewRepresentable {
+    let app: AppModel
 
+    func makeUIView(context: Context) -> BridgeView {
+        BridgeView(app: app)
+    }
+
+    func updateUIView(_ view: BridgeView, context: Context) {}
+
+    final class BridgeView: UIView {
+        private weak var app: AppModel?
+
+        init(app: AppModel) {
+            self.app = app
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let window {
+                app?.undoManager = window.undoManager
+            }
+        }
+    }
+}
 #endif

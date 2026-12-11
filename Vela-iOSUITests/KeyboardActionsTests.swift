@@ -1,0 +1,159 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// With a keyboard on iPad (and iPhone): File → Close Tab (⌘W) closes the
+/// conversation that's open, as in the Mac's main window, asking first
+/// where that asks, and leaving what's behind a sheet alone; and the
+/// Activity list's keys: ↑ and ↓, ⌘Z and Esc (Return and Delete too, which
+/// the Simulator never passes on from XCUITest; `ActivityKey`'s unit tests
+/// check them). Runs on an iPad or an iPhone Simulator.
+@MainActor
+final class KeyboardActionsTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    private func launch(_ settings: [String] = []) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launch()
+        self.app = app
+        XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
+    }
+
+    private func shot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func row(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func showSidebar(for row: XCUIElement) {
+        let button = app.buttons["Show Networks and Channels"]
+        if button.exists, !row.exists { button.tap() }
+    }
+
+    private func hideSidebar() {
+        let dim = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Close'")).firstMatch
+        if dim.exists { dim.tap() }
+    }
+
+    /// Opens `label`'s conversation from the sidebar, then readies the keys.
+    private func open(_ label: String) {
+        let row = row(label)
+        showSidebar(for: row)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), label)
+        row.tap()
+        hideSidebar()
+        app.prepareForKeyboardShortcuts()
+    }
+
+    private func escape() {
+        app.typeKey(".", modifierFlags: .command)
+    }
+
+    // MARK: Close Tab
+
+    func testCommandWClosesTheConversationAndCommandZBringsItBack() {
+        launch()
+        open("Conversation with marisol")
+        app.typeKey("w", modifierFlags: .command)
+        let marisol = row("Conversation with marisol")
+        showSidebar(for: marisol)
+        XCTAssertTrue(marisol.waitForNonExistence(timeout: 5), "⌘W closed marisol's conversation")
+        shot("closed")
+        hideSidebar()
+
+        app.textViews["composer"].tap()
+        app.typeKey("z", modifierFlags: .command)
+        showSidebar(for: marisol)
+        XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘Z put it back")
+    }
+
+    func testCommandWAsksBeforeRemovingAChannel() {
+        launch()
+        open("#swift")
+        app.typeKey("w", modifierFlags: .command)
+        let remove = app.buttons["Remove"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "Remove #swift? (channels.confirmRemove)")
+        shot("asks")
+        // No Cancel button in the popover: a tap outside it puts it away.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 5), "cancelled")
+        let swift = row("#swift")
+        showSidebar(for: swift)
+        XCTAssertTrue(swift.waitForExistence(timeout: 5), "still there")
+    }
+
+    func testCommandWLeavesTheConversationBehindSettingsAlone() {
+        launch()
+        open("Conversation with marisol")
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings")
+        app.typeKey("w", modifierFlags: .command)
+        app.buttons["Done"].firstMatch.tap()
+        let marisol = row("Conversation with marisol")
+        showSidebar(for: marisol)
+        XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Settings")
+    }
+
+    // MARK: Activity
+
+    /// Activity's rows: "wren mentioned you in #vela on Libera.Chat, …".
+    private var activityRows: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS ' on Libera.Chat, ' OR label CONTAINS ' on OFTC, ' OR label CONTAINS ' on Ergo Testnet, '"))
+    }
+
+    private func waitForCount(_ count: Int, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(5)
+        while activityRows.count != count, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertEqual(activityRows.count, count, message, file: file, line: line)
+    }
+
+    func testActivityFromTheKeyboard() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        let header = app.staticTexts["Activity"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "Activity, from ⇧⌘A")
+        XCTAssertTrue(activityRows.firstMatch.waitForExistence(timeout: 5), "its entries")
+        let count = activityRows.count
+        XCTAssertGreaterThan(count, 1)
+
+        // ↓ and ↑ move the selection.
+        app.typeKey(.downArrow, modifierFlags: [])
+        let selected = activityRows.matching(NSPredicate(format: "selected == true")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 3), "↓ selected an entry")
+        let first = selected.label
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertEqual(selected.label, first, "↓ then ↑ came back to it")
+
+        // Removing one shows Undo in the list. Return and Delete open and
+        // remove the selected entry with a keyboard, but the Simulator never
+        // hands XCUITest's synthesized Return or Delete to the app (its Esc
+        // neither: ⌘. stands in), so the entry's menu removes it here.
+        activityRows.firstMatch.press(forDuration: 1.0)
+        let remove = app.buttons["Remove"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "Remove in the entry's menu")
+        remove.tap()
+        waitForCount(count - 1, "removed")
+        let undo = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Removed from Activity' AND label CONTAINS 'Undo'")).firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "Undo in the list")
+        shot("removed")
+
+        // ⌘Z puts it back; Esc closes the list.
+        app.typeKey("z", modifierFlags: .command)
+        waitForCount(count, "⌘Z put it back")
+        escape()
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "Esc closed it")
+    }
+}

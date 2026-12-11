@@ -43,6 +43,11 @@ struct RecapDocumentView: View {
     @Environment(\.chatStyle) private var style
     let session: RecapSession
     let title: String
+    #if os(iOS)
+    /// A sheet's Recap, kept for Back to Recap: it opens where it was left.
+    @Environment(\.recapScrollMemory) private var scrollMemory
+    @State private var position = ScrollPosition(edge: .top)
+    #endif
 
     static let columnWidth: CGFloat = 680
 
@@ -78,6 +83,21 @@ struct RecapDocumentView: View {
         }
         .scrollIndicators(.automatic)
         .themedScrollers()
+        #if os(iOS)
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            scrollMemory?.scrollOffset = max(0, offset)
+        }
+        .task {
+            // Once laid out: back where the link was.
+            guard let memory = scrollMemory, let offset = memory.restoreOffset else { return }
+            memory.restoreOffset = nil
+            await Task.yield()
+            position.scrollTo(y: offset)
+        }
+        #endif
         .background(theme[ThemeKey.chatBackground])
     }
 }

@@ -868,7 +868,7 @@ struct VelaCommandCatalog {
         let settings = settings
         return VelaCommand(
             id: "go.nextArea", category: .go, title: "Focus Next Area",
-            summary: "Moves the keyboard to the next part of the window",
+            summary: "Moves the keyboard to the next part of the \(Platform.isMac ? "window" : "screen")",
             shortcut: Shortcuts.nextArea,
             keywords: ["keyboard", "pane", "cycle", "f6"]
         ) { Self.focusAdjacentArea(forward: true, app: app, uiState: uiState, settings: settings) }
@@ -881,7 +881,7 @@ struct VelaCommandCatalog {
         let settings = settings
         return VelaCommand(
             id: "go.previousArea", category: .go, title: "Focus Previous Area",
-            summary: "Moves the keyboard to the previous part of the window",
+            summary: "Moves the keyboard to the previous part of the \(Platform.isMac ? "window" : "screen")",
             shortcut: Shortcuts.previousArea,
             keywords: ["keyboard", "pane", "cycle", "f6"]
         ) { Self.focusAdjacentArea(forward: false, app: app, uiState: uiState, settings: settings) }
@@ -1140,13 +1140,26 @@ struct VelaCommandCatalog {
     /// Channel…", "Hide Channel" or "Close Conversation", and nothing on a
     /// server console. In any other window (Settings, the theme editor),
     /// it closes that window, as ⌘W does everywhere else.
+    ///
+    /// On iPad (and iPhone with a keyboard), the window is the main one
+    /// (`MobileRootView`): Close Tab does the same there. With a sheet or
+    /// Activity in front of the conversation, it's dimmed rather than
+    /// closing the tab behind them (Done or Esc closes those).
     func closeTab(inMainWindow: Bool) -> VelaCommand {
         guard inMainWindow else {
+            #if os(macOS)
             return VelaCommand(
                 id: "file.close", category: .view, title: "Close",
                 summary: "Closes the window in front, like Settings or the theme editor",
                 shortcut: Shortcuts.closeTab, showsInPalette: false
             ) { Self.closeKeyWindow() }
+            #else
+            return VelaCommand(
+                id: "file.closeTab", category: .tabs, title: "Close Tab",
+                summary: "Leaves, hides or closes the selected channel or conversation",
+                shortcut: Shortcuts.closeTab, isEnabled: false, showsInPalette: false
+            ) {}
+            #endif
         }
         let app = app
         let uiState = uiState
@@ -1166,6 +1179,11 @@ struct VelaCommandCatalog {
             // The palette has Close, Leave, Remove and Hide already.
             showsInPalette: false
         ) {
+            #if !os(macOS)
+            // Never the tab behind a sheet or Activity, whatever the menu
+            // made of it when it was drawn.
+            guard !uiState.coversConversation, !uiState.isActivityShown else { return }
+            #endif
             // The tab when it's pressed, not when the menu was drawn.
             guard let buffer = app.selectedBuffer else { return }
             ChannelActions.closeTab(buffer, app: app, uiState: uiState)

@@ -119,13 +119,19 @@ public final class AppModel: SessionHost {
     /// Messages hidden one at a time (Hide This Message), by
     /// ``LineHiding/key(for:)``, kept in ``launchRecord``.
     public internal(set) var hiddenMessages: Set<String> = []
-    /// The main window's undo manager, set by the scene layer. Leaving,
-    /// removing and closing are registered there, on the same stack as
-    /// typing in the message box, so ⌘Z puts things back.
+    /// The main window's undo manager, set by the scene layer: the Mac's
+    /// window's, or on iPhone and iPad the scene's window's. Leaving,
+    /// removing and closing are registered there (on the Mac on the same
+    /// stack as typing in the message box), so ⌘Z puts things back.
     @ObservationIgnored public weak var undoManager: UndoManager?
     /// The undo manager's target for each buffer's undo and redo, so they
     /// can be dropped when the buffer comes back some other way.
     @ObservationIgnored var closeUndoTargets: [BufferID: CloseUndoTarget] = [:]
+    /// What you did last that ⌘Z undoes, as you did it: iPhone and iPad
+    /// offer an Undo button for it for a few seconds (the Mac has Edit →
+    /// Undo). Nil once it's undone or redone, or once what it would bring
+    /// back is back some other way. See ``UndoOffer``.
+    public internal(set) var undoOffer: UndoOffer?
 
     /// What history is saved on disk: messages, reactions, link previews.
     /// Read from the database when the model is made (a few index lookups)

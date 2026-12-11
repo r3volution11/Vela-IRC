@@ -49,7 +49,7 @@ struct TimestampPositionRows: View {
             ForEach(others, id: \.self) { layout in
                 SettingsSegmentedRow(
                     title: Self.name(of: layout),
-                    detail: layout == .grouped ? "Only a group's first message; hover the others." : nil,
+                    detail: layout == .grouped ? (Platform.isMac ? "Only a group's first message; hover the others." : "Only a group's first message; point at the others to see theirs.") : nil,
                     selection: binding(for: layout),
                     options: Self.options
                 )
@@ -100,7 +100,9 @@ struct TimestampPositionRows: View {
     static func detail(for layout: ChatLayout) -> String {
         switch layout {
         case .classic: "Where times go in Classic. Each layout keeps its own."
-        case .grouped: "Where times go in Modern: on a group's first message. Hover the others to see theirs."
+        case .grouped: Platform.isMac
+            ? "Where times go in Modern: on a group's first message. Hover the others to see theirs."
+            : "Where times go in Modern: on a group's first message. Point at the others with a trackpad or mouse to see theirs."
         case .columns: "Where times go in Compact columns. Each layout keeps its own."
         }
     }

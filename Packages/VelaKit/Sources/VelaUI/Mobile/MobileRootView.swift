@@ -74,9 +74,17 @@ struct MobileRootView: View {
                     .id(search.id)
             }
         }
+        // A link Vela couldn't follow; Undo after leaving or closing
+        // something; Back to Recap after a Recap's link.
         .overlay(alignment: .top) {
-            AutomationNoticeOverlay()
+            MobileNotices()
         }
+        // Undo, Redo and the system's undo gestures reach the window's
+        // undo manager even with nothing else taking the keyboard.
+        .background { UndoResponder() }
+        // File → Close Tab (⌘W) closes the tab, as in the Mac's main
+        // window, unless a sheet or Activity is in front of it.
+        .focusedSceneValue(\.isVelaMainWindow, !uiState.coversConversation && !uiState.isActivityShown)
         // Under the status bar, the title bar's color; under the home
         // indicator, the message box's.
         .background {
@@ -87,6 +95,9 @@ struct MobileRootView: View {
             .ignoresSafeArea()
         }
         .mainWindowSupport()
+        // The window's undo manager, for undoing leaving, removing and
+        // closing, and Activity's Remove and Clear All.
+        .background(WindowUndoManagerBridge(app: app))
         // `reportsSystemEvents()` is on the scene's root (MobileScenes), so
         // it reports while the Community Terms show too.
         // The Home Screen icon follows appearance.appIcon, chosen here or
@@ -118,7 +129,7 @@ struct MobileRootView: View {
             get: { uiState.showsSettings || uiState.showsTabOverview ? nil : uiState.recap },
             set: { uiState.recap = $0 }
         )) { presentation in
-            RecapWindowView(value: .constant(presentation.value))
+            RecapSheetView(presentation: presentation)
                 .presentationDetents([.large])
         }
         // A network's channels (All Channels on …).
@@ -131,9 +142,7 @@ struct MobileRootView: View {
         }
         .onAppear {
             RecapWindowRouter.shared?.installPresenter { [uiState] value in
-                uiState.showsSettings = false
-                uiState.showsTabOverview = false
-                uiState.recap = RecapPresentation(value: value)
+                uiState.showRecap(value)
             }
         }
     }

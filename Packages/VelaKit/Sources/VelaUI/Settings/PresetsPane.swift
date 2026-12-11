@@ -54,7 +54,9 @@ struct PresetsPane: View {
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, 4)
                 MessageSamplePreview()
-                Text("With your theme, font and other message settings. Density never changes the font size: use ⌘+ and ⌘−, or Settings → Messages.")
+                Text(Platform.isMac
+     ? "With your theme, font and other message settings. Density never changes the font size: use ⌘+ and ⌘−, or Settings → Messages."
+     : "With your theme, font and other message settings. Density never changes the font size: that's in Settings → Messages (or ⌘+ and ⌘− with a keyboard).")
                     .font(.ui(size: 11.5))
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                     .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +151,7 @@ enum PresetCustomization {
         switch axis {
         case .windowLayout:
             let what = settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .bottom
-                ? "tabs at the bottom of the window"
+                ? "tabs at the bottom of the \(Platform.isMac ? "window" : "screen")"
                 : "a layout of your own"
             return "Customized: \(what). Pick a layout to switch to it."
         case .messageStyle:
@@ -241,9 +243,9 @@ struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
                 }
                 .buttonStyle(PresetPressStyle())
                 .focusable(false)
-                .help(choice.summary)
+                .help(choice.shownSummary)
                 .accessibilityLabel(choice.name)
-                .accessibilityHint(choice.summary)
+                .accessibilityHint(choice.shownSummary)
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
@@ -400,7 +402,7 @@ private struct PresetChoiceCard<Picture: View>: View {
                 .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
                 .lineLimit(1, largeText: 3)
                 .minimumScaleFactor(0.8)
-            Text(choice.summary)
+            Text(choice.shownSummary)
                 .font(.ui(size: 11))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .lineLimit(3, largeText: 6)
@@ -468,5 +470,18 @@ private struct SelectedBadge: View {
             .padding(2)
             .background(Circle().fill(theme[ThemeKey.settingsControlBackground]))
             .accessibilityHidden(true)
+    }
+}
+
+extension PresetChoice {
+    /// What Settings → Presets says a choice is: its summary (as the
+    /// website's preset tables have it), except Focus's on iPhone and iPad,
+    /// where you switch conversations by touch.
+    var shownSummary: String {
+        #if os(macOS)
+        summary
+        #else
+        id == PresetChoice.focus.id ? "Just the conversation. Tap its name at the top to switch." : summary
+        #endif
     }
 }

@@ -34,4 +34,36 @@ final class NetworksPaneTests: XCTestCase {
         row.doubleTap()
         XCTAssertTrue(app.staticTexts["Edit “Libera.Chat”"].waitForExistence(timeout: 5), "the network editor")
     }
+
+    /// Change Order…: the networks in a list with handles, as iOS lists
+    /// reorder; a network dragged to the top is first in Settings (and the
+    /// sidebar) once it's done.
+    func testChangeOrderMovesANetwork() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--settings-pane", "networks"]
+        app.launch()
+
+        let changeOrder = app.buttons["Change Order…"]
+        XCTAssertTrue(changeOrder.waitForExistence(timeout: 20), "Change Order…")
+        changeOrder.tap()
+        XCTAssertTrue(app.navigationBars["Network Order"].waitForExistence(timeout: 5), "the order sheet")
+
+        let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
+        XCTAssertGreaterThanOrEqual(handles.count, 3, "a handle on each network")
+        let oftc = handles.matching(NSPredicate(format: "label CONTAINS 'OFTC'")).firstMatch
+        let libera = handles.matching(NSPredicate(format: "label CONTAINS 'Libera.Chat'")).firstMatch
+        XCTAssertTrue(oftc.exists && libera.exists, "handles named for their networks: \(handles.allElementsBoundByIndex.map(\.label))")
+        oftc.press(forDuration: 0.6, thenDragTo: libera)
+
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "reordered"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.navigationBars["Network Order"].buttons["Done"].tap()
+        let oftcRow = app.staticTexts["OFTC"].firstMatch
+        let liberaRow = app.staticTexts["Libera.Chat"].firstMatch
+        XCTAssertTrue(oftcRow.waitForExistence(timeout: 5))
+        XCTAssertLessThan(oftcRow.frame.minY, liberaRow.frame.minY, "OFTC first now")
+    }
 }

@@ -110,7 +110,7 @@ private struct HistoryDialogs: ViewModifier {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The messages, reactions and link previews saved on this \(DeviceWords.device) are deleted. Your channels, read positions, settings and chat logs stay, and messages on screen stay until you quit Vela. This can't be undone.")
+                Text("The messages, reactions and link previews saved on this \(DeviceWords.device) are deleted. Your channels, read positions, settings and chat logs stay, and messages on screen stay until \(Platform.isMac ? "you quit Vela" : "Vela starts again"). This can't be undone.")
             }
             .alert(
                 "Saved history couldn't be deleted",

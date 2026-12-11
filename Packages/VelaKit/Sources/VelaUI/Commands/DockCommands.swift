@@ -15,7 +15,7 @@ extension VelaCommandCatalog {
         let isOn = settings[.dockShowBadge]
         return [
             VelaCommand(
-                id: "dock.toggleBadge", category: .notifications, title: "Show Dock Badge",
+                id: "dock.toggleBadge", category: .notifications, title: Platform.isMac ? "Show Dock Badge" : "Show App Icon Badge",
                 summary: "Shows the number of unread messages on Vela's icon",
                 keywords: ["dock", "badge", "dock icon", "unread count", "red badge", "number", "toggle"],
                 isChecked: isOn

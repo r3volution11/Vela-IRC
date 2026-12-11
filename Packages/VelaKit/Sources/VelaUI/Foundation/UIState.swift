@@ -65,6 +65,11 @@ public final class UIState {
     var isActivityBellFolded = false
     /// Activity's Unread / All filter, kept for the session.
     var activityFilter: ActivityFilter = .all
+    /// Activity was opened from a key or a menu (Go → Activity, ⇧⌘A),
+    /// not the bell: on iPhone and iPad its list takes the keyboard, as it
+    /// does whenever a keyboard is attached, even one the system doesn't
+    /// report (as in the Simulator). The bell clears it.
+    var activityWantsKeyboard = false
     /// A short notice at the top of the main window (a link Vela couldn't follow).
     var automationNotice: AutomationNotice?
     /// Network awaiting removal confirmation.
@@ -150,8 +155,13 @@ public final class UIState {
     /// What's New, as a sheet (`WhatsNewPresenter`).
     var showsWhatsNew = false
     /// A Recap, as a sheet: the Mac opens Recaps in windows of their own
-    /// (`RecapWindowRouter`).
+    /// (`RecapWindowRouter`). Show one with ``showRecap(_:)``.
     var recap: RecapPresentation?
+    /// The Recap a link in it showed a message from: its sheet closed for
+    /// the message, and the Recap is kept, as the Mac's stays in its
+    /// window, until Back to Recap (or opening the same Recap again) shows
+    /// it, its notice is closed, or another Recap opens.
+    var parkedRecap: RecapPresentation?
     /// A network's channel list, as a sheet: the Mac opens it in a window
     /// of its own.
     var channelList: ChannelListPresentation?
@@ -226,6 +236,66 @@ public final class UIState {
             || showsSettings || recap != nil
         #endif
     }
+
+    #if !os(macOS)
+    /// A sheet or a question is over the conversation on iPhone and iPad:
+    /// File → Close Tab (⌘W) leaves the tab behind it alone, and the Undo
+    /// notice shows in what's in front instead (the tabs' overview, or
+    /// nowhere), as the Mac's Close Tab does only in the main window.
+    var coversConversation: Bool {
+        showsSettings || showsTabOverview || showsWhatsNew || recap != nil || channelList != nil
+            || networkEditor != nil || joinChannelNetwork != nil || kickRequest != nil || reportRequest != nil
+            || hideWordsRequest != nil || aiConsent != nil || channelConfirmation != nil || historyDialog != nil
+            || networkPendingRemoval != nil || updateChannelSwitch != nil
+    }
+
+    /// Shows a Recap as a sheet over the conversation (what closes first
+    /// is in the way: Settings, the tabs' overview). The same Recap kept
+    /// after a jump from it comes back as it was, rather than being written
+    /// again, as opening a Recap the Mac has open brings its window
+    /// forward; another one takes the kept one's place.
+    func showRecap(_ value: RecapWindowValue) {
+        showsSettings = false
+        showsTabOverview = false
+        if let parked = parkedRecap {
+            parkedRecap = nil
+            if parked.value == value {
+                recap = parked
+                return
+            }
+            parked.close()
+        }
+        if let open = recap, open.value == value { return }
+        recap?.close()
+        recap = RecapPresentation(value: value)
+    }
+
+    /// A link in the Recap showed a message: the sheet closes for it and
+    /// the Recap is kept for Back to Recap.
+    func parkRecapForJump() {
+        guard let open = recap else { return }
+        if parkedRecap !== open { parkedRecap?.close() }
+        open.restoreOffset = open.scrollOffset
+        parkedRecap = open
+        recap = nil
+    }
+
+    /// Back to Recap: the kept Recap's sheet again.
+    func returnToParkedRecap() {
+        guard let parked = parkedRecap else { return }
+        parkedRecap = nil
+        showsSettings = false
+        showsTabOverview = false
+        recap = parked
+    }
+
+    /// The Back to Recap notice's ×: the kept Recap is let go, as closing
+    /// its window does on the Mac.
+    func discardParkedRecap() {
+        parkedRecap?.close()
+        parkedRecap = nil
+    }
+    #endif
 
     /// The message box takes the focus. `forTyping`: you asked to write
     /// something (Reply, Mention), so on iPhone and iPad the on-screen
