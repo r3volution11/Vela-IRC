@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Under the home page hero: Vela on a Mac, an iPad and an iPhone together,
 // the Mac's window behind and the iPad and iPhone in front of its corners,
-// each in Palenight in dark mode and Lighter in light mode, like the app's
+// each in Vela Night in dark mode and Vela Day in light mode, like the app's
 // own defaults. The iPad and iPhone are just their screens, with rounded corners and the Mac window's hairline and shadow (vela.css), not
 // Apple's device artwork. At phone width the iPad steps aside, leaving the
 // Mac and the iPhone.

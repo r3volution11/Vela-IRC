@@ -172,7 +172,7 @@ touch_shots=(
   'image-viewer               iphone'
   'media-videos-compact       iphone'
   'activity                   both'
-  'accent-cyan                both'
+  'accent-purple              both'
   'settings-accent            both'
   'settings-app-icon          both'
   'app-icon                   both'

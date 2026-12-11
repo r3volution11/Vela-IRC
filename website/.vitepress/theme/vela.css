@@ -1911,7 +1911,7 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 
 /* What each device needs, under the downloads and on the Install page's
    cards: small text, so it takes the second text color, which meets WCAG
-   AA's 4.5:1 in both modes (the third is 3.9:1 on Lighter). */
+   AA's 4.5:1 in both modes (the third is 4.45:1 on Vela Night). */
 .home-requirements,
 .download-card__meta {
   color: var(--vp-c-text-2);

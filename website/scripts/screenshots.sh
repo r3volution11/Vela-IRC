@@ -222,7 +222,7 @@ shot recap-day   780x1000 1100 --theme "Vela Day" --preset modern --recap --reca
 shot activity 1280x800 1400 --theme "Vela Night" --preset modern --activity
 
 # A theme accent other than the default, in the main window.
-shot accent-cyan  1280x800 1400 --theme "Vela Night" --preset modern --accent Cyan
+shot accent-purple 1280x800 1400 --theme "Vela Night" --preset modern --accent Purple
 
 # Settings panes, 820 points wide; the heights crop each shot to whole
 # sections. --settings-scroll scrolls the pane down first, and a large number

@@ -1,5 +1,5 @@
-// The default VitePress theme, dressed in Vela's own palettes: Palenight in
-// dark mode and Lighter in light mode (see vela.css). Without Inter, so text
+// The default VitePress theme, dressed in Vela's own palettes: Vela Night in
+// dark mode and Vela Day in light mode (see vela.css). Without Inter, so text
 // uses the system font, like the app.
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import { inBrowser, type Theme } from 'vitepress'

@@ -1,6 +1,7 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 import { buildPageHead, REPO_URL, SITE } from './seo.mts'
 import { repoLinks } from './repoLinks.mts'
+import { readFileSync } from 'node:fs'
 import { checkPageDevices, DEVICE_HEAD_SCRIPT, deviceBlocks, pageDeviceHead, withDeviceBadges } from './devices.mts'
 
 // One sidebar for the whole site, grouped by what a page is for. seo.mts
@@ -88,6 +89,11 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   },
 ]
 
+/** A theme from the Vela Theme for VS Code, for Shiki. */
+function codeTheme(id: string) {
+  return JSON.parse(readFileSync(new URL(`./code-themes/${id}.json`, import.meta.url), 'utf8'))
+}
+
 export default defineConfig({
   lang: 'en-US',
   // Appended to every page title ("Presets | Vela — IRC client for Mac,
@@ -106,7 +112,9 @@ export default defineConfig({
   },
 
   markdown: {
-    theme: { light: 'material-theme-lighter', dark: 'material-theme-palenight' },
+    // Code in Vela Day and Vela Night: the Vela Theme for VS Code
+    // (github.com/r3volution11/Vela-VS-Code-Theme), copied into code-themes/.
+    theme: { light: codeTheme('vela-day'), dark: codeTheme('vela-night') },
     image: { lazyLoading: true },
     config: (md) => md.use(repoLinks).use(deviceBlocks),
     // <Device mac>…</Device> works anywhere in a sentence, even first on a line.
@@ -142,10 +150,10 @@ export default defineConfig({
     ['meta', { property: 'og:image:type', content: 'image/jpeg' }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { property: 'og:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Palenight theme' }],
+    ['meta', { property: 'og:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Vela Night theme' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: `${SITE}/og-image.jpg` }],
-    ['meta', { name: 'twitter:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Palenight theme' }],
+    ['meta', { name: 'twitter:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Vela Night theme' }],
   ],
 
   themeConfig: {

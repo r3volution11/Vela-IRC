@@ -176,7 +176,7 @@ final class WebsiteScreenshotTests: XCTestCase {
             try need(app.buttons["Mark All Read"], "Activity list")
             settle(2)
 
-        case "accent-cyan":
+        case "accent-purple":
             // #vela with an accent other than Vela Night's own cyan, picked
             // in Settings → Appearance, as people do.
             launch(["--settings-pane", "appearance", "--settings-scroll", accentScroll], waitsForComposer: false)

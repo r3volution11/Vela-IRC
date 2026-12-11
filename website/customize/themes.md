@@ -103,13 +103,13 @@ Cards show **Day** and **Night** on the themes in those roles.
 Every theme has an **accent color**, used for buttons, the selected channel, links, mention highlights, focus rings and more. To use a different one, pick it from **Accent color** at the top of **Settings → Appearance → Theme**.
 
 - **The choices come from the theme itself:** its nick colors and its [mIRC](https://www.mirc.com) colors 0–15, keeping up to ten that work as an accent. A color makes the list if it isn't grey or too close to the text color, stands out against the window and sidebar, and looks different from the others. **Default**, the theme's own accent, always comes first.
-- **Each swatch has a name,** such as "Cyan" or "Default (Purple)"<Device mac>: hover it to see it</Device>. A ring marks the one in use.
+- **Each swatch has a name,** such as "Purple" or "Default (Cyan)"<Device mac>: hover it to see it</Device>. A ring marks the one in use.
 - **Everything the theme draws in its accent switches over:** buttons, selection, links, mention highlights, the sidebar selection, focus rings, the welcome screen's picture and so on. Text in the new accent is lightened or darkened as needed to stay readable (4.5:1).
 - **Text on the accent stays readable too.** On buttons, badges and the selected item in Settings, a light theme uses white whenever it reads on the new accent (4.5:1), and a dark shade of the accent when it doesn't, as on a yellow. A dark theme keeps its own text color while it reads.
 - **Colors with a meaning never change.** Errors, warnings, success, and joins, parts and quits keep their colors, even if they matched the old accent.
 - **Each theme keeps its own choice.** When themes switch and the day and night themes differ, there are two rows: **Day accent** and **Night accent** (or **Light Mode accent** and **Dark Mode accent**).
 
-<Screenshot src="/screenshots/accent-cyan.webp" alt="Vela in Palenight with a cyan accent: the selected channel, the private message badge, the mention highlight, your own nick and the message box's emoji and send buttons are cyan instead of purple" caption="Palenight with its Cyan accent." />
+<Screenshot src="/screenshots/accent-purple.webp" alt="Vela in Vela Night with a purple accent: the selected channel, the badges for mentions and private messages, the mention highlight, your own nick and the message box's emoji and send buttons are purple instead of cyan" alt-iphone="Vela on iPhone in Vela Night with a purple accent: the Activity badge, the mention highlight, your own nick and the message box's emoji and send buttons are purple instead of cyan" caption="Vela Night with its Purple accent." />
 
 From the [command palette](/guide/command-palette): **Theme: Next Accent Color** steps through the swatches (after the last, it's back to Default), and **Theme: Reset Accent Color** goes back to the theme's own accent.
 
