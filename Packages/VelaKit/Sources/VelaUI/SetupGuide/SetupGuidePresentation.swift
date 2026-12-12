@@ -164,7 +164,7 @@ struct SetupGuideOfferNotice: View {
 
     var body: some View {
         let guide = app.setupGuide
-        NoticeCapsule(systemImage: "sparkles", message: "New in Vela 2: set it up your way, a step at a time.", devName: "Setup guide offer") {
+        NoticeCapsule(systemImage: "sparkles", message: "Make Vela 2 yours, a step at a time.", devName: "Setup guide offer") {
             NoticeActionButton(title: "Set Up Vela…", hint: "Opens the setup guide: theme, layout, text size and connecting.") {
                 SetupGuideLaunch.open(app: app, uiState: uiState)
             }

@@ -307,18 +307,19 @@ struct GuideSceneBand<Accessory: View>: View {
         .background {
             GeometryReader { proxy in
                 let size = proxy.size
-                // Under the status bar too: what's above the band itself.
+                // The status bar's height, above the band: the scene starts
+                // under it, so nothing bright sits behind the time.
                 let statusBar = max(0, size.height - height)
                 // Tall enough to fill the band from `sceneOffset` down; a
                 // little wider than an iPhone, so its faded sides are off
                 // the screen, and in a wide pane no wider than the welcome
                 // screen's, centered.
-                let sceneWidth = max(min(size.width * 1.06, 760), size.height / (1 - sceneOffset) * WelcomeScene.aspectRatio)
+                let sceneWidth = max(min(size.width * 1.06, 760), height / (1 - sceneOffset) * WelcomeScene.aspectRatio)
                 let sceneHeight = sceneWidth / WelcomeScene.aspectRatio
                 WelcomeSceneView(scene: scene)
                     .equatable()
                     .frame(width: sceneWidth, height: sceneHeight)
-                    .offset(y: -sceneHeight * sceneOffset)
+                    .offset(y: statusBar - sceneHeight * sceneOffset)
                     .frame(width: size.width, height: size.height, alignment: .top)
                     .clipped()
                     .overlay {
@@ -327,16 +328,18 @@ struct GuideSceneBand<Accessory: View>: View {
                             startPoint: .top, endPoint: .bottom
                         )
                     }
-                    // The status bar's time and icons stay readable over
-                    // the stars and the moon.
+                    // The status bar on the page's own color, and the scene
+                    // fading in under it (or under the window's top edge).
                     .overlay(alignment: .top) {
-                        if statusBar > 0 {
-                            LinearGradient(
-                                stops: [.init(color: background.opacity(0.96), location: 0), .init(color: background.opacity(0.85), location: 0.6), .init(color: background.opacity(0), location: 1)],
-                                startPoint: .top, endPoint: .bottom
-                            )
-                            .frame(height: statusBar + 36)
-                        }
+                        LinearGradient(
+                            stops: [
+                                .init(color: background, location: 0),
+                                .init(color: background, location: statusBar / (statusBar + 30)),
+                                .init(color: background.opacity(0), location: 1),
+                            ],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                        .frame(height: statusBar + 30)
                     }
             }
             .ignoresSafeArea(edges: .top)
@@ -404,7 +407,7 @@ struct GuidePagesContainer: View {
                 spokenTitle: step.spokenTitle(guide: guide, hasNetworks: hasNetworks),
                 height: isCompactWidth ? (step == .start ? 250 : 118) : (step == .start ? 290 : 150),
                 titleSize: isCompactWidth ? 28 : 32,
-                sceneOffset: step == .start ? (isCompactWidth ? 0.04 : 0.14) : 0.26,
+                sceneOffset: step == .start ? (isCompactWidth ? 0.0 : 0.06) : 0.24,
                 focus: $titleFocused
             ) {
                 GuideSkipButton(style: .capsule)
@@ -752,7 +755,7 @@ struct GuideSplitPhoneContainer: View {
                         spokenTitle: step.spokenTitle(guide: guide, hasNetworks: hasNetworks),
                         height: step == .connect ? 118 : 210,
                         titleSize: 28,
-                        sceneOffset: step == .connect ? 0.30 : 0.04,
+                        sceneOffset: step == .connect ? 0.24 : 0.0,
                         focus: $titleFocused
                     ) {
                         GuideSkipButton(style: .capsule)
