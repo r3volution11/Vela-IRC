@@ -25,6 +25,9 @@ struct SetupGuideView: View {
 
     var body: some View {
         GuidePagesContainer(isFullScreen: placement == .fullScreen)
+            // One surface, named, in front of the app it covers.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Set Up Vela")
             .devTag("Setup guide", tokens: [ThemeKey.chatBackground, ThemeKey.chatForeground])
     }
 }
@@ -86,6 +89,7 @@ struct GuideSkipButton: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
     var style: Style = .link
     /// Esc closes the guide too; off where Esc belongs to a search field
     /// (Find Your People, where it clears the search).
@@ -102,7 +106,7 @@ struct GuideSkipButton: View {
                 .foregroundStyle(theme[style == .capsule ? ThemeKey.popoverForeground : ThemeKey.accentText])
                 .background {
                     if style == .capsule {
-                        Capsule().fill(theme[ThemeKey.popoverBackground].opacity(0.92))
+                        Capsule().fill(theme[ThemeKey.popoverBackground].opacity(increasesContrast ? 1 : 0.92))
                             .overlay(Capsule().strokeBorder(theme[ThemeKey.popoverBorder]))
                     }
                 }
@@ -145,13 +149,13 @@ struct GuideProgress: View {
                             .frame(width: isCurrent ? 20 : 8, height: 8)
                     }
                 }
+                .accessibilityHidden(true)
                 Text("\(position.index) of \(position.count)")
                     .font(.ui(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .lineLimit(1)
+                    .accessibilityLabel("Step \(position.index) of \(position.count)")
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Step \(position.index) of \(position.count)")
         }
     }
 }
@@ -315,6 +319,10 @@ struct GuideSceneBand<Accessory: View>: View {
                 WelcomeSceneView(scene: scene)
                     .equatable()
                     .frame(width: sceneWidth, height: sceneHeight)
+                    // Decoration: nothing for VoiceOver, here as well as on
+                    // the band's background (iOS's audit still found the
+                    // offset scene as an element with no description).
+                    .accessibilityHidden(true)
                     .offset(y: statusBar - sceneHeight * sceneOffset)
                     .frame(width: size.width, height: size.height, alignment: .top)
                     .clipped()
@@ -461,17 +469,20 @@ struct GuidePagesContainer: View {
 }
 
 /// A page's foot fading out above the bar while there's more of it below
-/// (a mask: only its opacity counts).
+/// (a mask: only its opacity counts). With Increase Contrast, no fade:
+/// text there stays at full contrast, cut off at the bar.
 struct GuideBottomFade: View {
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.increasesContrast) private var increasesContrast
     let isOn: Bool
 
     var body: some View {
+        let fades = isOn && !increasesContrast
         VStack(spacing: 0) {
             Rectangle().fill(.black)
-            LinearGradient(colors: [.black, .black.opacity(isOn ? 0 : 1)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.black, .black.opacity(fades ? 0 : 1)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 28)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isOn)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: fades)
     }
 }

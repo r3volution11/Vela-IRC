@@ -6,7 +6,8 @@ import XCTest
 
 /// Apple's accessibility audit (`performAccessibilityAudit`) over Vela on
 /// iPhone: the conversation, every Settings pane, the palette, the
-/// sidebar's and the members' panels, the welcome screen, Quick Connect,
+/// sidebar's and the members' panels, the welcome screen, the setup guide
+/// and the empty sidebar's card, Quick Connect,
 /// Discover, Find Channels, a Recap and the emoji picker, and some of them
 /// again at the largest text size. The
 /// audit finds what VoiceOver, Switch Control and large text trip over:
@@ -315,6 +316,56 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("welcome, largest text")
     }
 
+    /// At rest, as a first launch leaves it: the scene, Choose a Nickname
+    /// and Customize Appearance, the search and the topics.
+    func testTheWelcomeScreenAtRest() {
+        launch(["--no-networks"], waitForComposer: false)
+        XCTAssertTrue(app.buttons["Customize Appearance"].waitForExistence(timeout: 20), "the welcome screen's buttons")
+        audit("welcome at rest")
+    }
+
+    // MARK: The setup guide and the empty sidebar's card
+
+    /// The first launch's Choose a Nickname, with Skip, Set Up a Bouncer…
+    /// and Add a Network… beside Continue.
+    private func auditChooseANickname(largestText: Bool) {
+        launch(["--no-networks", "--setup-guide", "nick", "--nick-filled"], largestText: largestText, waitForComposer: false)
+        XCTAssertTrue(app.buttons["Set Up a Bouncer…"].waitForExistence(timeout: 20), "Choose a Nickname")
+        // In front of the welcome screen, which has its own audits.
+        audit(largestText ? "choose a nickname, largest text" : "choose a nickname", front: surface(named: "Set Up Vela"))
+    }
+
+    func testChooseANickname() { auditChooseANickname(largestText: false) }
+    func testChooseANicknameAtTheLargestTextSize() { auditChooseANickname(largestText: true) }
+
+    /// A page of Customize Appearance, opened as it opens from the welcome
+    /// screen (`--setup-guide <page>`).
+    private func auditAppearancePage(_ page: String, title: String, largestText: Bool) {
+        launch(["--no-networks", "--setup-guide", page], largestText: largestText, waitForComposer: false)
+        XCTAssertTrue(element(beginningWith: title).waitForExistence(timeout: 20), title)
+        audit(largestText ? "customize \(page), largest text" : "customize \(page)", front: surface(named: "Set Up Vela"))
+    }
+
+    func testCustomizeAppearanceTheme() { auditAppearancePage("theme", title: "Choose a Theme", largestText: false) }
+    func testCustomizeAppearanceLayout() { auditAppearancePage("layout", title: "Choose a Layout", largestText: false) }
+    func testCustomizeAppearanceText() { auditAppearancePage("text", title: "Text and Spacing", largestText: false) }
+    func testCustomizeAppearanceSidebar() { auditAppearancePage("sidebar", title: "Sidebar and Panels", largestText: false) }
+    func testCustomizeAppearanceThemeAtTheLargestTextSize() { auditAppearancePage("theme", title: "Choose a Theme", largestText: true) }
+    func testCustomizeAppearanceLayoutAtTheLargestTextSize() { auditAppearancePage("layout", title: "Choose a Layout", largestText: true) }
+    func testCustomizeAppearanceTextAtTheLargestTextSize() { auditAppearancePage("text", title: "Text and Spacing", largestText: true) }
+    func testCustomizeAppearanceSidebarAtTheLargestTextSize() { auditAppearancePage("sidebar", title: "Sidebar and Panels", largestText: true) }
+
+    /// The sidebar's panel with no networks: No networks yet, Set Up Vela,
+    /// Find Channels and Add a Network or Bouncer….
+    private func auditEmptySidebarCard(largestText: Bool) {
+        launch(["--no-networks", "--panel", "sidebar"], largestText: largestText, waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["No networks yet"].waitForExistence(timeout: 20), "the card")
+        audit(largestText ? "empty sidebar card, largest text" : "empty sidebar card", front: surface(named: "Sidebar"))
+    }
+
+    func testTheEmptySidebarCard() { auditEmptySidebarCard(largestText: false) }
+    func testTheEmptySidebarCardAtTheLargestTextSize() { auditEmptySidebarCard(largestText: true) }
+
     /// With its "I have an account" login open (`--quick-connect-login`):
     /// all of Quick Connect, and the login's fields. In front of the
     /// welcome screen, which has its own audit.
@@ -572,6 +623,14 @@ struct AuditExemption {
             type: .contrast,
             reason: "A preset's card in Appearance, its picture and name one element: the audit measures the picture's pale bars on its dark ground as the name's colors"
         ) { $0.screen.hasPrefix("settings appearance") && presetNames.contains($0.label) && $0.frame.height >= 40 },
+        AuditExemption(
+            type: .dynamicType,
+            reason: "Customize Appearance's pages, which take their sizes from the text size as Vela lays the guide out again for a new one (it's built again for each size); the audit, changing the size in place, calls their text unsupported, yet at the largest size (each page's largest-text audit here) every text is grown and whole"
+        ) { $0.screen.hasPrefix("customize") },
+        AuditExemption(
+            type: .textClipped,
+            reason: "A preset's name in its card on Choose a Layout, sized for the text size as the page is laid out: the audit predicts it clipped at a size it isn't laid out for; at the largest size (the page's own largest-text audit) the cards are laid out again, and the names are whole"
+        ) { $0.screen == "customize layout" && $0.elementType == .staticText },
         // After the ones above, which name what they excuse more closely.
         AuditExemption(
             type: .contrast,

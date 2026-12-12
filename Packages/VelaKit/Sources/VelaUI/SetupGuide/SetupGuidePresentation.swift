@@ -165,15 +165,16 @@ struct EmptySidebarCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(actions.setUpTitle, action: actions.setUp)
+                .accessibilityIdentifier("emptySidebarCard.setUp")
                 .buttonStyle(GuideProminentButtonStyle(fillsWidth: true))
                 .accessibilityHint(SetupGuideLaunch.preferredFlow(app: app) == .look
                     ? "Theme, layout, text size and sidebar, a page at a time."
                     : "Your nickname, then theme, layout, text size and sidebar, a page at a time.")
             VStack(spacing: Platform.isMac ? 6 : 0) {
-                link("Find Channels", action: actions.findChannels)
-                link("Add a Network or Bouncer…", action: actions.addNetwork)
+                link("Find Channels", id: "findChannels", action: actions.findChannels)
+                link("Add a Network or Bouncer…", id: "addNetwork", action: actions.addNetwork)
                 if actions.offersSync {
-                    link("Turn On iCloud Sync", action: actions.turnOnSync)
+                    link("Turn On iCloud Sync", id: "sync", action: actions.turnOnSync)
                 }
             }
         }
@@ -185,7 +186,7 @@ struct EmptySidebarCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func link(_ title: String, action: @escaping () -> Void) -> some View {
+    private func link(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.ui(size: 13, weight: .medium))
@@ -194,6 +195,7 @@ struct EmptySidebarCard: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(GuideLinkButtonStyle())
+        .accessibilityIdentifier("emptySidebarCard.\(id)")
     }
 
     private var actions: EmptySidebarActions {

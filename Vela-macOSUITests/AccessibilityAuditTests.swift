@@ -185,6 +185,33 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("palette")
     }
 
+    /// A first launch: the welcome screen, with Choose a Nickname and
+    /// Customize Appearance, and the empty sidebar's card.
+    func testTheWelcomeScreenAndTheEmptySidebarCard() {
+        launch(["--no-networks"], waitForComposer: false)
+        XCTAssertTrue(app.buttons["Customize Appearance"].waitForExistence(timeout: 20), "the welcome screen's buttons")
+        XCTAssertTrue(app.staticTexts["No networks yet"].waitForExistence(timeout: 5), "the card")
+        audit("welcome and card")
+    }
+
+    /// The first launch's Choose a Nickname, with Skip, Set Up a Bouncer…
+    /// and Add a Network… beside Continue.
+    func testChooseANickname() {
+        launch(["--no-networks", "--setup-guide", "nick", "--nick-filled"], waitForComposer: false)
+        XCTAssertTrue(app.buttons["Set Up a Bouncer…"].waitForExistence(timeout: 20), "Choose a Nickname")
+        audit("choose a nickname")
+    }
+
+    /// Customize Appearance, a page at a time, from its first with Next.
+    func testCustomizeAppearance() {
+        launch(["--no-networks", "--setup-guide", "theme"], waitForComposer: false)
+        for (index, title) in ["Choose a Theme", "Choose a Layout", "Text and Spacing", "Sidebar and Panels"].enumerated() {
+            XCTAssertTrue(element(beginningWith: title).waitForExistence(timeout: 10), title)
+            audit("customize \(title.lowercased())")
+            if index < 3 { app.buttons["Next"].click() }
+        }
+    }
+
     /// The picker on its Emoji tab: GIFs need the network and an API key.
     func testTheEmojiPicker() {
         launch()
