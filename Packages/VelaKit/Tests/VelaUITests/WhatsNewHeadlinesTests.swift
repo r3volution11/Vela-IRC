@@ -262,6 +262,27 @@ extension LinkSelectionTests {
             #expect(labels.filter { $0 == "Play Video" }.count == Self.headlines.count)
             #expect(!labels.contains("Pause Video"))
             #expect(Self.players(in: hosted.window.contentView).isEmpty)
+
+            // Play, as VoiceOver presses it: that clip gets its player and
+            // loops, with Pause in place of Play.
+            var buttons: [AnyObject] = []
+            func findPlay(_ object: AnyObject, depth: Int) {
+                guard depth < 40 else { return }
+                if (object.accessibilityLabel?() ?? nil) == "Play Video" { buttons.append(object) }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] { findPlay(child as AnyObject, depth: depth + 1) }
+            }
+            findPlay(hosted.window, depth: 0)
+            let play = try #require(buttons.first)
+            #expect(play.accessibilityPerformPress?() == true)
+            var deadline = RunningDeadline(.seconds(30))
+            while Self.players(in: hosted.window.contentView).isEmpty, deadline.hasTimeLeft() {
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(Self.players(in: hosted.window.contentView).count == 1)
+            labels = []
+            walk(hosted.window, depth: 0)
+            #expect(labels.filter { $0 == "Play Video" }.count == Self.headlines.count - 1)
+            #expect(labels.filter { $0 == "Pause Video" }.count == 1)
         }
 
         /// Only the clips in view get a player, and it loads its video;
