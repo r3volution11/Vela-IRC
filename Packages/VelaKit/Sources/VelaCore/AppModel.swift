@@ -148,6 +148,8 @@ public final class AppModel: SessionHost {
     /// Facts kept between launches: the version What's New last showed,
     /// one-time migrations and the notices they leave.
     public let launchRecord: LaunchRecord
+    /// Set Up Vela: the setup guide's place and progress on this device.
+    public let setupGuide: SetupGuide
     /// What Siri and Shortcuts actions wait with while networks connect.
     /// Tests swap in a clock they move themselves.
     @ObservationIgnored var actionClock = ActionClock.continuous
@@ -202,6 +204,7 @@ public final class AppModel: SessionHost {
         self.keychain = keychain
         self.isDemo = isDemo
         self.launchRecord = launchRecord ?? .inMemory()
+        self.setupGuide = SetupGuide(record: self.launchRecord)
         self.savedHistory = (try? database?.savedHistoryNow()) ?? SavedHistory()
         let previewDiskCache = PreviewDiskCacheSwitch(isOn: settings[.historySave])
         self.previewDiskCache = previewDiskCache
@@ -260,6 +263,9 @@ public final class AppModel: SessionHost {
         ModernChatSpacingMigration.run(settings: settings, record: launchRecord, version: appVersion)
         // Vela Night became the default in 2.0; upgraders keep their look.
         ThemeDefaultsMigration.run(settings: settings, isExistingInstall: isExistingInstall, record: launchRecord, version: appVersion)
+        // People coming from Vela 1 are offered the setup guide, once. Read
+        // before What's New records this version as seen.
+        SetupGuideUpgradeOffer.run(isExistingInstall: isExistingInstall, previousVersion: launchRecord.lastWhatsNewVersion, record: launchRecord, version: appVersion)
         // Before any image loads (start() keeps it in step afterwards).
         ImageLoader.setDiskCacheEnabled(settings[.historySave])
         let model = AppModel(

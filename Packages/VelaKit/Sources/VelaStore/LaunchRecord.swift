@@ -14,6 +14,7 @@ import VelaFoundation
 ///   they happened in (``event(_:)``).
 /// - Messages hidden one at a time with Hide This Message
 ///   (``hiddenMessages``): on this device only, like the history they're in.
+/// - The setup guide's progress (``setupGuide``): each device's own.
 ///
 /// Tests and demo mode use ``inMemory()``.
 @MainActor
@@ -97,6 +98,15 @@ public final class LaunchRecord {
 
     /// How many hidden messages are remembered.
     public static let hiddenMessageLimit = 1_000
+
+    // MARK: Setup guide
+
+    /// The setup guide on this device: how it ended, where it was, and the
+    /// offer to someone upgrading from Vela 1 (``SetupGuideProgress``).
+    public var setupGuide: SetupGuideProgress {
+        get { SetupGuideProgress(read: read) }
+        set { newValue.write(to: write) }
+    }
 
     enum Keys {
         static let hiddenMessages = "Vela.hiddenMessages"
