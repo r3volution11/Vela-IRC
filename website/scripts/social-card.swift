@@ -43,13 +43,13 @@ NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 NSGraphicsContext.current?.imageInterpolation = .high
 
-// Vela Night ground with a periwinkle glow (its highlight color) behind the
-// text and a cyan one (its accent) behind the window.
-color("#282E3F").setFill()
+// Vela Night's sidebar color, with a cyan glow (its accent) behind the text
+// and a periwinkle one (its highlight color) behind the window.
+color("#222634").setFill()
 NSRect(x: 0, y: 0, width: width, height: height).fill()
-NSGradient(colors: [color("#A9B4FF", 0.26), color("#A9B4FF", 0)])?
+NSGradient(colors: [color("#1AC3FF", 0.22), color("#1AC3FF", 0)])?
     .draw(fromCenter: NSPoint(x: 150, y: 560), radius: 0, toCenter: NSPoint(x: 150, y: 560), radius: 560, options: [])
-NSGradient(colors: [color("#1AC3FF", 0.16), color("#1AC3FF", 0)])?
+NSGradient(colors: [color("#A9B4FF", 0.20), color("#A9B4FF", 0)])?
     .draw(fromCenter: NSPoint(x: 1000, y: 120), radius: 0, toCenter: NSPoint(x: 1000, y: 120), radius: 620, options: [])
 
 // The window, bleeding off the right edge, with a soft shadow.
@@ -96,7 +96,7 @@ NSAttributedString(string: "A modern, deeply themable IRC client for Mac, iPhone
 
 NSAttributedString(string: "velairc.app", attributes: [
     .font: NSFont.systemFont(ofSize: 24, weight: .semibold),
-    .foregroundColor: color("#1AC3FF"),
+    .foregroundColor: color("#A9B4FF"),
 ]).draw(at: NSPoint(x: 72, y: 82))
 
 NSGraphicsContext.restoreGraphicsState()
