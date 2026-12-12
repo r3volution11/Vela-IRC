@@ -55,8 +55,7 @@ struct SetupGuideTests {
         #expect(guide.position?.index == 1 && guide.position?.count == 4)
         guide.next()
         #expect(guide.step == .layout)
-        #expect(guide.isDone(.theme))
-        #expect(!guide.isDone(.text))
+        #expect(guide.position?.index == 2)
         guide.next()
         guide.next()
         #expect(guide.step == .sidebar)
@@ -111,18 +110,6 @@ struct SetupGuideTests {
         guide.networkAdded()
         #expect(guide.step == .theme, "it stays where it is")
         #expect(guide.progress.completedPaths.contains(.connect))
-    }
-
-    @Test func theListOfPagesJumpsAnywhere() {
-        let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.jump(to: .text)
-        #expect(guide.step == .text)
-        guide.back()
-        #expect(guide.step == .layout)
-        guide.jump(to: .connect)
-        guide.back()
-        #expect(guide.step == .start)
     }
 
     // MARK: Not Now and Done

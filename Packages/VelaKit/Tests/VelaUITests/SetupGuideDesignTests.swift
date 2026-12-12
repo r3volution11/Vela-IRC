@@ -10,26 +10,45 @@ import VelaStore
 import VelaTheme
 @testable import VelaUI
 
-/// The setup guide's looks still being chosen, picked by demo arguments,
-/// and how it starts in demo mode.
+/// Find Your People's looks still being chosen, picked by demo arguments,
+/// how the setup guide starts in demo mode, and the demo's typed search.
 @MainActor
 @Suite("Setup guide: demo arguments")
 struct SetupGuideDesignTests {
     @Test func demoArgumentsPickEachLook() {
-        let design = SetupGuideDesign(arguments: ["Vela", "--demo", "--welcome-results", "a3", "--setup-guide-style", "split", "--empty-sidebar", "card"])
-        #expect(design == SetupGuideDesign(results: .a3, container: .split, emptySidebar: .card))
+        for results in SetupGuideDesign.Results.allCases {
+            let design = SetupGuideDesign(arguments: ["Vela", "--demo", "--welcome-results", results.rawValue])
+            #expect(design == SetupGuideDesign(results: results))
+        }
     }
 
-    @Test func outsideDemoModeTheDefaultsHold() {
-        let design = SetupGuideDesign(arguments: ["Vela", "--welcome-results", "a2", "--setup-guide-style", "sheet", "--empty-sidebar", "card"])
+    @Test func outsideDemoModeTheDefaultHolds() {
+        let design = SetupGuideDesign(arguments: ["Vela", "--welcome-results", "r3"])
         #expect(design == SetupGuideDesign())
         #expect(SetupGuideDesign.demoStep(from: ["Vela", "--setup-guide", "theme"]) == nil)
     }
 
     @Test func unknownValuesAreIgnored() {
-        let design = SetupGuideDesign(arguments: ["Vela", "--demo", "--welcome-results", "a9", "--setup-guide-style", "drawer", "--empty-sidebar"])
-        #expect(design == SetupGuideDesign())
+        #expect(SetupGuideDesign(arguments: ["Vela", "--demo", "--welcome-results", "a1"]) == SetupGuideDesign())
+        #expect(SetupGuideDesign(arguments: ["Vela", "--demo", "--welcome-results"]) == SetupGuideDesign())
         #expect(SetupGuideDesign.demoStep(from: ["Vela", "--demo", "--setup-guide", "nowhere"]) == nil)
+    }
+
+    /// `--welcome-search rust`: the first welcome search starts typed, its
+    /// field taking the focus once, with the demo's channels about it.
+    @Test func theDemosSearchStartsTyped() async throws {
+        #expect(DemoArguments.welcomeSearch(from: ["Vela", "--demo", "--welcome-search", "rust"]) == "rust")
+        let app = AppModel.demo(networks: false)
+        let uiState = UIState()
+        uiState.demoSearch = "rust"
+        let model = uiState.setupGuideSearch(discovery: app.discovery)
+        #expect(model.query == "rust")
+        #expect(model.hasRequest)
+        #expect(uiState.takeDemoSearchFocus())
+        #expect(!uiState.takeDemoSearchFocus(), "once")
+        #expect(uiState.demoSearch == nil, "taken by the first search only")
+        let found = try await app.discovery.searchOtherNetworks("rust")
+        #expect(found.map(\.name).contains("##rust"))
     }
 
     @Test func demoModeOpensTheGuideOnlyWhenAsked() {
@@ -55,7 +74,7 @@ struct SetupGuideDesignTests {
     /// arguments of their own.
     @Test func applySkipsTheValues() {
         let settings = AppModel.demo().settings
-        DemoArguments.apply(["Vela", "--demo", "--setup-guide", "theme", "--setup-guide-style", "split", "--welcome-results", "a2", "--empty-sidebar", "card", "--theme", "Nord"], to: settings)
+        DemoArguments.apply(["Vela", "--demo", "--setup-guide", "theme", "--welcome-results", "r2", "--welcome-search", "rust", "--theme", "Nord"], to: settings)
         #expect(settings[.appearanceTheme] == "Nord")
     }
 

@@ -46,9 +46,9 @@ import VelaTheme
 /// (`vela-day`), for the site's videos.
 ///
 /// `--setup-guide start|theme|layout|text|sidebar|connect|done` opens Set
-/// Up Vela on that page; `--setup-guide-style pages|sheet|split`,
-/// `--welcome-results a1|a2|a3` and `--empty-sidebar list|card` pick
-/// among the looks still being chosen (`SetupGuideDesign`), and
+/// Up Vela on that page; `--welcome-results r1|r2|r3` picks how Find Your
+/// People makes room for results (`SetupGuideDesign`), `--welcome-search
+/// rust` starts its search typed (the field focused, the keyboard up), and
 /// `--setup-guide-offer` shows the offer to Vela 1 upgraders.
 ///
 /// Demo mode skips the Community Terms of App Store builds;
@@ -111,7 +111,7 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--setup-guide-style", "--welcome-results", "--empty-sidebar":
+                 "--setup-guide", "--welcome-results", "--welcome-search":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
@@ -182,6 +182,13 @@ enum DemoArguments {
     /// Join beside the list.
     static func channelListSelection(from arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: "--channel-list-select"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    /// `--welcome-search rust`: what the welcome screen's (or the guide's)
+    /// search starts with, typed.
+    static func welcomeSearch(from arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: "--welcome-search"), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
     }
 

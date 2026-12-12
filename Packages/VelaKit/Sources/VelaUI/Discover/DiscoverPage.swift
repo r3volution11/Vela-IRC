@@ -205,51 +205,44 @@ struct DiscoverSearchBox: View {
             ChannelSearchField(text: $model.query, placeholder: Self.placeholder, shortPlaceholder: Self.shortPlaceholder, isLarge: true, onSubmit: onSubmit)
                 .frame(maxWidth: 600)
                 .onChange(of: model.query) { _, query in if !query.isEmpty { model.topic = nil } }
-            Group {
-                if app.discovery.searchesOtherNetworks {
-                    Text("Channels across IRC, counted by [erkstats.info](https://erkstats.info), which gets only what you type, and your networks' own lists.")
-                } else {
-                    Text("Searching your networks only. Settings → Networks can add channels across IRC, through erkstats.info.")
-                }
-            }
-            .font(.ui(size: 12))
-            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-            .tint(theme[ThemeKey.accentText])
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+            DiscoverSearchNote()
         }
     }
 }
 
+/// What the search reaches: erkstats.info (and only what you type), and
+/// your networks' own lists.
+struct DiscoverSearchNote: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Group {
+            if app.discovery.searchesOtherNetworks {
+                Text("Channels across IRC, counted by [erkstats.info](https://erkstats.info), which gets only what you type, and your networks' own lists.")
+            } else {
+                Text("Searching your networks only. Settings → Networks can add channels across IRC, through erkstats.info.")
+            }
+        }
+        .font(.ui(size: 12))
+        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+        .tint(theme[ThemeKey.accentText])
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// Discover's topics as chips, each a search of erkstats.info for its
-/// words; choosing one again clears it. They wrap onto lines, or with
-/// `singleRow` stay on one that scrolls sideways (the welcome screen's
-/// `SetupGuideDesign.Results.a2`).
+/// words; choosing one again clears it.
 struct DiscoverTopicChips: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Bindable var model: ChannelSearchModel
-    var singleRow = false
-    /// With `singleRow`, how far the row runs past the content's sides,
-    /// to the screen's edges.
-    var bleed: CGFloat = 0
 
     var body: some View {
-        Group {
-            if singleRow {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) { chips }
-                        .padding(.vertical, 3)
-                        .padding(.horizontal, bleed)
-                }
-                .scrollIndicators(Platform.isMac ? .automatic : .hidden)
-                .padding(.horizontal, -bleed)
-            } else {
-                ChipFlowLayout(spacing: 8, lineSpacing: 8) { chips }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Topics")
+        ChipFlowLayout(spacing: 8, lineSpacing: 8) { chips }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Topics")
     }
 
     private var chips: some View {

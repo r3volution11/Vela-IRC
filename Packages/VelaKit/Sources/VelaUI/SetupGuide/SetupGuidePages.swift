@@ -141,28 +141,25 @@ struct GuideEnding {
 
 // MARK: - A page's content
 
-/// The controls of one page, without its title (the container draws that).
-/// `showsPreview` puts the live preview at the top; Side by Side shows it
-/// beside the controls instead.
+/// The controls of one page, under its title and line (the container
+/// draws those), with the live preview at the top of the look pages.
+/// Find Your People is a screen of its own (`FindYourPeopleView`), with
+/// these extras at its foot.
 struct GuideStepContent: View {
     let step: SetupGuideStep
-    var showsPreview = true
-    /// The scroll view the page is in (the channels' A3 scrolls it).
+    /// The scroll view the page is in.
     var scroll: ScrollViewProxy?
-    /// The page's side margin, which the topics' A2 row runs into.
+    /// The page's side margin.
     var margin: CGFloat = 0
-    /// Connect's search, when the container shares it with a preview of
-    /// its results (Side by Side).
-    var channelSearch: ChannelSearchModel?
 
     var body: some View {
         switch step {
         case .start: GuideStartContent()
-        case .theme: GuideThemeContent(showsPreview: showsPreview)
-        case .layout: GuideLayoutContent(showsPreview: showsPreview)
-        case .text: GuideTextContent(showsPreview: showsPreview)
-        case .sidebar: GuideSidebarContent(showsPreview: showsPreview)
-        case .connect: GuideConnectContent(scroll: scroll, margin: margin, shared: channelSearch, showsResults: showsPreview)
+        case .theme: GuideThemeContent()
+        case .layout: GuideLayoutContent()
+        case .text: GuideTextContent()
+        case .sidebar: GuideSidebarContent()
+        case .connect: GuideConnectExtras()
         case .done: GuideDoneContent()
         }
     }
@@ -200,17 +197,16 @@ struct GuideStartContent: View {
     @Environment(AppModel.self) private var app
     @CompactWidth private var isCompactWidth
     @LargeText private var isLargeText
-    /// One above the other, whatever the width (Side by Side's column).
-    var stacks = false
 
     var body: some View {
         let guide = app.setupGuide
-        let layout = stacks || isCompactWidth || isLargeText
+        let stacks = isCompactWidth || isLargeText
+        let layout = stacks
             ? AnyLayout(VStackLayout(spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         layout {
             ForEach(SetupGuidePath.allCases, id: \.self) { path in
-                GuidePathCard(path: path, isDone: guide.progress.completedPaths.contains(path), isWide: !(stacks || isCompactWidth || isLargeText)) {
+                GuidePathCard(path: path, isDone: guide.progress.completedPaths.contains(path), isWide: !stacks) {
                     guide.begin(path)
                 }
             }
@@ -297,33 +293,32 @@ struct GuidePreview: View {
     @CompactWidth private var isCompactWidth
     @LargeText private var isLargeText
     let step: SetupGuideStep
-    /// Side by Side's preview: the picture above the conversation, large.
-    var isLarge = false
 
     private var showsWindow: Bool { step != .text }
+
+    /// A few lines, so the page's choices stay in view under it: fewer on
+    /// Sidebar and Panels, whose choices are pictures of the window too;
+    /// most of the conversation on Text and Spacing, which is about it.
+    private var lineCount: Int? {
+        switch step {
+        case .text: isCompactWidth ? 5 : nil
+        case .sidebar: 3
+        default: 4
+        }
+    }
 
     var body: some View {
         let device = LayoutSchematic.Device.current
         let config = LayoutSchematicConfig(settings: app.settings)
         Group {
-            if isLarge {
-                VStack(spacing: 18) {
-                    if showsWindow {
-                        LayoutSchematic(config: config, theme: theme, device: device, border: theme[ThemeKey.settingsBorder])
-                            .frame(maxWidth: device == .phone ? 200 : 560, maxHeight: device == .phone ? 340 : nil)
-                    }
-                    MessageSamplePreview()
-                        .frame(maxWidth: 560)
-                }
-            } else if showsWindow && !isLargeText {
+            if showsWindow && !isLargeText {
                 HStack(alignment: .top, spacing: 12) {
                     LayoutSchematic(config: config, theme: theme, device: device, border: theme[ThemeKey.settingsBorder])
                         .frame(width: device == .phone ? 78 : (isCompactWidth ? 150 : 210))
-                    // A few lines: the page's choices stay in view.
-                    MessageSamplePreview(lineCount: 4)
+                    MessageSamplePreview(lineCount: lineCount)
                 }
             } else {
-                MessageSamplePreview(lineCount: step == .text ? nil : 4)
+                MessageSamplePreview(lineCount: lineCount)
             }
         }
         .frame(maxWidth: .infinity)
@@ -342,7 +337,6 @@ struct GuideThemeContent: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
     @LargeText private var isLargeText
-    let showsPreview: Bool
     @State private var showsAll = false
 
     /// Vela's own themes, shown first, in this order.
@@ -353,7 +347,7 @@ struct GuideThemeContent: View {
         let featured = Self.featured.compactMap { name in themes.first { $0.name == name } }
         let others = themes.filter { info in !featured.contains { $0.id == info.id } }
         VStack(alignment: .leading, spacing: 20) {
-            if showsPreview { GuidePreview(step: .theme) }
+            GuidePreview(step: .theme)
             VStack(alignment: .leading, spacing: 10) {
                 GuideSectionTitle(title: "When It Changes")
                 GuideSwitchingPicker()
@@ -603,12 +597,11 @@ struct GuideLinkButtonStyle: ButtonStyle {
 /// pictures.
 struct GuideLayoutContent: View {
     @Environment(AppModel.self) private var app
-    let showsPreview: Bool
 
     var body: some View {
         let settings = app.settings
         VStack(alignment: .leading, spacing: 20) {
-            if showsPreview { GuidePreview(step: .layout) }
+            GuidePreview(step: .layout)
             SettingsCard {
                 ForEach([PresetAxis.windowLayout, .messageStyle]) { axis in
                     QuickPresetRow(axis: axis, current: settings.currentChoice(for: axis)) { settings.choose($0) }
@@ -624,12 +617,11 @@ struct GuideLayoutContent: View {
 /// The messages' size and the density.
 struct GuideTextContent: View {
     @Environment(AppModel.self) private var app
-    let showsPreview: Bool
 
     var body: some View {
         @Bindable var settings = app.settings
         VStack(alignment: .leading, spacing: 20) {
-            if showsPreview { GuidePreview(step: .text) }
+            GuidePreview(step: .text)
             SettingsCard {
                 FontSizeRow(size: $settings[.chatFontSize])
                 QuickPresetRow(axis: .density, current: settings.currentChoice(for: .density)) { settings.choose($0) }
@@ -676,13 +668,12 @@ struct GuideSidebarContent: View {
     @Environment(\.theme) private var theme
     @CompactWidth private var isCompactWidth
     @LargeText private var isLargeText
-    let showsPreview: Bool
 
     var body: some View {
         let settings = app.settings
         let usesSidebar = settings[.navigationStyle] == .sidebar
         VStack(alignment: .leading, spacing: 20) {
-            if showsPreview { GuidePreview(step: .sidebar) }
+            GuidePreview(step: .sidebar)
             if !usesSidebar {
                 GuideNotice(
                     systemImage: "info.circle",
@@ -806,7 +797,7 @@ struct GuideSidebarContent: View {
         configure(&config)
         return SettingsChoiceCard(title, subtitle: subtitle, isSelected: selected, action: set) {
             LayoutSchematic(config: config, theme: theme, device: device, border: theme[ThemeKey.settingsBorder])
-                .frame(maxHeight: device == .phone ? 170 : nil)
+                .frame(maxHeight: device == .phone ? 118 : nil)
         }
         .frame(maxWidth: .infinity)
     }
@@ -848,24 +839,13 @@ struct GuideNotice<Actions: View>: View {
 
 // MARK: - Connect
 
-/// Find Your People, as the welcome screen has it: channels across IRC
-/// (joined through Quick Connect), your own network or bouncer, and iCloud
-/// for someone who already uses Vela elsewhere. A network added here, or
-/// one joined, finishes the page (`SetupGuide.networkAdded()`).
-struct GuideConnectContent: View {
+/// The foot of the guide's Find Your People page: the network you've
+/// added, Add a Network or Bouncer…, and iCloud for someone who already
+/// uses Vela elsewhere. A network added here, or one joined from the
+/// channels above, finishes the page (`SetupGuide.networkAdded()`).
+struct GuideConnectExtras: View {
     @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
-    @Environment(\.theme) private var theme
     @Environment(\.setupGuideActions) private var actions
-    @CompactWidth private var isCompactWidth
-    var scroll: ScrollViewProxy?
-    var margin: CGFloat = 0
-    /// The container's search, when it shows the results itself.
-    var shared: ChannelSearchModel?
-    /// False when the container shows the results beside the page (Side
-    /// by Side): the search and topics only.
-    var showsResults = true
-    @State private var own: ChannelSearchModel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -874,20 +854,10 @@ struct GuideConnectContent: View {
                     EmptyView()
                 }
             }
-            if let model = shared ?? own {
-                if showsResults {
-                    WelcomeChannelFinder(model: model, isCompact: isCompactWidth, scroll: scroll, bleed: margin)
-                } else {
-                    VStack(spacing: 16) {
-                        DiscoverSearchBox(model: model)
-                        DiscoverTopicChips(model: model)
-                    }
-                }
-            }
             VStack(alignment: .leading, spacing: 10) {
                 GuideSectionTitle(title: "Have a Network or Bouncer?", detail: "Connect with its address and your login. A bouncer keeps you in your channels while Vela is closed.")
                 Button("Add a Network or Bouncer…") { actions?.addNetwork() }
-                    .buttonStyle(ThemedButtonStyle(prominent: (shared ?? own)?.hasRequest != true))
+                    .buttonStyle(ThemedButtonStyle())
                     .frame(minHeight: Platform.isMac ? nil : 44)
                     .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
             }
@@ -899,17 +869,13 @@ struct GuideConnectContent: View {
                 }
             }
         }
-        .onAppear {
-            guard shared == nil, own == nil else { return }
-            own = uiState.setupGuideSearch(discovery: app.discovery)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 /// What the guide's pages ask of where the guide is.
 struct SetupGuideActions {
-    /// Add a Network or Bouncer…: the window's network editor, or the
-    /// guide's own sheet's when the guide is a sheet.
+    /// Add a Network or Bouncer…: the window's network editor.
     var addNetwork: @MainActor () -> Void
 }
 
@@ -924,7 +890,6 @@ struct GuideDoneContent: View {
     @Environment(AppModel.self) private var app
     @CompactWidth private var isCompactWidth
     @LargeText private var isLargeText
-    var stacks = false
 
     var body: some View {
         let guide = app.setupGuide

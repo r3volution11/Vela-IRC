@@ -30,24 +30,16 @@ enum SetupGuideLaunch {
     static func open(app: AppModel, uiState: UIState) {
         #if os(iOS)
         uiState.compactPanel = nil
-        if uiState.showsSettings {
-            uiState.showsSettings = false
-            // A sheet can't come while Settings' is going.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(450))
-                app.setupGuide.open()
-            }
-            return
-        }
+        uiState.showsSettings = false
         #endif
         app.setupGuide.open()
     }
 }
 
 extension View {
-    /// The setup guide over the main window when it's a sheet (B2), and on
-    /// iPhone in Pages or Side by Side, over the whole screen. On iPad and
-    /// the Mac those take the conversation's place (`ChatColumnView`).
+    /// On iPhone (and in a narrow iPad window), the setup guide over the
+    /// whole screen. On iPad with room and on the Mac it takes the
+    /// conversation's place instead (`ChatColumnView`).
     func setupGuidePresentation() -> some View {
         modifier(SetupGuidePresentation())
     }
@@ -55,7 +47,6 @@ extension View {
 
 private struct SetupGuidePresentation: ViewModifier {
     @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
     #if os(iOS)
     /// Compact (an iPhone, a narrow iPad window): the guide covers the
     /// screen. Read here rather than from `UIState.isCompactLayout`, which
@@ -64,15 +55,9 @@ private struct SetupGuidePresentation: ViewModifier {
     #endif
 
     func body(content: Content) -> some View {
-        let guide = app.setupGuide
-        let design = SetupGuideDesign.current
         #if os(iOS)
-        let coversScreen = guide.isShowing && design.container != .sheet && sizeClass == .compact
-        #else
-        let coversScreen = false
-        #endif
+        let coversScreen = app.setupGuide.isShowing && sizeClass == .compact
         content
-            #if os(iOS)
             // Under the guide, VoiceOver reads only the guide.
             .accessibilityHidden(coversScreen)
             .overlay {
@@ -82,76 +67,11 @@ private struct SetupGuidePresentation: ViewModifier {
                         .transition(.opacity)
                 }
             }
-            #else
-            // A Mac snapshot can't draw a sheet, which is a window of its
-            // own: drawn over the window as it looks.
-            .overlay {
-                if SnapshotSupport.isActive, guide.isShowing, design.container == .sheet {
-                    GuideSheetSnapshot()
-                }
-            }
-            #endif
-            .sheet(isPresented: Binding(
-                get: { guide.isShowing && design.container == .sheet && !SnapshotSupport.isActive && !isShowingOtherSheet },
-                // Swiping it away, or Esc: Not Now.
-                set: { if !$0 { guide.skip() } }
-            )) {
-                SetupGuideView(placement: .sheet)
-                    .rebuildsForTextSize()
-                    .sheetPresentationSize()
-                    .sheetCorners()
-            }
-    }
-
-    /// On iPhone and iPad, a sheet the window has up already (Settings).
-    private var isShowingOtherSheet: Bool {
-        #if os(iOS)
-        uiState.showsSettings
         #else
-        false
+        content
         #endif
     }
 }
-
-extension View {
-    /// The guide's sheet: full height on iPhone, about 720 × 600 on iPad and
-    /// the Mac.
-    fileprivate func sheetPresentationSize() -> some View {
-        #if os(iOS)
-        Group {
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                frame(idealWidth: GuideSheetContainer.size.width, idealHeight: GuideSheetContainer.size.height)
-                    .presentationSizing(.fitted)
-            } else {
-                presentationDetents([.large])
-            }
-        }
-        #else
-        frame(width: GuideSheetContainer.size.width, height: GuideSheetContainer.size.height)
-        #endif
-    }
-}
-
-#if os(macOS)
-/// A Mac snapshot's stand-in for the guide's sheet: the window dimmed, and
-/// the sheet over it, as AppKit draws one.
-private struct GuideSheetSnapshot: View {
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            Color.black.opacity(theme.kind == .dark ? 0.35 : 0.18)
-            SetupGuideView(placement: .sheet)
-                .frame(width: GuideSheetContainer.size.width, height: GuideSheetContainer.size.height)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme[ThemeKey.windowBorder]))
-                .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
-                .padding(.top, 44)
-        }
-        .ignoresSafeArea()
-    }
-}
-#endif
 
 // MARK: - The offer to Vela 1 upgraders
 
@@ -176,27 +96,11 @@ struct SetupGuideOfferNotice: View {
 
 // MARK: - The empty sidebar
 
-/// The sidebar with no networks: ways forward, as rows like the sidebar's
-/// own (C1) or a card (C2), `SetupGuideDesign.EmptySidebar`.
-struct EmptySidebarStart: View {
-    var design: SetupGuideDesign.EmptySidebar = SetupGuideDesign.current.emptySidebar
-
-    var body: some View {
-        switch design {
-        case .list: EmptySidebarList()
-        case .card: EmptySidebarCard()
-        }
-    }
-}
-
 /// What the empty sidebar offers.
 @MainActor
 private struct EmptySidebarActions {
     let app: AppModel
     let uiState: UIState
-    #if os(macOS)
-    let openSettings: OpenSettingsAction
-    #endif
 
     var setUpTitle: String { app.setupGuide.canContinue ? "Continue Setup" : "Set Up Vela" }
 
@@ -218,117 +122,16 @@ private struct EmptySidebarActions {
     }
 
     func turnOnSync() { app.settings[.syncEnabled] = true }
-
-    func appearance() {
-        uiState.settingsEditor.requestedPane = .appearance
-        #if os(macOS)
-        openSettings()
-        #else
-        uiState.compactPanel = nil
-        uiState.showsSettings = true
-        #endif
-    }
 }
 
-/// C1: Get Started rows, drawn like the sidebar's channel rows under a
-/// header like a network's.
-private struct EmptySidebarList: View {
+/// The sidebar with no networks: a card in its middle, "No networks yet",
+/// with Set Up Vela (or Continue Setup) and links to find channels, add a
+/// network or bouncer, or turn on iCloud sync where it's available. Unlike
+/// a populated sidebar on purpose, so it reads as a starting point.
+struct EmptySidebarCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
-    @Environment(\.chatStyle) private var style
-    #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
-    #endif
-
-    var body: some View {
-        let actions = self.actions
-        VStack(alignment: .leading, spacing: 1) {
-            Text("GET STARTED")
-                .font(.system(size: max(9, style.sidebarFontSize - 2.5), weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(theme[ThemeKey.sidebarHeaderForeground])
-                .padding(.horizontal, SidebarMetrics.rowPadding)
-                .frame(height: style.sidebarRowHeight)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityLabel("Get Started")
-            EmptySidebarRow(title: actions.setUpTitle, systemImage: "sparkles", isProminent: true, isSelected: app.setupGuide.isShowing, hint: "Theme, layout, text size and connecting, a step at a time.", action: actions.setUp)
-            EmptySidebarRow(title: "Find Channels", systemImage: "safari", hint: "Channels about what you're into, across IRC.", action: actions.findChannels)
-            EmptySidebarRow(title: "Add a Network or Bouncer…", systemImage: "plus.circle", hint: "Connects to a network or bouncer you know.", action: actions.addNetwork)
-            if actions.offersSync {
-                EmptySidebarRow(title: "Turn On iCloud Sync", systemImage: "icloud", hint: "Brings your networks, themes and settings from your other devices.", action: actions.turnOnSync)
-            }
-            EmptySidebarRow(title: "Appearance", systemImage: "paintpalette", hint: "Opens Settings → Appearance.", action: actions.appearance)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Get Started")
-    }
-
-    private var actions: EmptySidebarActions {
-        #if os(macOS)
-        EmptySidebarActions(app: app, uiState: uiState, openSettings: openSettings)
-        #else
-        EmptySidebarActions(app: app, uiState: uiState)
-        #endif
-    }
-}
-
-/// One Get Started row: a symbol in the channel's # column and a title, at
-/// the sidebar's row height and font, with its hover color.
-private struct EmptySidebarRow: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.chatStyle) private var style
-    @LargeText private var isLargeText
-    let title: String
-    let systemImage: String
-    var isProminent = false
-    /// What it opened is showing (the guide, in the main pane).
-    var isSelected = false
-    let hint: String
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: SidebarMetrics.iconGap + 2) {
-                Image(systemName: systemImage)
-                    .font(.system(size: style.sidebarFontSize - 1, weight: .medium))
-                    .foregroundStyle(theme[isProminent ? ThemeKey.accentText : ThemeKey.sidebarSecondaryForeground])
-                    .frame(minWidth: SidebarMetrics.iconColumn + 2)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: style.sidebarFontSize, weight: isProminent ? .semibold : .regular))
-                    .foregroundStyle(theme[isSelected ? ThemeKey.sidebarActiveForeground : ThemeKey.sidebarForeground])
-                    // A second line in a narrow sidebar (more at the largest
-                    // text sizes), rather than cut off.
-                    .lineLimit(isLargeText ? 5 : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-            }
-            .padding(.horizontal, SidebarMetrics.rowPadding)
-            .padding(.vertical, 3)
-            .frame(minHeight: style.sidebarRowHeight)
-            .background { SidebarRowBackground(isSelected: isSelected, isHovering: hovering) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityLabel(title)
-        .accessibilityHint(hint)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .devTag("Get Started row", tokens: [ThemeKey.sidebarForeground, hovering ? ThemeKey.sidebarHoverBackground : ThemeKey.sidebarBackground, isProminent ? ThemeKey.accentText : ThemeKey.sidebarSecondaryForeground])
-    }
-}
-
-/// C2: a card in the middle of the sidebar: no networks yet, Set Up Vela,
-/// and links to find channels or add a network.
-private struct EmptySidebarCard: View {
-    @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
-    @Environment(\.theme) private var theme
-    #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
-    #endif
 
     var body: some View {
         let actions = self.actions
@@ -379,10 +182,6 @@ private struct EmptySidebarCard: View {
     }
 
     private var actions: EmptySidebarActions {
-        #if os(macOS)
-        EmptySidebarActions(app: app, uiState: uiState, openSettings: openSettings)
-        #else
         EmptySidebarActions(app: app, uiState: uiState)
-        #endif
     }
 }

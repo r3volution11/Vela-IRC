@@ -55,13 +55,37 @@ public final class UIState {
 
     /// The setup guide's Connect search, made the first time it's asked
     /// for, asking nothing until someone searches or picks a topic (on the
-    /// demo's `--topic`, that one).
+    /// demo's `--topic` or `--welcome-search`, that one).
     func setupGuideSearch(discovery: ChannelDiscovery) -> ChannelSearchModel {
         if let guideSearch { return guideSearch }
         let model = ChannelSearchModel(discovery: discovery, waitsToBeAsked: true)
-        if let topic = takeDemoTopic() { model.topic = topic }
+        takeDemoSearch(into: model)
         guideSearch = model
         return model
+    }
+
+    /// Demo mode's `--welcome-search <text>`: the text the first welcome
+    /// search starts with, typed, with its field focused.
+    var demoSearch: String?
+    /// The demo's search was put in a field that should take the focus as
+    /// it appears (`FindYourPeopleView`), once.
+    var demoSearchFocus = false
+
+    /// Starts a welcome search on the demo's topic or text, once.
+    func takeDemoSearch(into model: ChannelSearchModel) {
+        if let topic = takeDemoTopic() { model.topic = topic }
+        if let text = demoSearch {
+            demoSearch = nil
+            model.query = text
+            demoSearchFocus = true
+        }
+    }
+
+    /// Whether the field should take the focus for the demo's search, once.
+    func takeDemoSearchFocus() -> Bool {
+        guard demoSearchFocus else { return false }
+        demoSearchFocus = false
+        return true
     }
 
     /// The topic demo mode starts on, once.

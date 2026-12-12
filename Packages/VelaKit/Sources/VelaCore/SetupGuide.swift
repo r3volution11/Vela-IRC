@@ -145,14 +145,6 @@ public final class SetupGuide {
         save()
     }
 
-    /// Goes straight to `target`, from the list of pages (the side by side
-    /// layout). A page of the other path starts that path there.
-    public func jump(to target: SetupGuideStep) {
-        guard target != step else { return }
-        go(to: target, trail: Self.trail(to: target, completed: progress.completedPaths))
-        save()
-    }
-
     /// A network was added (one joined from the guide, through Quick
     /// Connect, or added in the network editor): Connect is done, and the
     /// guide moves on from its page.
@@ -222,15 +214,6 @@ public final class SetupGuide {
         let steps = stepsInPath
         guard let index = steps.firstIndex(of: step) else { return nil }
         return (index + 1, steps.count)
-    }
-
-    /// Whether `step` was passed or finished: its path is done, or it comes
-    /// before this page in this path.
-    public func isDone(_ step: SetupGuideStep) -> Bool {
-        guard let path = step.path else { return false }
-        if progress.completedPaths.contains(path) { return true }
-        guard self.step.path == path, let here = path.steps.firstIndex(of: self.step), let there = path.steps.firstIndex(of: step) else { return false }
-        return there < here
     }
 
     // MARK: Private

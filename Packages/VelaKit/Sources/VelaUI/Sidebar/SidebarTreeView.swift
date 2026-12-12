@@ -44,11 +44,11 @@ struct SidebarTreeView: View {
         VStack(spacing: 0) {
             titleStrip
 
-            if groups.isEmpty, !isFloating, SetupGuideDesign.current.emptySidebar == .card {
-                // No networks (C2): a card in the middle.
+            if groups.isEmpty, !isFloating {
+                // No networks: a card in the middle, with ways forward.
                 GeometryReader { proxy in
                     ScrollView {
-                        EmptySidebarStart()
+                        EmptySidebarCard()
                             .padding(.horizontal, SidebarMetrics.outerInset + 4)
                             .padding(.vertical, 12)
                             .frame(maxWidth: .infinity, minHeight: proxy.size.height)
@@ -67,11 +67,6 @@ struct SidebarTreeView: View {
                                 groupView(group, siblings: group.isOrphan ? [] : topLevel, cursor: cursor)
                                     .padding(.top, 10)
                                     .zIndex(holdsDrag(group) ? 1 : 0)
-                            }
-                            // No networks (C1): Get Started rows.
-                            if groups.isEmpty, !isFloating {
-                                EmptySidebarStart()
-                                    .padding(.top, 10)
                             }
                         }
                         .padding(.horizontal, SidebarMetrics.outerInset)

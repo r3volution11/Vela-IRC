@@ -257,6 +257,8 @@ final class AppInstances {
             // --topic <id>: the welcome screen or Discover starts on that
             // topic; --quick-connect <channel>: Quick Connect over them.
             uiState.demoTopic = DemoArguments.topic(from: arguments)
+            // --welcome-search rust: the welcome screen's search, typed.
+            uiState.demoSearch = DemoArguments.welcomeSearch(from: arguments)
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
             // --palette commands|buffers: the palette open over the window.

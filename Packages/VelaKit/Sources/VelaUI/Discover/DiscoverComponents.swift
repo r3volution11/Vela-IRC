@@ -136,6 +136,14 @@ final class ChannelSearchModel {
     }
 }
 
+/// What a search is for when it isn't typed: a topic (or the busiest
+/// channels), shown as a token at the start of the field with an × that
+/// clears it.
+struct ChannelSearchToken: Equatable {
+    let title: String
+    let symbol: String
+}
+
 /// A search field for channels: a magnifying glass and a field, in the
 /// message box's colors. `isLarge` is Discover's and the welcome screen's.
 struct ChannelSearchField: View {
@@ -152,6 +160,16 @@ struct ChannelSearchField: View {
     var takesFocus = false
     /// Return in the field.
     var onSubmit: (() -> Void)?
+    /// A topic the search is for, at the start of the field (Find Your
+    /// People): its × calls `removeToken`.
+    var token: ChannelSearchToken?
+    var removeToken: (() -> Void)?
+    /// Follows whether the field has the focus, both ways.
+    var isFocused: Binding<Bool>?
+    /// The × that empties the field was used.
+    var onClear: (() -> Void)?
+    /// Esc in the field.
+    var onCancel: (() -> Void)?
     @FocusState private var focused: Bool
 
     /// The placeholder that fits: cut off, it would read as broken.
@@ -169,12 +187,21 @@ struct ChannelSearchField: View {
                 .font(.ui(size: isLarge ? 18 : 14, upTo: isLarge ? 26 : 20, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.inputIconForeground])
                 .accessibilityHidden(true)
-            TextField(placeholder, text: $text, prompt: Text(shownPlaceholder).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+            if let token {
+                ChannelSearchTokenView(token: token, isLarge: isLarge) { removeToken?() }
+                    .transition(.opacity)
+            }
+            TextField(placeholder, text: $text, prompt: Text(token == nil ? shownPlaceholder : "").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
                 .textFieldStyle(.plain)
                 .font(.ui(size: isLarge ? 17 : 14))
                 .foregroundStyle(theme[ThemeKey.inputForeground])
                 .focused($focused)
                 .onSubmit { onSubmit?() }
+                .onKeyPress(.escape) {
+                    guard let onCancel else { return .ignored }
+                    onCancel()
+                    return .handled
+                }
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -184,11 +211,14 @@ struct ChannelSearchField: View {
             if !text.isEmpty {
                 Button {
                     text = ""
+                    onClear?()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(theme[ThemeKey.inputIconForeground])
+                        .touchTargetInset(12, edges: .all)
                 }
                 .buttonStyle(.plain)
+                .touchTargetOutset(12, edges: .all)
                 .accessibilityLabel("Clear the search")
             }
         }
@@ -206,7 +236,52 @@ struct ChannelSearchField: View {
                 .strokeBorder(focused ? theme[ThemeKey.inputFocusBorder] : theme[ThemeKey.inputBorder], lineWidth: focused ? 2 : 1)
         }
         .shadow(color: .black.opacity(isLarge ? 0.18 : 0), radius: 14, y: 6)
-        .onAppear { if takesFocus { focused = true } }
+        .onAppear { if takesFocus || isFocused?.wrappedValue == true { focused = true } }
+        .onChange(of: focused) { _, now in
+            if let isFocused, isFocused.wrappedValue != now { isFocused.wrappedValue = now }
+        }
+        .onChange(of: isFocused?.wrappedValue) { _, wanted in
+            if let wanted, wanted != focused { focused = wanted }
+        }
+    }
+}
+
+/// A search's topic in the field: its symbol and name in the button's
+/// colors, and an × that clears it (VoiceOver: "Remove Programming").
+struct ChannelSearchTokenView: View {
+    @Environment(\.theme) private var theme
+    let token: ChannelSearchToken
+    var isLarge = true
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Label(token.title, systemImage: token.symbol)
+                .font(.ui(size: isLarge ? 14 : 12.5, weight: .semibold))
+                .lineLimit(1)
+                .accessibilityHidden(true)
+            Button(action: remove) {
+                Image(systemName: "xmark")
+                    .font(.ui(size: 10, upTo: 16, weight: .bold))
+                    .frame(width: Platform.uiSize(16), height: Platform.uiSize(16))
+                    .background(Circle().fill(theme[ThemeKey.buttonForeground].opacity(0.18)))
+                    .touchTargetInset(12, edges: .all)
+            }
+            .buttonStyle(.plain)
+            .touchTargetOutset(12, edges: .all)
+            .help("Remove \(token.title)")
+            .accessibilityLabel("Remove \(token.title)")
+            .accessibilityHint("Shows the topics again.")
+        }
+        .foregroundStyle(theme[ThemeKey.buttonForeground])
+        .padding(.leading, 11)
+        .padding(.trailing, 6)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(theme[ThemeKey.buttonBackground]))
+        .fixedSize()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Searching \(token.title)")
+        .devTag("Search token", tokens: [ThemeKey.buttonBackground, ThemeKey.buttonForeground])
     }
 }
 
