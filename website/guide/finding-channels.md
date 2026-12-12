@@ -7,6 +7,8 @@ description: Find IRC channels about what you're into with Discover, search with
 
 Vela helps you find channels to join in three ways: **Discover** for browsing, **Find Channels**<Device mac> (<kbd>⌘J</kbd>)</Device> for a quick search, and **All Channels** for everything a network lists. They use only public information: your networks' own channel lists, and [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC. Vela keeps no list of its own and doesn't pick or promote channels.
 
+Searching other networks is thanks to erkstats.info, which shares what it tracks through a free API that needs no key. Thank you, erkstats; see [Credits](/help/license#erkstats).
+
 <Screenshot src="/screenshots/discover.webp" alt="Discover in Vela Night: “What are you into?” above a big search field, topic buttons such as Programming, Linux and Unix, Security and Music, and cards for the largest channels on IRC, each with its network, people and topic" alt-iphone="Discover on iPhone: “What are you into?” above the search field, topic buttons such as Programming, Linux and Unix and Security, and cards for the largest channels on IRC, one above another, each with its network, people and topic" caption="Discover, from the compass beside the sidebar button." caption-iphone="Discover on iPhone." caption-ipad="Discover on iPad." />
 
 ## Discover {#discover}

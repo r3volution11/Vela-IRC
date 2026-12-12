@@ -63,6 +63,12 @@ Vela also uses [Observation](https://developer.apple.com/documentation/observati
 
 Emoji in the [emoji picker](/guide/emoji-and-gifs) and the reaction picker are searched by their [Unicode](https://unicode.org/emoji/) names, and `:shortcode:` names follow the spellings common in chat apps. Both are built into Vela's code; no emoji data file is bundled.
 
+## erkstats.info {#erkstats}
+
+**Discover**, **Find Channels** and the welcome screen's search find channels on other networks through **[erkstats.info](https://erkstats.info)**. It tracks IRC networks and channels, how to connect to them and how busy they are, and shares all of it through a free API that needs no key. **Show on erkstats.info**, in a channel's menu, opens that channel's page there.
+
+Thank you, erkstats: you make it much easier for people new to IRC to find their people. Vela isn't affiliated with erkstats.info. [Finding Channels](/guide/finding-channels#privacy) says what Vela sends it.
+
 ## Logos {#logos}
 
 | Logo | What Vela uses it for | License |

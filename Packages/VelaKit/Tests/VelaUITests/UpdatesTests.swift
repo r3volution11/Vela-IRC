@@ -257,6 +257,8 @@ struct UpdatesTests {
 
     @Test func aboutFacts() {
         #expect(AboutInfo.credits().contains("Vela was made with the help of AI."))
+        // Channel search across IRC is erkstats.info's: About thanks it.
+        #expect(AboutInfo.credits().contains { $0.contains("erkstats.info") })
         #expect(AboutInfo.credits(edition: .direct).contains { $0.contains("Sparkle") })
         #expect(AboutInfo.versionLine(channel: .stable).hasPrefix("Version "))
         #expect(AboutInfo.licenseURL.absoluteString == "https://velairc.app/help/license")

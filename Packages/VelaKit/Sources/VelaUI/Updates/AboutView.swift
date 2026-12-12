@@ -266,7 +266,7 @@ enum AboutInfo {
             edition.updatesItself
                 ? "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation, Sparkle and Savage."
                 : "Written in Swift and SwiftUI, with GRDB.swift, ZIPFoundation and Savage.",
-            "With thanks to ircdocs, IRCv3 and the authors of the themes Vela ports.",
+            "With thanks to erkstats.info, ircdocs, IRCv3 and the authors of the themes Vela ports.",
             "Vela was made with the help of AI.",
         ]
     }
