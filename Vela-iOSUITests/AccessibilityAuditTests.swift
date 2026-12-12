@@ -292,21 +292,13 @@ final class AccessibilityAuditTests: XCTestCase {
 
     // MARK: A first launch: the welcome screen and Quick Connect
 
+    /// With a topic chosen: the scene and the title have slid away, the
+    /// search is at the top with the topic in it, and its channels' cards
+    /// are under it, on screen.
     func testTheWelcomeScreen() {
         launch(["--no-networks", "--topic", "programming"], waitForComposer: false)
-        XCTAssertTrue(app.staticTexts["Welcome to Vela"].waitForExistence(timeout: 20), "the welcome screen")
-        // The cards are in a lazy grid, built only on screen: below the
-        // topics on a phone, so they're scrolled to first.
-        // A slow drag that holds still at the end, not a swipe: a swipe
-        // flings the page, and the audit would read it still gliding.
-        let card = channel("##programming")
-        let window = app.windows.firstMatch
-        for _ in 0..<4 where !card.exists {
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
-                       withVelocity: .slow, thenHoldForDuration: 0.5)
-        }
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "a topic's channels")
+        XCTAssertTrue(channel("##programming").waitForExistence(timeout: 20), "a topic's channels")
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "the search, at the top")
         audit("welcome")
     }
 

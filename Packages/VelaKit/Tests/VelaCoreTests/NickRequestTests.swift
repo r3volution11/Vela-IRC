@@ -67,7 +67,10 @@ struct NickRequestTests {
         session.connect()
         try await waitUntil { session.nickRequest != nil }
         #expect(session.answerNickRequest("doug_") == nil)
-        try await waitUntil { session.isConnected }
+        // Registered, not just connected: the client says .connected, then
+        // .registered with the nick, back to back, and a slow runner can
+        // look between the two.
+        try await waitUntil { session.isConnected && session.nickRequest == nil }
         #expect(session.nick == "doug_")
         #expect(session.nickRequest == nil)
         #expect(factory.transports.count == 1, "on the same connection")
@@ -112,7 +115,7 @@ struct NickRequestTests {
         #expect(factory.transports.count == 1, "no reconnecting by itself")
 
         #expect(session.answerNickRequest("dougcat") == nil)
-        try await waitUntil { session.isConnected }
+        try await waitUntil { session.isConnected && session.nickRequest == nil }
         #expect(session.nick == "dougcat")
         let lines = try #require(factory.latest).sentLines.filter { $0.hasPrefix("NICK ") }
         #expect(lines == ["NICK doug", "NICK dougie", "NICK dougcat"])
