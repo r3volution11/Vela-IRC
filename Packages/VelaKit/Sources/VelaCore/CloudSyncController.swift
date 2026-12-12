@@ -102,6 +102,10 @@ public final class CloudSyncController {
     @ObservationIgnored private var paused = false
     /// Turns password sync on and off in order, off the main thread.
     @ObservationIgnored private let keychainQueue = DispatchQueue(label: "vela.cloudsync.keychain", qos: .utility)
+    /// Demo mode's stand-in (`AppModel.enableDemoCloudSync()`): passwords
+    /// can sync, as in a build signed by Vela's team, but the keychain is
+    /// never touched. Set before ``start()``.
+    @ObservationIgnored var passwordsStandIn = false
 
     /// - Parameters:
     ///   - locate: Finds the shared folder (`CloudLocation.iCloud()` in the
@@ -216,6 +220,7 @@ public final class CloudSyncController {
     /// once at launch with sync off: it's what moves a Mac's secrets out of
     /// the login keychain.
     private func updatePasswordSync() {
+        guard !passwordsStandIn else { return }
         let on = isEnabled && settings[.syncPasswords]
         guard on != passwordsSynced, let keychain = app?.keychain else { return }
         passwordsSynced = on
@@ -223,7 +228,7 @@ public final class CloudSyncController {
     }
 
     /// Whether passwords can sync in this build (it has the keychain group).
-    public var canSyncPasswords: Bool { app?.keychain.canSyncSecrets ?? false }
+    public var canSyncPasswords: Bool { passwordsStandIn || (app?.keychain.canSyncSecrets ?? false) }
 
     /// Syncs after `delay`, unless another change comes first (then after
     /// that one's delay). A sync already running runs again when it's done.
@@ -358,7 +363,10 @@ public final class CloudSyncController {
 
 extension AppModel {
     /// Demo mode's iCloud sync (`--icloud`): available, with a folder in
-    /// the demo's own temporary folder standing in for iCloud Drive.
+    /// the demo's own temporary folder standing in for iCloud Drive, and
+    /// passwords offered as a build signed by Vela's team offers them,
+    /// without touching the keychain (the App Store previews show Settings
+    /// → iCloud Sync as the App Store edition has it).
     public func enableDemoCloudSync() {
         guard isDemo, cloudSync == nil else { return }
         let root = settings.fileURL.deletingLastPathComponent()
@@ -370,6 +378,7 @@ extension AppModel {
             state: root.appending(path: "Sync", directoryHint: .isDirectory)
         )
         let sync = CloudSyncController(app: self, paths: paths) { .folder(cloud, account: "demo") }
+        sync.passwordsStandIn = true
         cloudSync = sync
         sync.start()
     }
