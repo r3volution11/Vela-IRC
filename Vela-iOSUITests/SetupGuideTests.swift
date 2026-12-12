@@ -51,8 +51,13 @@ final class SetupGuideTests: XCTestCase {
     /// welcome screen, whose button then shows it.
     func testChooseANicknameThenTheWelcomeScreen() {
         let app = firstLaunch()
+        // Once the page has slid in: each on the screen, none scrolled away.
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let screen = app.windows.firstMatch.frame
         for exit in ["Skip", "Set Up a Bouncer…", "Add a Network…", "Continue"] {
-            XCTAssertTrue(app.buttons[exit].isHittable, "\(exit) in view at once")
+            let button = app.buttons[exit]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), exit)
+            XCTAssertTrue(screen.contains(button.frame) && !button.frame.isEmpty, "\(exit) in view at once: \(button.frame)")
         }
         let field = app.textFields["Nickname"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))

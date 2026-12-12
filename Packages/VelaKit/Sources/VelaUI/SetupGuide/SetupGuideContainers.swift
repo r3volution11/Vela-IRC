@@ -359,19 +359,19 @@ struct GuideSceneBand<Accessory: View>: View {
 }
 
 /// The first launch's ways straight past Choose a Nickname (`NickPageExit`),
-/// as quiet links beside Continue: in a row, or at the largest text sizes
-/// one above another. Esc is Skip.
+/// as quiet links beside Continue: in a row, or at the accessibility text
+/// sizes one above another. Esc is Skip.
 struct NickPageExitButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    @LargeText private var isLargeText
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 18) { buttons }
-            VStack(spacing: 0) { buttons }
-        }
-        .accessibilityElement(children: .contain)
-        .devTag("Nickname exits", tokens: [ThemeKey.accentText])
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 18))
+        layout { buttons }
+            .devTag("Nickname exits", tokens: [ThemeKey.accentText])
     }
 
     private var buttons: some View {
