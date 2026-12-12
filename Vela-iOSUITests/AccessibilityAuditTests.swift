@@ -126,9 +126,14 @@ final class AccessibilityAuditTests: XCTestCase {
         let opening: [XCUIAccessibilityAuditType] = Self.heavyScreens.contains(name)
             ? [.elementDetection, .hitRegion, .sufficientElementDescription, secondHalf.subtracting(.sufficientElementDescription)]
             : [firstHalf, secondHalf]
+        // Contrast first, on the screen as it opened: the clipped-text and
+        // Dynamic Type checks lay it out again at other text sizes, and on
+        // CI's slow runner a contrast check after them measured Customize
+        // Appearance's preview mid-animation, its rows drawn over each other
+        // (run 49028540816).
         let passes: [XCUIAccessibilityAuditType] = opening + [
-            .textClipped,
             .contrast,
+            .textClipped,
         ] + (Self.checksDynamicType(name) ? [.dynamicType] : [])
         // A busy machine (CI's runner has 3 cores) can take longer than the
         // audit allows on a long screen: it then throws "Audit failed to
@@ -185,9 +190,18 @@ final class AccessibilityAuditTests: XCTestCase {
             stalled.happened = true
             return true
         }
-        try XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
-            try app.performAccessibilityAudit(for: types, handler)
+        // An error the audit throws (-56, out of time) is caught inside and
+        // thrown again after: thrown inside XCTExpectFailure's block, XCTest
+        // records it as a failure before the caller can try the pass again.
+        var thrown: (any Error)?
+        XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
+            do {
+                try app.performAccessibilityAudit(for: types, handler)
+            } catch {
+                thrown = error
+            }
         }
+        if let thrown { throw thrown }
         return !stalled.happened
     }
 

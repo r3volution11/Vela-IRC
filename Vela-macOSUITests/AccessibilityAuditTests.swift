@@ -156,9 +156,18 @@ final class AccessibilityAuditTests: XCTestCase {
             stalled.happened = true
             return true
         }
-        try XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
-            try app.performAccessibilityAudit(for: types, handler)
+        // An error the audit throws (-56, out of time) is caught inside and
+        // thrown again after: thrown inside XCTExpectFailure's block, XCTest
+        // records it as a failure before the caller can try the pass again.
+        var thrown: (any Error)?
+        XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
+            do {
+                try app.performAccessibilityAudit(for: types, handler)
+            } catch {
+                thrown = error
+            }
         }
+        if let thrown { throw thrown }
         return !stalled.happened
     }
 
