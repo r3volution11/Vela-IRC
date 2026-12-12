@@ -220,7 +220,7 @@ final class WebsiteScreenshotTests: XCTestCase {
             let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "##programming, ")).firstMatch
             try need(card, "a topic's channels", timeout: 20)
 
-        case "recap-lighter":
+        case "recap-day":
             // A Recap of #vela in Vela Day, scrolled to Topics, with More
             // Detail open on the first one (the demo's summaries are canned).
             launch(["--recap", "--recap-span", "240", "--recap-output", "summary"], theme: Self.light, waitsForComposer: false)
