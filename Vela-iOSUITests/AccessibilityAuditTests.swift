@@ -78,6 +78,16 @@ final class AccessibilityAuditTests: XCTestCase {
     /// time with more than one check a pass.
     private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced"]
 
+    /// Screens whose Dynamic Type pass is left out: Customize Appearance's
+    /// pages, which Vela builds again for each text size. The audit changes
+    /// the size in place, so every Dynamic Type finding there is excused
+    /// (`AuditExemption.all`), and each page's largest-text audit checks its
+    /// text grown and whole. On Choose a Layout the pass also ran past the
+    /// audit's time on CI's runner, three tries running, finding nothing.
+    private static func checksDynamicType(_ screen: String) -> Bool {
+        !screen.hasPrefix("customize")
+    }
+
     /// Audits what's on screen now, with a screenshot to go with what it
     /// finds. Issues `AuditExemption.all` excuses are logged, not failed.
     ///
@@ -119,8 +129,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let passes: [XCUIAccessibilityAuditType] = opening + [
             .textClipped,
             .contrast,
-            .dynamicType,
-        ]
+        ] + (Self.checksDynamicType(name) ? [.dynamicType] : [])
         // A busy machine (CI's runner has 3 cores) can take longer than the
         // audit allows on a long screen: it then throws "Audit failed to
         // complete in time" (-56) without checking anything, so that pass
