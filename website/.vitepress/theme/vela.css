@@ -295,13 +295,12 @@ html:not(.dark) .dark-only {
 
 .vela-shot--device img,
 .vela-shot--device .device-video__frame {
-  /* Just the screen, as on the home page: its rounded corners, with the
-     hairline and shadow the Mac's pictures have. No drawn bezel (Doug,
-     2026-12-10). */
+  /* Just the screen, as on the home page: its rounded corners and the
+     Mac pictures' shadow, with no border and no drawn bezel (Doug's review,
+     items 5, 7 and 9). */
   box-sizing: border-box;
   border: 0;
-  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 12%, transparent);
-  outline-offset: -1px;
+  outline: none;
   box-shadow: var(--vela-shot-shadow);
 }
 
@@ -371,10 +370,8 @@ html:not([data-showing]) .vela-shots--several > .vela-shot--ipad {
   box-shadow: var(--vela-shot-shadow);
 }
 
-.device-video:not(.vela-shot--device) .device-video__frame {
-  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 10%, transparent);
-  outline-offset: -1px;
-}
+/* Clips have no border on any device, only the shadow (Doug's review,
+   item 9). */
 
 .device-video__screen {
   position: relative;
