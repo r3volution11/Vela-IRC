@@ -320,7 +320,7 @@ final class AppInstances {
             isAutomated: WhatsNewLaunch.isSuppressed(isDemo: automated, arguments: arguments)
         )
         let services = SceneServices(
-            intelligence: demo ? .demo() : .live(settings: app.settings),
+            intelligence: demo ? DemoArguments.intelligence(for: arguments, settings: app.settings) : .live(settings: app.settings),
             updates: updates,
             communityTerms: communityTerms
         )

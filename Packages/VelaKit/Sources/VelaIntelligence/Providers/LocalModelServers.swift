@@ -91,11 +91,14 @@ nonisolated public enum LocalServerState: Equatable, Sendable {
 /// model list (`GET /v1/models` on the loopback address), at the same
 /// time, giving up after a second. Only when asked (the pane showing,
 /// Look Again, Vela becoming active), never on a timer, and never in demo
-/// mode. Nothing is sent but the request for the list.
+/// mode, whose answers are canned (`DemoProviders`). Nothing is sent but
+/// the request for the list.
 nonisolated public struct LocalModelDetector: Sendable {
     let session: URLSession
     /// Where each server is looked for; tests point them at stub servers.
     let baseURLs: [LocalModelServer: URL]
+    /// Demo mode's answers, given without looking (``canned(_:)``).
+    let canned: [LocalModelServer: LocalServerState]?
 
     /// The longest Vela waits for a server to answer.
     public static let timeout: TimeInterval = 1
@@ -104,10 +107,16 @@ nonisolated public struct LocalModelDetector: Sendable {
     /// session's.
     let requestTimeout: TimeInterval
 
-    init(session: URLSession, baseURLs: [LocalModelServer: URL] = [:], requestTimeout: TimeInterval = Self.timeout) {
+    init(
+        session: URLSession,
+        baseURLs: [LocalModelServer: URL] = [:],
+        requestTimeout: TimeInterval = Self.timeout,
+        canned: [LocalModelServer: LocalServerState]? = nil
+    ) {
         self.session = session
         self.baseURLs = baseURLs
         self.requestTimeout = requestTimeout
+        self.canned = canned
     }
 
     /// The real servers on this Mac.
@@ -127,10 +136,16 @@ nonisolated public struct LocalModelDetector: Sendable {
         )
     }
 
+    /// Demo mode's: `states` as the answer, with no request at all.
+    static func canned(_ states: [LocalModelServer: LocalServerState]) -> LocalModelDetector {
+        LocalModelDetector(session: URLSession(configuration: .ephemeral), canned: states)
+    }
+
     /// Every server's state, looked for at the same time, off the main actor.
     @concurrent
     public func detect() async -> [LocalModelServer: LocalServerState] {
-        await withTaskGroup(of: (LocalModelServer, LocalServerState).self) { group in
+        if let canned { return canned }
+        return await withTaskGroup(of: (LocalModelServer, LocalServerState).self) { group in
             for server in LocalModelServer.allCases {
                 group.addTask { (server, await probe(server)) }
             }

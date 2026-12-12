@@ -52,6 +52,9 @@
 #              aiPrivacy, integrations, updates, advanced; renders the
 #              Settings window instead, 820x600 unless --size is given),
 #            --settings-scroll <points> (scroll the pane down first),
+#            --ai-providers (AI providers set up, for Settings → AI
+#              Providers and AI Privacy: OpenAI, Anthropic, Google Gemini
+#              and Ollama, with LM Studio found running; never online),
 #            --theme-editor <theme> (renders the Theme Editor started from
 #              that theme, 760x680 unless --size is given),
 #            --themes-dir <folder> (theme files to offer, e.g. one with

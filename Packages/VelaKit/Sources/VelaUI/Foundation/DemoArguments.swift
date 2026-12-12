@@ -5,6 +5,7 @@
 import Foundation
 import VelaFoundation
 import VelaCore
+import VelaIntelligence
 import VelaStore
 import VelaTheme
 
@@ -41,7 +42,10 @@ import VelaTheme
 /// log; `--recap-place network`, `--recap-span 240` and `--recap-output
 /// summary` change it as they do a Mac snapshot's (`SnapshotSupport`).
 /// With `--settings-pane aiProviders`, `--add-provider` opens the
-/// sheet that adds an AI provider (on the Mac too). `--settings-section
+/// sheet that adds an AI provider (on the Mac too), and `--ai-providers`
+/// lists demo providers there and in AI Privacy (`DemoProviders`: OpenAI,
+/// Anthropic, Google Gemini and a server, never online; on the Mac,
+/// Ollama and LM Studio found running). `--settings-section
 /// <id>` scrolls that pane to a section, or to a theme card on Appearance
 /// (`vela-day`), for the site's videos.
 ///
@@ -136,6 +140,15 @@ enum DemoArguments {
                 continue
             }
         }
+    }
+
+    /// The demo's Apple Intelligence, with canned summaries; with
+    /// `--ai-providers`, also the demo's own AI providers, put in the
+    /// demo's `settings` (`DemoProviders`). Neither ever goes online.
+    static func intelligence(for arguments: [String], settings: SettingsStore) -> IntelligenceServices {
+        arguments.contains("--ai-providers")
+            ? .demo(providersIn: settings, onMac: Platform.isMac)
+            : .demo()
     }
 
     /// `--demo-clock 9:41`: the time of day the demo's clock starts at
