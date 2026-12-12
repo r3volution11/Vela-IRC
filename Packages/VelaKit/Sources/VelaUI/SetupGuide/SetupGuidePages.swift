@@ -163,7 +163,7 @@ struct GuideThemeContent: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 GuideSectionTitle(title: "Vela's Themes", detail: app.settings[.appearanceSwitching] == .fixed ? nil : "Choosing one sets the theme for now. Day and night each keep their own.")
-                grid(featured)
+                grid(featured, named: "Vela's Themes")
             }
             VStack(alignment: .leading, spacing: 10) {
                 Button {
@@ -180,12 +180,14 @@ struct GuideThemeContent: View {
                 .buttonStyle(GuideLinkButtonStyle())
                 .touchTargetOutset(10)
                 .accessibilityValue(showsAll ? "Shown" : "\(others.count) more")
-                if showsAll { grid(others) }
+                if showsAll { grid(others, named: "More Themes") }
             }
         }
     }
 
-    private func grid(_ themes: [ThemeInfo]) -> some View {
+    /// The cards, as one group named for VoiceOver (on the Mac, a grid with no
+    /// name is a group it can only call "group").
+    private func grid(_ themes: [ThemeInfo], named name: String) -> some View {
         var config = LayoutSchematicConfig(settings: app.settings)
         config.showMedia = false
         let column = isLargeText ? GridItem(.adaptive(minimum: 280), spacing: 12, alignment: .top)
@@ -203,6 +205,8 @@ struct GuideThemeContent: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(name)
     }
 
     private func roles(for info: ThemeInfo) -> [String] {

@@ -612,6 +612,9 @@ struct ThemedTextField: View {
                 TextField(accessibilityName ?? placeholder, text: $text, prompt: prompt)
             }
         }
+        // On the Mac a plain field with a prompt doesn't give VoiceOver its
+        // title, so an empty one had no name at all.
+        .accessibilityLabel(accessibilityName ?? placeholder)
         .textFieldStyle(.plain)
         .font(monospaced ? .ui(size: 12.5, design: .monospaced) : .ui(size: 13))
         .foregroundStyle(theme[ThemeKey.settingsForeground])

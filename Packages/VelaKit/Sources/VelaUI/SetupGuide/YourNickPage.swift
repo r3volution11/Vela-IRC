@@ -487,6 +487,8 @@ struct NickChatPreview: View {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme[ThemeKey.settingsBorder]))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview: \(shown) in a conversation")
+        // Read as text: on the Mac, an element with only a label has no role.
+        .accessibilityAddTraits(.isStaticText)
         .devTag("Nickname preview", tokens: [ThemeKey.chatBackground, ThemeKey.chatSelfNick])
     }
 

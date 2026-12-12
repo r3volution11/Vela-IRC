@@ -523,6 +523,10 @@ struct AuditExemption {
         ) { $0.label == "Libera.Chat" },
         AuditExemption(
             type: .sufficientElementDescription,
+            reason: "erkstats.info's name, as the site writes it, on the link to it under Find Your People's search (VoiceOver reads \"erkstats dot info, link\"); the audit takes it for an address"
+        ) { $0.elementType == .link && $0.label == "erkstats.info" },
+        AuditExemption(
+            type: .sufficientElementDescription,
             reason: "\"Link preview\" names what the card is, apart from the link in the message's text (MediaDescriptionTests); the audit hears \"link\" again in its role"
         ) { $0.elementType == .link && $0.label.hasPrefix("Link preview, ") },
         AuditExemption(
@@ -549,6 +553,13 @@ struct AuditExemption {
             type: .parentChild,
             reason: "SwiftUI's AppKit text behind selectable text (.textSelection, a message's text, a link preview's): SwiftUI lists its own element for the text, which VoiceOver reads (a message's row reads it whole); the AppKit text names the scroll view as its parent without being one of its children"
         ) { $0.unlisted.map { $0.role == "AXStaticText" && $0.subrole.isEmpty && !$0.value.isEmpty && $0.parentRole == "AXScrollArea" } ?? false },
+        AuditExemption(
+            type: .parentChild,
+            reason: "AppKit's field editor behind Choose a Nickname's nickname field, which has the focus when the page opens: SwiftUI lists its own element for the field, named Nickname, which VoiceOver reads and types into; the field editor behind it names the page's scroll view as its parent without being one of its children"
+        ) { finding in
+            finding.screen == "choose a nickname"
+                && (finding.unlisted.map { $0.role == "AXTextArea" && $0.parentRole == "AXScrollArea" } ?? false)
+        },
         AuditExemption(
             type: .parentChild,
             reason: "The main window behind the palette: the palette's isModal trait leaves it out of the tree (the window's content lists only the palette, so VoiceOver stays in it; PaletteModalityHostedTests), but AppKit's own views in it (the message list's and member list's scroll views, the message box) still name that content as their parent"

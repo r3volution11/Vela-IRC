@@ -585,6 +585,10 @@ struct ThemeCard: View {
         .accessibilityHint(info.description ?? "")
         .accessibilityValue(([isCurrent ? "In use" : nil] + roles.map { "Used in \($0)" }).compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
+        // The element made above stands in for the button, and on the Mac it
+        // has no Press of its own: VoiceOver's VO-Space and Voice Control
+        // press it here.
+        .accessibilityAction(.default, select)
     }
 }
 
