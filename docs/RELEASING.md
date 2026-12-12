@@ -823,6 +823,18 @@ It signs in with the same App Store Connect API key as `release-store.sh` (the A
 4. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
 5. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
 
+### The Mac's App Previews
+
+`design/app-store/previews/previews-mac.sh` makes the Mac page's three app previews (Make It Yours, Fast and Smart, Yours, Everywhere) in `build/app-store/previews/mac`, with a poster frame for each. It records Vela Dev's demo as the Mac App Store edition in the vela-27.0 VM, as the website's Mac clips are recorded, so nothing shows on your screen; each take is a function in `mac-takes.zsh`. Captions are burned in on a band in Vela Night's colors, the shots dissolve into each other, and each file is 1920×1080 at 30 fps, H.264 with a silent stereo AAC track, 15–30 seconds, as Apple asks. The AI shots use the demo's canned Catch Me Up, Recap and translations, and Settings → iCloud Sync a folder standing in for iCloud Drive (`--icloud`).
+
+```sh
+design/app-store/previews/previews-mac.sh                  # build Vela Dev, record every take, compose
+design/app-store/previews/previews-mac.sh --record editor  # record one take again, then compose
+design/app-store/previews/previews-mac.sh --compose        # change captions or cuts: no recording
+```
+
+The script uploads nothing: the previews go to App Store Connect by hand, after review.
+
 ### If a Store Build Fails
 
 - **The targets' versions differ:** set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` to the same in all three targets ([Build Numbers](#build-numbers)).
