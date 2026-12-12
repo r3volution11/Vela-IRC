@@ -15,7 +15,7 @@ import VelaTheme
 #if DEBUG
 extension LinkSelectionTests {
     /// Find Your People makes room for results without drawing the welcome
-    /// scene again frame by frame: collapsing it only shows less of it.
+    /// scene again frame by frame: sliding it away only moves and clips it.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
@@ -24,14 +24,13 @@ extension LinkSelectionTests {
     struct FindYourPeopleTests {
         struct Host: View {
             let model: ChannelSearchModel
-            let results: SetupGuideDesign.Results
             @AccessibilityFocusState private var titleFocused: Bool
 
             var body: some View {
                 FindYourPeopleView(
-                    model: model, header: .hero, title: "Welcome to Vela",
+                    model: model, title: "Welcome to Vela",
                     subtitle: "Find a channel to start, or bring your own network.",
-                    titleFocus: $titleFocused, results: results
+                    titleFocus: $titleFocused
                 ) {
                     EmptyView()
                 } below: {
@@ -42,12 +41,11 @@ extension LinkSelectionTests {
             }
         }
 
-        @Test(arguments: SetupGuideDesign.Results.allCases)
-        func searchingNeverRedrawsTheSceneFrameByFrame(_ results: SetupGuideDesign.Results) async throws {
+        @Test func searchingNeverRedrawsTheSceneFrameByFrame() async throws {
             let app = AppModel.demo(networks: false)
             await app.ready()
             let model = ChannelSearchModel(discovery: app.discovery, waitsToBeAsked: true)
-            let host = NSHostingView(rootView: Host(model: model, results: results)
+            let host = NSHostingView(rootView: Host(model: model)
                 .environment(app)
                 .environment(UIState())
                 .environment(\.theme, ResolvedTheme.fallbackDark)
@@ -71,18 +69,16 @@ extension LinkSelectionTests {
             try await settle()
             let shown = WelcomeSceneView.drawCount
 
-            // A topic: the scene makes room (a spring of about 0.35 s),
+            // A topic: the scene slides away (a spring of about 0.35 s),
             // and the results come in where the topics were.
             model.topic = DiscoveryTopic.all.first { $0.id == "programming" }
             for _ in 0..<6 { try await settle(100) }
-            let searching = WelcomeSceneView.drawCount
-            // R3 draws its backdrop once; the scene itself never again.
-            #expect(searching - shown <= (results == .r3 ? 1 : 0), "\(results): drew \(searching - shown) times while making room")
+            #expect(WelcomeSceneView.drawCount == shown, "drew \(WelcomeSceneView.drawCount - shown) times while making room")
 
             // Cleared: the scene comes back, still without redrawing.
             model.topic = nil
             for _ in 0..<6 { try await settle(100) }
-            #expect(WelcomeSceneView.drawCount == searching, "\(results): redrew coming back")
+            #expect(WelcomeSceneView.drawCount == shown, "redrew coming back")
         }
     }
 }

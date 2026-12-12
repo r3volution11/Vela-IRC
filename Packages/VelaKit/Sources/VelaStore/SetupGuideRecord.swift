@@ -4,55 +4,63 @@
 
 import Foundation
 
-// Set Up Vela: the setup guide's pages, its two paths, and what each device
-// remembers about it. The guide itself is `SetupGuide` in VelaCore; its
-// pages are drawn in VelaUI (`SetupGuideView`).
+// Set Up Vela: the setup guide's pages, the ways through them, and what
+// each device remembers about it. The guide itself is `SetupGuide` in
+// VelaCore; its pages are drawn in VelaUI (`SetupGuideView`).
 
 /// A page of the setup guide.
 public enum SetupGuideStep: String, CaseIterable, Sendable {
-    /// "Welcome to Vela": Make It Yours or Connect, in either order.
-    case start
-    /// Make It Yours, 1: the theme, and how it switches by day and night.
+    /// Your Nickname: a nickname and backups (Your Identity).
+    case nick
+    /// Make Vela Yours, 1: the theme, and how it switches by day and night.
     case theme
-    /// Make It Yours, 2: the window layout and the message style.
+    /// Make Vela Yours, 2: the window layout and the message style.
     case layout
-    /// Make It Yours, 3: the text size and the density.
+    /// Make Vela Yours, 3: the text size and the density.
     case text
-    /// Make It Yours, 4: the sidebar and the panels, for this device.
+    /// Make Vela Yours, 4: the sidebar and the panels, for this device.
     case sidebar
-    /// Connect: find a channel, add a network or bouncer, or sync.
-    case connect
-    /// The end of a path: the other path, or finish.
-    case done
 
-    /// The path the page is part of; nil for the first and last pages.
-    public var path: SetupGuidePath? {
-        switch self {
-        case .theme, .layout, .text, .sidebar: .look
-        case .connect: .connect
-        case .start, .done: nil
-        }
+    /// The part of the guide the page belongs to.
+    public var path: SetupGuidePath {
+        self == .nick ? .nick : .look
     }
 }
 
-/// One of the guide's two ways through, which people take in either order.
+/// A part of the guide.
 public enum SetupGuidePath: String, CaseIterable, Sendable {
-    /// Make It Yours: the look and the layout.
+    /// Your Nickname.
+    case nick
+    /// Make Vela Yours: the look and the layout.
     case look
-    /// Connect: a channel, a network or a bouncer.
-    case connect
 
     /// Its pages, in order.
     public var steps: [SetupGuideStep] {
         switch self {
+        case .nick: [.nick]
         case .look: [.theme, .layout, .text, .sidebar]
-        case .connect: [.connect]
         }
     }
+}
 
-    /// The path the guide offers after this one.
-    public var other: SetupGuidePath {
-        self == .look ? .connect : .look
+/// A way through the guide.
+public enum SetupGuideFlow: String, CaseIterable, Sendable {
+    /// The first launch: Your Nickname, then the welcome screen.
+    case firstLaunch
+    /// Set Up Vela… (Settings, the palette, the empty sidebar): Your
+    /// Nickname, then Make Vela Yours.
+    case setUp
+    /// Make Vela Yours (the welcome screen, the empty sidebar, the offer to
+    /// Vela 1 upgraders): the look pages only.
+    case look
+
+    /// Its pages, in order.
+    public var steps: [SetupGuideStep] {
+        switch self {
+        case .firstLaunch: SetupGuidePath.nick.steps
+        case .setUp: SetupGuidePath.nick.steps + SetupGuidePath.look.steps
+        case .look: SetupGuidePath.look.steps
+        }
     }
 }
 
@@ -60,8 +68,8 @@ public enum SetupGuidePath: String, CaseIterable, Sendable {
 public enum SetupGuideOutcome: String, Sendable {
     /// Finished: it never starts by itself again.
     case finished
-    /// Skip for Now or Not Now: it doesn't start by itself again either,
-    /// and Set Up Vela… resumes where it was.
+    /// Skipped or put off: it doesn't start by itself again either, and
+    /// Make Vela Yours resumes where it was.
     case skipped
 }
 

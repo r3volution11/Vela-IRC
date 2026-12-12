@@ -64,6 +64,25 @@ public final class UIState {
         return model
     }
 
+    /// Your Nickname's fields while the guide is open, kept while Vela runs
+    /// (``nickPageModel(app:)``).
+    @ObservationIgnored private var nickPage: NickPageModel?
+
+    /// Your Nickname's fields: Your Identity as it is, or a first nickname
+    /// to start from (`NickPageModel.prefill`); demo mode's `--nick-filled`
+    /// and `--nick-advanced`.
+    func nickPageModel(app: AppModel) -> NickPageModel {
+        if let nickPage { return nickPage }
+        let model = NickPageModel(identity: app.identity, prefill: NickPageModel.prefill(isDemo: app.isDemo))
+        if app.isDemo {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--nick-filled") { model.fillForDemo() }
+            if arguments.contains("--nick-advanced") { model.showsAdvanced = true }
+        }
+        nickPage = model
+        return model
+    }
+
     /// Demo mode's `--welcome-search <text>`: the text the first welcome
     /// search starts with, typed, with its field focused.
     var demoSearch: String?

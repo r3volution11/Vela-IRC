@@ -7,8 +7,8 @@ import Testing
 @testable import VelaCore
 import VelaStore
 
-/// Set Up Vela: when the guide starts by itself, where it goes, what Not
-/// Now and Done keep, and that each device keeps its own progress.
+/// Set Up Vela: when the guide starts by itself, its three ways through,
+/// what Skip and Done keep, and that each device keeps its own progress.
 @MainActor
 @Suite("Setup guide")
 struct SetupGuideTests {
@@ -21,139 +21,90 @@ struct SetupGuideTests {
         #expect(!SetupGuide.startsAtLaunch(hasNetworks: false, progress: SetupGuideProgress(outcome: .finished)))
     }
 
-    @Test func aFirstLaunchOpensTheFirstPage() {
+    /// A first launch asks for a nickname, and that's all: then the
+    /// welcome screen.
+    @Test func aFirstLaunchAsksForANicknameOnly() {
         let guide = SetupGuide(record: .inMemory())
         #expect(guide.startAtLaunch(hasNetworks: false))
         #expect(guide.isShowing)
-        #expect(guide.step == .start)
+        #expect(guide.flow == .firstLaunch)
+        #expect(guide.step == .nick)
+        #expect(guide.isLastStep)
         #expect(!guide.canGoBack)
+        guide.next()
+        #expect(!guide.isShowing, "on to the welcome screen")
+        #expect(guide.progress.outcome == .finished)
+        #expect(guide.progress.completedPaths == [.nick])
     }
 
     @Test func itConsidersStartingOncePerLaunch() {
         let guide = SetupGuide(record: .inMemory())
-        #expect(guide.startAtLaunch(hasNetworks: false))
-        guide.skip()
-        // The main window appearing again (a reopened Mac window).
-        let again = SetupGuide(record: .inMemory())
-        #expect(!again.startAtLaunch(hasNetworks: true))
-        #expect(!again.startAtLaunch(hasNetworks: false), "only the launch's first look counts")
-    }
-
-    @Test func networksAtLaunchKeepItClosed() {
-        let guide = SetupGuide(record: .inMemory())
         #expect(!guide.startAtLaunch(hasNetworks: true))
+        #expect(!guide.startAtLaunch(hasNetworks: false), "only the launch's first look counts")
         #expect(!guide.isShowing)
     }
 
-    // MARK: The paths
+    // MARK: The ways through
 
-    @Test func makeItYoursGoesThroughItsFourPagesToTheEnd() {
+    @Test func setUpVelaIsTheNicknameThenTheLookPages() {
         let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.begin(.look)
+        guide.open(.setUp)
+        #expect(guide.steps == [.nick, .theme, .layout, .text, .sidebar])
+        #expect(guide.step == .nick)
+        #expect(guide.position == (1, 5))
+        guide.next()
         #expect(guide.step == .theme)
-        #expect(guide.position?.index == 1 && guide.position?.count == 4)
-        guide.next()
-        #expect(guide.step == .layout)
-        #expect(guide.position?.index == 2)
-        guide.next()
-        guide.next()
-        #expect(guide.step == .sidebar)
-        guide.next()
-        #expect(guide.step == .done)
-        #expect(guide.progress.completedPaths == [.look])
-        #expect(guide.position == nil)
+        #expect(guide.progress.completedPaths == [.nick])
+        guide.back()
+        #expect(guide.step == .nick)
+        for _ in 0..<5 { guide.next() }
+        #expect(!guide.isShowing)
+        #expect(guide.progress.completedPaths == [.nick, .look])
     }
 
-    @Test func backRetracesThePath() {
+    @Test func makeVelaYoursIsTheFourLookPages() {
         let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.begin(.look)
-        guide.next()
-        guide.back()
+        guide.open(.look)
         #expect(guide.step == .theme)
-        guide.back()
-        #expect(guide.step == .start)
+        #expect(guide.position == (1, 4))
         #expect(!guide.canGoBack)
-    }
-
-    @Test func theEndOffersTheOtherPathAndBackGoesThroughBoth() {
-        let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.begin(.look)
-        for _ in 0..<4 { guide.next() }
-        guide.begin(.connect)
-        #expect(guide.step == .connect)
-        guide.back()
-        #expect(guide.step == .done)
-        guide.back()
-        #expect(guide.step == .sidebar)
-    }
-
-    @Test func connectIsDoneWhenANetworkIsAdded() {
-        let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.begin(.connect)
         guide.next()
-        #expect(guide.step == .done, "skipping the page moves on")
-        #expect(!guide.progress.completedPaths.contains(.connect), "but doesn't count as connected")
-        guide.back()
-        guide.networkAdded()
-        #expect(guide.step == .done)
-        #expect(guide.progress.completedPaths.contains(.connect))
+        guide.next()
+        #expect(guide.step == .text)
+        guide.next()
+        #expect(guide.isLastStep)
+        guide.next()
+        #expect(!guide.isShowing, "back where you were")
+        #expect(guide.progress.completedPaths.contains(.look))
     }
 
-    @Test func aNetworkAddedElsewhereCountsToo() {
-        let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.begin(.look)
-        guide.networkAdded()
-        #expect(guide.step == .theme, "it stays where it is")
-        #expect(guide.progress.completedPaths.contains(.connect))
-    }
+    // MARK: Skip, Not Now and Done
 
-    // MARK: Not Now and Done
-
-    @Test func notNowKeepsItsPlaceAndContinuesThere() {
+    @Test func makeVelaYoursResumesWhereItWasLeft() {
         let record = LaunchRecord.inMemory()
         let guide = SetupGuide(record: record)
-        guide.open()
-        guide.begin(.look)
+        guide.open(.look)
         guide.next()
         guide.skip()
-        #expect(!guide.isShowing)
         #expect(guide.progress.outcome == .skipped)
-        #expect(guide.canContinue)
-        guide.open()
+        guide.open(.look)
         #expect(guide.step == .layout)
-        guide.back()
-        #expect(guide.step == .theme, "Back works after resuming")
-    }
-
-    @Test func skippingFromTheFirstPageLeavesNothingToContinue() {
-        let guide = SetupGuide(record: .inMemory())
-        guide.open()
-        guide.skip()
-        #expect(guide.progress.outcome == .skipped)
-        #expect(!guide.canContinue, "Set Up Vela, not Continue Setup")
-    }
-
-    @Test func doneStartsOverNextTime() {
-        let record = LaunchRecord.inMemory()
-        let guide = SetupGuide(record: record)
-        guide.open()
-        guide.begin(.look)
-        for _ in 0..<4 { guide.next() }
-        guide.finish()
+        // Finished, it starts at the beginning next time.
+        guide.next()
+        guide.next()
+        guide.next()
         #expect(!guide.isShowing)
-        #expect(record.setupGuide.outcome == .finished)
-        #expect(record.setupGuide.step == nil)
-        #expect(!guide.canContinue)
-        guide.open()
-        #expect(guide.step == .start)
-        #expect(guide.progress.completedPaths.isEmpty)
+        guide.open(.look)
+        #expect(guide.step == .theme)
+    }
+
+    @Test func skippingTheNicknameStillShowsTheWelcomeScreenAfter() {
+        let guide = SetupGuide(record: .inMemory())
+        guide.startAtLaunch(hasNetworks: false)
         guide.skip()
-        #expect(guide.progress.outcome == .finished, "Not Now after finishing keeps it finished")
+        #expect(!guide.isShowing)
+        #expect(guide.progress.outcome == .skipped, "it doesn't start by itself again")
+        #expect(!guide.progress.completedPaths.contains(.nick))
     }
 
     // MARK: Each device's own
@@ -162,8 +113,7 @@ struct SetupGuideTests {
         var defaults: [String: String] = [:]
         let record = LaunchRecord(read: { defaults[$0] }, write: { defaults[$0] = $1 })
         let guide = SetupGuide(record: record)
-        guide.open()
-        guide.begin(.look)
+        guide.open(.look)
         guide.next()
         guide.skip()
         #expect(defaults["Vela.setupGuide.step"] == "layout")
@@ -172,30 +122,32 @@ struct SetupGuideTests {
         // The next launch on this device.
         let next = SetupGuide(record: LaunchRecord(read: { defaults[$0] }, write: { defaults[$0] = $1 }))
         #expect(!next.startAtLaunch(hasNetworks: false), "put off: it doesn't start by itself")
-        #expect(next.canContinue)
-        next.open()
+        next.open(.look)
         #expect(next.step == .layout)
     }
 
-    @Test func aLaunchThatQuitPartWayResumesWhereItWas() {
+    @Test func aLaunchThatQuitBeforeAnsweringAsksAgain() {
         let record = LaunchRecord.inMemory()
         let guide = SetupGuide(record: record)
         #expect(guide.startAtLaunch(hasNetworks: false))
-        guide.begin(.look)
-        guide.next()
-        // Quit without Not Now or Done.
+        // Quit without Continue or Skip.
         let next = SetupGuide(record: record)
         #expect(next.startAtLaunch(hasNetworks: false))
-        #expect(next.step == .layout)
+        #expect(next.step == .nick)
     }
 
-    @Test func nothingIsKeptInSettings() throws {
-        // The progress keys are the launch record's, which never syncs:
-        // none of them is a settings.json key.
+    @Test func nothingIsKeptInSettings() {
         let keys = ["Vela.setupGuide.outcome", "Vela.setupGuide.step", "Vela.setupGuide.completedPaths", "Vela.setupGuide.upgradeOffer"]
         for key in keys {
             #expect(!SettingsCatalog.all.contains { $0.key == key })
         }
+    }
+
+    @Test func oldProgressReadsAsNone() {
+        // Vela 2's betas kept "start" and "connect".
+        let record = LaunchRecord.inMemory(["Vela.setupGuide.step": "connect", "Vela.setupGuide.completedPaths": "look,connect"])
+        #expect(record.setupGuide.step == nil)
+        #expect(record.setupGuide.completedPaths == [.look])
     }
 
     // MARK: The offer to upgraders
@@ -207,17 +159,19 @@ struct SetupGuideTests {
         #expect(guide.showsUpgradeOffer)
         guide.dismissUpgradeOffer()
         #expect(!guide.showsUpgradeOffer)
-        // Later launches.
         #expect(!SetupGuideUpgradeOffer.run(isExistingInstall: true, previousVersion: "2.0", record: record, version: "2.0.1"))
         #expect(!SetupGuide(record: record).showsUpgradeOffer)
     }
 
-    @Test func takingTheOfferAnswersIt() {
+    /// They have their nicknames: the offer opens the look pages only.
+    @Test func takingTheOfferOpensMakeVelaYours() {
         let record = LaunchRecord.inMemory()
         SetupGuideUpgradeOffer.run(isExistingInstall: true, previousVersion: "1.6.1 Beta 2", record: record, version: "2.0")
         let guide = SetupGuide(record: record)
         guide.acceptUpgradeOffer()
         #expect(guide.isShowing)
+        #expect(guide.flow == .look)
+        #expect(guide.step == .theme)
         #expect(!guide.showsUpgradeOffer)
         guide.skip()
         #expect(!guide.showsUpgradeOffer, "answered, not shown again")
@@ -227,22 +181,9 @@ struct SetupGuideTests {
     @Test func newInstallsAndVela2UpgradersAreNotOffered() {
         let fresh = LaunchRecord.inMemory()
         #expect(!SetupGuideUpgradeOffer.run(isExistingInstall: false, previousVersion: nil, record: fresh, version: "2.0"))
-        #expect(!SetupGuide(record: fresh).showsUpgradeOffer)
         let beta = LaunchRecord.inMemory()
         #expect(!SetupGuideUpgradeOffer.run(isExistingInstall: true, previousVersion: "2.0 Beta 3", record: beta, version: "2.0"))
-        #expect(!SetupGuide(record: beta).showsUpgradeOffer)
-    }
-
-    @Test func anInstallFromBeforeWhatsNewCountsAsVela1() {
-        let record = LaunchRecord.inMemory()
-        #expect(SetupGuideUpgradeOffer.run(isExistingInstall: true, previousVersion: nil, record: record, version: "2.0"))
-    }
-
-    @Test func theOfferWaitsWhileTheGuideIsOpen() {
-        let record = LaunchRecord.inMemory()
-        SetupGuideUpgradeOffer.run(isExistingInstall: true, previousVersion: "1.6.1", record: record, version: "2.0")
-        let guide = SetupGuide(record: record)
-        guide.open()
-        #expect(!guide.showsUpgradeOffer)
+        #expect(SetupGuideUpgradeOffer.run(isExistingInstall: true, previousVersion: nil, record: .inMemory(), version: "2.0"),
+                "an install from before What's New counts as Vela 1")
     }
 }

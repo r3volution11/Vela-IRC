@@ -17,150 +17,52 @@ import VelaTheme
 
 extension SetupGuideStep {
     /// The page's title.
-    @MainActor
-    func title(guide: SetupGuide, hasNetworks: Bool) -> String {
+    var title: String {
         switch self {
-        case .start: "Welcome to Vela"
+        case .nick: "Your Nickname"
         case .theme: "Choose a Theme"
         case .layout: "Choose a Layout"
         case .text: "Text and Spacing"
         case .sidebar: "Sidebar and Panels"
-        case .connect: "Find Your People"
-        case .done: GuideEnding(guide: guide, hasNetworks: hasNetworks).title
         }
     }
 
     /// The line under the title.
-    @MainActor
-    func subtitle(guide: SetupGuide, hasNetworks: Bool) -> String {
+    var subtitle: String {
         switch self {
-        case .start: "Set it up your way. You can change everything later in Settings."
+        case .nick: "What people see you as on IRC. Every network uses it unless you give one its own."
         case .theme: "Pick a look, and whether it changes between day and night."
         case .layout: "Choose where your channels live and how messages look."
         case .text: "Make messages easy to read, with as much room as you like."
         case .sidebar: "Choose how your networks and channels show on this \(DeviceWords.device)."
-        case .connect: "Find a channel, or add your network or bouncer."
-        case .done: GuideEnding(guide: guide, hasNetworks: hasNetworks).message
-        }
-    }
-
-    /// Its name in the list of pages (Side by Side).
-    var listTitle: String {
-        switch self {
-        case .start: "Welcome"
-        case .theme: "Theme"
-        case .layout: "Layout"
-        case .text: "Text and Spacing"
-        case .sidebar: "Sidebar and Panels"
-        case .connect: "Find Your People"
-        case .done: "Finish"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .start: "sparkles"
-        case .theme: "paintpalette"
-        case .layout: "rectangle.split.3x1"
-        case .text: "textformat.size"
-        case .sidebar: "sidebar.left"
-        case .connect: "person.2"
-        case .done: "checkmark.circle"
         }
     }
 
     /// The title VoiceOver reads, with where the page is: "Choose a Theme,
-    /// step 1 of 4".
+    /// step 2 of 5".
     @MainActor
-    func spokenTitle(guide: SetupGuide, hasNetworks: Bool) -> String {
-        let title = title(guide: guide, hasNetworks: hasNetworks)
-        guard let position = guide.step == self ? guide.position : nil else { return title }
+    func spokenTitle(guide: SetupGuide) -> String {
+        let position = guide.position
+        guard guide.step == self, position.count > 1 else { return title }
         return "\(title), step \(position.index) of \(position.count)"
     }
-}
-
-extension SetupGuidePath {
-    var title: String {
-        switch self {
-        case .look: "Make It Yours"
-        case .connect: "Connect"
-        }
-    }
-
-    var summary: String {
-        switch self {
-        case .look: "Theme, layout, text size and sidebar."
-        case .connect: "Find a channel, or add your network or bouncer."
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .look: "paintbrush.pointed"
-        case .connect: "bubble.left.and.bubble.right"
-        }
-    }
-}
-
-/// What the last page says and offers, by the paths taken.
-@MainActor
-struct GuideEnding {
-    let guide: SetupGuide
-    let hasNetworks: Bool
-
-    private var looked: Bool { guide.progress.completedPaths.contains(.look) }
-    private var connected: Bool { guide.progress.completedPaths.contains(.connect) || hasNetworks }
-
-    var title: String {
-        switch (looked, connected) {
-        case (true, true): "You're All Set"
-        case (true, false): "Looking Good"
-        case (false, true): "You're Connected"
-        case (false, false): "Ready When You Are"
-        }
-    }
-
-    var message: String {
-        switch (looked, connected) {
-        case (true, true): "Everything you chose stays changeable in Settings."
-        case (true, false): "Next, find a channel, or add your network or bouncer."
-        case (false, true): "Want to make Vela yours? Pick a theme, a layout and a text size."
-        case (false, false): "Set Up Vela is in Settings whenever you want it."
-        }
-    }
-
-    /// The path to offer next, if one's left.
-    var nextPath: SetupGuidePath? {
-        if !looked { return .look }
-        if !connected { return .connect }
-        return nil
-    }
-
-    var finishTitle: String { hasNetworks ? "Start Chatting" : "Start Using Vela" }
 }
 
 // MARK: - A page's content
 
 /// The controls of one page, under its title and line (the container
 /// draws those), with the live preview at the top of the look pages.
-/// Find Your People is a screen of its own (`FindYourPeopleView`), with
-/// these extras at its foot.
+/// Your Nickname has a container of its own (`YourNickPage`).
 struct GuideStepContent: View {
     let step: SetupGuideStep
-    /// The scroll view the page is in.
-    var scroll: ScrollViewProxy?
-    /// The page's side margin.
-    var margin: CGFloat = 0
 
     var body: some View {
         switch step {
-        case .start: GuideStartContent()
+        case .nick: EmptyView()
         case .theme: GuideThemeContent()
         case .layout: GuideLayoutContent()
         case .text: GuideTextContent()
         case .sidebar: GuideSidebarContent()
-        case .connect: GuideConnectExtras()
-        case .done: GuideDoneContent()
         }
     }
 }
@@ -186,99 +88,6 @@ struct GuideSectionTitle: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 2)
-    }
-}
-
-// MARK: - Welcome
-
-/// The first page: Make It Yours or Connect, side by side (one above the
-/// other on an iPhone, or at the largest text sizes).
-struct GuideStartContent: View {
-    @Environment(AppModel.self) private var app
-    @CompactWidth private var isCompactWidth
-    @LargeText private var isLargeText
-
-    var body: some View {
-        let guide = app.setupGuide
-        let stacks = isCompactWidth || isLargeText
-        let layout = stacks
-            ? AnyLayout(VStackLayout(spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
-        layout {
-            ForEach(SetupGuidePath.allCases, id: \.self) { path in
-                GuidePathCard(path: path, isDone: guide.progress.completedPaths.contains(path), isWide: !stacks) {
-                    guide.begin(path)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-/// One of the two ways in, as a card.
-struct GuidePathCard: View {
-    @Environment(\.theme) private var theme
-    @LargeText private var isLargeText
-    let path: SetupGuidePath
-    let isDone: Bool
-    /// Side by side: the symbol above the words, and as tall as its
-    /// neighbor.
-    var isWide = false
-    let action: () -> Void
-
-    var body: some View {
-        // Above the words at the largest text sizes too, where beside them
-        // the words would have room for a few letters a line.
-        let stacks = isWide || isLargeText
-        Button(action: action) {
-            let layout = stacks
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
-            layout {
-                Image(systemName: path.symbol)
-                    .font(.ui(size: 19, upTo: 30, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.accentForeground])
-                    .frame(width: min(Platform.uiSize(42), 64), height: min(Platform.uiSize(42), 64))
-                    .background(Circle().fill(theme[ThemeKey.accent]))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(path.title)
-                            .font(.ui(size: 16, weight: .semibold))
-                            .foregroundStyle(theme[ThemeKey.chatForeground])
-                        if isDone {
-                            Label("Done", systemImage: "checkmark.circle.fill")
-                                .labelStyle(.iconOnly)
-                                .font(.ui(size: 14))
-                                .foregroundStyle(theme[ThemeKey.accentText])
-                        }
-                    }
-                    Text(path.summary)
-                        .font(.ui(size: 13))
-                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !stacks {
-                    Image(systemName: "chevron.right")
-                        .font(.ui(size: 13, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(isWide ? 20 : 16)
-            .frame(maxWidth: .infinity, maxHeight: isWide ? .infinity : nil, alignment: .topLeading)
-            .frame(minHeight: isWide ? 150 : 44)
-        }
-        .buttonStyle(ChannelButtonStyle(shape: .card))
-        .focusEffectDisabled()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(path.title)
-        .accessibilityValue(isDone ? "Done" : "")
-        .accessibilityHint(path.summary)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { action() }
     }
 }
 
@@ -834,76 +643,6 @@ struct GuideNotice<Actions: View>: View {
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(theme[ThemeKey.popoverBackground]))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme[ThemeKey.popoverBorder]))
         .devTag("Setup guide notice", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder])
-    }
-}
-
-// MARK: - Connect
-
-/// The foot of the guide's Find Your People page: the network you've
-/// added, Add a Network or Bouncer…, and iCloud for someone who already
-/// uses Vela elsewhere. A network added here, or one joined from the
-/// channels above, finishes the page (`SetupGuide.networkAdded()`).
-struct GuideConnectExtras: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.setupGuideActions) private var actions
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            if let connected = app.sessions.first {
-                GuideNotice(systemImage: "checkmark.circle.fill", message: app.sessions.count == 1 ? "You've added \(connected.displayName)." : "You've added \(app.sessions.count) networks.") {
-                    EmptyView()
-                }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                GuideSectionTitle(title: "Have a Network or Bouncer?", detail: "Connect with its address and your login. A bouncer keeps you in your channels while Vela is closed.")
-                Button("Add a Network or Bouncer…") { actions?.addNetwork() }
-                    .buttonStyle(ThemedButtonStyle())
-                    .frame(minHeight: Platform.isMac ? nil : 44)
-                    .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
-            }
-            if WelcomeSyncOffer.shows(app) {
-                VStack(alignment: .leading, spacing: 10) {
-                    GuideSectionTitle(title: "Already Use Vela?")
-                    WelcomeSyncOffer()
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// What the guide's pages ask of where the guide is.
-struct SetupGuideActions {
-    /// Add a Network or Bouncer…: the window's network editor.
-    var addNetwork: @MainActor () -> Void
-}
-
-extension EnvironmentValues {
-    @Entry var setupGuideActions: SetupGuideActions? = nil
-}
-
-// MARK: - Finish
-
-/// The last page: the other path, if there's one left, and finishing.
-struct GuideDoneContent: View {
-    @Environment(AppModel.self) private var app
-    @CompactWidth private var isCompactWidth
-    @LargeText private var isLargeText
-
-    var body: some View {
-        let guide = app.setupGuide
-        let ending = GuideEnding(guide: guide, hasNetworks: !app.sessions.isEmpty)
-        VStack(spacing: 18) {
-            if let next = ending.nextPath {
-                GuidePathCard(path: next, isDone: false, isWide: false) { guide.begin(next) }
-                    .frame(maxWidth: 520)
-            }
-            Button(ending.finishTitle) { guide.finish() }
-                .buttonStyle(GuideProminentButtonStyle(prominent: ending.nextPath == nil))
-                .accessibilityHint("Closes the guide. Set Up Vela is in Settings whenever you want it.")
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 

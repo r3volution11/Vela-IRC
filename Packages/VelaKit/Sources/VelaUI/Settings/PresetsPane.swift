@@ -500,11 +500,11 @@ private struct SetUpVelaSection: View {
     var body: some View {
         SettingsSection {
             SettingsRow(
-                app.setupGuide.canContinue ? "Continue setting up Vela" : "Set up Vela",
-                detail: "The theme, the layout, the text size and connecting, a step at a time, in the main window."
+                "Set up Vela",
+                detail: "Your nickname, then the theme, the layout, the text size and the sidebar, a page at a time, in the main window."
             ) {
-                Button(app.setupGuide.canContinue ? "Continue Setup…" : "Set Up Vela…") {
-                    SetupGuideLaunch.open(app: app, uiState: uiState)
+                Button("Set Up Vela…") {
+                    SetupGuideLaunch.open(.setUp, app: app, uiState: uiState)
                     openWindow(id: WindowID.main)
                 }
                 .buttonStyle(ThemedButtonStyle())

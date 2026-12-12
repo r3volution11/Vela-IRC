@@ -27,13 +27,13 @@ struct MobileSettingsView: View {
                 // The setup guide, over the app's window (Settings closes).
                 Section {
                     Button {
-                        SetupGuideLaunch.open(app: app, uiState: uiState)
+                        SetupGuideLaunch.open(.setUp, app: app, uiState: uiState)
                     } label: {
-                        Label(app.setupGuide.canContinue ? "Continue Setup…" : "Set Up Vela…", systemImage: "sparkles")
+                        Label("Set Up Vela…", systemImage: "sparkles")
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                     }
                     .listRowBackground(theme[ThemeKey.settingsSidebarBackground])
-                    .accessibilityHint("The theme, the layout, the text size and connecting, a step at a time.")
+                    .accessibilityHint("Your nickname, then the theme, the layout, the text size and the sidebar, a page at a time.")
                 }
                 ForEach(Array(Self.groups.enumerated()), id: \.offset) { _, group in
                     Section {

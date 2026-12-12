@@ -5,53 +5,68 @@
 import Foundation
 import VelaStore
 
-/// The look of Find Your People still being chosen (the welcome screen's
-/// and the setup guide's), built as real alternatives. Demo mode picks one
-/// with a launch argument, so each can be rendered
+/// Looks still being chosen, each built as a real alternative. Demo mode
+/// picks one with a launch argument, so each can be rendered
 /// (`scripts/demo-screenshot.sh`, the iOS Simulator):
 ///
-///     --welcome-results r1|r2|r3     how it makes room for results (`Results`)
-///     --welcome-search rust          its search, typed (the field focused)
-///     --setup-guide start|theme|layout|text|sidebar|connect|done
-///                                    opens the guide on that page
+///     --nick-page a|b|c              Your Nickname's look (`NickPage`)
+///     --nick-prompt a|b              how a network asks for another
+///                                    nickname (`NickPrompt`)
+///
+/// and, to put things on screen:
+///
+///     --setup-guide nick|theme|layout|text|sidebar
+///                                    the guide open on that page
+///     --nick-filled                  Your Nickname filled in, with two backups
+///     --nick-advanced                its Advanced (username, real name) open
+///     --nick-taken                   Libera.Chat asking for another nickname
+///     --welcome-search rust          the welcome screen's search, typed
 ///     --setup-guide-offer            the offer to Vela 1 upgraders
 ///
-/// Outside demo mode it's the first case until one is picked.
+/// Outside demo mode each is its first case until one is picked.
 struct SetupGuideDesign: Equatable {
-    /// How Find Your People makes room for results. In each, starting a
-    /// search (or picking a topic, shown as a token in the search box)
-    /// fades the topics away and brings the results in where they were;
-    /// clearing it brings the topics and the illustration back.
-    enum Results: String, CaseIterable {
-        /// R1, Collapse to a Band: the illustration shrinks into a slim
-        /// band (its moon or sun and the horizon still showing), the title
-        /// shrinks into it, and the search box sits right under it.
-        case r1
-        /// R2, Search to the Top: the illustration and the title slide up
-        /// out of view, and the search box docks at the top with Cancel.
-        case r2
-        /// R3, Scene Behind the Results: the illustration stays as a dimmed,
-        /// softened backdrop, the title fades, and the search box rises to
-        /// the top over it, the results on cards over the scene.
-        case r3
+    /// How Your Nickname looks.
+    enum NickPage: String, CaseIterable {
+        /// A: the welcome scene as its band, the nickname and a backup as
+        /// fields (Add Another for more), and a line of chat with your
+        /// nickname in it.
+        case a
+        /// B: no scene: a card on the page with your nickname large, in
+        /// its own color, over the fields.
+        case b
+        /// C: the band, the nickname, and the backups as tokens in one
+        /// field.
+        case c
     }
 
-    var results: Results = .r1
+    /// How a network asks for another nickname when every one is taken.
+    enum NickPrompt: String, CaseIterable {
+        /// A: a card in the network's console, over its message box.
+        case a
+        /// B: a bar at the top of every conversation on the network.
+        case b
+    }
 
-    /// The look this run uses: the demo's argument, or the default.
+    var nickPage: NickPage = .a
+    var nickPrompt: NickPrompt = .a
+
+    /// The looks this run uses: the demo's arguments, or the defaults.
     static let current = SetupGuideDesign(arguments: ProcessInfo.processInfo.arguments)
 
-    init(results: Results = .r1) {
-        self.results = results
+    init(nickPage: NickPage = .a, nickPrompt: NickPrompt = .a) {
+        self.nickPage = nickPage
+        self.nickPrompt = nickPrompt
     }
 
-    /// Reads the demo's arguments; without `--demo`, the default.
+    /// Reads the demo's arguments; without `--demo`, the defaults.
     init(arguments: [String]) {
-        guard arguments.contains("--demo"),
-              let index = arguments.firstIndex(of: "--welcome-results"), arguments.indices.contains(index + 1),
-              let results = Results(rawValue: arguments[index + 1].lowercased())
-        else { return }
-        self.results = results
+        guard arguments.contains("--demo") else { return }
+        func value(_ flag: String) -> String? {
+            guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+            return arguments[index + 1].lowercased()
+        }
+        if let page = value("--nick-page").flatMap(NickPage.init(rawValue:)) { nickPage = page }
+        if let prompt = value("--nick-prompt").flatMap(NickPrompt.init(rawValue:)) { nickPrompt = prompt }
     }
 
     /// Demo mode's `--setup-guide <page>`: the page the guide opens on.

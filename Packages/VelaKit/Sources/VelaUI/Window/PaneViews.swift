@@ -223,12 +223,13 @@ private struct WelcomeView: View {
             if let model {
                 FindYourPeopleView(
                     model: model,
-                    header: .hero,
                     title: "Welcome to Vela",
                     subtitle: "Find a channel to start, or bring your own network.",
                     titleFocus: $titleFocused
                 ) {
-                    EmptyView()
+                    // The look pages, from here: the welcome screen is the
+                    // other way in, finding your people.
+                    MakeVelaYoursButton()
                 } below: {
                     // On iPhone the topics push the button below the
                     // screen: a way to your own network stays in view.
@@ -408,5 +409,36 @@ struct WelcomeSyncOffer: View {
         Text(text)
             .font(style.bodyFont)
             .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+    }
+}
+
+/// The welcome screen's Make Vela Yours: the theme, the layout, the text
+/// size and the sidebar, a page at a time (the setup guide's look pages),
+/// back here when they're done or skipped.
+private struct MakeVelaYoursButton: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button {
+            SetupGuideLaunch.open(.look, app: app, uiState: uiState)
+        } label: {
+            Label("Make Vela Yours", systemImage: "paintbrush.pointed")
+                .font(.ui(size: 13, weight: .semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .foregroundStyle(theme[ThemeKey.popoverForeground])
+                .background(Capsule().fill(theme[ThemeKey.popoverBackground].opacity(0.92)))
+                .overlay(Capsule().strokeBorder(theme[ThemeKey.popoverBorder]))
+                .frame(minHeight: Platform.isMac ? nil : 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .linkPointer()
+        .help("Choose a theme, layout, text size and sidebar")
+        .accessibilityHint("Theme, layout, text size and sidebar, a page at a time.")
+        .devTag("Make Vela Yours", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder])
     }
 }

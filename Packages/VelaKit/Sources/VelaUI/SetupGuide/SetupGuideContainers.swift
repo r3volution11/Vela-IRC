@@ -25,12 +25,6 @@ struct SetupGuideView: View {
 
     var body: some View {
         GuidePagesContainer(isFullScreen: placement == .fullScreen)
-            .environment(\.setupGuideActions, SetupGuideActions(addNetwork: { [uiState] in uiState.networkEditor = .new }))
-            // A network added from the guide, or joined through Quick
-            // Connect, finishes Connect.
-            .onChange(of: app.sessions.count) { old, new in
-                if new > old { app.setupGuide.networkAdded() }
-            }
             .devTag("Setup guide", tokens: [ThemeKey.chatBackground, ThemeKey.chatForeground])
     }
 }
@@ -99,9 +93,8 @@ struct GuideSkipButton: View {
 
     var body: some View {
         let guide = app.setupGuide
-        let title = guide.step == .start ? "Skip for Now" : "Not Now"
         Button { guide.skip() } label: {
-            Text(title)
+            Text("Not Now")
                 .font(.ui(size: 13, weight: .semibold))
                 .lineLimit(1)
                 .padding(.horizontal, style == .capsule ? 14 : 4)
@@ -125,8 +118,9 @@ struct GuideSkipButton: View {
     }
 }
 
-/// Where the page is in its path: a dot per page, the page's wider (and
-/// pages passed filled, those to come outlined), and "2 of 4".
+/// Where the page is: a dot per page, the page's wider (and pages passed
+/// filled, those to come outlined), and "2 of 5". Nothing for a guide of
+/// one page (the first launch's nickname).
 struct GuideProgress: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -134,41 +128,43 @@ struct GuideProgress: View {
 
     var body: some View {
         let guide = app.setupGuide
-        if let position = guide.position, let path = guide.step.path {
+        let position = guide.position
+        if position.count > 1 {
             HStack(spacing: 10) {
-                if position.count > 1 {
-                    HStack(spacing: 6) {
-                        ForEach(Array(guide.stepsInPath.enumerated()), id: \.element) { index, step in
-                            let isCurrent = step == guide.step
-                            let isPassed = index < position.index - 1
-                            Capsule()
-                                .fill(isCurrent || isPassed ? theme[ThemeKey.accent].opacity(isCurrent ? 1 : 0.6) : .clear)
-                                .overlay {
-                                    if !isCurrent && !isPassed {
-                                        Capsule().strokeBorder(theme[ThemeKey.chatSecondaryForeground].opacity(increasesContrast ? 1 : 0.6), lineWidth: 1.2)
-                                    }
+                HStack(spacing: 6) {
+                    ForEach(Array(guide.steps.enumerated()), id: \.element) { index, step in
+                        let isCurrent = step == guide.step
+                        let isPassed = index < position.index - 1
+                        Capsule()
+                            .fill(isCurrent || isPassed ? theme[ThemeKey.accent].opacity(isCurrent ? 1 : 0.6) : .clear)
+                            .overlay {
+                                if !isCurrent && !isPassed {
+                                    Capsule().strokeBorder(theme[ThemeKey.chatSecondaryForeground].opacity(increasesContrast ? 1 : 0.6), lineWidth: 1.2)
                                 }
-                                .frame(width: isCurrent ? 20 : 8, height: 8)
-                        }
+                            }
+                            .frame(width: isCurrent ? 20 : 8, height: 8)
                     }
                 }
-                Text(position.count > 1 ? "\(position.index) of \(position.count)" : path.title)
+                Text("\(position.index) of \(position.count)")
                     .font(.ui(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                     .lineLimit(1)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(position.count > 1 ? "\(path.title), step \(position.index) of \(position.count)" : path.title)
+            .accessibilityLabel("Step \(position.index) of \(position.count)")
         }
     }
 }
 
-/// Back, where the page is, and Next.
+/// Back, where the page is, and Next (Continue on Your Nickname, Done on
+/// the last page). `onNext` comes first and can hold the page there (Your
+/// Nickname, with something wrong).
 struct GuideBottomBar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @LargeText private var isLargeText
     @CompactWidth private var isCompactWidth
+    var onNext: (() -> Bool)?
 
     var body: some View {
         let guide = app.setupGuide
@@ -177,13 +173,16 @@ struct GuideBottomBar: View {
                 VStack(spacing: 10) {
                     GuideProgress()
                     HStack(spacing: 12) {
-                        back(guide)
+                        if guide.canGoBack { back(guide) }
                         next(guide)
                     }
                 }
             } else {
                 HStack(spacing: 12) {
-                    back(guide).frame(maxWidth: .infinity, alignment: .leading)
+                    Group {
+                        if guide.canGoBack { back(guide) } else { Color.clear.frame(width: 1, height: 1) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     GuideProgress()
                     next(guide).frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -205,21 +204,20 @@ struct GuideBottomBar: View {
         }
         .buttonStyle(GuideProminentButtonStyle(prominent: false))
         .keyboardShortcut("[", modifiers: .command)
-        .disabled(!guide.canGoBack)
     }
 
     private func next(_ guide: SetupGuide) -> some View {
-        let isLook = guide.step.path == .look
-        return Button(nextTitle(guide)) { guide.next() }
-            .buttonStyle(GuideProminentButtonStyle())
-            // Return, on the pages with nothing to type in (Connect's
-            // search takes Return itself).
-            .keyboardShortcut(isLook ? .defaultAction : nil)
+        Button(nextTitle(guide)) {
+            guard onNext?() ?? true else { return }
+            guide.next()
+        }
+        .buttonStyle(GuideProminentButtonStyle())
+        .keyboardShortcut(.defaultAction)
     }
 
     private func nextTitle(_ guide: SetupGuide) -> String {
-        if guide.step == .connect { return app.sessions.isEmpty ? "Skip" : "Next" }
-        return guide.step == guide.stepsInPath.last ? "Done" : "Next"
+        if guide.step == .nick { return "Continue" }
+        return guide.isLastStep ? "Done" : "Next"
     }
 }
 
@@ -311,10 +309,9 @@ struct GuideSceneBand<Accessory: View>: View {
 
 // MARK: - Pages
 
-/// The guide as the welcome screen, a page at a time: the scene shrinks to
-/// a band with the page's title, the page under it, and Back, where it is
-/// and Next at the bottom. Find Your People is the welcome screen's own
-/// search (`FindYourPeopleView`), its band folding away as you search.
+/// The guide a page at a time, as the welcome screen: Your Nickname, then
+/// the look pages under a band of the welcome scene with the page's title,
+/// with Back, where it is and Next at the bottom.
 ///
 /// A page longer than the screen scrolls between the band and the bar,
 /// clear of both at its end, and fades into the bar while there's more
@@ -332,67 +329,52 @@ struct GuidePagesContainer: View {
     var body: some View {
         let guide = app.setupGuide
         let step = guide.step
-        let hasNetworks = !app.sessions.isEmpty
         let margin: CGFloat = isCompactWidth ? 16 : 32
+        let nickPage = uiState.nickPageModel(app: app)
         VStack(spacing: 0) {
-            if step == .connect {
-                FindYourPeopleView(
-                    model: uiState.setupGuideSearch(discovery: app.discovery),
-                    header: .band,
-                    title: step.title(guide: guide, hasNetworks: hasNetworks),
-                    spokenTitle: step.spokenTitle(guide: guide, hasNetworks: hasNetworks),
-                    subtitle: step.subtitle(guide: guide, hasNetworks: hasNetworks),
-                    titleFocus: $titleFocused
-                ) {
-                    GuideSkipButton(style: .capsule, takesEscape: false)
-                } below: {
-                    EmptyView()
-                } footer: {
-                    GuideConnectExtras()
+            if step == .nick {
+                YourNickPage(design: SetupGuideDesign.current.nickPage, model: nickPage, titleFocus: $titleFocused) {
+                    if nickPage.commit(to: app.settings) { guide.next() }
                 }
                 .guidePage(step)
             } else {
                 GuideSceneBand(
-                    title: step.title(guide: guide, hasNetworks: hasNetworks),
-                    spokenTitle: step.spokenTitle(guide: guide, hasNetworks: hasNetworks),
-                    height: isCompactWidth ? (step == .start ? 250 : 118) : (step == .start ? 290 : 150),
+                    title: step.title,
+                    spokenTitle: step.spokenTitle(guide: guide),
+                    height: isCompactWidth ? 118 : 150,
                     titleSize: isCompactWidth ? 28 : 32,
-                    sceneOffset: step == .start ? (isCompactWidth ? 0.0 : 0.06) : 0.24,
+                    sceneOffset: 0.24,
                     focus: $titleFocused
                 ) {
                     GuideSkipButton(style: .capsule)
                 }
-                ScrollViewReader { scroll in
-                    ScrollView {
-                        VStack(spacing: 22) {
-                            Text(step.subtitle(guide: guide, hasNetworks: hasNetworks))
-                                .font(.ui(size: 15))
-                                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: 520)
-                            GuideStepContent(step: step, scroll: scroll, margin: margin)
-                        }
-                        .frame(maxWidth: 680)
-                        .padding(.horizontal, margin)
-                        .padding(.top, 4)
-                        // Clear of the bar and its fade at the very end.
-                        .padding(.bottom, 32)
-                        .frame(maxWidth: .infinity)
-                        .guidePage(step)
+                ScrollView {
+                    VStack(spacing: 22) {
+                        Text(step.subtitle)
+                            .font(.ui(size: 15))
+                            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 520)
+                        GuideStepContent(step: step)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .onScrollGeometryChange(for: Bool.self) { geometry in
-                        geometry.contentOffset.y + geometry.containerSize.height < geometry.contentSize.height - 2
-                    } action: { _, more in
-                        hasMoreBelow = more
-                    }
-                    .mask { GuideBottomFade(isOn: hasMoreBelow) }
+                    .frame(maxWidth: 680)
+                    .padding(.horizontal, margin)
+                    .padding(.top, 4)
+                    // Clear of the bar and its fade at the very end.
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: .infinity)
+                    .guidePage(step)
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.containerSize.height < geometry.contentSize.height - 2
+                } action: { _, more in
+                    hasMoreBelow = more
+                }
+                .mask { GuideBottomFade(isOn: hasMoreBelow) }
             }
-            if step.path != nil {
-                GuideBottomBar()
-            }
+            GuideBottomBar(onNext: step == .nick ? { nickPage.commit(to: app.settings) } : nil)
         }
         .background(theme[ThemeKey.chatBackground].ignoresSafeArea())
         .guidePageChanges(step, focus: $titleFocused)
