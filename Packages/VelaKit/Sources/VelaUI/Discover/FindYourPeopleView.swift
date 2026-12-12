@@ -438,8 +438,9 @@ struct FindYourPeopleView<Accessory: View, Below: View, Footer: View>: View {
 }
 
 /// R3's backdrop: the welcome scene filling the screen behind the results,
-/// dimmed and softened. Drawn once, small, and scaled up, which softens it
-/// for nothing; a light blur smooths what's left.
+/// dimmed and softened. Drawn and blurred once, into an image of its own
+/// (`drawingGroup`), so scrolling over it composites a picture rather than
+/// blurring again.
 struct FindYourPeopleBackdrop: View {
     @Environment(\.theme) private var theme
     let size: CGSize
@@ -448,16 +449,14 @@ struct FindYourPeopleBackdrop: View {
         let scene = WelcomeScene(theme: theme)
         let width = max(size.width, size.height * WelcomeScene.aspectRatio)
         let height = width / WelcomeScene.aspectRatio
-        let factor: CGFloat = 5
         WelcomeSceneView(scene: scene)
             .equatable()
-            .frame(width: width / factor, height: height / factor)
-            .drawingGroup()
-            .scaleEffect(factor)
+            .frame(width: width, height: height)
             .frame(width: size.width, height: size.height)
             .clipped()
-            .blur(radius: 4)
-            .overlay { theme[ThemeKey.chatBackground].opacity(0.55) }
+            .blur(radius: 12, opaque: true)
+            .drawingGroup()
+            .overlay { theme[ThemeKey.chatBackground].opacity(0.5) }
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
