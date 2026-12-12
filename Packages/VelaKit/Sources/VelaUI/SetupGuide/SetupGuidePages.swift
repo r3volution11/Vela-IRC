@@ -231,15 +231,18 @@ struct GuidePathCard: View {
     let action: () -> Void
 
     var body: some View {
+        // Above the words at the largest text sizes too, where beside them
+        // the words would have room for a few letters a line.
+        let stacks = isWide || isLargeText
         Button(action: action) {
-            let layout = isWide
+            let layout = stacks
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                 : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
             layout {
                 Image(systemName: path.symbol)
                     .font(.ui(size: 19, upTo: 30, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.accentForeground])
-                    .frame(width: Platform.uiSize(42), height: Platform.uiSize(42))
+                    .frame(width: min(Platform.uiSize(42), 64), height: min(Platform.uiSize(42), 64))
                     .background(Circle().fill(theme[ThemeKey.accent]))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
@@ -261,7 +264,7 @@ struct GuidePathCard: View {
                         .multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !isWide {
+                if !stacks {
                     Image(systemName: "chevron.right")
                         .font(.ui(size: 13, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])

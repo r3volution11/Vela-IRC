@@ -280,6 +280,9 @@ struct GuideBottomBar: View {
 struct GuideSceneBand<Accessory: View>: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    /// At the largest text sizes the band grows, so the title has room
+    /// under Not Now, which grows with the text.
+    @LargeText private var isLargeText
     let title: String
     let spokenTitle: String
     let height: CGFloat
@@ -292,10 +295,13 @@ struct GuideSceneBand<Accessory: View>: View {
     var body: some View {
         let scene = WelcomeScene(theme: theme)
         let background = theme[ThemeKey.chatBackground]
+        let height = isLargeText ? self.height + 90 : self.height
+        // Bigger with the text, up to half as big again.
+        let titleSize = isLargeText ? min(Platform.uiSize(self.titleSize), self.titleSize * 1.5) : self.titleSize
         ZStack(alignment: .bottom) {
             Color.clear
             GlassTitle(title: LocalizedStringKey(title), scene: scene, font: style.font(size: titleSize, weight: .bold), size: titleSize)
-                .lineLimit(2)
+                .lineLimit(isLargeText ? 3 : 2)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 10)
@@ -490,9 +496,7 @@ struct GuideSheetContainer: View {
     }
 
     private func header(_ guide: SetupGuide) -> some View {
-        ZStack {
-            GuideProgress(showsCount: !isCompactWidth)
-            HStack {
+        let buttons = HStack {
                 if guide.canGoBack {
                     Button { guide.back() } label: {
                         Label("Back", systemImage: "chevron.left")
@@ -506,6 +510,19 @@ struct GuideSheetContainer: View {
                 }
                 Spacer()
                 GuideSkipButton()
+            }
+        return Group {
+            if isLargeText {
+                VStack(spacing: 4) {
+                    buttons
+                    GuideProgress(showsCount: false)
+                }
+                .padding(.bottom, 8)
+            } else {
+                ZStack {
+                    GuideProgress(showsCount: !isCompactWidth)
+                    buttons
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -740,6 +757,7 @@ struct GuideLargePreview: View {
 struct GuideSplitPhoneContainer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @LargeText private var isLargeText
     @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
@@ -767,6 +785,10 @@ struct GuideSplitPhoneContainer: View {
                             GuideSkipButton()
                         }
                         GuidePreview(step: step)
+                            // At the largest text sizes, a window onto its
+                            // top: the controls stay on screen under it.
+                            .frame(maxHeight: isLargeText ? 260 : nil, alignment: .top)
+                            .clipped()
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 14)

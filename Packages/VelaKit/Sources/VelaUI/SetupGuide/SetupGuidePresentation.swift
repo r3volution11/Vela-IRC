@@ -278,6 +278,7 @@ private struct EmptySidebarList: View {
 private struct EmptySidebarRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @LargeText private var isLargeText
     let title: String
     let systemImage: String
     var isProminent = false
@@ -293,13 +294,14 @@ private struct EmptySidebarRow: View {
                 Image(systemName: systemImage)
                     .font(.system(size: style.sidebarFontSize - 1, weight: .medium))
                     .foregroundStyle(theme[isProminent ? ThemeKey.accentText : ThemeKey.sidebarSecondaryForeground])
-                    .frame(width: SidebarMetrics.iconColumn + 2)
+                    .frame(minWidth: SidebarMetrics.iconColumn + 2)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.system(size: style.sidebarFontSize, weight: isProminent ? .semibold : .regular))
                     .foregroundStyle(theme[isSelected ? ThemeKey.sidebarActiveForeground : ThemeKey.sidebarForeground])
-                    // A second line in a narrow sidebar, rather than cut off.
-                    .lineLimit(2)
+                    // A second line in a narrow sidebar (more at the largest
+                    // text sizes), rather than cut off.
+                    .lineLimit(isLargeText ? 5 : 2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
             }
