@@ -336,7 +336,14 @@ struct SidebarNetworkHeader: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)
-            if !isSelected {
+            if session.nickRequest != nil {
+                // Asking for another nickname: a symbol, not color alone.
+                Image(systemName: "person.crop.circle.badge.questionmark")
+                    .font(.system(size: fontSize + 1, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.statusWarning])
+                    .help("\(session.displayName) needs another nickname")
+                    .accessibilityHidden(true)
+            } else if !isSelected {
                 SidebarActivityIndicator(activity: activity, showsMutedGlyph: false)
             }
             if canCollapse {
@@ -363,7 +370,7 @@ struct SidebarNetworkHeader: View {
         .contextMenu { ServerContextMenuItems(session: session) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(session.displayName)
-        .accessibilityValue([session.connectionDescription, isCollapsed ? "collapsed" : nil, activity.accessibilityDescription]
+        .accessibilityValue([session.nickRequest != nil ? "needs another nickname" : session.connectionDescription, isCollapsed ? "collapsed" : nil, activity.accessibilityDescription]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(isSelected ? [.isHeader, .isButton, .isSelected] : [.isHeader, .isButton])
         .accessibilityAction { open() }

@@ -39,6 +39,8 @@ struct NetworksPane: View {
             subtitle: "The IRC networks and bouncers Vela connects to. Passwords, channel keys and certificates are kept in your Keychain.",
             pane: .networks
         ) {
+            YourIdentitySection()
+
             SettingsSection(footer: Self.listFooter) {
                 if groups.isEmpty {
                     emptyState
@@ -622,5 +624,89 @@ nonisolated struct NetworkRowStatus: Equatable {
         guard isError else { return text }
         guard let error, !error.isEmpty else { return "\(text), error" }
         return "\(text), error: \(error)"
+    }
+}
+
+/// Settings → Networks → Your Identity (`identity.*`): the nickname, backups
+/// and, behind Advanced, the username and real name every network uses
+/// unless its own settings give it others. Synced by iCloud sync with the
+/// connection settings.
+struct YourIdentitySection: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @State private var showsAdvanced = false
+
+    var body: some View {
+        @Bindable var settings = app.settings
+        let nick = settings[.identityNick].trimmingCharacters(in: .whitespaces)
+        SettingsSection(
+            "Your Identity",
+            footer: "Every network uses these unless its own settings give it others. With iCloud sync, your other devices use them too."
+        ) {
+            SettingsRow("Nickname", detail: nick.isEmpty ? "None yet: a network you add asks for one." : nil, labelsControl: true) {
+                VStack(alignment: .trailing, spacing: 4) {
+                    ThemedTextField("Choose a nickname", text: $settings[.identityNick], monospaced: true, accessibilityName: "Your nickname")
+                        .frame(maxWidth: Platform.isMac ? 220 : .infinity)
+                    if !nick.isEmpty, let problem = Nickname.problem(nick) {
+                        NickProblem(text: problem)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Backups")
+                    .font(.ui(size: 13))
+                    .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    .padding(.horizontal, 14)
+                    .padding(.top, 9)
+                Text("Tried in order when your nickname is taken as Vela connects. When they're all taken too, Vela asks, offering your nickname with \u{201C}_\u{201D} added.")
+                    .font(.ui(size: 11.5))
+                    .settingsNoteForeground()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                StringListEditor(
+                    items: $settings[.identityAlternateNicks],
+                    placeholder: "Add a backup nickname",
+                    itemName: "backup nickname",
+                    emptyMessage: "No backups yet.",
+                    normalize: { text in
+                        let backup = text.trimmingCharacters(in: .whitespaces)
+                        return backup.isEmpty || Nickname.problem(backup) != nil ? nil : backup
+                    }
+                )
+            }
+            Button {
+                showsAdvanced.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Advanced")
+                    Image(systemName: "chevron.right")
+                        .font(.ui(size: 10, weight: .semibold))
+                        .rotationEffect(.degrees(showsAdvanced ? 90 : 0))
+                    Spacer(minLength: 0)
+                }
+                .font(.ui(size: 12.5, weight: .medium))
+                .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                .padding(.horizontal, 14)
+                .frame(minHeight: Platform.isMac ? 32 : 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Advanced")
+            .accessibilityValue(showsAdvanced ? "Expanded" : "Collapsed")
+            .accessibilityHint("Your username and real name.")
+            if showsAdvanced {
+                SettingsRow("Username", detail: "The ident networks see. Empty: made from your nickname.", labelsControl: true) {
+                    ThemedTextField(nick.isEmpty ? "username" : IRCUsername.derived(from: nick), text: $settings[.identityUsername], monospaced: true, accessibilityName: "Username")
+                        .frame(maxWidth: Platform.isMac ? 220 : .infinity)
+                }
+                SettingsRow("Real name", detail: "Shown in /whois. Empty: your nickname.", labelsControl: true) {
+                    ThemedTextField(nick.isEmpty ? "Your Name" : nick, text: $settings[.identityRealName], accessibilityName: "Real name")
+                        .frame(maxWidth: Platform.isMac ? 220 : .infinity)
+                }
+            }
+        }
+        .onAppear {
+            showsAdvanced = !settings[.identityUsername].isEmpty || !settings[.identityRealName].isEmpty
+        }
     }
 }

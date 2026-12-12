@@ -328,18 +328,34 @@ struct NetworkEditorView: View {
     }
 
     private func identitySection(_ problems: [NetworkDraft.Field: String]) -> some View {
-        SettingsSection("Identity") {
-            field("Nickname", error: problems[.nick]) {
-                ThemedTextField("nickname", text: $draft.nick, monospaced: true, accessibilityName: "Nickname")
+        // Empty fields here mean Your Identity's (Settings → Networks).
+        let identity = app.identity
+        let followsIdentity = identity.hasNick && draft.nick.trimmingCharacters(in: .whitespaces).isEmpty
+        let shownNick = followsIdentity ? identity.nick : draft.nick
+        return SettingsSection(
+            "Identity",
+            footer: identity.hasNick ? "Leave these empty to use Your Identity (Settings → Networks), as a network you add does." : nil
+        ) {
+            field("Nickname", hint: followsIdentity ? "Your Identity's." : nil, error: problems[.nick]) {
+                ThemedTextField(identity.hasNick ? identity.nick : "Choose a nickname", text: $draft.nick, monospaced: true, accessibilityName: "Nickname")
             }
-            field("Alternates", hint: "Tried in order if your nickname is taken. Separate with commas.") {
-                ThemedTextField(draft.nick.isEmpty ? "nick_, nick__" : "\(draft.nick)_, \(draft.nick)__", text: $draft.alternateNicks, monospaced: true, accessibilityName: "Alternate nicknames")
+            field("Backups", hint: "Tried in order if your nickname is taken; when they're all taken too, Vela asks. Separate with commas.") {
+                ThemedTextField(
+                    followsIdentity && !identity.alternateNicks.isEmpty ? identity.alternateNicks.joined(separator: ", ") : "Backup nicknames",
+                    text: $draft.alternateNicks, monospaced: true, accessibilityName: "Backup nicknames"
+                )
             }
             field("Username", hint: "The ident part of your hostmask. Defaults to your nickname.") {
-                ThemedTextField(draft.nick.isEmpty ? "username" : draft.nick, text: $draft.username, monospaced: true, accessibilityName: "Username")
+                ThemedTextField(
+                    !identity.username.isEmpty ? identity.username : (shownNick.isEmpty ? "username" : shownNick),
+                    text: $draft.username, monospaced: true, accessibilityName: "Username"
+                )
             }
             field("Real name", hint: "Shown in WHOIS.") {
-                ThemedTextField(draft.nick.isEmpty ? "Your Name" : draft.nick, text: $draft.realname, accessibilityName: "Real name")
+                ThemedTextField(
+                    !identity.realName.isEmpty ? identity.realName : (shownNick.isEmpty ? "Your Name" : shownNick),
+                    text: $draft.realname, accessibilityName: "Real name"
+                )
             }
         }
     }
@@ -666,11 +682,19 @@ struct NetworkEditorView: View {
     private func load() {
         guard !isLoaded else { return }
         isLoaded = true
+        draft.identityNick = app.identity.nick
         switch target {
         case .new, .newBouncer:
-            draft.nick = NetworkDraft.defaultNick
-            let fullName = NSFullUserName()
-            draft.realname = fullName == draft.nick ? "" : fullName
+            // With Your Identity, a new network leaves its nickname to it.
+            // Without, the Mac starts from your short user name; iPhone and
+            // iPad start empty (theirs would be "mobile").
+            if !app.identity.hasNick {
+                #if os(macOS)
+                draft.nick = NetworkDraft.defaultNick
+                let fullName = NSFullUserName()
+                draft.realname = fullName == draft.nick ? "" : fullName
+                #endif
+            }
             if target == .newBouncer {
                 draft.bouncer = .soju
                 draft.authentication = .saslPlain

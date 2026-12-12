@@ -376,3 +376,20 @@ enum DemoContent {
         ergo.highlightCount = 1
     }
 }
+
+extension AppModel {
+    /// Demo mode's `--nick-taken`: Libera.Chat asking for another nickname,
+    /// both of its own taken, with its console open, as a network does when
+    /// every nickname it has is taken as it connects.
+    public func showNickRequestForDemo() {
+        guard isDemo, let libera = sessions.first(where: { $0.displayName == "Libera.Chat" }) else { return }
+        let request = IRCNickRequest(
+            rejected: "dougie", code: "433", serverReason: "Nickname is already in use",
+            tried: [DemoContent.nick, "dougie"], suggestion: DemoContent.nick + "_"
+        )
+        libera.connectionState = .registering
+        libera.nickRequest = request
+        libera.error(NickPrompt.explanation(request, network: libera.displayName), in: libera.serverBuffer)
+        select(libera.serverBuffer)
+    }
+}

@@ -42,7 +42,7 @@ struct ModerationSettingsTests {
         #expect(kickReason.title == "Moderation: Kick Reason")
         #expect(kickReason.defaultValue == .string(""))
         #expect(SettingsCategory.moderation.paneID == "networks")
-        #expect(SettingsCategory.categories(forPane: "networks") == [.connection, .moderation])
+        #expect(SettingsCategory.categories(forPane: "networks") == [.identity, .connection, .moderation])
         #expect(SettingsCategory.category(forKey: "moderation.kickReason") == .moderation)
     }
 }

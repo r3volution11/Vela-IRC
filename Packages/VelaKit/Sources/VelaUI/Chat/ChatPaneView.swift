@@ -78,14 +78,33 @@ struct ChatColumnView: View {
             }
 
             if let buffer, let session {
+                // The network asking for another nickname (B): a bar above
+                // every conversation on it.
+                if let request = session.nickRequest, SetupGuideDesign.current.nickPrompt == .b {
+                    NickRequestBar(session: session, request: request)
+                        .transition(.opacity)
+                }
                 MessageListView(buffer: buffer, session: session)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // The network connecting, offline or back, over the
-                    // top of the messages (not a badge in the title bar).
+                    // top of the messages (not a badge in the title bar);
+                    // or, asking for a nickname (A), elsewhere on it, a
+                    // bubble that goes to its console.
                     .overlay(alignment: .top) {
-                        ConnectionBubble(session: session)
-                            .id(session.id)
+                        if let request = session.nickRequest {
+                            NickRequestTop(session: session, request: request, isConsole: buffer.kind == .server)
+                        } else {
+                            ConnectionBubble(session: session)
+                                .id(session.id)
+                        }
+                    }
+                    // A: the question in the console, over its message box.
+                    .overlay(alignment: .bottom) {
+                        if let request = session.nickRequest, buffer.kind == .server, SetupGuideDesign.current.nickPrompt == .a {
+                            NickRequestCard(session: session, request: request)
+                                .transition(.opacity)
+                        }
                     }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)

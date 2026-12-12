@@ -86,6 +86,9 @@ struct NetworkDraft: Equatable {
     /// A soju child network: only its name, perform commands, lists and
     /// auto-connect are its own.
     var isBouncerChild = false
+    /// Your Identity's nickname: with one, the nickname may be left empty,
+    /// and the network uses it (and its backups, username and real name).
+    var identityNick = ""
 
     init() {}
 
@@ -177,7 +180,8 @@ struct NetworkDraft: Equatable {
         if Int(port.trimmingCharacters(in: .whitespaces)).map({ (1...65535).contains($0) }) != true {
             problems[.port] = "Use a port from 1 to 65535."
         }
-        if let problem = Self.nickProblem(nick) {
+        let followsIdentity = nick.trimmingCharacters(in: .whitespaces).isEmpty && !identityNick.isEmpty
+        if !followsIdentity, let problem = Self.nickProblem(nick) {
             problems[.nick] = problem
         }
         switch authentication {
@@ -225,6 +229,8 @@ struct NetworkDraft: Equatable {
             .filter { !$0.isEmpty && $0 != nick }
         let username = username.trimmingCharacters(in: .whitespaces)
         let realname = realname.trimmingCharacters(in: .whitespaces)
+        // Empty with no nickname of its own: Your Identity's, when it
+        // connects.
         config.username = username.isEmpty ? nick : username
         config.realname = realname.isEmpty ? nick : realname
         switch authentication {
@@ -277,7 +283,9 @@ struct NetworkDraft: Equatable {
 
     /// A sensible default nick: on the Mac, from your short user name; on
     /// iPhone and iPad, where that's "mobile" on every device, "vela" and
-    /// four digits, the same until Vela quits.
+    /// four digits, the same until Vela quits. Only a new network without
+    /// Your Identity on the Mac starts with it; iPhone and iPad start empty,
+    /// with a placeholder (`NetworkEditorView`).
     static let defaultNick: String = {
         #if os(macOS)
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-[]\\`^{}|")
