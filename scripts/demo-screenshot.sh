@@ -32,6 +32,13 @@
 #              step, and --quick-connect-login opens its "I have an
 #              account" login),
 #            --no-selection (the demo's networks with no conversation open),
+#            --setup-guide start|theme|layout|text|sidebar|connect|done (Set
+#              Up Vela open on that page; --setup-guide-style pages|sheet|
+#              split picks its container, a sheet drawn over the window),
+#            --welcome-results a1|a2|a3 (where the welcome screen's channels
+#              go), --empty-sidebar list|card (the sidebar with no networks;
+#              with --no-networks), --setup-guide-offer (the offer to Vela 1
+#              upgraders),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --settings-pane <pane> (presets, appearance, layout, messages,
 #              media, networks, notifications, intelligence, aiProviders,
