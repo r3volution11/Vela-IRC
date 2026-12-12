@@ -116,9 +116,16 @@ final class AccessibilityAuditTests: XCTestCase {
             for attempt in 1...3 {
                 let start = Date()
                 do {
-                    try app.performAccessibilityAudit(for: types, handler)
-                    print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
-                    break
+                    if try auditPass(types, handler) {
+                        print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
+                        break
+                    }
+                    if attempt < 3 {
+                        print("Accessibility audit, \(name): \(checks): Xcode's screenshot timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again")
+                    } else {
+                        XCTFail("The audit of \(name) didn't run (\(checks)): Xcode's screenshot timed out three times", file: file, line: line)
+                    }
+                    waitForTheTimedOutAudit(name)
                 } catch let error as NSError where error.code == -56 {
                     if attempt < 3 {
                         print("Accessibility audit, \(name): \(checks) timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again: \(error)")
@@ -132,6 +139,27 @@ final class AccessibilityAuditTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// One pass of the audit. On a stalled runner, Xcode's own screenshot
+    /// request inside the audit can time out ("Failed to get screenshot:
+    /// Timed out while requesting screenshot"). That says nothing about
+    /// Vela, and the pass checked nothing, so it's expected here and comes
+    /// back as `false`, to be tried again; every other issue, findings
+    /// included, fails the test as usual.
+    private func auditPass(_ types: XCUIAccessibilityAuditType, _ handler: @escaping (XCUIAccessibilityAuditIssue) -> Bool) throws -> Bool {
+        let stalled = StalledScreenshot()
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { issue in
+            guard issue.compactDescription.contains("Failed to get screenshot") else { return false }
+            stalled.happened = true
+            return true
+        }
+        try XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
+            try app.performAccessibilityAudit(for: types, handler)
+        }
+        return !stalled.happened
     }
 
     private static func seconds(since start: Date) -> String {
@@ -591,4 +619,9 @@ struct AuditExemption {
                 && !finding.label.isEmpty && finding.element?.isEnabled == true
         },
     ]
+}
+
+/// Whether a pass's screenshot timed out, set from XCTest's issue matcher.
+private final class StalledScreenshot: @unchecked Sendable {
+    var happened = false
 }
