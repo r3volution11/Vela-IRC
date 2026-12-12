@@ -37,7 +37,7 @@ You can also check from:
 - **Settings → Updates** (<kbd>⌘,</kbd>).
 - The [command palette](/guide/command-palette): **Help: Check for Updates…**.
 
-The first time a new version opens, **What's New in Vela** shows what changed in it. See [Install](/guide/install#updating).
+The first time a new version opens, **What's New in Vela** shows what changed in it, starting with short clips of the release's headline features when it has them. See [Install](/guide/install#updating).
 
 ## When Vela Offers an Update
 

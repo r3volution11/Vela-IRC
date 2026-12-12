@@ -375,7 +375,7 @@ extension SettingKey where Value == Int {
 extension SettingKey where Value == SystemFollowingBool {
     public static var accessibilityReduceMotion: SettingKey<SystemFollowingBool> {
         .init("accessibility.reduceMotion", default: .system,
-              summary: "Calm Vela's motion: panels, lists and themes change without sliding or fading, and GIFs wait for a click before they play. true or false, or \"system\" to follow Reduce Motion in the system's accessibility settings.")
+              summary: "Calm Vela's motion: panels, lists and themes change without sliding or fading, and GIFs and What's New's clips wait for you to play them. true or false, or \"system\" to follow Reduce Motion in the system's accessibility settings.")
     }
     public static var accessibilityDifferentiateWithoutColor: SettingKey<SystemFollowingBool> {
         .init("accessibility.differentiateWithoutColor", default: .system,

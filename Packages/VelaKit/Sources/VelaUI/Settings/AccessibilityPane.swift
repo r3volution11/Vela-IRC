@@ -54,7 +54,7 @@ struct AccessibilityPane: View {
             SettingsSection("Motion") {
                 SystemFollowingToggleRow(
                     "Reduce motion",
-                    detail: "Panels, lists and themes change without sliding or fading, and GIFs wait for you to play them.",
+                    detail: "Panels, lists and themes change without sliding or fading, and GIFs and What's New's clips wait for you to play them.",
                     value: $settings[.accessibilityReduceMotion],
                     system: systemReducesMotion,
                     systemPlace: Self.motionSettings

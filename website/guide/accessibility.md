@@ -134,6 +134,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - counts change without rolling;
 - themes switch at once, without fading;
 - GIFs and animated images show their first frame and wait for you to play them;
+- the clips at the top of **What's New** show a still and wait for you to press **Play**;
 - a connecting network's dot is half filled instead of pulsing.
 
 **Reduce Transparency** (in your system's settings) turns off a theme's [translucency](/customize/themes#translucency), and makes the image viewers, the expanded video, Recap's filter bar and the **GIF** label in the message box solid.
