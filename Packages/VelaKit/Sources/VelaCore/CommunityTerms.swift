@@ -21,7 +21,8 @@ nonisolated public enum CommunityTerms {
 
     public static let title = "Community Terms"
 
-    /// The terms, a paragraph each. A draft until Doug approves it.
+    /// The terms, a paragraph each, as approved for 2.0 on 2026-12-12.
+    /// velairc.app/terms has the same words.
     public static let paragraphs = [
         "Vela connects you to IRC networks that other people run. By using Vela, you agree not to post or share harassment, threats or hate; sexual content involving minors or anything else illegal; or spam.",
         "There's no tolerance for objectionable content or abusive people. You can report any message or person to the people who run that network or channel, ignore anyone, and hide messages with words you choose. Vela doesn't run IRC networks: each network's staff enforce its rules and can remove people from it.",
