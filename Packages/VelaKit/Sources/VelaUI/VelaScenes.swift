@@ -282,8 +282,8 @@ final class AppInstances {
                 uiState.recap = RecapPresentation(value: RecapWindowValue(scope: SnapshotSupport.recapScope(app: app, defaultOutput: .log)))
             }
             if arguments.contains("--add-bouncer") { uiState.networkEditor = .newBouncer }
-            // --whats-new: What's New's sheet (--whats-new-headlines and
-            // --whats-new-frame choose its look and its stills).
+            // --whats-new: What's New's sheet (--whats-new-frame: stills of
+            // its clips).
             if arguments.contains("--whats-new") { uiState.showsWhatsNew = true }
             if let pane = DemoArguments.settingsPane(from: arguments) {
                 uiState.settingsEditor.requestedPane = pane

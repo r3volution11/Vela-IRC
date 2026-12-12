@@ -21,7 +21,7 @@ import VelaTheme
 ///     Vela --demo --snapshot /tmp/shot.png --themes-dir /path/in/container --theme "My Theme"
 ///     Vela --demo --snapshot /tmp/editor.png --theme-editor "Palenight"
 ///     Vela --demo --snapshot /tmp/about.png --about [--size 440x560]
-///     Vela --demo --snapshot /tmp/new.png --whats-new [--whats-new-headlines b] [--whats-new-frame poster] [--size 480x420]
+///     Vela --demo --snapshot /tmp/new.png --whats-new [--whats-new-frame poster] [--size 480x420]
 ///     Vela --demo --snapshot /tmp/welcome.png --no-networks --theme Lighter
 ///     Vela --demo --snapshot /tmp/welcome.png --no-networks --topic programming
 ///     Vela --demo --snapshot /tmp/quick.png --quick-connect "##programming" [--quick-connect-phase nick-in-use]
@@ -134,9 +134,8 @@ enum SnapshotSupport {
             )
             defaultSize = CGSize(width: 1000, height: 700)
         } else if arguments.contains("--whats-new") {
-            // What's New's window; --whats-new-headlines picks the look of
-            // its headlines, --whats-new-frame their stills (a playing
-            // video isn't in a snapshot).
+            // What's New's window; --whats-new-frame shows stills of its
+            // clips (a playing video isn't in a snapshot).
             content = AnyView(
                 WhatsNewView()
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)

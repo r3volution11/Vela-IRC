@@ -481,24 +481,15 @@ public enum ThemeRegistry {
           .ref(ThemeKey.inputBackground)),
     ]
 
-    // The headline area is set apart from the notes under it by a step of
-    // the window's own tone: deeper (the panel), tinted with the accent
-    // (the band) or raised (a card), whichever look What's New uses.
+    // The headlines are set apart from the notes under them by a band in
+    // a tint of the theme's accent, ruled above and below.
     private static let whatsNew: [ThemeToken] = [
-        t(ThemeKey.whatsNewPanelBackground, "whatsNew",
-          "The panel the headlines sit in, a step deeper than the window.",
-          dark: .mix(ThemeKey.settingsBackground, "#000000", 0.16),
-          light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.045)),
         t(ThemeKey.whatsNewBandBackground, "whatsNew",
           "The band the headlines sit in, from edge to edge, tinted with the accent.",
           dark: .mix(ThemeKey.settingsBackground, ThemeKey.accent, 0.07),
           light: .mix(ThemeKey.settingsBackground, ThemeKey.accent, 0.05)),
-        t(ThemeKey.whatsNewCardBackground, "whatsNew",
-          "A headline's card, raised above the window.",
-          dark: .mix(ThemeKey.settingsBackground, "#FFFFFF", 0.045),
-          light: .mix(ThemeKey.settingsBackground, "#FFFFFF", 1)),
         t(ThemeKey.whatsNewBorder, "whatsNew",
-          "The edge of the headline area: the panel's outline, the band's rules, a card's outline.",
+          "The rules above and below the headlines' band.",
           dark: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.14),
           light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.12)),
         t(ThemeKey.whatsNewTitle, "whatsNew",
@@ -509,10 +500,6 @@ public enum ThemeRegistry {
         t(ThemeKey.whatsNewText, "whatsNew",
           "The line under a headline's title.",
           .ref(ThemeKey.settingsForeground)),
-        t(ThemeKey.whatsNewMediaBackground, "whatsNew",
-          "Behind a clip narrower than its frame, such as an iPhone's.",
-          dark: .mix(ThemeKey.settingsBackground, "#000000", 0.3),
-          light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.08)),
         t(ThemeKey.whatsNewMediaBorder, "whatsNew",
           "The outline around a clip, so the Vela in it stands apart from Vela around it.",
           dark: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.22),

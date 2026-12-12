@@ -93,33 +93,6 @@ nonisolated enum WhatsNewHeadlines {
     }
 }
 
-/// How the headline area looks, while the maintainer chooses:
-/// `--whats-new-headlines a|b|c`. Each sets the area apart from the notes
-/// in the theme's own colors, in its own way. Until one is chosen, What's
-/// New uses ``panel``.
-nonisolated enum WhatsNewHeadlineLook: String, CaseIterable, Sendable {
-    /// A rounded panel a step deeper than the window, with an outline; the
-    /// headlines one under the other in it.
-    case panel = "a"
-    /// A band from edge to edge, tinted with the accent and ruled above
-    /// and below; each clip beside its text where there's room.
-    case band = "b"
-    /// Each headline its own card, raised above the window by a shadow.
-    case cards = "c"
-
-    static let argument = "--whats-new-headlines"
-
-    static func from(arguments: [String]) -> WhatsNewHeadlineLook {
-        guard let index = arguments.firstIndex(of: argument), arguments.indices.contains(index + 1) else { return .panel }
-        let value = arguments[index + 1].lowercased()
-        return WhatsNewHeadlineLook(rawValue: value)
-            ?? allCases.first { "\($0)" == value }
-            ?? .panel
-    }
-
-    static let current = from(arguments: ProcessInfo.processInfo.arguments)
-}
-
 /// A still shown in place of each clip in demo mode, for screenshots:
 /// `--whats-new-frame poster` (the poster) or `--whats-new-frame 4.5` (the
 /// frame that far into the clip). No player is made.

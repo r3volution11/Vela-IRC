@@ -60,10 +60,9 @@ import VelaTheme
 /// the direct download (`AppEdition.demoOverride(in:)`).
 ///
 /// `--whats-new` opens What's New (a Mac snapshot draws its window, 560 ×
-/// 640 unless `--size` is given), with `--whats-new-headlines a|b|c`
-/// choosing how its headlines look (`WhatsNewHeadlineLook`) and
-/// `--whats-new-frame poster|<seconds>` showing a still in place of each
-/// clip (`WhatsNewHeadlineStill`). `--settings-scroll <points>` scrolls it
+/// 640 unless `--size` is given), with `--whats-new-frame
+/// poster|<seconds>` showing a still in place of each headline's clip
+/// (`WhatsNewHeadlineStill`). `--settings-scroll <points>` scrolls it
 /// down, as it does a Settings pane.
 ///
 /// `--demo-clock 9:41` dates the demo as if it's 9:41 today (24-hour,
@@ -120,7 +119,7 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineLook.argument, WhatsNewHeadlineStill.argument:
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by

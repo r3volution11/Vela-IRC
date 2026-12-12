@@ -920,21 +920,7 @@
           "type" : "string"
         },
         "whatsNew.border" : {
-          "description" : "The edge of the headline area: the panel's outline, the band's rules, a card's outline.\n\nDefault: mix(settings.background, settings.foreground, 14.0%) (dark), mix(settings.background, settings.foreground, 12%) (light)",
-          "format" : "color-hex",
-          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
-          "type" : "string"
-        },
-        "whatsNew.cardBackground" : {
-          "description" : "A headline's card, raised above the window.\n\nDefault: mix(settings.background, #FFFFFF, 4.5%) (dark), mix(settings.background, #FFFFFF, 100%) (light)",
-          "format" : "color-hex",
-          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
-          "type" : "string"
-        },
-        "whatsNew.mediaBackground" : {
-          "description" : "Behind a clip narrower than its frame, such as an iPhone's.\n\nDefault: mix(settings.background, #000000, 30%) (dark), mix(settings.background, settings.foreground, 8%) (light)",
+          "description" : "The rules above and below the headlines' band.\n\nDefault: mix(settings.background, settings.foreground, 14.0%) (dark), mix(settings.background, settings.foreground, 12%) (light)",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
@@ -942,13 +928,6 @@
         },
         "whatsNew.mediaBorder" : {
           "description" : "The outline around a clip, so the Vela in it stands apart from Vela around it.\n\nDefault: mix(settings.background, settings.foreground, 22%) (dark), mix(settings.background, settings.foreground, 16%) (light)",
-          "format" : "color-hex",
-          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
-          "type" : "string"
-        },
-        "whatsNew.panelBackground" : {
-          "description" : "The panel the headlines sit in, a step deeper than the window.\n\nDefault: mix(settings.background, #000000, 16%) (dark), mix(settings.background, settings.foreground, 4.5%) (light)",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",

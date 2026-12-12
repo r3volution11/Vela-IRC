@@ -163,12 +163,9 @@ public enum ThemeKey {
     public static let settingsControlBackground = "settings.controlBackground"
 
     // What's New: the headline clips at the top of a release's notes
-    public static let whatsNewPanelBackground = "whatsNew.panelBackground"
     public static let whatsNewBandBackground = "whatsNew.bandBackground"
-    public static let whatsNewCardBackground = "whatsNew.cardBackground"
     public static let whatsNewBorder = "whatsNew.border"
     public static let whatsNewTitle = "whatsNew.title"
     public static let whatsNewText = "whatsNew.text"
-    public static let whatsNewMediaBackground = "whatsNew.mediaBackground"
     public static let whatsNewMediaBorder = "whatsNew.mediaBorder"
 }

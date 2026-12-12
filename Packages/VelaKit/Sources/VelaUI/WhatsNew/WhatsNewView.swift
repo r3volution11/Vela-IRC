@@ -78,7 +78,6 @@ struct WhatsNewView: View {
                     if !content.headlines.isEmpty {
                         WhatsNewHeadlinesView(
                             headlines: content.headlines,
-                            look: WhatsNewHeadlineLook.current,
                             maxClipHeight: maxClipHeight,
                             margin: Self.margin
                         )
@@ -130,7 +129,7 @@ struct WhatsNewView: View {
     }
 
     private func startsWithBand(notices: [WhatsNewNotice]) -> Bool {
-        notices.isEmpty && !content.headlines.isEmpty && WhatsNewHeadlineLook.current == .band
+        notices.isEmpty && !content.headlines.isEmpty
     }
 
     // MARK: Header and footer

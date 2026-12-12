@@ -80,15 +80,6 @@ struct WhatsNewHeadlinesTests {
 
     // MARK: Arguments and playback
 
-    @Test func theLookComesFromItsArgument() {
-        #expect(WhatsNewHeadlineLook.from(arguments: []) == .panel)
-        #expect(WhatsNewHeadlineLook.from(arguments: ["--whats-new-headlines", "b"]) == .band)
-        #expect(WhatsNewHeadlineLook.from(arguments: ["--whats-new-headlines", "C"]) == .cards)
-        #expect(WhatsNewHeadlineLook.from(arguments: ["--whats-new-headlines", "band"]) == .band)
-        #expect(WhatsNewHeadlineLook.from(arguments: ["--whats-new-headlines", "z"]) == .panel)
-        #expect(WhatsNewHeadlineLook.from(arguments: ["--whats-new-headlines"]) == .panel)
-    }
-
     @Test func stillsAreForDemoModeOnly() {
         #expect(WhatsNewHeadlineStill.from(arguments: ["--whats-new-frame", "poster"]) == nil)
         #expect(WhatsNewHeadlineStill.from(arguments: ["--demo", "--whats-new-frame", "poster"]) == .poster)
@@ -117,14 +108,16 @@ struct WhatsNewHeadlinesTests {
 
     // MARK: Layout
 
-    @Test func aClipFitsItsFrame() {
-        // A Mac clip fills a frame of its own shape.
-        #expect(ClipStageLayout.fitted(ratio: 1.6, in: CGSize(width: 480, height: 300)) == CGSize(width: 480, height: 300))
-        // An iPhone's is as tall as the frame, centered in it.
-        let phone = ClipStageLayout.fitted(ratio: 600.0 / 1304, in: CGSize(width: 480, height: 300))
+    @Test func aClipKeepsItsShape() {
+        // A Mac clip takes the width it's offered, as tall as its shape is.
+        #expect(ClipFitLayout.fitted(ratio: 1.6, in: CGSize(width: 480, height: 300)) == CGSize(width: 480, height: 300))
+        #expect(ClipFitLayout.fitted(ratio: 1.6, in: CGSize(width: 320, height: 300)) == CGSize(width: 320, height: 200))
+        // Too tall at that width, it's as tall as it may be and only as
+        // wide as its shape: an iPhone's clip is never the column's width.
+        let phone = ClipFitLayout.fitted(ratio: 600.0 / 1304, in: CGSize(width: 480, height: 300))
         #expect(phone.height == 300)
         #expect(phone.width == (300 * 600.0 / 1304).rounded())
-        #expect(ClipStageLayout.fitted(ratio: 1.6, in: .zero) == .zero)
+        #expect(ClipFitLayout.fitted(ratio: 1.6, in: .zero) == .zero)
     }
 
     @Test func theBandsRowsStackWhenNarrowOrAtLargeText() {
@@ -135,9 +128,9 @@ struct WhatsNewHeadlinesTests {
 }
 
 extension LinkSelectionTests {
-    /// The headlines in an offscreen window at the sizes What's New takes,
-    /// in every look: their text never shares space with a clip, and
-    /// VoiceOver reads each as one element.
+    /// The headlines in an offscreen window at the sizes What's New takes:
+    /// their text never shares space with a clip, a clip keeps its own
+    /// shape, and VoiceOver reads each headline as one element.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows and the developer tools' switchboard
@@ -169,7 +162,6 @@ extension LinkSelectionTests {
         /// The headlines as What's New lays them out, `width` wide, tall
         /// enough to show them all.
         private func host(
-            look: WhatsNewHeadlineLook,
             width: CGFloat,
             theme: ResolvedTheme = .fallbackDark,
             reducesMotion: Bool = false
@@ -179,7 +171,7 @@ extension LinkSelectionTests {
             let registry = DevTagRegistry()
             let size = CGSize(width: width, height: 2600)
             let view = ScrollView {
-                WhatsNewHeadlinesView(headlines: Self.headlines, look: look, maxClipHeight: 300, margin: 28)
+                WhatsNewHeadlinesView(headlines: Self.headlines, maxClipHeight: 300, margin: 28)
                     .padding(.vertical, 22)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -212,28 +204,68 @@ extension LinkSelectionTests {
             DevTools.shared.showsPerformanceHUD = false
         }
 
-        /// The Mac window at its narrowest, its usual width and its widest,
-        /// and an iPhone's and an iPad's sheet.
-        @Test(arguments: WhatsNewHeadlineLook.allCases)
-        func textNeverRunsUnderAClip(look: WhatsNewHeadlineLook) async throws {
+        /// The widths the band is laid out at: an iPhone's sheet, the Mac
+        /// window at its narrowest, its usual width and its widest, and an
+        /// iPad's sheet. Under 496 (a 440-point row and the margins) each
+        /// clip is above its text; from there, beside it.
+        private static let widths: [CGFloat] = [402, 480, 540, 560, 700, 760]
+
+        @Test func textNeverRunsUnderAClip() async throws {
             reset()
             defer { reset() }
-            for width: CGFloat in [480, 560, 760, 402, 700] {
-                let hosted = try await host(look: look, width: width)
+            for width in Self.widths {
+                let hosted = try await host(width: width)
                 defer { hosted.close() }
                 let texts = hosted.frames(named: "Headline text")
-                let clips = hosted.frames(named: "Headline stage")
-                #expect(texts.count == Self.headlines.count, "\(look) at \(width)")
-                #expect(clips.count == Self.headlines.count, "\(look) at \(width)")
+                let clips = hosted.frames(named: "Headline clip")
+                #expect(texts.count == Self.headlines.count, "At \(width)")
+                #expect(clips.count == Self.headlines.count, "At \(width)")
                 for text in texts {
-                    #expect(text.height > 30, "\(look) at \(width): a title and a line need room, \(text)")
-                    #expect(text.minX >= 0 && text.maxX <= width, "\(look) at \(width): text runs off the side, \(text)")
+                    #expect(text.height > 30, "At \(width): a title and a line need room, \(text)")
+                    #expect(text.minX >= 28 - 0.5 && text.maxX <= width - 28 + 0.5, "At \(width): text runs past the margin, \(text)")
                     for clip in clips {
-                        #expect(!text.insetBy(dx: 0.5, dy: 0.5).intersects(clip), "\(look) at \(width): \(text) over \(clip)")
+                        #expect(!text.insetBy(dx: 0.5, dy: 0.5).intersects(clip), "At \(width): \(text) over \(clip)")
                     }
                 }
                 for clip in clips {
-                    #expect(clip.height <= 300.5 && clip.maxX <= width, "\(look) at \(width): \(clip)")
+                    #expect(clip.height <= 300.5 && clip.minX >= 28 - 0.5 && clip.maxX <= width - 28 + 0.5, "At \(width): \(clip)")
+                }
+            }
+        }
+
+        /// Each clip is its own shape, with nothing filled in beside it: the
+        /// iPhone's is no wider than its height allows. Side by side, every
+        /// clip ends at the same edge, 18 points from its text, and every
+        /// text starts at the same place; stacked, a clip starts where its
+        /// text does.
+        @Test func clipsKeepTheirShapeBesideTheirText() async throws {
+            reset()
+            defer { reset() }
+            let ratios = Self.headlines.map(\.aspectRatio)
+            let phone = try #require(Self.headlines.first { $0.clip == "iphone-navigation" })
+            for width in Self.widths {
+                let hosted = try await host(width: width)
+                defer { hosted.close() }
+                let clips = hosted.frames(named: "Headline clip").sorted { $0.minY < $1.minY }
+                let texts = hosted.frames(named: "Headline text").sorted { $0.minY < $1.minY }
+                try #require(clips.count == Self.headlines.count && texts.count == Self.headlines.count, "At \(width)")
+                for (index, clip) in clips.enumerated() {
+                    // Rounded to whole points: within a point of its shape.
+                    let ratio = ratios[index]
+                    #expect(abs(clip.width - clip.height * ratio) <= 1, "At \(width): \(clip) isn't \(ratio):1")
+                }
+                let phoneClip = clips[0]
+                #expect(phoneClip.width <= phoneClip.height * phone.aspectRatio + 1, "At \(width): the iPhone's clip is \(phoneClip)")
+                #expect(phoneClip.width < (width - 56) * 0.46, "At \(width): the iPhone's clip fills its column, \(phoneClip)")
+                let sideBySide = HeadlineRowLayout().isSideBySide(width - 56)
+                for (clip, text) in zip(clips, texts) {
+                    if sideBySide {
+                        #expect(abs(text.minX - clip.maxX - 18) <= 1, "At \(width): \(clip) and \(text)")
+                        #expect(abs(text.minX - texts[0].minX) <= 0.5, "At \(width): the text doesn't line up, \(text)")
+                    } else {
+                        #expect(abs(clip.minX - text.minX) <= 0.5, "At \(width): \(clip) and \(text)")
+                        #expect(clip.maxY <= text.minY, "At \(width): \(clip) and \(text)")
+                    }
                 }
             }
         }
@@ -244,7 +276,7 @@ extension LinkSelectionTests {
         @Test func voiceOverAndReduceMotion() async throws {
             reset()
             defer { reset() }
-            let hosted = try await host(look: .panel, width: 560, reducesMotion: true)
+            let hosted = try await host(width: 560, reducesMotion: true)
             defer { hosted.close() }
             EnhancedAccessibility.begin()
             defer { EnhancedAccessibility.end() }
@@ -291,9 +323,9 @@ extension LinkSelectionTests {
             reset()
             defer { reset() }
             let registry = DevTagRegistry()
-            let size = CGSize(width: 560, height: 640)
+            let size = CGSize(width: 560, height: 480)
             let view = ScrollView {
-                WhatsNewHeadlinesView(headlines: Self.headlines, look: .panel, maxClipHeight: 300, margin: 28)
+                WhatsNewHeadlinesView(headlines: Self.headlines, maxClipHeight: 300, margin: 28)
                     .padding(.vertical, 22)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -310,9 +342,9 @@ extension LinkSelectionTests {
                 window.orderOut(nil)
                 window.contentView = nil
             }
-            // The first clip and the top of the second are in view: 640
-            // points hold one 300-point clip with its text, and part of
-            // the next.
+            // Two rows are in view: 480 points hold the iPhone's
+            // 300-point clip and the Mac clip beside the next text, and
+            // none of the third.
             var deadline = RunningDeadline(.seconds(30))
             var ready = false
             while deadline.hasTimeLeft() {

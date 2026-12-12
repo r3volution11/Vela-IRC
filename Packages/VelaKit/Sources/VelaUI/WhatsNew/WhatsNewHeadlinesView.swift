@@ -7,65 +7,26 @@ import ImageIO
 import SwiftUI
 import VelaTheme
 
-/// The headlines at the top of What's New, in the look `look` names
-/// (``WhatsNewHeadlineLook``). The area takes the theme's colors and is
-/// set apart from the notes under it: by a panel a step deeper than the
-/// window, by a band tinted with the accent, or by raised cards.
+/// The headlines at the top of What's New: a band from edge to edge, in
+/// a tint of the theme's accent and ruled above and below, that sets them
+/// apart from the notes under it in the theme's own colors.
 ///
 /// A title and its line never share space with a clip: each has its own
 /// part of the layout, the text wrapping and the headline growing as it
-/// needs (`HeadlineRowLayout`, `ClipStageLayout`).
+/// needs (`HeadlineRowLayout`). A clip is shown at its own shape, with
+/// nothing filled in beside it (`ClipFitLayout`).
 struct WhatsNewHeadlinesView: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     @LargeText private var isLargeText
 
     let headlines: [WhatsNewHeadline]
-    let look: WhatsNewHeadlineLook
-    /// The tallest a clip's frame may be, from the height the notes have.
+    /// The tallest a clip may be, from the height the notes have.
     let maxClipHeight: CGFloat
     /// The notes' side margin: the band runs past it to the window's edges.
     let margin: CGFloat
 
     var body: some View {
-        switch look {
-        case .panel: panel
-        case .band: band
-        case .cards: cards
-        }
-    }
-
-    private var borderWidth: CGFloat {
-        ContrastStrength.lineWidth(1, increasesContrast: increasesContrast)
-    }
-
-    /// The area's edge, as strong as the text with Increase Contrast.
-    private var borderColor: Color {
-        increasesContrast ? theme[ThemeKey.whatsNewTitle].opacity(0.6) : theme[ThemeKey.whatsNewBorder]
-    }
-
-    // MARK: A: the panel
-
-    private var panel: some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return VStack(alignment: .leading, spacing: 22) {
-            ForEach(headlines) { headline in
-                VStack(alignment: .leading, spacing: 10) {
-                    HeadlineClipView(headline: headline, maxHeight: maxClipHeight)
-                    HeadlineText(headline: headline)
-                }
-            }
-        }
-        .padding(16)
-        .background(shape.fill(theme[ThemeKey.whatsNewPanelBackground]))
-        .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
-        .devTag("What's New headlines", tokens: [ThemeKey.whatsNewPanelBackground, ThemeKey.whatsNewBorder])
-        .padding(.horizontal, margin)
-    }
-
-    // MARK: B: the band
-
-    private var band: some View {
         VStack(alignment: .leading, spacing: 24) {
             ForEach(headlines) { headline in
                 HeadlineRowLayout(allowsSideBySide: !isLargeText) {
@@ -83,47 +44,12 @@ struct WhatsNewHeadlinesView: View {
         .devTag("What's New headlines", tokens: [ThemeKey.whatsNewBandBackground, ThemeKey.whatsNewBorder])
     }
 
+    /// The band's edge, as strong as the text with Increase Contrast.
     private var rule: some View {
         Rectangle()
-            .fill(borderColor)
-            .frame(height: borderWidth)
+            .fill(increasesContrast ? theme[ThemeKey.whatsNewTitle].opacity(0.6) : theme[ThemeKey.whatsNewBorder])
+            .frame(height: ContrastStrength.lineWidth(1, increasesContrast: increasesContrast))
             .accessibilityHidden(true)
-    }
-
-    // MARK: C: cards
-
-    private var cards: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            ForEach(headlines) { headline in
-                HeadlineCard(headline: headline, maxClipHeight: maxClipHeight, borderColor: borderColor, borderWidth: borderWidth)
-            }
-        }
-        .padding(.horizontal, margin)
-    }
-}
-
-/// Look C's card: the clip, then the text, on a surface raised above the
-/// window by a shadow and an outline.
-private struct HeadlineCard: View {
-    @Environment(\.theme) private var theme
-    let headline: WhatsNewHeadline
-    let maxClipHeight: CGFloat
-    let borderColor: Color
-    let borderWidth: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        VStack(alignment: .leading, spacing: 12) {
-            HeadlineClipView(headline: headline, maxHeight: maxClipHeight)
-            HeadlineText(headline: headline)
-                .padding(.horizontal, 4)
-                .padding(.bottom, 4)
-        }
-        .padding(12)
-        .background(shape.fill(theme[ThemeKey.whatsNewCardBackground]))
-        .overlay(shape.strokeBorder(borderColor, lineWidth: borderWidth))
-        .shadow(color: .black.opacity(theme.kind == .dark ? 0.38 : 0.11), radius: 12, y: 4)
-        .devTag("What's New headline card", tokens: [ThemeKey.whatsNewCardBackground, ThemeKey.whatsNewBorder])
     }
 }
 
@@ -208,20 +134,21 @@ struct HeadlineClipView: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-        ClipStageLayout(aspectRatio: headline.aspectRatio, maxHeight: maxHeight) {
+        ClipFitLayout(aspectRatio: headline.aspectRatio, maxHeight: maxHeight) {
             ZStack {
+                // Nothing until the poster's decoded, a moment after it
+                // opens: the frame's outline stands in.
                 if let still {
                     Image(decorative: still, scale: 1)
                         .resizable()
                         .interpolation(.high)
-                } else {
-                    theme[ThemeKey.whatsNewMediaBackground]
                 }
                 if hasPlayer, let url = headline.clipURL {
                     HeadlineVideoView(fileURL: url, isPlaying: isPlaying)
                         .allowsHitTesting(false)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(shape)
             .overlay(shape.strokeBorder(mediaBorder, lineWidth: ContrastStrength.lineWidth(1, increasesContrast: increasesContrast)))
             .accessibilityHidden(true)
@@ -229,10 +156,8 @@ struct HeadlineClipView: View {
             .overlay(alignment: .bottomTrailing) { pauseButton }
             .onHover { hovering = $0 }
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
-            .devTag("Headline clip", tokens: [ThemeKey.whatsNewMediaBorder])
         }
-        .background(shape.fill(theme[ThemeKey.whatsNewMediaBackground]))
-        .devTag("Headline stage", tokens: [ThemeKey.whatsNewMediaBackground])
+        .devTag("Headline clip", tokens: [ThemeKey.whatsNewMediaBorder])
         .task(id: budget) { await loadStill() }
         .onScrollVisibilityChange(threshold: 0.3) { isVisible = $0 }
         .task(id: isPlaying) {
@@ -345,30 +270,27 @@ private struct ClipPauseGlyph: View {
 
 // MARK: - Layouts
 
-/// A clip's frame: as wide as it's offered and as tall as the clip at
-/// that width, up to `maxHeight`. A clip that would be taller (an
-/// iPhone's) is fitted into that height and centered, the frame's own
-/// color either side of it.
-nonisolated struct ClipStageLayout: Layout {
+/// A clip at its own shape: as wide as it's offered, unless that would
+/// make it taller than `maxHeight`; then as tall as that, and as wide as
+/// its shape allows (an iPhone's clip, narrower than what's offered). Its
+/// frame is the clip's, with nothing filled in beside it.
+nonisolated struct ClipFitLayout: Layout {
     /// The clip's width divided by its height.
     var aspectRatio: CGFloat
     var maxHeight: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let ratio = safeRatio
-        let fallback = min(maxHeight * ratio, 480)
-        let width = proposal.width.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? fallback
-        return CGSize(width: width, height: min(width / ratio, maxHeight).rounded())
+        let width = proposal.width.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? maxHeight * safeRatio
+        return Self.fitted(ratio: safeRatio, in: CGSize(width: width, height: maxHeight))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let clip = Self.fitted(ratio: safeRatio, in: bounds.size)
         for subview in subviews {
-            subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(clip))
+            subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
         }
     }
 
-    /// The clip's size inside a frame of `size`: as large as fits.
+    /// The largest size of `ratio`'s shape inside `size`.
     static func fitted(ratio: CGFloat, in size: CGSize) -> CGSize {
         guard size.width > 0, size.height > 0 else { return .zero }
         if size.width / ratio <= size.height {
@@ -382,15 +304,21 @@ nonisolated struct ClipStageLayout: Layout {
     }
 }
 
-/// Look B's headline: the clip beside its text where the row is wide
-/// enough, the clip above the text otherwise (and always at the
-/// accessibility text sizes). Two subviews: the clip, then the text. The
-/// text gets a column of its own and grows the row as it wraps.
+/// A headline: the clip beside its text where the row is wide enough, the
+/// clip above the text otherwise (and always at the accessibility text
+/// sizes). Two subviews: the clip, then the text. The text gets a column
+/// of its own and grows the row as it wraps.
+///
+/// Side by side, the clips take the same column, against the text's edge:
+/// a clip narrower than the column (an iPhone's) sits at its own width
+/// beside the text, so every headline's text starts in the same place,
+/// the same space from its clip. Stacked, a clip starts at the text's
+/// leading edge.
 nonisolated struct HeadlineRowLayout: Layout {
     var allowsSideBySide = true
     /// Narrower than this, the clip goes above the text.
     var minimumSideBySideWidth: CGFloat = 440
-    /// The clip's share of the row, side by side.
+    /// The clips' column's share of the row, side by side.
     var clipFraction: CGFloat = 0.46
     var columnSpacing: CGFloat = 18
     var stackedSpacing: CGFloat = 10
@@ -409,9 +337,11 @@ nonisolated struct HeadlineRowLayout: Layout {
         guard subviews.count == 2 else { return }
         let (clip, text) = sizes(width: bounds.width, subviews: subviews)
         if isSideBySide(bounds.width) {
-            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY - clip.height / 2), proposal: ProposedViewSize(clip))
-            let x = bounds.minX + clip.width + columnSpacing
-            subviews[1].place(at: CGPoint(x: x, y: bounds.midY - text.height / 2), proposal: ProposedViewSize(text))
+            let column = clipColumn(bounds.width)
+            let clipX = bounds.minX + column - clip.width
+            subviews[0].place(at: CGPoint(x: clipX, y: bounds.midY - clip.height / 2), proposal: ProposedViewSize(clip))
+            let textX = bounds.minX + column + columnSpacing
+            subviews[1].place(at: CGPoint(x: textX, y: bounds.midY - text.height / 2), proposal: ProposedViewSize(text))
         } else {
             subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(clip))
             subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + clip.height + stackedSpacing), proposal: ProposedViewSize(text))
@@ -422,13 +352,18 @@ nonisolated struct HeadlineRowLayout: Layout {
         allowsSideBySide && width >= minimumSideBySideWidth
     }
 
-    /// The clip's and the text's sizes in a row `width` wide.
+    /// The width of the clips' column, side by side.
+    private func clipColumn(_ width: CGFloat) -> CGFloat {
+        (width * clipFraction).rounded(.down)
+    }
+
+    /// The clip's own size and the text's in a row `width` wide.
     private func sizes(width: CGFloat, subviews: Subviews) -> (clip: CGSize, text: CGSize) {
-        let clipWidth = isSideBySide(width) ? (width * clipFraction).rounded(.down) : width
-        let textWidth = isSideBySide(width) ? width - clipWidth - columnSpacing : width
-        let clip = subviews[0].sizeThatFits(ProposedViewSize(width: clipWidth, height: nil))
+        let column = isSideBySide(width) ? clipColumn(width) : width
+        let textWidth = isSideBySide(width) ? width - column - columnSpacing : width
+        let clip = subviews[0].sizeThatFits(ProposedViewSize(width: column, height: nil))
         let text = subviews[1].sizeThatFits(ProposedViewSize(width: textWidth, height: nil))
-        return (CGSize(width: clipWidth, height: clip.height), CGSize(width: textWidth, height: text.height))
+        return (CGSize(width: min(clip.width, column), height: clip.height), CGSize(width: textWidth, height: text.height))
     }
 }
 

@@ -227,13 +227,9 @@ public enum ThemeAudit {
         .init(foreground: ThemeKey.statusError, background: ThemeKey.settingsBackground, role: .secondaryText),
         .init(foreground: ThemeKey.statusWarning, background: ThemeKey.settingsBackground, role: .graphic),
 
-        // What's New's headlines, on each look's surface
-        .init(foreground: ThemeKey.whatsNewTitle, background: ThemeKey.whatsNewPanelBackground, role: .text),
-        .init(foreground: ThemeKey.whatsNewText, background: ThemeKey.whatsNewPanelBackground, role: .text),
+        // What's New's headlines, on their band
         .init(foreground: ThemeKey.whatsNewTitle, background: ThemeKey.whatsNewBandBackground, role: .text),
         .init(foreground: ThemeKey.whatsNewText, background: ThemeKey.whatsNewBandBackground, role: .text),
-        .init(foreground: ThemeKey.whatsNewTitle, background: ThemeKey.whatsNewCardBackground, role: .text),
-        .init(foreground: ThemeKey.whatsNewText, background: ThemeKey.whatsNewCardBackground, role: .text),
     ]
 
     /// The tokens no check reads, because they carry nothing a person
@@ -251,7 +247,7 @@ public enum ThemeAudit {
         ThemeKey.settingsBorder, ThemeKey.sidebarHoverBackground, ThemeKey.tabHoverBackground,
         ThemeKey.memberListHoverBackground, ThemeKey.chatHoverBackground, ThemeKey.chatSelectionBackground,
         ThemeKey.chatFindMatchBackground, ThemeKey.scrollbarThumb, ThemeKey.scrollbarThumbHover,
-        ThemeKey.whatsNewBorder, ThemeKey.whatsNewMediaBackground, ThemeKey.whatsNewMediaBorder,
+        ThemeKey.whatsNewBorder, ThemeKey.whatsNewMediaBorder,
     ]
 
     /// The checks made at `level`, with the contrast each needs there.

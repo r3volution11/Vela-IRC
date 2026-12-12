@@ -752,13 +752,10 @@ The headline clips at the top of a release's notes in What's New.
 
 | Token | Description | Dark default | Light default |
 | --- | --- | --- | --- |
-| `whatsNew.panelBackground` | The panel the headlines sit in, a step deeper than the window. | `mix(settings.background, #000000, 16%)` | `mix(settings.background, settings.foreground, 4.5%)` |
 | `whatsNew.bandBackground` | The band the headlines sit in, from edge to edge, tinted with the accent. | `mix(settings.background, accent, 7.0%)` | `mix(settings.background, accent, 5%)` |
-| `whatsNew.cardBackground` | A headline's card, raised above the window. | `mix(settings.background, #FFFFFF, 4.5%)` | `mix(settings.background, #FFFFFF, 100%)` |
-| `whatsNew.border` | The edge of the headline area: the panel's outline, the band's rules, a card's outline. | `mix(settings.background, settings.foreground, 14.0%)` | `mix(settings.background, settings.foreground, 12%)` |
+| `whatsNew.border` | The rules above and below the headlines' band. | `mix(settings.background, settings.foreground, 14.0%)` | `mix(settings.background, settings.foreground, 12%)` |
 | `whatsNew.title` | A headline's title. | `settings.foreground` | `settings.foreground` |
 | `whatsNew.text` | The line under a headline's title. | `settings.foreground` | `settings.foreground` |
-| `whatsNew.mediaBackground` | Behind a clip narrower than its frame, such as an iPhone's. | `mix(settings.background, #000000, 30%)` | `mix(settings.background, settings.foreground, 8%)` |
 | `whatsNew.mediaBorder` | The outline around a clip, so the Vela in it stands apart from Vela around it. | `mix(settings.background, settings.foreground, 22%)` | `mix(settings.background, settings.foreground, 16%)` |
 
 ### Nick Colors
