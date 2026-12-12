@@ -746,6 +746,21 @@ The Settings window.
 | `settings.border` | Settings section separators. | `pane.divider` | `pane.divider` |
 | `settings.controlBackground` | Text fields and grouped rows in Settings. | `input.background` | `input.background` |
 
+### What's New
+
+The headline clips at the top of a release's notes in What's New.
+
+| Token | Description | Dark default | Light default |
+| --- | --- | --- | --- |
+| `whatsNew.panelBackground` | The panel the headlines sit in, a step deeper than the window. | `mix(settings.background, #000000, 16%)` | `mix(settings.background, settings.foreground, 4.5%)` |
+| `whatsNew.bandBackground` | The band the headlines sit in, from edge to edge, tinted with the accent. | `mix(settings.background, accent, 7.0%)` | `mix(settings.background, accent, 5%)` |
+| `whatsNew.cardBackground` | A headline's card, raised above the window. | `mix(settings.background, #FFFFFF, 4.5%)` | `mix(settings.background, #FFFFFF, 100%)` |
+| `whatsNew.border` | The edge of the headline area: the panel's outline, the band's rules, a card's outline. | `mix(settings.background, settings.foreground, 14.0%)` | `mix(settings.background, settings.foreground, 12%)` |
+| `whatsNew.title` | A headline's title. | `settings.foreground` | `settings.foreground` |
+| `whatsNew.text` | The line under a headline's title. | `settings.foreground` | `settings.foreground` |
+| `whatsNew.mediaBackground` | Behind a clip narrower than its frame, such as an iPhone's. | `mix(settings.background, #000000, 30%)` | `mix(settings.background, settings.foreground, 8%)` |
+| `whatsNew.mediaBorder` | The outline around a clip, so the Vela in it stands apart from Vela around it. | `mix(settings.background, settings.foreground, 22%)` | `mix(settings.background, settings.foreground, 16%)` |
+
 ### Nick Colors
 
 `nickColors` is an array of colors. Each nickname gets the entry its name hashes to (case-insensitively, RFC 1459 case mapping), so a nick has the same color in every channel, across launches and on every device with the same theme. With `chat.nickColorSource` set to `themeAndShades`, two people in a channel whose names land on the same entry are told apart: the one later in alphabetical order gets a lighter or darker shade of it, at most 24° of hue away, readable and clearly unlike every entry, your own nick's color and the other shades. Entries that would read as plain text (close to `chat.foreground`) or fall under 3:1 against `chat.background` aren't used. When the theme loads, entries that look alike (an OKLab distance under 0.11) are moved a little apart, by an OKLab distance of at most 0.06 and at most 25° of hue, losing at most a third of their chroma, staying at 3:1 and clear of the text; entries that look like no other are used as written. Entries that look like `chat.selfNick` are kept for your own nick, unless a small change makes one clearly different from it and from the rest.

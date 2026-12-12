@@ -25,10 +25,11 @@ public enum ThemeRegistry {
         .init(id: "controls", title: "Controls", description: "Accent, buttons, scrollbars and popovers."),
         .init(id: "status", title: "Status", description: "Semantic colors for connection state and feedback."),
         .init(id: "settings", title: "Settings Window", description: "The Settings window."),
+        .init(id: "whatsNew", title: "What's New", description: "The headline clips at the top of a release's notes in What's New."),
     ]
 
     public static let tokens: [ThemeToken] = window + titleBar + sidebar + rail + tabs + chat + input + memberList
-        + embed + reactions + controls + status + settings
+        + embed + reactions + controls + status + settings + whatsNew
 
     public static func token(_ key: String) -> ThemeToken? {
         index[key].map { tokens[$0] }
@@ -478,5 +479,43 @@ public enum ThemeRegistry {
         t(ThemeKey.settingsControlBackground, "settings",
           "Text fields and grouped rows in Settings.",
           .ref(ThemeKey.inputBackground)),
+    ]
+
+    // The headline area is set apart from the notes under it by a step of
+    // the window's own tone: deeper (the panel), tinted with the accent
+    // (the band) or raised (a card), whichever look What's New uses.
+    private static let whatsNew: [ThemeToken] = [
+        t(ThemeKey.whatsNewPanelBackground, "whatsNew",
+          "The panel the headlines sit in, a step deeper than the window.",
+          dark: .mix(ThemeKey.settingsBackground, "#000000", 0.16),
+          light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.045)),
+        t(ThemeKey.whatsNewBandBackground, "whatsNew",
+          "The band the headlines sit in, from edge to edge, tinted with the accent.",
+          dark: .mix(ThemeKey.settingsBackground, ThemeKey.accent, 0.07),
+          light: .mix(ThemeKey.settingsBackground, ThemeKey.accent, 0.05)),
+        t(ThemeKey.whatsNewCardBackground, "whatsNew",
+          "A headline's card, raised above the window.",
+          dark: .mix(ThemeKey.settingsBackground, "#FFFFFF", 0.045),
+          light: .mix(ThemeKey.settingsBackground, "#FFFFFF", 1)),
+        t(ThemeKey.whatsNewBorder, "whatsNew",
+          "The edge of the headline area: the panel's outline, the band's rules, a card's outline.",
+          dark: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.14),
+          light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.12)),
+        t(ThemeKey.whatsNewTitle, "whatsNew",
+          "A headline's title.",
+          .ref(ThemeKey.settingsForeground)),
+        // As strong as the title: themes such as Solarized have no
+        // contrast to spare for a dimmer line, which reads at text's 4.5:1.
+        t(ThemeKey.whatsNewText, "whatsNew",
+          "The line under a headline's title.",
+          .ref(ThemeKey.settingsForeground)),
+        t(ThemeKey.whatsNewMediaBackground, "whatsNew",
+          "Behind a clip narrower than its frame, such as an iPhone's.",
+          dark: .mix(ThemeKey.settingsBackground, "#000000", 0.3),
+          light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.08)),
+        t(ThemeKey.whatsNewMediaBorder, "whatsNew",
+          "The outline around a clip, so the Vela in it stands apart from Vela around it.",
+          dark: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.22),
+          light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.16)),
     ]
 }
