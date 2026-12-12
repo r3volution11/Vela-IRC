@@ -853,7 +853,7 @@ struct GuideConnectContent: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
-    @Environment(\.setupGuideAddNetwork) private var addNetwork
+    @Environment(\.setupGuideActions) private var actions
     @CompactWidth private var isCompactWidth
     var scroll: ScrollViewProxy?
     var margin: CGFloat = 0
@@ -883,7 +883,7 @@ struct GuideConnectContent: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 GuideSectionTitle(title: "Have a Network or Bouncer?", detail: "Connect with its address and your login. A bouncer keeps you in your channels while Vela is closed.")
-                Button("Add a Network or Bouncer…") { addNetwork() }
+                Button("Add a Network or Bouncer…") { actions?.addNetwork() }
                     .buttonStyle(ThemedButtonStyle(prominent: (shared ?? own)?.hasRequest != true))
                     .frame(minHeight: Platform.isMac ? nil : 44)
                     .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
@@ -898,17 +898,20 @@ struct GuideConnectContent: View {
         }
         .onAppear {
             guard shared == nil, own == nil else { return }
-            let model = ChannelSearchModel(discovery: app.discovery, waitsToBeAsked: true)
-            if let topic = uiState.takeDemoTopic() { model.topic = topic }
-            own = model
+            own = uiState.setupGuideSearch(discovery: app.discovery)
         }
     }
 }
 
+/// What the guide's pages ask of where the guide is.
+struct SetupGuideActions {
+    /// Add a Network or Bouncer…: the window's network editor, or the
+    /// guide's own sheet's when the guide is a sheet.
+    var addNetwork: @MainActor () -> Void
+}
+
 extension EnvironmentValues {
-    /// Add a Network or Bouncer… from the guide: the window's network
-    /// editor, or the guide's own sheet's when the guide is a sheet.
-    @Entry var setupGuideAddNetwork: @MainActor () -> Void = {}
+    @Entry var setupGuideActions: SetupGuideActions? = nil
 }
 
 // MARK: - Finish

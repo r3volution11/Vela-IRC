@@ -48,6 +48,22 @@ public final class UIState {
     /// starts on, taken by the first to appear (`takeDemoTopic()`).
     var demoTopic: DiscoveryTopic?
 
+    /// The setup guide's Connect search, kept while Vela runs: the page
+    /// is built again for a new text size or another container, and what
+    /// was typed or chosen stays (``setupGuideSearch(discovery:)``).
+    @ObservationIgnored private var guideSearch: ChannelSearchModel?
+
+    /// The setup guide's Connect search, made the first time it's asked
+    /// for, asking nothing until someone searches or picks a topic (on the
+    /// demo's `--topic`, that one).
+    func setupGuideSearch(discovery: ChannelDiscovery) -> ChannelSearchModel {
+        if let guideSearch { return guideSearch }
+        let model = ChannelSearchModel(discovery: discovery, waitsToBeAsked: true)
+        if let topic = takeDemoTopic() { model.topic = topic }
+        guideSearch = model
+        return model
+    }
+
     /// The topic demo mode starts on, once.
     func takeDemoTopic() -> DiscoveryTopic? {
         guard let topic = demoTopic else { return nil }

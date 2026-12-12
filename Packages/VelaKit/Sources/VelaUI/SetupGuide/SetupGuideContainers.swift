@@ -39,7 +39,7 @@ struct SetupGuideView: View {
             case (_, .pane): GuidePagesContainer(isFullScreen: false)
             }
         }
-        .environment(\.setupGuideAddNetwork, addNetworkAction)
+        .environment(\.setupGuideActions, SetupGuideActions(addNetwork: addNetworkAction))
         // A network added from the guide, or joined through Quick Connect,
         // finishes Connect.
         .onChange(of: app.sessions.count) { old, new in
@@ -309,9 +309,11 @@ struct GuideSceneBand<Accessory: View>: View {
                 let size = proxy.size
                 // Under the status bar too: what's above the band itself.
                 let statusBar = max(0, size.height - height)
-                // Wide enough to fill the band from `sceneOffset` down, and
-                // a little wider than the pane, so its faded sides are off it.
-                let sceneWidth = max(size.width * 1.06, size.height / (1 - sceneOffset) * WelcomeScene.aspectRatio)
+                // Tall enough to fill the band from `sceneOffset` down; a
+                // little wider than an iPhone, so its faded sides are off
+                // the screen, and in a wide pane no wider than the welcome
+                // screen's, centered.
+                let sceneWidth = max(min(size.width * 1.06, 760), size.height / (1 - sceneOffset) * WelcomeScene.aspectRatio)
                 let sceneHeight = sceneWidth / WelcomeScene.aspectRatio
                 WelcomeSceneView(scene: scene)
                     .equatable()
@@ -329,8 +331,11 @@ struct GuideSceneBand<Accessory: View>: View {
                     // the stars and the moon.
                     .overlay(alignment: .top) {
                         if statusBar > 0 {
-                            LinearGradient(colors: [background.opacity(0.9), background.opacity(0)], startPoint: .top, endPoint: .bottom)
-                                .frame(height: statusBar + 28)
+                            LinearGradient(
+                                stops: [.init(color: background.opacity(0.96), location: 0), .init(color: background.opacity(0.85), location: 0.6), .init(color: background.opacity(0), location: 1)],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                            .frame(height: statusBar + 36)
                         }
                     }
             }
@@ -612,9 +617,7 @@ struct GuideSplitContainer: View {
         .guidePageChanges(step, focus: $titleFocused)
         .onAppear {
             guard search == nil else { return }
-            let model = ChannelSearchModel(discovery: app.discovery, waitsToBeAsked: true)
-            if let topic = uiState.takeDemoTopic() { model.topic = topic }
-            search = model
+            search = uiState.setupGuideSearch(discovery: app.discovery)
         }
     }
 }
@@ -688,9 +691,7 @@ struct GuideStepList: View {
 /// the window and a conversation with the choices so far, or Connect's
 /// channels.
 struct GuideLargePreview: View {
-    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.chatStyle) private var style
     let step: SetupGuideStep
     let search: ChannelSearchModel?
 
@@ -701,15 +702,11 @@ struct GuideLargePreview: View {
                 let scene = WelcomeScene(theme: theme)
                 let width = min(proxy.size.width - 80, 640)
                 let height = (width / WelcomeScene.aspectRatio).rounded()
-                VStack(spacing: 0) {
-                    WelcomeSceneView(scene: scene)
-                        .equatable()
-                        .frame(width: width, height: height)
-                    GlassTitle(title: step == .start ? "Welcome to Vela" : LocalizedStringKey(GuideEnding(guide: app.setupGuide, hasNetworks: !app.sessions.isEmpty).title), scene: scene, font: style.font(size: 40, weight: .bold), size: 40)
-                        .offset(y: -height * 0.13)
-                        .accessibilityHidden(true)
-                }
-                .frame(width: proxy.size.width, height: proxy.size.height)
+                // The scene alone: the column has the page's title.
+                WelcomeSceneView(scene: scene)
+                    .equatable()
+                    .frame(width: width, height: height)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .background(theme[ThemeKey.chatBackground])
         case .connect:
@@ -755,15 +752,14 @@ struct GuideSplitPhoneContainer: View {
                         spokenTitle: step.spokenTitle(guide: guide, hasNetworks: hasNetworks),
                         height: step == .connect ? 118 : 210,
                         titleSize: 28,
-                        sceneOffset: step == .connect ? 0.30 : 0.12,
+                        sceneOffset: step == .connect ? 0.30 : 0.04,
                         focus: $titleFocused
                     ) {
                         GuideSkipButton(style: .capsule)
                     }
                 default:
-                    VStack(spacing: 10) {
+                    VStack(spacing: 4) {
                         HStack {
-                            GuideProgress()
                             Spacer()
                             GuideSkipButton()
                         }

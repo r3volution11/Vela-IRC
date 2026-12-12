@@ -56,11 +56,21 @@ extension View {
 private struct SetupGuidePresentation: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    #if os(iOS)
+    /// Compact (an iPhone, a narrow iPad window): the guide covers the
+    /// screen. Read here rather than from `UIState.isCompactLayout`, which
+    /// the window sets after its first frame.
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     func body(content: Content) -> some View {
         let guide = app.setupGuide
         let design = SetupGuideDesign.current
-        let coversScreen = guide.isShowing && design.container != .sheet && uiState.isCompactLayout
+        #if os(iOS)
+        let coversScreen = guide.isShowing && design.container != .sheet && sizeClass == .compact
+        #else
+        let coversScreen = false
+        #endif
         content
             #if os(iOS)
             // Under the guide, VoiceOver reads only the guide.

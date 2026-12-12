@@ -32,7 +32,7 @@ struct ChatColumnView: View {
         // too (which would tint those twice).
         let onMaterial = vibrancy.material(for: .content) != nil
 
-        if app.setupGuide.isShowing, SetupGuideDesign.current.container != .sheet, !uiState.isCompactLayout {
+        if app.setupGuide.isShowing, SetupGuideDesign.current.container != .sheet, compactShell == nil {
             // Set Up Vela, in the conversation's place beside the sidebar
             // (on iPhone it covers the screen: `setupGuidePresentation()`).
             SetupGuideView(placement: .pane)
