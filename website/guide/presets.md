@@ -15,7 +15,7 @@ To go through these with the theme and text size, a page at a time, use [Customi
 
 Pick any layout with any style and any density. Each row changes only its own settings, in one go, so choosing a layout never touches your message style, your font, your media settings or anything else you've set. **Presets never change your theme.**
 
-<Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
+<Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: Set Up Vela… and Customize Appearance… at the top, then four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-iphone="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-ipad="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
 
 Each card has a little 8-bit picture of what it changes, in your theme's colors: the whole window for a layout, a few messages for a style or a density. The **Preview** under them is your chat as it looks now, with your theme, font and other message settings. **Make It Yours**, at the bottom, links to **Layout**, **Messages**, **Media** and **Themes** for everything else.
 

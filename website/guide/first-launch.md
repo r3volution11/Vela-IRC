@@ -66,7 +66,7 @@ Then [Discover](/guide/finding-channels#discover)'s search and topics:
 
 Channels show as cards, with their network, how many people are in them and their topic. **Show More** shows the rest. A card is a button: <Device mac>click</Device><Device touch>tap</Device> it to join that channel. Nothing is looked up until you do one of these: opening Vela contacts no one. The channels come from [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC, and it gets only what you type or the topic's words (see [Privacy](/help/privacy)).
 
-<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: the picture gone, the search at the top with a Programming token and Cancel, then cards for ##programming and #swift-lang on Libera.Chat, each with its people and topic, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
+<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: the picture gone, the search at the top with a Programming token and Cancel, then cards for ##programming, ##rust and #swift-lang on Libera.Chat, each with its people and topic, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
 
 ## 3. Join With Quick Connect {#quick-connect}
 
