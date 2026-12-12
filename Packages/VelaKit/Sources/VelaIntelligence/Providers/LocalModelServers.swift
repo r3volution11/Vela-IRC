@@ -99,10 +99,15 @@ nonisolated public struct LocalModelDetector: Sendable {
 
     /// The longest Vela waits for a server to answer.
     public static let timeout: TimeInterval = 1
+    /// How long each request may take: `timeout` in the app. Tests give a
+    /// stalled runner more, since a request's own limit wins over its
+    /// session's.
+    let requestTimeout: TimeInterval
 
-    init(session: URLSession, baseURLs: [LocalModelServer: URL] = [:]) {
+    init(session: URLSession, baseURLs: [LocalModelServer: URL] = [:], requestTimeout: TimeInterval = Self.timeout) {
         self.session = session
         self.baseURLs = baseURLs
+        self.requestTimeout = requestTimeout
     }
 
     /// The real servers on this Mac.
@@ -115,7 +120,11 @@ nonisolated public struct LocalModelDetector: Sendable {
     static func stubbed(configuration: URLSessionConfiguration, baseURLs: [LocalModelServer: URL]) -> LocalModelDetector {
         // Stubs answer at once, so the limits are only for a stalled test
         // runner: as AIProviderFactory.stubbed's, not the real servers' second.
-        LocalModelDetector(session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 30, configuration: configuration), baseURLs: baseURLs)
+        LocalModelDetector(
+            session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 30, configuration: configuration),
+            baseURLs: baseURLs,
+            requestTimeout: 10
+        )
     }
 
     /// Every server's state, looked for at the same time, off the main actor.
@@ -134,7 +143,7 @@ nonisolated public struct LocalModelDetector: Sendable {
     /// One server: running when its model list answers with JSON.
     func probe(_ server: LocalModelServer) async -> LocalServerState {
         let base = baseURLs[server] ?? server.baseURL
-        var request = URLRequest(url: base.appending(path: "models"), timeoutInterval: Self.timeout)
+        var request = URLRequest(url: base.appending(path: "models"), timeoutInterval: requestTimeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await session.data(for: request),
               let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),

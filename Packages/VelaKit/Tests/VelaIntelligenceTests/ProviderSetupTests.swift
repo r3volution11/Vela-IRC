@@ -223,6 +223,13 @@ struct ProviderSetupTests {
         #expect(await models.detectLocalServers().isEmpty)
     }
 
+    /// The app waits a second for a server, no more: a slow answer means
+    /// none is running, and the pane doesn't hang on it.
+    @Test func theAppWaitsASecond() {
+        #expect(LocalModelDetector.live().requestTimeout == 1)
+        #expect(LocalModelDetector.timeout == 1)
+    }
+
     /// The real network code against a real server on the loopback
     /// address (what Ollama and LM Studio listen on), and a closed port,
     /// which is answered at once.
@@ -231,12 +238,16 @@ struct ProviderSetupTests {
         let port = try await server.start()
         defer { server.stop() }
         let closed = try await ModelListServer.closedPort()
+        // The app gives a server a second (`LocalModelDetector.timeout`);
+        // CI's runner can stall longer than that before even this local
+        // server answers, so the test allows 10.
         let detector = LocalModelDetector(
-            session: AIHTTPClient.makeSession(requestTimeout: LocalModelDetector.timeout, resourceTimeout: LocalModelDetector.timeout * 2),
+            session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 20),
             baseURLs: [
                 .ollama: URL(string: "http://127.0.0.1:\(port)/v1")!,
                 .lmStudio: URL(string: "http://127.0.0.1:\(closed)/v1")!,
-            ]
+            ],
+            requestTimeout: 10
         )
         let started = ContinuousClock.now
         let found = await detector.detect()
