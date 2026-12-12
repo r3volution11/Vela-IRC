@@ -146,7 +146,7 @@ Type what you're into, or use **Join by Name…** with a channel such as `#liber
 
 Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for navigation and groups messages under each sender's name. If that's not you, <Device mac>click</Device><Device touch>tap</Device> **Customize Appearance** on the welcome screen. It goes through Vela's look in four pages, with a preview at the top of each, and every choice changes Vela at once:
 
-<Screenshot src="/screenshots/customize-appearance.webp" alt="Customize Appearance's first page, Choose a Theme, in Vela Night: the valley scene behind the title, a preview of a conversation, When It Changes with Never, With Light and Dark Mode, At Sunrise and Sunset and At Set Times, and Vela's themes as cards; at the bottom, Back, 1 of 4 and Next, with Not Now at the top" caption="Customize Appearance, at its first page." caption-iphone="Customize Appearance on iPhone." caption-ipad="Customize Appearance on iPad." />
+<Screenshot src="/screenshots/customize-appearance.webp" alt="Customize Appearance's first page, Choose a Theme, in Vela Night: the valley scene behind the title, a preview of a conversation, When It Changes with Stays as chosen, Matches the system and Sunrise and sunset, and Vela's themes as cards; at the bottom, the step dots, 1 of 4 and Next, with Not Now at the top" caption="Customize Appearance, at its first page." caption-iphone="Customize Appearance on iPhone." caption-ipad="Customize Appearance on iPad." />
 
 1. **Choose a Theme:** one of Vela's themes, and whether it changes between day and night. See [Choosing a theme](/customize/themes).
 2. **Choose a Layout:** a window layout and a message style, as in [Presets](/guide/presets).
