@@ -141,18 +141,22 @@ struct JoinOutcomeTests {
 
     @Test func aNickTurnedDownWhileConnecting() {
         let session = session(connected: false)
+        // A 433 alone isn't a refusal yet: the client tries the backups.
         feed(session, ":irc.test 433 * doug :Nickname is already in use")
+        #expect(session.registrationNickRefusal == nil)
+        // With every one taken, the client asks; Quick Connect names yours.
+        session.handle(.nickNeeded(IRCNickRequest(rejected: "dougie", code: "433", serverReason: "Nickname is already in use",
+                                                  tried: ["doug", "dougie"], suggestion: "doug_")))
         #expect(session.registrationNickRefusal == NickRefusal(nick: "doug", code: "433", reason: "Nickname is already in use"))
         #expect(session.registrationNickRefusal?.isInUse == true)
-        // The alternates the client tries after it aren't Vela's choice.
-        feed(session, ":irc.test 433 * doug_ :Nickname is already in use")
-        #expect(session.registrationNickRefusal?.nick == "doug")
     }
 
     @Test func aNickNotAllowed() {
         let session = session(connected: false)
-        feed(session, ":irc.test 432 * doug :Erroneous Nickname")
+        session.handle(.nickNeeded(IRCNickRequest(rejected: "d*ug", code: "432", serverReason: "Erroneous Nickname",
+                                                  tried: ["doug", "d*ug"], suggestion: "doug_")))
         #expect(session.registrationNickRefusal?.isInUse == false)
+        #expect(session.registrationNickRefusal?.nick == "d*ug")
     }
 
     @Test func aNickInUseOnceConnectedIsntRegistrations() {

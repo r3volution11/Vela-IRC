@@ -99,17 +99,17 @@ struct ChatColumnView: View {
                                 .id(session.id)
                         }
                     }
-                    // A: the question in the console, over its message box.
-                    .overlay(alignment: .bottom) {
-                        if let request = session.nickRequest, buffer.kind == .server, SetupGuideDesign.current.nickPrompt == .a {
-                            NickRequestCard(session: session, request: request)
-                                .transition(.opacity)
-                        }
-                    }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)
                     .translationHost(buffer: buffer)
                     .onscreenEntity(buffer: buffer, session: session)
+                // A: the question in the console, above its message box: the
+                // console's last lines stay in view above it.
+                if let request = session.nickRequest, buffer.kind == .server, SetupGuideDesign.current.nickPrompt == .a {
+                    NickRequestCard(session: session, request: request)
+                        .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
+                        .transition(.opacity)
+                }
                 if usesTabs && style.tabPlacement == .bottom {
                     TabStackView(placement: .bottom)
                 }

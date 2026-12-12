@@ -379,9 +379,10 @@ enum DemoContent {
 
 extension AppModel {
     /// Demo mode's `--nick-taken`: Libera.Chat asking for another nickname,
-    /// both of its own taken, with its console open, as a network does when
-    /// every nickname it has is taken as it connects.
-    public func showNickRequestForDemo() {
+    /// both of its own taken, as a network does when every nickname it has
+    /// is taken as it connects; with its console open unless
+    /// `selectsConsole` is false (a `--select` chose another conversation).
+    public func showNickRequestForDemo(selectsConsole: Bool = true) {
         guard isDemo, let libera = sessions.first(where: { $0.displayName == "Libera.Chat" }) else { return }
         let request = IRCNickRequest(
             rejected: "dougie", code: "433", serverReason: "Nickname is already in use",
@@ -389,7 +390,7 @@ extension AppModel {
         )
         libera.connectionState = .registering
         libera.nickRequest = request
-        libera.error(NickPrompt.explanation(request, network: libera.displayName), in: libera.serverBuffer)
-        select(libera.serverBuffer)
+        libera.add(ChatLine(time: DemoClock.now, kind: .error, text: NickPrompt.explanation(request, network: libera.displayName)), to: libera.serverBuffer)
+        if selectsConsole { select(libera.serverBuffer) }
     }
 }

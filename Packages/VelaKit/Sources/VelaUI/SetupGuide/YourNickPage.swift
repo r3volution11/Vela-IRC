@@ -137,11 +137,16 @@ struct YourNickPage: View {
     @Environment(\.theme) private var theme
     @CompactWidth private var isCompactWidth
     @LargeText private var isLargeText
+    @Environment(\.reducesMotion) private var reduceMotion
     let design: SetupGuideDesign.NickPage
     @Bindable var model: NickPageModel
     let titleFocus: AccessibilityFocusState<Bool>.Binding
     /// Return in the last field, or with a hardware keyboard: Continue.
     let onContinue: () -> Void
+    /// More of the page below what shows: its foot fades into the bar.
+    @State private var hasMoreBelow = false
+
+    private static let endID = "yourNickname.end"
 
     var body: some View {
         let guide = app.setupGuide
@@ -159,6 +164,7 @@ struct YourNickPage: View {
                     if guide.flow != .firstLaunch { GuideSkipButton(style: .capsule) }
                 }
             }
+            ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: 20) {
                     if design == .b {
@@ -173,6 +179,7 @@ struct YourNickPage: View {
                     }
                     NickFields(design: design, model: model, onContinue: onContinue)
                     skipRow
+                    Color.clear.frame(height: 1).id(Self.endID)
                 }
                 .padding(design == .b ? 22 : 0)
                 .background {
@@ -192,6 +199,28 @@ struct YourNickPage: View {
             #if os(iOS)
             .scrollDismissesKeyboard(.interactively)
             #endif
+            // Clear of the bar at the very end, fading into it until then.
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.containerSize.height < geometry.contentSize.height - 2
+            } action: { _, more in
+                hasMoreBelow = more
+            }
+            .mask { GuideBottomFade(isOn: hasMoreBelow) }
+            // Advanced opened: its fields in view.
+            .onChange(of: model.showsAdvanced) { _, shows in
+                guard shows else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { scroll.scrollTo(Self.endID, anchor: .bottom) }
+                }
+            }
+            .task {
+                // Demo mode's --nick-advanced: shown open, in view.
+                guard model.showsAdvanced, ProcessInfo.processInfo.arguments.contains("--nick-advanced") else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                scroll.scrollTo(Self.endID, anchor: .bottom)
+            }
+            }
         }
         .overlay(alignment: .topTrailing) {
             if design == .b, guide.flow != .firstLaunch {
@@ -307,6 +336,9 @@ struct NickFields: View {
             // for a tap, keeping the page in view.
             if model.trimmedNick.isEmpty { focus = .nick }
             #endif
+            // Demo mode's --nick-focus: the nickname with the keyboard up.
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--demo"), arguments.contains("--nick-focus") { focus = .nick }
         }
     }
 

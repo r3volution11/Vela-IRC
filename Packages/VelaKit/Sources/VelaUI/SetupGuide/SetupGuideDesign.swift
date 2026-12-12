@@ -19,6 +19,7 @@ import VelaStore
 ///                                    the guide open on that page
 ///     --nick-filled                  Your Nickname filled in, with two backups
 ///     --nick-advanced                its Advanced (username, real name) open
+///     --nick-focus                   its nickname field focused (the keyboard up)
 ///     --nick-taken                   Libera.Chat asking for another nickname
 ///     --welcome-search rust          the welcome screen's search, typed
 ///     --setup-guide-offer            the offer to Vela 1 upgraders
@@ -41,7 +42,7 @@ struct SetupGuideDesign: Equatable {
 
     /// How a network asks for another nickname when every one is taken.
     enum NickPrompt: String, CaseIterable {
-        /// A: a card in the network's console, over its message box.
+        /// A: a card in the network's console, above its message box.
         case a
         /// B: a bar at the top of every conversation on the network.
         case b

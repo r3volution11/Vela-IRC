@@ -13,7 +13,7 @@ import VelaTheme
 // the rest of Vela goes on. Its look is one of two still being chosen
 // (`SetupGuideDesign.NickPrompt`):
 //
-// - A: a card in the network's console, over its message box; elsewhere
+// - A: a card in the network's console, above its message box; elsewhere
 //   on the network, the connection bubble says it needs a nickname, with
 //   Choose… to go there.
 // - B: a bar at the top of every conversation on the network.
@@ -35,7 +35,8 @@ struct NickRequestTop: View {
         Group {
             switch design {
             case .b:
-                NickRequestBar(session: session, request: request)
+                // Above the messages, in the column (`ChatColumnView`).
+                EmptyView()
             case .a where !isConsole:
                 bubble
             case .a:

@@ -624,8 +624,10 @@ public final class NetworkSession: Identifiable {
             rebuildMatchers()
         case .nickNeeded(let request):
             nickRequest = request
-            // Quick Connect asks in its own sheet.
-            registrationNickRefusal = NickRefusal(nick: request.rejected, code: request.code, reason: request.serverReason)
+            // Quick Connect asks in its own sheet, naming the nickname you
+            // chose when it's taken (not the last backup tried).
+            let named = request.isInUse ? (request.tried.first ?? request.rejected) : request.rejected
+            registrationNickRefusal = NickRefusal(nick: named, code: request.code, reason: request.serverReason)
             error(NickPrompt.explanation(request, network: displayName), in: serverBuffer)
             host?.sessionDidChangeConnection(self)
         case .isupportChanged(let support):

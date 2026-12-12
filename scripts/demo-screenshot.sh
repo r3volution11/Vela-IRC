@@ -32,11 +32,17 @@
 #              step, and --quick-connect-login opens its "I have an
 #              account" login),
 #            --no-selection (the demo's networks with no conversation open),
-#            --setup-guide start|theme|layout|text|sidebar|connect|done (Set
-#              Up Vela open on that page),
-#            --welcome-results r1|r2|r3 (how Find Your People makes room for
-#              results), --welcome-search <text> (its search typed, the field
-#              focused), --setup-guide-offer (the offer to Vela 1 upgraders),
+#            --setup-guide nick|theme|layout|text|sidebar (Set Up Vela open on
+#              that page; nick is Your Nickname, as on first launch),
+#            --nick-page a|b|c (Your Nickname's look), --nick-filled (filled
+#              in, with two backups), --nick-advanced (its Advanced open),
+#              --nick-focus (its nickname field focused),
+#            --nick-taken (Libera.Chat asking for another nickname, its
+#              console open unless --select picks another conversation),
+#              --nick-prompt a|b (how it asks),
+#            --welcome-search <text> (Find Your People's search typed, the
+#              field focused), --setup-guide-offer (the offer to Vela 1
+#              upgraders),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --settings-pane <pane> (presets, appearance, layout, messages,
 #              media, networks, notifications, intelligence, aiProviders,

@@ -55,7 +55,7 @@ struct NickRequestTests {
         #expect(request.suggestion == "doug_")
         #expect(session.connectionState == .registering, "the connection waits")
         #expect(console(session).contains { $0.contains("doug, dougie and dg are taken on Libera.Chat.") })
-        #expect(session.registrationNickRefusal?.nick == "dg", "Quick Connect hears of it")
+        #expect(session.registrationNickRefusal?.nick == "doug", "Quick Connect hears of it, naming yours")
         let transport = try #require(factory.latest)
         #expect(!transport.sentLines.contains { $0.hasPrefix("NICK doug_") }, "nothing made up")
     }

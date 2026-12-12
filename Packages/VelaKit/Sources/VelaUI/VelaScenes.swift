@@ -260,7 +260,7 @@ final class AppInstances {
             // --welcome-search rust: the welcome screen's search, typed.
             uiState.demoSearch = DemoArguments.welcomeSearch(from: arguments)
             // --nick-taken: Libera.Chat asking for another nickname.
-            if arguments.contains("--nick-taken") { app.showNickRequestForDemo() }
+            if arguments.contains("--nick-taken") { app.showNickRequestForDemo(selectsConsole: !arguments.contains("--select")) }
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
             // --palette commands|buffers: the palette open over the window.
