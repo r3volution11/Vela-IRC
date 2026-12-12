@@ -43,6 +43,11 @@
 #              field focused), --setup-guide-offer (the offer to Vela 1
 #              upgraders),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
+#            --whats-new (the What's New window, 560x640 unless --size is
+#              given; --whats-new-headlines a|b|c picks how its headlines
+#              look, --whats-new-frame poster|<seconds> shows a still of
+#              each clip, as a snapshot can't show one playing, and
+#              --settings-scroll <points> scrolls it down),
 #            --settings-pane <pane> (presets, appearance, layout, messages,
 #              media, networks, notifications, intelligence, aiProviders,
 #              aiPrivacy, integrations, updates, advanced; renders the

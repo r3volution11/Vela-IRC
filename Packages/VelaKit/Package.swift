@@ -93,7 +93,10 @@ let package = Package(
         // THIRD_PARTY_NOTICES.md).
         // Resources/CHANGELOG.md is a symbolic link to the repository's
         // CHANGELOG.md, for What's New; SwiftPM and Xcode both copy the file
-        // it points to. The welcome scene draws through Savage (on screen
+        // it points to. So do the headline clips at the top of What's New
+        // (`WhatsNewHeadlines`): links to the website's own videos and
+        // posters, one `.copy` each, landing at the bundle's top level.
+        // The welcome scene draws through Savage (on screen
         // and as SVG). Settings → Integrations reads the bundled Alfred
         // workflow's version with ZIPFoundation (already in the app for
         // VelaTheme's .vsix import).
@@ -104,7 +107,14 @@ let package = Package(
                 .product(name: "Savage", package: "Savage"),
                 .product(name: "ZIPFoundation", package: "ZIPFoundation"),
             ],
-            resources: [.copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/CHANGELOG.md")],
+            resources: [
+                .copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/CHANGELOG.md"),
+                // What's New in 2.0's headlines.
+                .copy("Resources/WhatsNew/iphone-navigation.mp4"), .copy("Resources/WhatsNew/iphone-navigation.webp"),
+                .copy("Resources/WhatsNew/mac-discover.mp4"), .copy("Resources/WhatsNew/mac-discover.webp"),
+                .copy("Resources/WhatsNew/mac-themes.mp4"), .copy("Resources/WhatsNew/mac-themes.webp"),
+                .copy("Resources/WhatsNew/mac-command-palette.mp4"), .copy("Resources/WhatsNew/mac-command-palette.webp"),
+            ],
             swiftSettings: mainActorByDefault
         ),
 

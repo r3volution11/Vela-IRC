@@ -13,8 +13,9 @@ import VelaStore
 import VelaTheme
 
 /// "What's New in Vela <version>": important notices for this Mac first,
-/// then the release's changelog section, and a link to the full
-/// changelog. Opens on the first launch of a new version
+/// then the release's headlines, if it has any (a few short clips with a
+/// title and a line each, `WhatsNewHeadlines`), then its changelog
+/// section, and a link to the full changelog. Opens on the first launch of a new version
 /// (``WhatsNewLaunch``) and from Help → What's New in Vela. Esc, Return or
 /// ⌘W closes it.
 struct WhatsNewView: View {
@@ -41,6 +42,17 @@ struct WhatsNewView: View {
 
     /// Parsed once per window, not on every redraw.
     @State private var content = WhatsNewContent.load()
+    /// The height the notes have: a headline's clip is never taller than
+    /// about 60% of it, so each can be seen whole with its title under it.
+    @State private var notesHeight: CGFloat = 0
+
+    /// The notes' side margin.
+    private static let margin: CGFloat = 28
+
+    /// The tallest a headline's clip may be.
+    private var maxClipHeight: CGFloat {
+        min(340, max(140, (notesHeight * 0.6).rounded()))
+    }
 
     var body: some View {
         let notices = WhatsNewNotice.current(in: WhatsNewContext(
@@ -61,20 +73,37 @@ struct WhatsNewView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             ForEach(notices) { notice in noticeView(notice) }
                         }
+                        .padding(.horizontal, Self.margin)
                     }
-                    if content.blocks.isEmpty {
-                        Text("The release notes aren't available. See the full changelog on the website.")
-                            .font(.ui(size: 13))
-                            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                    } else {
-                        ChangelogBlocksView(blocks: content.displayBlocks)
+                    if !content.headlines.isEmpty {
+                        WhatsNewHeadlinesView(
+                            headlines: content.headlines,
+                            look: WhatsNewHeadlineLook.current,
+                            maxClipHeight: maxClipHeight,
+                            margin: Self.margin
+                        )
                     }
+                    Group {
+                        if content.blocks.isEmpty {
+                            Text("The release notes aren't available. See the full changelog on the website.")
+                                .font(.ui(size: 13))
+                                .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                        } else {
+                            ChangelogBlocksView(blocks: content.displayBlocks)
+                        }
+                    }
+                    .padding(.horizontal, Self.margin)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 22)
+                // The band runs from the header's line, with nothing above it.
+                .padding(.top, startsWithBand(notices: notices) ? 0 : 22)
+                .padding(.bottom, 22)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.automatic)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { notesHeight = $0 }
+            #if os(iOS)
+            .modifier(WhatsNewDemoScroll())
+            #endif
             SettingsHairline()
             footer
         }
@@ -98,6 +127,10 @@ struct WhatsNewView: View {
                 .opacity(0)
                 .accessibilityHidden(true)
         }
+    }
+
+    private func startsWithBand(notices: [WhatsNewNotice]) -> Bool {
+        notices.isEmpty && !content.headlines.isEmpty && WhatsNewHeadlineLook.current == .band
     }
 
     // MARK: Header and footer
@@ -181,6 +214,8 @@ struct WhatsNewContent {
     var blocks: [Changelog.Block]
     /// `blocks` with their inline markdown parsed, once.
     var displayBlocks: [ChangelogDisplayBlock]
+    /// The clips above the notes; none for most versions.
+    var headlines: [WhatsNewHeadline]
 
     init(version: String, subtitle: String?, blocks: [Changelog.Block]) {
         self.version = version
@@ -188,6 +223,7 @@ struct WhatsNewContent {
         self.subtitle = subtitle
         self.blocks = blocks
         displayBlocks = blocks.enumerated().map { ChangelogDisplayBlock(id: $0, block: $1) }
+        headlines = WhatsNewHeadlines.headlines(for: version)
     }
 
     /// `version`'s notes: its own section, found by the bare number (a
@@ -289,3 +325,29 @@ private extension ChangelogDisplayBlock {
         if case .heading = block { true } else { false }
     }
 }
+
+#if os(iOS)
+/// Demo mode's `--whats-new --settings-scroll <points>` on iPhone and iPad,
+/// as a Mac snapshot's: What's New scrolled down that far once it's laid
+/// out, or to its end for 9999 or more. Nothing without the arguments.
+private struct WhatsNewDemoScroll: ViewModifier {
+    static let offset: CGFloat? = ProcessInfo.processInfo.arguments.contains("--whats-new")
+        ? DemoArguments.settingsScroll(from: ProcessInfo.processInfo.arguments)
+        : nil
+
+    @State private var position = ScrollPosition(edge: .top)
+
+    func body(content: Content) -> some View {
+        if let offset = Self.offset {
+            content
+                .scrollPosition($position)
+                .task {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    if offset >= 9999 { position.scrollTo(edge: .bottom) } else { position.scrollTo(y: offset) }
+                }
+        } else {
+            content
+        }
+    }
+}
+#endif

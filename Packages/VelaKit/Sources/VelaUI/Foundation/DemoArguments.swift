@@ -59,6 +59,13 @@ import VelaTheme
 /// Updates, the Alfred workflow as a download), and `--edition direct` as
 /// the direct download (`AppEdition.demoOverride(in:)`).
 ///
+/// `--whats-new` opens What's New (a Mac snapshot draws its window, 560 ×
+/// 640 unless `--size` is given), with `--whats-new-headlines a|b|c`
+/// choosing how its headlines look (`WhatsNewHeadlineLook`) and
+/// `--whats-new-frame poster|<seconds>` showing a still in place of each
+/// clip (`WhatsNewHeadlineStill`). `--settings-scroll <points>` scrolls it
+/// down, as it does a Settings pane.
+///
 /// `--demo-clock 9:41` dates the demo as if it's 9:41 today (24-hour,
 /// `21:05` for 9:05 PM), whatever the real time: its messages, and the
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
@@ -113,11 +120,12 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineLook.argument, WhatsNewHeadlineStill.argument:
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
-                // `AppEdition.current` and by `SetupGuideDemo`.
+                // `AppEdition.current`, by `SetupGuideDemo` and by What's
+                // New's headlines.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }
