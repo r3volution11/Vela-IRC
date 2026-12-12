@@ -351,11 +351,12 @@ public final class ChannelDiscovery {
         DemoChannelSearch.channel(spec)
     }
 
-    /// The nick to join a new network with: the one your networks use most.
-    /// In demo mode, the demo's own (never your account's name, in a
-    /// screenshot or a video).
+    /// The nick to join a new network with: Your Identity's, or without
+    /// one, the one your networks use most. In demo mode, the demo's own
+    /// (never your account's name, in a screenshot or a video).
     public var preferredNick: String? {
         if app?.isDemo == true { return DemoContent.nick }
+        if let identity = app?.identity, identity.hasNick { return identity.nick }
         let nicks = (app?.networkStore.networks ?? []).filter { $0.parentNetworkID == nil && $0.bouncerKind == .none }.map(\.nick)
         let counts = Dictionary(nicks.map { ($0, 1) }, uniquingKeysWith: +)
         return counts.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }?.key
@@ -583,12 +584,15 @@ public final class ChannelDiscovery {
     /// as it connects, or nothing.
     private func add(_ network: DiscoveryNetwork, nick: String, login: Login?, channel: String? = nil, key: String? = nil) throws -> NetworkSession {
         guard let app else { throw AppActionError.unknownNetwork }
+        // Your Identity's nickname is left for it to fill in, with its
+        // backups, so the network follows it if it changes.
+        let followsIdentity = app.identity.hasNick && nick.caseInsensitiveCompare(app.identity.nick) == .orderedSame
         var config = NetworkConfig(
             name: network.name,
             host: network.host,
             port: network.port,
             useTLS: network.tls,
-            nick: nick,
+            nick: followsIdentity ? "" : nick,
             autoJoin: channel.map { [AutoJoinChannel(name: $0, hasKey: key != nil)] } ?? []
         )
         config.allowInvalidCertificates = network.tls && (KnownNetworks.network(matching: network)?.allowsInvalidCertificates ?? false)

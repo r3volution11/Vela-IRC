@@ -26,7 +26,8 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
     case media
     /// Notifications, highlight words and Activity.
     case notifications
-    /// Reconnecting, channels and moderation.
+    /// Your identity (nickname and backups), reconnecting, channels and
+    /// moderation.
     case connections
     /// Apple Intelligence, AI providers and translation.
     case intelligence
@@ -81,7 +82,7 @@ public enum SyncGroup: String, Codable, Sendable, CaseIterable, SettingValueConv
         case .messages: ["chat"]
         case .media: ["media", "gifs"]
         case .notifications: ["notifications", "highlight", "activity"]
-        case .connections: ["connection", "channels", "moderation", "discover"]
+        case .connections: ["identity", "connection", "channels", "moderation", "discover"]
         case .intelligence: ["intelligence", "translation"]
         case .layout: ["navigation", "sidebar", "tabs", "memberList"]
         case .badge: ["dock"]

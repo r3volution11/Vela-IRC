@@ -21,6 +21,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
     case gifs
     case accessibility
     case notifications
+    case identity
     case connection
     case moderation
     case intelligence
@@ -41,6 +42,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .gifs: "GIFs"
         case .accessibility: "Accessibility"
         case .notifications: "Notifications"
+        case .identity: "Your Identity"
         case .connection: "Connection"
         case .moderation: "Moderation"
         case .intelligence: "Intelligence"
@@ -63,6 +65,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .gifs: ["gifs"]
         case .accessibility: ["accessibility"]
         case .notifications: ["notifications", "dock", "highlight", "activity"]
+        case .identity: ["identity"]
         case .connection: ["connection", "channels", "discover"]
         case .moderation: ["moderation"]
         case .intelligence: ["intelligence", "translation"]
@@ -92,7 +95,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .media, .gifs: "media"
         case .accessibility: "accessibility"
         case .notifications: "notifications"
-        case .connection, .moderation: "networks"
+        case .identity, .connection, .moderation: "networks"
         case .intelligence: "intelligence"
         case .aiProviders: "aiProviders"
         case .updates: "updates"

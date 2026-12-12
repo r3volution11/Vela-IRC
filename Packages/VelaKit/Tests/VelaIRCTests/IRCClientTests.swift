@@ -112,6 +112,7 @@ private func config(
     pingInterval: Duration = .seconds(60),
     pingTimeout: Duration = .seconds(60),
     connectTimeout: Duration = .seconds(10),
+    nickAnswerTimeout: Duration = .seconds(600),
     floodPolicy: IRCFloodPolicy = .disabled
 ) -> IRCClientConfig {
     IRCClientConfig(
@@ -128,6 +129,7 @@ private func config(
         pingInterval: pingInterval,
         pingTimeout: pingTimeout,
         connectTimeout: connectTimeout,
+        nickAnswerTimeout: nickAnswerTimeout,
         floodPolicy: floodPolicy
     )
 }
@@ -353,8 +355,10 @@ private func config(
         #expect(!harness.mock.sentLines.contains("CAP END"))
     }
 
-    @Test func nickCollisionFallsBack() async {
-        let harness = Harness(config(alternateNicks: ["vela2"]))
+    /// The nick, then the backups in order; then it asks, the connection
+    /// open and registration waiting, rather than making one up.
+    @Test func nickInUseTriesTheBackupsThenAsks() async {
+        let harness = Harness(config(alternateNicks: ["vela2", "vela3"]))
         let (client, mock, events) = (harness.client, harness.mock, harness.events)
         await client.connect()
         await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
@@ -362,41 +366,105 @@ private func config(
         mock.receive(":irc.test 433 * vela :Nickname is already in use")
         await harness.expectSent("NICK vela2")
         mock.receive(":irc.test 433 * vela2 :Nickname is already in use")
-        await harness.expectSent("NICK vela_")
+        await harness.expectSent("NICK vela3")
         // A stale reply about a nick we no longer use is ignored.
         mock.receive(":irc.test 433 * vela2 :Nickname is already in use")
-        mock.receive(":irc.test 432 * vela_ :Erroneous nickname")
-        await harness.expectSent("NICK vela__")
-        #expect(await client.currentNick == "vela__")
+        mock.receive(":irc.test 433 * vela3 :Nickname is already in use")
+        let request = await events.next { if case .nickNeeded(let request) = $0 { request } else { nil } }
+        #expect(request?.tried == ["vela", "vela2", "vela3"])
+        #expect(request?.rejected == "vela3")
+        #expect(request?.suggestion == "vela_", "the nick asked for, with _ added")
+        #expect(request?.isInUse == true)
+        #expect(await mock.nextSentLine(timeout: .milliseconds(100)) == nil, "no made-up nick")
+        #expect(await client.state == .registering)
+        #expect(await client.pendingNickRequest == request)
+        // Another reply about it while waiting doesn't ask twice.
+        mock.receive(":irc.test 433 * vela3 :Nickname is already in use")
+        #expect(await events.next(timeout: .milliseconds(100)) { if case .nickNeeded = $0 { true } else { nil } } == nil)
+    }
 
+    /// The answer goes to the waiting connection, and registration ends
+    /// with it. Turned down too, it asks again, offering that one with _.
+    @Test func theAnswerFinishesRegistration() async {
+        let harness = Harness(config())
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        mock.receive(":irc.test 433 * vela :Nickname is already in use")
+        _ = await events.next { if case .nickNeeded = $0 { true } else { nil } }
+
+        await client.chooseNick("vela_")
+        await harness.expectSent("NICK vela_")
+        mock.receive(":irc.test 433 * vela_ :Nickname is already in use")
+        let again = await events.next { if case .nickNeeded(let request) = $0 { request } else { nil } }
+        #expect(again?.suggestion == "vela__", "after a chosen one, that one with _")
+        #expect(again?.tried == ["vela", "vela_"])
+
+        await client.chooseNick("velacat")
+        await harness.expectSent("NICK velacat")
         mock.receive(":irc.test CAP * LS :")
         await harness.expectSent("CAP END")
-        mock.receive(":irc.test 001 vela__ :Welcome")
-        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "vela__")
-        #expect(await client.currentNick == "vela__")
+        mock.receive(":irc.test 001 velacat :Welcome")
+        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "velacat")
+        #expect(await client.currentNick == "velacat")
+        #expect(await client.pendingNickRequest == nil)
 
-        // After registration a 433 is just reported, not acted upon.
-        mock.receive(":irc.test 433 vela__ vela :Nickname is already in use")
-        _ = await events.next { if case .message(let m, _) = $0, m.command == "433", m.params[0] == "vela__" { true } else { nil } }
+        // After registration a 433 is just reported, never asked about.
+        mock.receive(":irc.test 433 velacat vela :Nickname is already in use")
+        _ = await events.next { if case .message(let m, _) = $0, m.command == "433", m.params[0] == "velacat" { true } else { nil } }
+        #expect(await mock.nextSentLine(timeout: .milliseconds(50)) == nil)
+        #expect(await events.next(timeout: .milliseconds(50)) { if case .nickNeeded = $0 { true } else { nil } } == nil)
+    }
+
+    /// A nick the server doesn't allow at all (432) is asked about the
+    /// same way, after the backups, saying it isn't allowed.
+    @Test func anErroneousNickIsAskedAbout() async {
+        let harness = Harness(config(nick: "v@la", alternateNicks: ["v!la"]))
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK v@la", "USER vla 0 * v@la")
+        mock.receive(":irc.test 432 * v@la :Erroneous nickname")
+        await harness.expectSent("NICK v!la")
+        mock.receive(":irc.test 432 * v!la :Erroneous nickname")
+        let request = await events.next { if case .nickNeeded(let request) = $0 { request } else { nil } }
+        #expect(request?.code == "432")
+        #expect(request?.isInUse == false)
+        #expect(request?.serverReason == "Erroneous nickname")
+        #expect(await client.state == .registering)
+    }
+
+    /// The suggestion fits the network's longest nickname.
+    @Test func theSuggestionFitsNicklen() {
+        #expect(IRCNickRequest.suggestion(after: "doug", preferred: "doug", chosen: false, nickLength: 16) == "doug_")
+        #expect(IRCNickRequest.suggestion(after: "dougie", preferred: "doug", chosen: false, nickLength: nil) == "doug_")
+        #expect(IRCNickRequest.suggestion(after: "abcdefghi", preferred: "abcdefghi", chosen: false, nickLength: 9) == "abcdefgh_")
+        #expect(IRCNickRequest.suggestion(after: "doug_", preferred: "doug", chosen: true, nickLength: nil) == "doug__")
+    }
+
+    /// Waiting for a nick pauses the connect timeout; nobody answering for
+    /// a long time ends the connection, saying why.
+    @Test func nobodyAnsweringTimesOut() async {
+        let harness = Harness(config(connectTimeout: .milliseconds(150), nickAnswerTimeout: .milliseconds(600)))
+        let (client, mock, events) = (harness.client, harness.mock, harness.events)
+        await client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        mock.receive(":irc.test 433 * vela :Nickname is already in use")
+        _ = await events.next { if case .nickNeeded = $0 { true } else { nil } }
+        // Past the connect timeout: still waiting.
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await client.state == .registering)
+        let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason == "No nickname was chosen in time")
+        #expect(await client.pendingNickRequest == nil)
+        // A late answer does nothing.
+        await client.chooseNick("vela_")
         #expect(await mock.nextSentLine(timeout: .milliseconds(50)) == nil)
     }
 
-    @Test func nickFallbackIsBounded() async {
-        let harness = Harness(config())
-        await harness.client.connect()
-        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
-        var nick = "vela"
-        var attempts = 0
-        while attempts < 20 {
-            harness.mock.receive(":irc.test 433 * \(nick) :Nickname is already in use")
-            guard let line = await harness.mock.nextSentLine(timeout: .milliseconds(500)), line.hasPrefix("NICK ") else { break }
-            nick = String(line.dropFirst(5))
-            attempts += 1
-        }
-        // nick_, nick__, nick___ and two random numeric suffixes.
-        #expect(attempts == 5)
-        let reason = await harness.events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
-        #expect(reason?.contains("No available nickname") == true)
+    /// The backups are the configured ones only: no underscores or digits.
+    @Test func noNickIsMadeUp() {
+        let candidates = IRCClient.nickCandidates(for: config(alternateNicks: ["vela2", "", " vela3 ", "VELA", "vela2"]))
+        #expect(candidates == ["vela2", "vela3"])
     }
 
     @Test func bouncerBindBeforeCapEnd() async {

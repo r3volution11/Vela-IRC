@@ -233,6 +233,14 @@ public final class NetworkSession: Identifiable {
     /// changes (``AppModel/updateNetwork(_:secrets:)``) or you connect
     /// or reconnect. The connection bubble and the console say so.
     public private(set) var stoppedAtLogin: LoginRefusal?
+    /// Every nickname this network had was turned down while connecting:
+    /// what to ask, until one is chosen (``answerNickRequest(_:)``). The
+    /// conversation and the sidebar say so, and the connection waits for
+    /// it; one that closes meanwhile isn't tried again until it's answered.
+    public internal(set) var nickRequest: IRCNickRequest?
+    /// Nicknames chosen this run, tried after the network's own (and its
+    /// backups) when it connects again, before asking.
+    @ObservationIgnored var chosenNicks: [String] = []
 
     public init(
         config: NetworkConfig,
@@ -418,9 +426,15 @@ public final class NetworkSession: Identifiable {
             host.sessionDidChangeConnection(self)
             return
         }
-        let clientConfig = host.clientConfig(for: self)
+        var clientConfig = host.clientConfig(for: self)
+        for chosen in chosenNicks where chosen.caseInsensitiveCompare(clientConfig.nick) != .orderedSame
+            && !clientConfig.alternateNicks.contains(where: { $0.caseInsensitiveCompare(chosen) == .orderedSame }) {
+            clientConfig.alternateNicks.append(chosen)
+        }
+        if connectionState == .disconnected { nick = clientConfig.nick }
         lastError = nil
         registrationNickRefusal = nil
+        nickRequest = nil
         loginRefusal = nil
         offersLogin = false
         logsInWithCertificate = clientConfig.sasl == .external
@@ -442,6 +456,7 @@ public final class NetworkSession: Identifiable {
     public func disconnect(reason: String? = nil) {
         userRequestedDisconnect = true
         wantsConnection = false
+        nickRequest = nil
         reconnectTask?.cancel()
         reconnectTask = nil
         host?.sessionDidChangeConnection(self)
@@ -466,6 +481,27 @@ public final class NetworkSession: Identifiable {
             self?.userRequestedDisconnect = false
             self?.connect()
         }
+    }
+
+    /// Answers ``nickRequest``: tries `nick`, on the connection that's
+    /// waiting for it, or by connecting again if the server closed it
+    /// meanwhile. Returns what's wrong with `nick` instead, in a sentence,
+    /// when it can't be a nickname at all.
+    @discardableResult
+    public func answerNickRequest(_ nick: String) -> String? {
+        let nick = nick.trimmingCharacters(in: .whitespaces)
+        if let problem = Nickname.problem(nick) { return problem }
+        nickRequest = nil
+        registrationNickRefusal = nil
+        if !chosenNicks.contains(where: { $0.caseInsensitiveCompare(nick) == .orderedSame }) { chosenNicks.append(nick) }
+        info("Trying the nickname \(nick)…", in: serverBuffer)
+        if connectionState == .registering, let client {
+            Task { await client.chooseNick(nick) }
+        } else {
+            connect()
+        }
+        host?.sessionDidChangeConnection(self)
+        return nil
     }
 
     /// Stops everything (used when a network is removed or the app quits).
@@ -554,7 +590,12 @@ public final class NetworkSession: Identifiable {
             partingChannels = []
             modeQueries = []
             requeueUnconfirmedDetaches()
-            if let refusal = loginRefusal {
+            if nickRequest != nil {
+                // Still waiting for a nickname: the question stays, and
+                // answering it connects again.
+                lastError = reason
+                info("Disconnected while waiting for a nickname. Choose one to connect again.", in: serverBuffer)
+            } else if let refusal = loginRefusal {
                 // It stopped at the login (the server's words are just
                 // above): said plainly, with how to fix it, and it waits
                 // for you rather than trying again in a loop.
@@ -572,6 +613,7 @@ public final class NetworkSession: Identifiable {
             host?.sessionDidChangeConnection(self)
         case .registered(let nick):
             self.nick = nick
+            nickRequest = nil
             connectedAt = Date()
             reconnectAttempt = 0
             rebuildMatchers()
@@ -580,6 +622,12 @@ public final class NetworkSession: Identifiable {
         case .nickChanged(let newNick):
             nick = newNick
             rebuildMatchers()
+        case .nickNeeded(let request):
+            nickRequest = request
+            // Quick Connect asks in its own sheet.
+            registrationNickRefusal = NickRefusal(nick: request.rejected, code: request.code, reason: request.serverReason)
+            error(NickPrompt.explanation(request, network: displayName), in: serverBuffer)
+            host?.sessionDidChangeConnection(self)
         case .isupportChanged(let support):
             isupport = support
             if let network = support.network, config.name.isEmpty { serverBuffer.name = network }
@@ -617,8 +665,9 @@ public final class NetworkSession: Identifiable {
     }
 
     private func scheduleReconnectIfNeeded() {
-        // A login the server turned down would only be turned down again.
-        guard !userRequestedDisconnect, stoppedAtLogin == nil, host?.behavior.autoReconnect ?? true else { return }
+        // A login the server turned down would only be turned down again,
+        // and nicknames all taken would be taken again: they wait for you.
+        guard !userRequestedDisconnect, stoppedAtLogin == nil, nickRequest == nil, host?.behavior.autoReconnect ?? true else { return }
         reconnectAttempt += 1
         let base = min(120.0, pow(2.0, Double(min(reconnectAttempt, 7))))
         let delay = base * Double.random(in: 0.8...1.2)

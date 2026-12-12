@@ -26,9 +26,13 @@ final class FakeHost: SessionHost {
     /// The keepalive, off unless a test needs it.
     var pingInterval: Duration = .zero
     var pingTimeout: Duration = .zero
+    /// How long registration waits for a nickname to be chosen.
+    var nickAnswerTimeout: Duration = .seconds(600)
 
     func clientConfig(for session: NetworkSession) -> IRCClientConfig {
         var config = IRCClientConfig(host: "irc.test", port: 6667, useTLS: false, nick: session.config.nick)
+        config.alternateNicks = session.config.alternateNicks
+        config.nickAnswerTimeout = nickAnswerTimeout
         config.pingInterval = pingInterval
         config.pingTimeout = pingTimeout
         config.floodPolicy = .disabled

@@ -29,8 +29,9 @@ public struct IRCClientConfig: Sendable, Hashable {
     public var useTLS: Bool
     public var allowInvalidCertificates: Bool
     public var nick: String
-    /// Tried in order when `nick` is taken during registration, before
-    /// falling back to `nick_`, `nick__`, … variants.
+    /// Tried in order when `nick` is taken (or refused) during
+    /// registration. When they're all taken too, the client asks
+    /// (`IRCClientEvent.nickNeeded`) rather than making one up.
     public var alternateNicks: [String]
     public var username: String
     public var realname: String
@@ -55,7 +56,12 @@ public struct IRCClientConfig: Sendable, Hashable {
     /// How long to wait for any traffic after our PING before giving up.
     public var pingTimeout: Duration
     /// Covers TCP/TLS setup *and* registration (until 001). Zero disables it.
+    /// It pauses while the client waits for a nickname to be chosen.
     public var connectTimeout: Duration
+    /// How long registration waits for a nickname to be chosen
+    /// (`IRCClient.chooseNick(_:)`) when every one it had was taken, before
+    /// it gives up. The server may close the connection sooner.
+    public var nickAnswerTimeout: Duration
     public var floodPolicy: IRCFloodPolicy
 
     public init(
@@ -78,6 +84,7 @@ public struct IRCClientConfig: Sendable, Hashable {
         pingInterval: Duration = .seconds(90),
         pingTimeout: Duration = .seconds(60),
         connectTimeout: Duration = .seconds(30),
+        nickAnswerTimeout: Duration = .seconds(600),
         floodPolicy: IRCFloodPolicy = .default
     ) {
         self.host = host
@@ -99,6 +106,7 @@ public struct IRCClientConfig: Sendable, Hashable {
         self.pingInterval = pingInterval
         self.pingTimeout = pingTimeout
         self.connectTimeout = connectTimeout
+        self.nickAnswerTimeout = nickAnswerTimeout
         self.floodPolicy = floodPolicy
     }
 
@@ -110,6 +118,46 @@ public struct IRCClientConfig: Sendable, Hashable {
         }
         let name = String(String.UnicodeScalarView(filtered.prefix(10))).lowercased()
         return name.isEmpty ? "vela" : name
+    }
+}
+
+/// Every nickname the client had was turned down while registering: it
+/// waits for one to be chosen (`IRCClient.chooseNick(_:)`), the connection
+/// held open meanwhile.
+public struct IRCNickRequest: Sendable, Hashable {
+    /// The last nickname the server turned down.
+    public var rejected: String
+    /// 433 (in use), 432 (not allowed), 436 (a collision) or 437
+    /// (unavailable for now).
+    public var code: String
+    /// The server's words.
+    public var serverReason: String
+    /// Every nickname tried, in order.
+    public var tried: [String]
+    /// What to offer: the nickname with "_" added.
+    public var suggestion: String
+
+    public init(rejected: String, code: String, serverReason: String, tried: [String], suggestion: String) {
+        self.rejected = rejected
+        self.code = code
+        self.serverReason = serverReason
+        self.tried = tried
+        self.suggestion = suggestion
+    }
+
+    /// Taken by someone else, rather than not allowed at all.
+    public var isInUse: Bool { code != IRCNumeric.erroneousNickname }
+
+    /// The nickname to offer after `rejected`: the one first asked for
+    /// with "_" added, or after a nickname someone chose themselves, that
+    /// one with "_"; shortened to fit `nickLength`.
+    public static func suggestion(after rejected: String, preferred: String, chosen: Bool, nickLength: Int?) -> String {
+        let base = chosen ? rejected : preferred
+        var suggestion = base + "_"
+        if let nickLength, nickLength > 1, suggestion.count > nickLength {
+            suggestion = String(base.prefix(nickLength - 1)) + "_"
+        }
+        return suggestion
     }
 }
 
@@ -151,6 +199,9 @@ public enum IRCClientEvent: Sendable, Equatable {
     case registered(nick: String)
     /// Our own nick changed.
     case nickChanged(String)
+    /// Every nickname was turned down while registering: registration
+    /// waits, the connection open, for `IRCClient.chooseNick(_:)`.
+    case nickNeeded(IRCNickRequest)
     case isupportChanged(ISupport)
     /// The set of currently enabled capabilities.
     case capabilitiesChanged(Set<String>)
@@ -246,6 +297,13 @@ public actor IRCClient {
     private var saslDone = false
     private var nickCandidates: [String] = []
     private var nickCandidateIndex = 0
+    /// Every nickname tried in this registration, in order.
+    private var nicksTried: [String] = []
+    /// Waiting for a nickname to be chosen (`chooseNick(_:)`).
+    private var awaitingNick: IRCNickRequest?
+    /// The nickname being tried was chosen by the person, not configured.
+    private var triesChosenNick = false
+    private var nickAnswerTask: Task<Void, Never>?
     private var serverError: String?
     /// Set by `disconnect(reason:)` so the teardown reports a clean quit even
     /// if the server closes first.
@@ -284,6 +342,7 @@ public actor IRCClient {
         pingTask?.cancel()
         connectTimeoutTask?.cancel()
         pumpTask?.cancel()
+        nickAnswerTask?.cancel()
     }
 
     // MARK: Public API
@@ -357,6 +416,26 @@ public actor IRCClient {
         }
     }
 
+    /// Answers `IRCClientEvent.nickNeeded`: tries `nick`, and registration
+    /// goes on. Turned down too, the client asks again. Does nothing unless
+    /// it's waiting for one.
+    public func chooseNick(_ nick: String) async {
+        let nick = nick.trimmingCharacters(in: .whitespaces)
+        guard awaitingNick != nil, state == .registering, !registered, !nick.isEmpty else { return }
+        let gen = generation
+        awaitingNick = nil
+        nickAnswerTask?.cancel()
+        nickAnswerTask = nil
+        startConnectTimeout(gen)
+        currentNick = nick
+        triesChosenNick = true
+        nicksTried.append(nick)
+        await write(IRCMessage(command: "NICK", params: [nick]), gen)
+    }
+
+    /// The nickname registration is waiting for, if it is.
+    public var pendingNickRequest: IRCNickRequest? { awaitingNick }
+
     /// Replaces the configuration used by the next `connect()` (e.g. an STS
     /// upgrade). Flood policy changes apply immediately.
     public func updateConfig(_ config: IRCClientConfig) {
@@ -379,6 +458,11 @@ public actor IRCClient {
         currentNick = config.nick
         nickCandidates = Self.nickCandidates(for: config)
         nickCandidateIndex = 0
+        nicksTried = [config.nick]
+        awaitingNick = nil
+        triesChosenNick = false
+        nickAnswerTask?.cancel()
+        nickAnswerTask = nil
         serverError = nil
         quitting = false
         batches = [:]
@@ -410,10 +494,13 @@ public actor IRCClient {
         pingTask?.cancel()
         connectTimeoutTask?.cancel()
         pumpTask?.cancel()
+        nickAnswerTask?.cancel()
         readTask = nil
         pingTask = nil
         connectTimeoutTask = nil
         pumpTask = nil
+        nickAnswerTask = nil
+        awaitingNick = nil
 
         let pending = outbox
         outbox = []
@@ -486,30 +573,59 @@ public actor IRCClient {
         await write(IRCMessage(command: "USER", params: [config.username, "0", "*", config.realname]), gen)
     }
 
+    /// The backups, in order, after the nick asked for: nothing made up.
     static func nickCandidates(for config: IRCClientConfig) -> [String] {
         var seen: Set<String> = [config.nick.lowercased()]
         var candidates: [String] = []
-        func add(_ nick: String) {
-            guard !nick.isEmpty, seen.insert(nick.lowercased()).inserted else { return }
+        for nick in config.alternateNicks {
+            let nick = nick.trimmingCharacters(in: .whitespaces)
+            guard !nick.isEmpty, seen.insert(nick.lowercased()).inserted else { continue }
             candidates.append(nick)
         }
-        config.alternateNicks.forEach(add)
-        for count in 1...3 { add(config.nick + String(repeating: "_", count: count)) }
-        for _ in 0..<2 { add(config.nick + String(Int.random(in: 100...999))) }
         return candidates
     }
 
     private func tryNextNick(_ message: IRCMessage, _ gen: Int) async {
         // `<client> <nick> :reason` — ignore replies about a nick we're no
-        // longer trying (437 can also be about a channel).
+        // longer trying (437 can also be about a channel), and any more
+        // about it while we wait for another.
         if message.params.count >= 3, !isupport.caseMapping.equal(message.params[1], currentNick) { return }
-        guard nickCandidateIndex < nickCandidates.count else {
-            await teardown(gen, reason: "No available nickname (\(message.params.last ?? message.command))")
+        guard awaitingNick == nil else { return }
+        if !triesChosenNick, nickCandidateIndex < nickCandidates.count {
+            currentNick = nickCandidates[nickCandidateIndex]
+            nickCandidateIndex += 1
+            nicksTried.append(currentNick)
+            await write(IRCMessage(command: "NICK", params: [currentNick]), gen)
             return
         }
-        currentNick = nickCandidates[nickCandidateIndex]
-        nickCandidateIndex += 1
-        await write(IRCMessage(command: "NICK", params: [currentNick]), gen)
+        // Every one taken: ask, the connection held open meanwhile. The
+        // connect timeout pauses; a longer one waits for the answer.
+        let request = IRCNickRequest(
+            rejected: currentNick,
+            code: message.command,
+            serverReason: message.params.last ?? message.command,
+            tried: nicksTried,
+            suggestion: IRCNickRequest.suggestion(after: currentNick, preferred: config.nick, chosen: triesChosenNick, nickLength: isupport.nickLength)
+        )
+        awaitingNick = request
+        connectTimeoutTask?.cancel()
+        connectTimeoutTask = nil
+        startNickAnswerTimeout(gen)
+        emit(.nickNeeded(request))
+    }
+
+    private func startNickAnswerTimeout(_ gen: Int) {
+        let timeout = config.nickAnswerTimeout
+        guard timeout > .zero else { return }
+        nickAnswerTask = Task { [weak self] in
+            do { try await Task.sleep(for: timeout) } catch { return }
+            await self?.nickAnswerTimedOut(gen)
+        }
+    }
+
+    private func nickAnswerTimedOut(_ gen: Int) async {
+        guard gen == generation, awaitingNick != nil, !registered else { return }
+        await teardown(gen, reason: "No nickname was chosen in time")
     }
 
     private func handleWelcome(_ message: IRCMessage, _ gen: Int) {

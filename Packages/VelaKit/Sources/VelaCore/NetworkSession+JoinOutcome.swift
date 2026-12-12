@@ -31,7 +31,8 @@ nonisolated public enum JoinRefusal: Sendable, Equatable {
     case other(code: String, reason: String)
 }
 
-/// The nickname a server turned down while connecting.
+/// The nickname a server turned down while connecting, when no other was
+/// left to try (``NetworkSession/nickRequest``).
 nonisolated public struct NickRefusal: Sendable, Equatable {
     public var nick: String
     /// 433 (in use), 432 (not allowed), 436 or 437 (unavailable for now).
@@ -110,16 +111,6 @@ extension NetworkSession {
     /// while connecting. `params` are without your own nick.
     func noteJoinOutcome(_ command: String, _ params: [String]) {
         switch command {
-        case IRCNumeric.nicknameInUse, IRCNumeric.erroneousNickname, IRCNumeric.nickCollision, IRCNumeric.unavailableResource:
-            // Only the nick Vela asked for, while connecting: the client
-            // tries the alternates itself, and later a /nick says so in
-            // the conversation.
-            guard connectionState != .connected, let nick = params.first,
-                  isupport.caseMapping.equal(nick, config.nick), !isupport.isChannel(nick)
-            else { return }
-            if registrationNickRefusal == nil {
-                registrationNickRefusal = NickRefusal(nick: nick, code: command, reason: params.last ?? "")
-            }
         case "470":   // ERR_LINKCHANNEL: <from> <to> :Forwarding to another channel
             guard params.count >= 2 else { return }
             joinRefusals[fold(params[0])] = .forwarded(to: params[1])

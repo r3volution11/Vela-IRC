@@ -736,6 +736,30 @@ extension SettingKey where Value == Bool {
     }
 }
 
+// MARK: Your identity
+
+extension SettingKey where Value == String {
+    public static var identityNick: SettingKey<String> {
+        .init("identity.nick", default: "",
+              summary: "Your nickname, on every network that doesn't set its own (each network's editor can). Empty: a new network asks for one.")
+    }
+    public static var identityUsername: SettingKey<String> {
+        .init("identity.username", default: "",
+              summary: "The username (ident) networks see, where a network doesn't set its own. Empty: made from your nickname.")
+    }
+    public static var identityRealName: SettingKey<String> {
+        .init("identity.realName", default: "",
+              summary: "The real name networks show in /whois, where a network doesn't set its own. Empty: your nickname.")
+    }
+}
+
+extension SettingKey where Value == [String] {
+    public static var identityAlternateNicks: SettingKey<[String]> {
+        .init("identity.alternateNicks", default: [],
+              summary: "Backup nicknames, tried in order when your nickname is taken as Vela connects. When they're all taken too, Vela asks you for another, offering your nickname with \"_\" added.")
+    }
+}
+
 // MARK: Moderation
 
 extension SettingKey where Value == BanMaskStyle {
@@ -1096,6 +1120,10 @@ public enum SettingsCatalog {
             SettingKey.inputTextReplacements.descriptor,
             SettingKey.inputSmartPunctuation.descriptor,
             SettingKey.inputWritingTools.descriptor,
+            SettingKey.identityNick.descriptor,
+            SettingKey.identityAlternateNicks.descriptor,
+            SettingKey.identityUsername.descriptor,
+            SettingKey.identityRealName.descriptor,
             SettingKey.connectionAutoReconnect.descriptor,
             SettingKey.channelsConfirmLeave.descriptor,
             SettingKey.channelsConfirmRemove.descriptor,

@@ -434,23 +434,26 @@ public final class AppModel: SessionHost {
     public func clientConfig(for session: NetworkSession) -> IRCClientConfig {
         // Bouncer child networks borrow the parent's connection details and credentials.
         let base = session.config.parentNetworkID.flatMap { id in networkStore.networks.first { $0.id == id } } ?? session.config
+        // The network's own nickname and the rest, or Your Identity's where
+        // it leaves them empty.
+        let identity = YourIdentity(settings: settings).resolve(base, fallbackNick: Self.fallbackNick)
         var config = IRCClientConfig(
             host: base.host,
             port: base.port,
             useTLS: base.useTLS,
-            nick: base.nick
+            nick: identity.nick
         )
         config.allowInvalidCertificates = base.allowInvalidCertificates
-        config.alternateNicks = base.alternateNicks
-        config.username = base.username.isEmpty ? base.nick : base.username
-        config.realname = base.realname.isEmpty ? base.nick : base.realname
+        config.alternateNicks = identity.alternateNicks
+        config.username = identity.username
+        config.realname = identity.realName
         if base.hasServerPassword {
             config.serverPassword = keychain.secret(account: Keychain.account(networkID: base.id, purpose: .serverPassword))
         }
         switch base.saslKind {
         case .plain:
             if let password = keychain.secret(account: Keychain.account(networkID: base.id, purpose: .saslPassword)) {
-                config.sasl = .plain(account: base.saslAccount ?? base.nick, password: password)
+                config.sasl = .plain(account: base.saslAccount ?? identity.nick, password: password)
             }
         case .external:
             config.sasl = .external
@@ -469,6 +472,14 @@ public final class AppModel: SessionHost {
         config.versionReply = "Vela \(Self.displayVersion) on \(DeviceWords.system) — https://github.com/r3volution11/Vela-IRC"
         return config
     }
+
+    /// The nickname of a network with none, when Your Identity has none
+    /// either (which the network editor doesn't allow): "vela" and four
+    /// digits, the same until Vela quits.
+    static let fallbackNick = "vela\(Int.random(in: 1000...9999))"
+
+    /// Your Identity, as settings have it.
+    public var identity: YourIdentity { YourIdentity(settings: settings) }
 
     /// A login (an account and password, or a server password such as a
     /// bouncer's) whose password isn't in this device's keychain: none was
