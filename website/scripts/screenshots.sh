@@ -80,6 +80,13 @@ shot welcome-day   1280x800 1400 --theme "Vela Day"  --preset modern --no-networ
 shot welcome-topic     1280x800 1400 --theme "Vela Night" --preset modern --no-networks --topic programming
 shot quick-connect     480x580  960  --theme "Vela Night" --preset modern --quick-connect "##programming"
 shot quick-connect-login 480x760 1240 --theme "Vela Night" --preset modern --quick-connect "##programming" --quick-connect-login
+# Choose a Nickname, as the first launch shows it (the welcome shots above
+# have its two buttons, and the sidebar's card); Customize Appearance at
+# its first page; and Libera.Chat asking for another nickname, with its
+# console's card.
+shot choose-a-nickname    1280x800 1400 --theme "Vela Night" --preset modern --no-networks --setup-guide nick
+shot customize-appearance 1280x800 1400 --theme "Vela Night" --preset modern --setup-guide theme
+shot nick-taken           1280x800 1400 --theme "Vela Night" --preset modern --nick-taken --select "Libera.Chat/*"
 
 # Whole setups, all in Vela Night so they compare at a glance: Vela 1.0–1.4's
 # presets (--preset), still used across the guide for a sidebar with Modern

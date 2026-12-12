@@ -104,6 +104,14 @@ shots=(
   'quick-connect-login        both   night  --no-networks --quick-connect "##programming" --quick-connect-login'
   'add-network                both   night  --add-network'
   'add-bouncer                both   night  --add-bouncer'
+  # Choose a Nickname as the first launch shows it, Customize Appearance
+  # at its first page, the sidebar's card with no networks (iPhone's panel;
+  # the iPad's welcome shots show it), and Libera.Chat asking for another
+  # nickname, with its console's card.
+  'choose-a-nickname          both   night  --no-networks --setup-guide nick'
+  'customize-appearance       both   night  --setup-guide theme'
+  'iphone-empty-sidebar       iphone night  --no-networks --panel sidebar'
+  'nick-taken                 both   night  --nick-taken --select "Libera.Chat/*"'
   # Finding channels: Discover, Find Channels and a network's channels.
   # The demo answers for erkstats.info offline.
   'discover                   both   night  --discover'

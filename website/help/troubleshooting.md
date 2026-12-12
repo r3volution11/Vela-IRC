@@ -35,7 +35,7 @@ Tap the network's name in the sidebar, or its first tab. In the [Focus layout](/
 
 **"Libera.Chat needs your password."** The network logs in with a password (an account and password, or a server password such as a bouncer's) that isn't in this device's keychain, so Vela didn't connect rather than connect without logging you in. <Device mac>Click</Device><Device touch>Tap</Device> **Edit Network…**, enter the password and save it. If you added the network on another device with [iCloud sync](/guide/icloud-sync), the password may still be on its way through iCloud Keychain: Vela looks again whenever you come back to it, and connects once it's there. See [When Vela doesn't have your password](/guide/adding-a-network#password-missing).
 
-**Your nickname is taken.** Add a few **Alternates** in the network's settings, and Vela tries them in order.
+**Your nickname is taken.** Vela tries your backups, then asks you for another, in the network's console. See [Nickname in Use](#nickname-in-use).
 
 **A firewall or VPN is in the way.** Some workplace and public networks block IRC ports, and some IRC networks block VPN and Tor addresses (they usually explain how to connect anyway on their website).<Device mac> If you use an outgoing firewall such as Little Snitch or LuLu, allow Vela to connect.</Device>
 
@@ -52,6 +52,20 @@ Tap the network's name in the sidebar, or its first tab. In the [Focus layout](/
 iPhone and iPad give an app only a short while in the background. When you switch to another app or lock the screen, Vela stays connected for 25 seconds, then says goodbye with "Vela went to the background" and leaves every network. When you come back to Vela, it connects again by itself and rejoins your channels.
 
 While it's away, Vela isn't in your channels: it misses what's said there, it can't notify you, and people who message you get no answer. To stay in your channels around the clock, use a [bouncer](/guide/bouncers#why-a-bouncer): when Vela comes back, it catches up from the bouncer, and mentions you missed go in [Activity](/guide/activity).
+
+## Nickname in Use {#nickname-in-use}
+
+As Vela connects, it tries your nickname, then your **Backups**, in order. It never makes one up: no `doug_` or `doug2` you didn't choose. When every one is taken, or the network doesn't allow one, Vela asks you, in the network's own conversations, and the rest of Vela carries on:
+
+- **In the network's console,** a card above the message box says **Choose Another Nickname** and which ones were taken, with your nickname and "_" ready in a field. <Device mac>Press <kbd>Return</kbd> or click **Connect**</Device><Device touch>Tap **Connect**, or the keyboard's **go** key,</Device> to use it, or type another first: Vela says at once if a network wouldn't take it. **Edit Network…** changes the network's nicknames for good, and **Disconnect** stops connecting.
+- **In its other conversations,** a bubble at the top says "Libera.Chat needs another nickname", with **Choose…**, which opens the console.
+- **In the sidebar,** the network's row has a badge of a person with a question mark. VoiceOver reads it as "needs another nickname", and says what happened once, when Vela first asks.
+
+<Screenshot src="/screenshots/nick-taken.webp" alt="Libera.Chat's console: the welcome lines, then a red line saying doug and dougie are taken on Libera.Chat, and above the message box a card, Choose Another Nickname, “doug and dougie are taken on Libera.Chat. Choose another to finish connecting.”, a field holding doug_, Connect, Edit Network… and Disconnect; in the sidebar, a badge on Libera.Chat's row" caption="Libera.Chat asking for another nickname." caption-iphone="Asking for another nickname on iPhone." caption-ipad="Asking for another nickname on iPad." />
+
+The connection waits for your answer, for up to 10 minutes. If the network disconnects meanwhile, or you don't answer in time, the card stays: choose a nickname, and Vela connects again with it. Vela doesn't reconnect by itself while it's waiting.<Device touch> If you leave Vela while it's asking, it tries your nicknames again when you come back, and asks again if it has to.</Device>
+
+To make it rarer, add a few **Backups** in [Your Nickname](/guide/adding-a-network#your-nickname) (**Settings → Networks**) or in the network's own settings, or register your nickname with the network (usually with NickServ) so it stays yours. [Quick Connect](/guide/first-launch#quick-connect) asks in its own sheet instead: choose another nickname and **Try Again**.
 
 ## Link Previews Aren't Showing
 

@@ -1,11 +1,11 @@
 ---
 title: First Launch
-description: Find Your People, Vela's welcome screen. Search channels by what you're into, join one with Quick Connect, or add your own network or bouncer; plus iCloud, and picking a layout and theme.
+description: Choose a nickname (or skip it), then Find Your People. Search channels by what you're into, join with Quick Connect, add your own network or bouncer, and customize Vela's look.
 ---
 
 # First Launch
 
-The first time you open Vela, it says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
+The first time you open Vela, it asks what people should call you, then says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
 
 :::: info From the App Store, the Community Terms come first
 ::: device mac
@@ -19,28 +19,61 @@ The first thing Vela shows is its [Community Terms](/terms): what you agree not 
 **Read the Community Terms** opens them on this site. Vela doesn't connect to any network until you agree, and it asks once on each device. Later, **About Vela** links to them.
 ::::
 
-<Screenshot src="/screenshots/welcome-night.webp" light="/screenshots/welcome-day.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…" alt-iphone="The welcome screen on iPhone: the picture of the river valley above “Welcome to Vela”, “Find a channel to start, or bring your own network.” and “Have a network or bouncer? Add it…”, then the search field and the topic buttons" alt-ipad="The welcome screen on iPad: the picture of the river valley across the top, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…" caption="The welcome screen in Vela Night, or in Vela Day while this site is light." caption-iphone="The welcome screen on iPhone." caption-ipad="The welcome screen on iPad." />
+## 1. Choose a Nickname {#choose-a-nickname}
+
+First, Vela asks what people should call you: your nickname on IRC. Every network you add uses it, unless you give a network its own.
+
+<Screenshot src="/screenshots/choose-a-nickname.webp" alt="Choose a Nickname in Vela Night: the valley scene across the top behind the title, “What people see you as on IRC. Every network uses it unless you give one its own.”, a Nickname field, two lines of chat showing the nickname in its color, Backups with a field for a second choice and Add Another, and Advanced; at the bottom, Skip, Set Up a Bouncer… and Add a Network… beside Continue" alt-iphone="Choose a Nickname on iPhone: the title over the valley scene, the Nickname field, two lines of chat showing it, Backups and Advanced; at the bottom, Skip, Set Up a Bouncer… and Add a Network… above a wide Continue button" caption="Choose a Nickname, on first launch." caption-iphone="Choose a Nickname on iPhone." caption-ipad="Choose a Nickname on iPad." />
+
+- **Nickname:** what people see you as.<Device mac> Vela starts with your Mac's user name.</Device><Device touch> Type one: Vela doesn't guess.</Device> Two lines of chat under it show how it reads, in your own color. Vela says at once if networks wouldn't take it: no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`.
+- **Backups:** up to three more, tried in order when your nickname is taken. **Add Another** adds a field. When they're all taken too, Vela [asks you for another](/help/troubleshooting#nickname-in-use) rather than make one up.
+- **Advanced:** your username (the "ident" in `nick!username@host`, made from your nickname if you leave it empty) and your real name (shown when someone looks you up with `/whois`, so it needn't be your real one). Most people never change these.
+
+**Continue** keeps them as [Your Nickname](/guide/adding-a-network#your-nickname), in **Settings → Networks**, and goes on to the welcome screen. <Device mac><kbd>Return</kbd> moves from field to field, and from the last one, continues.</Device><Device touch>The keyboard's **next** key moves from field to field, and from the last one, continues.</Device>
+
+You don't have to choose one now. Beside **Continue**, in view at every text size and with the keyboard up:
+
+- **Skip** goes straight to Vela: the welcome screen, and in the sidebar, a card to set up Vela, find channels, or add a network or bouncer.<Device mac> <kbd>Esc</kbd> does the same.</Device><Device touch> With a keyboard, <kbd>Esc</kbd> does the same.</Device>
+- **Set Up a Bouncer…** opens the form for a [soju or ZNC bouncer](/guide/bouncers), which may set your nickname itself.<Device touch> **Back** there asks how to connect instead, as **Add Network** does.</Device>
+- **Add a Network…** opens the [form for a network](/guide/adding-a-network) you know, with its own address and nickname.
+
+Whichever you choose, Vela doesn't ask again when it opens. Choose a nickname later on the welcome screen, or in **Settings → Networks → Your Nickname**. Without one, the first nickname you give [Quick Connect](#quick-connect) or the network editor becomes Your Nickname.
+
+::: device iphone
+After **Skip**, the sidebar (swipe right, or tap its button) has the card: **No networks yet**, with **Set Up Vela**, **Find Channels** and **Add a Network or Bouncer…**.
+
+<Screenshot device="iphone" src="/screenshots/ios/iphone-empty-sidebar.webp" alt="The sidebar on iPhone with no networks: a card saying No networks yet, “Set up Vela, find a channel, or add your own network.”, a Set Up Vela button, and the links Find Channels and Add a Network or Bouncer…" caption="The empty sidebar's card on iPhone." />
+:::
+
+## 2. Find Your People {#find-your-people}
+
+<Screenshot src="/screenshots/welcome-night.webp" light="/screenshots/welcome-day.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then the buttons Choose a Nickname and Customize Appearance side by side, a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…; in the sidebar, a No networks yet card with Set Up Vela" alt-iphone="The welcome screen on iPhone: the picture of the river valley above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, the buttons Choose a Nickname and Customize Appearance one above the other, “Have a network or bouncer? Add it…”, then the search field and the topic buttons" alt-ipad="The welcome screen on iPad: the picture of the river valley across the top, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, the buttons Choose a Nickname and Customize Appearance, then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…; in the sidebar, a No networks yet card" caption="The welcome screen in Vela Night, or in Vela Day while this site is light." caption-iphone="The welcome screen on iPhone." caption-ipad="The welcome screen on iPad." />
 
 At the top is a picture of a river winding through a mountain valley, drawn in your theme's colors. With a dark theme it's night, with a full moon, Vela's stars and a stargazer at a telescope. With a light theme it's day, with a kayaker paddling toward the sun. Later, when no conversation is open, the same picture says **Pick a Conversation**.
 
-## 1. Find Your People {#find-your-people}
+Under it are two buttons:
 
-Under the picture are [Discover](/guide/finding-channels#discover)'s search and topics:
+- **Choose a Nickname** ("What people see you as on IRC") opens the [same page](#choose-a-nickname), and brings you back. Once you have a nickname, the button shows it, with **Your nickname · Change**.
+- **Customize Appearance** ("Theme, layout and text size") goes through Vela's look a page at a time. See [Customize Appearance](#make-it-yours).
+
+Then [Discover](/guide/finding-channels#discover)'s search and topics:
 
 - **Type what you're into** in the search field: a language, a distribution, a hobby, a band.
 - **Or choose a topic,** such as Programming, Linux and Unix, Security or Music.
 - **Or <Device mac>click</Device><Device touch>tap</Device> Show Popular Channels** for the busiest channels across IRC right now.
 
+**The search takes the screen.** <Device mac>As you start typing, or choose a topic</Device><Device touch>As you tap the search field, or choose a topic</Device>, the picture and the title slide away, the search moves to the top with **Cancel** beside it, and the channels fill the screen. A topic shows in the search field as a token, with an **×** to clear it. **Cancel**<Device mac> (or <kbd>Esc</kbd>)</Device><Device touch> (or <kbd>Esc</kbd> on a keyboard)</Device> clears the search and brings the welcome back. With Reduce Motion, things fade in and out in place.
+
 Channels show as cards, with their network, how many people are in them and their topic. **Show More** shows the rest. A card is a button: <Device mac>click</Device><Device touch>tap</Device> it to join that channel. Nothing is looked up until you do one of these: opening Vela contacts no one. The channels come from [erkstats.info](https://erkstats.info), which counts the channels of networks across IRC, and it gets only what you type or the topic's words (see [Privacy](/help/privacy)).
 
-<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: cards for ##programming and #swift-lang on Libera.Chat, each with its people and topic, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
+<Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: the picture gone, the search at the top with a Programming token and Cancel, then cards for ##programming and #swift-lang on Libera.Chat, each with its people and topic, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
 
-## 2. Join With Quick Connect {#quick-connect}
+## 3. Join With Quick Connect {#quick-connect}
 
 <Device mac>Click</Device><Device touch>Tap</Device> a channel and **Quick Connect** asks how to join, before Vela connects to anything:
 
 - **What the network is:** how many people are on it, its website, and how Vela connects: directly to the network, and securely, encrypted with TLS, on the port it names.
-- **Nickname:** what people on that network see you as. Vela suggests the one your other networks use, or for your first<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>, and says at once if a network wouldn't take it (no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`). You can change it later in **Settings → Networks**.
+- **Nickname:** what people on that network see you as. Vela suggests [Your Nickname](/guide/adding-a-network#your-nickname), or without one, the one your other networks use, or for your first<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>, and says at once if a network wouldn't take it (no spaces or `, * ? ! @`, and not starting with a digit or `- # & : $`). Without Your Nickname, the one you join with becomes it. You can change it later in **Settings → Networks**.
 - **I Have an Account on *network*:** if you've registered there, open it to log in as Vela connects (SASL), with your **Account** (your nickname, until you change it) and **Password**. It's folded until you open it, except on hackint, where logging in works no other way, and Quick Connect says so on networks that expect registered users to log in, such as Libera.Chat and Ergo. Vela logs in only while it's open and has a password: close it again to join without logging in. It isn't offered on networks without logins as you connect, such as EFnet (no accounts) and OFTC (which logs you in through NickServ or a client certificate instead).
 - **A tip** about registering your nickname, for the networks Vela knows: who to register with (usually NickServ), the command, a link to the network's own guide, and its help channel.
 
@@ -71,7 +104,7 @@ Either way, the network stays in your networks, to try again or to change in **S
 
 Quick Connect connects only to the network you chose, and only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**. It also opens for a channel on a network you haven't added from [Discover](/guide/finding-channels#discover), [Find Channels](/guide/finding-channels#find-channels), a channel's menu, and [channel and IRC links](/guide/joining-channels#irc-links).
 
-## 3. Or Add a Network or Bouncer {#add-a-network}
+## 4. Or Add a Network or Bouncer {#add-a-network}
 
 Already have a network, or a bouncer? <Device mac>Click</Device><Device touch>Tap</Device> **Add a Network or Bouncer…**, under the topics.
 
@@ -89,11 +122,11 @@ Vela asks first how to connect: **Through a Bouncer**, recommended because Vela 
 
 [Adding a network](/guide/adding-a-network) explains every field, and [Connecting through a bouncer](/guide/bouncers) covers [ZNC](https://znc.in) and [soju](https://soju.im).
 
-## 4. Already Use Vela Elsewhere? {#icloud}
+## 5. Already Use Vela Elsewhere? {#icloud}
 
 Where iCloud is available, the welcome screen also offers **Sync with iCloud**: turn it on, and the networks, passwords, themes and settings from your other Macs, iPhones and iPads come over, and the welcome screen gives way to them. It says so when another device has already shared networks. See [iCloud Sync](/guide/icloud-sync).
 
-## 5. Join More Channels {#join-more}
+## 6. Join More Channels {#join-more}
 
 ::: device mac
 Press <kbd>⌘J</kbd> (**File → Find Channels…**) for **Find Channels**.
@@ -109,9 +142,28 @@ Tap **+** at the bottom of the sidebar and choose **Find Channels…**, or with 
 
 Type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel). **Discover**, the compass at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
 
-## 6. Make It Yours (Optional) {#make-it-yours}
+## 7. Customize Appearance (Optional) {#make-it-yours}
 
-Out of the box, Vela uses **Vela Night**, its own dark theme (Settings → Appearance can switch between light and dark with the system instead), uses a sidebar for navigation and groups messages under each sender's name. If that's not you:
+Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for navigation and groups messages under each sender's name. If that's not you, <Device mac>click</Device><Device touch>tap</Device> **Customize Appearance** on the welcome screen. It goes through Vela's look in four pages, with a preview at the top of each, and every choice changes Vela at once:
+
+<Screenshot src="/screenshots/customize-appearance.webp" alt="Customize Appearance's first page, Choose a Theme, in Vela Night: the valley scene behind the title, a preview of a conversation, When It Changes with Never, With Light and Dark Mode, At Sunrise and Sunset and At Set Times, and Vela's themes as cards; at the bottom, Back, 1 of 4 and Next, with Not Now at the top" caption="Customize Appearance, at its first page." caption-iphone="Customize Appearance on iPhone." caption-ipad="Customize Appearance on iPad." />
+
+1. **Choose a Theme:** one of Vela's themes, and whether it changes between day and night. See [Choosing a theme](/customize/themes).
+2. **Choose a Layout:** a window layout and a message style, as in [Presets](/guide/presets).
+3. **Text and Spacing:** the size of messages, and a density.
+4. **Sidebar and Panels:** how your networks and channels show on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>:<Device mac> the full sidebar or its icon rail, and the member list shown or hidden</Device><Device iphone> a sidebar that slides in or a rail at the edge, and the sidebar and member buttons</Device><Device ipad> the tree or a rail and channels, and panels edge to edge or floating</Device>.
+
+**Next** goes on, **Back** goes back, and **Done**, on the last page, brings you back where you were. **Not Now**, at the top, stops at any page and keeps what you chose; next time, Customize Appearance starts where you left off, on this device. <Device touch>With a keyboard, </Device><kbd>Return</kbd> is **Next**, <kbd>⌘[</kbd> is **Back** and <kbd>Esc</kbd> is **Not Now**.
+
+**Set Up Vela…** goes through both, [Choose a Nickname](#choose-a-nickname) and then the four pages. On its nickname page, **Skip** goes on to the theme. It's here:
+
+- **In the sidebar's card,** while you have no networks. Once you have a nickname, the card offers **Customize Appearance** instead.
+- <Device mac>**At the top of Settings → Presets,** with **Customize Appearance…** under it. Each opens in the main window.</Device><Device touch>**At the top of Settings' list,** with **Customize Appearance…** under it. Settings closes as it opens.</Device>
+- **In the [command palette](/guide/command-palette):** **Help: Set Up Vela…**, **Help: Customize Appearance…** and **Help: Choose a Nickname…**.
+
+If you used Vela 1 on this device, Vela 2 offers it once, in a notice at the top of the window: "Make Vela 2 yours, a step at a time.", with **Customize Appearance**. Its **×** closes it for good.
+
+Or change things in Settings yourself:
 
 - **Pick a layout and a style.** Open **Settings** (<Device mac><kbd>⌘,</kbd></Device><Device touch>the gear at the bottom of the sidebar</Device>) → **Presets** and choose a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus), a message style (Modern, Classic IRC or Columns) and a density (Compact, Standard or Comfortable), in any combination. Presets never change your theme. See [Presets](/guide/presets).
 - **Pick a theme.** <Device mac>Press <kbd>⌃⌘T</kbd> and move through the list with the arrow keys. Each theme previews live; Return keeps it.</Device><Device touch>Tap one in the gallery in **Settings → Appearance**: it applies at once.</Device> Then try a different [accent color](/customize/themes#accent-color) or a quieter [message box border](/customize/themes#message-box-border) in **Settings → Appearance**. See [Choosing a theme](/customize/themes).
@@ -124,20 +176,20 @@ Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).
 :::
 
 ::: device touch
-Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name at the top and choose **Settings…** (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, and **About Vela** is at the bottom. **Done** closes Settings.
+Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name at the top and choose **Settings…** (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, under **Set Up Vela…** and **Customize Appearance…**, and **About Vela** is at the bottom. **Done** closes Settings.
 :::
 
 Settings has these panes:
 
 | Pane | What's there |
 | --- | --- |
-| **Presets** | A window layout, a message style and a density, each chosen on its own, with a live preview. |
+| **Presets** | A window layout, a message style and a density, each chosen on its own, with a live preview. On a Mac, **Set Up Vela…** and **Customize Appearance…** are at its top. |
 | **Appearance** | The theme gallery, the theme's accent color, the message box border, light/dark matching and theme import; on a Mac, the theme editor too. |
 | **Layout** | Sidebar, tabs or Focus, tab placement and roundness, sidebar and member list sizes. |
 | **Messages** | Message layout, fonts, spacing, timestamps, join/part display, nick colors and avatars; typing: spelling, autocorrect, Writing Tools, typing indicators and the send button; whether message history is saved, and for how long; and chat logs. |
 | **Media** | Link preview size, video players, images, the adult-site filter, blurring, site rules and GIF search. |
 | **Accessibility** | High-contrast themes, differentiating without color, underlined links, color-blind-friendly nick colors, reduced motion, the chat text size and spoken mentions. See [Accessibility](/guide/accessibility#settings). |
-| **Networks** | Add, edit, connect and remove networks and bouncers, whether to reconnect automatically, whether to ask before leaving or removing a channel, and moderation defaults. |
+| **Networks** | [Your Nickname](/guide/adding-a-network#your-nickname), which every network uses unless it has its own; add, edit, connect and remove networks and bouncers, whether to reconnect automatically, whether to ask before leaving or removing a channel, and moderation defaults. |
 | **Notifications** | Highlights, private messages and sounds; the Dock icon's badge, offline mark and bouncing on a Mac, or the app icon's badge on iPhone and iPad; your highlight words; and whether replies to you count as mentions. |
 | **Intelligence** | Catch Me Up and Recap summaries (and the model each uses), translation and Writing Tools. See [Apple Intelligence](/guide/apple-intelligence). |
 | **AI Providers** | Where Catch Me Up and Recap's models come from: Apple Intelligence's status, the default model, OpenAI, Anthropic or Google Gemini with your own key, Ollama or LM Studio on a Mac, and other OpenAI-compatible servers. See [AI providers](/guide/ai-models). |

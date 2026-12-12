@@ -81,6 +81,13 @@ scripts/run-ios.sh --device "My iPhone"         # your own iPhone or iPad, by na
 
 The Simulator needs no Apple account. The script runs it without opening Simulator.app; open that yourself to see and use the app. In demo mode, `-- --panel sidebar` or `-- --panel members` opens that panel on an iPhone, and `-- --demo-clock 9:41` dates the demo as if it's 9:41 today (on the Mac too): its messages end just before 9:41, as a Simulator's status bar set to 9:41 shows (`xcrun simctl status_bar <device> override --time …`, as `website/scripts/screenshots-ios.sh` does).
 
+Demo mode never opens the setup guide by itself, so the welcome screen's shots stay as they are. To see it and the nickname screens (on the Mac too, and with `scripts/demo-screenshot.sh`, whose header lists every demo argument):
+
+- `--setup-guide nick|theme|layout|text|sidebar` opens the guide on that page: `nick` is Choose a Nickname as the first launch shows it, with its ways past it, and the others are Customize Appearance's pages. Add `--no-networks` for a first launch's empty sidebar.
+- `--nick-filled` fills Choose a Nickname in (doug, with the backups dougie and dg), `--nick-advanced` opens its **Advanced**, and `--nick-focus` puts the keyboard up in its nickname field.
+- `--nick-taken` has Libera.Chat ask for another nickname, with its console open (or `--select` another conversation for the bubble, such as `--select "Libera.Chat/#vela"`).
+- `--welcome-search rust` starts the welcome screen's search typed, and `--setup-guide-offer` shows the notice Vela 1 upgraders see.
+
 To run on your own iPhone or iPad:
 
 1. Turn on Developer Mode on it (**Settings → Privacy & Security**). Then connect it to your Mac once and trust the Mac.

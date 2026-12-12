@@ -163,6 +163,8 @@ Whether there's a border at all is a separate setting, [`appearance.messageBoxBo
 
 Your networks are kept in `networks.json` in the same folder.<Device mac> You can edit it by hand while Vela is quit, but the [network editor](/guide/adding-a-network) is easier.</Device><Device touch> Change your networks in the [network editor](/guide/adding-a-network): the file is inside Vela, where the Files app can't reach it.</Device> It never contains passwords: those are in the keychain, and with iCloud sync, in iCloud Keychain.
 
+A network's `nick`, `alternateNicks`, `username` and `realname` can be empty: the network then uses [Your Nickname](/guide/adding-a-network#your-nickname), the [`identity.*`](/reference/settings#identity.nick) settings in settings.json.
+
 A bouncer network can have `pendingParts` and `pendingDetaches`: channels you removed or [left](/guide/joining-channels#through-a-bouncer) while Vela wasn't connected to the bouncer. Vela parts or detaches each on the bouncer after it next connects, then takes it off the list.
 
 With [iCloud sync](/guide/icloud-sync) on, your networks sync with your other devices, apart from three fields that stay on each one: `clientCertificateRef` (each device picks its own client certificate), `pendingParts` and `pendingDetaches`.

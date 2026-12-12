@@ -205,6 +205,25 @@ In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the conversat
 | Redo it | <kbd>⇧⌘Z</kbd> |
 | Close Activity | <kbd>Esc</kbd> or <kbd>⇧⌘A</kbd> |
 
+## The Setup Guide and the Welcome Screen {#setup-guide}
+
+In [Choose a Nickname](/guide/first-launch#choose-a-nickname) and [Customize Appearance](/guide/first-launch#make-it-yours) (and **Set Up Vela…**, which is both):
+
+| Action | Shortcut |
+| --- | --- |
+| In a nickname field, go to the next field, or from the last one, continue | <kbd>Return</kbd> |
+| Move between the fields | <kbd>Tab</kbd> / <kbd>⇧Tab</kbd> |
+| **Continue**, **Next** or **Done** | <kbd>Return</kbd> |
+| **Back** | <kbd>⌘[</kbd> |
+| **Not Now**, or on the first launch's Choose a Nickname, **Skip** | <kbd>Esc</kbd> |
+
+On the welcome screen, and when a network [asks for another nickname](/help/troubleshooting#nickname-in-use):
+
+| Action | Shortcut |
+| --- | --- |
+| Clear the welcome screen's search and topic, and bring the welcome back (**Cancel**) | <kbd>Esc</kbd> |
+| Connect with the nickname in the console's card | <kbd>Return</kbd> |
+
 ## In the Palette
 
 | Action | Shortcut |

@@ -36,6 +36,8 @@ With tabs, the **+** at the end of the tab row has it too.
 - **Largest on IRC** shows the busiest channels across the biggest networks right now, and **Busiest on Your Networks** the busiest on the networks you've added. **All Channels on** each of your networks opens its [whole list](#all-channels).
 - **Each channel is a card:** <Device mac>click</Device><Device touch>tap</Device> one to [join it](#joining).
 
+**On the welcome screen,** before you've added a network, the same search and topics sit under the valley picture ([Find Your People](/guide/first-launch#find-your-people)). There, the search takes the screen: <Device mac>as you start typing, or choose a topic</Device><Device touch>as you tap the search field, or choose a topic</Device>, the picture and the title slide away, the search moves to the top with **Cancel** beside it, and the channels fill the screen. A topic you chose shows in the search field as a token, with an **×** to clear it; typing replaces it. **Cancel** (or <kbd>Esc</kbd><Device touch> on a keyboard</Device>) clears the search and brings the welcome back. With Reduce Motion, things fade in place rather than slide.
+
 ## Find Channels {#find-channels}
 
 ::: device mac
@@ -75,7 +77,7 @@ Vela asks the network for its list once and keeps it for 15 minutes; **Refresh**
 A channel on a network you haven't added opens **Quick Connect** first:
 
 - It says what the network is (how many people are on it, and its website) and how Vela connects: directly, and securely, with TLS on the port it names. For the networks Vela knows (Libera.Chat, OFTC, the Ergo testnet, Rizon, EFnet and hackint), the address, port and website are Vela's own, checked against the network's site; for others, they come from erkstats.info.
-- It asks for your nickname, suggesting the one your networks use most (or for your first,<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>), and checks it as you type.
+- It asks for your nickname, suggesting [Your Nickname](/guide/adding-a-network#your-nickname), or without one, the one your networks use most (or for your first,<Device mac> one from your Mac's user name</Device><Device touch> one like `vela4821`</Device>), and checks it as you type. Without Your Nickname, the one you join with becomes it.
 - **I Have an Account on *network*** logs you in to your account as Vela connects, with your account and password; the password goes in your Keychain and only to that network.
 - It tips you off about registering your nickname, with the network's guide and help channel when Vela knows them.
 - **Connect and Join** adds the network, connects, joins the channel and opens it, saying **Connecting…** and **Joining…** as it goes. **Use a Bouncer Instead…** opens the bouncer form.

@@ -28,8 +28,10 @@ Each form has **Back**, to choose again. **Add Network…** in **Settings → Ne
 <Screenshot src="/screenshots/ios/iphone-add-network.webp" device="iphone" alt="Add a Network on iPhone: “How should Vela connect?” above two cards, Through a Bouncer, marked Recommended, which says a bouncer stays in your channels while Vela is closed, and Directly to a Network, then a What's a bouncer? link and Cancel" caption="On iPhone and iPad, Vela asks how to connect first." />
 :::
 
+On the first launch, **Choose a Nickname** has the same two ways in, beside **Continue**: **Set Up a Bouncer…** opens the bouncer form<Device touch> (with **Back** to the choice)</Device>, and **Add a Network…** the **Add Network** form<Device touch>, without asking first</Device>. See [Choose a Nickname](/guide/first-launch#choose-a-nickname).
+
 ::: tip The quick way
-<Device mac>Click</Device><Device touch>Tap</Device> **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. Check the nickname (Vela suggests<Device mac> one from your Mac user name</Device><Device touch> one such as `vela4821`</Device>) and <Device mac>click</Device><Device touch>tap</Device> **Add Network**.
+<Device mac>Click</Device><Device touch>Tap</Device> **Presets** in the top-right corner and choose a network. Vela fills in its address, port 6697 and TLS. With [Your Nickname](#your-nickname) set, leave **Nickname** empty and the network uses it; without it, <Device mac>check the one Vela suggests from your Mac user name</Device><Device touch>type one</Device>. Then <Device mac>click</Device><Device touch>tap</Device> **Add Network**.
 :::
 
 Presets are included for **Libera.Chat**, **OFTC**, **Ergo Testnet**, **Rizon**, **EFnet** and **hackint**, with the addresses and ports each network gives on its own website. EFnet's servers use self-signed certificates, so its preset accepts them (**Allow invalid certificates** is on): the connection is still encrypted, but Vela can't verify it's really EFnet. For anything else, fill in the fields yourself. To join a channel you've found on a network you haven't added, [Quick Connect](/guide/first-launch#quick-connect) fills all this in for you.
@@ -51,9 +53,26 @@ If a server advertises a [Strict Transport Security](https://ircv3.net/specs/ext
 | Field | What to enter |
 | --- | --- |
 | **Nickname** | The name people see. It can't contain spaces or `, * ? ! @`, or start with a digit or `- # & : $`. |
-| **Alternates** | Nicknames to try, in order, if yours is taken. Separate them with commas. |
+| **Backups** | Nicknames to try, in order, if yours is taken. Separate them with commas. When they're all taken too, Vela [asks you for another](/help/troubleshooting#nickname-in-use). |
 | **Username** | The "ident" part of your hostmask (`nick!username@host`). Defaults to your nickname. |
 | **Real name** | Shown when people look you up with `/whois`. Defaults to your nickname. |
+
+**Leave a field empty to use [Your Nickname](#your-nickname)'s.** Its values show in the empty fields, and the nickname says **From Your Nickname in Settings → Networks**. A network you add this way follows Your Nickname when you change it; fill a field in to give that network its own. Networks you added before 2.0 keep their own values.
+
+Without Your Nickname, the nickname you give your first network becomes it, for the networks after it.
+
+## Your Nickname {#your-nickname}
+
+**Settings → Networks → Your Nickname**, at the top of the pane, is the nickname every network uses unless it has its own: the one you chose on [first launch](/guide/first-launch#choose-a-nickname), or with **Choose a Nickname** on the welcome screen.
+
+| Field | What it is |
+| --- | --- |
+| **Nickname** | What people see you as. Vela says at once if networks wouldn't take it. |
+| **Backups** | More nicknames, tried in order when yours is taken as Vela connects. When they're all taken too, Vela [asks you for another](/help/troubleshooting#nickname-in-use), offering your nickname with "_" added. |
+| **Advanced → Username** | The "ident" networks see. Empty, it's made from your nickname. |
+| **Advanced → Real name** | Shown when someone looks you up with `/whois`. Empty, it's your nickname. |
+
+Changes apply the next time each network connects. With [iCloud sync](/guide/icloud-sync), Your Nickname syncs with the **Connections and Channels** settings, so your other devices use it too. In settings.json, they're [`identity.nick`](/reference/settings#identity.nick), [`identity.alternateNicks`](/reference/settings#identity.alternateNicks), [`identity.username`](/reference/settings#identity.username) and [`identity.realName`](/reference/settings#identity.realName).
 
 ## Authentication
 

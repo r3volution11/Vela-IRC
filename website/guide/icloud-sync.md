@@ -41,6 +41,7 @@ Some things never sync:
 - **Channels waiting to be left on a bouncer.** When you leave or remove a channel while Vela isn't connected to the bouncer, the device you did it on tells the bouncer when it next connects.
 - **The iCloud Sync and Updates settings.** Each device chooses for itself what it syncs, and how it updates.
 - **Chat logs.** Each device writes its own, if you turn them on.
+- **Where the setup guide got to.** Each device remembers for itself whether it asked [Choose a Nickname](/guide/first-launch#choose-a-nickname) at first launch, and where [Customize Appearance](/guide/first-launch#make-it-yours) was left. The nickname and the choices you made in it are settings, and sync with their groups.
 
 ## Choosing What Syncs {#choosing}
 
@@ -66,7 +67,7 @@ All three are on when you turn on sync.
 | **Messages** | How messages look and behave: text size, layout, spacing, timestamps, nick colors, the message box | Syncs |
 | **Media and GIFs** | Link previews, images, video and GIFs | Syncs |
 | **Notifications and Activity** | Notifications, highlight words and Activity | Syncs |
-| **Connections and Channels** | Reconnecting, channels and moderation | Syncs |
+| **Connections and Channels** | [Your Nickname](/guide/adding-a-network#your-nickname), reconnecting, channels and moderation | Syncs |
 | **Intelligence and Translation** | Apple Intelligence, AI providers and translation | Syncs |
 | **Layout** | Navigation, the sidebar, tabs and the member list | Stays on each device |
 | **Dock and Badge** | The Dock or Home Screen badge, bounces and the offline mark | Stays on each device |

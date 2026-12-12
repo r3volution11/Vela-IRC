@@ -67,7 +67,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **AI** | Set Default Model…, Manage Providers… (see [AI providers](/guide/ai-models)) |
 | **Updates** | Switch to Beta, or Switch to Stable while you get betas (see [Stable and Beta Versions](/guide/updates#channels)); only in the direct download, not in Vela from the App Store |
 | **iCloud** | Sync with iCloud (checked while it's on), Sync Now (while it's on) and Show Sync Settings (see [iCloud Sync](/guide/icloud-sync)) |
-| **Help** | What's New in Vela, About Vela, Check for Updates… (the direct download only) |
+| **Help** | Set Up Vela…, Customize Appearance… and Choose a Nickname… (see [First Launch](/guide/first-launch#make-it-yours)), What's New in Vela, About Vela, Check for Updates… (the direct download only) |
 
 ::: device touch
 On iPhone and iPad, the palette leaves out what only the Mac has: **Toggle Full Screen**, **Open Theme Editor**, **Import Theme…** and **Reveal Themes Folder** (import themes in **Settings → Appearance** instead), **Open settings.json**, **Show Chat Logs**, the **App Icon** and **Integrations** commands, and **Updates**.
@@ -77,7 +77,7 @@ On iPhone and iPad, the palette leaves out what only the Mac has: **Toggle Full 
 
 Every other switch and choice in Settings is there too, under its Settings group: see [Change a Setting](#change-a-setting).
 
-Commands also match words that aren't in their names: "nick list" finds Toggle Member List, "zen" or "distraction free" finds Layout: Focus, "spacing" finds the densities, "zoom in" finds Bigger, "nsfw" finds Hide Adult Site Previews, "alphabetical" finds Sort Channels A–Z, "summary" finds Catch Me Up, "report" finds Recap, "api key" or "ollama" finds Manage Providers and Settings: AI Providers, "consent" finds Settings: AI Privacy, "autocorrect" finds Correct Spelling Automatically, and "alfred", "raycast" or "spotlight" finds Settings: Integrations.
+Commands also match words that aren't in their names: "nick list" finds Toggle Member List, "zen" or "distraction free" finds Layout: Focus, "spacing" finds the densities, "zoom in" finds Bigger, "nsfw" finds Hide Adult Site Previews, "alphabetical" finds Sort Channels A–Z, "summary" finds Catch Me Up, "report" finds Recap, "api key" or "ollama" finds Manage Providers and Settings: AI Providers, "consent" finds Settings: AI Privacy, "autocorrect" finds Correct Spelling Automatically, and "alfred", "raycast" or "spotlight" finds Settings: Integrations, and "onboarding" or "tour" finds Set Up Vela.
 
 Typing also finds commands by their descriptions, listed after the ones whose names match: "people" finds Toggle Member List ("Shows or hides the people in the channel"). A description matches from the start of a word, once you've typed three letters.
 

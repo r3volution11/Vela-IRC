@@ -11,6 +11,8 @@ description: Pick Vela's window layout, message style (Modern, Classic IRC or Co
 - a **message style**: how each message is laid out;
 - a **density**: how much room messages get.
 
+To go through these with the theme and text size, a page at a time, use [Customize Appearance](/guide/first-launch#make-it-yours): <Device mac>**Customize Appearance…** is at the top of Settings → Presets, with **Set Up Vela…**</Device><Device touch>**Customize Appearance…** is at the top of Settings' list</Device>.
+
 Pick any layout with any style and any density. Each row changes only its own settings, in one go, so choosing a layout never touches your message style, your font, your media settings or anything else you've set. **Presets never change your theme.**
 
 <Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
