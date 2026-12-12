@@ -294,6 +294,9 @@ final class AppInstances {
         // Store updates them.
         let edition = AppEdition.current
         let automated = demo || SnapshotSupport.isActive || ScrollBenchmark.isActive
+        // Set Up Vela opens by itself at a first launch (in demo mode, on
+        // --setup-guide <page>); never in screenshot, benchmark or test runs.
+        SetupGuideLaunch.prepare(app: app, arguments: arguments, isAutomated: WhatsNewLaunch.isSuppressed(isDemo: automated, arguments: arguments))
         let appUpdater: any AppUpdater = if !edition.updatesItself {
             DisabledUpdater(reason: .appStore)
         } else if automated {

@@ -17,6 +17,9 @@ struct MessageSamplePreview: View {
     /// Links underline here as in the chat: only with
     /// `\.underlinesLinks`.
     @Environment(\.underlinesLinks) private var underlinesLinks
+    /// The first lines only, for a shorter preview (the setup guide's);
+    /// nil for all of them.
+    var lineCount: Int?
 
     private enum Kind {
         case message, mention, link, join, quit, formatted, emoji
@@ -103,7 +106,7 @@ struct MessageSamplePreview: View {
     /// into one summary line (id -1), or dropped.
     private var rows: [Line] {
         var result: [Line] = []
-        for line in Self.lines {
+        for line in Self.lines.prefix(lineCount ?? Self.lines.count) {
             guard line.isEvent else { result.append(line); continue }
             switch style.joinPart {
             case .show: result.append(line)

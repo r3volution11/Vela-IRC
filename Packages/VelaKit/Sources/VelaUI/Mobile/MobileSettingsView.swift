@@ -11,6 +11,7 @@ import VelaTheme
 /// Settings on iPhone and iPad: a list of the panes, each opening the
 /// same pane the Mac's Settings window shows (`SettingsPaneView`).
 struct MobileSettingsView: View {
+    @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -23,6 +24,17 @@ struct MobileSettingsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // The setup guide, over the app's window (Settings closes).
+                Section {
+                    Button {
+                        SetupGuideLaunch.open(app: app, uiState: uiState)
+                    } label: {
+                        Label(app.setupGuide.canContinue ? "Continue Setup…" : "Set Up Vela…", systemImage: "sparkles")
+                            .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    }
+                    .listRowBackground(theme[ThemeKey.settingsSidebarBackground])
+                    .accessibilityHint("The theme, the layout, the text size and connecting, a step at a time.")
+                }
                 ForEach(Array(Self.groups.enumerated()), id: \.offset) { _, group in
                     Section {
                         ForEach(group) { pane in

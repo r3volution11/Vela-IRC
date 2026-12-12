@@ -45,6 +45,12 @@ import VelaTheme
 /// <id>` scrolls that pane to a section, or to a theme card on Appearance
 /// (`vela-day`), for the site's videos.
 ///
+/// `--setup-guide start|theme|layout|text|sidebar|connect|done` opens Set
+/// Up Vela on that page; `--setup-guide-style pages|sheet|split`,
+/// `--welcome-results a1|a2|a3` and `--empty-sidebar list|card` pick
+/// among the looks still being chosen (`SetupGuideDesign`), and
+/// `--setup-guide-offer` shows the offer to Vela 1 upgraders.
+///
 /// Demo mode skips the Community Terms of App Store builds;
 /// `--community-terms` shows them (Agree isn't remembered). On the Mac,
 /// `--edition app-store` runs the demo as the Mac App Store edition (no
@@ -104,11 +110,12 @@ enum DemoArguments {
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
-                 "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument:
+                 "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
+                 "--setup-guide", "--setup-guide-style", "--welcome-results", "--empty-sidebar":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
-                // `clock(from:)` before the demo starts and by
-                // `AppEdition.current`.
+                // `clock(from:)` before the demo starts, by
+                // `AppEdition.current` and by `SetupGuideDesign`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

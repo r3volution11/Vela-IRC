@@ -150,6 +150,8 @@ struct ChannelSearchField: View {
     var shortPlaceholder: String?
     var isLarge = false
     var takesFocus = false
+    /// Return in the field.
+    var onSubmit: (() -> Void)?
     @FocusState private var focused: Bool
 
     /// The placeholder that fits: cut off, it would read as broken.
@@ -172,6 +174,7 @@ struct ChannelSearchField: View {
                 .font(.ui(size: isLarge ? 17 : 14))
                 .foregroundStyle(theme[ThemeKey.inputForeground])
                 .focused($focused)
+                .onSubmit { onSubmit?() }
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)

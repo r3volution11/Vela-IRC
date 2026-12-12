@@ -44,29 +44,47 @@ struct SidebarTreeView: View {
         VStack(spacing: 0) {
             titleStrip
 
-            ScrollViewReader { proxy in
-                SidebarReorderScrollView(
-                    coordinateSpace: networkReorder.coordinateSpace,
-                    isDragging: isReordering,
-                    nudge: { networkReorder.nudge(by: $0) ?? bufferReorder.nudge(by: $0) }
-                ) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        ForEach(groups) { group in
-                            groupView(group, siblings: group.isOrphan ? [] : topLevel, cursor: cursor)
-                                .padding(.top, 10)
-                                .zIndex(holdsDrag(group) ? 1 : 0)
-                        }
+            if groups.isEmpty, !isFloating, SetupGuideDesign.current.emptySidebar == .card {
+                // No networks (C2): a card in the middle.
+                GeometryReader { proxy in
+                    ScrollView {
+                        EmptySidebarStart()
+                            .padding(.horizontal, SidebarMetrics.outerInset + 4)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                     }
-                    .padding(.horizontal, SidebarMetrics.outerInset)
-                    .padding(.bottom, 12)
-                    .environment(\.isSidebarReordering, isReordering)
-                    .themedScrollers()
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollIndicators(.automatic)
-                .scrollContentBackground(.hidden)
-                // Keeps the row the keyboard is on in view.
-                .onChange(of: cursor) { _, cursor in
-                    if let cursor { proxy.scrollTo(cursor) }
+            } else {
+                ScrollViewReader { proxy in
+                    SidebarReorderScrollView(
+                        coordinateSpace: networkReorder.coordinateSpace,
+                        isDragging: isReordering,
+                        nudge: { networkReorder.nudge(by: $0) ?? bufferReorder.nudge(by: $0) }
+                    ) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            ForEach(groups) { group in
+                                groupView(group, siblings: group.isOrphan ? [] : topLevel, cursor: cursor)
+                                    .padding(.top, 10)
+                                    .zIndex(holdsDrag(group) ? 1 : 0)
+                            }
+                            // No networks (C1): Get Started rows.
+                            if groups.isEmpty, !isFloating {
+                                EmptySidebarStart()
+                                    .padding(.top, 10)
+                            }
+                        }
+                        .padding(.horizontal, SidebarMetrics.outerInset)
+                        .padding(.bottom, 12)
+                        .environment(\.isSidebarReordering, isReordering)
+                        .themedScrollers()
+                    }
+                    .scrollIndicators(.automatic)
+                    .scrollContentBackground(.hidden)
+                    // Keeps the row the keyboard is on in view.
+                    .onChange(of: cursor) { _, cursor in
+                        if let cursor { proxy.scrollTo(cursor) }
+                    }
                 }
             }
 

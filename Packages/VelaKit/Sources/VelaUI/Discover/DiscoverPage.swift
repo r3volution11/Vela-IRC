@@ -191,6 +191,9 @@ struct DiscoverSearchBox: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Bindable var model: ChannelSearchModel
+    /// Return in the field: the welcome screen's results scroll into view
+    /// (`SetupGuideDesign.Results.a3`).
+    var onSubmit: (() -> Void)?
 
     /// The field's placeholder, which is also its name to VoiceOver.
     static let placeholder = "Rust, retro computing, jazz, Debian, chess…"
@@ -199,7 +202,7 @@ struct DiscoverSearchBox: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            ChannelSearchField(text: $model.query, placeholder: Self.placeholder, shortPlaceholder: Self.shortPlaceholder, isLarge: true)
+            ChannelSearchField(text: $model.query, placeholder: Self.placeholder, shortPlaceholder: Self.shortPlaceholder, isLarge: true, onSubmit: onSubmit)
                 .frame(maxWidth: 600)
                 .onChange(of: model.query) { _, query in if !query.isEmpty { model.topic = nil } }
             Group {
@@ -219,35 +222,55 @@ struct DiscoverSearchBox: View {
 }
 
 /// Discover's topics as chips, each a search of erkstats.info for its
-/// words; choosing one again clears it.
+/// words; choosing one again clears it. They wrap onto lines, or with
+/// `singleRow` stay on one that scrolls sideways (the welcome screen's
+/// `SetupGuideDesign.Results.a2`).
 struct DiscoverTopicChips: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Bindable var model: ChannelSearchModel
+    var singleRow = false
+    /// With `singleRow`, how far the row runs past the content's sides,
+    /// to the screen's edges.
+    var bleed: CGFloat = 0
 
     var body: some View {
-        ChipFlowLayout(spacing: 8, lineSpacing: 8) {
-            ForEach(DiscoveryTopic.all) { topic in
-                let selected = model.topic == topic && model.trimmedQuery.isEmpty
-                Button {
-                    model.query = ""
-                    model.topic = selected ? nil : topic
-                } label: {
-                    Label(topic.title, systemImage: topic.symbol)
-                        .font(.ui(size: 13, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? theme[ThemeKey.buttonForeground] : theme[ThemeKey.chatForeground])
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 7)
-                        .background(selected ? theme[ThemeKey.buttonBackground] : theme[ThemeKey.popoverBackground], in: Capsule())
-                        .overlay(Capsule().strokeBorder(selected ? .clear : theme[ThemeKey.popoverBorder], lineWidth: 1))
+        Group {
+            if singleRow {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) { chips }
+                        .padding(.vertical, 3)
+                        .padding(.horizontal, bleed)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .disabled(!app.discovery.searchesOtherNetworks)
+                .scrollIndicators(Platform.isMac ? .automatic : .hidden)
+                .padding(.horizontal, -bleed)
+            } else {
+                ChipFlowLayout(spacing: 8, lineSpacing: 8) { chips }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Topics")
+    }
+
+    private var chips: some View {
+        ForEach(DiscoveryTopic.all) { topic in
+            let selected = model.topic == topic && model.trimmedQuery.isEmpty
+            Button {
+                model.query = ""
+                model.topic = selected ? nil : topic
+            } label: {
+                Label(topic.title, systemImage: topic.symbol)
+                    .font(.ui(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? theme[ThemeKey.buttonForeground] : theme[ThemeKey.chatForeground])
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 7)
+                    .background(selected ? theme[ThemeKey.buttonBackground] : theme[ThemeKey.popoverBackground], in: Capsule())
+                    .overlay(Capsule().strokeBorder(selected ? .clear : theme[ThemeKey.popoverBorder], lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .disabled(!app.discovery.searchesOtherNetworks)
+        }
     }
 }
 

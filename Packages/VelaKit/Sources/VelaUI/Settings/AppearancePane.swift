@@ -481,8 +481,9 @@ struct AppearancePane: View {
     }
 }
 
-/// One theme in the gallery: a miniature window drawn in that theme.
-private struct ThemeCard: View {
+/// One theme in the gallery: a miniature window drawn in that theme. The
+/// setup guide's Theme page shows them too.
+struct ThemeCard: View {
     @Environment(\.theme) private var theme
     /// With Reduce Motion the card doesn't grow under the pointer.
     @Environment(\.reducesMotion) private var reduceMotion
@@ -800,8 +801,9 @@ struct QuickPresetsStrip: View {
 }
 
 /// One axis: its name on the left, its choices' pictures on the right, in
-/// columns that line up from row to row.
-private struct QuickPresetRow: View {
+/// columns that line up from row to row. The setup guide's Layout and Text
+/// pages use them too.
+struct QuickPresetRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     let axis: PresetAxis

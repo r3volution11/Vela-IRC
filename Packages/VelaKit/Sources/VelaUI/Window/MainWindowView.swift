@@ -87,6 +87,8 @@ struct MainWindowView: View {
         .overlay(alignment: .top) {
             AutomationNoticeOverlay()
         }
+        // Set Up Vela as a sheet (`SetupGuideDesign.Container.sheet`).
+        .setupGuidePresentation()
         .themedWindowBorder()
         .background(WindowBackdrop())
         .background(WindowConfigurator(theme: theme, vibrancy: vibrancy, trafficLights: trafficLightLayout))

@@ -31,6 +31,9 @@ struct PresetsPane: View {
             "Presets",
             subtitle: "Choose where things live, how messages look and how much room they get. Each row changes only its own settings, never your theme or anything else."
         ) {
+            #if os(macOS)
+            SetUpVelaSection()
+            #endif
             ForEach(PresetAxis.allCases) { axis in
                 PresetAxisSection(axis: axis, settings: settings, navigate: navigate) { current in
                     PresetChoicePicker(
@@ -485,3 +488,28 @@ extension PresetChoice {
         #endif
     }
 }
+
+#if os(macOS)
+/// Set Up Vela… at the top of Presets: the setup guide, in the main window.
+/// (iPhone and iPad have it at the top of Settings' list.)
+private struct SetUpVelaSection: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        SettingsSection {
+            SettingsRow(
+                app.setupGuide.canContinue ? "Continue setting up Vela" : "Set up Vela",
+                detail: "The theme, the layout, the text size and connecting, a step at a time, in the main window."
+            ) {
+                Button(app.setupGuide.canContinue ? "Continue Setup…" : "Set Up Vela…") {
+                    SetupGuideLaunch.open(app: app, uiState: uiState)
+                    openWindow(id: WindowID.main)
+                }
+                .buttonStyle(ThemedButtonStyle())
+            }
+        }
+    }
+}
+#endif

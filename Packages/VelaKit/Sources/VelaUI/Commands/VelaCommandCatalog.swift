@@ -679,6 +679,15 @@ struct VelaCommandCatalog {
         ) { [context] in WhatsNewPresenter.open(openWindow: context.openWindow, uiState: context.uiState) }
     }
 
+    /// Set Up Vela…: the setup guide, where it was left (or from the start).
+    var setUpVela: VelaCommand {
+        VelaCommand(
+            id: "help.setUpVela", category: .help, title: "Set Up Vela…",
+            summary: "Walks through the theme, layout, text size and connecting",
+            keywords: ["setup", "set up", "guide", "onboarding", "welcome", "get started", "tour", "continue setup"]
+        ) { [context] in SetupGuideLaunch.open(app: context.app, uiState: context.uiState) }
+    }
+
     /// Help → Vela Support: velairc.app's support page (help, bug reports,
     /// and what to do about abuse on IRC), on every device.
     var support: VelaCommand {
@@ -1388,7 +1397,7 @@ struct VelaCommandCatalog {
         for session in app.sessions {
             commands += networkCommands(for: session)
         }
-        commands += [whatsNew, support, privacyPolicy]
+        commands += [setUpVela, whatsNew, support, privacyPolicy]
         commands += aboutCommands
         commands += updateChannelCommands
         commands += syncCommands

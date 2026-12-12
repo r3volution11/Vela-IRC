@@ -224,83 +224,83 @@ private struct WelcomeView: View {
             let sceneSize = WelcomeLayout.welcomeSceneSize(in: proxy.size, compact: isCompactWidth)
             let titleSize = WelcomeLayout.titleSize(sceneWidth: sceneSize?.width, maximum: isCompactWidth ? (proxy.size.width / 12).rounded() : .infinity)
             let lift = WelcomeLayout.titleLift(sceneHeight: sceneSize?.height)
-            ScrollView {
-                VStack(spacing: 0) {
+            ScrollViewReader { scroll in
+                ScrollView {
                     VStack(spacing: 0) {
-                        if let sceneSize {
-                            WelcomeSceneView(scene: scene)
-                                .equatable()
-                                .frame(width: sceneSize.width, height: sceneSize.height)
-                                .frame(width: min(sceneSize.width, proxy.size.width))
-                                .clipped()
+                        VStack(spacing: 0) {
+                            if let sceneSize {
+                                WelcomeSceneView(scene: scene)
+                                    .equatable()
+                                    .frame(width: sceneSize.width, height: sceneSize.height)
+                                    .frame(width: min(sceneSize.width, proxy.size.width))
+                                    .clipped()
+                            }
+                            GlassTitle(
+                                title: "Welcome to Vela",
+                                scene: scene,
+                                font: style.font(size: titleSize, weight: .bold),
+                                size: titleSize
+                            )
+                            .offset(y: -lift)
+                            .padding(.bottom, 6 - lift)
+                            .padding(.horizontal, margin)
                         }
-                        GlassTitle(
-                            title: "Welcome to Vela",
-                            scene: scene,
-                            font: style.font(size: titleSize, weight: .bold),
-                            size: titleSize
-                        )
-                        .offset(y: -lift)
-                        .padding(.bottom, 6 - lift)
-                        .padding(.horizontal, margin)
-                    }
-                    // The scene moves the window, as the title bar does; the
-                    // search below it doesn't.
-                    .windowTitleBarArea()
-                    Text("Find a channel to start, or bring your own network.")
-                        .font(style.bodyFont)
-                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, margin)
-                    // On iPhone the topics and cards push the button below
-                    // the screen: a way to your own network stays in view.
-                    if isCompactWidth {
-                        Button {
-                            uiState.networkEditor = .new
-                        } label: {
-                            Text("Have a network or bouncer? Add it…")
-                                .font(style.bodyFont.weight(.medium))
-                                .foregroundStyle(theme[ThemeKey.accentText])
-                                .multilineTextAlignment(.center)
-                                .touchTargetInset(10)
-                        }
-                        .buttonStyle(.plain)
-                        .touchTargetOutset(10)
-                        .padding(.top, 6)
-                        .padding(.horizontal, margin)
-                        .accessibilityLabel("Add a Network or Bouncer")
-                        .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
-                    }
-                    if let model {
-                        VStack(spacing: 18) {
-                            DiscoverSearchBox(model: model)
-                            DiscoverTopicChips(model: model)
-                            WelcomeChannels(model: model, isCompact: isCompactWidth)
-                        }
-                        .padding(.horizontal, margin)
-                        .padding(.top, 22)
-                    }
-                    VStack(spacing: 14) {
-                        Button("Add a Network or Bouncer…") { uiState.networkEditor = .new }
-                            .buttonStyle(ThemedButtonStyle(prominent: model?.hasRequest != true))
+                        // The scene moves the window, as the title bar does; the
+                        // search below it doesn't.
+                        .windowTitleBarArea()
+                        Text("Find a channel to start, or bring your own network.")
+                            .font(style.bodyFont)
+                            .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, margin)
+                        // On iPhone the topics and cards push the button below
+                        // the screen: a way to your own network stays in view.
+                        if isCompactWidth {
+                            Button {
+                                uiState.networkEditor = .new
+                            } label: {
+                                Text("Have a network or bouncer? Add it…")
+                                    .font(style.bodyFont.weight(.medium))
+                                    .foregroundStyle(theme[ThemeKey.accentText])
+                                    .multilineTextAlignment(.center)
+                                    .touchTargetInset(10)
+                            }
+                            .buttonStyle(.plain)
+                            .touchTargetOutset(10)
+                            .padding(.top, 6)
+                            .padding(.horizontal, margin)
+                            .accessibilityLabel("Add a Network or Bouncer")
                             .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
-                        WelcomeSyncOffer()
+                        }
+                        if let model {
+                            WelcomeChannelFinder(model: model, isCompact: isCompactWidth, scroll: scroll, bleed: margin)
+                                .padding(.horizontal, margin)
+                                .padding(.top, 22)
+                        }
+                        VStack(spacing: 14) {
+                            Button("Add a Network or Bouncer…") { uiState.networkEditor = .new }
+                                .buttonStyle(ThemedButtonStyle(prominent: model?.hasRequest != true))
+                                .accessibilityHint("Connects to a network or bouncer you know, with its own address and login.")
+                            WelcomeSyncOffer()
+                        }
+                        .padding(.horizontal, margin)
+                        .padding(.top, 30)
                     }
-                    .padding(.horizontal, margin)
-                    .padding(.top, 30)
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: 1080)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.bottom, 32)
-                .frame(maxWidth: 1080)
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .onAppear {
             guard model == nil else { return }
             let model = ChannelSearchModel(discovery: app.discovery, waitsToBeAsked: true)
-            if let topic = uiState.takeDemoTopic() { model.topic = topic }
+            // The demo's topic is the guide's Connect page's, when the
+            // guide is open over or in place of this screen.
+            if !app.setupGuide.isShowing, let topic = uiState.takeDemoTopic() { model.topic = topic }
             self.model = model
         }
     }
@@ -308,7 +308,7 @@ private struct WelcomeView: View {
 
 /// The welcome screen's channels, once you've asked for some: a few rows
 /// of cards (more on request), or Show Popular Channels until then.
-private struct WelcomeChannels: View {
+struct WelcomeChannels: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Bindable var model: ChannelSearchModel
@@ -391,7 +391,7 @@ private struct WelcomeChannels: View {
 /// networks over, and the welcome screen gives way to them. Says so when
 /// another device has already shared networks. Shown only where sync is
 /// available (this build has Vela's iCloud container, iCloud Drive is on).
-private struct WelcomeSyncOffer: View {
+struct WelcomeSyncOffer: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(AppModel.self) private var app

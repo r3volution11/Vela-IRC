@@ -36,6 +36,10 @@ struct MobileRootView: View {
         // A new text size lays the window out again: the interface's text
         // reads its size when drawn (`Font.ui`), not from the environment.
         .id(dynamicTypeSize)
+        // Set Up Vela over the whole screen on iPhone, or in a sheet.
+        // Outside what a new text size builds again, and inside the
+        // window's Quick Connect, which its channels use.
+        .setupGuidePresentation()
         // Quick Connect and Report for the welcome screen's and Discover's
         // channels, and Quick Connect for channel links: here, outside
         // what a new size builds again, so Quick Connect stays open
