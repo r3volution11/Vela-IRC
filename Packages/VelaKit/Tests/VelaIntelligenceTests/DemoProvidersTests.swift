@@ -49,14 +49,15 @@ struct DemoProvidersTests {
     /// the network, since neither runs one.
     @Test func theServerFitsThePlatform() {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let mac = DemoProviders.entries(onMac: true).last!
+        let mac = DemoProviders.entries(onMac: true).first { $0.kind == .openAICompatible }!
         #expect(LocalModelServer.ollama.isConnected(as: mac))
-        let mobile = DemoProviders.entries(onMac: false).last!
-        #expect(mobile.kind == .openAICompatible)
-        #expect(LocalModelServer.allCases.allSatisfy { !$0.isConnected(as: mobile) })
+        let mobile = DemoProviders.entries(onMac: false)
+        #expect(mobile.map(\.id) == ["openai", "anthropic", "home-server", "gemini"])
+        let server = mobile.first { $0.kind == .openAICompatible }!
+        #expect(LocalModelServer.allCases.allSatisfy { !$0.isConnected(as: server) })
         let (intelligence, settings) = services(onMac: false)
         withExtendedLifetime(settings) {
-            #expect(intelligence.models.providers.last == mobile)
+            #expect(intelligence.models.providers == mobile)
         }
     }
 

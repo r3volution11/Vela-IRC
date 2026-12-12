@@ -18,25 +18,26 @@ import VelaStore
 /// canned answer, not by looking. Catch Me Up and Recap keep the demo's
 /// canned summaries, and Apple Intelligence stays the default model.
 public enum DemoProviders {
-    /// The demo's providers, as `intelligence.providers` holds them.
+    /// The demo's providers, as `intelligence.providers` holds them. On
+    /// iPhone and iPad the server comes before Gemini, so a phone's screen
+    /// shows it under the hosted ones without scrolling (AI Providers is
+    /// about a screen tall there).
     public static func entries(onMac: Bool) -> [AIProviderEntry] {
-        var entries = [
-            AIProviderEntry(id: "openai", kind: .openAI, name: AIProviderKind.openAI.defaultName, consented: true),
-            AIProviderEntry(id: "anthropic", kind: .anthropic, name: AIProviderKind.anthropic.defaultName, consented: true),
-            AIProviderEntry(id: "gemini", kind: .gemini, name: AIProviderKind.gemini.defaultName),
-        ]
+        let openAI = AIProviderEntry(id: "openai", kind: .openAI, name: AIProviderKind.openAI.defaultName, consented: true)
+        let anthropic = AIProviderEntry(id: "anthropic", kind: .anthropic, name: AIProviderKind.anthropic.defaultName, consented: true)
+        let gemini = AIProviderEntry(id: "gemini", kind: .gemini, name: AIProviderKind.gemini.defaultName)
         if onMac {
-            entries.append(AIProviderEntry(
+            let ollama = AIProviderEntry(
                 id: "ollama", kind: .openAICompatible, name: LocalModelServer.ollama.name,
                 baseURL: LocalModelServer.ollama.baseURL.absoluteString, consented: true
-            ))
-        } else {
-            entries.append(AIProviderEntry(
-                id: "home-server", kind: .openAICompatible, name: "Home Server",
-                baseURL: "http://studio.local:11434/v1", consented: true
-            ))
+            )
+            return [openAI, anthropic, gemini, ollama]
         }
-        return entries
+        let server = AIProviderEntry(
+            id: "home-server", kind: .openAICompatible, name: "Home Server",
+            baseURL: "http://studio.local:11434/v1", consented: true
+        )
+        return [openAI, anthropic, server, gemini]
     }
 
     /// A local server's models, as Ollama lists them.
