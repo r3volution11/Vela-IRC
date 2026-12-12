@@ -77,6 +77,24 @@ export function deviceBlocks(md: MarkdownIt) {
       }
     }
   })
+  // Vue drops a space-only text at either end of a component's content, so
+  // `itself.<Device touch> **Back** there` would read "itself.Back there".
+  // Such a space moves outside the tag, where it stays; next to another
+  // space, the browser shows one.
+  md.core.ruler.push('vela-device-spaces', (state) => {
+    for (const token of state.tokens) {
+      const children = token.type === 'inline' ? token.children : null
+      if (!children) continue
+      for (let i = 0; i + 1 < children.length; i++) {
+        const [a, b] = [children[i], children[i + 1]]
+        const opens = a.type === 'html_inline' && /^<Device\b[^>]*>$/.test(a.content)
+        const closes = b.type === 'html_inline' && /^<\/Device>$/.test(b.content)
+        const spaceAfter = b.type === 'text' && /^\s+$/.test(b.content) && children[i + 2]?.type !== 'text'
+        const spaceBefore = a.type === 'text' && /^\s+$/.test(a.content) && children[i - 1]?.type !== 'text'
+        if ((opens && spaceAfter) || (closes && spaceBefore)) [children[i], children[i + 1]] = [b, a]
+      }
+    }
+  })
   md.use(container, 'device', {
     validate: (params: string) => /^device(\s|$)/.test(params.trim()),
     render(tokens: { info: string; nesting: number }[], index: number, _options: unknown, env: Env) {

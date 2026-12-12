@@ -200,6 +200,16 @@ test('device blocks: labeled, and their pictures and clips take their devices', 
   assert.throws(() => md.render('::: device iphnoe\nx\n:::\n', { relativePath: 'y.md' }), /"iphnoe" isn't a device/)
 })
 
+test('a space at either end of <Device> words stays, outside the tag', async () => {
+  const md = await createMarkdownRenderer(fileURLToPath(new URL('..', import.meta.url)), { config: (md) => md.use(deviceBlocks), component: { inlineTags: ['Device'] } })
+  const render = (source: string) => md.render(source, { relativePath: 'x.md', frontmatter: {} })
+  // Vue would drop these spaces inside the tag: "itself.Back".
+  assert.match(render('itself.<Device touch> **Back** there.</Device>'), /itself\. <Device touch><strong>Back<\/strong> there\.<\/Device>/)
+  assert.match(render('in<Device mac> **View** </Device>the menu'), /in <Device mac><strong>View<\/strong><\/Device> the menu/)
+  // Words keep their own spaces, which Vue leaves alone.
+  assert.match(render('it.<Device mac> Vela starts.</Device>'), /it\.<Device mac> Vela starts\.<\/Device>/)
+})
+
 // ─── Head scripts ────────────────────────────────────────────────────────
 
 /** Runs the head scripts in a pretend browser: what <html> ends up with, the stored choice and the address. */
