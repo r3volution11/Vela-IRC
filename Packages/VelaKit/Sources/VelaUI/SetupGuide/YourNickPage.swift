@@ -8,15 +8,16 @@ import VelaFoundation
 import VelaStore
 import VelaTheme
 
-// Your Nickname: the first launch's page, and Set Up Vela's first. A
-// nickname, backups tried in order when it's taken, and behind Advanced the
-// username and real name. Continue saves them as Your Identity
-// (`identity.*`); Skip leaves them for a bouncer, which may handle the
-// nickname itself, or for later. Its look is one of three still being
-// chosen (`SetupGuideDesign.NickPage`).
+// Choose a Nickname: the first launch's page, Set Up Vela's first, and
+// the welcome screen's. A nickname, with a line of chat to show how it
+// reads, backups tried in order when it's taken, and behind Advanced the
+// username and real name. Continue saves them as Your Nickname (Settings
+// → Networks, `identity.*`). Nobody has to go through it: on the first
+// launch the bar beside Continue has Skip, Set Up a Bouncer… and Add a
+// Network… (`NickPageExit`).
 
-/// What Your Nickname holds while it's open: kept in `UIState`, so a new
-/// text size (which builds the page again) loses nothing typed.
+/// What Choose a Nickname holds while it's open: kept in `UIState`, so a
+/// new text size (which builds the page again) loses nothing typed.
 @MainActor
 @Observable
 final class NickPageModel {
@@ -28,8 +29,6 @@ final class NickPageModel {
     /// Continue was tried with something wrong: the empty nickname says so
     /// too.
     var attempted = false
-    /// What's being typed into the backups' token field (look C).
-    var newToken = ""
 
     static let maxBackups = 3
 
@@ -96,24 +95,9 @@ final class NickPageModel {
         if backups.isEmpty { backups = [""] }
     }
 
-    /// Look C: what's typed becomes a backup token, if it can be one.
-    /// Returns what's wrong with it instead.
-    @discardableResult
-    func addToken() -> String? {
-        let token = newToken.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ",")))
-        guard !token.isEmpty else { return nil }
-        let existing = backups.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        guard existing.count < Self.maxBackups else { return "Three backups is plenty." }
-        if let problem = Self.problem(ofBackup: token, nick: trimmedNick, others: existing) { return problem }
-        backups = existing + [token]
-        newToken = ""
-        return nil
-    }
-
-    /// Continue: saves Your Identity and returns true, or marks what's
+    /// Continue: saves Your Nickname and returns true, or marks what's
     /// wrong (and says so to VoiceOver) and returns false.
     func commit(to settings: SettingsStore) -> Bool {
-        if !newToken.trimmingCharacters(in: .whitespaces).isEmpty { addToken() }
         attempted = true
         if let first = problems.first {
             StatusAnnouncement.post(first)
@@ -131,17 +115,55 @@ final class NickPageModel {
     }
 }
 
-/// Your Nickname, in the look `design` picks.
+/// The ways straight past Choose a Nickname on the first launch, beside
+/// Continue: each closes the guide (it doesn't start by itself again) and
+/// saves nothing from the page.
+enum NickPageExit: CaseIterable {
+    /// Vela as it is: the welcome screen, and the empty sidebar's card.
+    case skip
+    /// Add Network on its bouncer path (iPhone and iPad: the chooser's
+    /// Through a Bouncer, with Back to the chooser).
+    case bouncer
+    /// Add Network on its direct path (iPhone and iPad: past the chooser).
+    case network
+
+    var title: String {
+        switch self {
+        case .skip: "Skip"
+        case .bouncer: "Set Up a Bouncer…"
+        case .network: "Add a Network…"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .skip: "Goes on without a nickname. Choose one on the welcome screen or in Settings whenever you like."
+        case .bouncer: "Connects to your bouncer, which may set your nickname itself."
+        case .network: "Connects to a network you know, with its own address and nickname."
+        }
+    }
+
+    @MainActor
+    func take(app: AppModel, uiState: UIState) {
+        app.setupGuide.skip()
+        switch self {
+        case .skip: break
+        case .bouncer: uiState.networkEditor = .newBouncer
+        case .network: uiState.networkEditor = .newDirect
+        }
+    }
+}
+
+/// Choose a Nickname: the welcome scene as its band, the nickname with a
+/// line of chat showing it, the backups, and Advanced.
 struct YourNickPage: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @CompactWidth private var isCompactWidth
-    @LargeText private var isLargeText
     @Environment(\.reducesMotion) private var reduceMotion
-    let design: SetupGuideDesign.NickPage
     @Bindable var model: NickPageModel
     let titleFocus: AccessibilityFocusState<Bool>.Binding
-    /// Return in the last field, or with a hardware keyboard: Continue.
+    /// Return in the last field: Continue.
     let onContinue: () -> Void
     /// More of the page below what shows: its foot fades into the bar.
     @State private var hasMoreBelow = false
@@ -152,155 +174,82 @@ struct YourNickPage: View {
         let guide = app.setupGuide
         let margin: CGFloat = isCompactWidth ? 16 : 32
         VStack(spacing: 0) {
-            if design != .b {
-                GuideSceneBand(
-                    title: SetupGuideStep.nick.title,
-                    spokenTitle: SetupGuideStep.nick.spokenTitle(guide: guide),
-                    height: isCompactWidth ? 118 : 150,
-                    titleSize: isCompactWidth ? 28 : 32,
-                    sceneOffset: 0.24,
-                    focus: titleFocus
-                ) {
-                    if guide.flow != .firstLaunch { GuideSkipButton(style: .capsule) }
-                }
+            GuideSceneBand(
+                title: SetupGuideStep.nick.title,
+                spokenTitle: SetupGuideStep.nick.spokenTitle(guide: guide),
+                height: isCompactWidth ? 118 : 150,
+                titleSize: isCompactWidth ? 28 : 32,
+                sceneOffset: 0.24,
+                focus: titleFocus
+            ) {
+                // The first launch has Skip in the bar instead.
+                if guide.flow != .firstLaunch { GuideSkipButton(style: .capsule) }
             }
             ScrollViewReader { scroll in
-            ScrollView {
-                VStack(spacing: 20) {
-                    if design == .b {
-                        cardHeader
-                    } else {
+                ScrollView {
+                    VStack(spacing: 20) {
                         Text(SetupGuideStep.nick.subtitle)
                             .font(.ui(size: 15))
                             .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: 520)
+                        NickFields(model: model, onContinue: onContinue)
+                        Color.clear.frame(height: 1).id(Self.endID)
                     }
-                    NickFields(design: design, model: model, onContinue: onContinue)
-                    skipRow
-                    Color.clear.frame(height: 1).id(Self.endID)
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, margin)
+                    .padding(.top, 4)
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(design == .b ? 22 : 0)
-                .background {
-                    if design == .b {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(theme[ThemeKey.popoverBackground])
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme[ThemeKey.popoverBorder]))
+                .scrollBounceBehavior(.basedOnSize)
+                #if os(iOS)
+                .scrollDismissesKeyboard(.interactively)
+                #endif
+                // Clear of the bar at the very end, fading into it until then.
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.containerSize.height < geometry.contentSize.height - 2
+                } action: { _, more in
+                    hasMoreBelow = more
+                }
+                .mask { GuideBottomFade(isOn: hasMoreBelow) }
+                // Advanced opened: its fields in view.
+                .onChange(of: model.showsAdvanced) { _, shows in
+                    guard shows else { return }
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { scroll.scrollTo(Self.endID, anchor: .bottom) }
                     }
                 }
-                .frame(maxWidth: design == .b ? 520 : 560)
-                .padding(.horizontal, margin)
-                .padding(.top, design == .b ? (isCompactWidth ? 18 : 48) : 4)
-                .padding(.bottom, 32)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            #if os(iOS)
-            .scrollDismissesKeyboard(.interactively)
-            #endif
-            // Clear of the bar at the very end, fading into it until then.
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.containerSize.height < geometry.contentSize.height - 2
-            } action: { _, more in
-                hasMoreBelow = more
-            }
-            .mask { GuideBottomFade(isOn: hasMoreBelow) }
-            // Advanced opened: its fields in view.
-            .onChange(of: model.showsAdvanced) { _, shows in
-                guard shows else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(80))
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { scroll.scrollTo(Self.endID, anchor: .bottom) }
+                .task {
+                    // Demo mode's --nick-advanced: shown open, in view.
+                    guard model.showsAdvanced, ProcessInfo.processInfo.arguments.contains("--nick-advanced") else { return }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    scroll.scrollTo(Self.endID, anchor: .bottom)
                 }
             }
-            .task {
-                // Demo mode's --nick-advanced: shown open, in view.
-                guard model.showsAdvanced, ProcessInfo.processInfo.arguments.contains("--nick-advanced") else { return }
-                try? await Task.sleep(for: .milliseconds(400))
-                scroll.scrollTo(Self.endID, anchor: .bottom)
-            }
-            }
         }
-        .overlay(alignment: .topTrailing) {
-            if design == .b, guide.flow != .firstLaunch {
-                GuideSkipButton(style: .capsule)
-                    .padding(.top, 10)
-                    .padding(.trailing, 12)
-            }
-        }
-        .devTag("Your Nickname", tokens: [ThemeKey.chatBackground, ThemeKey.popoverBackground])
-    }
-
-    /// Look B: you, large, in your own color, with the page's title.
-    private var cardHeader: some View {
-        let nick = model.trimmedNick
-        return VStack(spacing: 10) {
-            AvatarView(nick: nick.isEmpty ? "?" : nick, size: min(Platform.uiSize(64), 96), isSelf: true)
-            Text(nick.isEmpty ? "Your Nickname" : nick)
-                .font(.ui(size: 26, weight: .bold))
-                .foregroundStyle(nick.isEmpty ? theme[ThemeKey.chatForeground] : theme[ThemeKey.chatSelfNick])
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .accessibilityLabel(SetupGuideStep.nick.spokenTitle(guide: app.setupGuide))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused(titleFocus)
-                .contentTransition(.opacity)
-            Text(SetupGuideStep.nick.subtitle)
-                .font(.ui(size: 14))
-                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    /// Skip: no nickname now, for a bouncer that handles it, or for later.
-    private var skipRow: some View {
-        let layout = isCompactWidth || isLargeText
-            ? AnyLayout(VStackLayout(spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            Text("Using a bouncer? It may set your nickname itself.")
-                .font(.ui(size: 13))
-                .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                app.setupGuide.next()
-            } label: {
-                Text("Skip")
-                    .font(.ui(size: 13, weight: .semibold))
-                    .frame(minHeight: Platform.isMac ? nil : 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(GuideLinkButtonStyle())
-            .accessibilityHint("Goes on without a nickname. A network asks for one when you add it.")
-        }
-        .frame(maxWidth: .infinity)
+        .devTag("Choose a Nickname", tokens: [ThemeKey.chatBackground])
     }
 }
 
 /// The nickname, the backups and, behind Advanced, the username and real
-/// name: as fields (looks A and B) or the backups as tokens (look C).
-/// Return goes to the next field, and from the last, Continue; Tab moves
-/// between them.
+/// name. Return goes to the next field, and from the last, Continue; Tab
+/// moves between them.
 struct NickFields: View {
     enum Field: Hashable {
         case nick
         case backup(Int)
-        case token
         case username
         case realName
     }
 
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
-    let design: SetupGuideDesign.NickPage
     @Bindable var model: NickPageModel
     let onContinue: () -> Void
     @FocusState private var focus: Field?
-    @State private var tokenProblem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -314,17 +263,11 @@ struct NickFields: View {
                     focus: $focus, field: .nick,
                     submitLabel: .next
                 ) { advance(from: .nick) }
-                if design == .a {
-                    NickChatPreview(nick: model.trimmedNick)
-                }
+                NickChatPreview(nick: model.trimmedNick)
             }
             VStack(alignment: .leading, spacing: 8) {
                 GuideSectionTitle(title: "Backups", detail: "Tried in order when your nickname is taken. When they're taken too, Vela asks.")
-                if design == .c {
-                    tokens
-                } else {
-                    backupFields
-                }
+                backupFields
             }
             advanced
         }
@@ -342,7 +285,7 @@ struct NickFields: View {
         }
     }
 
-    // MARK: Backups as fields
+    // MARK: Backups
 
     private var backupFields: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -386,61 +329,6 @@ struct NickFields: View {
                 }
                 .buttonStyle(GuideLinkButtonStyle())
                 .accessibilityHint("Adds a field for another backup nickname, up to three.")
-            }
-        }
-    }
-
-    // MARK: Backups as tokens
-
-    private var tokens: some View {
-        let filled = model.backups.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        return VStack(alignment: .leading, spacing: 6) {
-            ChipFlowLayout(spacing: 6, lineSpacing: 6, centered: false) {
-                ForEach(filled, id: \.self) { backup in
-                    ChannelSearchTokenView(token: ChannelSearchToken(title: backup, symbol: "person.fill"), isLarge: false) {
-                        if let index = model.backups.firstIndex(of: backup) { model.removeBackup(at: index) }
-                    }
-                }
-                if filled.count < NickPageModel.maxBackups {
-                    TextField("Backups", text: $model.newToken, prompt: Text(filled.isEmpty ? "Type a backup, then Return" : "Another").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
-                        .textFieldStyle(.plain)
-                        .font(.ui(size: 15))
-                        .foregroundStyle(theme[ThemeKey.inputForeground])
-                        .autocorrectionDisabled()
-                        #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        .submitLabel(.next)
-                        #endif
-                        .focused($focus, equals: .token)
-                        .frame(minWidth: 150)
-                        .onSubmit {
-                            if model.newToken.trimmingCharacters(in: .whitespaces).isEmpty {
-                                advance(from: .token)
-                            } else {
-                                tokenProblem = model.addToken()
-                                if let tokenProblem { StatusAnnouncement.post(tokenProblem) }
-                                focus = .token
-                            }
-                        }
-                        // A comma or a space ends a token, as in a tag field.
-                        .onChange(of: model.newToken) { _, text in
-                            guard text.last == "," || text.last == " " else { return }
-                            tokenProblem = model.addToken()
-                        }
-                        .accessibilityLabel("Add a backup nickname")
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: Platform.isMac ? 38 : 50, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme[ThemeKey.inputBackground]))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(focus == .token ? theme[ThemeKey.inputFocusBorder] : theme[ThemeKey.inputBorder], lineWidth: focus == .token ? 2 : 1))
-            .contentShape(Rectangle())
-            .onTapGesture { focus = .token }
-            .devTag("Backup tokens", tokens: [ThemeKey.inputBackground, ThemeKey.inputBorder])
-            if let problem = tokenProblem ?? filled.indices.compactMap({ model.backupProblem($0) }).first {
-                NickProblem(text: problem)
             }
         }
     }
@@ -495,7 +383,7 @@ struct NickFields: View {
 
     /// Return in `field`: the next field, or from the last, Continue.
     private func advance(from field: Field) {
-        let order: [Field] = [.nick] + (design == .c ? [.token] : model.backups.indices.map { .backup($0) })
+        let order: [Field] = [.nick] + model.backups.indices.map { .backup($0) }
             + (model.showsAdvanced ? [.username, .realName] : [])
         guard let index = order.firstIndex(of: field), index + 1 < order.count else {
             onContinue()
@@ -514,7 +402,7 @@ enum IRCUsername {
     }
 }
 
-/// One of Your Nickname's fields: its label above it, and what's wrong
+/// One of Choose a Nickname's fields: its label above it, and what's wrong
 /// with it under it, in words.
 struct NickField: View {
     @Environment(\.theme) private var theme
@@ -579,8 +467,8 @@ struct NickProblem: View {
     }
 }
 
-/// Look A: two lines of chat with your nickname in them, in its color, so
-/// you see how it reads.
+/// Two lines of chat with your nickname in them, in its color, so you see
+/// how it reads.
 struct NickChatPreview: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style

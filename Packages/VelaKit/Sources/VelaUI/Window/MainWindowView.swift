@@ -87,7 +87,7 @@ struct MainWindowView: View {
         .overlay(alignment: .top) {
             AutomationNoticeOverlay()
         }
-        // Set Up Vela as a sheet (`SetupGuideDesign.Container.sheet`).
+        // Set Up Vela over the whole window, where it covers the screen.
         .setupGuidePresentation()
         .themedWindowBorder()
         .background(WindowBackdrop())

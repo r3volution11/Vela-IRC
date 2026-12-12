@@ -10,15 +10,17 @@ import Foundation
 
 /// A page of the setup guide.
 public enum SetupGuideStep: String, CaseIterable, Sendable {
-    /// Your Nickname: a nickname and backups (Your Identity).
+    /// Choose a Nickname: a nickname and backups (Your Nickname in
+    /// Settings, `identity.*`).
     case nick
-    /// Make Vela Yours, 1: the theme, and how it switches by day and night.
+    /// Customize Appearance, 1: the theme, and how it switches by day and
+    /// night.
     case theme
-    /// Make Vela Yours, 2: the window layout and the message style.
+    /// Customize Appearance, 2: the window layout and the message style.
     case layout
-    /// Make Vela Yours, 3: the text size and the density.
+    /// Customize Appearance, 3: the text size and the density.
     case text
-    /// Make Vela Yours, 4: the sidebar and the panels, for this device.
+    /// Customize Appearance, 4: the sidebar and the panels, for this device.
     case sidebar
 
     /// The part of the guide the page belongs to.
@@ -29,9 +31,9 @@ public enum SetupGuideStep: String, CaseIterable, Sendable {
 
 /// A part of the guide.
 public enum SetupGuidePath: String, CaseIterable, Sendable {
-    /// Your Nickname.
+    /// Choose a Nickname.
     case nick
-    /// Make Vela Yours: the look and the layout.
+    /// Customize Appearance: the look and the layout.
     case look
 
     /// Its pages, in order.
@@ -45,19 +47,23 @@ public enum SetupGuidePath: String, CaseIterable, Sendable {
 
 /// A way through the guide.
 public enum SetupGuideFlow: String, CaseIterable, Sendable {
-    /// The first launch: Your Nickname, then the welcome screen.
+    /// The first launch: Choose a Nickname (with ways straight past it),
+    /// then the welcome screen.
     case firstLaunch
-    /// Set Up Vela… (Settings, the palette, the empty sidebar): Your
-    /// Nickname, then Make Vela Yours.
+    /// Set Up Vela… (Settings, the palette, the empty sidebar): Choose a
+    /// Nickname, then Customize Appearance.
     case setUp
-    /// Make Vela Yours (the welcome screen, the empty sidebar, the offer to
-    /// Vela 1 upgraders): the look pages only.
+    /// Customize Appearance (the welcome screen, the empty sidebar, the
+    /// palette, the offer to Vela 1 upgraders): the look pages only.
     case look
+    /// Choose a Nickname (the welcome screen, the palette): the nickname
+    /// page only.
+    case nick
 
     /// Its pages, in order.
     public var steps: [SetupGuideStep] {
         switch self {
-        case .firstLaunch: SetupGuidePath.nick.steps
+        case .firstLaunch, .nick: SetupGuidePath.nick.steps
         case .setUp: SetupGuidePath.nick.steps + SetupGuidePath.look.steps
         case .look: SetupGuidePath.look.steps
         }
@@ -69,7 +75,7 @@ public enum SetupGuideOutcome: String, Sendable {
     /// Finished: it never starts by itself again.
     case finished
     /// Skipped or put off: it doesn't start by itself again either, and
-    /// Make Vela Yours resumes where it was.
+    /// Customize Appearance resumes where it was.
     case skipped
 }
 

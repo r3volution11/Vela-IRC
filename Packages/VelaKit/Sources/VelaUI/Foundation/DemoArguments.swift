@@ -46,12 +46,12 @@ import VelaTheme
 /// (`vela-day`), for the site's videos.
 ///
 /// `--setup-guide nick|theme|layout|text|sidebar` opens Set Up Vela on that
-/// page (`--nick-filled` fills Your Nickname in, `--nick-advanced` opens
-/// its Advanced); `--nick-page a|b|c` and `--nick-prompt a|b` pick among
-/// the looks still being chosen (`SetupGuideDesign`); `--nick-taken` has
-/// Libera.Chat ask for another nickname; `--welcome-search rust` starts the
-/// welcome screen's search typed (the field focused, the keyboard up); and
-/// `--setup-guide-offer` shows the offer to Vela 1 upgraders.
+/// page, nick as the first launch has it (`--nick-filled` fills Choose a
+/// Nickname in, `--nick-advanced` opens its Advanced, `--nick-focus` puts
+/// the keyboard up); `--nick-taken` has Libera.Chat ask for another
+/// nickname; `--welcome-search rust` starts the welcome screen's search
+/// typed (the field focused, the keyboard up); and `--setup-guide-offer`
+/// shows the offer to Vela 1 upgraders (`SetupGuideDemo`).
 ///
 /// Demo mode skips the Community Terms of App Store builds;
 /// `--community-terms` shows them (Agree isn't remembered). On the Mac,
@@ -113,11 +113,11 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", "--nick-page", "--nick-prompt":
+                 "--setup-guide", "--welcome-search":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
-                // `AppEdition.current` and by `SetupGuideDesign`.
+                // `AppEdition.current` and by `SetupGuideDemo`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

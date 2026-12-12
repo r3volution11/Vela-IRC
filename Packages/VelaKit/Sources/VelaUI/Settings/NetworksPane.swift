@@ -627,7 +627,7 @@ nonisolated struct NetworkRowStatus: Equatable {
     }
 }
 
-/// Settings → Networks → Your Identity (`identity.*`): the nickname, backups
+/// Settings → Networks → Your Nickname (`identity.*`): the nickname, backups
 /// and, behind Advanced, the username and real name every network uses
 /// unless its own settings give it others. Synced by iCloud sync with the
 /// connection settings.
@@ -640,7 +640,7 @@ struct YourIdentitySection: View {
         @Bindable var settings = app.settings
         let nick = settings[.identityNick].trimmingCharacters(in: .whitespaces)
         SettingsSection(
-            "Your Identity",
+            "Your Nickname",
             footer: "Every network uses these unless its own settings give it others. With iCloud sync, your other devices use them too."
         ) {
             SettingsRow("Nickname", detail: nick.isEmpty ? "None yet: a network you add asks for one." : nil, labelsControl: true) {

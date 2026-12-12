@@ -42,7 +42,7 @@ public enum SettingsCategory: String, CaseIterable, Sendable, Identifiable {
         case .gifs: "GIFs"
         case .accessibility: "Accessibility"
         case .notifications: "Notifications"
-        case .identity: "Your Identity"
+        case .identity: "Your Nickname"
         case .connection: "Connection"
         case .moderation: "Moderation"
         case .intelligence: "Intelligence"

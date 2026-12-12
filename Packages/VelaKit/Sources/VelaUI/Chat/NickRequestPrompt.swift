@@ -10,18 +10,17 @@ import VelaTheme
 // A network asking for another nickname (`NetworkSession.nickRequest`):
 // every one it had was taken as it connected. Asked in the conversation,
 // never in a window that stops everything else: the connection waits, and
-// the rest of Vela goes on. Its look is one of two still being chosen
-// (`SetupGuideDesign.NickPrompt`):
+// the rest of Vela goes on.
 //
-// - A: a card in the network's console, above its message box; elsewhere
-//   on the network, the connection bubble says it needs a nickname, with
-//   Choose… to go there.
-// - B: a bar at the top of every conversation on the network.
+// - In the network's console, a card above its message box
+//   (`NickRequestCard`).
+// - Elsewhere on the network, the connection bubble says it needs a
+//   nickname, with Choose… to go there (`NickRequestTop`).
 //
 // The sidebar's network row says so too (`SidebarNetworkHeader`).
 
-/// The question at the top of a conversation on `session`'s network: the
-/// whole bar (B), or for A, away from the console, a bubble that goes there.
+/// The question at the top of a conversation on `session`'s network, away
+/// from its console: a bubble that goes there.
 struct NickRequestTop: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -29,25 +28,16 @@ struct NickRequestTop: View {
     let session: NetworkSession
     let request: IRCNickRequest
     let isConsole: Bool
-    var design: SetupGuideDesign.NickPrompt = SetupGuideDesign.current.nickPrompt
 
     var body: some View {
         Group {
-            switch design {
-            case .b:
-                // Above the messages, in the column (`ChatColumnView`).
-                EmptyView()
-            case .a where !isConsole:
-                bubble
-            case .a:
-                EmptyView()
-            }
+            if !isConsole { bubble }
         }
         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
     }
 
-    /// A: the connection bubble's look, saying the network needs a
-    /// nickname, with Choose… to its console.
+    /// The connection bubble's look, saying the network needs a nickname,
+    /// with Choose… to its console.
     private var bubble: some View {
         HStack(spacing: 8) {
             Image(systemName: "person.crop.circle.badge.questionmark")
@@ -82,7 +72,7 @@ struct NickRequestTop: View {
     }
 }
 
-/// A: the card in the console, over the message box: what happened, the
+/// The card in the console, above the message box: what happened, the
 /// nickname to try (the suggestion, ready for Return), Connect, and Edit
 /// Network… for a lasting change.
 struct NickRequestCard: View {
@@ -141,49 +131,6 @@ struct NickRequestCard: View {
         session.connectionState == .disconnected
             ? "Choose another, and Vela connects again."
             : "Choose another to finish connecting."
-    }
-}
-
-/// B: the bar across the top of every conversation on the network: what
-/// happened, in a line, and the nickname to try with Connect.
-struct NickRequestBar: View {
-    @Environment(\.theme) private var theme
-    @CompactWidth private var isCompactWidth
-    @LargeText private var isLargeText
-    let session: NetworkSession
-    let request: IRCNickRequest
-
-    var body: some View {
-        let layout = isCompactWidth || isLargeText
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        layout {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "person.crop.circle.badge.questionmark")
-                    .font(.ui(size: 13, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.statusWarning])
-                    .accessibilityHidden(true)
-                Text(NickPrompt.headline(request, network: session.displayName) + " " + NickRequestCard.detail(session))
-                    .font(.ui(size: 12.5))
-                    .foregroundStyle(theme[ThemeKey.popoverForeground])
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            NickRequestForm(session: session, request: request, isCompact: true)
-                .frame(maxWidth: isCompactWidth || isLargeText ? .infinity : 300)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(theme[ThemeKey.popoverBackground])
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(theme[ThemeKey.popoverBorder]).frame(height: 1)
-        }
-        .overlay(alignment: .leading) {
-            // Not by color alone: the symbol and the words say it too.
-            Rectangle().fill(theme[ThemeKey.statusWarning]).frame(width: 3)
-        }
-        .accessibilityElement(children: .contain)
-        .devTag("Nickname bar", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, ThemeKey.statusWarning])
     }
 }
 

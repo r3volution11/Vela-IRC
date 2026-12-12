@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// Your Identity (Settings → Networks, `identity.*`): the nickname, backups,
+/// Your Nickname (Settings → Networks, `identity.*`): the nickname, backups,
 /// username and real name every network uses unless it sets its own. A
 /// network's own fields, left empty, mean these. Synced by iCloud sync
 /// with the other connection settings.

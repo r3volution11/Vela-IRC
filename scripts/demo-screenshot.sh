@@ -34,12 +34,11 @@
 #            --no-selection (the demo's networks with no conversation open),
 #            --setup-guide nick|theme|layout|text|sidebar (Set Up Vela open on
 #              that page; nick is Your Nickname, as on first launch),
-#            --nick-page a|b|c (Your Nickname's look), --nick-filled (filled
-#              in, with two backups), --nick-advanced (its Advanced open),
-#              --nick-focus (its nickname field focused),
+#            --nick-filled (Choose a Nickname filled in, with two backups),
+#              --nick-advanced (its Advanced open), --nick-focus (its
+#              nickname field focused),
 #            --nick-taken (Libera.Chat asking for another nickname, its
 #              console open unless --select picks another conversation),
-#              --nick-prompt a|b (how it asks),
 #            --welcome-search <text> (Find Your People's search typed, the
 #              field focused), --setup-guide-offer (the offer to Vela 1
 #              upgraders),

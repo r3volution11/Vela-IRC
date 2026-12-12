@@ -86,7 +86,7 @@ struct NetworkDraft: Equatable {
     /// A soju child network: only its name, perform commands, lists and
     /// auto-connect are its own.
     var isBouncerChild = false
-    /// Your Identity's nickname: with one, the nickname may be left empty,
+    /// Your Nickname's (Settings): with one, the nickname may be left empty,
     /// and the network uses it (and its backups, username and real name).
     var identityNick = ""
 
@@ -229,7 +229,7 @@ struct NetworkDraft: Equatable {
             .filter { !$0.isEmpty && $0 != nick }
         let username = username.trimmingCharacters(in: .whitespaces)
         let realname = realname.trimmingCharacters(in: .whitespaces)
-        // Empty with no nickname of its own: Your Identity's, when it
+        // Empty with no nickname of its own: Your Nickname's, when it
         // connects.
         config.username = username.isEmpty ? nick : username
         config.realname = realname.isEmpty ? nick : realname
@@ -284,7 +284,7 @@ struct NetworkDraft: Equatable {
     /// A sensible default nick: on the Mac, from your short user name; on
     /// iPhone and iPad, where that's "mobile" on every device, "vela" and
     /// four digits, the same until Vela quits. Only a new network without
-    /// Your Identity on the Mac starts with it; iPhone and iPad start empty,
+    /// Your Nickname on the Mac starts with it; iPhone and iPad start empty,
     /// with a placeholder (`NetworkEditorView`).
     static let defaultNick: String = {
         #if os(macOS)

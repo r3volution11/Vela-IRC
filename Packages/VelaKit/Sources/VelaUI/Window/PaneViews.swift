@@ -227,10 +227,14 @@ private struct WelcomeView: View {
                     subtitle: "Find a channel to start, or bring your own network.",
                     titleFocus: $titleFocused
                 ) {
-                    // The look pages, from here: the welcome screen is the
-                    // other way in, finding your people.
-                    MakeVelaYoursButton()
+                    EmptyView()
                 } below: {
+                    // Your nickname and the look pages, from here: the
+                    // welcome screen is the other way in, finding your
+                    // people.
+                    WelcomeSetupButtons()
+                        .padding(.top, 8)
+                        .padding(.bottom, isCompactWidth ? 0 : 4)
                     // On iPhone the topics push the button below the
                     // screen: a way to your own network stays in view.
                     if isCompactWidth {
@@ -412,33 +416,132 @@ struct WelcomeSyncOffer: View {
     }
 }
 
-/// The welcome screen's Make Vela Yours: the theme, the layout, the text
-/// size and the sidebar, a page at a time (the setup guide's look pages),
-/// back here when they're done or skipped.
-private struct MakeVelaYoursButton: View {
+/// The welcome screen's Choose a Nickname and Customize Appearance, side by
+/// side (one above the other on an iPhone and at the largest text sizes),
+/// each with a line saying what it's for. Each opens its page of the setup
+/// guide, back here when it's done or put off. Once you have a nickname,
+/// its button shows it: "doug", and under it "Your nickname · Change".
+struct WelcomeSetupButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(\.theme) private var theme
+    @LargeText private var isLargeText
+    @CompactWidth private var isCompactWidth
 
     var body: some View {
-        Button {
-            SetupGuideLaunch.open(.look, app: app, uiState: uiState)
-        } label: {
-            Label("Make Vela Yours", systemImage: "paintbrush.pointed")
-                .font(.ui(size: 13, weight: .semibold))
-                .lineLimit(1)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .foregroundStyle(theme[ThemeKey.popoverForeground])
-                .background(Capsule().fill(theme[ThemeKey.popoverBackground].opacity(0.92)))
-                .overlay(Capsule().strokeBorder(theme[ThemeKey.popoverBorder]))
-                .frame(minHeight: Platform.isMac ? nil : 44)
-                .contentShape(Rectangle())
+        let nick = app.identity.nick
+        let layout = isLargeText || isCompactWidth
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        layout {
+            WelcomeSetupButton(
+                systemImage: "person.crop.circle",
+                title: Self.nickTitle(nick: nick),
+                isNick: !nick.isEmpty,
+                line: Self.nickLine(nick: nick),
+                spokenLabel: nick.isEmpty ? "Choose a Nickname" : "Your nickname, \(nick)",
+                hint: nick.isEmpty ? "What people see you as on IRC, with backups for when it's taken." : "Changes your nickname and its backups."
+            ) {
+                SetupGuideLaunch.open(.nick, app: app, uiState: uiState)
+            }
+            WelcomeSetupButton(
+                systemImage: "circle.lefthalf.filled",
+                title: "Customize Appearance",
+                line: "Theme, layout and text size",
+                hint: "The theme, the layout, the text size and the sidebar, a page at a time."
+            ) {
+                SetupGuideLaunch.open(.look, app: app, uiState: uiState)
+            }
         }
-        .buttonStyle(.plain)
-        .linkPointer()
-        .help("Choose a theme, layout, text size and sidebar")
-        .accessibilityHint("Theme, layout, text size and sidebar, a page at a time.")
-        .devTag("Make Vela Yours", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder])
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 560)
+        .devTag("Welcome setup buttons", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverBorder, ThemeKey.accentText])
+    }
+
+    /// Choose a Nickname, or once there's one, the nickname itself.
+    static func nickTitle(nick: String) -> String {
+        nick.isEmpty ? "Choose a Nickname" : nick
+    }
+
+    /// What it's for, or with a nickname, that it can change.
+    static func nickLine(nick: String) -> String {
+        nick.isEmpty ? "What people see you as on IRC" : "Your nickname · Change"
+    }
+}
+
+/// One of the welcome screen's setup buttons: an icon, a title and a line
+/// under it, on a card that fills its half.
+private struct WelcomeSetupButton: View {
+    @Environment(\.theme) private var theme
+    let systemImage: String
+    let title: String
+    /// The title is your nickname: in your own color, as in a conversation.
+    var isNick = false
+    let line: String
+    var spokenLabel: String?
+    let hint: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.ui(size: 17, upTo: 30, weight: .medium))
+                    .foregroundStyle(theme[ThemeKey.accentText])
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(theme[ThemeKey.accent].opacity(0.14)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.ui(size: 14, upTo: 28, weight: .semibold))
+                        .foregroundStyle(isNick ? theme[ThemeKey.chatSelfNick] : theme[ThemeKey.chatForeground])
+                        .lineLimit(isNick ? 1 : 2)
+                        .truncationMode(.tail)
+                    Text(line)
+                        .font(.ui(size: 12, upTo: 24))
+                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: Platform.isMac ? nil : 44, alignment: .leading)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(WelcomeSetupButtonStyle())
+        .accessibilityLabel(spokenLabel ?? title)
+        .accessibilityHint(hint)
+    }
+}
+
+/// The card under a welcome setup button: lighter on hover, dimmer as it's
+/// pressed.
+private struct WelcomeSetupButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        CardBody(configuration: configuration)
+    }
+
+    private struct CardBody: View {
+        @Environment(\.theme) private var theme
+        @Environment(\.increasesContrast) private var increasesContrast
+        let configuration: ButtonStyleConfiguration
+        @State private var isHovering = false
+
+        var body: some View {
+            configuration.label
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(theme[isHovering ? ThemeKey.sidebarHoverBackground : ThemeKey.popoverBackground])
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(theme[increasesContrast ? ThemeKey.chatSecondaryForeground : ThemeKey.popoverBorder], lineWidth: increasesContrast ? 1.5 : 1)
+                )
+                .opacity(configuration.isPressed ? 0.75 : 1)
+                .onHover { isHovering = $0 }
+                .linkPointer()
+        }
     }
 }

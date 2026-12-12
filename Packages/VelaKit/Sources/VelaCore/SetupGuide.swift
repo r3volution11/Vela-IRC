@@ -8,19 +8,20 @@ import VelaStore
 
 /// Set Up Vela: the setup guide's place, and where it goes next.
 ///
-/// - **Three ways through** (``SetupGuideFlow``). The first launch asks
-///   for a nickname (Your Nickname) and then shows the welcome screen.
-///   Set Up Vela… is Your Nickname and then the four look pages (Make Vela
-///   Yours), which the welcome screen and the offer to Vela 1 upgraders
-///   open on their own.
+/// - **Four ways through** (``SetupGuideFlow``). The first launch asks
+///   for a nickname (Choose a Nickname, with ways straight past it) and
+///   then shows the welcome screen. Set Up Vela… is Choose a Nickname and
+///   then the four look pages (Customize Appearance); the welcome screen
+///   and the palette open either on its own, and the offer to Vela 1
+///   upgraders opens Customize Appearance.
 /// - **It writes nothing itself.** Each page's choices write the real
 ///   settings as they're made, so Not Now keeps them; this keeps only
 ///   where the guide is.
 /// - **It starts by itself once.** At launch, with no networks, on a device
 ///   where it was never finished or put off (``startsAtLaunch(hasNetworks:progress:)``).
 /// - **Each device keeps its own** progress, in ``LaunchRecord``, never
-///   synced: Make Vela Yours resumes where it was left.
-/// - **Someone upgrading from Vela 1** is offered Make Vela Yours once
+///   synced: Customize Appearance resumes where it was left.
+/// - **Someone upgrading from Vela 1** is offered Customize Appearance once
 ///   (``showsUpgradeOffer``; ``SetupGuideUpgradeOffer`` decides).
 @MainActor
 @Observable
@@ -51,7 +52,7 @@ public final class SetupGuide {
         !hasNetworks && progress.outcome == nil
     }
 
-    /// At launch, once: Your Nickname, if the guide ``startsAtLaunch(hasNetworks:progress:)``.
+    /// At launch, once: Choose a Nickname, if the guide ``startsAtLaunch(hasNetworks:progress:)``.
     /// Returns whether it opened. Later calls do nothing, so a window that
     /// opens again doesn't start it.
     @discardableResult
@@ -63,7 +64,7 @@ public final class SetupGuide {
         return true
     }
 
-    /// Opens the guide for `flow`, at its first page; Make Vela Yours
+    /// Opens the guide for `flow`, at its first page; Customize Appearance
     /// where it was left, if it was left part way. Answers the upgrade
     /// offer.
     public func open(_ flow: SetupGuideFlow) {
@@ -81,7 +82,7 @@ public final class SetupGuide {
     }
 
     /// Opens on `step`, for demo mode's `--setup-guide`: the nickname as a
-    /// first launch has it, a look page as Make Vela Yours does.
+    /// first launch has it, a look page as Customize Appearance does.
     public func open(at step: SetupGuideStep) {
         flow = step == .nick ? .firstLaunch : .look
         self.step = step
@@ -144,13 +145,13 @@ public final class SetupGuide {
 
     // MARK: The offer to upgraders
 
-    /// Whether to offer Make Vela Yours to someone upgrading from Vela 1:
+    /// Whether to offer Customize Appearance to someone upgrading from Vela 1:
     /// once, until it's taken or closed, and never while the guide is open.
     public var showsUpgradeOffer: Bool {
         progress.upgradeOffer == .pending && !isShowing
     }
 
-    /// The offer's button: Make Vela Yours (they have their nicknames).
+    /// The offer's button: Customize Appearance (they have their nicknames).
     public func acceptUpgradeOffer() {
         open(.look)
     }

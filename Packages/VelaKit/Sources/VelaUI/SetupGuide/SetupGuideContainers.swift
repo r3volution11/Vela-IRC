@@ -156,9 +156,14 @@ struct GuideProgress: View {
     }
 }
 
-/// Back, where the page is, and Next (Continue on Your Nickname, Done on
-/// the last page). `onNext` comes first and can hold the page there (Your
-/// Nickname, with something wrong).
+/// Back, where the page is, and Next (Continue on Choose a Nickname, Done
+/// on the last page). `onNext` comes first and can hold the page there
+/// (Choose a Nickname, with something wrong).
+///
+/// On the first launch's Choose a Nickname, the ways straight past it sit
+/// beside Continue (`NickPageExit`): always in view, the keyboard up or
+/// not, at every text size. In Set Up Vela, Skip there goes on to the
+/// look pages.
 struct GuideBottomBar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -169,18 +174,31 @@ struct GuideBottomBar: View {
     var body: some View {
         let guide = app.setupGuide
         Group {
-            if isLargeText {
+            if guide.step == .nick, guide.flow == .firstLaunch {
+                if isCompactWidth || isLargeText {
+                    VStack(spacing: 6) {
+                        NickPageExitButtons()
+                        next(guide, fillsWidth: true)
+                    }
+                } else {
+                    HStack(spacing: 12) {
+                        NickPageExitButtons()
+                        Spacer(minLength: 12)
+                        next(guide)
+                    }
+                }
+            } else if isLargeText {
                 VStack(spacing: 10) {
                     GuideProgress()
                     HStack(spacing: 12) {
-                        if guide.canGoBack { back(guide) }
+                        leading(guide)
                         next(guide)
                     }
                 }
             } else {
                 HStack(spacing: 12) {
                     Group {
-                        if guide.canGoBack { back(guide) } else { Color.clear.frame(width: 1, height: 1) }
+                        if guide.canGoBack || skipsStep(guide) { leading(guide) } else { Color.clear.frame(width: 1, height: 1) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     GuideProgress()
@@ -198,6 +216,28 @@ struct GuideBottomBar: View {
         .devTag("Setup guide bar", tokens: [ThemeKey.inputContainerBackground, ThemeKey.titleBarBorder])
     }
 
+    /// Set Up Vela's Choose a Nickname: Skip, on to the look pages.
+    private func skipsStep(_ guide: SetupGuide) -> Bool {
+        guide.step == .nick && guide.flow == .setUp
+    }
+
+    /// Back, or on Set Up Vela's Choose a Nickname, Skip.
+    @ViewBuilder
+    private func leading(_ guide: SetupGuide) -> some View {
+        if guide.canGoBack {
+            back(guide)
+        } else if skipsStep(guide) {
+            Button { guide.next() } label: {
+                Text("Skip")
+                    .font(.ui(size: 13, upTo: 24, weight: .medium))
+                    .frame(minHeight: Platform.isMac ? nil : 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(GuideLinkButtonStyle())
+            .accessibilityHint("Keeps your nickname as it is, and goes on to the theme.")
+        }
+    }
+
     private func back(_ guide: SetupGuide) -> some View {
         Button { guide.back() } label: {
             Label("Back", systemImage: "chevron.left")
@@ -206,12 +246,15 @@ struct GuideBottomBar: View {
         .keyboardShortcut("[", modifiers: .command)
     }
 
-    private func next(_ guide: SetupGuide) -> some View {
-        Button(nextTitle(guide)) {
-            guard onNext?() ?? true else { return }
+    private func next(_ guide: SetupGuide, fillsWidth: Bool = false) -> some View {
+        let step = guide.step
+        return Button(nextTitle(guide)) {
+            // Once per page: Return in a field and the default button can
+            // both come here.
+            guard guide.isShowing, guide.step == step, onNext?() ?? true else { return }
             guide.next()
         }
-        .buttonStyle(GuideProminentButtonStyle())
+        .buttonStyle(GuideProminentButtonStyle(fillsWidth: fillsWidth))
         .keyboardShortcut(.defaultAction)
     }
 
@@ -307,9 +350,42 @@ struct GuideSceneBand<Accessory: View>: View {
     }
 }
 
+/// The first launch's ways straight past Choose a Nickname (`NickPageExit`),
+/// as quiet links beside Continue: in a row, or at the largest text sizes
+/// one above another. Esc is Skip.
+struct NickPageExitButtons: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 18) { buttons }
+            VStack(spacing: 0) { buttons }
+        }
+        .accessibilityElement(children: .contain)
+        .devTag("Nickname exits", tokens: [ThemeKey.accentText])
+    }
+
+    private var buttons: some View {
+        ForEach(NickPageExit.allCases, id: \.self) { exit in
+            Button { exit.take(app: app, uiState: uiState) } label: {
+                Text(exit.title)
+                    .font(.ui(size: 13, upTo: 24, weight: .medium))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: Platform.isMac ? 24 : 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(GuideLinkButtonStyle())
+            .keyboardShortcut(exit == .skip && uiState.commandPalette == nil ? .cancelAction : nil)
+            .accessibilityHint(exit.hint)
+        }
+    }
+}
+
 // MARK: - Pages
 
-/// The guide a page at a time, as the welcome screen: Your Nickname, then
+/// The guide a page at a time, as the welcome screen: Choose a Nickname, then
 /// the look pages under a band of the welcome scene with the page's title,
 /// with Back, where it is and Next at the bottom.
 ///
@@ -333,7 +409,10 @@ struct GuidePagesContainer: View {
         let nickPage = uiState.nickPageModel(app: app)
         VStack(spacing: 0) {
             if step == .nick {
-                YourNickPage(design: SetupGuideDesign.current.nickPage, model: nickPage, titleFocus: $titleFocused) {
+                YourNickPage(model: nickPage, titleFocus: $titleFocused) {
+                    // Once: Return in a field and the default button can
+                    // both come here.
+                    guard guide.isShowing, guide.step == .nick else { return }
                     if nickPage.commit(to: app.settings) { guide.next() }
                 }
                 .guidePage(step)

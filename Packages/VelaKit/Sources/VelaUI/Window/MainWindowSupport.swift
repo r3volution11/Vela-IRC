@@ -67,6 +67,7 @@ private struct MainWindowSupport: ViewModifier {
                     switch target {
                     case .new: AddNetworkSheet()
                     case .newBouncer: AddNetworkSheet(choice: .bouncer)
+                    case .newDirect: AddNetworkSheet(choice: .direct)
                     case .existing: NetworkEditorView(target: target)
                     }
                     #else

@@ -78,19 +78,13 @@ struct ChatColumnView: View {
             }
 
             if let buffer, let session {
-                // The network asking for another nickname (B): a bar above
-                // every conversation on it.
-                if let request = session.nickRequest, SetupGuideDesign.current.nickPrompt == .b {
-                    NickRequestBar(session: session, request: request)
-                        .transition(.opacity)
-                }
                 MessageListView(buffer: buffer, session: session)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // The network connecting, offline or back, over the
                     // top of the messages (not a badge in the title bar);
-                    // or, asking for a nickname (A), elsewhere on it, a
-                    // bubble that goes to its console.
+                    // or, asking for a nickname, elsewhere on it, a bubble
+                    // that goes to its console.
                     .overlay(alignment: .top) {
                         if let request = session.nickRequest {
                             NickRequestTop(session: session, request: request, isConsole: buffer.kind == .server)
@@ -103,9 +97,9 @@ struct ChatColumnView: View {
                     .environment(\.nickColorBuffer, buffer)
                     .translationHost(buffer: buffer)
                     .onscreenEntity(buffer: buffer, session: session)
-                // A: the question in the console, above its message box: the
-                // console's last lines stay in view above it.
-                if let request = session.nickRequest, buffer.kind == .server, SetupGuideDesign.current.nickPrompt == .a {
+                // Asking for a nickname: the question in the console, above
+                // its message box, with the console's last lines above it.
+                if let request = session.nickRequest, buffer.kind == .server {
                     NickRequestCard(session: session, request: request)
                         .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                         .transition(.opacity)

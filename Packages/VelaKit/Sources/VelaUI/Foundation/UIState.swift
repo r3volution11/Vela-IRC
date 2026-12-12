@@ -64,13 +64,19 @@ public final class UIState {
         return model
     }
 
-    /// Your Nickname's fields while the guide is open, kept while Vela runs
-    /// (``nickPageModel(app:)``).
+    /// Choose a Nickname's fields while the guide is open, kept while it's
+    /// open (``nickPageModel(app:)``).
     @ObservationIgnored private var nickPage: NickPageModel?
 
-    /// Your Nickname's fields: Your Identity as it is, or a first nickname
-    /// to start from (`NickPageModel.prefill`); demo mode's `--nick-filled`
-    /// and `--nick-advanced`.
+    /// Choose a Nickname starts again from Your Nickname as it is, the next
+    /// time it opens.
+    func forgetNickPage() {
+        nickPage = nil
+    }
+
+    /// Choose a Nickname's fields: Your Nickname as it is, or a first
+    /// nickname to start from (`NickPageModel.prefill`); demo mode's
+    /// `--nick-filled` and `--nick-advanced`.
     func nickPageModel(app: AppModel) -> NickPageModel {
         if let nickPage { return nickPage }
         let model = NickPageModel(identity: app.identity, prefill: NickPageModel.prefill(isDemo: app.isDemo))
@@ -569,16 +575,23 @@ public enum AIModelPickerPurpose: Hashable {
 }
 
 public enum NetworkEditorTarget: Identifiable, Hashable {
+    /// A new network or bouncer: on iPhone and iPad, the chooser first
+    /// (`AddNetworkChooser`); on the Mac, the form.
     case new
     /// A new bouncer, in the short form (iPhone and iPad: "Through a
     /// Bouncer" in the chooser, `AddNetworkChooser`).
     case newBouncer
+    /// A new network, connected to directly: the form, past the chooser
+    /// ("Directly to a Network"), as the first launch's Add a Network…
+    /// opens it.
+    case newDirect
     case existing(UUID)
 
     public var id: String {
         switch self {
         case .new: "new"
         case .newBouncer: "new-bouncer"
+        case .newDirect: "new-direct"
         case .existing(let id): id.uuidString
         }
     }

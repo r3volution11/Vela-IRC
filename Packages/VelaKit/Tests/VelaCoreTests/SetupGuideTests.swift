@@ -7,7 +7,7 @@ import Testing
 @testable import VelaCore
 import VelaStore
 
-/// Set Up Vela: when the guide starts by itself, its three ways through,
+/// Set Up Vela: when the guide starts by itself, its four ways through,
 /// what Skip and Done keep, and that each device keeps its own progress.
 @MainActor
 @Suite("Setup guide")
@@ -62,7 +62,7 @@ struct SetupGuideTests {
         #expect(guide.progress.completedPaths == [.nick, .look])
     }
 
-    @Test func makeVelaYoursIsTheFourLookPages() {
+    @Test func customizeAppearanceIsTheFourLookPages() {
         let guide = SetupGuide(record: .inMemory())
         guide.open(.look)
         #expect(guide.step == .theme)
@@ -80,7 +80,20 @@ struct SetupGuideTests {
 
     // MARK: Skip, Not Now and Done
 
-    @Test func makeVelaYoursResumesWhereItWasLeft() {
+    /// The welcome screen's Choose a Nickname: the nickname page alone,
+    /// then back.
+    @Test func chooseANicknameIsTheNicknameAlone() {
+        let guide = SetupGuide(record: .inMemory())
+        guide.open(.nick)
+        #expect(guide.steps == [.nick])
+        #expect(guide.step == .nick)
+        #expect(guide.isLastStep)
+        guide.next()
+        #expect(!guide.isShowing, "back to the welcome screen")
+        #expect(guide.progress.completedPaths == [.nick])
+    }
+
+    @Test func customizeAppearanceResumesWhereItWasLeft() {
         let record = LaunchRecord.inMemory()
         let guide = SetupGuide(record: record)
         guide.open(.look)

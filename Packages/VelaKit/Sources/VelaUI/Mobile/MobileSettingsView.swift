@@ -33,7 +33,15 @@ struct MobileSettingsView: View {
                             .foregroundStyle(theme[ThemeKey.settingsForeground])
                     }
                     .listRowBackground(theme[ThemeKey.settingsSidebarBackground])
-                    .accessibilityHint("Your nickname, then the theme, the layout, the text size and the sidebar, a page at a time.")
+                    .accessibilityHint("Choose a nickname, then customize the appearance: the theme, the layout, the text size and the sidebar, a page at a time.")
+                    Button {
+                        SetupGuideLaunch.open(.look, app: app, uiState: uiState)
+                    } label: {
+                        Label("Customize Appearance…", systemImage: "circle.lefthalf.filled")
+                            .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    }
+                    .listRowBackground(theme[ThemeKey.settingsSidebarBackground])
+                    .accessibilityHint("The theme, the layout, the text size and the sidebar, a page at a time.")
                 }
                 ForEach(Array(Self.groups.enumerated()), id: \.offset) { _, group in
                     Section {

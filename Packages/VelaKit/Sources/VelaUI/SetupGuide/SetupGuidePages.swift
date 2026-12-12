@@ -19,7 +19,7 @@ extension SetupGuideStep {
     /// The page's title.
     var title: String {
         switch self {
-        case .nick: "Your Nickname"
+        case .nick: "Choose a Nickname"
         case .theme: "Choose a Theme"
         case .layout: "Choose a Layout"
         case .text: "Text and Spacing"
@@ -52,7 +52,7 @@ extension SetupGuideStep {
 
 /// The controls of one page, under its title and line (the container
 /// draws those), with the live preview at the top of the look pages.
-/// Your Nickname has a container of its own (`YourNickPage`).
+/// Choose a Nickname has a container of its own (`YourNickPage`).
 struct GuideStepContent: View {
     let step: SetupGuideStep
 
@@ -666,7 +666,7 @@ struct GuideProminentButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.ui(size: 14, weight: .semibold))
+                .font(.ui(size: 14, upTo: 28, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
                 .padding(.vertical, Platform.isMac ? 7 : 11)

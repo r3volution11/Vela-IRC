@@ -11,13 +11,13 @@ import VelaTheme
 /// Where the setup guide shows and when it starts.
 @MainActor
 enum SetupGuideLaunch {
-    /// As Vela starts: Your Nickname opens by itself on a first launch (no
+    /// As Vela starts: Choose a Nickname opens by itself on a first launch (no
     /// networks, never finished or put off on this device). Demo mode opens
     /// the guide only on `--setup-guide <page>`, and shows the upgrade offer
     /// on `--setup-guide-offer`; screenshot, benchmark and test runs never.
     static func prepare(app: AppModel, arguments: [String], isAutomated: Bool) {
         if app.isDemo {
-            if let step = SetupGuideDesign.demoStep(from: arguments) { app.setupGuide.open(at: step) }
+            if let step = SetupGuideDemo.step(from: arguments) { app.setupGuide.open(at: step) }
             if arguments.contains("--setup-guide-offer") { app.setupGuide.showUpgradeOfferForDemo() }
             return
         }
@@ -25,20 +25,23 @@ enum SetupGuideLaunch {
         app.setupGuide.startAtLaunch(hasNetworks: !app.networkStore.networks.isEmpty)
     }
 
-    /// Set Up Vela… (Settings, the palette, the empty sidebar) or Make Vela
-    /// Yours (the welcome screen, the empty sidebar): on an iPhone's
-    /// sidebar panel or over Settings, those close first.
+    /// Set Up Vela… (Settings, the palette, the empty sidebar), Customize
+    /// Appearance or Choose a Nickname (the welcome screen, the palette, the
+    /// empty sidebar): on an iPhone's sidebar panel or over Settings, those
+    /// close first. Choose a Nickname starts from Your Nickname as it is
+    /// now.
     static func open(_ flow: SetupGuideFlow, app: AppModel, uiState: UIState) {
         #if os(iOS)
         uiState.compactPanel = nil
         uiState.showsSettings = false
         #endif
+        if !app.setupGuide.isShowing, flow.steps.contains(.nick) { uiState.forgetNickPage() }
         app.setupGuide.open(flow)
     }
 
     /// The empty sidebar's main way in: Set Up Vela, or for someone who has
-    /// a nickname already (which Set Up Vela would only ask again), Make
-    /// Vela Yours.
+    /// a nickname already (which Set Up Vela would only ask again),
+    /// Customize Appearance.
     static func preferredFlow(app: AppModel) -> SetupGuideFlow {
         app.identity.hasNick ? .look : .setUp
     }
@@ -93,7 +96,7 @@ struct SetupGuideOfferNotice: View {
     var body: some View {
         let guide = app.setupGuide
         NoticeCapsule(systemImage: "sparkles", message: "Make Vela 2 yours, a step at a time.", devName: "Setup guide offer") {
-            NoticeActionButton(title: "Make Vela Yours", hint: "Opens the theme, layout, text size and sidebar, a page at a time.") {
+            NoticeActionButton(title: "Customize Appearance", hint: "Opens the theme, layout, text size and sidebar, a page at a time.") {
                 SetupGuideLaunch.open(.look, app: app, uiState: uiState)
             }
             NoticeCloseButton(label: "Not Now") { guide.dismissUpgradeOffer() }
@@ -110,9 +113,9 @@ private struct EmptySidebarActions {
     let app: AppModel
     let uiState: UIState
 
-    /// Set Up Vela (Your Nickname, then the look pages), or Make Vela Yours
-    /// for someone who has a nickname already.
-    var setUpTitle: String { SetupGuideLaunch.preferredFlow(app: app) == .look ? "Make Vela Yours" : "Set Up Vela" }
+    /// Set Up Vela (Choose a Nickname, then the look pages), or Customize
+    /// Appearance for someone who has a nickname already.
+    var setUpTitle: String { SetupGuideLaunch.preferredFlow(app: app) == .look ? "Customize Appearance" : "Set Up Vela" }
 
     func setUp() { SetupGuideLaunch.open(SetupGuideLaunch.preferredFlow(app: app), app: app, uiState: uiState) }
 
@@ -135,7 +138,7 @@ private struct EmptySidebarActions {
 }
 
 /// The sidebar with no networks: a card in its middle, "No networks yet",
-/// with Set Up Vela (or Make Vela Yours) and links to find channels, add a
+/// with Set Up Vela (or Customize Appearance) and links to find channels, add a
 /// network or bouncer, or turn on iCloud sync where it's available. Unlike
 /// a populated sidebar on purpose, so it reads as a starting point.
 struct EmptySidebarCard: View {

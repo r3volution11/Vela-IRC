@@ -490,8 +490,9 @@ extension PresetChoice {
 }
 
 #if os(macOS)
-/// Set Up Vela… at the top of Presets: the setup guide, in the main window.
-/// (iPhone and iPad have it at the top of Settings' list.)
+/// Set Up Vela… and Customize Appearance… at the top of Presets: the setup
+/// guide, in the main window. (iPhone and iPad have them at the top of
+/// Settings' list.)
 private struct SetUpVelaSection: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -501,15 +502,24 @@ private struct SetUpVelaSection: View {
         SettingsSection {
             SettingsRow(
                 "Set up Vela",
-                detail: "Your nickname, then the theme, the layout, the text size and the sidebar, a page at a time, in the main window."
+                detail: "Choose a nickname, then customize the appearance: the theme, the layout, the text size and the sidebar, a page at a time, in the main window."
             ) {
-                Button("Set Up Vela…") {
-                    SetupGuideLaunch.open(.setUp, app: app, uiState: uiState)
-                    openWindow(id: WindowID.main)
-                }
-                .buttonStyle(ThemedButtonStyle())
+                Button("Set Up Vela…") { open(.setUp) }
+                    .buttonStyle(ThemedButtonStyle())
+            }
+            SettingsRow(
+                "Customize appearance",
+                detail: "The theme, the layout, the text size and the sidebar, a page at a time, in the main window."
+            ) {
+                Button("Customize Appearance…") { open(.look) }
+                    .buttonStyle(ThemedButtonStyle())
             }
         }
+    }
+
+    private func open(_ flow: SetupGuideFlow) {
+        SetupGuideLaunch.open(flow, app: app, uiState: uiState)
+        openWindow(id: WindowID.main)
     }
 }
 #endif

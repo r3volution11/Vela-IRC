@@ -191,8 +191,7 @@ struct DiscoverSearchBox: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Bindable var model: ChannelSearchModel
-    /// Return in the field: the welcome screen's results scroll into view
-    /// (`SetupGuideDesign.Results.a3`).
+    /// Return in the field: the welcome screen's results scroll into view.
     var onSubmit: (() -> Void)?
 
     /// The field's placeholder, which is also its name to VoiceOver.

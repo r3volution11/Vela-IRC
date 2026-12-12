@@ -166,7 +166,7 @@ struct NetworkEditorView: View {
 
     private var title: String {
         switch target {
-        case .new: "Add Network"
+        case .new, .newDirect: "Add Network"
         case .newBouncer: "Connect a Bouncer"
         case .existing: "Edit “\(original?.name ?? draft.name)”"
         }
@@ -202,7 +202,7 @@ struct NetworkEditorView: View {
 
     private var saveTitle: String {
         switch target {
-        case .new: "Add Network"
+        case .new, .newDirect: "Add Network"
         case .newBouncer: "Add Bouncer"
         case .existing: "Save"
         }
@@ -328,15 +328,15 @@ struct NetworkEditorView: View {
     }
 
     private func identitySection(_ problems: [NetworkDraft.Field: String]) -> some View {
-        // Empty fields here mean Your Identity's (Settings → Networks).
+        // Empty fields here mean Your Nickname's (Settings → Networks).
         let identity = app.identity
         let followsIdentity = identity.hasNick && draft.nick.trimmingCharacters(in: .whitespaces).isEmpty
         let shownNick = followsIdentity ? identity.nick : draft.nick
         return SettingsSection(
             "Identity",
-            footer: identity.hasNick ? "Leave these empty to use Your Identity (Settings → Networks), as a network you add does." : nil
+            footer: identity.hasNick ? "Leave these empty to use Your Nickname (Settings → Networks), as a network you add does." : nil
         ) {
-            field("Nickname", hint: followsIdentity ? "Your Identity's." : nil, error: problems[.nick]) {
+            field("Nickname", hint: followsIdentity ? "From Your Nickname in Settings → Networks." : nil, error: problems[.nick]) {
                 ThemedTextField(identity.hasNick ? identity.nick : "Choose a nickname", text: $draft.nick, monospaced: true, accessibilityName: "Nickname")
             }
             field("Backups", hint: "Tried in order if your nickname is taken; when they're all taken too, Vela asks. Separate with commas.") {
@@ -684,8 +684,8 @@ struct NetworkEditorView: View {
         isLoaded = true
         draft.identityNick = app.identity.nick
         switch target {
-        case .new, .newBouncer:
-            // With Your Identity, a new network leaves its nickname to it.
+        case .new, .newBouncer, .newDirect:
+            // With Your Nickname set, a new network leaves its nickname to it.
             // Without, the Mac starts from your short user name; iPhone and
             // iPad start empty (theirs would be "mobile").
             if !app.identity.hasNick {

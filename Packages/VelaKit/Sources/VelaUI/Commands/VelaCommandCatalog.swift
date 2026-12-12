@@ -679,13 +679,33 @@ struct VelaCommandCatalog {
         ) { [context] in WhatsNewPresenter.open(openWindow: context.openWindow, uiState: context.uiState) }
     }
 
-    /// Set Up Vela…: the setup guide, Your Nickname and then the look pages.
+    /// Set Up Vela…: the setup guide, Choose a Nickname and then the look
+    /// pages (Customize Appearance).
     var setUpVela: VelaCommand {
         VelaCommand(
             id: "help.setUpVela", category: .help, title: "Set Up Vela…",
-            summary: "Walks through your nickname, theme, layout and text size",
-            keywords: ["setup", "set up", "guide", "onboarding", "welcome", "get started", "tour", "nickname", "make vela yours"]
+            summary: "Choose a nickname, then customize the appearance, a page at a time",
+            keywords: ["setup", "set up", "guide", "onboarding", "welcome", "get started", "tour", "nickname", "appearance"]
         ) { [context] in SetupGuideLaunch.open(.setUp, app: context.app, uiState: context.uiState) }
+    }
+
+    /// Customize Appearance…: the setup guide's look pages.
+    var customizeAppearance: VelaCommand {
+        VelaCommand(
+            id: "help.customizeAppearance", category: .help, title: "Customize Appearance…",
+            summary: "Picks the theme, layout, text size and sidebar, a page at a time",
+            keywords: ["appearance", "look", "theme", "layout", "text size", "sidebar", "guide", "setup", "customize"]
+        ) { [context] in SetupGuideLaunch.open(.look, app: context.app, uiState: context.uiState) }
+    }
+
+    /// Choose a Nickname…: the setup guide's nickname page, for Your
+    /// Nickname.
+    var chooseNickname: VelaCommand {
+        VelaCommand(
+            id: "help.chooseNickname", category: .help, title: "Choose a Nickname…",
+            summary: "Sets what people see you as on IRC, with backups for when it's taken",
+            keywords: ["nickname", "nick", "identity", "name", "backups", "your nickname", "guide", "setup"]
+        ) { [context] in SetupGuideLaunch.open(.nick, app: context.app, uiState: context.uiState) }
     }
 
     /// Help → Vela Support: velairc.app's support page (help, bug reports,
@@ -1397,7 +1417,7 @@ struct VelaCommandCatalog {
         for session in app.sessions {
             commands += networkCommands(for: session)
         }
-        commands += [setUpVela, whatsNew, support, privacyPolicy]
+        commands += [setUpVela, customizeAppearance, chooseNickname, whatsNew, support, privacyPolicy]
         commands += aboutCommands
         commands += updateChannelCommands
         commands += syncCommands
