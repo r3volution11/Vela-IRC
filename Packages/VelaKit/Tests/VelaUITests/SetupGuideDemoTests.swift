@@ -170,6 +170,21 @@ struct SetupGuideDemoTests {
         #expect(WelcomeSetupButtons.nickLine(nick: "doug") == "Your nickname · Change")
     }
 
+    /// The network editor's first network, for someone who skipped Choose
+    /// a Nickname: its nickname becomes Your Nickname. Not a bouncer's.
+    @Test func aFirstNetworksNicknameIsKept() {
+        let app = AppModel.demo(networks: false)
+        let bouncer = NetworkConfig(name: "soju", host: "bnc.example.org", nick: "doug_bnc", bouncerKind: .soju)
+        #expect(!NetworkEditorView.keepFirstNick(of: bouncer, settings: app.settings))
+        #expect(!app.identity.hasNick)
+        let direct = NetworkConfig(name: "Libera.Chat", host: "irc.libera.chat", nick: "doug")
+        #expect(NetworkEditorView.keepFirstNick(of: direct, settings: app.settings))
+        #expect(app.identity.nick == "doug")
+        let another = NetworkConfig(name: "OFTC", host: "irc.oftc.net", nick: "dch")
+        #expect(!NetworkEditorView.keepFirstNick(of: another, settings: app.settings), "only while it's empty")
+        #expect(app.identity.nick == "doug")
+    }
+
     @Test func addANetworkSkipsTheChooser() {
         #expect(NetworkEditorTarget.newDirect.isNew)
         #expect(NetworkEditorTarget.newDirect.id == "new-direct")

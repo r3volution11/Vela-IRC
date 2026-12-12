@@ -47,6 +47,20 @@ public struct YourIdentity: Equatable, Sendable {
         settings[.identityRealName] = realName.trimmingCharacters(in: .whitespaces)
     }
 
+    /// A nickname given while Your Nickname is empty (Quick Connect, a
+    /// first network added directly): it becomes Your Nickname, so someone
+    /// who skipped Choose a Nickname has one without visiting Settings.
+    /// Nothing else changes, and one already set stays. Returns whether it
+    /// was kept.
+    @MainActor
+    @discardableResult
+    public static func keepFirst(nick: String, settings: SettingsStore) -> Bool {
+        let nick = nick.trimmingCharacters(in: .whitespaces)
+        guard !nick.isEmpty, settings[.identityNick].trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        settings[.identityNick] = nick
+        return true
+    }
+
     /// What `network` connects with: its own nickname, backups, username
     /// and real name, or these where it leaves them empty. Backups come
     /// with the nickname: a network with its own nickname keeps its own

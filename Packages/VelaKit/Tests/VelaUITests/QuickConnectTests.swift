@@ -645,6 +645,23 @@ extension LinkSelectionTests {
             #expect(app.selectedSession?.displayName == "Libera.Chat")
             #expect(app.selectedSession?.nick == "visitor")
             #expect(!uiState.showsDiscover)
+            // With no nickname of your own yet, the one given here is Your
+            // Nickname from now on.
+            #expect(app.identity.nick == "visitor")
+        }
+
+        /// Your Nickname already set: Quick Connect's own nickname is the
+        /// network's, and Your Nickname stays.
+        @Test func connectAndJoinKeepsYourNickname() async throws {
+            let app = await demoApp()
+            app.settings[.identityNick] = "doug"
+            let hosted = try await host(QuickConnectSheet(channel: programming, nick: "visitor"), app: app, size: CGSize(width: 480, height: 640))
+            defer { hosted.close() }
+            let connect = try #require(element(labeled: "Connect and Join", in: hosted.window))
+            #expect(connect.accessibilityPerformPress?() == true)
+            try await waitUntil { app.selectedBuffer?.name == "##programming" }
+            #expect(app.identity.nick == "doug")
+            #expect(app.selectedSession?.nick == "visitor")
         }
 
         @Test(arguments: [

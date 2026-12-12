@@ -59,6 +59,22 @@ struct YourIdentityTests {
         #expect(YourIdentity(settings: settings).hasNick)
     }
 
+    /// Someone who skipped Choose a Nickname: the first nickname they give
+    /// becomes Your Nickname; one already set stays.
+    @Test func theFirstNicknameGivenIsKept() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "VelaIdentity-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let settings = SettingsStore(fileURL: folder.appending(path: "settings.json"), watchForChanges: false)
+        settings[.identityRealName] = "Doug"
+        #expect(!YourIdentity.keepFirst(nick: "  ", settings: settings), "nothing given")
+        #expect(YourIdentity.keepFirst(nick: " visitor ", settings: settings))
+        #expect(settings[.identityNick] == "visitor")
+        #expect(settings[.identityRealName] == "Doug", "nothing else changes")
+        #expect(!YourIdentity.keepFirst(nick: "someoneelse", settings: settings))
+        #expect(settings[.identityNick] == "visitor", "one already set stays")
+    }
+
     @Test func itSyncsWithTheConnectionSettings() {
         for key in ["identity.nick", "identity.alternateNicks", "identity.username", "identity.realName"] {
             #expect(SyncGroup.group(forKey: key) == .connections, "\(key)")

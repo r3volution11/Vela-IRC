@@ -5,6 +5,7 @@
 import Foundation
 import Observation
 import VelaCore
+import VelaStore
 
 /// Quick Connect's state: what's typed, where it's got to, and the join
 /// under way. It's a model rather than the sheet's own state so it
@@ -134,6 +135,7 @@ final class QuickConnectModel {
         if let login { editedAccount = login.account }
         let networkName = network(app: app).name
         let retrying = addedNetwork
+        YourIdentity.keepFirst(nick: nick, settings: app.settings)
         if retrying == nil { networksBefore = Set(app.sessions.map(\.id)) }
         phase = .working(.connecting)
         task = Task {

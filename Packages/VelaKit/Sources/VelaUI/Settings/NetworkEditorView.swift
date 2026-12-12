@@ -727,12 +727,22 @@ struct NetworkEditorView: View {
             storeChannelKeys(for: config)
             let secrets = draft.secrets(keeping: originalSecrets.nickServPassword)
             if original == nil {
+                Self.keepFirstNick(of: config, settings: app.settings)
                 app.addNetwork(config, secrets: secrets)
             } else {
                 app.updateNetwork(config, secrets: secrets)
             }
         }
         dismiss()
+    }
+
+    /// A network added directly, by someone with no nickname of their own
+    /// yet: its nickname becomes Your Nickname, for the networks after it.
+    /// Not a bouncer's, which is often its login. Returns whether it did.
+    @discardableResult
+    static func keepFirstNick(of config: NetworkConfig, settings: SettingsStore) -> Bool {
+        guard config.bouncerKind == .none, config.parentNetworkID == nil else { return false }
+        return YourIdentity.keepFirst(nick: config.nick, settings: settings)
     }
 
     /// What the short bouncer form leaves out: the bouncer's name is its
