@@ -159,8 +159,8 @@ shots=(
   'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 4980 --set logging.enabled=true'
   # Networks: Connection, then Channels. Notifications: the app icon's
   # badge, the Mac's Dock section's counterpart, and Highlight Words.
-  'settings-channels          iphone night  --settings-pane networks --settings-scroll 447'
-  'settings-channels          ipad   night  --settings-pane networks --settings-scroll 410'
+  'settings-channels          iphone night  --settings-pane networks --settings-scroll 884'
+  'settings-channels          ipad   night  --settings-pane networks --settings-scroll 812'
   'settings-dock              iphone night  --settings-pane notifications --settings-scroll 350'
   'settings-dock              ipad   night  --settings-pane notifications --settings-scroll 300'
   # Appearance: the last theme cards, then Day and Night; and Add Themes,

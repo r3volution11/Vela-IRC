@@ -135,7 +135,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 Tap the gear at the bottom of the sidebar or the rail. Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it.
 
-<Screenshot device="iphone" src="/screenshots/ios/iphone-settings.webp" alt="Settings on iPhone: a list of panes, Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications and the rest, with Done at the top right" caption="Settings, from the gear." />
+<Screenshot device="iphone" src="/screenshots/ios/iphone-settings.webp" alt="Settings on iPhone: Set Up Vela… and Customize Appearance… at the top, then a list of panes, Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications and the rest, with Done at the top right" caption="Settings, from the gear." />
 
 With [tabs](#tabs) or in [Focus](#focus), there's no sidebar for the gear: touch and hold the conversation's name and choose **Settings…**, or, when the title bar's buttons have folded into **More**, choose it there. With a keyboard, it's <kbd>⌘,</kbd>.
 
