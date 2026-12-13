@@ -855,7 +855,15 @@ design/app-store/previews/previews-mac.sh --compose        # change captions or 
 - **A diagonal wipe** from the top left where the feature changes. It's the previews' character.
 - **A clock wipe,** sweeping clockwise from 12, only where time is the subject, once or twice in all nine.
 
-Each shot starts on a still screen a beat before its action and ends after it with a short hold; check them in strips of frames around each transition before uploading. Only the end of each preview fades, to the band's color.
+Only the end of each preview fades, to the band's color.
+
+**Pace.** Someone seeing Vela for the first time has to be able to follow each step, so the takes in `mac-takes.zsh` act at a person's pace, not a script's:
+
+- After a transition, the screen stays still for 0.8–1.0 seconds before anything moves (each take starts with 1.6 seconds of still screen for that).
+- Keys and clicks come about 0.7 seconds apart, typing about 7 characters a second, and the pointer glides slowly enough to follow.
+- Each result (a palette opening, a summary, a theme changing) holds 1.2–1.6 seconds before the next step or the transition out, and a shot is rarely shorter than 3.5 seconds.
+
+Apple allows 30 seconds, so when a preview runs over, merge moments into one take first (⌘K, ⇧⌘P and Catch Me Up are one palette take), then drop the least central one, rather than hurrying. `--sheets <folder>` makes a contact sheet per preview, a frame every half second, to judge the pace by; check the strips of frames around each transition too before uploading.
 
 The script uploads nothing: the previews go to App Store Connect by hand, after review.
 

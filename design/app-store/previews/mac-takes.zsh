@@ -19,6 +19,15 @@
 #   zsh mac-takes.zsh <take> <out.mov>
 #   zsh mac-takes.zsh list
 #
+# The pace is a first-time viewer's (Doug, Dec 12: "make sure you're doing
+# things with enough time for people to see what needs to be done"): each
+# take starts still for long enough that its shot's transition in is over
+# a good beat before anything moves; keys and clicks come about 0.7 s
+# apart, typing about 7 characters a second, and the pointer glides at a
+# pace the eye can follow; and every result (a palette opening, a summary,
+# a theme) holds 1.2–1.6 s before the next step, or before the transition
+# out, which previews-mac.sh starts no earlier than that.
+#
 # The VM's settings for recording (Reduce Motion off, the Dock hidden, the
 # screen at 1440×900 points) come from website/scripts/video-tools/
 # mac-flows.zsh setup, which previews-mac.sh runs first and undoes last.
@@ -30,6 +39,15 @@ V=$tools/vinput
 app=$tools/app/"Vela Dev.app"
 frame=(80 100 1280 640)            # what's recorded: the main window, x y w h
 outside=(720 860)                  # where the pointer waits, out of the frame
+
+# The pace.
+lead=1.6                           # still, from the start of a recording: a shot
+                                   # that starts there with a 0.7 s wipe has
+                                   # 0.9 s of still screen once it's in
+beat=0.7                           # between key presses or clicks
+per_key=0.11                       # typing: vinput adds 40 ms a key, so about
+                                   # 7 characters a second
+glide=0.8                          # the pointer's way to what it clicks
 
 # MARK: Helpers
 
@@ -105,13 +123,14 @@ settings() {
 }
 
 recorder= started_at=
-# record: starts recording the frame, with the pointer and its clicks.
+# record: starts recording the frame, with the pointer and its clicks,
+# and holds still for the lead.
 record() {
   rm -f "$out" "$out.marks"
   : >"$out.marks"
   screencapture -x -v -k -R"${(j:,:)frame}" "$out" &
   recorder=$! started_at=$EPOCHREALTIME
-  sleep 1                           # still, before anything moves
+  sleep $lead
 }
 
 # mark <name>: notes this moment, for previews-mac.sh to cut at.
@@ -133,11 +152,32 @@ finish() {
 hold() { sleep $1 }
 away() { $V move $outside ${1:-0.5} }   # the pointer out of the frame
 
-# still [demo args…]: two seconds of a state, nothing moving.
+# to <label> [element options]: the pointer glides to an element at the
+# pace the eye can follow (vinput's own glides are quicker), leaving its
+# point in $at. --offset dx,dy moves the point from the element's center.
+at=()
+to() {
+  local dx=0 dy=0 rect i
+  for (( i = 1; i < $#; i++ )); do
+    [[ $argv[i] == --offset ]] && IFS=, read -r dx dy <<<"$argv[i+1]"
+  done
+  rect=($($V wait-el "$@")) && (( $#rect == 4 )) || { echo "$take: no element \"$1\"" >&2; return 1 }
+  at=($(printf '%.0f' $(( rect[1] + rect[3] / 2.0 + dx ))) $(printf '%.0f' $(( rect[2] + rect[4] / 2.0 + dy ))))
+  $V move $at $glide
+}
+
+# tap <label> [element options]: glides there, rests a moment, clicks.
+tap() {
+  to "$@" || return 1
+  $V click $at
+}
+
+# still [demo args…]: a state, nothing moving, for $still_for seconds
+# after the lead.
 still() {
   launch "$@"
   record
-  finish 2.2
+  finish ${still_for:-2.2}
 }
 
 # MARK: 1. Make It Yours
@@ -155,20 +195,24 @@ take_sunrise() {
   finish 0.5
 }
 
-# Select Theme (⌃⌘T): arrowing previews each theme live.
+# Select Theme (⌃⌘T): arrowing previews each theme live, up from
+# Catppuccin Latte to Volcano and Vela Twilight, each held long enough to
+# see, and then to Vela Night High Contrast, the high-contrast partners'
+# moment (previews-mac.sh changes the caption just before it).
 take_themes() {
-  launch --select "#vela"
+  launch --theme "Catppuccin Latte" --select "#vela"
   record
   $V key ctrl+cmd+t
   mark palette
-  hold 0.9
-  local i
-  for i in {1..5}; do
-    $V key down
-    hold 0.8
-  done
-  mark end
-  finish 0.6
+  hold 1.8                          # it takes half a second to appear
+  $V key up                         # Volcano
+  hold 1.3
+  $V key up                         # Vela Twilight
+  mark twilight
+  hold 1.3
+  $V key up                         # Vela Night High Contrast
+  mark contrast
+  finish 2.6
 }
 
 take_layout_sidebar() { still --select "#vela" }
@@ -191,48 +235,51 @@ take_editor() {
   away 0.2
   sleep 1.5
   record
-  $V click-el "Reset sidebar.background to its default" --offset -80,0
-  hold 0.3
+  tap "Reset sidebar.background to its default" --offset -80,0
+  mark field
+  hold $beat
   $V key cmd+a
-  $V type "#3A2452" 0.09
-  hold 0.2
+  hold $beat
+  $V type "#3A2452" $per_key
+  hold $beat
   $V key return
   mark changed
-  away 0.6
-  finish 1.6
+  finish 2.6
 }
 
-take_hc_night() { still --theme "Vela Night High Contrast" --select "#vela" }
-take_hc_day() { still --theme "Vela Day High Contrast" --select "#vela" }
+# The high-contrast partners, a still long enough to read a caption (the
+# previews show them in the themes take now).
+take_hc_night() { still_for=3.4 still --theme "Vela Night High Contrast" --select "#vela" }
+take_hc_day() { still_for=3.4 still --theme "Vela Day High Contrast" --select "#vela" }
 
 # MARK: 2. Fast and Smart
 
-# ⌘K, "sw", Return: #swift.
-take_goto() {
-  launch --select "#vela"
+# The palette, from the keyboard: ⌘K, "sw", Return, and #swift; then
+# ⇧⌘P, "focus", Return, and Layout: Focus; then #swift's unread
+# messages, Catch Me Up (the demo's summary is canned), held to be read.
+# One take, so the captions change between them with no transition.
+take_palette() {
+  launch --select "#vela" --set intelligence.catchUpThreshold=1
   record
   $V key cmd+k
   mark palette
-  hold 0.5
-  $V type sw 0.16
-  hold 0.5
+  hold 1.3
+  $V type sw $per_key
+  hold 0.7
   $V key return
   mark swift
-  finish 1.2
-}
-
-# ⇧⌘P, "focus", Return: Layout: Focus.
-take_commands() {
-  launch --select "#swift"
-  record
+  hold 1.5                          # the caption changes in here
   $V key cmd+shift+p
-  mark palette
-  hold 0.5
-  $V type focus 0.1
+  mark commands
+  hold 1.3
+  $V type focus $per_key
   hold 0.7
   $V key return
   mark focus
-  finish 1.5
+  hold 1.7                          # and in here
+  tap "Catch Me Up" --role AXButton
+  mark catchup
+  finish 4.0
 }
 
 # ⌥⌘2, ↑ ↑ to wren's question, R, a reply, Return.
@@ -241,33 +288,32 @@ take_reply() {
   record
   $V key opt+cmd+2
   mark messages
-  hold 0.45
+  hold $beat
   $V key up
-  hold 0.35
+  hold $beat
   $V key up
-  hold 0.45
+  hold $beat
   $V key r
-  hold 0.4
-  $V type "On it now" 0.07
-  hold 0.25
+  hold 1.0
+  $V type "On it now" $per_key
+  hold $beat
   $V key return
   mark sent
-  finish 1.4
+  finish 2.4
 }
 
 # #swift's unread messages, Catch Me Up (the demo's summary is canned),
-# and its topic, which jumps to the message it starts at.
+# held to be read, and then its topic, which jumps to the message it
+# starts at.
 take_catchup() {
   launch --select "#swift" --set intelligence.catchUpThreshold=1
   record
-  hold 0.3
-  $V click-el "Catch Me Up" --role AXButton
+  tap "Catch Me Up" --role AXButton
   mark catchup
-  hold 2.0
-  $V click-el "Nonisolated structs" --contains --role AXButton
+  hold 3.4                          # long enough to cut out of, settled
+  tap "Nonisolated structs" --contains --role AXButton
   mark topic
-  away 0.6
-  finish 1.2
+  finish 2.4
 }
 
 # The Recap window, filling the frame: how far back, then the whole
@@ -280,50 +326,49 @@ take_recap() {
   place "Recap of #vela" "${frame[@]}"
   sleep 1
   record
-  $V click-el "4 hours" --role AXButton
+  tap "4 hours" --role AXButton
   mark span
-  away 0.5
-  hold 2.2
-  $V click-el "Where: #vela" --role AXMenuButton --nth 2
-  hold 0.8
-  $V click-el Libera.Chat --role AXMenuItem
+  away 1.0                          # off the report as it fills in
+  hold 3.2
+  tap "Where: #vela" --role AXMenuButton --nth 2
+  hold 1.2
+  tap Libera.Chat --role AXMenuItem
   mark network
-  away 0.5
-  finish 2.5
+  away 1.0
+  finish 2.8
 }
 
 # #vela-offtopic, translated under the original from the keyboard: ⌥⌘2,
-# ↑ to the German line, T, ↑ to the Japanese line, T (canned
-# translations).
+# ↑ to the German line, T, then ↑ to the Japanese line, T (canned
+# translations). The German one holds long enough to cut out of.
 take_translate() {
   launch --select "#vela-offtopic" --set 'translation.autoTranslate=[]' --set 'media.blurredBuffers=[]'
   record
   $V key opt+cmd+2
   mark messages
-  hold 0.4
+  hold 0.6
   $V key up
-  hold 0.4
+  hold 0.6
   $V key t
   mark german
-  hold 1.1
+  hold 2.6
   $V key up
-  hold 0.4
+  hold 0.6
   $V key t
   mark japanese
-  finish 1.4
+  finish 2.4
 }
 
-# ⇧⌘A, Activity, and a reply on another network.
+# ⇧⌘A, Activity, held to be read, and then a reply on another network.
 take_activity() {
   launch --select "#vela"
   record
   $V key cmd+shift+a
   mark activity
-  hold 1.4
-  $V click-el "slingamn" --contains --role AXButton
+  hold 2.8                          # long enough to cut out of, settled
+  tap "slingamn" --contains --role AXButton
   mark ergo
-  away 0.5
-  finish 1.2
+  finish 2.4
 }
 
 # ⌘J, "rust": channels on your networks.
@@ -332,46 +377,41 @@ take_find() {
   record
   $V key cmd+j
   mark sheet
-  hold 0.7
-  $V type rust 0.14
+  hold 1.4
+  $V type rust $per_key
   mark typed
-  hold 0.9
-  $V move-el "##rust, Libera.Chat" --contains --role AXButton
-  finish 1.2
+  hold 1.4
+  to "##rust, Libera.Chat" --contains --role AXButton
+  finish 1.8
 }
 
 # MARK: 3. Yours, Everywhere
 
 # Settings → iCloud Sync, filling the frame: sync on (a folder stands in
-# for iCloud Drive), then what syncs: this Mac keeps a look of its own,
-# with the theme files (What Syncs → Themes) and the theme settings
-# (Settings That Sync → Themes) off.
+# for iCloud Drive), held until it's up to date, then what syncs: this
+# Mac keeps a look of its own, with the theme files (What Syncs → Themes)
+# off.
 take_sync() {
   launch --select "#vela" --icloud
   settings "iCloud Sync" || return 1
   away 0.2
   sleep 1
   record
-  $V click-el "Sync with iCloud" --role AXCheckBox
+  tap "Sync with iCloud" --role AXCheckBox
   mark on
-  away 0.6
-  hold 2.2
-  $V move 900 520 0.5
-  mark scroll
-  $V scroll 14 40
-  hold 0.6
-  $V click-el Themes --role AXCheckBox --nth 1
+  hold 4.0                          # Syncing…, then Up to date, held
+  mark what                         # the caption changes just before
+  $V move 900 520 $glide
+  $V scroll 14 70                   # about a second
+  hold 1.0
+  tap Themes --role AXCheckBox --nth 1
   mark files
-  hold 0.8
-  $V click-el Themes --role AXCheckBox --nth 2
-  mark settings
-  away 0.6
-  finish 1.4
+  finish 2.4
 }
 
-# Settings → Accessibility beside the conversation (the sidebar a rail):
-# the chat text bigger with ⌘+ (Text's slider follows), color-blind-
-# friendly nick colors, then a high-contrast theme always.
+# Settings → Accessibility beside the conversation (the sidebar a rail),
+# scrolled so Color and Text both show: the chat text bigger with ⌘+
+# (Text's slider follows), then color-blind-friendly nick colors.
 take_access() {
   launch --select "#vela" --set sidebar.collapsed=true --set memberList.visible=false
   settings Accessibility 640 100 720 640 || return 1
@@ -380,26 +420,17 @@ take_access() {
   away 0.2
   sleep 1.5
   record
-  hold 0.2
   mark bigger
   local i
-  for i in {1..7}; do
+  for i in {1..5}; do
+    (( i > 1 )) && hold 0.55
     $V key cmd+shift+=
-    hold 0.22
   done
-  hold 0.9
-  $V click-el "Color-blind-friendly nick colors" --role AXCheckBox
+  mark biggest
+  hold 1.5
+  tap "Color-blind-friendly nick colors" --role AXCheckBox
   mark nicks
-  hold 1.3
-  $V move 1000 400 0.4
-  $V scroll -12 30
-  hold 0.5
-  $V click-el "Use a high-contrast theme" --contains --role AXPopUpButton
-  hold 0.6
-  $V click-el Always --role AXMenuItem
-  mark contrast
-  away 0.6
-  finish 1.6
+  finish 2.4
 }
 
 # Settings → AI Privacy, filling the frame, read down a little.
@@ -409,17 +440,15 @@ take_privacy() {
   away 0.2
   sleep 1
   record
-  hold 1.2
-  $V move 900 500 0.6
+  hold 0.6
+  $V move 900 500 $glide
   mark scroll
-  $V scroll 10 60
-  hold 0.8
-  away 0.6
-  finish 1.6
+  $V scroll 10 80                   # about a second and a half
+  finish 2.6
 }
 
 takes=(sunrise themes layout-sidebar layout-tabs layout-focus editor hc-night hc-day
-  goto commands reply catchup recap translate activity find sync access privacy)
+  palette reply catchup recap translate activity find sync access privacy)
 
 take=$1 out=${2:-}
 if [[ $take == list ]]; then print -l $takes; exit 0; fi

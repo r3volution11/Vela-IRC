@@ -27,7 +27,8 @@
 #                                       # already recorded, no VM
 #   design/app-store/previews/previews-mac.sh --compose --sheets <folder>
 #                                       # also a contact sheet per preview
-#                                       # (a frame every second)
+#                                       # (a frame every half second, to
+#                                       # judge the pace by)
 #
 # Options:
 #   --app <Vela.app>   an existing Debug build of Vela Dev (default: build it)
@@ -252,63 +253,73 @@ normalize() {
 #   clock  a clock's hand sweeping clockwise from 12: where time is the
 #          subject (one or two in all nine previews)
 #
-# Any transition but a cut overlaps the two shots by its length, so a
-# shot starts on a still screen, its transition in finished a beat before
-# its action; and ends once its action is done and has held about half a
-# second, plus its transition out. The band and the captions are a layer
-# of their own over the screens, so a wipe never cuts through a caption
-# and a dissolve never shows two bands: a caption crossfades into the
-# next over a quarter second, at its transition's middle (or at a cut).
+# Any transition but a cut overlaps the two shots by its length. The pace
+# is a first-time viewer's (Doug, Dec 12: "enough time for people to see
+# what needs to be done"; mac-takes.zsh acts at that pace): a shot starts
+# on a still screen, its transition in finished 0.8–1.0 s before anything
+# moves (a take holds still for its first 1.6 s, so a shot starts near
+# the take's start, or later where the first thing to move is the pointer
+# coming in from below the window); and it ends once its last result has
+# held 1.2–1.6 s, plus its transition out, which only ever starts on a
+# settled screen. A caption that changes at a cut does
+# so after the result before it has held, a beat before the next action.
+# Apple's limit is 30 seconds, so where the pace didn't fit, moments
+# were merged into one take (⌘K, ⇧⌘P and Catch Me Up; the theme picker
+# and the high-contrast partners) or dropped (Reply without the mouse,
+# Find channels across IRC, and the third preview's high contrast, which
+# the first shows), not hurried.
+#
+# The band and the captions are a layer of their own over the screens,
+# so a wipe never cuts through a caption and a dissolve never shows two
+# bands: a caption crossfades into the next over a quarter second, at
+# its transition's middle (or at a cut).
 preview_1=(
   # Vela Night in #vela; the caption changes before Vela Day fades in on
   # its own at sunrise, one take, so no transition.
-  "sunrise|4.6|fade-1.8|-|Make Vela yours."
-  "sunrise|fade-1.8|fade+2.1|cut|Day and night themes, switched at sunrise and sunset."
-  # Wipe: from the day theme to picking any theme, another feature.
-  "themes|0.25|7.0|wipe|29 themes, previewed live."
+  "sunrise|fade-3.8|fade-1.8|-|Make Vela yours."
+  "sunrise|fade-1.8|fade+2.45|cut|Day and night themes, switched at sunrise and sunset."
+  # Wipe: from the day theme to picking any theme, another feature. One
+  # take: the caption changes just before the last arrow lands on Vela
+  # Night High Contrast, so no transition.
+  "themes|0.15|contrast-0.35|wipe|29 themes, previewed live."
+  "themes|contrast-0.35|contrast+2.3|cut|High-contrast partners, at 7:1."
   # Wipe: from the theme picker to the window's layout.
-  "layout-sidebar|0.3|2.5|wipe|Sidebar, tabs or just the conversation."
+  "layout-sidebar|0.3|2.9|wipe|Sidebar, tabs or just the conversation."
   # Fades: the same window, only its layout changes.
-  "layout-tabs|0.3|2.4|fade|Sidebar, tabs or just the conversation."
-  "layout-focus|0.3|2.5|fade|Sidebar, tabs or just the conversation."
-  # Wipe: on to the theme editor.
-  "editor|0.1|changed+1.7|wipe|Or make a theme of your own."
-  # Wipe: from a theme of your own to the high-contrast ones.
-  "hc-night|0.3|3.2|wipe|High-contrast partners, at 7:1."
+  "layout-tabs|0.3|2.7|fade|Sidebar, tabs or just the conversation."
+  "layout-focus|0.3|2.9|fade|Sidebar, tabs or just the conversation."
+  # Wipe: on to the theme editor, the end.
+  "editor|0.4|changed+2.2|wipe|Or make a theme of your own."
 )
 preview_2=(
-  "goto|0.6|swift+0.8|-|⌘K jumps to any channel."
-  # Fade: the same conversation, #swift, carries on into the palette.
-  "commands|0.5|focus+0.8|fade|⇧⌘P runs any command."
-  # Wipe: from #swift's layout to replying in #vela.
-  "reply|0.1|sent+0.7|wipe|Reply without the mouse."
-  # Wipe: on to Catch Me Up, in #swift.
-  "catchup|1.1|catchup+2.1|wipe|Catch Me Up on what you missed."
+  # One take: ⌘K to #swift, ⇧⌘P to its layout, then Catch Me Up there;
+  # each caption changes once the step before has held, so no transition.
+  "palette|0.7|swift+1.05|-|⌘K jumps to any channel."
+  "palette|swift+1.05|focus+1.5|cut|⇧⌘P runs any command."
+  "palette|focus+1.5|catchup+3.4|cut|Catch Me Up on what you missed."
   # Clock: how far back Recap goes, time as the subject.
-  "recap|0.4|span+2.0|clock|Recap any channel, over any span."
+  "recap|0.5|span+3.5|clock|Recap any channel, over any span."
   # Wipe: on to translation, in #vela-offtopic.
-  "translate|0.0|japanese+1.2|wipe|Translated under the original."
+  "translate|0.0|german+2.4|wipe|Translated under the original."
   # Wipe: on to Activity, from #vela.
-  "activity|0.3|ergo+1.6|wipe|Every mention, one place."
-  # Wipe: on to Find Channels.
-  "find|0.0|typed+1.1|wipe|Find channels across IRC."
+  "activity|0.1|activity+2.6|wipe|Every mention, one place."
 )
 preview_3=(
   # One take: sync on, then what syncs; the caption changes before it
   # scrolls to the switches, so no transition.
-  "sync|0.6|scroll-0.4|-|iCloud Sync, when you turn it on."
-  "sync|scroll-0.4|settings+1.8|cut|You choose what syncs."
+  "sync|1.0|what-0.5|-|iCloud Sync, when you turn it on."
+  "sync|what-0.5|files+2.4|cut|You choose what syncs."
   # Wipe: from iCloud Sync to Accessibility.
-  "access|0.0|bigger+3.2|wipe|Text as big as you like."
-  # One take: each caption changes just before its setting does.
-  "access|bigger+3.2|nicks+1.2|cut|Nick colors for color blindness."
-  "access|nicks+1.2|contrast+1.5|cut|High contrast, at 7:1."
+  "access|0.0|biggest+1.2|wipe|Text as big as you like."
+  # One take: the caption changes just before the setting does.
+  "access|biggest+1.2|nicks+2.2|cut|Nick colors for color blindness."
   # Wipe: on to AI Privacy.
-  "privacy|0.5|scroll+3.2|wipe|What's sent where, in plain words."
+  "privacy|0.95|scroll+3.45|wipe|What's sent where, in plain words."
 )
-# The poster frame of each, a take and seconds into it: Vela Night in
-# #vela; the Catch Me Up card, filled in; iCloud Sync on and up to date.
-typeset -A poster=(1 sunrise@6.0 2 catchup@3.9 3 sync@5.2)
+# The poster frame of each, a take and a moment in it (seconds, or a
+# mark): Vela Night in #vela; the Catch Me Up card, filled in; iCloud
+# Sync on and up to date.
+typeset -A poster=(1 sunrise@fade-3.0 2 palette@catchup+2.0 3 sync@what-1.0)
 
 typeset -A seconds=(cut 0 fade 0.5 wipe 0.7 clock 0.8)   # each transition's length
 caption_fade=0.25                   # a caption's crossfade into the next
@@ -447,7 +458,8 @@ compose() {
     "${audio[@]}" -ar 48000 -ac 2 -t $total -movflags +faststart "$file" || return 1
 
   # The poster frame: the first shot of its take that has that moment.
-  local poster_take=${poster[$n]%@*} poster_at=${poster[$n]#*@} at=""
+  local poster_take=${poster[$n]%@*} poster_at at=""
+  poster_at=$(when $poster_take ${poster[$n]#*@}) || return 1
   for (( j = 1; j <= i; j++ )); do
     if [[ ${names[j]} == $poster_take ]] && (( poster_at * 30 >= firsts[j] && poster_at * 30 < lasts[j] )); then
       at=$(num "${starts[j]} + $poster_at - ${firsts[j]} / 30.0"); break
@@ -460,9 +472,9 @@ compose() {
   print -l $log
   if [[ -n $sheets ]]; then
     mkdir -p "$sheets"
-    local rows=$(( (int(total) + 1 + 5) / 6 ))
+    local rows=$(( (int(total * 2) + 1 + 5) / 6 ))
     ffmpeg -nostdin -y -loglevel error -i "$file" -vf \
-      "select='not(mod(n\,30))',scale=400:-2,drawtext=fontfile=${font}:text='%{pts\:hms}':fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:x=8:y=h-th-8,tile=6x${rows}:padding=6:margin=6:color=0x101010" \
+      "select='not(mod(n\,15))',scale=400:-2,drawtext=fontfile=${font}:text='%{pts\:hms}':fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:x=8:y=h-th-8,tile=6x${rows}:padding=6:margin=6:color=0x101010" \
       -frames:v 1 -fps_mode vfr "$sheets/mac-$n-sheet.png"
   fi
 }
