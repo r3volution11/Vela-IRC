@@ -367,13 +367,14 @@ final class WebsiteVideoTests: XCTestCase {
 
 /// XCUITest waits for the app to go quiet before and after every touch,
 /// and the demo never quite does (its GIFs play, its images load), so a
-/// recording had dead seconds between taps. For the videos only, those
-/// waits return at once: each test paces itself, waiting for what it
-/// taps. XCUITest's own methods (`XCUIApplicationProcess`'s, and
+/// recording had dead seconds between taps. For the videos only (these
+/// and the App Store's previews, `AppPreviewTests`), those waits return
+/// at once: each test paces itself, waiting for what it taps. XCUITest's
+/// own methods (`XCUIApplicationProcess`'s, and
 /// `XCAXClient_iOS`'s for SpringBoard), swapped for ones that do nothing
 /// where they're found with a type that returns nothing; elsewhere
 /// XCUITest waits as it always does.
-private enum Quiescence {
+enum Quiescence {
     @MainActor private static var done = false
 
     @MainActor static func skip() {
