@@ -398,7 +398,7 @@ final class AppPreviewTests: XCTestCase {
         finish(hold: 0.3)
     }
 
-    /// "Every command, a tap away." (iPhone: Commands…, from the
+    /// "Every command, one search away." (iPhone: Commands…, from the
     /// conversation's name as the shot before shows, open as it starts;
     /// "tabs on", Layout: Tabs on Top: Layout: Focus would only take the
     /// sidebar's button away) or "⇧⌘P runs any command." (iPad: the

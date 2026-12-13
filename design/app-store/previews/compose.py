@@ -100,7 +100,7 @@ MAKE_IT_YOURS_IPAD = [
 ]
 FAST_AND_SMART_IPHONE = [
     ("2-1-go", "Go anywhere in a few letters.", {"start": 1.0}),
-    ("2-2-commands", "Every command, a tap away.", {"start": 0.7}),
+    ("2-2-commands", "Every command, one search away.", {"start": 0.7}),
     ("2-3-catchup", "Catch Me Up on what you missed.", {"end": -0.5}),
     ("2-4-recap", "Recap any channel."),
     ("2-5-translate", "Translated under the original."),
