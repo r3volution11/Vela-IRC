@@ -842,14 +842,15 @@ struct VelaCommandCatalog {
         ) { uiState.focus(.messages) }
     }
 
-    /// ⌘L, or ⌥⌘3.
+    /// ⌘L, or ⌥⌘3. Asked for to type, so on iPhone and iPad without a
+    /// keyboard the on-screen one comes up too.
     var focusInput: VelaCommand {
         VelaCommand(
             id: "go.focusInput", category: .go, title: "Focus Message Box",
             summary: "Puts the cursor in the message box, ready to type",
             shortcut: Shortcuts.focusInput,
             keywords: ["composer", "message", "type", "input", "keyboard"], isEnabled: app.selectedBuffer != nil
-        ) { [context] in context.uiState.focusInput() }
+        ) { [context] in context.uiState.focusInput(forTyping: true) }
     }
 
     /// ⇧⌘E: the message box's emoji and GIF picker, opened or closed.
