@@ -840,13 +840,22 @@ design/app-store/screenshots/render.sh --render-only    # captions or band chang
 
 ### The Mac's App Previews
 
-`design/app-store/previews/previews-mac.sh` makes the Mac page's three app previews (Make It Yours, Fast and Smart, Yours, Everywhere) in `build/app-store/previews/mac`, with a poster frame for each. It records Vela Dev's demo as the Mac App Store edition in the vela-27.0 VM, as the website's Mac clips are recorded, so nothing shows on your screen; each take is a function in `mac-takes.zsh`. Captions are burned in on a band in Vela Night's colors, the shots dissolve into each other, and each file is 1920×1080 at 30 fps, H.264 with a silent stereo AAC track, 15–30 seconds, as Apple asks. The AI shots use the demo's canned Catch Me Up, Recap and translations, and Settings → iCloud Sync a folder standing in for iCloud Drive (`--icloud`).
+`design/app-store/previews/previews-mac.sh` makes the Mac page's three app previews (Make It Yours, Fast and Smart, Yours, Everywhere) in `build/app-store/previews/mac`, with a poster frame for each. It records Vela Dev's demo as the Mac App Store edition in the vela-27.0 VM, as the website's Mac clips are recorded, so nothing shows on your screen; each take is a function in `mac-takes.zsh`. Captions sit on a band in Vela Night's colors, laid over the shots, and each file is 1920×1080 at 30 fps, H.264 with a silent stereo AAC track, 15–30 seconds, as Apple asks. The iPhone and iPad previews are made the same way by `previews-ios.sh` and `compose.py`. The AI shots use the demo's canned Catch Me Up, Recap and translations, and Settings → iCloud Sync a folder standing in for iCloud Drive (`--icloud`).
 
 ```sh
 design/app-store/previews/previews-mac.sh                  # build Vela Dev, record every take, compose
 design/app-store/previews/previews-mac.sh --record editor  # record one take again, then compose
 design/app-store/previews/previews-mac.sh --compose        # change captions or cuts: no recording
 ```
+
+**Transitions.** Each shot in the lists (`preview_1`… in `previews-mac.sh`, `PREVIEWS` in `compose.py`) names how it comes in, with a comment on why, and the cut should make sense to someone watching:
+
+- **A cut,** with no transition, where one take carries on and only the caption changes. Nothing overlaps, so time never runs back.
+- **A dissolve** (never through black) for the same scene in another state: a layout, a message style, the same conversation.
+- **A diagonal wipe** from the top left where the feature changes. It's the previews' character.
+- **A clock wipe,** sweeping clockwise from 12, only where time is the subject, once or twice in all nine.
+
+Each shot starts on a still screen a beat before its action and ends after it with a short hold; check them in strips of frames around each transition before uploading. Only the end of each preview fades, to the band's color.
 
 The script uploads nothing: the previews go to App Store Connect by hand, after review.
 

@@ -16,11 +16,13 @@
 # each shot in build/app-store/previews/shots/<device>/<shot>.mp4. When a
 # shot asks for a system setting (Increase Contrast, the text size, Light
 # or Dark), it sets it with `simctl ui` and answers. compose.py then cuts
-# the shots, puts each under its caption (captions.swift draws them in SF
-# Pro, in Vela Night's colors), joins them with dissolves, fades the end,
-# adds a silent stereo AAC track and saves a poster frame: Apple's app
-# preview format (H.264 at 30 fps, 15–30 seconds; iPhone 886 × 1920,
-# iPad 1600 × 1200 in landscape). compose.py lists the shots and captions.
+# the shots, joins them by the transition its list gives each cut (a cut,
+# a dissolve, a diagonal wipe or now and then a clock wipe), lays the
+# captions over them (captions.swift draws them in SF Pro, in Vela
+# Night's colors), fades the end, adds a silent stereo AAC track and
+# saves a poster frame: Apple's app preview format (H.264 at 30 fps, 15–30
+# seconds; iPhone 886 × 1920, iPad 1600 × 1200 in landscape). compose.py
+# lists the shots, their captions and transitions.
 #
 # Like website/scripts/videos.sh: it builds Vela for the Simulator (Debug,
 # in build/app-store/previews/DerivedData, named "Vela"), makes its own
