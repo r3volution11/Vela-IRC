@@ -3,16 +3,18 @@
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <!--
-  One App Store screenshot: a caption band (a title and a line) over the
+  One App Store screenshot: a caption band (one line, the title) over the
   real screen, edge to edge. render.mjs opens this page at the frame's
   exact pixel size (device scale factor 1), calls frame(...) with the
   frame's caption, theme and captures, then checks it with check() and
   saves it.
 
-  The band is in the frame's own theme, Vela Night or Vela Day, from the
-  theme's tokens (named beside each color), and sits apart from the
-  screen: its own tone, not the app's title bar, with the accent rule at
-  its foot. It grows to fit its text; the screen starts below it.
+  The band is the App Store previews' own (design/app-store/previews):
+  Vela Night's darkest blue (window.border) with its brightest text, the
+  title alone, and the accent rule at its foot, on every frame, Vela Day's
+  included, as the previews' bands are (Doug, Dec 12: "keep things more
+  simple like the videos"). It grows to fit its text; the screen starts
+  below it. The caption's second line (frames.mjs `line`) isn't shown.
 -->
 <html lang="en">
 <head>
@@ -24,27 +26,22 @@
   body { overflow: hidden; }
 
   /* Vela Night (vela-night.json) */
-  .night {
-    --band: #232A3E;          /* between sidebar.background #222634 and sidebar.activeBackground */
-    --band-deep: #222634;     /* sidebar.background */
-    --band-lit: #2D4765;      /* sidebar.activeBackground */
-    --glow: rgba(26, 195, 255, 0.16); /* accent */
+  .night, .day {
+    --band: #1B1F2B;          /* window.border, as the previews' band */
+    --band-deep: #1B1F2B;
+    --band-lit: #1B1F2B;
+    --glow: rgba(0, 0, 0, 0); /* none */
     --title: #EEFFFF;         /* sidebar.activeForeground */
     --line: #D4DEEF;          /* titleBar.foreground */
     --rule: #1AC3FF;          /* accent */
+  }
+  .night {
     --desk: #1B1F2B;          /* window.border */
     --seam: rgba(238, 255, 255, 0.9);
     --shadow: rgba(0, 0, 0, 0.55);
   }
   /* Vela Day (vela-day.json) */
   .day {
-    --band: #E3EEF4;
-    --band-deep: #EEF0F2;     /* sidebar.background */
-    --band-lit: #D3E7F0;      /* sidebar.activeBackground */
-    --glow: rgba(0, 121, 164, 0.10); /* accent */
-    --title: #1D2732;         /* sidebar.activeForeground */
-    --line: #354251;          /* window.foreground */
-    --rule: #0079A4;          /* accent */
     --desk: #D5DBE1;          /* window.border */
     --seam: rgba(238, 255, 255, 0.9);
     --shadow: rgba(29, 39, 50, 0.28);
@@ -69,9 +66,7 @@
     justify-content: center;
     min-height: var(--band-height, 0);
     padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
-    background:
-      radial-gradient(70% 160% at 0% 0%, var(--glow), transparent 70%),
-      linear-gradient(180deg, var(--band-deep) 0%, var(--band-lit) 100%);
+    background: var(--band);
     border-bottom: var(--rule-width) solid var(--rule);
     font-family: system-ui, -apple-system, "SF Pro", "Helvetica Neue", sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -82,12 +77,13 @@
     margin: 0;
     color: var(--title);
     font-size: var(--title-size);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   .line {
+    display: none;
     margin: var(--gap) 0 0;
     color: var(--line);
     font-size: var(--line-size);
@@ -129,9 +125,9 @@
 <script>
   // Sizes per device, in frame pixels.
   const LAYOUT = {
-    mac:    { titleSize: 104, lineSize: 52, padTop: 70, padBottom: 64, padX: 150, gap: 18, rule: 6, measure: 2500 },
-    iphone: { titleSize: 104, lineSize: 56, padTop: 112, padBottom: 84, padX: 92, gap: 26, rule: 8, measure: 1136 },
-    ipad:   { titleSize: 100, lineSize: 50, padTop: 66, padBottom: 60, padX: 140, gap: 16, rule: 6, measure: 2400 },
+    mac:    { titleSize: 96, lineSize: 52, padTop: 56, padBottom: 52, padX: 150, gap: 18, rule: 6, measure: 2500 },
+    iphone: { titleSize: 96, lineSize: 56, padTop: 96, padBottom: 64, padX: 92, gap: 26, rule: 8, measure: 1136 },
+    ipad:   { titleSize: 92, lineSize: 50, padTop: 52, padBottom: 48, padX: 140, gap: 16, rule: 6, measure: 2400 },
   }
 
   function image(src, className) {
@@ -229,7 +225,8 @@
     }
     // The text's area: the band inside its padding, above the rule.
     const area = { top: b.top + pad.top, bottom: b.bottom - rule - pad.bottom, left: b.left + pad.left, right: b.right - pad.right }
-    for (const [name, el] of [['title', title], ['line', line]]) {
+    const shown = [['title', title], ['line', line]].filter(([, el]) => getComputedStyle(el).display !== 'none')
+    for (const [name, el] of shown) {
       const r = rect(el)
       if (!el.textContent.trim()) problems.push(`the ${name} is empty`)
       // Nothing between the text and the band hides what overflows it.
@@ -274,7 +271,7 @@
       problems,
       band: { height: b.height, rule },
       title: { lines: Math.round(rect(title).height / parseFloat(getComputedStyle(title).lineHeight)) },
-      line: { lines: Math.round(rect(line).height / parseFloat(getComputedStyle(line).lineHeight)) },
+      line: { lines: getComputedStyle(line).display === 'none' ? 0 : Math.round(rect(line).height / parseFloat(getComputedStyle(line).lineHeight)) },
       screen: { top: sc.top, height: sc.height },
     }
   }

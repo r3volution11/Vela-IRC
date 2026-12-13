@@ -240,13 +240,12 @@ normalize() {
 preview_1=(
   "sunrise|fade-5.2|fade-0.9|Make Vela yours."
   "sunrise|fade-1.4|fade+2.8|Day and night themes, switched at sunrise and sunset."
-  "themes|palette-0.5|end+0.3|29 themes, previewed live."
+  "themes|palette-0.5|palette+3.5|29 themes, previewed live."
   "layout-sidebar|0.3|2.2|Sidebar, tabs or just the conversation."
   "layout-tabs|0.3|2.2|Sidebar, tabs or just the conversation."
   "layout-focus|0.3|2.4|Sidebar, tabs or just the conversation."
   "editor|0.4|changed+1.7|Or make a theme of your own."
-  "hc-night|0.3|2.3|High-contrast partners, at 7:1."
-  "hc-day|0.3|2.6|High-contrast partners, at 7:1."
+  "hc-night|0.3|3.1|High-contrast partners, at 7:1."
 )
 preview_2=(
   "goto|palette-0.5|swift+1.1|⌘K jumps to any channel."
@@ -270,7 +269,7 @@ preview_3=(
 # #vela; the Catch Me Up card, filled in; iCloud Sync on and up to date.
 typeset -A poster=(1 1.5 2 12.9 3 4.6)
 
-dissolve=0.5                        # between shots
+dissolve=0.7                        # between shots: a dip to dark
 same=0.35                           # between cuts of one shot
 fade_out=0.6                        # the end, to the band's color
 band=116 rule=4                     # the caption band and its accent rule
@@ -301,7 +300,7 @@ when() {
 compose() {
   local n=$1
   local shots=("${(@P)${:-preview_$n}}")
-  local inputs=() graph="" i=0 prev_caption="" total=0 offset x take start end caption d
+  local inputs=() graph="" i=0 prev_caption="" total=0 offset x transition take start end caption d
   for shot in "${shots[@]}"; do
     IFS='|' read -r take start end caption <<<"$shot"
     [[ -f $takes_dir/$take.mp4 ]] || { echo "Preview $n: no take $take (record it first)" >&2; return 1 }
@@ -319,10 +318,13 @@ compose() {
       total=$d
       graph+="[s0]null[x0];"
     else
-      x=$dissolve
-      [[ $caption == $prev_caption ]] && x=$same
+      # A new caption: a dip to dark, so two screens and two captions
+      # never show at once (Doug, Dec 12: too noisy). One caption's cuts
+      # crossfade.
+      x=$dissolve transition=fadeblack
+      [[ $caption == $prev_caption ]] && x=$same transition=fade
       offset=$(num "$total - $x")
-      graph+="[x$(( i - 1 ))][s$i]xfade=transition=fade:duration=${x}:offset=${offset}[x$i];"
+      graph+="[x$(( i - 1 ))][s$i]xfade=transition=${transition}:duration=${x}:offset=${offset}[x$i];"
       total=$(num "$total + $d - $x")
     fi
     prev_caption=$caption

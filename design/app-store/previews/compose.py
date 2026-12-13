@@ -44,7 +44,8 @@ FPS = 30
 AUDIO_TOOLBOX = "aac_at" in subprocess.run(
     ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True
 ).stdout if shutil.which("ffmpeg") else False
-DISSOLVE = 0.5     # seconds of each dissolve between shots
+DISSOLVE = 0.7     # seconds of each dip to dark between shots with different captions
+SAME = 0.4         # seconds of the crossfade between cuts under one caption
 FADE_OUT = 0.6     # seconds of the fade to the band's color at the end
 
 # Each device's preview: its size, and where the screen sits. The screen
@@ -82,11 +83,14 @@ DEVICES = {
 MAKE_IT_YOURS_IPHONE = [
     ("1-1-night", "Make Vela yours."),
     ("1-2-sunset", "Day and night themes, switched at sunset.", {"around_change": (2.2, 2.0)}),
-    ("1-3-themes", "29 themes, one tap each."),
+    # One tap, one switch (dark to light): the take taps back to a dark
+    # theme after, which flickered.
+    ("1-3-themes", "29 themes, one tap each.", {"end": 2.9}),
     ("1-4a-swipe", "Your channels, a swipe away."),
     ("1-4b-rail", "Your channels, a swipe away."),
     ("1-5-overview", "Every conversation at a glance."),
-    ("1-7-contrast", "High-contrast partners, at 7:1."),
+    # Vela Night to Vela Night High Contrast only, not on to the light one.
+    ("1-7-contrast", "High-contrast partners, at 7:1.", {"end": 3.2}),
 ]
 MAKE_IT_YOURS_IPAD = [
     ("1-1-night", "Make Vela yours."),
@@ -299,10 +303,14 @@ def compose(device, number, preview, shots_dir, out_dir, work, sheets):
         inputs += ["-i", clip]
         chains.append(f"[{index}:v]setsar=1,format=yuv420p,settb=AVTB[s{index}]")
     total, previous, starts = clips[0][1], "s0", [0.0]
+    # Between captions, a dip to dark (Doug, Dec 12: xfade's "dissolve",
+    # a random-pixel wipe, was too noisy); under one caption, a crossfade.
     for index in range(1, len(clips)):
-        offset = total - DISSOLVE
+        same = shots[index][1] == shots[index - 1][1]
+        length = SAME if same else DISSOLVE
+        offset = total - length
         starts.append(offset)
-        chains.append(f"[{previous}][s{index}]xfade=transition=dissolve:duration={DISSOLVE}:offset={offset:.3f}[x{index}]")
+        chains.append(f"[{previous}][s{index}]xfade=transition={'fade' if same else 'fadeblack'}:duration={length}:offset={offset:.3f}[x{index}]")
         previous = f"x{index}"
         total = offset + clips[index][1]
     if not 15 <= total <= 30:

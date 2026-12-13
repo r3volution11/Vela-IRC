@@ -174,20 +174,22 @@ async function captionContrast(tab) {
     return {
       title: getComputedStyle(document.getElementById('title')).color,
       line: getComputedStyle(document.getElementById('line')).color,
+      lineShown: getComputedStyle(document.getElementById('line')).display !== 'none',
       deep: read('--band-deep'), lit: read('--band-lit'), glow: read('--glow'),
     }
   })()`)
   const grounds = []
   for (const end of [colors.deep, colors.lit]) grounds.push(rgb(end), over(rgb(colors.glow), rgb(end)))
   const lowest = (text) => Math.min(...grounds.map((ground) => contrast(over(rgb(text), ground), ground)))
-  return { title: lowest(colors.title), line: lowest(colors.line) }
+  return { title: lowest(colors.title), line: colors.lineShown ? lowest(colors.line) : null }
 }
 
 /// The fonts Chrome drew the title and the line with.
 async function captionFonts(tab) {
   const { root } = await tab.send('DOM.getDocument', { depth: 0 })
   const fonts = {}
-  for (const id of ['title', 'line']) {
+  const lineShown = await tab.evaluate(`getComputedStyle(document.getElementById('line')).display !== 'none'`)
+  for (const id of lineShown ? ['title', 'line'] : ['title']) {
     const { nodeId } = await tab.send('DOM.querySelector', { nodeId: root.nodeId, selector: `#${id}` })
     const { fonts: used } = await tab.send('CSS.getPlatformFontsForNode', { nodeId })
     fonts[id] = used.map((font) => font.familyName || font.postScriptName)
@@ -333,7 +335,7 @@ async function render(capturesDir, outDir, reviewDir, names) {
         const problems = [...checked.problems]
         const ratio = await captionContrast(tab)
         if (ratio.title < 3) problems.push(`the title's contrast is ${ratio.title.toFixed(2)}:1, under 3:1`)
-        if (ratio.line < 4.5) problems.push(`the line's contrast is ${ratio.line.toFixed(2)}:1, under 4.5:1`)
+        if (ratio.line !== null && ratio.line < 4.5) problems.push(`the line's contrast is ${ratio.line.toFixed(2)}:1, under 4.5:1`)
         const fonts = await captionFonts(tab)
         for (const [part, used] of Object.entries(fonts)) {
           if (!used.length || !used.every((family) => /SF|System Font/i.test(family))) {
@@ -347,11 +349,11 @@ async function render(capturesDir, outDir, reviewDir, names) {
           failed++
           continue
         }
-        console.log(`${label}: ${frame.title} (band ${checked.band.height} px; title ${checked.title.lines} line(s), line ${checked.line.lines}; contrast ${ratio.title.toFixed(1)}:1 and ${ratio.line.toFixed(1)}:1; ${fonts.title[0]})`)
+        console.log(`${label}: ${frame.title} (band ${checked.band.height} px; title ${checked.title.lines} line(s), line ${checked.line.lines}; contrast ${ratio.title.toFixed(1)}:1${ratio.line === null ? '' : ` and ${ratio.line.toFixed(1)}:1`}; ${fonts.title[0]})`)
         report.push({
           device, frame: n, theme: frame.theme, title: frame.title, line: frame.line, band: checked.band.height,
           lines: { title: checked.title.lines, line: checked.line.lines },
-          contrast: { title: +ratio.title.toFixed(2), line: +ratio.line.toFixed(2) }, fonts,
+          contrast: { title: +ratio.title.toFixed(2), line: ratio.line === null ? null : +ratio.line.toFixed(2) }, fonts,
         })
         const raw = path.join(work, `${device}-${n}.png`)
         const shot = await tab.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: spec.width, height: spec.height, scale: 1 } })
