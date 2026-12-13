@@ -2,9 +2,9 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
-## 2.0 - Unreleased
+## 2.0 - 2026-12-13
 
-Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch; this section grows with it.
+Vela 2.0 brings Vela to iPhone and iPad.
 
 - **Connecting and offline in a bubble.** A network connecting, offline or back now shows as a bubble at the top of the messages, in the style of Vela's other notices, on every device, in place of a badge beside the conversation's title, which wrapped on iPhone. Offline, it has **Reconnect** and can be closed.
 - **Vela on iPhone and iPad.** The same Vela, with your themes, networks and layouts, laid out for the screen:
@@ -170,8 +170,6 @@ Vela 2.0 brings Vela to iPhone and iPad. It's being built on the `vela-2` branch
   - **Hidden Words.** Messages from others that say a word or phrase you choose, in **Settings → Messages → Hidden Words**, show as one line, "Hidden message from wren · Show", which opens with a click or tap, Return or Space, or VoiceOver's **Show Message**. Whole words, whatever their case or accents, in channels and private conversations. It's on, and empty until you add a word. Hidden messages never notify, count as unread, go in Activity, load link previews, or go to Catch Me Up, Recap or an AI provider. New setting: [`chat.hiddenWords`](https://velairc.app/reference/settings#chat.hiddenWords), also **Messages: Hidden Words…** in the command palette.
   - **Hide Messages Like This…** in a message's menu adds to the list: on a Mac, from the text you selected; otherwise from a word you pick in the message, or type.
 - **Fixed: a crash in rows of tabs.** A row of tabs that was, for a moment, narrower than the fades at its edges (as while an iPhone lays it out) could stop Vela. It had been there since tab stacks came in 1.6.
-
-## Unreleased
 
 ## 1.6.1 - 2026-12-04
 
