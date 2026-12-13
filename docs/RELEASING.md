@@ -857,13 +857,13 @@ design/app-store/previews/previews-mac.sh --compose        # change captions or 
 
 Only the end of each preview fades, to the band's color.
 
-**Pace.** Someone seeing Vela for the first time has to be able to follow each step, so the takes in `mac-takes.zsh` act at a person's pace, not a script's:
+**Pace.** Someone seeing Vela for the first time has to be able to follow each step, so the takes act at a person's pace, not a script's:
 
-- After a transition, the screen stays still for 0.8–1.0 seconds before anything moves (each take starts with 1.6 seconds of still screen for that).
-- Keys and clicks come about 0.7 seconds apart, typing about 7 characters a second, and the pointer glides slowly enough to follow.
+- After a transition (or a caption change), the screen stays still for 0.8–1.0 seconds before anything moves. The stillness is recorded, not frozen: each Mac take starts with 1.6 seconds of still screen (`mac-takes.zsh`), and the iPhone and iPad shots wait in their UI tests (`Pace` in `AppPreviewTests.swift`), so the conversation keeps moving under it.
+- Keys, clicks and taps come about 0.6–0.8 seconds apart, typing about 7 characters a second, and the pointer, scrolls and drags move slowly enough to follow.
 - Each result (a palette opening, a summary, a theme changing) holds 1.2–1.6 seconds before the next step or the transition out, and a shot is rarely shorter than 3.5 seconds.
 
-Apple allows 30 seconds, so when a preview runs over, merge moments into one take first (⌘K, ⇧⌘P and Catch Me Up are one palette take), then drop the least central one, rather than hurrying. `--sheets <folder>` makes a contact sheet per preview, a frame every half second, to judge the pace by; check the strips of frames around each transition too before uploading.
+Apple allows 30 seconds, so when a preview runs over, merge moments into one take first (one take, the caption changing at a cut; on the Mac, ⌘K, ⇧⌘P and Catch Me Up are one palette take), then drop the least central one, rather than hurrying. Before uploading, check each preview in a contact sheet, a frame every half second (`--sheets <folder>` on the Mac, `VELA_PREVIEW_SHEETS` for iPhone and iPad), and in strips of frames around each transition.
 
 The script uploads nothing: the previews go to App Store Connect by hand, after review.
 

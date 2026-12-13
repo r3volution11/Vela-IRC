@@ -4,14 +4,15 @@
 # poster frame, <n>.png) from Vela's demo mode, in an iPhone 17 Pro and an
 # iPad Pro 13-inch Simulator of its own.
 #
-#   design/app-store/previews/previews-ios.sh                 # record every shot, then make all six
-#   design/app-store/previews/previews-ios.sh iphone          # one device's shots and previews (or ipad)
-#   design/app-store/previews/previews-ios.sh ipad test2_1Go  # record one test's shots again, then compose
-#   design/app-store/previews/previews-ios.sh --compose       # make the previews from the shots on hand
+#   design/app-store/previews/previews-ios.sh                    # record every shot, then make all six
+#   design/app-store/previews/previews-ios.sh iphone             # one device's shots and previews (or ipad)
+#   design/app-store/previews/previews-ios.sh ipad test2_4Recap  # record one test's shots again, then compose
+#   design/app-store/previews/previews-ios.sh --compose          # make the previews from the shots on hand
 #
 # Each preview is a few shots, each a test in Vela-iOSUITests/
-# AppPreviewTests that plays one moment like a person would and writes
-# markers as it starts and ends; this script records the Simulator's
+# AppPreviewTests that plays one moment like a person would, at a pace a
+# first-time viewer can follow (its `Pace`), and writes markers as it
+# starts and ends; this script records the Simulator's
 # screen (simctl io recordVideo, H.264) from one to the other, and keeps
 # each shot in build/app-store/previews/shots/<device>/<shot>.mp4. When a
 # shot asks for a system setting (Increase Contrast, the text size, Light
@@ -41,7 +42,7 @@
 # Increase Contrast off), VELA_PREVIEW_NO_BUILD=1 skips the build, and
 # VELA_PREVIEW_PEEK=<folder> has the tests save screenshots and
 # accessibility trees there. VELA_PREVIEW_SHEETS=<folder> saves a contact
-# sheet of each preview there (a frame every two seconds), for review.
+# sheet of each preview there (a frame every half second), for review.
 set -euo pipefail
 zmodload zsh/parameter zsh/datetime
 
@@ -52,9 +53,9 @@ derived="$out/DerivedData"
 shots_dir="$out/shots"
 
 tests_all=(
-  test1_1Night test1_2Sunset test1_3Themes test1_4Sidebar test1_5Overview test1_4Rail test1_5Floating
-  test1_6Styles test1_7Contrast test2_1Go test2_2Commands test2_3CatchUp test2_4Recap test2_5Translate
-  test2_6Activity test2_7Find test3_1Sync test3_3Text test3_4Accessibility test3_6Privacy
+  test1_1Night test1_2Sunset test1_3Themes test1_4Sidebar test1_5Overview test1_4Layout
+  test1_6Styles test1_7Contrast test2_2Commands test2_3CatchUp test2_4Recap test2_5Translate
+  test2_6Activity test3_1Sync test3_3Text test3_4Accessibility test3_6Privacy
 )
 
 devices=() tests=() compose_only=0

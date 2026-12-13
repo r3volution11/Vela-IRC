@@ -4,18 +4,54 @@
 
 import XCTest
 
+/// How fast the shots play (Doug, Dec 12: "make sure you're doing things
+/// with enough time for people to see what needs to be done"): each
+/// action at a pace a first-time viewer can follow, and each result on the
+/// screen long enough to read. compose.py cuts each shot about 0.9 s of
+/// still screen after its transition in, before the first action, and
+/// holds its last result 1.2–1.6 s before the transition out; the
+/// recordings leave room for both, so no frame has to be frozen to fill.
+///
+/// The times are what a test waits once a tap returns. XCUITest's tap
+/// lands some way into the call and the next one looks for its element
+/// before it taps, so a tap comes about half a second to a second after
+/// the last call's wait ends.
+private enum Pace {
+    /// From the start of a recording to its first action: the transition
+    /// in (up to 0.8 s), still screen, and some to spare.
+    static let lead: TimeInterval = 2.0
+    /// From the start of a recording that carries on the last one
+    /// (compose.py's cut, where only the caption changes): time to read
+    /// the new caption before the action.
+    static let carryOn: TimeInterval = 1.1
+    /// A result, held long enough to read.
+    static let read: TimeInterval = 1.0
+    /// A summary or translations, which take longer to read.
+    static let readLong: TimeInterval = 2.0
+    /// One step of a few, such as a menu and then its item: the next tap
+    /// lands about 0.6–0.8 s after this one.
+    static let step: TimeInterval = 0.15
+    /// After the last result: its hold, the transition out, and some to
+    /// spare.
+    static let tail: TimeInterval = 2.6
+    /// Keys a second when typing: a person types about 6–8.
+    static let keysPerSecond: Double = 7
+    /// Points a second for a drag or a scroll the eye can follow.
+    static let dragSpeed: CGFloat = 550
+}
+
 /// The App Store's app previews for iPhone and iPad: three short videos
 /// for each, made of shots that design/app-store/previews/previews-ios.sh
-/// records from the Simulator, captions and joins (`shots.py` there lists
-/// them, with their captions).
+/// records from the Simulator, and compose.py there captions and joins
+/// (it lists them, with their captions and transitions).
 ///
 /// Each test plays one shot, or two that follow on, in the demo like a
-/// person would. It writes "<shot> ready" to the file of markers the
-/// script names (`VELA_VIDEO_MARKERS`), waits for the script to start
-/// recording (`<markers>.go-<shot>`), plays the shot, and writes
-/// "<shot> end". A shot that needs a system setting changed while it
-/// records (Increase Contrast, the text size, Light or Dark) asks the
-/// script for it: "<shot> sim <n> ui <simctl ui arguments>", answered
+/// person would, at the pace above (`Pace`). It writes "<shot> ready" to
+/// the file of markers the script names (`VELA_VIDEO_MARKERS`), waits for
+/// the script to start recording (`<markers>.go-<shot>`), plays the shot,
+/// and writes "<shot> end". A shot that needs a system setting changed
+/// while it records (Increase Contrast, the text size, Light or Dark) asks
+/// the script for it: "<shot> sim <n> ui <simctl ui arguments>", answered
 /// with `<markers>.sim-<n>` once it's done, since only the Mac can run
 /// simctl.
 ///
@@ -61,7 +97,7 @@ final class AppPreviewTests: XCTestCase {
 
     /// Ready to play `name`: once the script is recording, a still moment
     /// to start on.
-    private func record(_ name: String, settle: TimeInterval = 0.5) {
+    private func record(_ name: String, settle: TimeInterval = Pace.lead) {
         shot = name
         mark("\(name) ready \(Date().timeIntervalSince1970)")
         if let path = environment["VELA_VIDEO_MARKERS"] {
@@ -72,7 +108,7 @@ final class AppPreviewTests: XCTestCase {
     }
 
     /// A still moment to end on, then the end of the shot.
-    private func finish(hold: TimeInterval = 1) {
+    private func finish(hold: TimeInterval = Pace.tail) {
         pause(hold)
         mark("\(shot) end \(Date().timeIntervalSince1970)")
         peek("\(shot)-end")
@@ -148,19 +184,10 @@ final class AppPreviewTests: XCTestCase {
     }
 
     /// A tap, then a moment to see what it did.
-    private func tap(_ element: XCUIElement, then seconds: TimeInterval = 1.2, file: StaticString = #filePath, line: UInt = #line) {
+    private func tap(_ element: XCUIElement, then seconds: TimeInterval = Pace.read, file: StaticString = #filePath, line: UInt = #line) {
         if !element.exists { wait(for: element, file: file, line: line) }
         element.tap()
         pause(seconds)
-    }
-
-    /// Touch and hold, for a menu.
-    private func press(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        if !element.exists { wait(for: element, file: file, line: line) }
-        element.press(forDuration: 0.7)
-        // Until the menu has opened: a tap while it grows misses, though
-        // its item already says it can be tapped.
-        pause(1)
     }
 
     /// The last of the buttons labeled `label` that can be tapped: a menu's
@@ -190,7 +217,7 @@ final class AppPreviewTests: XCTestCase {
 
     /// Settings put away: a swipe down on iPhone, where it's a sheet; a tap
     /// beside it on iPad, where it floats over the conversation.
-    private func closeSettings(then seconds: TimeInterval = 1) {
+    private func closeSettings(then seconds: TimeInterval = Pace.read) {
         if isPad {
             point(0.94, 0.55).tap()
         } else {
@@ -212,17 +239,34 @@ final class AppPreviewTests: XCTestCase {
     /// with its shortcut and picks from its list by touch.
     private func typeInPalette(_ label: String, _ text: String) {
         let field = app.textFields[label].firstMatch
-        tap(field, then: 0.25)
-        field.typeText(text)
+        // The keyboard comes up, and a moment to see it.
+        tap(field, then: 0.4)
+        typeSlowly(text, into: field)
     }
 
+    /// Types at a person's pace (`Pace.keysPerSecond`): XCUITest's own
+    /// typing of a whole string is faster than the eye can follow, and a
+    /// key a call is slower than a person (each call takes about 0.3 s),
+    /// so it types as many keys as are due, two at most at once.
+    private func typeSlowly(_ text: String, into field: XCUIElement) {
+        let characters = Array(text)
+        let started = Date()
+        var typed = 0
+        while typed < characters.count {
+            let due = Int(Date().timeIntervalSince(started) * Pace.keysPerSecond) + 1
+            let count = min(max(due - typed, 1), 2, characters.count - typed)
+            field.typeText(String(characters[typed..<typed + count]))
+            typed += count
+            pause(until: started.addingTimeInterval(Double(typed) / Pace.keysPerSecond))
+        }
+    }
 
     private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
     }
 
     /// A finger's drag across the screen, at a pace the eye can follow.
-    private func drag(from start: (CGFloat, CGFloat), to end: (CGFloat, CGFloat), speed: CGFloat = 900, hold: TimeInterval = 0.15) {
+    private func drag(from start: (CGFloat, CGFloat), to end: (CGFloat, CGFloat), speed: CGFloat = Pace.dragSpeed, hold: TimeInterval = 0.15) {
         point(start.0, start.1).press(
             forDuration: 0.05, thenDragTo: point(end.0, end.1),
             withVelocity: XCUIGestureVelocity(rawValue: speed), thenHoldForDuration: hold
@@ -230,11 +274,6 @@ final class AppPreviewTests: XCTestCase {
     }
 
     private var composer: XCUIElement { app.textViews["composer"] }
-
-    /// The open conversation's name at the top, "#vela, 42 members".
-    private func title(_ channel: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'members'", channel)).firstMatch
-    }
 
     /// On iPhone, the sidebar's panel, by its button.
     private func showSidebar(then seconds: TimeInterval = 0.9) {
@@ -277,37 +316,35 @@ final class AppPreviewTests: XCTestCase {
         finish(hold: 0)
     }
 
-    /// "29 themes, one tap each.": Settings → Appearance, a light theme,
-    /// another dark one, and back to Vela Night.
+    /// "29 themes, one tap each.": Settings → Appearance, and a light
+    /// theme. (One tap: tapping back to a dark one after flickered.)
     func test1_3Themes() {
         launch(["--settings-pane", "appearance", "--settings-section", "vela-dawn"])
         let day = button(startingWith: "Vela Day, ")
         wait(for: day, 40)
         pause(3)
         record("1-3-themes")
-        tap(day, then: 1.3)
-        tap(button(startingWith: "Tokyo Night, "), then: 1.3)
-        tap(button(startingWith: "Vela Night, "), then: 0.5)
-        finish(hold: 0.6)
+        tap(day, then: 0)
+        finish()
     }
 
     /// iPhone, "Your channels, a swipe away.": a swipe for the sidebar and
     /// another channel; then, with Settings → Layout → Sidebar set to Rail,
-    /// a network's channels from the rail.
+    /// a network's channels from the rail, and one of them.
     func test1_4Sidebar() throws {
         try skipUnless(pad: false)
         launchConversation()
         record("1-4a-swipe")
         drag(from: (0.03, 0.5), to: (0.8, 0.5))
-        pause(1)
-        tap(app.buttons["#swift"].firstMatch, then: 0.9)
-        finish(hold: 0.3)
+        pause(1.4)
+        tap(app.buttons["#swift"].firstMatch, then: 0)
+        finish()
 
         launchConversation(["--set", "sidebar.compactStyle=rail"])
         record("1-4b-rail")
-        tap(button(startingWith: "Ergo Testnet"), then: 1.1)
-        tap(app.buttons["#ergo"].firstMatch, then: 0.9)
-        finish(hold: 0.3)
+        tap(button(startingWith: "Ergo Testnet"))
+        tap(app.buttons["#ergo"].firstMatch, then: 0)
+        finish()
     }
 
     /// iPhone, "Every conversation at a glance.": tabs on top, and the tab
@@ -316,38 +353,30 @@ final class AppPreviewTests: XCTestCase {
         try skipUnless(pad: false)
         launchConversation(["--layout", "tabsOnTop", "--select", "Ergo Testnet/#ergo", "--select", "#vela"])
         record("1-5-overview")
-        tap(app.buttons["All Conversations"], then: 2.2)
-        tap(button(startingWith: "#swift,"), then: 0.6)
-        finish(hold: 0.6)
+        tap(app.buttons["All Conversations"], then: 1.7)
+        tap(button(startingWith: "#swift,"), then: 0)
+        finish()
     }
 
-    /// iPad, "The Mac's sidebar, or a rail with channels.": Settings →
-    /// Layout → iPad → Sidebar, Rail and Channels, and the rail.
-    func test1_4Rail() throws {
-        try skipUnless(pad: true)
-        launch(["--settings-pane", "layout", "--settings-section", "ipad"])
-        let rail = app.buttons["Rail and Channels"].firstMatch
-        wait(for: rail, 40)
-        pause(3)
-        record("1-4-rail")
-        tap(rail, then: 1.3)
-        closeSettings(then: 1.1)
-        tap(button(startingWith: "Ergo Testnet"), then: 1)
-        finish(hold: 0.4)
-    }
-
-    /// iPad, "Edge to edge, or floating.": Settings → Layout → iPad →
-    /// Panes, Floating.
-    func test1_5Floating() throws {
+    /// iPad, "Edge to edge, or floating." and then "The Mac's sidebar, or
+    /// a rail with channels.", one take: Settings → Layout → iPad, Panes:
+    /// Floating, then Sidebar: Rail and Channels, Settings put away, and
+    /// another network's channels from the rail.
+    func test1_4Layout() throws {
         try skipUnless(pad: true)
         launch(["--settings-pane", "layout", "--settings-section", "ipad"])
         let floating = app.buttons["Floating"].firstMatch
+        let rail = app.buttons["Rail and Channels"].firstMatch
         wait(for: floating, 40)
         pause(3)
-        record("1-5-floating")
-        tap(floating, then: 1.3)
-        closeSettings(then: 1.4)
-        finish(hold: 0.6)
+        record("1-4-layout")
+        // Floating, held long enough for its caption to give way to the
+        // rail's and that to be read before the next tap.
+        tap(floating, then: 2.1)
+        tap(rail)
+        closeSettings(then: 1.5)
+        tap(button(startingWith: "Ergo Testnet"), then: 0)
+        finish()
     }
 
     /// iPad, "Modern, Classic IRC or Columns.": the conversation in each
@@ -358,9 +387,8 @@ final class AppPreviewTests: XCTestCase {
         try skipUnless(pad: true)
         for (shot, style) in [("1-6a-modern", "modern"), ("1-6b-classic", "classic"), ("1-6c-columns", "columns")] {
             launchConversation(["--message-style", style])
-            record(shot)
-            pause(1.2)
-            finish(hold: 0.4)
+            record(shot, settle: 0.5)
+            finish(hold: 2.8)
         }
     }
 
@@ -371,42 +399,27 @@ final class AppPreviewTests: XCTestCase {
         launchConversation(["--set", "appearance.switching=system"], theme: nil)
         record("1-7-contrast")
         sim("ui increase_contrast enabled")
-        pause(1.6)
+        // The iPhone's preview ends on Vela Night High Contrast, held
+        // before its fade; the iPad's goes on to the light one.
+        pause(isPad ? 1.7 : 2.8)
         sim("ui appearance light")
-        pause(1.2)
-        finish(hold: 1)
+        // The light one held to the end, before the preview fades.
+        finish(hold: isPad ? 3.2 : Pace.tail)
     }
 
     // MARK: 2. Fast and Smart
 
-    /// "Go anywhere in a few letters." (iPhone: the conversation's name,
-    /// Go to Conversation…) or "⌘P jumps to any channel." (iPad, with a
-    /// keyboard).
-    func test2_1Go() {
-        launchConversation()
-        record("2-1-go")
-        if isPad {
-            app.typeKey("p", modifierFlags: .command)
-            pause(1.3)
-        } else {
-            press(title("#vela"))
-            tap(menuItem("Go to Conversation…"), then: 0.4)
-            typeInPalette("Go to Conversation", "sw")
-            pause(0.6)
-        }
-        tap(topmost(startingWith: "#swift"), then: 0.6)
-        finish(hold: 0.3)
-    }
-
     /// "Every command, one search away." (iPhone: Commands…, from the
-    /// conversation's name as the shot before shows, open as it starts;
-    /// "tabs on", Layout: Tabs on Top: Layout: Focus would only take the
-    /// sidebar's button away) or "⇧⌘P runs any command." (iPad: the
-    /// palette, and down its list of commands). The iPad runs none: a
-    /// command puts the focus back in the message box, which brings up the
-    /// keyboard on the screen in a Simulator with no keyboard attached
-    /// (where a real iPad with one shows nothing), and it types nothing for
-    /// the same reason (see `typeInPalette`).
+    /// conversation's name, open as it starts; "tabs on", Layout: Tabs on
+    /// Top: Layout: Focus would only take the sidebar's button away) or
+    /// "⇧⌘P runs any command." (iPad: the palette, and down its list of
+    /// commands). The iPad runs none: a command puts the focus back in the
+    /// message box, which brings up the keyboard on the screen in a
+    /// Simulator with no keyboard attached (where a real iPad with one
+    /// shows nothing), and it types nothing for the same reason (see
+    /// `typeInPalette`). It opens the palette on the conversation as it
+    /// launched: after a tap (⌘P's #swift, say), the palette brings up the
+    /// keyboard on the screen too.
     func test2_2Commands() {
         if isPad {
             launchConversation()
@@ -418,20 +431,19 @@ final class AppPreviewTests: XCTestCase {
         record("2-2-commands")
         if isPad {
             app.typeKey("p", modifierFlags: [.command, .shift])
-            pause(1.2)
+            pause(1.4)
             // Down the list, by a finger that stops before it lets go.
             let lower = button(startingWith: "Buffer: Catch Me Up")
             let upper = button(startingWith: "Accessibility: Color-Blind")
             if lower.exists, upper.exists {
-                lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: XCUIGestureVelocity(rawValue: 500), thenHoldForDuration: 0.2)
+                lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: XCUIGestureVelocity(rawValue: 300), thenHoldForDuration: 0.3)
             }
-            pause(1)
         } else {
             typeInPalette("Command Palette", "tabs on")
-            pause(0.6)
-            tap(topmost(startingWith: "Layout: Tabs on Top"), then: 1.1)
+            pause(1.2)
+            tap(topmost(startingWith: "Layout: Tabs on Top"), then: 0)
         }
-        finish(hold: 0.3)
+        finish()
     }
 
     /// "Catch Me Up on what you missed.": an unread channel, Catch Me Up,
@@ -440,10 +452,12 @@ final class AppPreviewTests: XCTestCase {
         // On iPhone, the sidebar's panel open as it starts.
         launchConversation(["--set", "intelligence.catchUpThreshold=1"] + (isPad ? [] : ["--panel", "sidebar"]))
         record("2-3-catchup")
-        tap(app.buttons["#swift"].firstMatch, then: 0.9)
-        tap(app.buttons["Catch Me Up"], then: 2.4)
-        tap(button(startingWith: "Nonisolated structs"), then: 0.8)
-        finish(hold: 0.3)
+        // #swift, with its Catch Me Up button to see before it's tapped.
+        tap(app.buttons["#swift"].firstMatch, then: 1.5)
+        // Written (in about a second), then read.
+        tap(app.buttons["Catch Me Up"], then: 1 + Pace.readLong)
+        tap(button(startingWith: "Nonisolated structs"), then: 0)
+        finish()
     }
 
     /// "Recap any channel." (iPad: "…, over any span."): #vela's Recap
@@ -455,9 +469,11 @@ final class AppPreviewTests: XCTestCase {
         let span = app.buttons["4 hours"].firstMatch
         wait(for: span, 40)
         pause(3)
-        record("2-4-recap")
-        tap(span, then: 2.8)
-        finish(hold: 0.3)
+        // The question, read before it's answered.
+        record("2-4-recap", settle: Pace.lead + 0.3)
+        tap(span, then: 0)
+        // Written, then read.
+        finish(hold: 1.5 + Pace.readLong + 0.9)
     }
 
     /// "Translated under the original.": #vela-offtopic, which the demo
@@ -467,11 +483,21 @@ final class AppPreviewTests: XCTestCase {
     /// touch-and-hold menu: there the message keeps the height it had
     /// without its translation, so it shows cut off at the top and bottom.
     func test2_5Translate() {
-        // On iPhone, the sidebar's panel open as it starts.
-        launchConversation(isPad ? [] : ["--panel", "sidebar"])
+        // #vela-offtopic first, until its lines are translated: the first
+        // translation from Japanese takes several seconds in the
+        // Simulator, too long to watch. Then #vela, and on iPhone the
+        // sidebar's panel open as it starts.
+        launchConversation(["--select", "#vela-offtopic"], settle: 0)
+        let translated = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Translated from Japanese'")).firstMatch
+        wait(for: translated, 40)
+        showSidebar()
+        tap(app.buttons["#vela"].firstMatch)
+        showSidebar()
+        pause(2)
         record("2-5-translate")
-        tap(app.buttons["#vela-offtopic"].firstMatch, then: 2.6)
-        finish(hold: 0.3)
+        tap(app.buttons["#vela-offtopic"].firstMatch, then: 0)
+        finish(hold: 1 + Pace.readLong + 0.9)
     }
 
     /// "Every mention, one place.": the bell (⇧⌘A on iPad), and one of
@@ -479,40 +505,21 @@ final class AppPreviewTests: XCTestCase {
     func test2_6Activity() {
         launchConversation()
         record("2-6-activity")
+        // slingamn's reply, on a network that's connected in the demo.
+        let reply = button(startingWith: "Unread, slingamn replied to you")
         if isPad {
             app.typeKey("a", modifierFlags: [.command, .shift])
-            pause(1.6)
+            // Now and then the first ⇧⌘A goes astray (and the take is
+            // recorded again).
+            if !reply.waitForExistence(timeout: 3) { app.typeKey("a", modifierFlags: [.command, .shift]) }
+            // Finding the reply takes a while here: the list is up about
+            // 1.5 s before the tap.
+            pause(0.5)
         } else {
-            tap(button(startingWith: "Activity"), then: 1.5)
+            tap(button(startingWith: "Activity"), then: 1.6)
         }
-        // slingamn's reply, on a network that's connected in the demo.
-        tap(button(startingWith: "Unread, slingamn replied to you"), then: 1.3)
-        finish(hold: 0.3)
-    }
-
-    /// "Find channels across IRC.": Find Channels (+ on iPhone, ⌘J on
-    /// iPad). On iPhone, "rust" and ##rust joined (the card is the button);
-    /// on iPad, #python from the busiest on your networks (see
-    /// `typeInPalette` for why it types nothing).
-    func test2_7Find() {
-        // On iPhone, the sidebar's panel open as it starts, for its +.
-        launchConversation(isPad ? [] : ["--panel", "sidebar"])
-        record("2-7-find")
-        if isPad {
-            app.typeKey("j", modifierFlags: .command)
-            pause(1.8)
-            tap(topmost(startingWith: "#python,"), then: 1.4)
-        } else {
-            tap(app.buttons["Add"].firstMatch, then: 0.6)
-            tap(menuItem("Find Channels…"), then: 0.9)
-            let field = app.textFields["Search channels and topics"].firstMatch
-            tap(field, then: 0.25)
-            // Search: the keyboard goes, and the results are in view.
-            field.typeText("rust\n")
-            pause(1)
-            tap(topmost(startingWith: "##rust,"), then: 1.1)
-        }
-        finish(hold: 0.2)
+        tap(reply, then: 0)
+        finish()
     }
 
     // MARK: 3. Yours, Everywhere
@@ -525,19 +532,21 @@ final class AppPreviewTests: XCTestCase {
         let toggle = app.switches["Sync with iCloud"].firstMatch
         wait(for: toggle, 40)
         pause(3)
-        record("3-1-icloud")
-        tap(toggle, then: 2.4)
-        finish(hold: 0.6)
+        record("3-1-icloud", settle: 1.4)
+        tap(toggle, then: 0)
+        finish(hold: 2)
 
-        record("3-2-choose", settle: 0.4)
-        drag(from: (0.5, 0.75), to: (0.5, isPad ? 0.45 : 0.3), speed: 700, hold: 0.3)
-        pause(0.8)
+        record("3-2-choose", settle: Pace.carryOn)
+        // Far enough for both switches to show whole.
+        drag(from: (0.5, 0.8), to: (0.5, 0.25), speed: 400, hold: 0.3)
+        // Finding the switch takes most of a second more.
+        pause(0.5)
         // Settings That Sync: two groups kept on this device. (Its Themes is
-        // the second switch of that name, after What Syncs' own.)
-        let themes = app.switches.matching(NSPredicate(format: "label == 'Themes'")).allElementsBoundByIndex.last { $0.isHittable }
-        tap(themes ?? app.switches["Themes"].firstMatch, then: 0.9)
-        tap(app.switches["Notifications and Activity"].firstMatch, then: 0.9)
-        finish(hold: 0.4)
+        // the second switch of that name, after What Syncs' own; asking
+        // each whether it can be tapped would take seconds.)
+        tap(app.switches.matching(NSPredicate(format: "label == 'Themes'")).element(boundBy: 1), then: Pace.step)
+        tap(app.switches["Notifications and Activity"].firstMatch, then: 0)
+        finish()
     }
 
     /// "Text as big as you like.": the text size, a step at a time, from
@@ -546,12 +555,15 @@ final class AppPreviewTests: XCTestCase {
     func test3_3Text() {
         launchConversation()
         record("3-3-text")
-        for size in ["x-large", "xx-large", "xxx-large", "accessibility-medium", "accessibility-large",
-                     "accessibility-x-large", "accessibility-xx-large", "accessibility-xxx-large"] {
+        // simctl's names for them (an unknown one fails, and that step is
+        // skipped): each step shows for about 0.4 s.
+        for size in ["extra-large", "extra-extra-large", "extra-extra-extra-large", "accessibility-medium",
+                     "accessibility-large", "accessibility-extra-large", "accessibility-extra-extra-large",
+                     "accessibility-extra-extra-extra-large"] {
             sim("ui content_size \(size)")
-            pause(0.35)
+            pause(0.28)
         }
-        finish(hold: 0.8)
+        finish()
     }
 
     /// "High contrast, at 7:1." and "Nick colors for color blindness.":
@@ -563,14 +575,17 @@ final class AppPreviewTests: XCTestCase {
         wait(for: menu, 40)
         pause(3)
         record("3-4-contrast")
-        tap(menu, then: 0.8)
-        tap(menuItem("Always"), then: 1.6)
-        finish(hold: 0.4)
+        tap(menu, then: 0.5)
+        tap(menuItem("Always"), then: 0)
+        finish(hold: 2)
 
-        record("3-5-nicks", settle: 0.4)
-        tap(app.switches["Color-blind-friendly nick colors"].firstMatch, then: 0.9)
-        closeSettings(then: 1.6)
-        finish(hold: 0.3)
+        record("3-5-nicks", settle: Pace.carryOn)
+        // The switch, held a moment, then Settings put away to see the
+        // nicks in it. (The iPhone's swipe comes at once; the iPad's tap
+        // looks for the spot first.)
+        tap(app.switches["Color-blind-friendly nick colors"].firstMatch, then: isPad ? 0.4 : 1.0)
+        closeSettings(then: Pace.tail)
+        finish(hold: 0)
     }
 
     /// "What's sent where, in plain words.": Settings → AI Privacy.
@@ -578,10 +593,8 @@ final class AppPreviewTests: XCTestCase {
         launch(["--settings-pane", "aiPrivacy"])
         wait(for: app.staticTexts["What a Provider Gets"].firstMatch, 40)
         pause(3)
-        record("3-6-privacy")
-        pause(0.6)
-        drag(from: (0.5, 0.78), to: (0.5, 0.48), speed: 260, hold: 0.4)
-        pause(1.2)
-        finish(hold: 0.4)
+        record("3-6-privacy", settle: Pace.lead + 0.4)
+        drag(from: (0.5, 0.78), to: (0.5, 0.48), speed: 220, hold: 0.4)
+        finish(hold: Pace.tail + 0.6)
     }
 }
