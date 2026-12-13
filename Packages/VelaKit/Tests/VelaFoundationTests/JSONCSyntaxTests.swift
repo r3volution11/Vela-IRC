@@ -293,21 +293,35 @@ struct JSONCParserTests {
         ])
     }
 
-    @Test func largeFilesParseQuickly() {
-        var lines = ["{"]
-        for index in 0..<4000 {
-            lines.append("    // comment \(index)")
-            lines.append("    \"section\(index).key\": {\"value\": [\(index), \"text \(index)\", true]},")
+    /// Parsing time grows with the file, not with its square: four times the
+    /// text takes about four times as long. The two sizes are timed on the
+    /// same machine, each the best of three, so a slow runner (CI's iOS
+    /// Simulator, a Debug build) doesn't matter, while a quadratic slip
+    /// (about 16 times as long) still fails. The 30-second limit only guards
+    /// against a hang.
+    @Test func largeFilesParseInLinearTime() {
+        func settings(_ count: Int) -> String {
+            var lines = ["{"]
+            for index in 0..<count {
+                lines.append("    // comment \(index)")
+                lines.append("    \"section\(index).key\": {\"value\": [\(index), \"text \(index)\", true]},")
+            }
+            lines.append("}")
+            return lines.joined(separator: "\n")
         }
-        lines.append("}")
-        let text = lines.joined(separator: "\n")
         let clock = ContinuousClock()
-        let elapsed = clock.measure {
-            let document = JSONCDocument(text)
-            #expect(document.errors.isEmpty)
-            #expect(document.root?.properties.count == 4000)
+        func fastest(_ text: String) -> Duration {
+            (0..<3).map { _ in clock.measure { _ = JSONCDocument(text) } }.min()!
         }
-        #expect(elapsed < .seconds(1))
+        let large = settings(4000)
+        let document = JSONCDocument(large)
+        #expect(document.errors.isEmpty)
+        #expect(document.root?.properties.count == 4000)
+
+        let smallTime = fastest(settings(1000))
+        let largeTime = fastest(large)
+        #expect(largeTime < smallTime * 10, "4× the text took \(largeTime), against \(smallTime): more than 10×")
+        #expect(largeTime < .seconds(30))
     }
 }
 
