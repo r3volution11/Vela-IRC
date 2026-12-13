@@ -45,6 +45,10 @@ AUDIO_TOOLBOX = "aac_at" in subprocess.run(
     ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True
 ).stdout if shutil.which("ffmpeg") else False
 DISSOLVE = 0.7     # seconds of each dip to dark between shots with different captions
+# The cut between captions: an ffmpeg xfade transition, and its length. Set
+# VELA_PREVIEW_CUT (e.g. smoothleft, diagbr, radial) to try another.
+CUT = os.environ.get("VELA_PREVIEW_CUT", "fadeblack")
+DISSOLVE = float(os.environ.get("VELA_PREVIEW_CUT_SECONDS", DISSOLVE))
 SAME = 0.4         # seconds of the crossfade between cuts under one caption
 FADE_OUT = 0.6     # seconds of the fade to the band's color at the end
 
@@ -310,7 +314,7 @@ def compose(device, number, preview, shots_dir, out_dir, work, sheets):
         length = SAME if same else DISSOLVE
         offset = total - length
         starts.append(offset)
-        chains.append(f"[{previous}][s{index}]xfade=transition={'fade' if same else 'fadeblack'}:duration={length}:offset={offset:.3f}[x{index}]")
+        chains.append(f"[{previous}][s{index}]xfade=transition={'fade' if same else CUT}:duration={length}:offset={offset:.3f}[x{index}]")
         previous = f"x{index}"
         total = offset + clips[index][1]
     if not 15 <= total <= 30:

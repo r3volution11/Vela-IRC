@@ -58,8 +58,8 @@ zmodload zsh/mathfunc
 
 root="${0:A:h:h:h:h}"
 here="${0:A:h}"
-out_dir="$root/build/app-store/previews/mac"
-takes_dir="$out_dir/takes"
+out_dir="${VELA_PREVIEW_OUT:-$root/build/app-store/previews/mac}"
+takes_dir="$root/build/app-store/previews/mac/takes"
 vm=${VELA_VIDEO_VM:-vela-27.0}
 ssh_dir=$HOME/.tart/vela-ssh
 display=1440x900
@@ -269,7 +269,8 @@ preview_3=(
 # #vela; the Catch Me Up card, filled in; iCloud Sync on and up to date.
 typeset -A poster=(1 1.5 2 12.9 3 4.6)
 
-dissolve=0.7                        # between shots: a dip to dark
+dissolve=${VELA_PREVIEW_CUT_SECONDS:-0.7}   # between shots with different captions
+cut=${VELA_PREVIEW_CUT:-fadeblack}         # their ffmpeg xfade transition
 same=0.35                           # between cuts of one shot
 fade_out=0.6                        # the end, to the band's color
 band=116 rule=4                     # the caption band and its accent rule
@@ -321,7 +322,7 @@ compose() {
       # A new caption: a dip to dark, so two screens and two captions
       # never show at once (Doug, Dec 12: too noisy). One caption's cuts
       # crossfade.
-      x=$dissolve transition=fadeblack
+      x=$dissolve transition=$cut
       [[ $caption == $prev_caption ]] && x=$same transition=fade
       offset=$(num "$total - $x")
       graph+="[x$(( i - 1 ))][s$i]xfade=transition=${transition}:duration=${x}:offset=${offset}[x$i];"
