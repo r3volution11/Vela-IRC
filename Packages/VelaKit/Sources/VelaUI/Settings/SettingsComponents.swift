@@ -81,12 +81,14 @@ struct SettingsPage<Content: View>: View {
                 .frame(maxWidth: 720, alignment: .leading)
                 .devTag("Settings page content", padding: EdgeInsets(top: 14, leading: 28, bottom: 32, trailing: 28))
                 .frame(maxWidth: .infinity)
-                #if os(iOS)
-                // Never wider than the screen: a row too wide for it runs off
-                // the trailing edge by itself, rather than widening the page
-                // and shifting everything (which looks like zooming in).
-                .containerRelativeFrame(.horizontal, alignment: .leading)
-                #endif
+                // Never wider than the scroll view: a row too wide for the
+                // screen runs off the trailing edge by itself, rather than
+                // widening the page (`SettingsColumnLayout`). Not
+                // `containerRelativeFrame`, which held on to the width it was
+                // first laid out at: a pane opened with Settings (the
+                // palette's "AI: Manage Providers…") could be laid out at the
+                // iPad's full width before the sheet had its own, and stayed
+                // that wide, cut off on both sides.
             }
             .scrollIndicators(.automatic)
             #if os(iOS)
