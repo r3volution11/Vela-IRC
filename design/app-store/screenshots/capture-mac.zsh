@@ -13,7 +13,9 @@
 # build's entitlements), so it never shares one with the Vela you use: it
 # gets its own sandbox container, Siri, Shortcuts and Spotlight never see
 # two Velas, and a launch that macOS holds back for Vela (while an update
-# installs, say) doesn't hold it back.
+# installs, say) doesn't hold it back. Neither the copy nor the Release
+# build this made is left behind: a second app with Vela's bundle ID, or
+# a second "Vela", confuses Siri, Shortcuts and Spotlight.
 #
 # A main window is captured at the size layout.json gives the screen under
 # the band, in points: demo-screenshot.sh's --size is the window's content,
@@ -55,6 +57,7 @@ mac_shot() {
 }
 
 capture_mac() {
+  local built=""
   if [[ -z $mac_app ]]; then
     step "Building Vela for the Mac (Release)"
     if ! xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela -configuration Release \
@@ -65,6 +68,7 @@ capture_mac() {
       return 1
     fi
     mac_app="$root/build/app-store/DerivedData-mac/Build/Products/Release/Vela.app"
+    built=$mac_app
   fi
   [[ -x "$mac_app/Contents/MacOS/Vela" ]] || { echo "No Vela app at $mac_app" >&2; return 1 }
   # The copy with its own bundle ID (see above).
@@ -83,6 +87,8 @@ capture_mac() {
     echo "Couldn't sign the copy of Vela for the screenshots." >&2
     return 1
   fi
+  # The Release build itself isn't needed again (the next run builds it).
+  [[ -n $built ]] && rm -rf "$built"
   mac_app=$copy
   step "Capturing the Mac"
   rm -rf "$captures/mac"
@@ -99,6 +105,7 @@ capture_mac() {
     { mac_shot "${words[@]}" || echo "${words[1]}" >>"$failures" } &
   done
   wait
+  rm -rf "${copy:h}"
   if [[ -s $failures ]]; then
     echo "Mac captures not made: $(tr '\n' ' ' <"$failures")" >&2
     return 1
