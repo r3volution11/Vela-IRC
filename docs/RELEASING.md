@@ -823,6 +823,21 @@ It signs in with the same App Store Connect API key as `release-store.sh` (the A
 4. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
 5. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
 
+### App Store Screenshots
+
+The listing's screenshots are made from the app itself, in demo mode: ten for each of the Mac (2880 × 1800), iPhone (1320 × 2868) and iPad (2752 × 2064, landscape), each the real screen edge to edge under a caption band in Vela Night or Vela Day. `design/app-store/screenshots/render.sh` captures and renders them all, or one device at a time:
+
+```sh
+design/app-store/screenshots/render.sh                  # everything: build, capture, render
+design/app-store/screenshots/render.sh iphone           # one device (mac, iphone or ipad)
+design/app-store/screenshots/render.sh --render-only    # captions or band changed: render again
+```
+
+- **The captions and states** are `design/app-store/screenshots/frames.mjs`, in the order the App Store shows them; the band is `template.html`. Each caption must be true on its platform.
+- **Captures** are demo mode's, at 9:41: the Mac offscreen with `scripts/demo-screenshot.sh`, as the Mac App Store edition, from a copy of the build with a bundle id of its own (so it never shares one with your Vela, or waits while TestFlight updates it); iPhone and iPad on Simulators of the run's own, deleted afterwards, as `website/scripts/screenshots-ios.sh` does.
+- **Each frame is checked** in headless Chrome before it's saved: the caption fits its band (which grows to fit, the screen starting below it), it's in SF Pro, the title has at least 3:1 contrast with the band and the line 4.5:1, and nothing is scaled. Then each file is checked for its size and for no alpha channel.
+- **The results** are `build/app-store/screenshots/{mac,iphone,ipad}/01.png`…`10.png`, with a contact sheet per device, each band at full size and `report.json` in `build/app-store/screenshots/review` (`--review <dir>` puts them elsewhere). They're uploaded by hand, in App Store Connect, never by the script.
+
 ### The Mac's App Previews
 
 `design/app-store/previews/previews-mac.sh` makes the Mac page's three app previews (Make It Yours, Fast and Smart, Yours, Everywhere) in `build/app-store/previews/mac`, with a poster frame for each. It records Vela Dev's demo as the Mac App Store edition in the vela-27.0 VM, as the website's Mac clips are recorded, so nothing shows on your screen; each take is a function in `mac-takes.zsh`. Captions are burned in on a band in Vela Night's colors, the shots dissolve into each other, and each file is 1920×1080 at 30 fps, H.264 with a silent stereo AAC track, 15–30 seconds, as Apple asks. The AI shots use the demo's canned Catch Me Up, Recap and translations, and Settings → iCloud Sync a folder standing in for iCloud Drive (`--icloud`).

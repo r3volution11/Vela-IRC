@@ -26,7 +26,7 @@ Each area has more rules of its own, which agents load as they work there: [Pack
 | `benchmarks/` | The scroll benchmark's baselines |
 | `schemas/` | The theme file schema (generated) |
 | `integrations/` | The record of the bundled Alfred workflow, and Raycast notes |
-| `design/` | Sources for the app icon and the welcome scene |
+| `design/` | Sources for the app icon, the welcome scene and the App Store screenshots |
 | `Config/` | Build settings. `Secrets.xcconfig`, `Signing.xcconfig` and `Local.xcconfig` are git-ignored and never committed |
 
 ## Commands

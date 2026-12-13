@@ -1,0 +1,283 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<!--
+  One App Store screenshot: a caption band (a title and a line) over the
+  real screen, edge to edge. render.mjs opens this page at the frame's
+  exact pixel size (device scale factor 1), calls frame(...) with the
+  frame's caption, theme and captures, then checks it with check() and
+  saves it.
+
+  The band is in the frame's own theme, Vela Night or Vela Day, from the
+  theme's tokens (named beside each color), and sits apart from the
+  screen: its own tone, not the app's title bar, with the accent rule at
+  its foot. It grows to fit its text; the screen starts below it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vela App Store Screenshot</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { overflow: hidden; }
+
+  /* Vela Night (vela-night.json) */
+  .night {
+    --band: #232A3E;          /* between sidebar.background #222634 and sidebar.activeBackground */
+    --band-deep: #222634;     /* sidebar.background */
+    --band-lit: #2D4765;      /* sidebar.activeBackground */
+    --glow: rgba(26, 195, 255, 0.16); /* accent */
+    --title: #EEFFFF;         /* sidebar.activeForeground */
+    --line: #D4DEEF;          /* titleBar.foreground */
+    --rule: #1AC3FF;          /* accent */
+    --desk: #1B1F2B;          /* window.border */
+    --seam: rgba(238, 255, 255, 0.9);
+    --shadow: rgba(0, 0, 0, 0.55);
+  }
+  /* Vela Day (vela-day.json) */
+  .day {
+    --band: #E3EEF4;
+    --band-deep: #EEF0F2;     /* sidebar.background */
+    --band-lit: #D3E7F0;      /* sidebar.activeBackground */
+    --glow: rgba(0, 121, 164, 0.10); /* accent */
+    --title: #1D2732;         /* sidebar.activeForeground */
+    --line: #354251;          /* window.foreground */
+    --rule: #0079A4;          /* accent */
+    --desk: #D5DBE1;          /* window.border */
+    --seam: rgba(238, 255, 255, 0.9);
+    --shadow: rgba(29, 39, 50, 0.28);
+  }
+
+  .frame {
+    position: relative;
+    width: var(--width);
+    height: var(--height);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--desk);
+  }
+
+  .band {
+    flex: none;
+    position: relative;
+    /* A device's bands match its tallest; a shorter caption sits in the middle. */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--band-height, 0);
+    padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+    background:
+      radial-gradient(70% 160% at 0% 0%, var(--glow), transparent 70%),
+      linear-gradient(180deg, var(--band-deep) 0%, var(--band-lit) 100%);
+    border-bottom: var(--rule-width) solid var(--rule);
+    font-family: system-ui, -apple-system, "SF Pro", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+  .caption { max-width: var(--measure); }
+  .title {
+    margin: 0;
+    color: var(--title);
+    font-size: var(--title-size);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .line {
+    margin: var(--gap) 0 0;
+    color: var(--line);
+    font-size: var(--line-size);
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: -0.005em;
+    text-wrap: pretty;
+  }
+
+  .screen {
+    flex: 1 1 auto;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+  /* Captures at their own size: one capture pixel, one frame pixel. */
+  .screen img { position: absolute; left: 0; top: 0; display: block; max-width: none; }
+  .screen .day-half { position: absolute; inset: 0; }
+  .screen .seam { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .screen img.window {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 calc(var(--scale) * 18px) calc(var(--scale) * 30px) var(--shadow))
+            drop-shadow(0 0 calc(var(--scale) * 0.6px) var(--shadow));
+  }
+</style>
+</head>
+<body>
+<main class="frame" id="frame">
+  <header class="band" id="band">
+    <div class="caption">
+      <h1 class="title" id="title"></h1>
+      <p class="line" id="line"></p>
+    </div>
+  </header>
+  <section class="screen" id="screen"></section>
+</main>
+<script>
+  // Sizes per device, in frame pixels.
+  const LAYOUT = {
+    mac:    { titleSize: 104, lineSize: 52, padTop: 70, padBottom: 64, padX: 150, gap: 18, rule: 6, measure: 2500 },
+    iphone: { titleSize: 104, lineSize: 56, padTop: 112, padBottom: 84, padX: 92, gap: 26, rule: 8, measure: 1136 },
+    ipad:   { titleSize: 100, lineSize: 50, padTop: 66, padBottom: 60, padX: 140, gap: 16, rule: 6, measure: 2400 },
+  }
+
+  function image(src, className) {
+    const img = document.createElement('img')
+    img.src = src
+    img.alt = ''
+    if (className) img.className = className
+    return img
+  }
+
+  // data: { device, width, height, scale, theme, title, line, bandHeight?,
+  //         screens: { night?, day?, window? } (file URLs) }
+  window.frame = async (data) => {
+    const layout = LAYOUT[data.device]
+    const root = document.documentElement.style
+    root.setProperty('--width', `${data.width}px`)
+    root.setProperty('--height', `${data.height}px`)
+    root.setProperty('--scale', data.scale)
+    root.setProperty('--title-size', `${layout.titleSize}px`)
+    root.setProperty('--line-size', `${layout.lineSize}px`)
+    root.setProperty('--pad-top', `${layout.padTop}px`)
+    root.setProperty('--pad-bottom', `${layout.padBottom}px`)
+    root.setProperty('--pad-x', `${layout.padX}px`)
+    root.setProperty('--gap', `${layout.gap}px`)
+    root.setProperty('--rule-width', `${layout.rule}px`)
+    root.setProperty('--measure', `${layout.measure}px`)
+    if (data.bandHeight) root.setProperty('--band-height', `${data.bandHeight}px`)
+    document.body.style.width = `${data.width}px`
+    document.body.style.height = `${data.height}px`
+
+    const frame = document.getElementById('frame')
+    frame.className = `frame ${data.theme === 'day' ? 'day' : 'night'}`
+    document.getElementById('title').textContent = data.title
+    document.getElementById('line').textContent = data.line
+
+    const screen = document.getElementById('screen')
+    screen.replaceChildren()
+    const s = data.screens
+    if (!s) {
+      // Measuring the band alone (render.mjs layout).
+    } else if (data.theme === 'split') {
+      // Vela Night, with Vela Day over its right side, cut on a diagonal
+      // from 62% along the top to 38% along the bottom.
+      screen.append(image(s.night, 'shot'))
+      const half = document.createElement('div')
+      half.className = 'day-half'
+      half.style.clipPath = 'polygon(62% 0, 100% 0, 100% 100%, 38% 100%)'
+      half.append(image(s.day, 'shot'))
+      screen.append(half)
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      svg.setAttribute('class', 'seam')
+      svg.setAttribute('viewBox', '0 0 100 100')
+      svg.setAttribute('preserveAspectRatio', 'none')
+      svg.innerHTML = `<line x1="62" y1="0" x2="38" y2="100" stroke="var(--seam)" stroke-width="${data.scale * 1.5}" vector-effect="non-scaling-stroke"/>`
+      screen.append(svg)
+    } else {
+      const main = data.theme === 'day' ? s.day : s.night
+      screen.append(image(main, 'shot'))
+      if (s.window) screen.append(image(s.window, 'window'))
+    }
+    await document.fonts.ready
+    await Promise.all([...document.images].map((img) => img.decode().catch(() => { throw new Error(`can't load ${img.src}`) })))
+  }
+
+  // The band's natural height: its text and padding, before any
+  // bandHeight is given (render.mjs makes each device's bands as tall as
+  // its tallest).
+  window.naturalBandHeight = () => {
+    const band = document.getElementById('band')
+    const saved = band.style.minHeight
+    band.style.minHeight = '0px'
+    const height = band.getBoundingClientRect().height
+    band.style.minHeight = saved
+    return height
+  }
+
+  // What render.mjs checks before it saves the frame. Problems are
+  // strings; an empty list is a frame that's right.
+  window.check = (data) => {
+    const problems = []
+    const rect = (el) => el.getBoundingClientRect()
+    const band = document.getElementById('band')
+    const screen = document.getElementById('screen')
+    const title = document.getElementById('title')
+    const line = document.getElementById('line')
+    const b = rect(band), sc = rect(screen)
+    if (Math.abs(b.top) > 0.5) problems.push(`the band starts at ${b.top}, not the top`)
+    if (Math.abs(sc.top - b.bottom) > 0.5) problems.push(`the screen starts at ${sc.top}, not under the band (${b.bottom})`)
+    if (Math.abs(sc.bottom - data.height) > 0.5) problems.push(`the screen ends at ${sc.bottom}, not the frame's foot (${data.height})`)
+    const style = getComputedStyle(band)
+    const rule = parseFloat(style.borderBottomWidth)
+    const pad = {
+      top: parseFloat(style.paddingTop), bottom: parseFloat(style.paddingBottom),
+      left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight),
+    }
+    // The text's area: the band inside its padding, above the rule.
+    const area = { top: b.top + pad.top, bottom: b.bottom - rule - pad.bottom, left: b.left + pad.left, right: b.right - pad.right }
+    for (const [name, el] of [['title', title], ['line', line]]) {
+      const r = rect(el)
+      if (!el.textContent.trim()) problems.push(`the ${name} is empty`)
+      // Nothing between the text and the band hides what overflows it.
+      for (let node = el; node && node !== band.parentElement; node = node.parentElement) {
+        const css = getComputedStyle(node)
+        if (css.overflowX !== 'visible' || css.overflowY !== 'visible' || css.clipPath !== 'none') problems.push(`the ${name} can be clipped by <${node.tagName.toLowerCase()}>`)
+      }
+      if (el.scrollWidth > el.clientWidth + 0.5) problems.push(`the ${name} runs wider than its box (${el.scrollWidth} > ${el.clientWidth})`)
+      // Its lines, laid out, stay in the text's area.
+      if (r.top < area.top - 0.5 || r.bottom > area.bottom + 0.5 || r.left < area.left - 0.5 || r.right > area.right + 0.5) {
+        problems.push(`the ${name}'s lines leave the band's text area (${Math.round(r.top)}–${Math.round(r.bottom)}, area ${area.top}–${area.bottom})`)
+      }
+      // So does every glyph, ascenders and descenders included: at most
+      // into the padding's inner half, never to the band's edge, the
+      // rule or the screen.
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      for (const box of range.getClientRects()) {
+        if (box.top < b.top + pad.top / 2 || box.bottom > b.bottom - rule - pad.bottom / 2 ||
+            box.left < area.left - 0.5 || box.right > area.right + 0.5) {
+          problems.push(`a line of the ${name} reaches past the band's text area (${Math.round(box.left)},${Math.round(box.top)} to ${Math.round(box.right)},${Math.round(box.bottom)})`)
+        }
+        if (box.bottom > sc.top) problems.push(`a line of the ${name} runs over the screen`)
+      }
+    }
+    // Captures at their own size: never scaled, never upscaled.
+    for (const img of screen.querySelectorAll('img')) {
+      const r = rect(img)
+      const name = decodeURIComponent(img.src.split('/').pop())
+      if (Math.abs(r.width - img.naturalWidth) > 0.5 || Math.abs(r.height - img.naturalHeight) > 0.5) {
+        problems.push(`${name} is drawn at ${r.width}×${r.height}, not its own ${img.naturalWidth}×${img.naturalHeight}`)
+      }
+      if (img.classList.contains('shot')) {
+        if (img.naturalWidth !== Math.round(sc.width)) problems.push(`${name} is ${img.naturalWidth} wide; the screen is ${sc.width}`)
+        if (img.naturalHeight < Math.round(sc.height)) problems.push(`${name} is ${img.naturalHeight} tall; the screen is ${sc.height}, so it would leave a gap`)
+        if (data.exactHeight && img.naturalHeight !== Math.round(sc.height)) problems.push(`${name} is ${img.naturalHeight} tall; the screen is ${sc.height} (the Mac's are captured to fit)`)
+      } else if (r.top < sc.top || r.bottom > sc.bottom || r.left < sc.left || r.right > sc.right) {
+        problems.push(`${name} doesn't fit on the screen`)
+      }
+    }
+    return {
+      problems,
+      band: { height: b.height, rule },
+      title: { lines: Math.round(rect(title).height / parseFloat(getComputedStyle(title).lineHeight)) },
+      line: { lines: Math.round(rect(line).height / parseFloat(getComputedStyle(line).lineHeight)) },
+      screen: { top: sc.top, height: sc.height },
+    }
+  }
+</script>
+</body>
+</html>
