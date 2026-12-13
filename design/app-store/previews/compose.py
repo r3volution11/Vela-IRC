@@ -3,24 +3,32 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """Makes the App Store's app previews from the shots previews-ios.sh
-recorded: each shot cut and put under its caption, the shots joined with
-dissolves, the end faded, a silent stereo AAC track added, and a poster
-frame saved beside each video.
+recorded: each shot cut, the shots joined by the transition the shot list
+gives each cut, the captions laid over them in a layer of their own, the
+end faded, a silent stereo AAC track added, and a poster frame saved
+beside each video.
 
     python3 -I compose.py --shots build/app-store/previews/shots \\
-        --out build/app-store/previews [iphone] [ipad] [--sheets <folder>]
+        --out build/app-store/previews [iphone] [ipad] [--only 1,3] \\
+        [--sheets <folder>] [--cache <folder>]
 
---sheets also saves a contact sheet of each preview (a frame every two
-seconds) in that folder, for review. Needs ffmpeg and ffprobe, and Swift
+--sheets also saves a contact sheet of each preview (a frame every
+second) in that folder, for review. --cache keeps each shot's screen,
+turned and scaled, in that folder, so trying other cuts doesn't redo it
+(a shot recorded again is redone). Needs ffmpeg and ffprobe, and Swift
 for the captions (captions.swift).
 
 Apple's format (App Store Connect → App Previews): H.264 High at level
 4.0, 30 fps, 15–30 seconds, 10–12 Mbps, stereo AAC at 256 kbps; iPhone 886 × 1920
 (6.9", 6.5" and 6.3" displays), iPad 1600 × 1200 (13" display, landscape).
-Only Vela's own screen is shown, with captions; dissolves and fades only.
+Only Vela's own screen is shown, with captions. Wipes and dissolves are
+fine, so long as a transition doesn't suggest something the app does: the
+wipes are diagonal or a clock's, never a sideways one that would read as
+a swipe.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -44,13 +52,46 @@ FPS = 30
 AUDIO_TOOLBOX = "aac_at" in subprocess.run(
     ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True
 ).stdout if shutil.which("ffmpeg") else False
-DISSOLVE = 0.7     # seconds of each dip to dark between shots with different captions
-# The cut between captions: an ffmpeg xfade transition, and its length. Set
-# VELA_PREVIEW_CUT (e.g. smoothleft, diagbr, radial) to try another.
-CUT = os.environ.get("VELA_PREVIEW_CUT", "fadeblack")
-DISSOLVE = float(os.environ.get("VELA_PREVIEW_CUT_SECONDS", DISSOLVE))
-SAME = 0.4         # seconds of the crossfade between cuts under one caption
 FADE_OUT = 0.6     # seconds of the fade to the band's color at the end
+
+# The transitions, chosen for each cut by what happens across it (Doug,
+# Dec 12: never a dip to black, and a wipe for character where the
+# subject changes). previews-mac.sh has the same ones; keep them in step.
+CUT = "cut"        # no transition: the same moment carries on, only the caption changes
+FADE = "fade"      # a straight dissolve, never through black: the same scene, another state
+WIPE = "wipe"      # a diagonal wipe from the top left: on to another feature
+CLOCK = "clock"    # a clock's hand sweeping from 12, clockwise: where time is the subject (rare)
+SECONDS = {CUT: 0.0, FADE: 0.5, WIPE: 0.7, CLOCK: 0.8}
+CAPTION_FADE = 0.25   # a caption's crossfade into the next, centered on its cut
+
+
+def wipe_expression(kind, length):
+    """xfade's custom expression for a wipe of `length` seconds. xfade's P
+    runs from 1 (all A) to 0; here it's turned into q, 0 to 1, reaching 1
+    on the transition's last frame so nothing is left to pop in after it.
+    The edge is soft over a hundredth of the frame's width plus height
+    (25 to 30 pixels), crisp like a film's wipe rather than xfade's diagbr
+    or radial, which blend over a quarter of the frame. No st() or ld():
+    xfade works on slices of the frame at once, and they'd share those
+    registers."""
+    frames = round(length * FPS)
+    q = f"(1-P)*{frames / (frames - 1):.6f}"
+    if kind == WIPE:
+        # The edge at 45°, from the top left corner to the bottom right.
+        soft = 0.01 * math.sqrt(2)
+        return f"A+(B-A)*clip(({q}*{1 + soft:.6f}-(X+Y)/(W+H))/{soft:.6f},0,1)"
+    # The clock: the angle from 12 o'clock, clockwise, 0 to 1, against
+    # where the hand is; the edge as wide in pixels at every distance from
+    # the middle (wider only close to it).
+    return ("A+(B-A)*clip(("
+            f"{q}*1.045-mod(atan2(X-W/2,H/2-Y)/(2*PI)+1,1))*2*PI*"
+            "max(hypot(X-W/2,H/2-Y),0.04*(W+H))/(0.01*(W+H)),0,1)")
+
+
+def transition_filter(kind, length, offset):
+    if kind == FADE:
+        return f"xfade=transition=fade:duration={length}:offset={offset:.3f}"
+    return f"xfade=transition=custom:expr='{wipe_expression(kind, length)}':duration={length}:offset={offset:.3f}"
 
 # Each device's preview: its size, and where the screen sits. The screen
 # runs off the bottom edge, under a caption band at the top, between
@@ -76,73 +117,139 @@ DEVICES = {
 }
 
 # The previews: each a title (for the log), a poster (a shot and seconds
-# into it) and its shots, each (shot, caption) or (shot, caption,
-# options). Options: "around_change": (before, after) cuts the shot to
-# that many seconds either side of where the screen's brightness changes
-# most (the day turning to night); "start" and "end" trim it (seconds into
-# the recording; "end" negative counts from its end), here to keep the
-# Fast and Smart previews under 30 seconds: the moment before a menu opens,
-# a joined channel that's still empty. Shots in a row with the same caption
-# dissolve under one caption.
+# into its recording, on a settled screen) and its shots, each (shot,
+# caption, transition, options). The transition is how the shot comes in
+# from the one before (None for the first), chosen by what happens across
+# the cut (Doug, Dec 12):
+#
+#   CUT    the same moment carries on (the next recording starts on the
+#          screen the last one ended on), and only the caption changes:
+#          no transition, nothing overlaps, so time never runs back
+#   FADE   a straight dissolve, never through black: the same scene in
+#          another state (a style, the same conversation)
+#   WIPE   a diagonal wipe from the top left: on to another feature
+#   CLOCK  a clock's hand sweeping clockwise from 12: where time is the
+#          subject (one or two in all nine previews)
+#
+# Any transition but a cut overlaps the two shots by its length, so a
+# shot starts on a still screen, its transition in done a beat before its
+# action; and ends once its action is done and has held about half a
+# second, plus its transition out. Options, in seconds into the shot's
+# recording: "start" and "end" ("end" negative counts from its end;
+# by default 0.35 and the end); "around_change": (before, after), that
+# many either side of where the screen's brightness changes most (the day
+# turning to night); "lead" and "hold" hold the first or last frame still
+# for that long, where the recording starts or ends too close to its
+# action for a transition (only where that frame is a still screen).
+# The captions are a layer of their own over the screens: a caption
+# crossfades into the next over a quarter second, at the middle of the
+# transition between them (or at a cut).
 MAKE_IT_YOURS_IPHONE = [
-    ("1-1-night", "Make Vela yours."),
-    ("1-2-sunset", "Day and night themes, switched at sunset.", {"around_change": (2.2, 2.0)}),
-    # One tap, one switch (dark to light): the take taps back to a dark
-    # theme after, which flickered.
-    ("1-3-themes", "29 themes, one tap each.", {"end": 2.9}),
-    ("1-4a-swipe", "Your channels, a swipe away."),
-    ("1-4b-rail", "Your channels, a swipe away."),
-    ("1-5-overview", "Every conversation at a glance."),
-    # Vela Night to Vela Night High Contrast only, not on to the light one.
-    ("1-7-contrast", "High-contrast partners, at 7:1.", {"end": 3.2}),
+    ("1-1-night", "Make Vela yours.", None, {"end": 3.85}),
+    # Clock: on to another time of day, and the switch at sunset that
+    # follows is Vela's own fade, not the edit's.
+    ("1-2-sunset", "Day and night themes, switched at sunset.", CLOCK, {"around_change": (2.2, 2.0)}),
+    # Wipe: from the conversation to Settings → Appearance. One tap, one
+    # switch (dark to light): the take taps back to a dark theme after,
+    # which flickered.
+    ("1-3-themes", "29 themes, one tap each.", WIPE, {"start": 0.0, "end": 2.9}),
+    # Wipe: from Settings to the sidebar, swiped in.
+    ("1-4a-swipe", "Your channels, a swipe away.", WIPE, {"start": 0.0, "lead": 0.3, "hold": 0.15}),
+    # Fade: the same caption, the sidebar as a rail.
+    ("1-4b-rail", "Your channels, a swipe away.", FADE, {"start": 0.1, "lead": 0.3, "hold": 0.3}),
+    # Wipe: on to tabs and the overview.
+    ("1-5-overview", "Every conversation at a glance.", WIPE, {"start": 0.0, "lead": 0.2, "hold": 0.25}),
+    # Wipe: on to high contrast. Vela Night to Vela Night High Contrast
+    # only, not on to the light one.
+    ("1-7-contrast", "High-contrast partners, at 7:1.", WIPE, {"start": 0.0, "lead": 0.2, "end": 3.2}),
 ]
 MAKE_IT_YOURS_IPAD = [
-    ("1-1-night", "Make Vela yours."),
-    ("1-2-sunset", "Day and night themes, switched at sunset.", {"around_change": (2.2, 2.0)}),
-    ("1-4-rail", "The Mac's sidebar, or a rail with channels."),
-    ("1-5-floating", "Edge to edge, or floating."),
-    ("1-6a-modern", "Modern, Classic IRC or Columns."),
-    ("1-6b-classic", "Modern, Classic IRC or Columns."),
-    ("1-6c-columns", "Modern, Classic IRC or Columns."),
-    ("1-7-contrast", "High-contrast partners, at 7:1."),
+    ("1-1-night", "Make Vela yours.", None, {"end": 3.7}),
+    # Wipe: on to another time of day (the switch at sunset is Vela's own
+    # fade). The clock wipe is the iPhone's here, to keep it rare.
+    ("1-2-sunset", "Day and night themes, switched at sunset.", WIPE, {"around_change": (2.2, 2.0)}),
+    # Wipe: from the theme to Settings → Layout.
+    ("1-4-rail", "The Mac's sidebar, or a rail with channels.", WIPE, {"start": 0.0, "end": 5.9}),
+    # Wipe: Settings → Layout again, for another setting.
+    ("1-5-floating", "Edge to edge, or floating.", WIPE, {"start": 0.05, "end": 4.7}),
+    # Fades: the same conversation, edge to edge again, then in each
+    # style (floating to Modern is only the panes moving, which a wipe
+    # would hardly show).
+    ("1-6a-modern", "Modern, Classic IRC or Columns.", FADE, {"start": 0.05}),
+    ("1-6b-classic", "Modern, Classic IRC or Columns.", FADE, {"start": 0.05}),
+    ("1-6c-columns", "Modern, Classic IRC or Columns.", FADE, {"start": 0.05}),
+    # Wipe: on to high contrast, dark and light.
+    ("1-7-contrast", "High-contrast partners, at 7:1.", WIPE, {"start": 0.0, "lead": 0.2}),
 ]
 FAST_AND_SMART_IPHONE = [
-    ("2-1-go", "Go anywhere in a few letters.", {"start": 1.0}),
-    ("2-2-commands", "Every command, one search away.", {"start": 0.7}),
-    ("2-3-catchup", "Catch Me Up on what you missed.", {"end": -0.5}),
-    ("2-4-recap", "Recap any channel."),
-    ("2-5-translate", "Translated under the original."),
-    ("2-6-activity", "Every mention, one place.", {"end": -0.4}),
-    # It ends on what "rust" found, as ##rust is tapped.
-    ("2-7-find", "Find channels across IRC.", {"end": -1.3}),
+    # It ends on #swift, held a moment for the wipe out.
+    ("2-1-go", "Go anywhere in a few letters.", None, {"start": 0.7, "hold": 0.75}),
+    # Wipe: on to the command palette, open as it starts.
+    ("2-2-commands", "Every command, one search away.", WIPE, {"start": 1.0, "end": 5.0}),
+    # Wipe: on to Catch Me Up, from the sidebar. Its topic, held.
+    ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 0.05, "lead": 0.2, "hold": 0.2}),
+    # Wipe: on to Recap, which asks how far back as it opens.
+    ("2-4-recap", "Recap any channel.", WIPE, {"start": 0.0, "lead": 0.25, "end": 3.4}),
+    # Wipe: on to translation, from the sidebar.
+    ("2-5-translate", "Translated under the original.", WIPE, {"start": 0.1, "lead": 0.2, "end": 3.1}),
+    # Wipe: on to Activity, from the bell.
+    ("2-6-activity", "Every mention, one place.", WIPE, {"start": 0.0, "lead": 0.3, "end": 4.25}),
+    # Wipe: on to Find Channels. It ends on what "rust" found, before
+    # ##rust is tapped (joined, it's an empty channel).
+    ("2-7-find", "Find channels across IRC.", WIPE, {"start": 0.05, "lead": 0.2, "end": 5.3}),
 ]
 FAST_AND_SMART_IPAD = [
-    ("2-1-go", "⌘P jumps to any channel."),
-    ("2-2-commands", "⇧⌘P runs any command."),
-    ("2-3-catchup", "Catch Me Up on what you missed.", {"end": -0.5}),
-    ("2-4-recap", "Recap any channel, over any span."),
-    ("2-5-translate", "Translated under the original."),
-    ("2-6-activity", "⇧⌘A: every mention, one place.", {"start": 0.8}),
-    ("2-7-find", "⌘J finds channels across IRC."),
+    ("2-1-go", "⌘P jumps to any channel.", None, {"start": 0.5, "hold": 0.25}),
+    # Wipe: on to the command palette (⇧⌘P comes half a second in).
+    ("2-2-commands", "⇧⌘P runs any command.", WIPE, {"start": 0.0, "lead": 0.7, "hold": 0.35}),
+    # Wipe: on to Catch Me Up, in #swift. Its topic, held.
+    ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 0.0, "lead": 0.3, "hold": 0.2}),
+    # Wipe: on to Recap, which asks how far back as it opens.
+    ("2-4-recap", "Recap any channel, over any span.", WIPE, {"start": 0.0, "lead": 0.15, "end": 3.4}),
+    # Wipe: on to translation, in #vela-offtopic.
+    ("2-5-translate", "Translated under the original.", WIPE, {"start": 0.0, "lead": 0.15, "end": 3.0}),
+    # Wipe: on to Activity (⇧⌘A comes under a second in).
+    ("2-6-activity", "⇧⌘A: every mention, one place.", WIPE, {"start": 0.0, "lead": 0.3, "end": 3.45}),
+    # Wipe: on to Find Channels. It ends on the busiest channels, before
+    # #python is tapped (joined, it's an empty channel).
+    ("2-7-find", "⌘J finds channels across IRC.", WIPE, {"start": 0.0, "lead": 0.15, "end": 3.35}),
 ]
-YOURS_EVERYWHERE = [
-    ("3-1-icloud", "iCloud Sync, when you turn it on."),
-    ("3-2-choose", "You choose what syncs."),
-    ("3-3-text", "Text as big as you like."),
-    ("3-4-contrast", "High contrast, at 7:1."),
-    ("3-5-nicks", "Nick colors for color blindness."),
-    ("3-6-privacy", "What's sent where, in plain words."),
+YOURS_EVERYWHERE_IPHONE = [
+    ("3-1-icloud", "iCloud Sync, when you turn it on.", None, {"end": 3.7}),
+    # Cut: the next recording starts on the same screen, up to date.
+    ("3-2-choose", "You choose what syncs.", CUT, {"start": 0.5, "end": 6.85}),
+    # Wipe: on to the text size.
+    ("3-3-text", "Text as big as you like.", WIPE, {"start": 1.0, "end": 3.9}),
+    # Wipe: on to Settings → Accessibility.
+    ("3-4-contrast", "High contrast, at 7:1.", WIPE, {"start": 0.0, "lead": 0.2, "end": 3.1}),
+    # Cut: the next recording starts on the same screen.
+    ("3-5-nicks", "Nick colors for color blindness.", CUT, {"start": 0.4, "end": 3.7}),
+    # Wipe: on to AI Privacy.
+    ("3-6-privacy", "What's sent where, in plain words.", WIPE, {"start": 0.3, "end": 3.6}),
+]
+YOURS_EVERYWHERE_IPAD = [
+    ("3-1-icloud", "iCloud Sync, when you turn it on.", None, {"end": 4.4}),
+    # Cut: the next recording starts on the same screen, up to date.
+    ("3-2-choose", "You choose what syncs.", CUT, {"start": 0.0, "end": 6.7}),
+    # Wipe: on to the text size.
+    ("3-3-text", "Text as big as you like.", WIPE, {"start": 0.95, "end": 3.45}),
+    # Wipe: on to Settings → Accessibility.
+    ("3-4-contrast", "High contrast, at 7:1.", WIPE, {"start": 0.45, "end": 3.6}),
+    # Cut: the next recording starts on the same screen.
+    ("3-5-nicks", "Nick colors for color blindness.", CUT, {"start": 0.4, "end": 4.1}),
+    # Wipe: on to AI Privacy.
+    ("3-6-privacy", "What's sent where, in plain words.", WIPE, {"start": 0.3, "end": 3.8}),
 ]
 PREVIEWS = {
     "iphone": {
-        1: {"title": "Make It Yours", "poster": ("1-1-night", 1.0), "shots": MAKE_IT_YOURS_IPHONE},
-        2: {"title": "Fast and Smart", "poster": ("2-3-catchup", 4.0), "shots": FAST_AND_SMART_IPHONE},
-        3: {"title": "Yours, Everywhere", "poster": ("3-2-choose", 2.5), "shots": YOURS_EVERYWHERE},
+        1: {"title": "Make It Yours", "poster": ("1-1-night", 1.3), "shots": MAKE_IT_YOURS_IPHONE},
+        2: {"title": "Fast and Smart", "poster": ("2-3-catchup", 4.3), "shots": FAST_AND_SMART_IPHONE},
+        3: {"title": "Yours, Everywhere", "poster": ("3-2-choose", 2.8), "shots": YOURS_EVERYWHERE_IPHONE},
     },
     "ipad": {
-        1: {"title": "Make It Yours", "poster": ("1-1-night", 1.0), "shots": MAKE_IT_YOURS_IPAD},
-        2: {"title": "Fast and Smart", "poster": ("2-3-catchup", 4.0), "shots": FAST_AND_SMART_IPAD},
-        3: {"title": "Yours, Everywhere", "poster": ("3-2-choose", 2.5), "shots": YOURS_EVERYWHERE},
+        1: {"title": "Make It Yours", "poster": ("1-1-night", 1.3), "shots": MAKE_IT_YOURS_IPAD},
+        2: {"title": "Fast and Smart", "poster": ("2-3-catchup", 4.3), "shots": FAST_AND_SMART_IPAD},
+        3: {"title": "Yours, Everywhere", "poster": ("3-2-choose", 2.8), "shots": YOURS_EVERYWHERE_IPAD},
     },
 }
 
@@ -223,8 +330,10 @@ def change_point(clip):
     return at
 
 
-def cut_shot(device, shots_dir, shot, options, work):
-    """The shot's screen, cut and scaled, as a steady 30 fps clip."""
+def screen_clip(device, shots_dir, shot, folder):
+    """The shot's whole recording as the preview shows its screen: upright,
+    cropped and scaled, at a steady 30 fps, kept in `folder` (a clip
+    already there, newer than the recording, is used again)."""
     recording = os.path.join(shots_dir, device, f"{shot}.mp4")
     times_file = os.path.join(shots_dir, device, f"{shot}.times")
     if not (os.path.exists(recording) and os.path.exists(times_file)):
@@ -238,9 +347,22 @@ def cut_shot(device, shots_dir, shot, options, work):
     # end, held for as long as the shot ran on.
     if length > recorded + 0.05:
         filters.insert(-1 if device == "iphone" else 0, f"tpad=stop_mode=clone:stop_duration={length - recorded:.3f}")
-    full = os.path.join(work, f"{device}-{shot}-full.mp4")
+    # Named for how it's made, so other filters make it again.
+    made = hashlib.sha1(",".join(filters).encode()).hexdigest()[:10]
+    full = os.path.join(folder, f"{device}-{shot}-{made}.mp4")
+    if os.path.exists(full) and os.path.getmtime(full) > max(os.path.getmtime(recording), os.path.getmtime(times_file)):
+        return full
     run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", recording, "-filter_complex", ",".join(filters),
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "6", "-pix_fmt", "yuv420p", "-an", full])
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "6", "-pix_fmt", "yuv420p", "-an", full + ".part.mp4"])
+    os.replace(full + ".part.mp4", full)
+    return full
+
+
+def cut_points(full, options):
+    """The shot's first frame and the frame after its last, in its screen
+    clip: "start" and "end" are seconds into the recording ("end" negative
+    counts from its end); "around_change": (before, after) is that many
+    seconds either side of where the screen's brightness changes most."""
     duration = float(probe(full, "format=duration"))
     if "around_change" in options:
         before, after = options["around_change"]
@@ -250,11 +372,10 @@ def cut_shot(device, shots_dir, shot, options, work):
         start = options.get("start", 0.35)
         end = options.get("end", -0.05)
         end = duration + end if end <= 0 else min(end, duration)
-    clip = os.path.join(work, f"{device}-{shot}.mp4")
-    run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", full,
-         "-vf", f"trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,fps={FPS}",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "6", "-pix_fmt", "yuv420p", "-an", clip])
-    return clip, float(probe(clip, "format=duration"))
+    first, last = round(start * FPS), round(end * FPS)
+    if last - first < FPS // 2:
+        raise SystemExit(f"{full}: the shot is too short ({(last - first) / FPS:.2f} s)")
+    return first, last
 
 
 def draw_layers(device, captions, work):
@@ -280,43 +401,63 @@ def draw_layers(device, captions, work):
 
 
 def contact_sheet(video, path, device, total):
-    """A frame every two seconds, each with its time, in a grid."""
-    columns = 5 if device == "iphone" else 4
-    count = math.floor(total / 2) + 1
+    """A frame every second, each with its time, in a grid."""
+    columns = 8 if device == "iphone" else 6
+    count = math.floor(total) + 1
     rows = math.ceil(count / columns)
-    tile_width = 300 if device == "iphone" else 480
+    tile_width = 240 if device == "iphone" else 400
     run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", video,
-         "-vf", f"select='not(mod(n\\,{2 * FPS}))',scale={tile_width}:-2,"
+         "-vf", f"select='not(mod(n\\,{FPS}))',scale={tile_width}:-2,"
          "drawtext=fontfile=/System/Library/Fonts/SFNSMono.ttf:text='%{pts\\:hms}':x=8:y=h-th-8:"
          "fontsize=18:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=4,"
          f"tile={columns}x{rows}:padding=6:margin=6:color=0x0B0D12",
          "-fps_mode", "vfr", "-frames:v", "1", "-update", "1", path])
 
 
-def compose(device, number, preview, shots_dir, out_dir, work, sheets):
+def compose(device, number, preview, shots_dir, out_dir, work, sheets, cache):
     layout = DEVICES[device]
     width, height = layout["size"]
     screen = layout["screen"]
-    shots = [(entry[0], entry[1], entry[2] if len(entry) > 2 else {}) for entry in preview["shots"]]
-    frame, captions = draw_layers(device, list(dict.fromkeys(caption for _, caption, _ in shots)), work)
-    clips = [cut_shot(device, shots_dir, shot, options, work) for shot, _, options in shots]
+    shots = [(entry[0], entry[1], entry[2], entry[3] if len(entry) > 3 else {}) for entry in preview["shots"]]
+    if shots[0][2] is not None:
+        raise SystemExit(f"{device} {number}: the first shot has nothing to come from")
+    frame, captions = draw_layers(device, list(dict.fromkeys(caption for _, caption, _, _ in shots)), work)
+    clips = []    # (screen clip, first frame, frame after the last)
+    for shot, _, _, options in shots:
+        full = screen_clip(device, shots_dir, shot, cache or work)
+        clips.append((full, *cut_points(full, options)))
 
-    # The screens, each dissolving into the next.
+    # The screens, each going into the next by its transition. A cut
+    # starts the next shot where this one ends; any other transition
+    # overlaps the two by its length. The caption changes at the
+    # transition's middle.
     inputs, chains = [], []
-    for index, (clip, _) in enumerate(clips):
+    leads = [round(options.get("lead", 0) * FPS) for _, _, _, options in shots]
+    holds = [round(options.get("hold", 0) * FPS) for _, _, _, options in shots]
+    for index, (clip, first, last) in enumerate(clips):
         inputs += ["-i", clip]
-        chains.append(f"[{index}:v]setsar=1,format=yuv420p,settb=AVTB[s{index}]")
-    total, previous, starts = clips[0][1], "s0", [0.0]
-    # Between captions, a dip to dark (Doug, Dec 12: xfade's "dissolve",
-    # a random-pixel wipe, was too noisy); under one caption, a crossfade.
+        pad = ""
+        if leads[index] or holds[index]:
+            pad = (f"tpad=start_mode=clone:start_duration={leads[index] / FPS:.6f}:"
+                   f"stop_mode=clone:stop_duration={holds[index] / FPS:.6f},")
+        chains.append(f"[{index}:v]trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS,{pad}"
+                      f"setsar=1,format=yuv420p,settb=AVTB[s{index}]")
+    durations = [(last - first + lead + hold) / FPS for (_, first, last), lead, hold in zip(clips, leads, holds)]
+    total, previous, starts, changes = durations[0], "s0", [0.0], [0.0]
     for index in range(1, len(clips)):
-        same = shots[index][1] == shots[index - 1][1]
-        length = SAME if same else DISSOLVE
+        kind = shots[index][2]
+        length = SECONDS[kind]
+        if length > min(durations[index - 1], durations[index]) / 2:
+            raise SystemExit(f"{device} {number}: {shots[index][0]} is too short for its {kind}")
         offset = total - length
         starts.append(offset)
-        chains.append(f"[{previous}][s{index}]xfade=transition={'fade' if same else CUT}:duration={length}:offset={offset:.3f}[x{index}]")
+        changes.append(offset + length / 2)
+        if kind == CUT:
+            chains.append(f"[{previous}][s{index}]concat=n=2:v=1:a=0[x{index}]")
+        else:
+            chains.append(f"[{previous}][s{index}]{transition_filter(kind, length, offset)}[x{index}]")
         previous = f"x{index}"
-        total = offset + clips[index][1]
+        total = offset + durations[index]
     if not 15 <= total <= 30:
         print(f"{device} {number}: {total:.2f} s, outside Apple's 15–30 s", file=sys.stderr)
 
@@ -329,30 +470,32 @@ def compose(device, number, preview, shots_dir, out_dir, work, sheets):
         f"[{frame_input}:v]format=rgba[frame];[screens][frame]overlay=0:0:shortest=1[base0]"
     )
 
-    # The captions: one for each run of shots that share it, fading out in
-    # the first half of a dissolve and the next fading in in the second,
-    # so two never show at once.
+    # The captions, in a layer of their own over the screens and the band:
+    # one for each run of shots that share it, crossfading into the next
+    # at the middle of the transition between them, so the band never
+    # wipes or dissolves and two captions never show at full strength.
     segments = []   # (caption, start, end)
-    for index, (_, caption, _) in enumerate(shots):
+    for index, (_, caption, _, _) in enumerate(shots):
         if segments and segments[-1][0] == caption:
             continue
-        start = 0.0 if index == 0 else starts[index] + DISSOLVE / 2
         if segments:
-            segments[-1] = (segments[-1][0], segments[-1][1], start)
-        segments.append((caption, start, total))
-    half = DISSOLVE / 2
+            segments[-1] = (segments[-1][0], segments[-1][1], changes[index])
+        segments.append((caption, changes[index], total))
+    half = CAPTION_FADE / 2
     base = "base0"
     for index, (caption, start, end) in enumerate(segments):
         caption_input = frame_input + 1 + index
         inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", captions[caption]]
-        fades = []
-        if start > 0:
-            fades.append(f"fade=t=in:st={start:.3f}:d={half}:alpha=1")
-        if end < total:
-            fades.append(f"fade=t=out:st={end - half:.3f}:d={half}:alpha=1")
+        fades, shown_from, shown_to = [], 0.0, total
+        if index > 0:
+            shown_from = start - half
+            fades.append(f"fade=t=in:st={shown_from:.3f}:d={CAPTION_FADE}:alpha=1")
+        if index < len(segments) - 1:
+            shown_to = end + half
+            fades.append(f"fade=t=out:st={end - half:.3f}:d={CAPTION_FADE}:alpha=1")
         chains.append(
             f"[{caption_input}:v]format=rgba{',' + ','.join(fades) if fades else ''}[c{index}];"
-            f"[{base}][c{index}]overlay=0:0:shortest=1:enable='between(t,{start:.3f},{end:.3f})'[base{index + 1}]"
+            f"[{base}][c{index}]overlay=0:0:shortest=1:enable='between(t,{shown_from:.3f},{shown_to:.3f})'[base{index + 1}]"
         )
         base = f"base{index + 1}"
     chains.append(
@@ -384,7 +527,8 @@ def compose(device, number, preview, shots_dir, out_dir, work, sheets):
 
     # The poster frame, at the preview's size, with no alpha.
     poster_shot, poster_seconds = preview["poster"]
-    at = starts[[shot for shot, _, _ in shots].index(poster_shot)] + poster_seconds
+    poster_index = [shot for shot, _, _, _ in shots].index(poster_shot)
+    at = starts[poster_index] + leads[poster_index] / FPS + poster_seconds - clips[poster_index][1] / FPS
     run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-ss", f"{at:.3f}", "-i", video, "-frames:v", "1",
          "-pix_fmt", "rgb24", os.path.join(folder, f"{number}.png")])
 
@@ -392,8 +536,11 @@ def compose(device, number, preview, shots_dir, out_dir, work, sheets):
         contact_sheet(video, os.path.join(sheets, f"{device}-{number}.png"), device, total)
 
     lines = [f"{device}/{number}.mp4  {preview['title']}  {total:.2f} s  (poster at {at:.2f} s)"]
-    for (shot, caption, _), (_, duration), start in zip(shots, clips, starts):
-        lines.append(f"  {start:6.2f}  {duration:5.2f} s  {shot:<14} {caption}")
+    for (shot, caption, kind, _), (_, first, last), start, duration, lead, hold in zip(
+            shots, clips, starts, durations, leads, holds):
+        still = "".join(f" {name} {frames / FPS:.2f}" for name, frames in (("lead", lead), ("hold", hold)) if frames)
+        lines.append(f"  {start:6.2f}  {kind or '':<5}  {shot:<14} {first / FPS:5.2f}–{last / FPS:5.2f}"
+                     f"  {duration:5.2f} s  {caption}{'  (' + still.strip() + ')' if still else ''}")
     print("\n".join(lines))
 
 
@@ -403,6 +550,7 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--sheets")
     parser.add_argument("--only", help="previews by number, e.g. 1,3")
+    parser.add_argument("--cache", help="a folder that keeps the shots' screens between runs")
     parser.add_argument("devices", nargs="*", default=["iphone", "ipad"])
     args = parser.parse_args()
     for tool in ("ffmpeg", "ffprobe", "swift"):
@@ -412,15 +560,16 @@ def main():
     if ratio < 4.5:
         raise SystemExit(f"The caption's contrast is {ratio:.1f}:1, under 4.5:1")
     print(f"Captions: {TEXT} on {BAND}, {ratio:.1f}:1")
-    if args.sheets:
-        os.makedirs(args.sheets, exist_ok=True)
+    for folder in (args.sheets, args.cache):
+        if folder:
+            os.makedirs(folder, exist_ok=True)
     only = {int(n) for n in args.only.split(",")} if args.only else None
     with tempfile.TemporaryDirectory(prefix="vela-previews-") as work:
         for device in args.devices:
             for number, preview in PREVIEWS[device].items():
                 if only and number not in only:
                     continue
-                compose(device, number, preview, args.shots, args.out, work, args.sheets)
+                compose(device, number, preview, args.shots, args.out, work, args.sheets, args.cache)
 
 
 if __name__ == "__main__":
