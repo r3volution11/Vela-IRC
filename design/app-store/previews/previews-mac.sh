@@ -13,9 +13,11 @@
 #
 # each with its poster frame beside it (1.png…, 1920×1080, no alpha).
 # Apple's rules for them: 1920×1080, 15–30 seconds, 30 fps, H.264, only
-# Vela's own window on screen, dissolves and fades only. They autoplay
-# muted, so every shot has a caption, burned in on a band above the
-# window in Vela Night's colors; each file has a silent stereo AAC track.
+# Vela's own window on screen, and no transition that suggests something
+# the app doesn't do (so the wipes are diagonal or a clock's, never
+# sideways). They autoplay muted, so every shot has a caption, on a band
+# above the window in Vela Night's colors, laid over the shots so the
+# transitions never touch it; each file has a silent stereo AAC track.
 #
 #   design/app-store/previews/previews-mac.sh               # build, record, compose
 #   design/app-store/previews/previews-mac.sh --app build/DerivedData/Build/Products/Debug/Vela.app
@@ -25,13 +27,15 @@
 #                                       # already recorded, no VM
 #   design/app-store/previews/previews-mac.sh --compose --sheets <folder>
 #                                       # also a contact sheet per preview
-#                                       # (a frame every 2 seconds)
+#                                       # (a frame every second)
 #
 # Options:
 #   --app <Vela.app>   an existing Debug build of Vela Dev (default: build it)
 #   --record <take…>   record only these takes (all of them by default;
 #                      mac-takes.zsh list names them), then compose
 #   --compose          only compose, from build/app-store/previews/mac/takes
+#                      (or VELA_PREVIEW_TAKES; VELA_PREVIEW_OUT puts the
+#                      previews somewhere else)
 #   --sheets <folder>  write mac-<n>-sheet.png contact sheets there too
 #   -h, --help         this text
 #
@@ -59,7 +63,7 @@ zmodload zsh/mathfunc
 root="${0:A:h:h:h:h}"
 here="${0:A:h}"
 out_dir="${VELA_PREVIEW_OUT:-$root/build/app-store/previews/mac}"
-takes_dir="$root/build/app-store/previews/mac/takes"
+takes_dir="${VELA_PREVIEW_TAKES:-$root/build/app-store/previews/mac/takes}"
 vm=${VELA_VIDEO_VM:-vela-27.0}
 ssh_dir=$HOME/.tart/vela-ssh
 display=1440x900
@@ -232,46 +236,82 @@ normalize() {
 
 # MARK: The previews
 
-# Each shot: take | start | end | caption. Start and end are seconds into
-# the take, or a mark there ("fade", "palette+1.2"). A shot dissolves into
-# the next over half a second; shots with the same caption are one shot
-# cut together. Where a caption changes within a take, the two shots
-# overlap by the dissolve, so only the caption dissolves.
+# Each shot: take | start | end | transition | caption. Start and end are
+# seconds into the take, or a mark there ("fade", "palette+1.2"), each
+# taken to the nearest frame. The transition is how the shot comes in from
+# the one before (- for the first), chosen by what happens across the cut
+# (Doug, Dec 12: a wipe for character where the subject changes, a
+# dissolve where that makes more sense, never a dip to black):
+#
+#   cut    the same take carries on from the frame where the shot before
+#          ended, and only the caption changes: no transition, nothing
+#          overlaps, so time never runs back
+#   fade   a straight dissolve, never through black: the same scene in
+#          another state (a layout, the same conversation)
+#   wipe   a diagonal wipe from the top left: on to another feature
+#   clock  a clock's hand sweeping clockwise from 12: where time is the
+#          subject (one or two in all nine previews)
+#
+# Any transition but a cut overlaps the two shots by its length, so a
+# shot starts on a still screen, its transition in finished a beat before
+# its action; and ends once its action is done and has held about half a
+# second, plus its transition out. The band and the captions are a layer
+# of their own over the screens, so a wipe never cuts through a caption
+# and a dissolve never shows two bands: a caption crossfades into the
+# next over a quarter second, at its transition's middle (or at a cut).
 preview_1=(
-  "sunrise|fade-5.2|fade-0.9|Make Vela yours."
-  "sunrise|fade-1.4|fade+2.8|Day and night themes, switched at sunrise and sunset."
-  "themes|palette-0.5|palette+3.5|29 themes, previewed live."
-  "layout-sidebar|0.3|2.2|Sidebar, tabs or just the conversation."
-  "layout-tabs|0.3|2.2|Sidebar, tabs or just the conversation."
-  "layout-focus|0.3|2.4|Sidebar, tabs or just the conversation."
-  "editor|0.4|changed+1.7|Or make a theme of your own."
-  "hc-night|0.3|3.1|High-contrast partners, at 7:1."
+  # Vela Night in #vela; the caption changes before Vela Day fades in on
+  # its own at sunrise, one take, so no transition.
+  "sunrise|4.6|fade-1.8|-|Make Vela yours."
+  "sunrise|fade-1.8|fade+2.1|cut|Day and night themes, switched at sunrise and sunset."
+  # Wipe: from the day theme to picking any theme, another feature.
+  "themes|0.25|7.0|wipe|29 themes, previewed live."
+  # Wipe: from the theme picker to the window's layout.
+  "layout-sidebar|0.3|2.5|wipe|Sidebar, tabs or just the conversation."
+  # Fades: the same window, only its layout changes.
+  "layout-tabs|0.3|2.4|fade|Sidebar, tabs or just the conversation."
+  "layout-focus|0.3|2.5|fade|Sidebar, tabs or just the conversation."
+  # Wipe: on to the theme editor.
+  "editor|0.1|changed+1.7|wipe|Or make a theme of your own."
+  # Wipe: from a theme of your own to the high-contrast ones.
+  "hc-night|0.3|3.2|wipe|High-contrast partners, at 7:1."
 )
 preview_2=(
-  "goto|palette-0.5|swift+1.1|⌘K jumps to any channel."
-  "commands|palette-0.3|focus+1.3|⇧⌘P runs any command."
-  "reply|messages-0.3|sent+0.9|Reply without the mouse."
-  "catchup|catchup-0.6|topic+1.0|Catch Me Up on what you missed."
-  "recap|0.5|span+2.6|Recap any channel, over any span."
-  "translate|messages-0.3|japanese+1.0|Translated under the original."
-  "activity|activity-0.3|ergo+0.9|Every mention, one place."
-  "find|sheet-0.3|typed+1.5|Find channels across IRC."
+  "goto|0.6|swift+0.8|-|⌘K jumps to any channel."
+  # Fade: the same conversation, #swift, carries on into the palette.
+  "commands|0.5|focus+0.8|fade|⇧⌘P runs any command."
+  # Wipe: from #swift's layout to replying in #vela.
+  "reply|0.1|sent+0.7|wipe|Reply without the mouse."
+  # Wipe: on to Catch Me Up, in #swift.
+  "catchup|1.1|catchup+2.1|wipe|Catch Me Up on what you missed."
+  # Clock: how far back Recap goes, time as the subject.
+  "recap|0.4|span+2.0|clock|Recap any channel, over any span."
+  # Wipe: on to translation, in #vela-offtopic.
+  "translate|0.0|japanese+1.2|wipe|Translated under the original."
+  # Wipe: on to Activity, from #vela.
+  "activity|0.3|ergo+1.6|wipe|Every mention, one place."
+  # Wipe: on to Find Channels.
+  "find|0.0|typed+1.1|wipe|Find channels across IRC."
 )
 preview_3=(
-  "sync|0.8|scroll+0.25|iCloud Sync, when you turn it on."
-  "sync|scroll-0.25|settings+1.1|You choose what syncs."
-  "access|bigger-0.4|nicks-0.45|Text as big as you like."
-  "access|nicks-0.95|contrast-2.1|Nick colors for color blindness."
-  "access|contrast-2.6|contrast+1.6|High contrast, at 7:1."
-  "privacy|0.3|scroll+2.2|What's sent where, in plain words."
+  # One take: sync on, then what syncs; the caption changes before it
+  # scrolls to the switches, so no transition.
+  "sync|0.6|scroll-0.4|-|iCloud Sync, when you turn it on."
+  "sync|scroll-0.4|settings+1.8|cut|You choose what syncs."
+  # Wipe: from iCloud Sync to Accessibility.
+  "access|0.0|bigger+3.2|wipe|Text as big as you like."
+  # One take: each caption changes just before its setting does.
+  "access|bigger+3.2|nicks+1.2|cut|Nick colors for color blindness."
+  "access|nicks+1.2|contrast+1.5|cut|High contrast, at 7:1."
+  # Wipe: on to AI Privacy.
+  "privacy|0.5|scroll+3.2|wipe|What's sent where, in plain words."
 )
-# The poster frame of each, in seconds into the preview: Vela Night in
+# The poster frame of each, a take and seconds into it: Vela Night in
 # #vela; the Catch Me Up card, filled in; iCloud Sync on and up to date.
-typeset -A poster=(1 1.5 2 12.9 3 4.6)
+typeset -A poster=(1 sunrise@6.0 2 catchup@3.9 3 sync@5.2)
 
-dissolve=${VELA_PREVIEW_CUT_SECONDS:-0.7}   # between shots with different captions
-cut=${VELA_PREVIEW_CUT:-fadeblack}         # their ffmpeg xfade transition
-same=0.35                           # between cuts of one shot
+typeset -A seconds=(cut 0 fade 0.5 wipe 0.7 clock 0.8)   # each transition's length
+caption_fade=0.25                   # a caption's crossfade into the next
 fade_out=0.6                        # the end, to the band's color
 band=116 rule=4                     # the caption band and its accent rule
 # Vela Night (Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/vela-night.json):
@@ -298,41 +338,102 @@ when() {
   num "$t + $offset"
 }
 
+# wipe_expression <wipe|clock> <seconds>: xfade's custom expression, as
+# compose.py makes it (keep the two in step). P runs from 1 to 0; q, 0 to
+# 1, reaches 1 on the last frame. The edge is soft over a hundredth of the
+# frame's width plus height, crisp like a film's wipe (xfade's diagbr and
+# radial blend over a quarter of the frame). No st() or ld(): xfade works
+# on slices of a frame at once, and they'd share those.
+wipe_expression() {
+  local kind=$1 frames=$(( int(rint($2 * 30)) )) k soft
+  k=$(printf '%.6f' $(( frames / (frames - 1.0) )))
+  if [[ $kind == wipe ]]; then
+    soft=$(printf '%.6f' $(( 0.01 * sqrt(2.0) )))
+    print -rn -- "A+(B-A)*clip(((1-P)*$k*$(printf '%.6f' $(( 1 + soft )))-(X+Y)/(W+H))/$soft,0,1)"
+  else
+    print -rn -- "A+(B-A)*clip(((1-P)*$k*1.045-mod(atan2(X-W/2,H/2-Y)/(2*PI)+1,1))*2*PI*max(hypot(X-W/2,H/2-Y),0.04*(W+H))/(0.01*(W+H)),0,1)"
+  fi
+}
+
 compose() {
   local n=$1
   local shots=("${(@P)${:-preview_$n}}")
-  local inputs=() graph="" i=0 prev_caption="" total=0 offset x transition take start end caption d
+  local inputs=() graph="" i=0 total=0 take start end kind caption first last frames length offset seek
+  local prev_take="" prev_last=-1 log=()
+  local -a starts=() changes=() captions=() names=() firsts=() lasts=()
   for shot in "${shots[@]}"; do
-    IFS='|' read -r take start end caption <<<"$shot"
-    [[ -f $takes_dir/$take.mp4 ]] || { echo "Preview $n: no take $take (record it first)" >&2; return 1 }
+    IFS='|' read -r take start end kind caption <<<"$shot"
+    [[ -f $takes_dir/$take.mp4 ]] || { echo "Preview $n: no take $take in $takes_dir (record it first)" >&2; return 1 }
     start=$(when $take $start) && end=$(when $take $end) || return 1
-    d=$(num "$end - $start")
-    (( d > 0.5 )) || { echo "Preview $n: the $take shot is too short ($d s)" >&2; return 1 }
-    printf '  %-14s %6.2f–%6.2f  %4.2f s  %s\n' $take $start $end $d "$caption"
-    print -rn -- "$caption" >"$work/caption-$n-$i.txt"
-    inputs+=(-ss $start -t $d -i "$takes_dir/$take.mp4")
-    graph+="[${i}:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,format=yuv444p,"
-    graph+="pad=1920:1080:0:$(( band + rule )):color=$band_color,"
-    graph+="drawbox=x=0:y=${band}:w=1920:h=${rule}:color=${rule_color}:t=fill,"
-    graph+="drawtext=fontfile=${font}:textfile=${work}/caption-${n}-${i}.txt:fontsize=50:fontcolor=${text_color}:x=64:y=($band-th)/2:y_align=font[s$i];"
+    first=$(( int(rint(start * 30)) )) last=$(( int(rint(end * 30)) )) frames=$(( last - first ))
     if (( i == 0 )); then
-      total=$d
-      graph+="[s0]null[x0];"
+      [[ $kind == - ]] || { echo "Preview $n: the first shot comes from nothing; its transition is -" >&2; return 1 }
+      length=0
     else
-      # A new caption: a dip to dark, so two screens and two captions
-      # never show at once (Doug, Dec 12: too noisy). One caption's cuts
-      # crossfade.
-      x=$dissolve transition=$cut
-      [[ $caption == $prev_caption ]] && x=$same transition=fade
-      offset=$(num "$total - $x")
-      graph+="[x$(( i - 1 ))][s$i]xfade=transition=${transition}:duration=${x}:offset=${offset}[x$i];"
-      total=$(num "$total + $d - $x")
+      (( ${+seconds[$kind]} )) || { echo "Preview $n: $take: no transition \"$kind\" (cut, fade, wipe or clock)" >&2; return 1 }
+      length=${seconds[$kind]}
     fi
-    prev_caption=$caption
+    (( frames > 15 && frames > 2 * length * 30 )) || { echo "Preview $n: the $take shot is too short ($(num "$frames / 30.0") s)" >&2; return 1 }
+    if [[ $kind == cut && $take == $prev_take ]] && (( first != prev_last )); then
+      echo "Preview $n: a cut within $take carries on where the shot before ended, at $(num "$prev_last / 30.0") s" >&2
+      return 1
+    fi
+    # From that frame on: a seek to half a frame before it, so the first
+    # frame decoded is that one.
+    seek=0; (( first > 0 )) && seek=$(printf '%.6f' $(( (first - 0.5) / 30.0 )))
+    inputs+=(-ss $seek -i "$takes_dir/$take.mp4")
+    graph+="[${i}:v]trim=end_frame=${frames},setpts=PTS-STARTPTS,fps=30,settb=AVTB,format=yuv444p,setsar=1[s$i];"
+    if (( i == 0 )); then
+      total=$(num "$frames / 30.0")
+      graph+="[s0]null[x0];"
+      starts+=(0) changes+=(0)
+    else
+      offset=$(num "$total - $length")
+      starts+=($offset) changes+=($(num "$offset + $length / 2"))
+      case $kind in
+        cut) graph+="[x$(( i - 1 ))][s$i]concat=n=2:v=1:a=0[x$i];" ;;
+        fade) graph+="[x$(( i - 1 ))][s$i]xfade=transition=fade:duration=${length}:offset=${offset}[x$i];" ;;
+        *) graph+="[x$(( i - 1 ))][s$i]xfade=transition=custom:expr='$(wipe_expression $kind $length)':duration=${length}:offset=${offset}[x$i];" ;;
+      esac
+      total=$(num "$offset + $frames / 30.0")
+    fi
+    log+=("$(printf '  %6.2f  %-5s  %-14s %6.2f–%6.2f  %5.2f s  %s' ${starts[-1]} "${kind/-/}" $take \
+      $(( first / 30.0 )) $(( last / 30.0 )) $(( frames / 30.0 )) "$caption")")
+    captions+=("$caption") names+=($take) firsts+=($first) lasts+=($last)
+    prev_take=$take prev_last=$last
     (( i += 1 ))
   done
-  (( total >= 15 && total <= 30 )) || { printf 'Preview %s: %.2f s, outside 15–30 s\n' $n $total >&2; return 1 }
-  graph+="[x$(( i - 1 ))]fade=t=out:st=$(num "$total - $fade_out"):d=${fade_out}:color=${band_color},format=yuv420p[v]"
+  (( total >= 15 && total <= 30 )) || { printf 'Preview %s: %.2f s, outside 15–30 s\n' $n $total >&2; print -l $log >&2; return 1 }
+
+  # The band and its rule over the screens, then the captions: one for
+  # each run of shots that share it, crossfading into the next at the
+  # middle of the transition between them.
+  graph+="[x$(( i - 1 ))]pad=1920:1080:0:$(( band + rule )):color=$band_color,"
+  graph+="drawbox=x=0:y=${band}:w=1920:h=${rule}:color=${rule_color}:t=fill"
+  local -a seg_text=() seg_from=() seg_to=()
+  local j
+  for (( j = 1; j <= i; j++ )); do
+    [[ ${#seg_text} -gt 0 && ${seg_text[-1]} == ${captions[j]} ]] && continue
+    (( ${#seg_to} )) && seg_to[-1]=${changes[j]}
+    seg_text+=("${captions[j]}") seg_from+=(${changes[j]}) seg_to+=($total)
+  done
+  local half=$(num "$caption_fade / 2") alpha shown_from shown_to
+  for (( j = 1; j <= ${#seg_text}; j++ )); do
+    print -rn -- "${seg_text[j]}" >"$work/caption-$n-$j.txt"
+    alpha=1 shown_from=0 shown_to=$total
+    if (( j > 1 )); then
+      shown_from=$(num "${seg_from[j]} - $half")
+      alpha="clip((t-$shown_from)/$caption_fade,0,1)"
+    fi
+    if (( j < ${#seg_text} )); then
+      shown_to=$(num "${seg_to[j]} + $half")
+      alpha="min($alpha,clip(($shown_to-t)/$caption_fade,0,1))"
+    fi
+    graph+=",drawtext=fontfile=${font}:textfile=${work}/caption-${n}-${j}.txt:fontsize=50:fontcolor=${text_color}"
+    graph+=":x=64:y=($band-th)/2:y_align=font:alpha='$alpha':enable='between(t,$shown_from,$shown_to)'"
+  done
+  graph+=",fade=t=out:st=$(num "$total - $fade_out"):d=${fade_out}:color=${band_color},format=yuv420p[v]"
+
   local file="$out_dir/$n.mp4"
   # Apple's numbers: H.264 at 10–12 Mbps, stereo AAC at 256 kbps. Both
   # constant, so a screen that holds still doesn't fall below them (and
@@ -344,13 +445,24 @@ compose() {
     -b:v 11M -minrate 11M -maxrate 11M -bufsize 11M -x264-params nal-hrd=cbr:force-cfr=1 -r 30 -g 30 \
     -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
     "${audio[@]}" -ar 48000 -ac 2 -t $total -movflags +faststart "$file" || return 1
-  ffmpeg -nostdin -y -loglevel error -ss ${poster[$n]} -i "$file" -frames:v 1 -pix_fmt rgb24 "$out_dir/$n.png"
+
+  # The poster frame: the first shot of its take that has that moment.
+  local poster_take=${poster[$n]%@*} poster_at=${poster[$n]#*@} at=""
+  for (( j = 1; j <= i; j++ )); do
+    if [[ ${names[j]} == $poster_take ]] && (( poster_at * 30 >= firsts[j] && poster_at * 30 < lasts[j] )); then
+      at=$(num "${starts[j]} + $poster_at - ${firsts[j]} / 30.0"); break
+    fi
+  done
+  [[ -n $at ]] || { echo "Preview $n: the poster, $poster_take at $poster_at s, isn't in any shot" >&2; return 1 }
+  ffmpeg -nostdin -y -loglevel error -ss $at -i "$file" -frames:v 1 -pix_fmt rgb24 "$out_dir/$n.png"
   printf '%s.mp4  %5.2f s  %d shots  %4.1f MB   poster at %s s\n' $n $total $i \
-    $(( $(stat -f %z "$file") / 1048576.0 )) ${poster[$n]}
+    $(( $(stat -f %z "$file") / 1048576.0 )) $at
+  print -l $log
   if [[ -n $sheets ]]; then
     mkdir -p "$sheets"
+    local rows=$(( (int(total) + 1 + 5) / 6 ))
     ffmpeg -nostdin -y -loglevel error -i "$file" -vf \
-      "select='isnan(prev_selected_t)+gte(t-prev_selected_t,1.99)',scale=640:-2,drawtext=fontfile=${font}:text='%{pts\:hms}':fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6:x=8:y=h-th-8,tile=3x5:padding=6:margin=6:color=0x101010" \
+      "select='not(mod(n\,30))',scale=400:-2,drawtext=fontfile=${font}:text='%{pts\:hms}':fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:x=8:y=h-th-8,tile=6x${rows}:padding=6:margin=6:color=0x101010" \
       -frames:v 1 -fps_mode vfr "$sheets/mac-$n-sheet.png"
   fi
 }
