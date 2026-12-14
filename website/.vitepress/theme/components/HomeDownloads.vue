@@ -13,7 +13,7 @@
 // loads and nothing is lost before it does. With `center`, the row is
 // centered, as in the call to action at the end of the page.
 import { withBase } from 'vitepress'
-import { DOWNLOAD_URL } from '../constants'
+import { DOWNLOAD_URL, MAC_APP_STORE_READY } from '../constants'
 import AppStoreBadge from './AppStoreBadge.vue'
 
 defineProps<{ center?: boolean }>()
@@ -22,7 +22,8 @@ defineProps<{ center?: boolean }>()
 <template>
   <div class="home-downloads" :class="{ 'home-downloads--center': center }">
     <a class="vela-button vela-button--brand home-downloads__dmg no-icon" data-vela-for="mac none" :href="DOWNLOAD_URL">Download for Mac</a>
-    <AppStoreBadge mac data-vela-for="mac none" />
+    <AppStoreBadge v-if="MAC_APP_STORE_READY" mac data-vela-for="mac none" />
+    <span v-else class="home-downloads__soon" data-vela-for="mac none">Mac App Store: coming soon</span>
     <AppStoreBadge data-vela-for="iphone ipad none" />
     <a class="home-downloads__also" data-vela-for="mac" :href="withBase('/guide/install#iphone-and-ipad')">Also on iPhone and iPad <span aria-hidden="true">→</span></a>
     <a class="home-downloads__also" data-vela-for="iphone ipad" :href="withBase('/guide/install#mac')">Also on Mac <span aria-hidden="true">→</span></a>

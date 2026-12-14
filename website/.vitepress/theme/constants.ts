@@ -11,6 +11,15 @@ export const RELEASES_URL = `${REPO_URL}/releases`
  */
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6844703471'
 
+/**
+ * Whether the Mac App Store edition is out. While it's false (2.0 went out
+ * on iPhone and iPad first, with the Mac version still in App Review), the
+ * pages that send Macs to the Mac App Store say it's coming soon instead:
+ * the product page shows only the iPhone and iPad app until then. Set it to
+ * true once Apple releases the Mac version.
+ */
+export const MAC_APP_STORE_READY = false
+
 // velairc.app's Google tag and the Google Analytics property it sends to.
 // Only the website uses them: the Vela app has no analytics at all.
 export const GOOGLE_TAG_ID = 'GTM-NW39HSC7'

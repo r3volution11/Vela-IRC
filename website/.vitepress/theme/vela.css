@@ -1835,6 +1835,16 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
   text-decoration: underline;
 }
 
+/* While the Mac App Store edition isn't out (constants.ts, MAC_APP_STORE_READY),
+   its badge's place says so, as plain text beside the download. */
+.home-downloads__soon {
+  padding: 4px 2px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* The hero: the Mac's window, with the iPad in front of its lower left
    corner and the iPhone in front of its lower right (HomeHeroShot.vue).
    Sizes are shares of the stage's width, so it scales as one picture. */

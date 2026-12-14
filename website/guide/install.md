@@ -4,7 +4,7 @@ description: Get Vela for Mac as a download or from the Mac App Store, and for i
 ---
 
 <script setup>
-import { APP_STORE_URL } from '../.vitepress/theme/constants'
+import { APP_STORE_URL, MAC_APP_STORE_READY } from '../.vitepress/theme/constants'
 import AppStoreBadge from '../.vitepress/theme/components/AppStoreBadge.vue'
 </script>
 
@@ -31,9 +31,18 @@ Every release is signed with a Developer ID and notarized by Apple, so macOS ope
 
 ### From the Mac App Store {#mac-app-store}
 
+<div v-if="MAC_APP_STORE_READY">
+
 <div class="install-badge"><AppStoreBadge mac /></div>
 
 Open Vela's page in the Mac App Store and click **Get**, or search the Mac App Store for **Vela IRC**. The first time you open it, Vela asks you to agree to the [Community Terms](/terms).
+
+</div>
+<div v-if="!MAC_APP_STORE_READY">
+
+**Coming soon.** Vela 2.0 for the Mac App Store is waiting for Apple's review. Until it's out, get Vela for Mac as a direct download, above; you can [switch](#switching) any time.
+
+</div>
 
 ::: tip Next
 Continue with [First launch](/guide/first-launch) to add your first network.
@@ -45,7 +54,7 @@ It's the same app either way. What differs is how it updates, and a few things t
 
 | | Direct download | Mac App Store |
 | --- | --- | --- |
-| **Get it from** | **Download Vela.dmg** on this page, or [GitHub](https://github.com/r3volution11/Vela-IRC/releases) | <a :href="APP_STORE_URL">Vela IRC</a> in the Mac App Store |
+| **Get it from** | **Download Vela.dmg** on this page, or [GitHub](https://github.com/r3volution11/Vela-IRC/releases) | <span v-if="MAC_APP_STORE_READY"><a :href="APP_STORE_URL">Vela IRC</a> in the Mac App Store</span><span v-else>The Mac App Store, coming soon</span> |
 | **Updates** | Vela updates itself. See [Updates](/guide/updates). | Through the App Store, like any app from it |
 | **Beta versions** | Yes, if you choose them in **Settings → Updates**. See [Beta Versions](/guide/beta). | No |
 | **Alfred workflow** | **Install Workflow…** in **Settings → Integrations** installs the copy that comes with Vela | **Download Workflow** in **Settings → Integrations** downloads it |

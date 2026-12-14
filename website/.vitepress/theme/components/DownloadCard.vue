@@ -9,7 +9,7 @@
 // (`data-vela-for`, vela.css), so the page can lead with the card for the
 // visitor's device without repeating it.
 import { withBase } from 'vitepress'
-import { APP_STORE_URL, DOWNLOAD_URL, RELEASES_URL } from '../constants'
+import { APP_STORE_URL, DOWNLOAD_URL, MAC_APP_STORE_READY, RELEASES_URL } from '../constants'
 import AppStoreBadge from './AppStoreBadge.vue'
 
 defineProps<{ device?: 'mac' | 'touch'; only?: string }>()
@@ -35,7 +35,8 @@ defineProps<{ device?: 'mac' | 'touch'; only?: string }>()
         <a class="download-card__button no-icon" :href="DOWNLOAD_URL">Download Vela.dmg</a>
         <a class="download-card__link no-icon" :href="RELEASES_URL">All Releases</a>
       </div>
-      <p class="download-card__alt">Or get it from the <a class="no-icon" :href="APP_STORE_URL">Mac App Store</a>.</p>
+      <p v-if="MAC_APP_STORE_READY" class="download-card__alt">Or get it from the <a class="no-icon" :href="APP_STORE_URL">Mac App Store</a>.</p>
+      <p v-else class="download-card__alt">Coming soon to the Mac App Store.</p>
     </div>
   </div>
 </template>
