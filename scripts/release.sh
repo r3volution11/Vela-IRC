@@ -1042,7 +1042,7 @@ fi
 # pushes the feed's commit on top of origin/main.
 feed_ref=HEAD
 [[ $channel == beta ]] && feed_ref=$appcast_commit
-if output=$(git push "$remote" "$feed_ref:refs/heads/main" 2>&1); then
+if output=$(git push "$remote" "${feed_ref}:refs/heads/main" 2>&1); then
   check_pass "$publish_check[feed]" "${appcast_commit[1,7]} is on $remote/main"
 else
   if [[ $channel == beta ]]; then
@@ -1059,7 +1059,7 @@ fi
 # A beta: next gets the merge of the feed's commit, so it contains main
 # again and `git fetch . next:main` stays a fast-forward.
 if [[ $channel == beta ]]; then
-  if output=$(git push "$remote" "$next_commit:refs/heads/$branch" 2>&1); then
+  if output=$(git push "$remote" "${next_commit}:refs/heads/$branch" 2>&1); then
     check_pass "$publish_check[next]" "${next_commit[1,7]} is on $remote/$branch, which contains $remote/main"
   else
     check_fail "$publish_check[next]" "git push failed: ${output//$'\n'/ }" \

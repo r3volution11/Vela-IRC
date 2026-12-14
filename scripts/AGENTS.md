@@ -43,5 +43,6 @@ The tools for running, testing, measuring and releasing; the website's screensho
 - **Shared code goes in `lib/`:** `*.zsh` files are sourced, never run, and Swift helpers (`lib/*.swift`) run with `swift`. Scripts that run several checks report each with `check_pass`, `check_fail` or `check_skip` from `lib/release-checks.zsh`, and end with the summary.
 - **Never print a secret.** Say whether it's there and what's wrong with it, never its value. A key goes in a private temporary folder (`umask 077; mktemp -d`, files mode 600), never on a command line, and a trap on `EXIT`, `INT`, `TERM` and `HUP` deletes it however the script ends.
 - **Mind zsh's special names:** `status`, `history` and `path` (which is `$PATH`) can't be used as plain variables.
+- **Brace a variable before a colon:** in zsh, `"$ref:refs/heads/main"` reads `:r` as a modifier ("remove the extension") and pushes `HEADefs/heads/main`. Write `"${ref}:refs/heads/main"`; the same goes for `:h`, `:t`, `:e` and the other modifiers.
 - **Never take the focus.** Launch apps with `open -g`, and give demo and automation runs `--no-activate`.
 - **Document new and changed scripts** in [CONTRIBUTING.md](../CONTRIBUTING.md) or [docs/RELEASING.md](../docs/RELEASING.md), as well as in their header.
