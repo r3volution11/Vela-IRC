@@ -15,6 +15,8 @@ import VelaFoundation
 /// - Messages hidden one at a time with Hide This Message
 ///   (``hiddenMessages``): on this device only, like the history they're in.
 /// - The setup guide's progress (``setupGuide``): each device's own.
+/// - The tiles the main window had (``tiles``): restored on the same
+///   device only.
 ///
 /// Tests and demo mode use ``inMemory()``.
 @MainActor
@@ -108,7 +110,18 @@ public final class LaunchRecord {
         set { newValue.write(to: write) }
     }
 
+    // MARK: Tiles
+
+    /// The main window's tiles as Vela last had them, as versioned JSON
+    /// (VelaCore's `TileRecord`), or nil with none. On this device only:
+    /// tile layouts never sync.
+    public var tiles: String? {
+        get { read(Keys.tiles) }
+        set { write(Keys.tiles, newValue) }
+    }
+
     enum Keys {
+        static let tiles = "Vela.tiles"
         static let hiddenMessages = "Vela.hiddenMessages"
         static let lastWhatsNewVersion = "Vela.whatsNew.lastVersion"
         static func migration(_ id: String) -> String { "Vela.migrations.\(id)" }

@@ -45,6 +45,8 @@ nonisolated public struct ClosedBuffer: Identifiable, Hashable, Sendable {
     /// A channel: its Activity entries, which closing it removes and
     /// reopening it puts back.
     public var activity: [ActivityEntry] = []
+    /// Its tile, when it was in one: undoing the close puts it back there.
+    public var tileSlot: TileReinsertion?
 }
 
 /// The undo manager's target for one buffer's undo and redo.
@@ -66,7 +68,8 @@ extension AppModel {
     /// one Vela isn't in is parted too, so the bouncer forgets it), and a
     /// channel comes off its network's auto-join list (its key comes out of
     /// the Keychain). If it was selected, its neighbor to the right (or
-    /// left, at the end) is selected, like a browser tab.
+    /// left, at the end) is selected, like a browser tab; if it was in a
+    /// tile, the tile goes, and the tile active before it takes over.
     ///
     /// It's remembered in ``recentlyClosed`` for ⇧⌘T and File → Recently
     /// Closed, and ⌘Z puts it back, unless `reopenable` is false (a
@@ -87,9 +90,14 @@ extension AppModel {
                 keychain.deleteSecret(account: account)
             }
             closed = closedBuffer(buffer, in: session, autoJoin: removed, key: key)
-            remember(closed!)
         }
-        selectNeighbor(of: buffer, in: session)
+        let tileSlot = takeTile(showing: buffer.id)
+        if var remembered = closed {
+            remembered.tileSlot = tileSlot
+            remember(remembered)
+            closed = remembered
+        }
+        if tileSlot == nil { selectNeighbor(of: buffer, in: session) }
         session.close(buffer)
         if let closed { registerUndoClose(closed) }
     }
@@ -131,8 +139,9 @@ extension AppModel {
         else { return }
         var closed = closedBuffer(channel, in: session, autoJoin: nil, key: nil)
         closed.wasHidden = true
+        closed.tileSlot = takeTile(showing: channel.id)
         remember(closed)
-        selectNeighbor(of: channel, in: session)
+        if closed.tileSlot == nil { selectNeighbor(of: channel, in: session) }
         session.hide(channel)
         // Out of the list, like a removed channel: its mentions go too.
         activityBufferClosed(channel)
@@ -329,10 +338,15 @@ extension AppModel {
         registerUndo(Self.undoName(closed), for: closed.id, bufferName: closed.name) { app, _ in app.undoClose(closed) }
     }
 
-    /// Puts a closed buffer back exactly as it was: selected only if it was.
-    /// Redo closes (or hides) it again.
+    /// Puts a closed buffer back exactly as it was: selected only if it was,
+    /// and in its tile if it had one. Redo closes (or hides) it again.
     private func undoClose(_ closed: ClosedBuffer) {
-        guard restore(closed, selecting: closed.wasSelected) != nil else { return }
+        if let slot = closed.tileSlot {
+            guard let buffer = restore(closed, selecting: false) else { return }
+            reinsertClosedTile(slot, showing: buffer, activating: closed.wasSelected)
+        } else {
+            guard restore(closed, selecting: closed.wasSelected) != nil else { return }
+        }
         registerUndo(Self.undoName(closed), for: closed.id) { app, id in
             guard let buffer = app.session(for: id.networkID)?.buffer(id: id) else { return }
             if closed.wasHidden { app.hide(buffer) } else { app.close(buffer) }

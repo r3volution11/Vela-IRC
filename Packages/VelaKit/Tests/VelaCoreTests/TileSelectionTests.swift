@@ -1,0 +1,589 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Foundation
+import Testing
+@testable import VelaCore
+import VelaIRC
+import VelaStore
+import VelaTestKit
+
+/// Tiles in the app: what's selected and what's on screen. Every tile on
+/// screen is being read, so its lines aren't unread, don't go to Activity
+/// and don't notify, and its read marker keeps up; switching tiles changes
+/// none of that. Closing, hiding and removing take tiles away, and undo
+/// puts them back.
+@MainActor
+@Suite("Tiles: selection and what's on screen")
+struct TileSelectionTests {
+    private final class RecordingNotifier: Notifier {
+        var titles: [String] = []
+        func post(title: String, subtitle: String, body: String, bufferID: BufferID, line: LineReference?, playSound: Bool) {
+            titles.append(title)
+        }
+    }
+
+    @MainActor
+    private struct Fixture {
+        let app: AppModel
+        let sessions: [NetworkSession]
+        let notifier: RecordingNotifier
+        var session: NetworkSession { sessions[0] }
+
+        func buffer(_ name: String, in session: NetworkSession? = nil) throws -> BufferModel {
+            try #require((session ?? self.session).buffer(named: name))
+        }
+
+        /// The tiles' conversations, in reading order ("-" for an empty one).
+        var tiles: [String] {
+            (app.tileGroup?.layout.tiles ?? []).map { tile in
+                tile.bufferID.flatMap { id in app.session(for: id.networkID)?.buffer(id: id)?.name } ?? "-"
+            }
+        }
+    }
+
+    /// An app with networks named `networks` (each "connected", with no
+    /// server), in #vela, #swift and #rust on the first, tiling up to six,
+    /// with nothing selected. Notifications are recorded.
+    private func makeApp(networks: [String] = ["Libera.Chat"], bouncer: BouncerKind = .none) -> Fixture {
+        let folder = TemporaryFolder()
+        let notifier = RecordingNotifier()
+        let app = AppModel(
+            settings: SettingsStore(fileURL: folder.url.appending(path: "settings.json"), watchForChanges: false),
+            networkStore: NetworkConfigStore(fileURL: folder.url.appending(path: "networks.json")),
+            database: nil,
+            keychain: .inMemory(),
+            notifier: notifier,
+            isDemo: true
+        )
+        app.tileLimit = 6
+        let sessions = networks.map { name in
+            var config = NetworkConfig(name: name, host: "irc.test", nick: "doug")
+            config.bouncerKind = bouncer
+            let session = NetworkSession(config: config, database: nil)
+            configure(session)
+            return session
+        }
+        app.installDemoSessions(sessions, selectsChannel: false)
+        feed(sessions[0], ":doug!d@host JOIN #vela", ":doug!d@host JOIN #swift", ":doug!d@host JOIN #rust")
+        return Fixture(app: app, sessions: sessions, notifier: notifier)
+    }
+
+    private func configure(_ session: NetworkSession) {
+        session.nick = "doug"
+        session.connectionState = .connected
+        var support = ISupport()
+        support.apply(["PREFIX=(ov)@+", "CHANTYPES=#", "CASEMAPPING=rfc1459"])
+        session.isupport = support
+    }
+
+    private func feed(_ session: NetworkSession, _ lines: String...) {
+        for line in lines { session.handle(.message(IRCMessage(line: line)!, batch: nil)) }
+    }
+
+    private func say(_ text: String, in channel: String, on session: NetworkSession, from nick: String = "ada") {
+        feed(session, ":\(nick)!a@host PRIVMSG \(channel) :\(text)")
+    }
+
+    /// #vela and #swift side by side, #swift active.
+    private func tiled(_ fixture: Fixture) throws {
+        fixture.app.select(try fixture.buffer("#vela"))
+        #expect(fixture.app.openInNewTile(try fixture.buffer("#swift")) != nil)
+        #expect(fixture.tiles == ["#vela", "#swift"])
+    }
+
+    private func undoManager(for app: AppModel) -> UndoManager {
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+        app.undoManager = undoManager
+        return undoManager
+    }
+
+    private func event(_ undoManager: UndoManager, _ body: () throws -> Void) rethrows {
+        undoManager.beginUndoGrouping()
+        defer { undoManager.endUndoGrouping() }
+        try body()
+    }
+
+    // MARK: Splitting
+
+    @Test func theFirstSplitKeepsTheTileOnScreenAndActivatesTheNewOne() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let vela = try fixture.buffer("#vela")
+        let swift = try fixture.buffer("#swift")
+        app.select(vela)
+        let solo = app.activeTileID
+        #expect(app.screenTiles == [Tile(id: solo, bufferID: vela.id)])
+
+        let new = try #require(app.openInNewTile(swift))
+        #expect(app.tileGroup?.layout.tiles.map(\.id) == [solo, new], "the one tile on screen is the first")
+        #expect(app.activeTileID == new)
+        #expect(app.selectedBufferID == swift.id, "the selection is the active tile's")
+        #expect(app.shownBufferIDs == [vela.id, swift.id])
+        #expect(app.tiledBufferIDs == [vela.id, swift.id])
+        #expect(app.soloTileID != solo, "the window's own tile is another now")
+        #expect(app.isShown(vela.id) && app.isShown(swift.id))
+        #expect(app.isBufferVisible(vela.id) && app.isBufferVisible(swift.id))
+
+        // Opening a tiled conversation again goes to its tile.
+        #expect(app.openInNewTile(vela) == nil)
+        #expect(app.activeTileID == solo)
+        #expect(fixture.tiles == ["#vela", "#swift"])
+    }
+
+    @Test func withTilingOffNothingTiles() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        app.tileLimit = 1
+        app.select(try fixture.buffer("#vela"))
+        #expect(app.openInNewTile(try fixture.buffer("#swift")) == nil)
+        #expect(app.split(.bottom) == nil)
+        #expect(app.tileGroup == nil)
+        #expect(app.shownBufferIDs == [try fixture.buffer("#vela").id])
+    }
+
+    @Test func anEmptyTileWaitsForAConversation() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        app.select(try fixture.buffer("#vela"))
+        let new = try #require(app.split(.bottom))
+        #expect(fixture.tiles == ["#vela", "-"])
+        #expect(app.selectedBufferID == nil, "the empty tile is active")
+        #expect(app.shownBufferIDs == [try fixture.buffer("#vela").id])
+        // Choosing a conversation fills it.
+        app.select(try fixture.buffer("#rust"))
+        #expect(fixture.tiles == ["#vela", "#rust"])
+        #expect(app.activeTileID == new)
+    }
+
+    // MARK: On screen is read
+
+    @Test func aLineInAShownTileThatIsntActiveIsntUnreadOrInActivity() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        try tiled(fixture)
+        let vela = try fixture.buffer("#vela")
+        let rust = try fixture.buffer("#rust")
+
+        say("doug: are you there?", in: "#vela", on: session)
+        #expect(vela.unreadCount == 0)
+        #expect(vela.highlightCount == 0)
+        #expect(app.activity.entries.isEmpty, "shown counts as seen")
+
+        // Off screen, the same counts.
+        say("doug: and here?", in: "#rust", on: session)
+        #expect(rust.unreadCount == 1)
+        #expect(rust.highlightCount == 1)
+        #expect(app.activity.entries.map(\.bufferID) == [rust.id])
+    }
+
+    @Test func notificationsAreSuppressedForShownTiles() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        app.isAppActive = { true }
+        try tiled(fixture)
+
+        say("doug: in the tile that isn't active", in: "#vela", on: session)
+        #expect(fixture.notifier.titles.isEmpty, "nothing for a tile on screen")
+        say("doug: off screen", in: "#rust", on: session)
+        #expect(fixture.notifier.titles == ["ada in #rust"])
+
+        // In the background, a tile on screen notifies like anything else.
+        app.isAppActive = { false }
+        say("doug: now?", in: "#vela", on: session)
+        #expect(fixture.notifier.titles.last == "ada in #vela")
+    }
+
+    @Test func anInactiveWindowCountsNothingAsShown() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        try tiled(fixture)
+        let vela = try fixture.buffer("#vela")
+        let swift = try fixture.buffer("#swift")
+
+        app.isWindowActive = false
+        #expect(!app.isBufferVisible(vela.id) && !app.isBufferVisible(swift.id))
+        #expect(app.isShown(vela.id), "still on screen")
+        say("one", in: "#vela", on: session)
+        say("two", in: "#swift", on: session)
+        #expect(vela.unreadCount == 1)
+        #expect(swift.unreadCount == 1)
+        #expect(vela.unreadMarkerAfter != nil, "the New line, waiting for focus")
+
+        // Focus reads every tile on screen, keeping their New lines.
+        app.isWindowActive = true
+        #expect(vela.unreadCount == 0)
+        #expect(swift.unreadCount == 0)
+        #expect(vela.unreadMarkerAfter != nil)
+        #expect(swift.unreadMarkerAfter != nil)
+    }
+
+    @Test func switchingTilesKeepsTheNewMarker() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        let vela = try fixture.buffer("#vela")
+        let swift = try fixture.buffer("#swift")
+        app.select(vela)
+        say("missed one", in: "#swift", on: session)
+        say("missed two", in: "#swift", on: session)
+        #expect(swift.unreadCount == 2)
+
+        // Arriving on screen: the New line goes above what was missed.
+        let swiftTile = try #require(app.openInNewTile(swift))
+        let marker = try #require(swift.unreadMarkerAfter)
+        #expect(swift.unreadCount == 0)
+        let velaTile = try #require(app.tileGroup?.layout.tiles.first?.id)
+
+        // Going between tiles on screen changes neither.
+        app.activateTile(velaTile)
+        #expect(app.selectedBufferID == vela.id)
+        #expect(swift.unreadMarkerAfter == marker)
+        app.activateTile(swiftTile)
+        #expect(swift.unreadMarkerAfter == marker)
+        app.selectAdjacentTile(forward: true)
+        #expect(app.activeTileID == velaTile)
+        #expect(swift.unreadMarkerAfter == marker)
+    }
+
+    @Test func readMarkersAreSentForATileThatIsntActive() async throws {
+        let interval = NetworkSession.readMarkerInterval
+        NetworkSession.readMarkerInterval = .milliseconds(50)
+        defer { NetworkSession.readMarkerInterval = interval }
+        let factory = MockTransportFactory { transport, _ in
+            transport.setResponder { line in
+                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time message-tags draft/read-marker"] }
+                if line.hasPrefix("CAP REQ :") { return [":irc.test CAP * ACK :\(line.dropFirst("CAP REQ :".count))"] }
+                if line == "CAP END" { return [":irc.test 001 doug :Welcome", ":irc.test 005 doug CHANTYPES=# :are supported"] }
+                if line.hasPrefix("JOIN ") {
+                    return line.dropFirst("JOIN ".count).split(separator: " ")[0].split(separator: ",").flatMap { channel in
+                        [":doug!d@host JOIN \(channel)", ":irc.test MARKREAD \(channel) timestamp=*"]
+                    }
+                }
+                return []
+            }
+        }
+        let folder = TemporaryFolder()
+        let app = AppModel(
+            settings: SettingsStore(fileURL: folder.url.appending(path: "settings.json"), watchForChanges: false),
+            networkStore: NetworkConfigStore(fileURL: folder.url.appending(path: "networks.json")),
+            database: nil,
+            keychain: .inMemory(),
+            notifier: SilentNotifier(),
+            isDemo: true
+        )
+        app.tileLimit = 6
+        var config = NetworkConfig(name: "Test", host: "irc.test", nick: "doug")
+        config.autoJoin = [AutoJoinChannel(name: "#vela"), AutoJoinChannel(name: "#swift")]
+        let session = NetworkSession(config: config, database: nil, transportFactory: factory.makeTransport)
+        app.installDemoSessions([session], selectsChannel: false)
+        session.connect()
+        defer { session.shutdown() }
+        try await waitUntil { factory.latest != nil && session.buffer(named: "#swift") != nil && session.buffer(named: "#vela") != nil }
+        let transport = try #require(factory.latest)
+        let vela = try #require(session.buffer(named: "#vela"))
+        let swift = try #require(session.buffer(named: "#swift"))
+        app.select(vela)
+        app.openInNewTile(swift)
+        #expect(app.selectedBufferID == swift.id)
+
+        // A line in #vela, on screen but not active: read as it arrives,
+        // here and on the server.
+        let time = IRCTime.format(Date().addingTimeInterval(5))
+        transport.receive(lines: ["@time=\(time) :ada!a@host PRIVMSG #vela :hello"])
+        try await waitUntil { transport.sentLines.contains("MARKREAD #vela timestamp=\(time)") }
+        #expect(vela.unreadCount == 0)
+    }
+
+    // MARK: Changing what tiles show
+
+    @Test func selectingReplacesTheActiveTilesConversation() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        try tiled(fixture)
+        let swift = try fixture.buffer("#swift")
+        let rust = try fixture.buffer("#rust")
+        let activeTile = app.activeTileID
+        let later = Date().addingTimeInterval(60)
+        feed(session, "@time=\(IRCTime.format(later)) :ada!a@host PRIVMSG #swift :while on screen")
+        let newest = try #require(swift.lines.last?.time)
+        #expect(swift.lastReadAt != newest)
+
+        app.select(rust)
+        #expect(fixture.tiles == ["#vela", "#rust"])
+        #expect(app.activeTileID == activeTile, "the same tile")
+        #expect(app.selectedBufferID == rust.id)
+        #expect(!app.isTiled(swift.id) && !app.isShown(swift.id))
+        #expect(swift.lastReadAt == newest, "left the screen read to its newest line")
+
+        // A tiled conversation activates its tile rather than moving.
+        app.select(try fixture.buffer("#vela"))
+        #expect(fixture.tiles == ["#vela", "#rust"])
+        #expect(app.activeTileID != activeTile)
+    }
+
+    @Test func parkingAndShowingTheTilesAgain() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        try tiled(fixture)
+        let vela = try fixture.buffer("#vela")
+        let activeTile = app.activeTileID
+
+        // A network's tab: the tiles park, its console shows.
+        app.parkTiles(selecting: app.lastUntiledBuffer(in: session))
+        #expect(!app.areTilesShown)
+        #expect(app.selectedBufferID == session.serverBuffer.id)
+        #expect(app.shownBufferIDs == [session.serverBuffer.id])
+        #expect(app.tiledBufferIDs == [vela.id, try fixture.buffer("#swift").id], "still in their tiles")
+        #expect(app.activeTileID == app.soloTileID)
+        say("doug: parked", in: "#vela", on: session)
+        #expect(vela.unreadCount == 1, "a parked tile isn't on screen")
+
+        app.showTiles()
+        #expect(app.areTilesShown)
+        #expect(app.activeTileID == activeTile)
+        #expect(vela.unreadCount == 0, "back on screen: read")
+        #expect(vela.unreadMarkerAfter != nil, "with its New line")
+
+        // Discover parks them too; choosing a tiled conversation brings
+        // them back with its tile active.
+        app.clearSelection()
+        #expect(!app.areTilesShown)
+        #expect(app.selectedBufferID == nil)
+        #expect(app.shownBufferIDs.isEmpty)
+        app.select(vela)
+        #expect(app.areTilesShown)
+        #expect(app.selectedBufferID == vela.id)
+
+        // Choosing an untiled conversation while parked shows it alone.
+        app.parkTiles()
+        app.select(try fixture.buffer("#rust"))
+        #expect(!app.areTilesShown)
+        #expect(app.shownBufferIDs == [try fixture.buffer("#rust").id])
+    }
+
+    @Test func closingATileKeepsItsConversation() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        try tiled(fixture)
+        let swift = try fixture.buffer("#swift")
+        let rust = try fixture.buffer("#rust")
+        app.openInNewTile(rust)
+        let rustTile = app.activeTileID
+        say("while on screen", in: "#rust", on: session)
+
+        let reinsertion = try #require(app.closeTile(rustTile))
+        #expect(fixture.tiles == ["#vela", "#swift"])
+        #expect(app.selectedBufferID == swift.id, "the tile active before it")
+        #expect(session.buffer(named: "#rust") === rust, "still open")
+        #expect(rust.unreadCount == 0)
+
+        #expect(app.reinsertTile(reinsertion))
+        #expect(fixture.tiles == ["#vela", "#swift", "#rust"])
+        #expect(app.activeTileID == rustTile)
+
+        // Down to one tile, the window untiles, the tile staying on.
+        let velaTile = try #require(app.tileGroup?.layout.tiles.first?.id)
+        app.closeTile(rustTile)
+        app.closeTile(app.activeTileID)
+        #expect(app.tileGroup == nil)
+        #expect(app.soloTileID == velaTile)
+        #expect(app.selectedBufferID == (try fixture.buffer("#vela")).id)
+        #expect(app.shownBufferIDs == [(try fixture.buffer("#vela")).id])
+    }
+
+    @Test func untilingKeepsTheActiveTile() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        let active = app.activeTileID
+        app.untile()
+        #expect(app.tileGroup == nil)
+        #expect(app.soloTileID == active)
+        #expect(app.selectedBufferID == (try fixture.buffer("#swift")).id)
+        #expect(app.tiledBufferIDs.isEmpty)
+    }
+
+    @Test func arrangingAndDividersLeaveTheScreenAlone() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        app.split(.bottom, showing: try fixture.buffer("#rust"))
+        let shown = app.shownBufferIDs
+        let selected = app.selectedBufferID
+        app.arrangeTiles(.grid)
+        app.setTileFractions([3, 1], at: [], minimum: 0.1)
+        #expect(app.shownBufferIDs == shown)
+        #expect(app.selectedBufferID == selected)
+        #expect(fixture.tiles == ["#vela", "#swift", "#rust"])
+    }
+
+    // MARK: Replies with no conversation of their own
+
+    @Test func activeBufferFallsBackToTheLastActiveTileOnTheNetwork() throws {
+        let fixture = makeApp(networks: ["Libera.Chat", "OFTC"])
+        let app = fixture.app
+        let (libera, oftc) = (fixture.sessions[0], fixture.sessions[1])
+        feed(oftc, ":doug!d@host JOIN #debian")
+        let vela = try fixture.buffer("#vela")
+        let swift = try fixture.buffer("#swift")
+        let debian = try fixture.buffer("#debian", in: oftc)
+        app.select(vela)
+        app.openInNewTile(swift)
+        app.openInNewTile(debian)
+        #expect(app.activeBuffer(in: oftc) === debian, "the active tile's")
+        #expect(app.activeBuffer(in: libera) === swift, "the most recently active on Libera.Chat")
+        app.select(vela)
+        #expect(app.activeBuffer(in: libera) === vela)
+        #expect(app.activeBuffer(in: oftc) === debian)
+
+        // An INVITE lands there.
+        app.select(debian)
+        feed(libera, ":ada!a@host INVITE doug #elsewhere")
+        #expect(vela.lines.last?.text.contains("invited") == true)
+
+        // Parked, only the conversation on screen counts.
+        app.parkTiles(selecting: oftc.serverBuffer)
+        #expect(app.activeBuffer(in: libera) == nil)
+    }
+
+    // MARK: Conversations going away
+
+    @Test func closingATiledConversationTakesItsTileAndUndoPutsItBack() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let swift = try fixture.buffer("#swift")
+        let rust = try fixture.buffer("#rust")
+        app.openInNewTile(rust)
+        let rustTile = app.activeTileID
+        app.activateTile(try #require(app.tileGroup?.layout.tile(showing: swift.id)?.id))
+        app.activateTile(rustTile)
+
+        event(undoManager) { app.close(rust) }
+        #expect(session.buffer(named: "#rust") == nil)
+        #expect(fixture.tiles == ["#vela", "#swift"])
+        #expect(app.selectedBufferID == swift.id, "the tile active before it")
+        let closed = try #require(app.recentlyClosed.first)
+        #expect(closed.tileSlot != nil)
+        #expect(closed.wasSelected)
+
+        undoManager.undo()
+        #expect(fixture.tiles == ["#vela", "#swift", "#rust"])
+        #expect(app.activeTileID == rustTile, "back where it was, active as it was")
+        #expect(app.selectedBufferID == (try fixture.buffer("#rust")).id)
+
+        // Closing one that isn't active leaves the active one alone.
+        let vela = try fixture.buffer("#vela")
+        event(undoManager) { app.close(vela) }
+        #expect(fixture.tiles == ["#swift", "#rust"])
+        #expect(app.activeTileID == rustTile)
+        undoManager.undo()
+        #expect(fixture.tiles == ["#vela", "#swift", "#rust"])
+        #expect(app.activeTileID == rustTile)
+        #expect(app.isShown((try fixture.buffer("#vela")).id))
+    }
+
+    @Test func closingDownToOneTileUntilesAndUndoTilesAgain() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let velaTile = try #require(app.tileGroup?.layout.tiles.first?.id)
+        let swift = try fixture.buffer("#swift")
+        event(undoManager) { app.close(swift) }
+        #expect(app.tileGroup == nil)
+        #expect(app.soloTileID == velaTile, "the tile left keeps its id")
+        #expect(app.selectedBufferID == (try fixture.buffer("#vela")).id)
+
+        undoManager.undo()
+        #expect(fixture.tiles == ["#vela", "#swift"])
+        #expect(app.selectedBufferID == (try fixture.buffer("#swift")).id)
+    }
+
+    @Test func reopeningFromRecentlyClosedSelectsWithoutATile() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        app.openInNewTile(try fixture.buffer("#rust"))
+        app.close(try fixture.buffer("#rust"))
+        app.reopenLastClosed()
+        #expect(fixture.tiles == ["#vela", "#rust"], "into the active tile, like any selection")
+    }
+
+    @Test func hidingATiledChannelTakesItsTile() throws {
+        let fixture = makeApp(bouncer: .znc)
+        let (app, session) = (fixture.app, fixture.session)
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let swift = try fixture.buffer("#swift")
+        event(undoManager) { app.detach(swift) }
+        feed(session, ":doug!d@host PART #swift")
+        #expect(swift.isDetached)
+
+        event(undoManager) { app.hide(swift) }
+        #expect(session.buffer(named: "#swift") == nil)
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == (try fixture.buffer("#vela")).id)
+        undoManager.undo()
+        #expect(fixture.tiles == ["#vela", "#swift"])
+    }
+
+    @Test func removingANetworkPrunesItsTiles() throws {
+        let fixture = makeApp(networks: ["Libera.Chat", "OFTC"])
+        let app = fixture.app
+        let (libera, oftc) = (fixture.sessions[0], fixture.sessions[1])
+        feed(oftc, ":doug!d@host JOIN #debian")
+        let debian = try fixture.buffer("#debian", in: oftc)
+        app.select(try fixture.buffer("#vela"))
+        app.openInNewTile(debian)
+        app.openInNewTile(try fixture.buffer("#rust"))
+        #expect(fixture.tiles == ["#vela", "#debian", "#rust"])
+
+        app.removeNetwork(id: libera.id)
+        #expect(app.tileGroup == nil, "one tile left: untiled")
+        #expect(app.selectedBufferID == debian.id)
+        #expect(app.shownBufferIDs == [debian.id])
+    }
+
+    @Test func aConversationClosedAnotherWayLosesItsTile() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        try tiled(fixture)
+        app.openInNewTile(try fixture.buffer("#rust"))
+        session.close(try fixture.buffer("#vela"))
+        #expect(fixture.tiles == ["#swift", "#rust"])
+        #expect(!app.isTiled(BufferID(networkID: session.id, foldedName: "#vela")))
+    }
+
+    // MARK: Saving
+
+    @Test func everyChangeIsSavedAndUntilingForgetsIt() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        #expect(app.launchRecord.tiles == nil)
+        try tiled(fixture)
+        let saved = try #require(app.launchRecord.tiles.flatMap(TileRecord.decode))
+        #expect(saved.group == app.tileGroup)
+
+        app.setTileFractions([2, 1], at: [])
+        #expect(app.launchRecord.tiles.flatMap(TileRecord.decode)?.group == app.tileGroup)
+        app.parkTiles()
+        #expect(app.launchRecord.tiles.flatMap(TileRecord.decode)?.group.isShown == false)
+        app.untile()
+        #expect(app.launchRecord.tiles == nil)
+    }
+
+    @Test func withTilingOffTheRecordIsNeverTouched() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        app.tileLimit = 1
+        app.launchRecord.tiles = "left by another build"
+        app.select(try fixture.buffer("#vela"))
+        app.select(try fixture.buffer("#swift"))
+        app.clearSelection()
+        #expect(app.launchRecord.tiles == "left by another build")
+    }
+}

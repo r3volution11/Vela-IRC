@@ -72,10 +72,28 @@ public final class AppModel: SessionHost {
     public let discovery: ChannelDiscovery
 
     public private(set) var sessions: [NetworkSession] = []
-    public private(set) var selectedBufferID: BufferID?
+    /// The conversation selected: the one on screen, or with tiles, the
+    /// active tile's. Changed only by `setScreen` (AppModel+Tiles.swift),
+    /// with what's on screen.
+    public internal(set) var selectedBufferID: BufferID?
+    /// The window's tiles, shown or parked; nil without. See
+    /// AppModel+Tiles.swift and Tiles/.
+    public internal(set) var tileGroup: TileGroup?
+    /// The conversations on screen: the tiles' while they're shown,
+    /// otherwise the selected one. Changes only when that set does.
+    public internal(set) var shownBufferIDs: Set<BufferID> = []
+    /// The conversations in tiles, shown or parked. Changes only when that
+    /// set does.
+    public internal(set) var tiledBufferIDs: Set<BufferID> = []
+    /// The window's one tile, without tiles or while they're parked. The
+    /// first split makes it the group's first tile, so its list stays.
+    public internal(set) var soloTileID = TileID()
+    /// The most tiles the window holds: 1, so nothing tiles, until tiling
+    /// is on (`TilingFeature`).
+    public internal(set) var tileLimit = TilingFeature.isEnabled ? TilingFeature.deviceLimit : 1
     /// The buffer last selected on each network, so going back to a network
     /// (its tab, ⌃⌘[ / ⌃⌘]) returns to where you were there.
-    @ObservationIgnored private var lastSelectedOnNetwork: [UUID: BufferID] = [:]
+    @ObservationIgnored var lastSelectedOnNetwork: [UUID: BufferID] = [:]
     public private(set) var lastError: String?
     /// True once ``start()`` has restored saved networks and buffers, with
     /// each buffer's recent history (at once in demo mode). Siri and
@@ -169,13 +187,13 @@ public final class AppModel: SessionHost {
     /// Whether the main window is key; drives unread counting.
     public var isWindowActive = true {
         didSet {
-            guard isWindowActive != oldValue, let buffer = selectedBuffer, let session = selectedSession else { return }
-            if isWindowActive { prepareUnreadMarker(buffer) }
-            // Focusing reads what arrived meanwhile. Losing focus records how
-            // far the reader got, so the "New" marker goes above the next line.
-            session.markRead(buffer)
+            guard isWindowActive != oldValue else { return }
+            windowActivityChanged()
         }
     }
+    /// Whether Vela is the active app, for notifications: none for a
+    /// conversation on screen in the active app. Tests swap it.
+    @ObservationIgnored var isAppActive: @MainActor () -> Bool = { AppLifecycle.isActive }
 
     @ObservationIgnored let notifier: Notifier
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
@@ -356,6 +374,7 @@ public final class AppModel: SessionHost {
             await loadActivity()
             expireActivity()
             restoreSelection()
+            restoreTiles()
             for session in sessions where session.config.autoConnect && !isOrphanedChild(session) {
                 session.connect()
             }
@@ -506,18 +525,9 @@ public final class AppModel: SessionHost {
         }
     }
 
-    public func isBufferVisible(_ id: BufferID) -> Bool {
-        isWindowActive && selectedBufferID == id
-    }
-
-    public func activeBuffer(in session: NetworkSession) -> BufferModel? {
-        guard let id = selectedBufferID, id.networkID == session.id else { return nil }
-        return session.buffer(id: id)
-    }
-
     public func session(_ session: NetworkSession, didReceiveNotable line: ChatLine, in buffer: BufferModel) {
         requestDockAttention(for: line, in: buffer)
-        guard !isBufferVisible(buffer.id) || !AppLifecycle.isActive else { return }
+        guard !isBufferVisible(buffer.id) || !isAppActive() else { return }
         let isQuery = buffer.kind == .query
         if line.isHighlight && !settings[.notifyHighlights] { return }
         if isQuery && !line.isHighlight && !settings[.notifyPrivateMessages] { return }
@@ -608,31 +618,19 @@ public final class AppModel: SessionHost {
         sessions.first { $0.id == id }
     }
 
-    public func select(_ buffer: BufferModel) {
-        guard selectedBufferID != buffer.id else { return }
-        // The buffer being left was on screen: it's read to its newest line.
-        if isWindowActive, let previous = selectedBuffer { selectedSession?.markRead(previous) }
-        selectedBufferID = buffer.id
-        lastSelectedOnNetwork[buffer.id.networkID] = buffer.id
-        prepareUnreadMarker(buffer)
-        session(for: buffer.id.networkID)?.markRead(buffer)
+    /// `id` was selected: going back to its network returns to it, and
+    /// Vela reopens it at launch.
+    func noteSelected(_ id: BufferID) {
+        lastSelectedOnNetwork[id.networkID] = id
         // Demo mode shares the real app's defaults; don't replace the
         // channel Vela reopens with a demo one (or, in Vela Dev, one of the
         // developer simulator's).
         #if DEBUG
-        let remembers = !isDemo && !DevSimulator.isSimulated(buffer.id.networkID)
+        let remembers = !isDemo && !DevSimulator.isSimulated(id.networkID)
         #else
         let remembers = !isDemo
         #endif
-        if remembers { UserDefaults.standard.set(buffer.id.description, forKey: "Vela.lastSelectedBuffer") }
-    }
-
-    /// Selects nothing, for a page that isn't a conversation (Discover).
-    /// The conversation being left is read to its newest line.
-    public func clearSelection() {
-        guard let previous = selectedBuffer else { return }
-        if isWindowActive { selectedSession?.markRead(previous) }
-        selectedBufferID = nil
+        if remembers { UserDefaults.standard.set(id.description, forKey: "Vela.lastSelectedBuffer") }
     }
 
     public func select(bufferID: BufferID) {
@@ -694,7 +692,7 @@ public final class AppModel: SessionHost {
         }
     }
 
-    private func prepareUnreadMarker(_ buffer: BufferModel) {
+    func prepareUnreadMarker(_ buffer: BufferModel) {
         buffer.unreadMarkerAfter = buffer.unreadCount > 0 ? (buffer.lastReadAt ?? .distantPast) : nil
     }
 
@@ -758,7 +756,8 @@ public final class AppModel: SessionHost {
             session.shutdown()
             sessions.removeAll { $0.id == id }
         }
-        if selectedBufferID?.networkID == id { selectedBufferID = nil }
+        // Off the screen and out of its tiles.
+        removeFromScreen(network: id)
         forgetClosed(inNetwork: id)
         // Its saved entries go with the rest of it (deleteNetwork), and after
         // any of its entries still waiting to be written.
@@ -1237,8 +1236,8 @@ public final class AppModel: SessionHost {
         sessions.removeAll { $0 === session }
         lastSelectedOnNetwork[session.id] = nil
         activity.remove(networkID: session.id)
-        guard wasSelected else { return }
-        selectedBufferID = nil
+        removeFromScreen(network: session.id)
+        guard wasSelected, selectedBufferID == nil else { return }
         if let buffer = orderedBuffers.first { select(buffer) }
     }
     #endif
