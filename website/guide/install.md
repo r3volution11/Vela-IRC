@@ -10,7 +10,16 @@ import AppStoreBadge from '../.vitepress/theme/components/AppStoreBadge.vue'
 
 # Install Vela
 
+<div v-if="MAC_APP_STORE_READY">
+
 Vela is free on the Mac, iPhone and iPad. On a Mac, download it from this site or get it from the Mac App Store. On iPhone and iPad, it comes from the App Store.
+
+</div>
+<div v-if="!MAC_APP_STORE_READY">
+
+Vela is free on the Mac, iPhone and iPad. On a Mac, download it from this site; it's coming soon to the Mac App Store. On iPhone and iPad, it comes from the App Store.
+
+</div>
 
 <DownloadCard device="touch" only="iphone ipad" />
 
@@ -18,7 +27,16 @@ Vela is free on the Mac, iPhone and iPad. On a Mac, download it from this site o
 
 <DownloadCard />
 
+<div v-if="MAC_APP_STORE_READY">
+
 Vela for Mac comes two ways: as a direct download, **Vela.dmg**, from this site, or from the Mac App Store. It's the same app either way; [what differs](#editions) is mostly how it updates.
+
+</div>
+<div v-if="!MAC_APP_STORE_READY">
+
+Vela for Mac comes two ways: as a direct download, **Vela.dmg**, from this site, or, soon, from the Mac App Store. It's the same app either way; [what differs](#editions) is mostly how it updates.
+
+</div>
 
 ### Install from the Disk Image
 
