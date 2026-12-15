@@ -70,7 +70,9 @@ struct TileView: View {
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
     @Environment(\.compactShell) private var compactShell
-    @Environment(\.tileContext) private var tileContext
+    /// The tile's role, not its `tileContext`: this body mustn't run as
+    /// the active tile changes.
+    @Environment(\.tileRole) private var tileRole
     let tile: Tile
     /// For the message box to scroll the message list (Page Up, Home…).
     @State private var messageListLink = MessageListLink()
@@ -80,7 +82,7 @@ struct TileView: View {
         let session = tile.bufferID.flatMap { app.session(for: $0.networkID) }
         // The tabs are the window's: in the tile that hosts its accessories,
         // or with several tiles, around them all.
-        let usesTabs = style.navigationStyle == .tabs && tileContext.hostsAccessories && !tileContext.isTiled
+        let usesTabs = style.navigationStyle == .tabs && tileRole.hostsAccessories && !tileRole.isTiled
         // On a material, each part tints it once: the conversation's color
         // goes under the conversation only, not under the header and input
         // too (which would tint those twice).
@@ -91,7 +93,7 @@ struct TileView: View {
                 TabStackView(placement: .titleBar)
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
-            } else if tileContext.isTiled {
+            } else if tileRole.isTiled {
                 // An empty tile has no header: Choose a Conversation fills it.
             } else {
                 // Nothing selected: the bell stays where the header has it,
@@ -106,7 +108,7 @@ struct TileView: View {
                         }
                     }
                     .overlay(alignment: .trailing) {
-                        if !app.sessions.isEmpty, tileContext.hostsAccessories {
+                        if !app.sessions.isEmpty, tileRole.hostsAccessories {
                             ActivityButton().padding(.trailing, 12)
                         }
                     }
@@ -151,7 +153,7 @@ struct TileView: View {
                 InputBar(buffer: buffer, session: session)
                     .id(buffer.id)
                     .environment(\.nickColorBuffer, buffer)
-            } else if tileContext.isTiled {
+            } else if tileRole.isTiled {
                 EmptyTileView(tile: tile)
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
             } else {

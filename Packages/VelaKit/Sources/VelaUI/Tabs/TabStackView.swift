@@ -158,7 +158,12 @@ struct TabStackView: View {
     private func rowDescription() -> String {
         switch interaction.activeKeyboardRow {
         case .networks:
-            return ["Networks", app.selectedSession?.displayName].compactMap { $0 }.joined(separator: ", ")
+            return ["Networks", app.tilesOnScreen ? "Tiles" : app.selectedSession?.displayName].compactMap { $0 }.joined(separator: ", ")
+        case .channels where app.tilesOnScreen:
+            let tiles = app.screenTiles
+            let index = tiles.firstIndex { $0.id == app.activeTileID } ?? 0
+            let name = tiles.indices.contains(index) ? TileNames.name(of: tiles[index], in: app) : ""
+            return "Tiles, \(name), tile \(index + 1) of \(tiles.count)"
         case .channels:
             let current = app.selectedBuffer.flatMap { buffer in app.selectedSession.map { TabDescriptions.spoken(buffer, in: $0) } }
             return ["Channels", current].compactMap { $0 }.joined(separator: ", ")

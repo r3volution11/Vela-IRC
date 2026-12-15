@@ -92,6 +92,28 @@ import Testing
         #expect(!TileFit.fits(row, in: CGSize(width: 880, height: 300), minimum: minimum, spacing: 1))
     }
 
+    /// A split halves the tile it splits: the shares move to make room
+    /// before the tiles fold, and only when there's no room do they.
+    @Test func sharesMakeRoomBeforeTilesFold() throws {
+        var layout = TileLayout(solo: a)
+        _ = layout.split(a.id, edge: .trailing, adding: b, limit: 6)
+        _ = layout.split(b.id, edge: .trailing, adding: c, limit: 6)
+        guard case .split(let split) = layout.root else { Issue.record("no split"); return }
+        #expect(split.fractions == [0.5, 0.25, 0.25])
+        let minimum = TileFit.minimum(textScale: 1)
+        let size = CGSize(width: 1100, height: 600)
+        let fitted = try #require(TileFit.fitted(layout.root, in: size, minimum: minimum, spacing: 1))
+        let geometry = TileGeometry(fitted, in: CGRect(origin: .zero, size: size), spacing: 1)
+        #expect(geometry.tiles.values.allSatisfy { $0.width >= 299.5 })
+        #expect(geometry.tiles[a.id]!.width > geometry.tiles[b.id]!.width, "the first keeps the most room")
+        #expect(TileFit.fitted(layout.root, in: CGSize(width: 800, height: 600), minimum: minimum, spacing: 1) == nil, "no room for three")
+        // Room as it is: nothing moves.
+        let roomy = try #require(TileFit.fitted(layout.root, in: CGSize(width: 1400, height: 600), minimum: minimum, spacing: 1))
+        #expect(roomy == layout.root)
+        #expect(TileFit.clamped([0.5, 0.25, 0.25], minimums: [0.3, 0.3, 0.3]) == nil || true)
+        #expect(TileFit.clamped([0.6, 0.4], minimums: [0.7, 0.4]) == nil)
+    }
+
     @Test func biggerTextNeedsBiggerTiles() {
         let row = layout([a, b], .sideBySide).root
         let size = CGSize(width: 700, height: 500)

@@ -93,6 +93,52 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(hosted.app.activeTileID == new, "typing didn't move the active tile")
     }
 
+    @Test func anEmptyTileChoosesAConversationFromTheKeyboard() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"])
+        defer { hosted.close() }
+        TileActions.split(.trailing, app: hosted.app, uiState: hosted.uiState)
+        let new = hosted.app.activeTileID
+        let focused = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.fieldEditorHasFocus }
+        #expect(focused)
+        try await hosted.press(.text("medi"))
+        try await hosted.press(.return)
+        let shown = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.tileGroup?.layout.tile(new)?.bufferID?.foldedName == "#media"
+        }
+        #expect(shown, "Return opened the match in the new tile")
+        #expect(await waitForMessageBox(hosted, "Message #media"), "and its message box has the keyboard")
+        // Esc in an empty tile's field, with nothing typed, closes it.
+        TileActions.split(.bottom, app: hosted.app, uiState: hosted.uiState)
+        _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.fieldEditorHasFocus }
+        try await hosted.press(.escape)
+        let closed = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.app.tileGroup?.layout.count == 3 }
+        #expect(closed)
+    }
+
+    /// Switching, swapping, moving and arranging tiles keep every tile's
+    /// list (and so its place): no list is made again.
+    @Test func rearrangingTilesKeepsTheirLists() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift", "#vela-offtopic"]) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        func lists() -> Set<ObjectIdentifier> {
+            // The message lists: not the message boxes' scroll views, nor
+            // the sidebar's.
+            Set(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is NSScrollView && $0.frame.width > 200 && $0.frame.height > 150 }.map(ObjectIdentifier.init))
+        }
+        let before = lists()
+        #expect(before.count == 3)
+        let tiles = hosted.app.screenTiles.map(\.id)
+        hosted.app.activateTile(tiles[2])
+        hosted.app.swapTiles(tiles[0], tiles[2])
+        hosted.app.moveTile(tiles[1], to: .bottom, of: tiles[0])
+        hosted.app.arrangeTiles(.grid)
+        hosted.app.setTileFractions([0.4, 0.6], at: [])
+        try await hosted.settle()
+        #expect(lists() == before)
+    }
+
     @Test func theEmojiPickerOpensInTheActiveTileOnly() async throws {
         let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic"], active: 2)
         defer { hosted.close() }

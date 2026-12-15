@@ -96,6 +96,11 @@ private struct ActiveTileMessageBoxHighlight: View {
 /// A tile, to VoiceOver: a group named for its conversation ("#vela,
 /// Libera.Chat"), "Tile 2 of 4", selected when it's the active one.
 /// Nothing changes for the window's one tile.
+///
+/// The group comes and goes with tiling, so the first split (and closing
+/// down to one tile) makes the remaining tile's views, its list among
+/// them, anew: it opens at its newest lines. Keeping it would put a group
+/// around the window's one conversation for everyone.
 struct TileAccessibility: ViewModifier {
     @Environment(\.tileContext) private var tileContext
     let buffer: BufferModel?

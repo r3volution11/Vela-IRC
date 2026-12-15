@@ -133,11 +133,75 @@ nonisolated enum TileFit {
         return CGSize(width: (baseMinimum.width * scale).rounded(), height: (baseMinimum.height * scale).rounded())
     }
 
-    /// Whether every tile of `root` laid out in `size` is at least
-    /// `minimum`.
+    /// Whether every tile of `root` can be at least `minimum` in `size`:
+    /// as its shares say, or with them moved enough to make room
+    /// (``fitted(_:in:minimum:spacing:)``).
     static func fits(_ root: TileNode, in size: CGSize, minimum: CGSize, spacing: CGFloat) -> Bool {
-        let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: spacing)
-        return geometry.tiles.values.allSatisfy { $0.width >= minimum.width - 0.5 && $0.height >= minimum.height - 0.5 }
+        fitted(root, in: size, minimum: minimum, spacing: spacing) != nil
+    }
+
+    /// `root` with each split's shares moved just enough for every tile to
+    /// be at least `minimum` in `size` (a split gives its new tile half of
+    /// its old one's room, which can be too little), the rest keeping their
+    /// proportions; `root` itself when it fits as it is; nil when even that
+    /// can't make room: then the tiles fold. What's laid out, not saved:
+    /// the shares are saved only when a divider is dragged.
+    static func fitted(_ root: TileNode, in size: CGSize, minimum: CGSize, spacing: CGFloat) -> TileNode? {
+        fit(root, length: size, minimum: minimum, spacing: spacing)
+    }
+
+    private static func fit(_ node: TileNode, length size: CGSize, minimum: CGSize, spacing: CGFloat) -> TileNode? {
+        switch node {
+        case .tile:
+            return size.width >= minimum.width - 0.5 && size.height >= minimum.height - 0.5 ? node : nil
+        case .split(var split):
+            let horizontal = split.axis == .horizontal
+            let total = horizontal ? size.width : size.height
+            let length = total - spacing * CGFloat(split.children.count - 1)
+            guard length > 0 else { return nil }
+            let minimums = split.children.map { Double(extent(of: $0, along: split.axis, minimum: minimum, spacing: spacing) / length) }
+            guard let fractions = clamped(split.fractions, minimums: minimums) else { return nil }
+            var children: [TileNode] = []
+            for (child, fraction) in zip(split.children, fractions) {
+                let childLength = length * CGFloat(fraction)
+                let childSize = horizontal ? CGSize(width: childLength, height: size.height) : CGSize(width: size.width, height: childLength)
+                guard let fitted = fit(child, length: childSize, minimum: minimum, spacing: spacing) else { return nil }
+                children.append(fitted)
+            }
+            split.children = children
+            split.fractions = fractions
+            return .split(split)
+        }
+    }
+
+    /// The least room `node` needs along `axis`.
+    private static func extent(of node: TileNode, along axis: TileAxis, minimum: CGSize, spacing: CGFloat) -> CGFloat {
+        switch node {
+        case .tile:
+            return axis == .horizontal ? minimum.width : minimum.height
+        case .split(let split):
+            let extents = split.children.map { extent(of: $0, along: axis, minimum: minimum, spacing: spacing) }
+            return split.axis == axis ? extents.reduce(0, +) + spacing * CGFloat(extents.count - 1) : extents.max() ?? 0
+        }
+    }
+
+    /// `fractions` with each at least its minimum, the others shrinking in
+    /// proportion to make room; nil when the minimums take more than all.
+    static func clamped(_ fractions: [Double], minimums: [Double]) -> [Double]? {
+        guard fractions.count == minimums.count, minimums.reduce(0, +) <= 1 + 1e-9 else { return nil }
+        var result = fractions
+        var pinned = Set<Int>()
+        for _ in fractions.indices {
+            let under = result.indices.filter { !pinned.contains($0) && result[$0] < minimums[$0] - 1e-9 }
+            guard !under.isEmpty else { break }
+            pinned.formUnion(under)
+            let free = 1 - pinned.reduce(0) { $0 + minimums[$1] }
+            let rest = result.indices.filter { !pinned.contains($0) }
+            let restTotal = rest.reduce(0) { $0 + fractions[$1] }
+            for index in pinned { result[index] = minimums[index] }
+            for index in rest { result[index] = restTotal > 0 ? fractions[index] / restTotal * free : free / Double(rest.count) }
+        }
+        return result
     }
 
     /// The smallest share of a split of `length` a tile may have when a

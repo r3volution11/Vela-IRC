@@ -47,9 +47,22 @@ struct TileContext: Equatable {
     var placeDescription: String { "Tile \(index + 1) of \(count)" }
 }
 
+/// What a tile is in the window, apart from whether it's active: what the
+/// tile's own body reads (``TileView``), so switching tiles doesn't run it
+/// (and remake its message list's view) but only the header's and the
+/// small views that show which tile is active.
+struct TileRole: Equatable {
+    var isTiled: Bool
+    var hostsAccessories: Bool
+
+    static let standalone = TileRole(isTiled: false, hostsAccessories: true)
+}
+
 extension EnvironmentValues {
     /// The tile these views are in (``TileContext/standalone`` outside one).
     @Entry var tileContext = TileContext.standalone
+    /// ``tileContext`` without what changes as tiles are switched.
+    @Entry var tileRole = TileRole.standalone
     /// The id of the tile these views are in; nil outside one, where they
     /// take every request as the window's one conversation did. Set apart
     /// from ``tileContext`` so the lists that read it don't run again as

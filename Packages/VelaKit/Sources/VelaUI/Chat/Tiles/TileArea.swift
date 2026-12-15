@@ -36,26 +36,36 @@ struct TileArea: View {
     private var liveFractions: [[Int]: [Double]] { uiState.tileFractions.fractions }
 
     var body: some View {
-        if let group = app.tileGroup, group.isShown, group.layout.count > 1 {
-            tiled(group.layout)
-        } else {
-            solo
+        // One structure for one tile and several (and folded): the window's
+        // one tile is the first tile when it's split, and the active tile
+        // the one left when it untiles, so its list keeps its place.
+        let layout = app.tileGroup.flatMap { $0.isShown && $0.layout.count > 1 ? $0.layout : nil }
+        let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13))
+        // The tree as laid out: its shares moved to give every tile room,
+        // or nil when they can't all have it (folded).
+        let fitted = layout.flatMap { size == .zero ? $0.root : TileFit.fitted($0.root, in: size, minimum: minimum, spacing: spacing) }
+        let fits = layout == nil || fitted != nil
+        let placement = placement
+        let gap = layout == nil ? 0 : self.gap
+        VStack(spacing: 0) {
+            if layout != nil, placement.tabsAbove {
+                TabStackView(placement: style.tabPlacement)
+            }
+            tiles(layout, fitted: fitted, minimum: minimum, gap: gap)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(gap)
+                .background { if gap > 0 { theme[ThemeKey.tileGap] } }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { new in
+                    size = CGSize(width: max(0, new.width - gap * 2), height: max(0, new.height - gap * 2))
+                }
+            if layout != nil, placement.tabsBelow {
+                TabStackView(placement: .bottom)
+            }
         }
-    }
-
-    // MARK: One tile
-
-    /// The window's one tile: today's conversation, with its tab stacks
-    /// inside it.
-    private var solo: some View {
-        let id = app.activeTileID
-        let tile = Tile(id: id, bufferID: app.selectedBufferID)
-        return TileView(tile: tile)
-            .id(tile.id)
-            .environment(\.tileID, tile.id)
-            .environment(\.tileContext, TileContext(id: tile.id, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true))
-            .environment(\.textCacheCapacity, MessageTextCache.capacity(forTiles: 1))
-            .publishesTileDropTargets(.tile(tile), spacing: 0, drag: uiState.tileDrag)
+        .onChange(of: layout == nil || fits, initial: true) { _, fits in app.setTilesFolded(!fits) }
+        .onDisappear { app.setTilesFolded(false) }
+        // Switching tiles is said, with where the tile is.
+        .onChange(of: layout?.activeTileID) { _, id in if let id { announceActiveTile(id) } }
     }
 
     // MARK: Tiles
@@ -71,94 +81,67 @@ struct TileArea: View {
         TileChromePlacement(style: style)
     }
 
-    private func tiled(_ layout: TileLayout) -> some View {
-        let tiles = layout.tiles
-        let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13))
-        let fits = size == .zero || TileFit.fits(layout.root, in: size, minimum: minimum, spacing: spacing)
-        let edges = TileTreeEdges.edges(of: layout.root)
-        let placement = placement
-        return VStack(spacing: 0) {
-            if placement.tabsAbove {
-                TabStackView(placement: style.tabPlacement)
-            }
-            Group {
-                if fits {
-                    tree(layout, tiles: tiles, edges: edges, minimum: minimum)
-                } else {
-                    folded(layout, tiles: tiles)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(gap)
-            .background { if gap > 0 { theme[ThemeKey.tileGap] } }
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { new in
-                size = CGSize(width: max(0, new.width - gap * 2), height: max(0, new.height - gap * 2))
-            }
-            if placement.tabsBelow {
-                TabStackView(placement: .bottom)
-            }
-        }
-        .onChange(of: fits, initial: true) { _, fits in app.setTilesFolded(!fits) }
-        .onDisappear { app.setTilesFolded(false) }
-        // Switching tiles is said, with where the tile is.
-        .onChange(of: layout.activeTileID) { _, id in announceActiveTile(id) }
-    }
-
-    private func tree(_ layout: TileLayout, tiles: [Tile], edges: [TileID: TileEdges], minimum: CGSize) -> some View {
-        let geometry = TileGeometry(layout.root, in: CGRect(origin: .zero, size: size), spacing: spacing, fractions: liveFractions)
-        let capacity = MessageTextCache.capacity(forTiles: tiles.count)
-        return TileTreeLayout(root: layout.root, spacing: spacing, fractions: liveFractions) {
-            ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
-                let tileEdges = edges[tile.id] ?? []
+    /// The tiles on screen: the window's one (no `layout`); every tile; or,
+    /// when they don't fit, the active one alone.
+    private func tiles(_ layout: TileLayout?, fitted: TileNode?, minimum: CGSize, gap: CGFloat) -> some View {
+        let solo = Tile(id: app.activeTileID, bufferID: app.selectedBufferID)
+        let isTree = layout != nil && fitted != nil
+        let fits = layout == nil || fitted != nil
+        let root: TileNode = fitted ?? .tile(layout?.activeTile ?? solo)
+        let shown: [Tile] = isTree ? layout!.tiles : [layout?.activeTile ?? solo]
+        let spacing = isTree ? spacing : 0
+        let fractions = isTree ? liveFractions : [:]
+        let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: spacing, fractions: fractions)
+        let edges = TileTreeEdges.edges(of: root)
+        let capacity = MessageTextCache.capacity(forTiles: shown.count)
+        return TileTreeLayout(root: root, spacing: spacing, fractions: fractions) {
+            ForEach(shown) { tile in
+                let context = context(for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits)
                 TileView(tile: tile)
                     .environment(\.tileID, tile.id)
-                    .environment(\.tileContext, context(for: tile, index: index, count: tiles.count, edges: tileEdges, activeID: layout.activeTileID))
+                    .environment(\.tileContext, context)
+                    .environment(\.tileRole, TileRole(isTiled: context.isTiled, hostsAccessories: context.hostsAccessories))
                     .environment(\.textCacheCapacity, capacity)
-                    .tilePanel(gap: gap, edges: tileEdges)
+                    .tilePanel(gap: gap, edges: edges[tile.id] ?? .all)
                     .layoutValue(key: TileSlotKey.self, value: .tile(tile.id))
             }
-            ForEach(geometry.dividers, id: \.id) { divider in
-                TileDivider(
-                    divider: divider,
-                    gap: gap,
-                    names: (tileName(divider.before, in: layout), tileName(divider.after, in: layout)),
-                    minimumFraction: TileFit.minimumFraction(along: divider.axis, length: divider.length, minimum: minimum),
-                    liveFractions: Bindable(uiState.tileFractions).fractions
-                ) { fractions, minimumShare in
-                    app.setTileFractions(fractions, at: divider.path, minimum: minimumShare)
+            if let layout, isTree {
+                ForEach(geometry.dividers, id: \.id) { divider in
+                    TileDivider(
+                        divider: divider,
+                        gap: gap,
+                        names: (tileName(divider.before, in: layout), tileName(divider.after, in: layout)),
+                        minimumFraction: TileFit.minimumFraction(along: divider.axis, length: divider.length, minimum: minimum),
+                        liveFractions: Bindable(uiState.tileFractions).fractions
+                    ) { fractions, minimumShare in
+                        app.setTileFractions(fractions, at: divider.path, minimum: minimumShare)
+                    }
+                    .layoutValue(key: TileSlotKey.self, value: .divider(divider.id))
                 }
-                .layoutValue(key: TileSlotKey.self, value: .divider(divider.id))
             }
         }
         #if os(macOS)
         // A click anywhere in a tile makes it the active one, and lets the
         // click go on to what's under it.
         .background {
-            TileClickMonitor(geometry: geometry) { [app] id in
-                if app.activeTileID != id { app.activateTile(id) }
+            if isTree {
+                TileClickMonitor(geometry: geometry) { [app] id in
+                    if app.activeTileID != id { app.activateTile(id) }
+                }
             }
         }
         #endif
-        .publishesTileDropTargets(layout.root, spacing: spacing, fractions: liveFractions, drag: uiState.tileDrag)
+        .publishesTileDropTargets(root, spacing: spacing, fractions: fractions, drag: uiState.tileDrag)
     }
 
-    /// The active tile alone, too many for the window to show.
-    private func folded(_ layout: TileLayout, tiles: [Tile]) -> some View {
-        let active = layout.activeTile
-        let index = tiles.firstIndex { $0.id == active.id } ?? 0
-        return TileView(tile: active)
-            .id(active.id)
-            .environment(\.tileID, active.id)
-            .environment(\.tileContext, context(for: active, index: index, count: tiles.count, edges: .all, activeID: active.id, isFolded: true))
-            .environment(\.textCacheCapacity, MessageTextCache.capacity(forTiles: 1))
-            .tilePanel(gap: gap, edges: .all)
-            .publishesTileDropTargets(.tile(active), spacing: 0, drag: uiState.tileDrag)
-    }
-
-    private func context(
-        for tile: Tile, index: Int, count: Int, edges: TileEdges, activeID: TileID, isFolded: Bool = false
-    ) -> TileContext {
+    /// What tile `tile`'s views know about it: with no `layout`, the
+    /// window's one tile.
+    private func context(for tile: Tile, in layout: TileLayout?, edges: TileEdges, isFolded: Bool) -> TileContext {
+        guard let layout else {
+            return TileContext(id: tile.id, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true)
+        }
         let placement = placement
+        let edges: TileEdges = isFolded ? .all : edges
         let isTop = edges.contains(.top)
         // The window's buttons sit over the top-leading tile when nothing
         // above or beside it holds them: no sidebar, no tab strip above.
@@ -170,9 +153,9 @@ struct TileArea: View {
         if edges.contains(.bottom) { edgeSet.insert(.bottom) }
         return TileContext(
             id: tile.id,
-            isActive: tile.id == activeID,
-            index: index,
-            count: count,
+            isActive: tile.id == layout.activeTileID,
+            index: layout.tiles.firstIndex { $0.id == tile.id } ?? 0,
+            count: layout.count,
             edges: edgeSet,
             // The bell is in the top-trailing tile's header, or in the
             // title bar's strip when the tabs are there.

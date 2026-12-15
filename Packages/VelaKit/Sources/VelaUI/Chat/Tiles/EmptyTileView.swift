@@ -136,7 +136,12 @@ struct EmptyTileView: View {
 
     private func open(_ row: PaletteRow) {
         guard case .buffer(let buffer, _) = row.item.payload else { return }
+        // The field lets go of the keyboard first: a message box appearing
+        // doesn't take it from another text field.
+        isFieldFocused = false
         app.show(buffer, inTile: tile.id)
-        uiState.focusInput(tile: tile.id)
+        let id = tile.id
+        // Once its message box is there.
+        DispatchQueue.main.async { [uiState] in uiState.focusInput(tile: id) }
     }
 }
