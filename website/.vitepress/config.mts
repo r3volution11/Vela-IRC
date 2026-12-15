@@ -1,5 +1,5 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
-import { buildPageHead, REPO_URL, SITE } from './seo.mts'
+import { buildPageHead, MASTODON_URL, REPO_URL, SITE, SUPPORT_EMAIL, X_URL } from './seo.mts'
 import { repoLinks } from './repoLinks.mts'
 import { readFileSync } from 'node:fs'
 import { checkPageDevices, DEVICE_HEAD_SCRIPT, deviceBlocks, pageDeviceHead, withDeviceBadges } from './devices.mts'
@@ -137,6 +137,9 @@ export default defineConfig({
     // dark mode, so it comes first; the PNGs and ICO are one mid blue for
     // browsers without SVG favicons. Each fallback states its sizes: without
     // them, Chrome can pick the ICO over the SVG. The touch icon is the tile.
+    // Mastodon shows velairc.app as verified on @VelaIRC's profile when the
+    // site links back to it with rel="me" (the nav's icons can't carry it).
+    ['link', { rel: 'me', href: MASTODON_URL }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' }],
@@ -175,7 +178,18 @@ export default defineConfig({
 
     outline: { level: [2, 3] },
 
-    socialLinks: [{ icon: 'github', link: REPO_URL, ariaLabel: 'Vela on GitHub' }],
+    // As on hardester.me: GitHub, X, Mastodon, then email. VitePress bundles
+    // the simple-icons it names, so the bar loads nothing from elsewhere.
+    socialLinks: [
+      { icon: 'github', link: REPO_URL, ariaLabel: 'Vela on GitHub' },
+      { icon: 'x', link: X_URL, ariaLabel: 'Vela on X' },
+      { icon: 'mastodon', link: MASTODON_URL, ariaLabel: 'Vela on Mastodon' },
+      {
+        icon: { svg: '<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2.4v2.2l8 5.2 8-5.2V6.4l-8 5.2z"/></svg>' },
+        link: `mailto:${SUPPORT_EMAIL}`,
+        ariaLabel: `Email ${SUPPORT_EMAIL}`,
+      },
+    ],
 
     search: { provider: 'local' },
 
