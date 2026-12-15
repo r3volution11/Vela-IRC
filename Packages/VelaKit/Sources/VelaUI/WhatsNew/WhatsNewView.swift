@@ -208,7 +208,8 @@ struct WhatsNewContent {
     /// The version in the title: "1.6.1 Beta 2" for a beta.
     var displayVersion: String
     /// "November 18, 2026", or which release the notes are from when this
-    /// version has none of its own.
+    /// version has none of its own. None while the version's section isn't
+    /// dated.
     var subtitle: String?
     var blocks: [Changelog.Block]
     /// `blocks` with their inline markdown parsed, once.
@@ -239,7 +240,10 @@ struct WhatsNewContent {
         }
         let subtitle: String?
         if section.version == version {
-            subtitle = section.date.flatMap(formattedDate) ?? section.date
+            // Only a real date: a section not dated yet ("## 2.0.1 -
+            // Unreleased") is the one a store build carries until its
+            // release day, and people reading it shouldn't see "Unreleased".
+            subtitle = section.date.flatMap(formattedDate)
         } else if section.version == "Unreleased" {
             subtitle = "Changes since the last release"
         } else {

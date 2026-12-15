@@ -117,6 +117,14 @@ struct WhatsNewUITests {
         let fallback = WhatsNewContent.make(version: "1.3.0", changelog: Self.changelog)
         #expect(fallback.subtitle == "Notes from Vela 1.2.0")
 
+        // A section not dated yet, as a store build can carry it until its
+        // release day: its notes, without "Unreleased" under the title.
+        let undated = WhatsNewContent.make(version: "1.3.0", changelog: Self.changelog.replacingOccurrences(
+            of: "## Unreleased\n", with: "## 1.3.0 - Unreleased\n\n- Coming soon.\n"))
+        #expect(undated.version == "1.3.0")
+        #expect(undated.subtitle == nil)
+        #expect(undated.blocks == [.item(level: 0, marker: nil, text: "Coming soon.")])
+
         let missing = WhatsNewContent.make(version: "1.3.0", changelog: nil)
         #expect(missing.blocks.isEmpty)
         #expect(Changelog.fullChangelogURL.absoluteString == "https://velairc.app/changelog")

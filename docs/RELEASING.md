@@ -770,6 +770,7 @@ Once, on top of the [one-time setup](#one-time-setup) for the DMG:
 - **The number uploaded is the one checked.** The export tells Xcode not to change it (`manageAppVersionAndBuildNumber` is off), so if App Store Connect already has it, the upload fails instead of quietly renumbering the build.
 - **Bumping it:** in Xcode, each target → General → Build; or `sed -i '' 's/CURRENT_PROJECT_VERSION = 7;/CURRENT_PROJECT_VERSION = 8;/' Vela.xcodeproj/project.pbxproj`, after which `git diff` should show six lines (the UI test targets have their own number). Commit it before `--upload`.
 - **Release day:** one commit and one number for the DMG (`scripts/release.sh --publish`) and the App Store (`scripts/release-store.sh --upload`), so the App Store build that goes to review is the DMG's version and build.
+- **A build from before release day** (a TestFlight build, or one sent to review before the changelog is dated) carries its section as `## <version> - Unreleased`. What's New shows its notes under the version with no date, never "Unreleased"; a build from the dated commit shows the release date.
 
 ### Building for the Stores
 
