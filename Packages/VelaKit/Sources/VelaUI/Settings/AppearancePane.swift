@@ -510,6 +510,19 @@ struct ThemeCard: View {
         return lines.joined(separator: "\n")
     }
 
+    /// The card to VoiceOver: "Vela Night, dark theme, yours".
+    private var accessibilityName: String {
+        let kind = info.kind == .dark ? "dark" : "light"
+        let yours = info.source == .user ? ", yours" : ""
+        return "\(info.name), \(kind) theme\(yours)"
+    }
+
+    /// Whether it's in use, and where: "In use, Used in Dark Mode".
+    private var accessibilityState: String {
+        let inUse: [String] = isCurrent ? ["In use"] : []
+        return (inUse + roles.map { "Used in \($0)" }).joined(separator: ", ")
+    }
+
     var body: some View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 7) {
@@ -581,9 +594,9 @@ struct ThemeCard: View {
         .onHover { isHovered = $0 }
         .help(tooltip)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(info.name), \(info.kind == .dark ? "dark" : "light") theme\(info.source == .user ? ", yours" : "")")
+        .accessibilityLabel(accessibilityName)
         .accessibilityHint(info.description ?? "")
-        .accessibilityValue(([isCurrent ? "In use" : nil] + roles.map { "Used in \($0)" }).compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue(accessibilityState)
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
         // The element made above stands in for the button, and on the Mac it
         // has no Press of its own: VoiceOver's VO-Space and Voice Control
