@@ -255,7 +255,7 @@ enum SpotlightActivity {
 enum MessageJump {
     static func jump(to line: LineReference, in buffer: BufferModel, session: NetworkSession, uiState: UIState) {
         if let id = loadedLineID(for: line, in: buffer) {
-            uiState.scrollTarget = id
+            uiState.jump(to: id, in: buffer.id)
             return
         }
         Task {
@@ -271,7 +271,7 @@ enum MessageJump {
             // Only a message that's there: a target that never turns up
             // would keep the list from landing where it should.
             if let id = loadedLineID(for: line, in: buffer) {
-                uiState.scrollTarget = id
+                uiState.jump(to: id, in: buffer.id)
             }
         }
     }

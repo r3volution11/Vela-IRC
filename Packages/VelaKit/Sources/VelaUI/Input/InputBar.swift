@@ -33,6 +33,9 @@ struct InputBar: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.messageListLink) private var messageListLink
+    /// The tile it's in: it takes only that tile's requests (the focus,
+    /// the picker). Outside a tile, the window's.
+    @Environment(\.tileID) private var tileID
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #else
@@ -222,10 +225,10 @@ struct InputBar: View {
             guard let request, request.bufferID == buffer.id else { return }
             uiState.mentionRequest = nil
             insertion = ComposerInsertion(text: request.nick, isMention: true)
-            uiState.focusInput()
+            uiState.focusInput(tile: tileID)
         }
-        // ⇧⌘E.
-        .onChange(of: uiState.composerPickerToken) { _, _ in
+        // ⇧⌘E, for the active tile.
+        .onChange(of: tileID.map { uiState.requests(for: $0).picker } ?? uiState.composerPickerToken) { _, _ in
             isPickerShown.toggle()
         }
         // Closed, however it closed: GIF previews and searches stop (if
@@ -263,7 +266,7 @@ struct InputBar: View {
             if let composerGIF {
                 ComposerGIFChip(gif: composerGIF) {
                     uiState.composerGIFs[buffer.id] = nil
-                    uiState.focusInput()
+                    uiState.focusInput(tile: tileID)
                 }
                 .transition(barTransition)
                 Rectangle()
@@ -277,8 +280,8 @@ struct InputBar: View {
                     height: $editorHeight,
                     isFocused: $isFocused,
                     appearance: appearance,
-                    focusRequest: uiState.focusInputToken,
-                    typingRequest: uiState.typingFocusToken,
+                    focusRequest: tileID.map { uiState.requests(for: $0).focus } ?? uiState.focusInputToken,
+                    typingRequest: tileID.map { uiState.requests(for: $0).typing } ?? uiState.typingFocusToken,
                     yieldsFocus: { [uiState] in uiState.focusedArea.map { $0 != .messageBox } ?? false },
                     insertion: insertion,
                     suggestionPick: suggestionPick,
@@ -354,7 +357,7 @@ struct InputBar: View {
                 if app.settings[.inputShowSendButton] {
                     ComposerSendButton(canSend: hasSomethingToSend, isActive: isFocused || isPickerShown) {
                         submit()
-                        uiState.focusInput()
+                        uiState.focusInput(tile: tileID)
                     }
                 }
             }
@@ -385,7 +388,7 @@ struct InputBar: View {
     /// Closes the picker and gives the message box the focus back.
     private func closePicker() {
         isPickerShown = false
-        uiState.focusInput()
+        uiState.focusInput(tile: tileID)
     }
 
     // MARK: Actions
@@ -513,7 +516,7 @@ struct InputBar: View {
         guard let paste = pendingPaste else { return }
         pendingPaste = nil
         insertion = ComposerInsertion(text: paste)
-        uiState.focusInput()
+        uiState.focusInput(tile: tileID)
     }
 
     private func cancelPaste() {

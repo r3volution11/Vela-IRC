@@ -26,7 +26,7 @@ enum LineTranslationState: Equatable {
 }
 
 /// Where a message list translates into, and whether it does so on its own.
-/// Set by `translationHost(buffer:)` for the rows below it.
+/// Set by `translationContext(buffer:)` for the rows below it.
 struct TranslationContext: Equatable {
     var target: Locale.Language
     /// The buffer (or its network) is in `translation.autoTranslate`.

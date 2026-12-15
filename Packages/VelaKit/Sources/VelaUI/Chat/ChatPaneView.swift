@@ -9,43 +9,84 @@ import VelaIntents
 import VelaStore
 import VelaTheme
 
-/// The center column: header (or title-bar tabs), optional tab stacks,
-/// scrollback (with the typing line over its bottom edge) and input. Tab
-/// stacks live here rather than in the per-buffer views so they persist
-/// while switching buffers.
+/// The center column: the conversation on screen, or with tiles, the
+/// active tile's, each tile with its header (or title-bar tabs), optional
+/// tab stacks, scrollback (with the typing line over its bottom edge) and
+/// input. Set Up Vela or Discover take its place when they show.
+///
+/// What the window has once, whatever its tiles, hangs here, for the
+/// active tile's conversation: the language downloads translations ask
+/// for, Siri's on-screen conversation, and VoiceOver hearing that its
+/// network dropped or came back.
 struct ChatColumnView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    @Environment(\.compactShell) private var compactShell
+
+    var body: some View {
+        if app.setupGuide.isShowing, compactShell == nil {
+            // Set Up Vela, in the conversation's place beside the sidebar
+            // (on iPhone it covers the screen: `setupGuidePresentation()`).
+            SetupGuideView(placement: .pane)
+        } else if app.selectedBuffer == nil, uiState.showsDiscover {
+            DiscoverPage()
+                .background { theme[ThemeKey.chatBackground] }
+        } else {
+            tiles
+        }
+    }
+
+    /// The tile on screen: the active one. Tiling (`TilingFeature`) is
+    /// built in steps; until the window lays several out, it shows the
+    /// active tile alone, as it shows the one conversation without tiles.
+    private var tiles: some View {
+        let id = app.activeTileID
+        let tile = app.screenTiles.first { $0.id == id } ?? Tile(id: id, bufferID: app.selectedBufferID)
+        let buffer = tile.bufferID.flatMap { app.session(for: $0.networkID)?.buffer(id: $0) }
+        let session = buffer.flatMap { app.session(for: $0.id.networkID) }
+        return TileView(tile: tile)
+            .id(tile.id)
+            .environment(\.tileID, tile.id)
+            .environment(\.tileContext, TileContext(id: tile.id, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true))
+            .environment(\.textCacheCapacity, MessageTextCache.capacity(forTiles: 1))
+            .background {
+                if let buffer, let session {
+                    WindowConversationHost(buffer: buffer, session: session)
+                }
+            }
+            // Here, not on the header: the header isn't there with tabs in
+            // the title bar.
+            .announcesConnectionChanges(of: session)
+            .onAppear { uiState.followActiveTile(of: app) }
+    }
+}
+
+/// One tile: its header (or, in the tile hosting the window's accessories,
+/// title-bar tabs), the tab stacks there, its conversation's messages and
+/// message box, or the empty state. Tab stacks live here rather than in
+/// the per-buffer views so they persist while switching buffers.
+struct TileView: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.tileContext) private var tileContext
+    let tile: Tile
     /// For the message box to scroll the message list (Page Up, Home…).
     @State private var messageListLink = MessageListLink()
 
     var body: some View {
-        let usesTabs = style.navigationStyle == .tabs
-        let buffer = app.selectedBuffer
-        let session = app.selectedSession
+        let buffer = tile.bufferID.flatMap { app.session(for: $0.networkID)?.buffer(id: $0) }
+        let session = tile.bufferID.flatMap { app.session(for: $0.networkID) }
+        // The tabs are the window's: in the tile that hosts its accessories.
+        let usesTabs = style.navigationStyle == .tabs && tileContext.hostsAccessories
         // On a material, each part tints it once: the conversation's color
         // goes under the conversation only, not under the header and input
         // too (which would tint those twice).
         let onMaterial = vibrancy.material(for: .content) != nil
 
-        if app.setupGuide.isShowing, compactShell == nil {
-            // Set Up Vela, in the conversation's place beside the sidebar
-            // (on iPhone it covers the screen: `setupGuidePresentation()`).
-            SetupGuideView(placement: .pane)
-        } else if buffer == nil, uiState.showsDiscover {
-            DiscoverPage()
-                .background { theme[ThemeKey.chatBackground] }
-        } else {
-            conversation(buffer: buffer, session: session, usesTabs: usesTabs, onMaterial: onMaterial)
-        }
-    }
-
-    @ViewBuilder
-    private func conversation(buffer: BufferModel?, session: NetworkSession?, usesTabs: Bool, onMaterial: Bool) -> some View {
         VStack(spacing: 0) {
             if usesTabs && style.tabPlacement == .titleBar {
                 TabStackView(placement: .titleBar)
@@ -64,7 +105,7 @@ struct ChatColumnView: View {
                         }
                     }
                     .overlay(alignment: .trailing) {
-                        if !app.sessions.isEmpty {
+                        if !app.sessions.isEmpty, tileContext.hostsAccessories {
                             ActivityButton().padding(.trailing, 12)
                         }
                     }
@@ -95,8 +136,7 @@ struct ChatColumnView: View {
                     }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)
-                    .translationHost(buffer: buffer)
-                    .onscreenEntity(buffer: buffer, session: session)
+                    .translationContext(buffer: buffer)
                 // Asking for a nickname: the question in the console, above
                 // its message box, with the console's last lines above it.
                 if let request = session.nickRequest, buffer.kind == .server {
@@ -120,9 +160,20 @@ struct ChatColumnView: View {
         }
         .environment(\.messageListLink, messageListLink)
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
-        // Here, not on the header: the header isn't there with tabs in the
-        // title bar.
-        .announcesConnectionChanges(of: buffer == nil ? nil : session)
+    }
+}
+
+/// What the window has once, for the active tile's conversation: the
+/// translation task that asks to download a language, and Siri's on-screen
+/// conversation. Behind the tiles, drawing nothing.
+private struct WindowConversationHost: View {
+    let buffer: BufferModel
+    let session: NetworkSession
+
+    var body: some View {
+        Color.clear
+            .translationDownloads()
+            .onscreenEntity(buffer: buffer, session: session)
     }
 }
 
@@ -151,6 +202,7 @@ struct ChatHeaderView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.tileContext) private var tileContext
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -342,10 +394,12 @@ struct ChatHeaderView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             foldsExtras = shouldFoldExtras(width: width)
         }
+        // The window's bell is in one header: the tile hosting the
+        // window's accessories says whether it folded.
         .onChange(of: foldsExtras, initial: true) { _, folds in
-            uiState.isActivityBellFolded = folds
+            if tileContext.hostsAccessories { uiState.isActivityBellFolded = folds }
         }
-        .onDisappear { uiState.isActivityBellFolded = false }
+        .onDisappear { if tileContext.hostsAccessories { uiState.isActivityBellFolded = false } }
         .surfaceBackground(ThemeKey.titleBarBackground, on: .content)
         .devTag(
             "Chat header",

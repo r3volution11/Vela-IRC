@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import VelaCore
 import VelaMedia
 import VelaTheme
 
@@ -36,6 +37,9 @@ struct VideoEmbedView: View {
     @Environment(\.embedBlur) private var blur
     /// The line and link this video belongs to.
     let playerKey: EmbedPlayerKey
+    /// The conversation its line is in: the player pauses as it leaves the
+    /// screen (`EmbedPlayerStore.screenChanged(shown:)`).
+    var bufferID: BufferID?
     let linkURL: URL
     let embed: EmbedInfo
     /// The link's policy; the thumbnail goes through it.
@@ -111,7 +115,8 @@ struct VideoEmbedView: View {
                 provider: embed.provider,
                 siteName: embed.provider.displayName,
                 aspectRatio: embed.aspectRatio
-            )
+            ),
+            bufferID: bufferID
         )
     }
 

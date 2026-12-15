@@ -25,10 +25,10 @@ extension CatchUpStore {
     }
 
     /// Whether there's anything to catch up on: unread lines in a buffer
-    /// that isn't on screen, or lines under the open buffer's New marker
-    /// (opening it marked them read).
+    /// that isn't on screen, or lines under the New marker of one that is
+    /// (in any tile: opening it marked them read).
     public static func hasUnread(_ buffer: BufferModel, app: AppModel) -> Bool {
-        if app.selectedBufferID == buffer.id {
+        if app.isShown(buffer.id) {
             return unreadLineCount(buffer.lines, after: buffer.unreadMarkerAfter) > 0
         }
         return buffer.unreadCount > 0
@@ -36,7 +36,7 @@ extension CatchUpStore {
 
     /// Shows `buffer`'s card under its New marker (where the unread lines
     /// start, when the marker is hidden) and summarizes what's new. Selects
-    /// the buffer first when it isn't on screen.
+    /// the buffer first when it isn't on screen (in any tile).
     ///
     /// With nothing new, it shows the buffer's latest summary again (its
     /// stretch has been read since), or a card at the end saying there's
@@ -51,7 +51,7 @@ extension CatchUpStore {
         var request = CatchUpRequest(buffer: buffer, session: session, since: marker)
         request.model = model
         let isNew = Self.hasUnread(buffer, app: app) && !request.lines.isEmpty
-        if app.selectedBufferID != buffer.id { app.select(buffer) }
+        if !app.isShown(buffer.id) { app.select(buffer) }
         if isNew {
             open(request, marker: buffer.unreadMarkerAfter ?? marker)
         } else if let model, reopen(buffer.id) {

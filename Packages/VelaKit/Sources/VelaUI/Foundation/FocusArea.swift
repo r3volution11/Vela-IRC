@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import VelaCore
 
 /// The parts of the main window the keyboard moves between, in screen
 /// order: ⌥⌘1–⌥⌘4 go straight to one, F6 / ⇧F6 go round them.
@@ -21,13 +22,24 @@ public enum FocusArea: Int, CaseIterable, Sendable {
     case members
 }
 
-/// A request for an area to take the keyboard focus (`UIState.focus(_:)`).
+/// A request for an area to take the keyboard focus (`UIState.focus(_:tile:)`).
 public struct FocusRequest: Equatable, Sendable {
     public let id = UUID()
     public let area: FocusArea
+    /// For the messages: the tile whose messages take it; nil for the
+    /// active tile's.
+    public let tile: TileID?
 
-    public init(area: FocusArea) {
+    public init(area: FocusArea, tile: TileID? = nil) {
         self.area = area
+        self.tile = tile
+    }
+
+    /// Whether the area in tile `id` (nil: outside a tile) takes it, when
+    /// `active` is the active tile.
+    func isFor(tile id: TileID?, active: TileID) -> Bool {
+        guard let id else { return true }
+        return (tile ?? active) == id
     }
 }
 

@@ -11,7 +11,7 @@ extension View {
     /// What the main window does whatever its layout, on the Mac
     /// (`MainWindowView`) and on iPhone and iPad (`MobileRootView`) alike:
     /// its sheets and dialogs, Spotlight results, and
-    /// what switching conversations does to videos and Catch Me Up.
+    /// what a conversation leaving the screen does to videos and Catch Me Up.
     func mainWindowSupport() -> some View {
         modifier(MainWindowSupport())
     }
@@ -25,21 +25,22 @@ private struct MainWindowSupport: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var uiState = uiState
         content
-            // Switching conversations pauses (and un-expands) videos; closing
-            // the window stops them.
             // Choosing a conversation leaves Discover.
             .onChange(of: app.selectedBufferID) { _, selected in
                 if selected != nil { uiState.showsDiscover = false }
             }
-            .onChange(of: app.selectedBufferID) { _, _ in
+            // A conversation leaving the screen pauses (and un-expands) its
+            // videos; switching between tiles on screen doesn't. Closing the
+            // window stops them.
+            .onChange(of: app.shownBufferIDs) { _, shown in
                 // The expanded player had the keyboard focus.
-                if EmbedPlayerStore.shared.selectedBufferChanged() { uiState.focusInput() }
+                if EmbedPlayerStore.shared.screenChanged(shown: shown) { uiState.focusInput() }
             }
             // A Catch Me Up card stays, and keeps summarizing, while you're in
-            // other buffers; only a "nothing new" card closes when you leave,
-            // and cards of closed buffers go.
-            .onChange(of: app.selectedBufferID, initial: true) { _, selected in
-                intelligence.catchUp.selectionChanged(to: selected) { id in
+            // other buffers; only a "nothing new" card closes when its
+            // conversation leaves the screen, and cards of closed buffers go.
+            .onChange(of: app.shownBufferIDs, initial: true) { _, shown in
+                intelligence.catchUp.screenChanged(shown: shown) { id in
                     app.session(for: id.networkID)?.buffer(id: id) != nil
                 }
             }

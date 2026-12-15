@@ -50,7 +50,7 @@ struct MessageEmbedsView: View {
     private func embeds(_ links: [EmbedLink], context: VelaMedia.PreviewContext) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(links) { link in
-                LinkEmbedView(link: link, lineID: line.id, context: context, onHide: hide)
+                LinkEmbedView(link: link, lineID: line.id, bufferID: bufferID, context: context, onHide: hide)
             }
         }
         // Room for the hover chevron, so moving onto it keeps the hover.
@@ -257,6 +257,7 @@ private struct LinkEmbedView: View {
     @Environment(\.chatStyle) private var style
     let link: EmbedLink
     let lineID: UUID
+    let bufferID: BufferID
     let context: VelaMedia.PreviewContext
     let onHide: () -> Void
 
@@ -279,9 +280,10 @@ private struct LinkEmbedView: View {
     @State private var fetchBlock: SiteBlock?
     @State private var arrivedAsync = false
 
-    init(link: EmbedLink, lineID: UUID, context: VelaMedia.PreviewContext, onHide: @escaping () -> Void) {
+    init(link: EmbedLink, lineID: UUID, bufferID: BufferID, context: VelaMedia.PreviewContext, onHide: @escaping () -> Void) {
         self.link = link
         self.lineID = lineID
+        self.bufferID = bufferID
         self.context = context
         self.onHide = onHide
         let preview = EmbedLineStore.shared.rememberedPreview(for: link, in: lineID, context: context)
@@ -359,6 +361,7 @@ private struct LinkEmbedView: View {
         case .directVideo(let videoURL, let videoStyle):
             DirectVideoView(
                 playerKey: EmbedPlayerKey(lineID: lineID, linkID: link.id),
+                bufferID: bufferID,
                 linkURL: link.url,
                 videoURL: videoURL,
                 title: preview?.mediaDescription,
@@ -371,6 +374,7 @@ private struct LinkEmbedView: View {
         case .videoEmbed(let embed, let videoStyle):
             VideoEmbedView(
                 playerKey: EmbedPlayerKey(lineID: lineID, linkID: link.id),
+                bufferID: bufferID,
                 linkURL: link.url,
                 embed: embed,
                 policy: decision.policy,

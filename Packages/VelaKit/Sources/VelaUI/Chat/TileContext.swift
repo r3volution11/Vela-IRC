@@ -1,0 +1,73 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import SwiftUI
+import VelaCore
+
+/// What a tile's views know about the tile they're in: which one, whether
+/// it's the active one, where it is among the tiles and the window's
+/// edges, and whether it hosts the window's accessories (the Activity bell,
+/// the tabs). Set by the chat column for each tile it shows.
+///
+/// Performance: the message list never reads this, so switching tiles runs
+/// only the bodies of what does (the header), never a list's or its rows'.
+/// A list knows its tile by ``EnvironmentValues/tileID``, which doesn't
+/// change.
+struct TileContext: Equatable {
+    var id: TileID?
+    var isActive: Bool
+    /// Its place in reading order, and how many tiles there are.
+    var index: Int
+    var count: Int
+    /// The window's edges the tile touches.
+    var edges: Edge.Set
+    /// It shows what the window has once: the bell (and whether it folds
+    /// into the header's More menu), the tabs.
+    var hostsAccessories: Bool
+
+    /// Outside a tile (a view on its own, as tests and previews show one):
+    /// the whole window, active.
+    static let standalone = TileContext(id: nil, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true)
+}
+
+extension EnvironmentValues {
+    /// The tile these views are in (``TileContext/standalone`` outside one).
+    @Entry var tileContext = TileContext.standalone
+    /// The id of the tile these views are in; nil outside one, where they
+    /// take every request as the window's one conversation did. Set apart
+    /// from ``tileContext`` so the lists that read it don't run again as
+    /// the active tile changes.
+    @Entry var tileID: TileID?
+    /// How many rendered lines each message list keeps
+    /// (`MessageTextCache`): the window's budget, shared by its tiles.
+    @Entry var textCacheCapacity = MessageTextCache.capacity(forTiles: 1)
+}
+
+/// The keyboard requests of one tile: its message box takes the focus
+/// (``focus``, ``typing``) or opens its picker (``picker``) when its count
+/// goes up. Each tile's InputBar watches only its own.
+@Observable
+final class TileRequests {
+    var focus = 0
+    var typing = 0
+    var picker = 0
+}
+
+/// A jump to a line (a reply's quote, a search result, a notification,
+/// Catch Me Up), for the message list showing `bufferID`. Without one, the
+/// list that has the line takes it.
+public struct LineJump: Equatable, Sendable {
+    public var bufferID: BufferID?
+    public var lineID: UUID
+
+    public init(bufferID: BufferID?, lineID: UUID) {
+        self.bufferID = bufferID
+        self.lineID = lineID
+    }
+
+    /// Whether the list showing `buffer` takes it.
+    func isFor(_ buffer: BufferID) -> Bool {
+        bufferID.map { $0 == buffer } ?? true
+    }
+}

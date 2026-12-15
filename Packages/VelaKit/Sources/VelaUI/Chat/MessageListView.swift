@@ -46,6 +46,10 @@ struct MessageListView: View {
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.messageListLink) private var messageListLink
+    /// The window's budget for rendered lines, shared by its tiles. (The
+    /// list never reads which tile is active: switching tiles mustn't run
+    /// its body.)
+    @Environment(\.textCacheCapacity) private var textCacheCapacity
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -201,8 +205,11 @@ struct MessageListView: View {
         .onChange(of: buffer.catchUps) { _, _ in
             caughtUp()
         }
-        .onChange(of: uiState.scrollTarget, initial: true) { _, target in
-            if let target { scroll(toLine: target) }
+        .onChange(of: uiState.lineJump, initial: true) { _, jump in
+            if let jump, jump.isFor(buffer.id) { scroll(toLine: jump.lineID) }
+        }
+        .onChange(of: textCacheCapacity, initial: true) { _, capacity in
+            controller.textCache.setCapacity(capacity)
         }
         .onChange(of: intelligence.catchUp.reveal) { _, reveal in
             if let reveal, reveal.bufferID == buffer.id {
@@ -613,7 +620,7 @@ struct MessageListView: View {
     /// tell; every landing scrolls for real.
     private func listOpened(_ items: DisplayItems) {
         // A jump asked for from elsewhere (a search result, a reply) wins.
-        guard uiState.scrollTarget == nil else { return }
+        guard uiState.lineJump?.isFor(buffer.id) != true else { return }
         let reveal = intelligence.catchUp.reveal.flatMap { $0.bufferID == buffer.id ? $0 : nil }
         let landing = ListLanding.onOpen(
             openAt: style.openAt,
@@ -725,7 +732,7 @@ struct MessageListView: View {
         let id = DisplayItemID.line(lineID)
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
-        uiState.scrollTarget = nil
+        uiState.lineJump = nil
         controller.unpin()
         controller.beginProgrammaticScroll { follow in
             if follow { scrollToBottom() }

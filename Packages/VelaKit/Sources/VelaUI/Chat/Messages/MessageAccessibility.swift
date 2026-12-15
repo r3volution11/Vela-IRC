@@ -201,7 +201,7 @@ extension MessageListController {
     /// Shows the message `parent` that a reply quotes, as clicking the
     /// quote does, and says what it is: VoiceOver stays on the reply.
     func showOriginal(_ parent: ChatLine, uiState: UIState, showsTime: Bool) {
-        uiState.scrollTarget = parent.id
+        uiState.jump(to: parent.id, in: buffer.id)
         KeyboardAnnouncement.post("Original message: \(MessageAccessibility(line: parent, showsTime: showsTime).label)")
     }
 }

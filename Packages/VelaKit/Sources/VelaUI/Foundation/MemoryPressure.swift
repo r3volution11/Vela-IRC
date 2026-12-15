@@ -29,16 +29,29 @@ nonisolated enum MemoryPressureLevel: Sendable {
 ///
 /// The media caches are always trimmed; other caches (each list's
 /// `MessageTextCache`) register themselves and are held weakly. Listening
-/// starts with the first registration.
+/// starts with the first registration. Handlers whose objects are gone are
+/// forgotten as others register, so lists opened and closed all day (and
+/// tiles) don't pile them up between memory warnings.
 final class MemoryPressureMonitor {
     static let shared = MemoryPressureMonitor(trimsMediaCaches: true)
 
-    private var handlers: [(MemoryPressureLevel) -> Bool] = []
+    private struct Handler {
+        /// Whether its object is still there.
+        let isAlive: () -> Bool
+        /// Trims it; false once its object is gone.
+        let trim: (MemoryPressureLevel) -> Bool
+    }
+
+    private var handlers: [Handler] = []
     private var source: DispatchSourceMemoryPressure?
+
+    /// How many handlers are kept (the media caches' and live objects'),
+    /// for tests.
+    var handlerCount: Int { handlers.count }
 
     init(trimsMediaCaches: Bool = false) {
         guard trimsMediaCaches else { return }
-        handlers.append { level in
+        handlers.append(Handler(isAlive: { true }) { level in
             EmbedMemory.shared.trim(for: level)
             BlurredMedia.trim(for: level)
             LoopingPlayerPool.shared.trim(for: level)
@@ -50,22 +63,24 @@ final class MemoryPressureMonitor {
                 }
             }
             return true
-        }
+        })
     }
 
-    /// Calls `trim` on `object` under memory pressure, for as long as it lives.
+    /// Calls `trim` on `object` under memory pressure, for as long as it
+    /// lives. Forgets the handlers of objects that are gone.
     func register<Object: AnyObject>(_ object: Object, trim: @escaping (Object, MemoryPressureLevel) -> Void) {
         startListening()
-        handlers.append { [weak object] level in
+        handlers.removeAll { !$0.isAlive() }
+        handlers.append(Handler(isAlive: { [weak object] in object != nil }) { [weak object] level in
             guard let object else { return false }
             trim(object, level)
             return true
-        }
+        })
     }
 
     /// Runs every handler, forgetting those whose objects are gone.
     func handle(_ level: MemoryPressureLevel) {
-        handlers = handlers.filter { $0(level) }
+        handlers = handlers.filter { $0.trim(level) }
     }
 
     private func startListening() {

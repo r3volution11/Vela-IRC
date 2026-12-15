@@ -246,6 +246,8 @@ final class AppInstances {
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
         let uiState = UIState()
+        // A request for "the message box" is for the active tile's.
+        uiState.followActiveTile(of: app)
         if demo {
             // --discover: Discover in place of the conversation;
             // --find-channels: the Find Channels sheet (an iPhone or iPad

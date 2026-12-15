@@ -280,7 +280,9 @@ struct TileSelectionTests {
         app.installDemoSessions([session], selectsChannel: false)
         session.connect()
         defer { session.shutdown() }
-        try await waitUntil { factory.latest != nil && session.buffer(named: "#swift") != nil && session.buffer(named: "#vela") != nil }
+        try await waitUntil(timeout: .seconds(30)) {
+            factory.latest != nil && session.buffer(named: "#swift") != nil && session.buffer(named: "#vela") != nil
+        }
         let transport = try #require(factory.latest)
         let vela = try #require(session.buffer(named: "#vela"))
         let swift = try #require(session.buffer(named: "#swift"))
@@ -289,10 +291,12 @@ struct TileSelectionTests {
         #expect(app.selectedBufferID == swift.id)
 
         // A line in #vela, on screen but not active: read as it arrives,
-        // here and on the server.
+        // here and on the server. (Within the interval, which other suites
+        // running meanwhile may have put back to its 10 seconds: the limit
+        // only guards against a hang.)
         let time = IRCTime.format(Date().addingTimeInterval(5))
         transport.receive(lines: ["@time=\(time) :ada!a@host PRIVMSG #vela :hello"])
-        try await waitUntil { transport.sentLines.contains("MARKREAD #vela timestamp=\(time)") }
+        try await waitUntil(timeout: .seconds(45)) { transport.sentLines.contains("MARKREAD #vela timestamp=\(time)") }
         #expect(vela.unreadCount == 0)
     }
 

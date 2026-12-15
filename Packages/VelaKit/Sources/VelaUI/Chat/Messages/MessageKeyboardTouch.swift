@@ -54,6 +54,9 @@ struct MessageKeyboard: View {
     @Environment(\.translationContext) private var translationContext
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.chatStyle) private var style
+    /// The tile it's in: it takes requests for that tile's messages (or,
+    /// naming none, the active tile's).
+    @Environment(\.tileID) private var tileID
     let controller: MessageListController
     let scrolling: MessageListScrolling
 
@@ -61,6 +64,7 @@ struct MessageKeyboard: View {
         let handler = MessageKeyHandler(
             app: app,
             uiState: uiState,
+            tileID: tileID,
             translations: translations,
             translationContext: translationContext,
             reduceMotion: reduceMotion,
@@ -70,7 +74,9 @@ struct MessageKeyboard: View {
         )
         MessageKeyViewHost(handler: handler, controller: controller)
             .onChange(of: uiState.focusRequest, initial: true) { _, request in
-                guard request?.area == .messages, uiState.takeFocusRequest(for: .messages) else { return }
+                guard let request, request.area == .messages, request.isFor(tile: tileID, active: app.activeTileID),
+                      uiState.takeFocusRequest(for: .messages)
+                else { return }
                 controller.requestKeyFocus()
             }
     }
@@ -285,6 +291,8 @@ final class MessageKeyView: UIView {
 struct MessageKeyHandler {
     let app: AppModel
     let uiState: UIState
+    /// The tile the list is in; nil outside one.
+    let tileID: TileID?
     let translations: TranslationStore
     let translationContext: TranslationContext?
     let reduceMotion: Bool
@@ -328,8 +336,11 @@ struct MessageKeyHandler {
     }
 
     /// A list that appears (after switching channels) while the messages
-    /// had the focus takes it, unless something else has it now.
-    var inheritsFocus: Bool { uiState.focusedArea == .messages }
+    /// had the focus takes it, unless something else has it now, or it's
+    /// in a tile that isn't active.
+    var inheritsFocus: Bool {
+        uiState.focusedArea == .messages && (tileID.map { $0 == app.activeTileID } ?? true)
+    }
 
     // MARK: Keys
 
