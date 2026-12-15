@@ -11,10 +11,11 @@ import VelaTheme
 ///
 /// It works as `PaneDivider` does, on either axis and in shares of the
 /// split rather than points. Under the pointer it shows a handle and the
-/// pointer turns to resize. While it's dragged the tiles follow
-/// (`TileArea`'s live fractions, which only the layout reads); the shares
-/// are saved once, when the drag ends. Neither tile gets smaller than a
-/// tile may be (`TileFit`), so a drag never folds the tiles.
+/// pointer turns to resize. While it's dragged a line shows where it would
+/// go (`TileLiveFractions`, `TileResizePreview`), and the tiles take their
+/// new sizes once, when it's let go: laying four tiles out on every frame
+/// was too slow. Neither tile gets smaller than a tile may be (`TileFit`),
+/// so a drag never folds the tiles.
 ///
 /// VoiceOver hears a slider, "Divider between #vela and #swift", at the
 /// percentage of the split before it; a swipe up or down moves it 5%.

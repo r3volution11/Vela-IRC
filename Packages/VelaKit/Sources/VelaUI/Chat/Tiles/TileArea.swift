@@ -31,9 +31,6 @@ struct TileArea: View {
 
     /// The tiles' area, for folding.
     @State private var size: CGSize = .zero
-    /// A divider's split while it's dragged: its fractions, by path
-    /// (`TileLiveFractions`).
-    private var liveFractions: [[Int]: [Double]] { uiState.tileFractions.fractions }
 
     var body: some View {
         // One structure for one tile and several (and folded): the window's
@@ -90,11 +87,10 @@ struct TileArea: View {
         let root: TileNode = fitted ?? .tile(layout?.activeTile ?? solo)
         let shown: [Tile] = isTree ? layout!.tiles : [layout?.activeTile ?? solo]
         let spacing = isTree ? spacing : 0
-        let fractions = isTree ? liveFractions : [:]
-        let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: spacing, fractions: fractions)
+        let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: spacing)
         let edges = TileTreeEdges.edges(of: root)
         let capacity = MessageTextCache.capacity(forTiles: shown.count)
-        return TileTreeLayout(root: root, spacing: spacing, fractions: fractions) {
+        return TileTreeLayout(root: root, spacing: spacing, fractions: [:]) {
             ForEach(shown) { tile in
                 let context = context(for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits)
                 TileView(tile: tile)
@@ -131,7 +127,9 @@ struct TileArea: View {
             }
         }
         #endif
-        .publishesTileDropTargets(root, spacing: spacing, fractions: fractions, drag: uiState.tileDrag)
+        // A divider being dragged: where it would go, until it's let go.
+        .overlay { if isTree { TileResizePreview(root: root, spacing: spacing) } }
+        .publishesTileDropTargets(root, spacing: spacing, drag: uiState.tileDrag)
     }
 
     /// What tile `tile`'s views know about it: with no `layout`, the
@@ -199,12 +197,46 @@ struct TileChromePlacement: Equatable {
 }
 
 /// The shares of a split whose divider is being dragged, by the split's
-/// path: the layout follows them until the drag ends and they're saved.
-/// Only the tiles' layout reads them. (The scroll benchmark's resize
-/// scenario moves them every frame, as a drag would.)
+/// path. The tiles stay as they are until the drag ends and the shares are
+/// saved; meanwhile a line shows where the divider would go
+/// (`TileResizePreview`, the only view that reads them). Laying the tiles
+/// out on every frame of a drag was too slow: four tiles resized live took
+/// 23 ms a frame at the 95th percentile on an M5 Pro, over the 16.7 ms a
+/// frame has (the scroll benchmark's `resize`, which moves these every
+/// frame as a drag does).
 @Observable
 final class TileLiveFractions {
     var fractions: [[Int]: [Double]] = [:]
+}
+
+/// Where the divider being dragged would go: a line in the focus color
+/// over the tiles, until it's let go.
+private struct TileResizePreview: View {
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
+    let root: TileNode
+    let spacing: CGFloat
+
+    var body: some View {
+        let live = uiState.tileFractions.fractions
+        if !live.isEmpty {
+            GeometryReader { proxy in
+                let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: proxy.size), spacing: spacing, fractions: live)
+                let thickness = ContrastStrength.lineWidth(2, increasesContrast: increasesContrast)
+                ForEach(geometry.dividers.filter { live[$0.path] != nil }, id: \.id) { divider in
+                    let frame = divider.frame
+                    let horizontal = divider.axis == .horizontal
+                    Rectangle()
+                        .fill(theme[ThemeKey.focusBorder])
+                        .frame(width: horizontal ? max(thickness, frame.width) : frame.width, height: horizontal ? frame.height : max(thickness, frame.height))
+                        .position(x: frame.midX, y: frame.midY)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
 }
 
 // MARK: - Layout

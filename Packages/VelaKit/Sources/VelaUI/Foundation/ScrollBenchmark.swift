@@ -24,6 +24,7 @@ import VelaTheme
 ///          [--bench-size 1280x800] [--bench-window invisible|visible]
 ///          [--bench-pointer none|list] [--bench-screen <n>]
 ///          [--bench-accessibility auto|on] [--bench-label <text>]
+///          [--tiles --bench-tiles <n>] [--bench-traffic <lines a second>]
 ///          [--preset <id>] [--set key=value] [--theme <name>]
 ///
 /// `scripts/benchmark-scroll.sh` builds a Release copy, runs this several
@@ -45,6 +46,11 @@ import VelaTheme
 ///   whatever you're typing into keeps the keyboard. Nothing is clicked,
 ///   and the pointer stays where it is (`--bench-pointer list` moves it over
 ///   the list and back; an inactive window gets no hover events either way).
+/// - Tiles: `--bench-tiles 4` (with tiling on, `--tiles` in a release
+///   build) puts the channel in the first of four tiles, the demo's other
+///   conversations in the rest, and `--bench-traffic 4` has 4 lines a
+///   second arrive in those others throughout. `--bench-scenarios resize`
+///   adds a scenario that moves the tiles' first divider every frame.
 /// - Scenarios, in order: `slow` (short swipes up, as when reading back),
 ///   `medium` (steady swipes that glide), `fling` (hard flings up to the
 ///   top, then down to the bottom), `jump` (to the top and back to the
@@ -106,7 +112,12 @@ enum ScrollBenchmark {
             settings[.appearanceTheme] = "Palenight"
         }
         let mix = value(after: "--bench-mix").flatMap(ScrollBenchmarkContent.Mix.init(rawValue:)) ?? .full
-        ScrollBenchmarkContent.install(in: app, mix: mix)
+        let channel = ScrollBenchmarkContent.install(in: app, mix: mix)
+        // --bench-tiles 4: the channel in the first of four tiles (tiling
+        // must be on: Vela Dev, or --tiles).
+        if let channel, let tiles = value(after: "--bench-tiles").flatMap(Int.init), tiles >= 2 {
+            ScrollBenchmarkContent.tile(channel, with: tiles, in: app)
+        }
     }
 
     /// Starts the run once the app has launched (on iPhone and iPad, once
@@ -142,9 +153,17 @@ struct ScrollBenchmarkOptions {
         case slow, medium, fling, jump, sweep
         /// `sweep` again with SwiftUI's accessibility on.
         case sweepAccessibility = "sweep-a11y"
+        /// With tiles (`--bench-tiles`): the first divider moved every frame
+        /// for 4 seconds, as a drag does; asked for by name only.
+        case resize
     }
 
-    var scenarios: [Scenario] = Scenario.allCases
+    var scenarios: [Scenario] = Scenario.allCases.filter { $0 != .resize }
+    /// `--bench-tiles <n>`: how many tiles the window has (1: none).
+    var tiles = 1
+    /// `--bench-traffic <lines a second>`: lines arriving in the other
+    /// tiles' conversations, round and round, through every scenario.
+    var traffic = 0.0
     var mix = "full"
     var size = CGSize(width: 1280, height: 800)
     /// `--bench-pointer list`: the pointer is moved over the list for the
@@ -169,6 +188,8 @@ struct ScrollBenchmarkOptions {
             let parsed = list.split(separator: ",").compactMap { Scenario(rawValue: $0.trimmingCharacters(in: .whitespaces)) }
             if !parsed.isEmpty { scenarios = parsed }
         }
+        tiles = value("--bench-tiles").flatMap(Int.init) ?? 1
+        traffic = value("--bench-traffic").flatMap(Double.init) ?? 0
         mix = value("--bench-mix") ?? "full"
         if let text = value("--bench-size") {
             let parts = text.lowercased().split(separator: "x").compactMap { Double($0) }
@@ -302,6 +323,7 @@ final class ScrollBenchmarkRunner: NSObject {
         if options.forcesAccessibility { turnOnAccessibility(in: window) }
         appWasActive = NSApp.isActive
         windowWasKey = window.isKeyWindow
+        startTraffic()
 
         for scenario in options.scenarios {
             if scenario == .sweepAccessibility {
@@ -317,6 +339,7 @@ final class ScrollBenchmarkRunner: NSObject {
             case .jump: await jump()
             case .sweep: await sweep()
             case .sweepAccessibility: await sweep(named: "sweep-a11y")
+            case .resize: await resize()
             }
             let accessibilityAfter = accessibilityIsActive()
             if !results.isEmpty {
@@ -402,6 +425,71 @@ final class ScrollBenchmarkRunner: NSObject {
         }
         end()
     }
+
+    /// With tiles: the tiles' first divider swings back and forth every
+    /// frame for 4 seconds, by up to 15% of the window, as dragging it does
+    /// (the live shares the layout follows, `TileLiveFractions`), and is
+    /// let go where it started. Every tile changes size every frame.
+    private func resize() async {
+        guard let root = app.tileGroup?.layout.root, case .split(let split) = root else {
+            notes.append("resize: no tiles (--bench-tiles), skipped")
+            return
+        }
+        begin("resize")
+        resizeStart = CACurrentMediaTime()
+        resizeBase = split.fractions
+        await withCheckedContinuation { resizeDone = $0 }
+        uiState.tileFractions.fractions = [:]
+        await sleep(0.3)
+        end()
+    }
+
+    private var resizeStart: CFTimeInterval?
+    private var resizeBase: [Double] = []
+    private var resizeDone: CheckedContinuation<Void, Never>?
+
+    /// One frame of `resize`.
+    private func resizeFrame(at now: CFTimeInterval) {
+        guard let start = resizeStart, resizeBase.count >= 2 else { return }
+        let elapsed = now - start
+        guard elapsed < 4 else {
+            resizeStart = nil
+            resizeDone?.resume()
+            resizeDone = nil
+            return
+        }
+        var fractions = resizeBase
+        let swing = 0.15 * sin(elapsed * 2 * .pi / 1.6)
+        fractions[0] = resizeBase[0] + swing
+        fractions[1] = resizeBase[1] - swing
+        uiState.tileFractions.fractions = [[]: fractions]
+        recording?.markActive(until: now + 0.1)
+    }
+
+    /// `--bench-traffic`: lines arriving in the other tiles' conversations
+    /// (never the scrolled one), one at a time, round and round.
+    private func startTraffic() {
+        guard options.traffic > 0, let session = app.sessions.first,
+              let group = app.tileGroup, group.layout.count > 1 else { return }
+        let targets = group.layout.tiles.dropFirst().compactMap { $0.bufferID.flatMap { session.buffer(id: $0) } }
+        guard !targets.isEmpty else { return }
+        var index = 0
+        let nicks = ["ada", "theo", "mina", "felix", "hana", "kenji", "priya", "wren"]
+        let timer = Timer(timeInterval: 1 / options.traffic, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                let buffer = targets[index % targets.count]
+                ScrollBenchmarkContent.deliver(
+                    "traffic line \(index): a message of an ordinary length, now and then wrapping onto a second line in a narrow tile",
+                    from: nicks[index % nicks.count], to: buffer, in: session
+                )
+                index += 1
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        trafficTimer = timer
+    }
+
+    private var trafficTimer: Timer?
 
     /// Points per frame in `sweep`: 2,880 points a second at 60 Hz.
     private static let sweepStep = 48.0
@@ -499,6 +587,7 @@ final class ScrollBenchmarkRunner: NSObject {
 
     @objc private func tick(_ link: CADisplayLink) {
         let now = CACurrentMediaTime()
+        resizeFrame(at: now)
         if !sweepEvents.isEmpty {
             send(sweepEvents.removeFirst())
             recording?.markActive(until: now + 0.1)
@@ -728,6 +817,8 @@ final class ScrollBenchmarkRunner: NSObject {
                 "pointer": options.movesPointer ? "list" : "none",
                 "windowShown": options.showsWindow,
                 "accessibility": options.forcesAccessibility ? "on" : "auto",
+                "tiles": app.tileGroup?.layout.count ?? 1,
+                "trafficPerSecond": options.traffic,
                 "lines": app.selectedBuffer?.lines.count ?? 0,
                 "arguments": Array(ScrollBenchmark.arguments.dropFirst()),
             ],

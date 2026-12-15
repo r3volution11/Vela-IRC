@@ -230,8 +230,11 @@ private struct DragGhost: View {
         let session = app.session(for: bufferID.networkID)
         let buffer = session?.buffer(id: bufferID)
         HStack(spacing: 5) {
-            Image(systemName: buffer?.kind == .query ? "bubble.left" : buffer?.kind == .server ? "server.rack" : "number")
-                .font(.ui(size: 11, weight: .semibold))
+            // A channel's name has its # already.
+            if buffer?.kind != .channel {
+                Image(systemName: buffer?.kind == .query ? "bubble.left" : "server.rack")
+                    .font(.ui(size: 11, weight: .semibold))
+            }
             Text(buffer.flatMap { buffer in session.map { BufferTitle.title(for: buffer, in: $0) } } ?? "")
                 .font(.ui(size: 12, weight: .semibold))
                 .lineLimit(1)
