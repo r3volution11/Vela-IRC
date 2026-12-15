@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import VelaStore
 
 // What's selected and what's on screen.
 //
@@ -56,7 +57,10 @@ extension AppModel {
 
     /// The conversations on screen, in reading order.
     var screenBufferIDs: [BufferID] {
-        if let group = tileGroup, group.isShown { return group.layout.bufferIDs }
+        if let group = tileGroup, group.isShown {
+            if tilesFolded { return group.layout.activeTile.bufferID.map { [$0] } ?? [] }
+            return group.layout.bufferIDs
+        }
         return selectedBufferID.map { [$0] } ?? []
     }
 
@@ -126,20 +130,105 @@ extension AppModel {
     /// keeping its tile. A conversation already in a tile is selected
     /// there instead. Returns the new tile; nil at ``tileLimit``.
     @discardableResult
-    public func split(_ edge: TileEdge = .trailing, showing buffer: BufferModel? = nil) -> TileID? {
+    public func split(_ edge: TileEdge = .trailing, showing buffer: BufferModel? = nil, beside tile: TileID? = nil) -> TileID? {
         if let buffer, tileGroup?.layout.tile(showing: buffer.id) != nil {
             select(buffer)
             return nil
         }
         var group = tileGroup ?? TileGroup(layout: TileLayout(solo: Tile(id: soloTileID, bufferID: selectedBufferID)))
+        // Parked tiles come back first, as they were.
         group.isShown = true
         let new = Tile(bufferID: buffer?.id)
-        guard group.layout.split(group.layout.activeTileID, edge: edge, adding: new, limit: tileLimit) else { return nil }
+        let target = tile.flatMap { group.layout.tile($0)?.id } ?? group.layout.activeTileID
+        guard group.layout.split(target, edge: edge, adding: new, limit: tileLimit) else { return nil }
         // The one tile is the group's now; the window's own tile, for when
         // the group is parked, is another.
         if tileGroup == nil { soloTileID = TileID() }
         setScreen(selection: buffer?.id, group: group, arriving: buffer)
         return new.id
+    }
+
+    /// Whether another tile fits: the split commands are disabled at the
+    /// limit.
+    public var canAddTile: Bool {
+        (tileGroup?.layout.count ?? 1) < tileLimit
+    }
+
+    /// `buffer` in tile `id`, in place of what it showed, and that tile
+    /// active (a drop on a tile's middle; the empty tile's choice). A
+    /// conversation already in another tile is selected there instead.
+    public func show(_ buffer: BufferModel, inTile id: TileID) {
+        guard var group = tileGroup, group.isShown, group.layout.tile(id) != nil else {
+            select(buffer)
+            return
+        }
+        if let other = group.layout.tile(showing: buffer.id), other.id != id {
+            select(buffer)
+            return
+        }
+        group.layout.show(buffer.id, in: id)
+        group.layout.activate(id)
+        setScreen(selection: buffer.id, group: group, arriving: buffer)
+    }
+
+    /// A conversation dropped on tile `target` (dragged from a tab or the
+    /// sidebar, or a tile's own tab): on an edge, it takes that side of the
+    /// tile (moving its tile there, if it's in one); in the middle, it
+    /// swaps places with the tile, or without a tile of its own, shows
+    /// there instead. Without tiles, the window's one tile is the target.
+    public func drop(_ buffer: BufferModel, on target: TileID, at drop: TileDrop) {
+        let tiled = tileGroup?.layout.tile(showing: buffer.id)
+        switch drop {
+        case .edge(let edge):
+            if let tiled, tileGroup?.isShown == true {
+                guard tiled.id != target else { return }
+                moveTile(tiled.id, to: edge, of: target)
+                activateTile(tiled.id)
+            } else if tiled != nil {
+                select(buffer)
+            } else {
+                split(edge, showing: buffer, beside: target)
+            }
+        case .middle:
+            if let tiled, tileGroup?.isShown == true {
+                guard tiled.id != target else { return }
+                swapTiles(tiled.id, target)
+                activateTile(tiled.id)
+            } else if tileGroup?.isShown == true {
+                show(buffer, inTile: target)
+            } else {
+                select(buffer)
+            }
+        }
+    }
+
+    /// ⌘1–⌘6 while the tiles are on screen: tile `number` in reading order.
+    /// False when there's no such tile, or the tiles aren't on screen.
+    @discardableResult
+    public func activateTile(number: Int) -> Bool {
+        guard let group = tileGroup, group.isShown, group.layout.tiles.indices.contains(number - 1) else { return false }
+        activateTile(group.layout.tiles[number - 1].id)
+        return true
+    }
+
+    /// Tile Tab Stack: a network's conversations in tiles, as many as fit,
+    /// in the order of its tabs (channels, then private conversations, the
+    /// console last), in place of any tiles the window had. The one on
+    /// screen, if it's among them, stays active. False with fewer than two.
+    @discardableResult
+    public func tileTabStack(_ session: NetworkSession) -> Bool {
+        let buffers = Array((session.buffers + [session.serverBuffer]).prefix(tileLimit))
+        guard buffers.count >= 2, tileLimit >= 2 else { return false }
+        let activeBuffer = buffers.first { $0.id == selectedBufferID } ?? buffers[0]
+        var layout = TileLayout(solo: Tile(id: soloTileID, bufferID: buffers[0].id))
+        for buffer in buffers.dropFirst() {
+            _ = layout.split(layout.tiles.last!.id, edge: .trailing, adding: Tile(bufferID: buffer.id), limit: tileLimit)
+        }
+        layout.arrange(buffers.count >= 4 ? .grid : .sideBySide)
+        if let tile = layout.tile(showing: activeBuffer.id) { layout.activate(tile.id) }
+        soloTileID = TileID()
+        setScreen(selection: activeBuffer.id, group: TileGroup(layout: layout), arriving: activeBuffer)
+        return true
     }
 
     /// Open in New Tile: `buffer` beside the active tile.
@@ -209,6 +298,19 @@ extension AppModel {
         }
         group.isShown = false
         setScreen(selection: buffer?.id, group: group, arriving: buffer)
+    }
+
+    /// The window is too small for its tiles, and shows the active one
+    /// alone (`TileFit`), or it's big enough again. Folded, only the
+    /// active tile's conversation is on screen: the others leave it (read
+    /// to their newest lines) and come back with their New markers, as
+    /// switching conversations does, and switching tiles does the same.
+    public func setTilesFolded(_ folded: Bool) {
+        guard tilesFolded != folded else { return }
+        let old = screenBufferIDs
+        tilesFolded = folded
+        refreshTileSets()
+        screenChanged(old: old, new: screenBufferIDs, arriving: nil)
     }
 
     /// Show Tiles: the parked tiles, as they were.
@@ -331,9 +433,18 @@ extension AppModel {
     /// and so the sidebar and the tabs too.
     private func refreshTileSets() {
         let tiled = Set(tileGroup?.layout.bufferIDs ?? [])
-        let shown = tileGroup?.isShown == true ? tiled : Set(selectedBufferID.map { [$0] } ?? [])
+        let onScreen = tileGroup?.isShown == true
+        let shown = onScreen ? Set(screenBufferIDs) : Set(selectedBufferID.map { [$0] } ?? [])
         if tiledBufferIDs != tiled { tiledBufferIDs = tiled }
         if shownBufferIDs != shown { shownBufferIDs = shown }
+        if tilesOnScreen != onScreen { tilesOnScreen = onScreen }
+        let count = tileGroup?.layout.count ?? 0
+        if tileCount != count { tileCount = count }
+        var marks: [BufferID: TileMark] = [:]
+        for (index, tile) in (tileGroup?.layout.tiles ?? []).enumerated() {
+            if let id = tile.bufferID { marks[id] = TileMark(number: index + 1, isShown: onScreen) }
+        }
+        if tileMarks != marks { tileMarks = marks }
     }
 
     private func buffer(for id: BufferID) -> BufferModel? {
@@ -412,6 +523,9 @@ extension AppModel {
     /// be read, the record is forgotten.
     func restoreTiles() {
         guard tileLimit > 1, let json = launchRecord.tiles else { return }
+        // Off (`navigation.restoreTiles`): Vela starts without them, and
+        // the record goes once the window's tiles change.
+        guard settings[.navigationRestoreTiles] else { return }
         guard var group = TileRecord.decode(json)?.group else {
             launchRecord.tiles = nil
             return

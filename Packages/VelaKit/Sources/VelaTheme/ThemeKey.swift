@@ -168,4 +168,7 @@ public enum ThemeKey {
     public static let whatsNewTitle = "whatsNew.title"
     public static let whatsNewText = "whatsNew.text"
     public static let whatsNewMediaBorder = "whatsNew.mediaBorder"
+
+    // Tiles: several conversations side by side in one window
+    public static let tileGap = "tile.gap"
 }

@@ -920,11 +920,28 @@ struct VelaCommandCatalog {
     /// Worked out when the key is pressed, from where the focus is then.
     static func focusAdjacentArea(forward: Bool, app: AppModel, uiState: UIState, settings: SettingsStore) {
         let buffer = app.selectedBuffer
+        let showsMembers = (uiState.isCompactLayout || settings[.memberListVisible]) && buffer?.kind == .channel
+        let hasNavigation = settings[.navigationStyle] != .focus
+        // Several tiles on screen: each tile's messages and message box in
+        // reading order, between the navigation and the members. Moving
+        // into a tile makes it the active one.
+        if app.tilesOnScreen, !app.tilesFolded {
+            let stops = FocusAreas.tileStops(
+                tiles: app.screenTiles.map { ($0.id, $0.bufferID != nil) },
+                showsMembers: showsMembers,
+                hasNavigation: hasNavigation
+            )
+            let current = uiState.focusedArea.map { FocusAreas.Stop(area: $0, tile: $0 == .navigation || $0 == .members ? nil : uiState.focusedTile) }
+            guard let stop = FocusAreas.adjacent(to: current, forward: forward, in: stops) else { return }
+            if let tile = stop.tile, app.activeTileID != tile { app.activateTile(tile) }
+            uiState.focus(stop.area, tile: stop.tile)
+            return
+        }
         let available = FocusAreas.available(
             hasBuffer: buffer != nil,
             // A compact layout's members panel shows for F6, as ⌥⌘4.
-            showsMembers: (uiState.isCompactLayout || settings[.memberListVisible]) && buffer?.kind == .channel,
-            hasNavigation: settings[.navigationStyle] != .focus
+            showsMembers: showsMembers,
+            hasNavigation: hasNavigation
         )
         guard let area = FocusAreas.adjacent(to: uiState.focusedArea, forward: forward, in: available) else { return }
         uiState.focus(area)
@@ -1393,6 +1410,7 @@ struct VelaCommandCatalog {
         #endif
         commands += [previousBuffer, nextBuffer, previousTab, nextTab, previousNetwork, nextNetwork, previousUnread, nextUnread]
         commands += [focusNavigation, focusMessages, focusInput, focusMembers, nextArea, previousArea]
+        commands += tileCommands
         commands.append(emojiAndGIFs)
         commands.append(markAllAsRead)
         commands += selectedBufferCommands

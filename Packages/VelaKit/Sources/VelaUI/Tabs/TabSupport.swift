@@ -204,12 +204,30 @@ enum TabActions {
 
     /// ⌘`number`: selects the shown network's `number`th channel or
     /// conversation, as the tabs are now. False if there's none.
+    ///
+    /// While tiles are on screen, ⌘1–⌘6 go to tile `number` in reading
+    /// order instead, in every layout (the marks beside tiled conversations
+    /// say so), and ⌘7–⌘9 do nothing.
     @discardableResult
     static func selectShortcutTarget(_ number: Int, app: AppModel) -> Bool {
+        if app.tilesOnScreen {
+            return number <= 6 && app.activateTile(number: number)
+        }
         let targets = shortcutTargets(in: shownSession(app: app))
         guard targets.indices.contains(number - 1) else { return false }
         app.select(targets[number - 1])
         return true
+    }
+
+    /// A network's tab: with tiles on screen, they're parked and the
+    /// network shows the conversation you were last on there that isn't
+    /// in a tile; otherwise the conversation you were last on there.
+    static func selectNetwork(_ session: NetworkSession, app: AppModel) {
+        if app.tilesOnScreen {
+            app.parkTiles(selecting: app.lastUntiledBuffer(in: session))
+        } else {
+            select(session, app: app)
+        }
     }
 }
 
@@ -396,7 +414,7 @@ struct TabShortcutButtons: View {
         ZStack {
             ForEach(1...9, id: \.self) { number in
                 Button("Select Tab \(number)") { [app, uiState] in
-                    if TabActions.selectShortcutTarget(number, app: app) { uiState.focusInput() }
+                    if TabActions.selectShortcutTarget(number, app: app) { uiState.focusInput(tile: app.activeTileID) }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(number))), modifiers: .command)
             }

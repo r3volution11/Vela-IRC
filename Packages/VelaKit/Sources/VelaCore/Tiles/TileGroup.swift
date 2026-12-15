@@ -52,25 +52,22 @@ nonisolated struct TileRecord: Codable, Equatable {
     }
 }
 
-/// Tiling, while it's being built: on in Vela Dev (Debug builds) and with
-/// the `--tiles` launch argument, off otherwise. Off, nothing tiles and
-/// nothing about tiles is saved or restored.
-nonisolated public enum TilingFeature {
-    public static let isEnabled: Bool = {
-        #if DEBUG
-        true
-        #else
-        ProcessInfo.processInfo.arguments.contains("--tiles")
-        #endif
-    }()
+/// Where a tiled conversation is: its tile's place in reading order (1 is
+/// the first), and whether the tiles are on screen, when ⌘1–⌘6 go to them.
+nonisolated public struct TileMark: Hashable, Sendable {
+    public var number: Int
+    public var isShown: Bool
 
-    /// The most tiles a window holds on this device: 6 on a Mac, 4 on an
-    /// iPad, 2 on an iPhone.
-    public static let deviceLimit: Int = {
-        switch DeviceWords.device {
-        case "Mac": 6
-        case "iPad": 4
-        default: 2
-        }
-    }()
+    public init(number: Int, isShown: Bool) {
+        self.number = number
+        self.isShown = isShown
+    }
+}
+
+/// Where a conversation dropped on a tile goes: beside it on an edge (a
+/// split), or in its place (``middle``: swapped with it if it's in a tile,
+/// otherwise shown there instead).
+nonisolated public enum TileDrop: Hashable, Sendable {
+    case edge(TileEdge)
+    case middle
 }

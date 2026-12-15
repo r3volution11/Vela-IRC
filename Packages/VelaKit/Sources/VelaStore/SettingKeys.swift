@@ -1159,7 +1159,9 @@ public enum SettingsCatalog {
             SettingKey.updatesCheckAutomatically.descriptor,
             SettingKey.updatesInstallAutomatically.descriptor,
             SettingKey.updatesChannel.descriptor,
-        ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors).filter { descriptor in
+        ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors
+            // Tiling's, only while it's being built (TileSettings.swift).
+            + TileSettingsCatalog.descriptors).filter { descriptor in
             privateCloudComputeBuiltIn || descriptor.key != privateCloudComputeKey
         }
     }

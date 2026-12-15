@@ -68,4 +68,33 @@ enum FocusAreas {
         }
         return available[(index + (forward ? 1 : -1) + available.count) % available.count]
     }
+
+    /// A place F6 stops: an area, and for the messages and the message box
+    /// with several tiles, whose.
+    struct Stop: Equatable {
+        var area: FocusArea
+        var tile: TileID?
+    }
+
+    /// F6's stops with several tiles: the navigation, then each tile's
+    /// messages and message box in reading order (an empty tile's search
+    /// field counts as its message box), then the members.
+    static func tileStops(tiles: [(id: TileID, hasBuffer: Bool)], showsMembers: Bool, hasNavigation: Bool) -> [Stop] {
+        var stops: [Stop] = hasNavigation ? [Stop(area: .navigation)] : []
+        for tile in tiles {
+            if tile.hasBuffer { stops.append(Stop(area: .messages, tile: tile.id)) }
+            stops.append(Stop(area: .messageBox, tile: tile.id))
+        }
+        if showsMembers { stops.append(Stop(area: .members)) }
+        return stops
+    }
+
+    /// F6 / ⇧F6 among `stops`, as ``adjacent(to:forward:in:)-(FocusArea?,_,_)``.
+    static func adjacent(to current: Stop?, forward: Bool, in stops: [Stop]) -> Stop? {
+        guard !stops.isEmpty else { return nil }
+        guard let current, let index = stops.firstIndex(of: current) else {
+            return forward ? stops.first : stops.last
+        }
+        return stops[(index + (forward ? 1 : -1) + stops.count) % stops.count]
+    }
 }

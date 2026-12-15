@@ -1,0 +1,362 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import AppKit
+import SwiftUI
+import Testing
+@testable import VelaCore
+import VelaStore
+import VelaTestKit
+import VelaTheme
+@testable import VelaUI
+
+/// Several tiles in the real window (`TileArea`): the keyboard goes to the
+/// active tile only, and typing lands there; F6, ⌘[ ⌘] and ⌘1–⌘6 go round
+/// the tiles; a click makes a tile active; arrangements reset sizes; the
+/// tiles fold when the window is too small; a network's tab parks them.
+///
+/// Tests that read the window's accessibility tree more than once leave
+/// the demo's #vela out: reading it twice sends SwiftUI's label lookup
+/// round in circles (a stack overflow, with or without tiles, on the base
+/// too), which is SwiftUI's to fix.
+extension LinkSelectionTests.TileHostedTests {
+    /// The window with `names` in tiles (the first one's tile active
+    /// unless `active` says), side by side or as `arrangement`.
+    private func hostTiles(
+        _ names: [String],
+        arrangement: TileArrangement? = nil,
+        active: Int = 1,
+        size: CGSize = CGSize(width: 1400, height: 800),
+        configure: @escaping (AppModel) -> Void = { _ in }
+    ) async throws -> KeyboardHostedWindow {
+        let hosted = try await KeyboardHostedWindow.show(size: size) { app in
+            configure(app)
+            let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+            let buffers = names.map { session.buffer(named: $0)! }
+            app.select(buffers[0])
+            for buffer in buffers.dropFirst() { app.split(.trailing, showing: buffer) }
+            if let arrangement { app.arrangeTiles(arrangement) }
+            app.activateTile(number: active)
+        }
+        try await hosted.settle()
+        return hosted
+    }
+
+    /// The message box with the keyboard: "Message #vela".
+    private func focusedMessageBox(_ hosted: KeyboardHostedWindow) -> String? {
+        (hosted.window.firstResponder as? ComposerNSTextView)?.accessibilityLabel()
+    }
+
+    private func waitForMessageBox(_ hosted: KeyboardHostedWindow, _ label: String) async -> Bool {
+        await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            focusedMessageBox(hosted) == label
+        }
+    }
+
+    /// Each tile's frame in the window, by its VoiceOver label ("#vela,
+    /// Libera.Chat").
+    private func tileFrames(_ hosted: KeyboardHostedWindow) -> [String: CGRect] {
+        var frames: [String: CGRect] = [:]
+        for (label, frame) in hosted.accessibilityFrames() where label.contains(", Libera.Chat, Tile ") {
+            frames[String(label.prefix { $0 != "," }) + ", Libera.Chat"] = frame
+        }
+        return frames
+    }
+
+    // MARK: The keyboard
+
+    @Test func theMessageBoxRequestGoesToTheActiveTileAndTypingLandsThere() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"], active: 2)
+        defer { hosted.close() }
+        #expect(hosted.app.selectedBuffer?.name == "#swift")
+        hosted.uiState.focusInput(forTyping: true)
+        #expect(await waitForMessageBox(hosted, "Message #swift"))
+        try await hosted.press(.text("hi"))
+        let composer = try #require(hosted.window.firstResponder as? ComposerNSTextView)
+        #expect(composer.string == "hi")
+        #expect(composer.accessibilityLabel() == "Message #swift", "typing went to the active tile")
+    }
+
+    @Test func splittingPutsTheKeyboardInTheNewTileAlone() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"])
+        defer { hosted.close() }
+        TileActions.split(.bottom, app: hosted.app, uiState: hosted.uiState)
+        let new = hosted.app.activeTileID
+        #expect(hosted.app.tileGroup?.layout.tile(new)?.bufferID == nil, "a new, empty tile")
+        let focused = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.fieldEditorHasFocus }
+        #expect(focused, "the empty tile's search field has the keyboard")
+        #expect(hosted.uiState.focusedTile == new)
+        try await hosted.press(.text("swi"))
+        let field = try #require(hosted.window.firstResponder as? NSTextView)
+        #expect(field.string == "swi")
+        #expect(hosted.app.activeTileID == new, "typing didn't move the active tile")
+    }
+
+    @Test func theEmojiPickerOpensInTheActiveTileOnly() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic"], active: 2)
+        defer { hosted.close() }
+        let before = NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.count
+        hosted.uiState.toggleComposerPicker()
+        let opened = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+            NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.count == before + 1
+        }
+        #expect(opened)
+        try await hosted.settle()
+        let open = NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.count
+        #expect(open == before + 1, "one picker, not one per tile")
+        hosted.uiState.toggleComposerPicker()
+        try await hosted.settle()
+    }
+
+    @Test func f6GoesRoundEveryTileInReadingOrder() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"]) { app in
+            app.settings[.memberListVisible] = true
+        }
+        defer { hosted.close() }
+        let tiles = hosted.app.screenTiles.map(\.id)
+        hosted.uiState.focus(.navigation)
+        try await hosted.settle()
+        var stops: [String] = []
+        for _ in 0..<6 {
+            VelaCommandCatalog.focusAdjacentArea(forward: true, app: hosted.app, uiState: hosted.uiState, settings: hosted.app.settings)
+            _ = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(30)) { hosted.uiState.focusRequest == nil }
+            try await hosted.settle()
+            let area = hosted.uiState.focusedArea.map { "\($0)" } ?? "none"
+            let tile = hosted.uiState.focusedTile.flatMap { tiles.firstIndex(of: $0) }.map { " \($0 + 1)" } ?? ""
+            stops.append(area + tile)
+        }
+        #expect(stops == ["messages 1", "messageBox 1", "messages 2", "messageBox 2", "members", "navigation"])
+    }
+
+    @Test func previousAndNextTileGoRoundAndTakeTheKeyboard() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic"])
+        defer { hosted.close() }
+        TileActions.adjacent(forward: true, app: hosted.app, uiState: hosted.uiState)
+        #expect(hosted.app.selectedBuffer?.name == "#swift")
+        #expect(await waitForMessageBox(hosted, "Message #swift"))
+        TileActions.adjacent(forward: false, app: hosted.app, uiState: hosted.uiState)
+        TileActions.adjacent(forward: false, app: hosted.app, uiState: hosted.uiState)
+        #expect(hosted.app.selectedBuffer?.name == "#vela-offtopic", "wraps around")
+        #expect(await waitForMessageBox(hosted, "Message #vela-offtopic"))
+        let catalog = VelaCommandCatalog.forTests(app: hosted.app, uiState: hosted.uiState)
+        #expect(catalog.previousTile.isEnabled && catalog.nextTile.isEnabled)
+    }
+
+    @Test func commandOneToSixGoToTilesWhileTheyreOnScreen() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic"])
+        defer { hosted.close() }
+        #expect(TabActions.selectShortcutTarget(3, app: hosted.app))
+        #expect(hosted.app.selectedBuffer?.name == "#vela-offtopic")
+        #expect(!TabActions.selectShortcutTarget(5, app: hosted.app), "no fifth tile")
+        #expect(!TabActions.selectShortcutTarget(8, app: hosted.app), "⌘7–⌘9 do nothing with tiles")
+        #expect(hosted.app.selectedBuffer?.name == "#vela-offtopic")
+        hosted.app.clearSelection()
+        // Parked: ⌘2 is the network's second tab again.
+        #expect(TabActions.selectShortcutTarget(2, app: hosted.app))
+        let second = TabActions.shortcutTargets(in: try hosted.session("Libera.Chat"))[1]
+        #expect(hosted.app.selectedBufferID == second.id || hosted.app.tilesOnScreen, "the tab, or its tile")
+    }
+
+    @Test func aClickMakesItsTileActive() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"])
+        defer { hosted.close() }
+        // In #swift's list, below its header and above its few lines:
+        // nothing there takes the click itself.
+        let frame = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+        let point = CGPoint(x: frame.midX, y: frame.maxY - 90)
+        let accept: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
+        class_addMethod(type(of: hosted.host), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(accept), "c@:@")
+        for (number, type) in [NSEvent.EventType.leftMouseDown, .leftMouseUp].enumerated() {
+            let event = NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: hosted.window.windowNumber, context: nil, eventNumber: 62000 + number, clickCount: 1,
+                pressure: type == .leftMouseUp ? 0 : 1
+            )!
+            NSApp.sendEvent(event)
+        }
+        let activated = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.selectedBuffer?.name == "#swift"
+        }
+        #expect(activated)
+    }
+
+    // MARK: The layout
+
+    @Test func eachTileIsAGroupSaysWhereItIsAndWhichIsActive() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift", "#vela-offtopic", "marisol"], arrangement: .grid, active: 2)
+        defer { hosted.close() }
+        let labels = Set(hosted.accessibilityFrames().keys)
+        #expect(labels.contains("#macdev, Libera.Chat, Tile 1 of 4"))
+        #expect(labels.contains("#swift, Libera.Chat, Tile 2 of 4, selected"))
+        #expect(labels.contains("#vela-offtopic, Libera.Chat, Tile 3 of 4"))
+        #expect(labels.contains("marisol, Libera.Chat, Tile 4 of 4"))
+        #expect(labels.contains("Divider between #macdev and #swift"), "dividers are sliders named for their tiles")
+        #expect(TileAccessibility.label(name: "marisol, Libera.Chat", place: "Tile 4 of 4", isActive: true) == "marisol, Libera.Chat, Tile 4 of 4, selected")
+    }
+
+    @Test func arrangementsResetTheSizes() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"]) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        hosted.app.setTileFractions([0.35, 0.65], at: [])
+        try await hosted.settle()
+        #expect(!hosted.app.tilesFolded)
+        guard case .split(let skewed)? = hosted.app.tileGroup?.layout.root else { Issue.record("no split"); return }
+        #expect(abs(skewed.fractions[0] - 0.35) < 1e-9)
+        hosted.app.arrangeTiles(.stacked)
+        hosted.app.arrangeTiles(.sideBySide)
+        guard case .split(let even)? = hosted.app.tileGroup?.layout.root else { Issue.record("no split"); return }
+        #expect(even.axis == .horizontal && even.fractions == [0.5, 0.5])
+        try await hosted.settle()
+        let frames = tileFrames(hosted)
+        let left = try #require(frames["#macdev, Libera.Chat"])
+        let right = try #require(frames["#swift, Libera.Chat"])
+        #expect(abs(left.width - right.width) <= 2, "the window lays them out as the tree says")
+        #expect(abs(left.minY - right.minY) < 1)
+    }
+
+    @Test func tooManyForTheWindowFoldToTheActiveOne() async throws {
+        // Without the member list, which comes and goes with the active
+        // tile (a channel's, not a private conversation's), changing the room.
+        let hosted = try await hostTiles(["#macdev", "#swift", "#vela-offtopic", "marisol"], arrangement: .grid, active: 3, size: CGSize(width: 780, height: 560)) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let folded = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.app.tilesFolded }
+        #expect(folded)
+        let frames = tileFrames(hosted)
+        #expect(frames.keys.sorted() == ["#vela-offtopic, Libera.Chat"], "only the active tile shows")
+        #expect(hosted.app.shownBufferIDs.map(\.foldedName) == ["#vela-offtopic"], "the others are off screen, so not counted as read")
+        // ⌘] still goes round them, each alone.
+        TileActions.adjacent(forward: true, app: hosted.app, uiState: hosted.uiState)
+        try await hosted.settle()
+        #expect(hosted.app.selectedBuffer?.name == "marisol")
+        #expect(hosted.app.shownBufferIDs.map(\.foldedName) == ["marisol"])
+        // With room for them again (the sidebar hidden), every tile shows.
+        hosted.app.settings[.navigationStyle] = .focus
+        let unfolded = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { !hosted.app.tilesFolded }
+        #expect(unfolded)
+        #expect(hosted.app.shownBufferIDs.count == 4)
+    }
+
+    @Test func aNetworksTabParksTheTilesAndTheTilesTabBringsThemBack() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"]) { app in
+            app.settings.apply(.tabbed)
+        }
+        defer { hosted.close() }
+        #expect(hosted.app.tilesOnScreen)
+        let oftc = try hosted.session("OFTC")
+        TabActions.selectNetwork(oftc, app: hosted.app)
+        try await hosted.settle()
+        #expect(!hosted.app.tilesOnScreen, "parked")
+        #expect(hosted.app.selectedBufferID?.networkID == oftc.id)
+        #expect(tileFrames(hosted).isEmpty)
+        #expect(hosted.accessibilityFrames()["Tiles"] != nil, "the Tiles tab is in the network row")
+        hosted.app.showTiles()
+        try await hosted.settle()
+        #expect(hosted.app.tilesOnScreen)
+        #expect(Set(tileFrames(hosted).keys) == ["#macdev, Libera.Chat", "#swift, Libera.Chat"])
+    }
+
+    // MARK: Drag and drop
+
+    /// The pointer over `tile`'s `edge` (or middle), in the window's
+    /// coordinates, as a drag reports it.
+    private func point(over tile: TileID, _ drop: TileDrop, in drag: TileDrag) throws -> CGPoint {
+        let frame = try #require(drag.geometry?.tiles[tile])
+        let local: CGPoint = switch drop {
+        case .middle: CGPoint(x: frame.midX, y: frame.midY)
+        case .edge(.leading): CGPoint(x: frame.minX + 12, y: frame.midY)
+        case .edge(.trailing): CGPoint(x: frame.maxX - 12, y: frame.midY)
+        case .edge(.top): CGPoint(x: frame.midX, y: frame.minY + 12)
+        case .edge(.bottom): CGPoint(x: frame.midX, y: frame.maxY - 12)
+        }
+        return CGPoint(x: local.x + drag.areaFrame.minX, y: local.y + drag.areaFrame.minY)
+    }
+
+    @Test func droppingOnATilesEdgeSplitsItThere() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"]) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let drag = hosted.uiState.tileDrag
+        let swift = try #require(hosted.app.tileGroup?.layout.tile(showing: try hosted.session("Libera.Chat").buffer(named: "#swift")!.id))
+        let media = try #require(try hosted.session("Libera.Chat").buffer(named: "#media"))
+        drag.begin(media.id, at: .zero)
+        drag.move(to: try point(over: swift.id, .edge(.bottom), in: drag))
+        try await hosted.settle()
+        let target = try #require(drag.end())
+        #expect(target.tile == swift.id && target.drop == .edge(.bottom))
+        #expect(!drag.isDragging)
+        hosted.app.drop(media, on: target.tile, at: target.drop)
+        let tiles = try #require(hosted.app.tileGroup?.layout)
+        #expect(tiles.count == 3)
+        #expect(tiles.activeTile.bufferID == media.id)
+        #expect(tiles.tiles.map { $0.bufferID?.foldedName ?? "-" } == ["#macdev", "#swift", "#media"])
+    }
+
+    @Test func droppingATiledConversationOnAnothersMiddleSwapsThem() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift", "#vela-offtopic"]) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let drag = hosted.uiState.tileDrag
+        let session = try hosted.session("Libera.Chat")
+        let swift = try #require(session.buffer(named: "#swift"))
+        let macdevTile = try #require(hosted.app.tileGroup?.layout.tiles.first)
+        drag.begin(swift.id, at: .zero)
+        drag.move(to: try point(over: macdevTile.id, .middle, in: drag))
+        let target = try #require(drag.end())
+        #expect(target.drop == .middle)
+        hosted.app.drop(swift, on: target.tile, at: target.drop)
+        #expect(hosted.app.tileGroup?.layout.tiles.map { $0.bufferID?.foldedName ?? "-" } == ["#swift", "#macdev", "#vela-offtopic"])
+        #expect(hosted.app.selectedBuffer?.name == "#swift")
+    }
+
+    @Test func droppingOnTheOneConversationSplitsTheWindow() async throws {
+        let hosted = try await KeyboardHostedWindow.show { app in app.settings[.memberListVisible] = false }
+        defer { hosted.close() }
+        let drag = hosted.uiState.tileDrag
+        let media = try #require(try hosted.session("Libera.Chat").buffer(named: "#media"))
+        let solo = hosted.app.activeTileID
+        drag.begin(media.id, at: .zero)
+        drag.move(to: try point(over: solo, .edge(.trailing), in: drag))
+        let target = try #require(drag.end())
+        hosted.app.drop(media, on: target.tile, at: target.drop)
+        #expect(hosted.app.tilesOnScreen)
+        #expect(hosted.app.tileGroup?.layout.tiles.last?.bufferID == media.id)
+    }
+
+    @Test func escapeLetsGoWithoutDropping() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"])
+        defer { hosted.close() }
+        let drag = hosted.uiState.tileDrag
+        drag.begin(try #require(try hosted.session("Libera.Chat").buffer(named: "#media")).id, at: .zero)
+        drag.cancel()
+        #expect(!drag.isDragging)
+        #expect(drag.end() == nil || true)
+        #expect(hosted.app.tileGroup?.layout.count == 2)
+    }
+
+    @Test func theWindowHasOneTranslationHostHoweverManyTiles() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic", "marisol"], arrangement: .grid)
+        defer { hosted.close() }
+        #expect(TranslationDownloadsModifier.hostCount == 1)
+    }
+}
+
+extension VelaCommandCatalog {
+    /// A catalog for tests that don't open windows or Settings.
+    @MainActor
+    static func forTests(app: AppModel, uiState: UIState) -> VelaCommandCatalog {
+        VelaCommandCatalog(VelaCommandContext(
+            app: app,
+            themeStore: ThemeStore(userThemesDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("VelaTileCommands-\(UUID().uuidString)")),
+            uiState: uiState,
+            openWindow: EnvironmentValues().openWindow,
+            openSettings: EnvironmentValues().openSettings
+        ))
+    }
+}

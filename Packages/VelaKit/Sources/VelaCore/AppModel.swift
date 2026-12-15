@@ -85,12 +85,27 @@ public final class AppModel: SessionHost {
     /// The conversations in tiles, shown or parked. Changes only when that
     /// set does.
     public internal(set) var tiledBufferIDs: Set<BufferID> = []
+    /// The tiled conversations' places in reading order, and whether the
+    /// tiles are on screen: the marks beside them in the sidebar and Go to
+    /// Conversation. Changes only when a tile's conversation, its place or
+    /// the tiles' being shown does, never with a divider.
+    public internal(set) var tileMarks: [BufferID: TileMark] = [:]
+    /// Whether the tiles are on screen: changes only when they're shown,
+    /// parked, made or untiled, so what reads it isn't run again as a
+    /// divider moves or another tile is chosen.
+    public internal(set) var tilesOnScreen = false
+    /// How many tiles the window has, shown or parked (0 without): changes
+    /// only when that does.
+    public internal(set) var tileCount = 0
+    /// The tiles don't fit the window, which shows the active one alone
+    /// (`setTilesFolded(_:)`): only its conversation is on screen then.
+    public internal(set) var tilesFolded = false
     /// The window's one tile, without tiles or while they're parked. The
     /// first split makes it the group's first tile, so its list stays.
     public internal(set) var soloTileID = TileID()
     /// The most tiles the window holds: 1, so nothing tiles, until tiling
     /// is on (`TilingFeature`).
-    public internal(set) var tileLimit = TilingFeature.isEnabled ? TilingFeature.deviceLimit : 1
+    public internal(set) var tileLimit = TilingFeature.isOnThisDevice ? TilingFeature.deviceLimit : 1
     /// The buffer last selected on each network, so going back to a network
     /// (its tab, ⌃⌘[ / ⌃⌘]) returns to where you were there.
     @ObservationIgnored var lastSelectedOnNetwork: [UUID: BufferID] = [:]

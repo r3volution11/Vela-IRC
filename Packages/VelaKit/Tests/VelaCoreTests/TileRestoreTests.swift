@@ -33,7 +33,7 @@ struct TileRestoreTests {
     /// A real (not demo) app, started, on an in-memory store with #a, #b
     /// and #c saved from before on a network that never connects, with
     /// `tiles` saved on this device and tiling up to `limit`.
-    private func launch(tiles: String?, limit: Int = 6) async throws -> (AppModel, LaunchRecord, URL) {
+    private func launch(tiles: String?, limit: Int = 6, restores: Bool = true) async throws -> (AppModel, LaunchRecord, URL) {
         let folder = FileManager.default.temporaryDirectory.appending(path: "VelaTileRestore-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let database = try VelaDatabase.inMemory()
@@ -44,6 +44,7 @@ struct TileRestoreTests {
         networks.upsert(config)
         let settings = SettingsStore(fileURL: folder.appending(path: "settings.json"), watchForChanges: false)
         settings.saveDelay = .seconds(60)
+        if !restores { settings[.navigationRestoreTiles] = false }
         let launchRecord = LaunchRecord.inMemory(tiles.map { ["Vela.tiles": $0] } ?? [:])
         let app = AppModel(
             settings: settings, networkStore: networks, database: database, keychain: .inMemory(),
@@ -131,5 +132,13 @@ struct TileRestoreTests {
         #expect(app.tileGroup == nil)
         #expect(record.tiles == nil)
         #expect(app.selectedBufferID.map { app.shownBufferIDs == [$0] } == true)
+    }
+
+    /// `navigation.restoreTiles` off: Vela starts without them.
+    @Test func withRestoringOffTheyStayClosed() async throws {
+        let (app, _, folder) = try await launch(tiles: record(["#a", "#c"]), restores: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(app.tileGroup == nil)
+        #expect(app.tileCount == 0)
     }
 }

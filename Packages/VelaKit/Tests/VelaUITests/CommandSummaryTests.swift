@@ -223,6 +223,10 @@ struct CommandSummaryTests {
             "highContrastCommands": catalog.highContrastCommands, "themeEditor": [catalog.themeEditor],
             "importTheme": [catalog.importTheme], "revealThemesFolder": [catalog.revealThemesFolder],
             "openSettingsJSON": [catalog.openSettingsJSON],
+            "splitRight": [catalog.splitRight], "splitDown": [catalog.splitDown], "closeTile": [catalog.closeTile],
+            "previousTile": [catalog.previousTile], "nextTile": [catalog.nextTile],
+            "arrangeTiles": TileArrangement.allCases.map(catalog.arrangeTiles),
+            "tileTabStack": [catalog.tileTabStack], "untile": [catalog.untile], "showTiles": [catalog.showTiles],
         ]
         #if DEBUG
         menus["developer"] = catalog.developerCommands

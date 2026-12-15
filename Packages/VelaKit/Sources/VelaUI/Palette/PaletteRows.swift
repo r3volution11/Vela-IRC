@@ -4,6 +4,7 @@
 
 import SwiftUI
 import VelaCore
+import VelaStore
 import VelaIntelligence
 import VelaTheme
 
@@ -121,6 +122,7 @@ struct PaletteRowView: View {
 // MARK: - Content
 
 private struct PaletteBufferRowContent: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     let row: PaletteRow
@@ -154,6 +156,11 @@ private struct PaletteBufferRowContent: View {
             UnreadBadge(count: buffer.highlightCount, isHighlight: true)
         } else if buffer.unreadCount > 0, !buffer.isMuted {
             UnreadBadge(count: buffer.unreadCount)
+        }
+        if TilingFeature.isEnabled, let mark = app.tileMarks[buffer.id] {
+            TileMarkView(mark: mark, foregroundKey: ThemeKey.popoverForeground, fontSize: 11)
+                .opacity(ContrastStrength.secondaryOpacity(0.6, increasesContrast: increasesContrast))
+                .accessibilityRepresentation { Text(TileMarkView.spoken(mark)) }
         }
     }
 

@@ -1,0 +1,226 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import SwiftUI
+import VelaCore
+import VelaStore
+import VelaTheme
+
+// How the active tile stands out (`navigation.activeTile`), what a tile is
+// to VoiceOver, the folded tiles' menu, and the marks beside tiled
+// conversations in the sidebar and Go to Conversation.
+//
+// Performance: only what's here reads which tile is active (through
+// `TileContext`), so switching tiles runs these small bodies and the
+// headers, never a message list's.
+
+// MARK: - The active tile
+
+/// A tile header's colors and title weight. With several tiles and the
+/// header look (`navigation.activeTile = header`), the active tile's header
+/// takes the selection color with a bold title, and the others' titles go
+/// to the secondary color; otherwise every header is as it always was.
+struct TileHeaderLook: Equatable {
+    var backgroundKey = ThemeKey.titleBarBackground
+    var borderKey = ThemeKey.titleBarBorder
+    var titleKey = ThemeKey.titleBarForeground
+    var titleWeight: Font.Weight = .semibold
+
+    init(context: TileContext, style: ActiveTileStyle) {
+        guard context.isTiled, !context.isFolded, style == .header else { return }
+        if context.isActive {
+            backgroundKey = ThemeKey.sidebarActiveBackground
+            borderKey = ThemeKey.accent
+            titleWeight = .bold
+        } else {
+            titleKey = ThemeKey.titleBarSecondaryForeground
+            titleWeight = .regular
+        }
+    }
+}
+
+extension View {
+    /// With several tiles and the border look (`navigation.activeTile =
+    /// border`): an accent frame around the active tile, 2 points (3 with
+    /// Increase Contrast).
+    func activeTileFrame() -> some View {
+        overlay { ActiveTileFrame() }
+    }
+
+    /// With several tiles and the message box look (`navigation.activeTile =
+    /// messageBox`, the default): the active tile's message box shows its
+    /// while-typing highlight whatever `appearance.messageBoxBorder` says,
+    /// in `input.focusBorder`, 2 points (3 with Increase Contrast).
+    func activeTileMessageBoxHighlight(cornerRadius: CGFloat) -> some View {
+        overlay { ActiveTileMessageBoxHighlight(cornerRadius: cornerRadius) }
+    }
+}
+
+private struct ActiveTileFrame: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.tileContext) private var tileContext
+    @Environment(\.increasesContrast) private var increasesContrast
+    @Environment(\.tilePanelRadius) private var radius
+
+    var body: some View {
+        if tileContext.isTiled, !tileContext.isFolded, tileContext.isActive, app.settings[.navigationActiveTile] == .border {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(theme[ThemeKey.accent], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct ActiveTileMessageBoxHighlight: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.tileContext) private var tileContext
+    @Environment(\.increasesContrast) private var increasesContrast
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        if tileContext.isTiled, !tileContext.isFolded, tileContext.isActive, app.settings[.navigationActiveTile] == .messageBox {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+// MARK: - VoiceOver
+
+/// A tile, to VoiceOver: a group named for its conversation ("#vela,
+/// Libera.Chat"), "Tile 2 of 4", selected when it's the active one.
+/// Nothing changes for the window's one tile.
+struct TileAccessibility: ViewModifier {
+    @Environment(\.tileContext) private var tileContext
+    let buffer: BufferModel?
+    let session: NetworkSession?
+
+    func body(content: Content) -> some View {
+        if tileContext.isTiled {
+            content
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Self.label(name: name, place: place, isActive: tileContext.isActive))
+                .accessibilityValue(place)
+                .accessibilityAddTraits(tileContext.isActive ? .isSelected : [])
+        } else {
+            content
+        }
+    }
+
+    /// "#vela, Libera.Chat", or "Empty tile".
+    private var name: String {
+        guard let buffer, let session else { return "Empty tile" }
+        return "\(BufferTitle.title(for: buffer, in: session)), \(session.displayName)"
+    }
+
+    /// "Tile 2 of 4", and whether the others are folded away.
+    private var place: String {
+        tileContext.isFolded ? "\(tileContext.placeDescription), the others folded away" : tileContext.placeDescription
+    }
+
+    /// What VoiceOver says for the tile. On the Mac a group carries only
+    /// its label (not a value or the selected trait), so the place and
+    /// "selected" go in it: "#vela, Libera.Chat, Tile 2 of 4, selected".
+    static func label(name: String, place: String, isActive: Bool) -> String {
+        #if os(macOS)
+        [name, place, isActive ? "selected" : nil].compactMap { $0 }.joined(separator: ", ")
+        #else
+        name
+        #endif
+    }
+}
+
+// MARK: - Folded
+
+/// In the header of the one tile shown when the tiles don't fit: which of
+/// how many it is ("2 of 4", with the tiles' glyph), and a menu of the
+/// others. ⌘[ and ⌘] go round them too.
+struct FoldedTilesButton: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.tileContext) private var tileContext
+
+    var body: some View {
+        Menu {
+            if let group = app.tileGroup {
+                ForEach(Array(group.layout.tiles.enumerated()), id: \.element.id) { index, tile in
+                    Toggle(isOn: Binding(get: { tile.id == group.layout.activeTileID }, set: { _ in app.activateTile(tile.id) })) {
+                        Text(TileNames.name(of: tile, in: app))
+                    }
+                    .keyboardShortcut(index < 6 ? KeyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command) : nil)
+                }
+                Divider()
+                Button("Untile") { app.untile() }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "square.split.2x2")
+                    .font(.ui(size: 11, weight: .medium))
+                Text("\(tileContext.index + 1) of \(tileContext.count)")
+                    .font(.ui(size: 11, weight: .medium).monospacedDigit())
+            }
+            .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().strokeBorder(theme[ThemeKey.titleBarBorder]))
+            .contentShape(Capsule())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help("The tiles don't fit the window: this is \(tileContext.index + 1) of \(tileContext.count). ⌘[ and ⌘] go to the others.")
+        .accessibilityLabel("Tiles, \(tileContext.index + 1) of \(tileContext.count)")
+        .accessibilityHint("The tiles don't fit the window, so one shows at a time. Opens a menu of the others.")
+    }
+}
+
+/// What tiles are called in menus and to VoiceOver.
+enum TileNames {
+    /// "#vela", "marisol", "Libera.Chat" for a console, or "Empty Tile".
+    @MainActor
+    static func name(of tile: Tile, in app: AppModel) -> String {
+        guard let id = tile.bufferID, let session = app.session(for: id.networkID), let buffer = session.buffer(id: id) else {
+            return "Empty Tile"
+        }
+        return BufferTitle.title(for: buffer, in: session)
+    }
+}
+
+// MARK: - Marks
+
+/// Beside a tiled conversation in the sidebar and Go to Conversation: the
+/// tiles' glyph and, while the tiles are on screen, the shortcut to its
+/// tile ("⌘2"), in secondary text with even digits. VoiceOver hears "In
+/// tile 2, Command 2" in the row's value (``TileMarkView/spoken(_:)``).
+struct TileMarkView: View {
+    @Environment(\.theme) private var theme
+    let mark: TileMark
+    var foregroundKey = ThemeKey.sidebarSecondaryForeground
+    var fontSize: CGFloat = 11
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "square.split.2x2")
+                .font(.system(size: fontSize, weight: .regular))
+            if mark.isShown, mark.number <= 6 {
+                Text("⌘\(mark.number)")
+                    .font(.system(size: fontSize, weight: .regular).monospacedDigit())
+            }
+        }
+        .foregroundStyle(theme[foregroundKey])
+        .accessibilityHidden(true)
+    }
+
+    /// For VoiceOver: "In tile 2, Command 2", or "In a tile" while the
+    /// tiles are parked.
+    static func spoken(_ mark: TileMark) -> String {
+        guard mark.isShown else { return "In a tile" }
+        return mark.number <= 6 ? "In tile \(mark.number), Command \(mark.number)" : "In tile \(mark.number)"
+    }
+}

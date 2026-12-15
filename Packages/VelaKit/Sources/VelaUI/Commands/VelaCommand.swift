@@ -72,6 +72,7 @@ struct VelaCommand: Identifiable {
         case tabs = "Tabs"
         case text = "Text"
         case theme = "Theme"
+        case tiles = "Tiles"
         case typing = "Typing"
         /// The update channel (Settings → Updates).
         case updates = "Updates"

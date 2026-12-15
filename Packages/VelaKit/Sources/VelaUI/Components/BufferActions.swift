@@ -20,6 +20,7 @@ struct BufferContextMenuItems: View {
         case .server:
             ServerContextMenuItems(session: session)
         case .channel, .query:
+            OpenInNewTileMenuItem(buffer: buffer)
             if buffer.unreadCount > 0 || buffer.highlightCount > 0 {
                 Button("Mark as Read") { session.markRead(buffer) }
             }

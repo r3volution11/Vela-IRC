@@ -214,7 +214,12 @@ struct InputBar: View {
         .onAppear(perform: restoreDraft)
         .onChange(of: text) { _, newValue in saveDraft(newValue) }
         // For F6, which goes on from the area that has the focus.
-        .onChange(of: isFocused) { _, focused in uiState.setFocused(.messageBox, focused) }
+        .onChange(of: isFocused) { _, focused in
+            uiState.setFocused(.messageBox, focused, tile: tileID)
+            // Typing goes where the focus is: a message box taking it (a
+            // click, Tab, F6) makes its tile the active one.
+            if focused, let tileID, app.activeTileID != tileID { app.activateTile(tileID) }
+        }
         // A draft put in from outside (Siri's "draft a message") while this
         // channel is already open.
         .onChange(of: uiState.drafts[buffer.id]) { _, draft in
@@ -282,7 +287,13 @@ struct InputBar: View {
                     appearance: appearance,
                     focusRequest: tileID.map { uiState.requests(for: $0).focus } ?? uiState.focusInputToken,
                     typingRequest: tileID.map { uiState.requests(for: $0).typing } ?? uiState.typingFocusToken,
-                    yieldsFocus: { [uiState] in uiState.focusedArea.map { $0 != .messageBox } ?? false },
+                    // Another area has the keyboard, or (with several
+                    // tiles) this isn't the active tile's message box: only
+                    // the active tile's takes the focus as it appears.
+                    yieldsFocus: { [uiState, app, tileID] in
+                        uiState.focusedArea.map { $0 != .messageBox } ?? false
+                            || tileID.map { $0 != app.activeTileID } ?? false
+                    },
                     insertion: insertion,
                     suggestionPick: suggestionPick,
                     actions: actions
@@ -305,6 +316,9 @@ struct InputBar: View {
                 shape.strokeBorder(theme[stroke.token], lineWidth: stroke.width)
             }
         }
+        // With several tiles, the active one's stays highlighted (its own
+        // small view, so switching tiles doesn't run this body).
+        .activeTileMessageBoxHighlight(cornerRadius: 10)
         .devTag(
             "Message box",
             tokens: [

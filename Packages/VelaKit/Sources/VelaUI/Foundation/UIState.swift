@@ -170,6 +170,13 @@ public final class UIState {
     /// of them, e.g. a field in a sheet, or the palette). Read when F6 is
     /// pressed, so not observed.
     @ObservationIgnored public private(set) var focusedArea: FocusArea?
+    /// The tile whose messages or message box has the focus, with several
+    /// tiles (nil otherwise): where F6 goes on from.
+    @ObservationIgnored public private(set) var focusedTile: TileID?
+    /// A conversation being dragged onto the tiles (`TileDropOverlay`).
+    let tileDrag = TileDrag()
+    /// A divider being dragged: its split's shares, as they go.
+    let tileFractions = TileLiveFractions()
     /// A jump to a line, for the list showing its conversation.
     public var lineJump: LineJump?
     /// The line ``lineJump`` goes to; setting it asks for a jump in
@@ -443,12 +450,15 @@ public final class UIState {
         return true
     }
 
-    /// An area reports that it has gained (or lost) the keyboard focus.
-    public func setFocused(_ area: FocusArea, _ isFocused: Bool) {
+    /// An area reports that it has gained (or lost) the keyboard focus;
+    /// the messages and the message box say which tile's they are.
+    public func setFocused(_ area: FocusArea, _ isFocused: Bool, tile: TileID? = nil) {
         if isFocused {
             focusedArea = area
-        } else if focusedArea == area {
+            focusedTile = tile
+        } else if focusedArea == area, focusedTile == tile {
             focusedArea = nil
+            focusedTile = nil
         }
     }
 

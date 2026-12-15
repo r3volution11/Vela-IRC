@@ -600,4 +600,131 @@ struct TileSelectionTests {
         app.clearSelection()
         #expect(app.launchRecord.tiles == "left by another build")
     }
+
+    // MARK: Phase 2: marks, folding, drops and the tab stack
+
+    @Test func marksSayEachTiledConversationsPlaceAndChangeOnlyWithTheTiles() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        let vela = try fixture.buffer("#vela")
+        let swift = try fixture.buffer("#swift")
+        #expect(app.tileMarks == [vela.id: TileMark(number: 1, isShown: true), swift.id: TileMark(number: 2, isShown: true)])
+        #expect(app.tilesOnScreen && app.tileCount == 2)
+        // A divider or another active tile changes no mark.
+        app.setTileFractions([0.3, 0.7], at: [])
+        app.activateTile(number: 1)
+        #expect(app.tileMarks[swift.id] == TileMark(number: 2, isShown: true))
+        // Swapped, the numbers follow; parked, they're not on screen.
+        app.swapTiles(app.screenTiles[0].id, app.screenTiles[1].id)
+        #expect(app.tileMarks[swift.id]?.number == 1)
+        app.clearSelection()
+        #expect(app.tileMarks[swift.id] == TileMark(number: 1, isShown: false))
+        #expect(!app.tilesOnScreen && app.tileCount == 2)
+        app.untile()
+        #expect(app.tileMarks.isEmpty && app.tileCount == 0)
+    }
+
+    @Test func foldedOnlyTheActiveTileIsOnScreen() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        app.isWindowActive = true
+        try tiled(fixture)
+        let vela = try fixture.buffer("#vela")
+        let swift = try fixture.buffer("#swift")
+        app.setTilesFolded(true)
+        #expect(app.shownBufferIDs == [swift.id])
+        #expect(!app.isBufferVisible(vela.id), "a folded-away tile isn't being read")
+        say("while it was folded away", in: "#vela", on: fixture.session)
+        #expect(vela.unreadCount == 1)
+        // Switching to it while folded brings it on screen, read.
+        app.activateTile(number: 1)
+        #expect(app.shownBufferIDs == [vela.id])
+        #expect(vela.unreadCount == 0)
+        app.setTilesFolded(false)
+        #expect(app.shownBufferIDs == [vela.id, swift.id])
+    }
+
+    @Test func aDropOnAnEdgeSplitsAndOnTheMiddleSwapsOrReplaces() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        let rust = try fixture.buffer("#rust")
+        let vela = try fixture.buffer("#vela")
+        let velaTile = app.screenTiles[0].id
+        // An untiled conversation on #vela's bottom edge: a new tile there.
+        app.drop(rust, on: velaTile, at: .edge(.bottom))
+        #expect(fixture.tiles == ["#vela", "#rust", "#swift"])
+        #expect(app.selectedBufferID == rust.id)
+        // A tiled one on another's middle: they swap.
+        app.drop(vela, on: app.screenTiles[2].id, at: .middle)
+        #expect(fixture.tiles == ["#swift", "#rust", "#vela"])
+        #expect(app.selectedBufferID == vela.id)
+        // Its own tile: nothing.
+        app.drop(vela, on: app.screenTiles[2].id, at: .edge(.leading))
+        #expect(fixture.tiles == ["#swift", "#rust", "#vela"])
+    }
+
+    @Test func aDropOnTheMiddleOfATileReplacesWhatItShows() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        let rust = try fixture.buffer("#rust")
+        app.drop(rust, on: app.screenTiles[0].id, at: .middle)
+        #expect(fixture.tiles == ["#rust", "#swift"])
+        #expect(app.selectedBufferID == rust.id)
+        #expect(!app.isTiled(try fixture.buffer("#vela").id))
+    }
+
+    @Test func commandNumbersGoToTilesInReadingOrder() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        #expect(app.activateTile(number: 1))
+        #expect(app.selectedBufferID == (try fixture.buffer("#vela")).id)
+        #expect(!app.activateTile(number: 3))
+        app.clearSelection()
+        #expect(!app.activateTile(number: 1), "parked tiles aren't on screen")
+    }
+
+    @Test func tileTabStackTilesANetworksConversationsUpToTheLimit() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let swift = try fixture.buffer("#swift")
+        app.select(swift)
+        #expect(app.tileTabStack(fixture.session))
+        #expect(fixture.tiles == ["#vela", "#swift", "#rust", "Libera.Chat"], "channels in order, the console last")
+        #expect(app.selectedBufferID == swift.id, "the one on screen stays active")
+        guard case .split(let root)? = app.tileGroup?.layout.root else { Issue.record("no split"); return }
+        #expect(root.axis == .vertical && root.children.count == 2, "four make a grid")
+        app.tileLimit = 2
+        #expect(app.tileTabStack(fixture.session))
+        #expect(fixture.tiles == ["#vela", "#swift"])
+    }
+
+    @Test func showingAConversationInATileMakesThatTileActive() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        try tiled(fixture)
+        let rust = try fixture.buffer("#rust")
+        let first = app.screenTiles[0].id
+        app.show(rust, inTile: first)
+        #expect(fixture.tiles == ["#rust", "#swift"])
+        #expect(app.activeTileID == first)
+        // Already in another tile: that tile, nothing moved.
+        app.show(try fixture.buffer("#swift"), inTile: first)
+        #expect(fixture.tiles == ["#rust", "#swift"])
+        #expect(app.selectedBufferID == (try fixture.buffer("#swift")).id)
+    }
+
+    @Test func theLimitStopsSplits() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        app.tileLimit = 2
+        try tiled(fixture)
+        #expect(!app.canAddTile)
+        #expect(app.split(.trailing) == nil)
+        app.tileLimit = 6
+        #expect(app.canAddTile)
+    }
 }

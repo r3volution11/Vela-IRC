@@ -151,6 +151,34 @@ struct LayoutPane: View {
             }
             .opacity(usesSidebar ? 1 : 0.6)
 
+            if TilingFeature.isEnabled, app.tileLimit > 1 {
+                SettingsSection(
+                    "Tiles",
+                    footer: "Split Right (⌘D) and Split Down (⇧⌘D) show conversations side by side. Tile layouts stay on this device and never sync."
+                ) {
+                    SettingsSegmentedRow(
+                        title: "Active tile",
+                        detail: "How the tile you're typing into stands out from the others.",
+                        selection: $settings[.navigationActiveTile],
+                        options: [(.messageBox, "Message box"), (.border, "Border"), (.header, "Header")]
+                    )
+                    SettingsSliderRow(
+                        title: "Space between tiles",
+                        value: $settings[.navigationTileGap],
+                        range: 0...12,
+                        minimumLabel: "Hairline",
+                        maximumLabel: "Wide",
+                        width: 150,
+                        format: { $0 < 0.5 ? "Hairline" : "\(Int($0.rounded())) pt" }
+                    )
+                    SettingsToggle(
+                        "Reopen tiles",
+                        detail: "Open the tiles you had when Vela last quit on this device.",
+                        isOn: $settings[.navigationRestoreTiles]
+                    )
+                }
+            }
+
             SettingsSection("Member List") {
                 SettingsToggle("Show member list", detail: "The list of people in the current channel, on the right.", isOn: $settings[.memberListVisible])
                 SettingsSliderRow(

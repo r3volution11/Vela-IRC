@@ -25,10 +25,26 @@ struct TileContext: Equatable {
     /// It shows what the window has once: the bell (and whether it folds
     /// into the header's More menu), the tabs.
     var hostsAccessories: Bool
+    /// One of several tiles on screen, rather than the window's one
+    /// conversation: the tab stacks are the window's, above or below the
+    /// tiles, and each tile has a header of its own.
+    var isTiled = false
+    /// The tiles don't fit, so the window shows this one, the active one,
+    /// alone (`TileFit`), with a way to the others in its header.
+    var isFolded = false
+    /// Room the header leaves before its title, for the window's buttons
+    /// when they sit over it; nil for the usual margin.
+    var leadingInset: CGFloat?
+    /// Its header is in the window's top strip, so dragging it drags the
+    /// window. Only the top row's headers do, and none under tabs.
+    var dragsWindow = true
 
     /// Outside a tile (a view on its own, as tests and previews show one):
     /// the whole window, active.
     static let standalone = TileContext(id: nil, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true)
+
+    /// "Tile 2 of 4", for VoiceOver.
+    var placeDescription: String { "Tile \(index + 1) of \(count)" }
 }
 
 extension EnvironmentValues {

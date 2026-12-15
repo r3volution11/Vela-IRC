@@ -291,6 +291,9 @@ enum SettingCommands {
         "navigation.panelButtons": "Shows buttons that open the sidebar and the member list",
         "tabs.showUnreadBadges": "Shows unread and mention counts on tabs",
         "tabs.showCloseButtons": "Turns a tab's icon into a close button when you point at it",
+        // Tiling's, listed only while it's on (TileSettings.swift).
+        "navigation.activeTile": "Chooses how the tile you're typing into stands out",
+        "navigation.restoreTiles": "Reopens the tiles you had when Vela last quit on this device",
         "sync.networks": "Shares your networks and their channels through iCloud",
         "sync.passwords": "Shares passwords and AI keys through iCloud Keychain, encrypted",
         "sync.themes": "Shares the themes in your Themes folder through iCloud",

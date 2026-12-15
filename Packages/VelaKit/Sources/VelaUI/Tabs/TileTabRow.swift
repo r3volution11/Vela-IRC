@@ -1,0 +1,252 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import SwiftUI
+import VelaCore
+import VelaStore
+import VelaTheme
+
+/// The second row while tiles are on screen: one tab per tile, in reading
+/// order, the active tile's selected. A click makes that tile active; a
+/// tab's × is Close Tile, never Remove Channel (the conversation stays
+/// open). With tiles on more than one network, each says its network.
+/// ⌘1–⌘6 follow this row.
+struct TileTabRow: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(TabInteraction.self) private var interaction
+    @Environment(\.chatStyle) private var style
+    @Environment(\.theme) private var theme
+    @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.tabStripProbe) private var probe
+
+    let surface: TabSurface
+    let appearance: TabAppearance
+    let rowHeight: CGFloat
+    var dragsWindow = false
+    var leadingInset: CGFloat = TabMetrics.stripInset
+
+    @Namespace private var selectionNamespace
+    @FocusState private var focusedTab: TabKey?
+
+    var body: some View {
+        let metrics = TabMetrics(style: style, height: TabMetrics.channelHeight(style), appearance: appearance)
+        let palette = TabPalette.channels(on: surface, appearance: appearance)
+        let tiles = app.screenTiles
+        let activeID = app.activeTileID
+        let networks = Set(tiles.compactMap { $0.bufferID?.networkID })
+        let hoveredID = interaction.hovered?.bufferID
+        let keyboardRow = interaction.keyboardRow
+
+        HStack(spacing: 2) {
+            TabScroller(target: activeID, dragsWindow: dragsWindow, isOverflowing: .constant(false)) {
+                TabStripLayout(
+                    spacing: metrics.gap,
+                    minWidth: metrics.minWidth,
+                    outsideWidth: leadingInset + 8,
+                    name: "tiles",
+                    probe: probe
+                ) {
+                    ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
+                        let isActive = tile.id == activeID
+                        Group {
+                            if let id = tile.bufferID, let session = app.session(for: id.networkID), let buffer = session.buffer(id: id) {
+                                ChannelTab(
+                                    buffer: buffer,
+                                    session: session,
+                                    context: TabContext(
+                                        metrics: metrics,
+                                        palette: palette,
+                                        appearance: appearance,
+                                        selection: selectionNamespace,
+                                        isSelected: isActive,
+                                        isHovered: buffer.id == hoveredID,
+                                        isFocused: focusedTab == .buffer(buffer.id) || (keyboardRow == .channels && isActive),
+                                        showsSeparator: false
+                                    ),
+                                    showsNetworkName: true,
+                                    shortcutNumber: index < 6 ? index + 1 : nil,
+                                    focus: $focusedTab,
+                                    reorder: nil,
+                                    onSelect: { select(tile) },
+                                    onClose: {
+                                        interaction.setHovering(false, .buffer(buffer.id))
+                                        TileActions.close(tile.id, app: app, uiState: uiState)
+                                    },
+                                    onHover: { interaction.setHovering($0, .buffer(buffer.id)) },
+                                    closeTitle: "Close Tile",
+                                    tileID: tile.id,
+                                    networkSuffix: networks.count > 1 ? session.displayName : nil
+                                )
+                                // Dragged out of the row onto another tile:
+                                // moved beside it, or swapped with it.
+                                .tileTearOff(buffer, along: .horizontal)
+                            } else {
+                                EmptyTileTab(isSelected: isActive, metrics: metrics, palette: palette, selection: selectionNamespace, appearance: appearance) {
+                                    select(tile)
+                                } onClose: {
+                                    TileActions.close(tile.id, app: app, uiState: uiState)
+                                }
+                                .contextMenu { TileMenuItems(tile: tile.id) }
+                            }
+                        }
+                        .excludedFromWindowDragRegion()
+                        .tabScrollID(tile.id)
+                        .tabStripRole(.tab(id: tile.id, isSelected: isActive))
+                    }
+                    TabStripWidthProbe()
+                }
+                .padding(.leading, leadingInset)
+                .padding(.trailing, 8)
+                .frame(height: rowHeight, alignment: rowAlignment)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: activeID)
+            }
+        }
+        .frame(height: rowHeight)
+        .onChange(of: focusedTab) { _, focused in
+            interaction.setButtonFocused(focused != nil, in: .channels)
+            uiState.setFocused(.navigation, interaction.hasKeyboardFocus)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Tiles")
+    }
+
+    private var rowAlignment: Alignment {
+        switch appearance.attachedEdge {
+        case .bottom: .bottom
+        case .top: .top
+        case nil: .center
+        }
+    }
+
+    private func select(_ tile: Tile) {
+        interaction.yieldToClick(uiState)
+        TileActions.activate(tile.id, app: app, uiState: uiState)
+    }
+}
+
+/// A tile with no conversation yet, in the tiles' row.
+private struct EmptyTileTab: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.chatStyle) private var style
+    let isSelected: Bool
+    let metrics: TabMetrics
+    let palette: TabPalette
+    let selection: Namespace.ID
+    let appearance: TabAppearance
+    let onSelect: () -> Void
+    let onClose: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: metrics.spacing) {
+                TabCloseSlot(
+                    size: metrics.closeSlot,
+                    isEnabled: true,
+                    isTabHovered: hovering,
+                    foreground: isSelected ? palette.selectedText : palette.unreadText,
+                    help: "Close Tile",
+                    action: onClose
+                ) {
+                    Image(systemName: "square.dashed")
+                        .font(.system(size: max(9, metrics.fontSize - 1)))
+                        .foregroundStyle(theme[isSelected ? palette.selectedText : palette.dimText])
+                }
+                Text("Empty Tile")
+                    .font(.system(size: metrics.fontSize, weight: isSelected ? .semibold : .regular))
+                    .italic()
+                    .foregroundStyle(theme[isSelected ? palette.selectedText : palette.dimText])
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, metrics.horizontalPadding)
+            .frame(height: metrics.height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TabButtonStyle())
+        .background {
+            switch appearance {
+            case .attached(let edge):
+                if isSelected {
+                    AttachedSelectionChrome(edge: edge, metrics: metrics, palette: palette)
+                        .matchedGeometryEffect(id: "selected-tab", in: selection)
+                } else if hovering {
+                    FloatingTabFill(key: palette.hoverFill, radius: style.tabCornerRadius(forHeight: metrics.height - 6), liftBacking: nil)
+                        .padding(.vertical, 3)
+                        .padding(.horizontal, 2)
+                }
+            case .floating:
+                if isSelected {
+                    FloatingTabFill(key: palette.selectedFill, radius: metrics.radius, liftBacking: nil)
+                        .matchedGeometryEffect(id: "selected-tab", in: selection)
+                } else if hovering {
+                    FloatingTabFill(key: palette.hoverFill, radius: metrics.radius, liftBacking: nil)
+                }
+            }
+        }
+        .onHover { hovering = $0 }
+        .accessibilityLabel("Empty tile")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityActions {
+            Button("Close Tile", action: onClose)
+        }
+        .help("Empty Tile")
+    }
+}
+
+/// The Tiles tab, first in the network row while the window has tiles:
+/// "Tiles · 4" with the tiles' glyph, selected while they're on screen. A
+/// click shows them again when a network's tab has parked them.
+struct TilesStackTab: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    let metrics: TabMetrics
+    let palette: TabPalette
+    let selection: Namespace.ID
+    let isSegmented: Bool
+
+    @State private var hovering = false
+
+    var body: some View {
+        let isSelected = app.tilesOnScreen
+        let count = app.tileCount
+        Button {
+            if !isSelected { app.showTiles() }
+            uiState.focusInput(tile: app.activeTileID)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "square.split.2x2")
+                    .font(.system(size: max(9, metrics.fontSize - 1), weight: .medium))
+                Text("Tiles · \(count)")
+                    .font(.system(size: metrics.fontSize, weight: isSelected ? .semibold : .medium).monospacedDigit())
+                    .lineLimit(1)
+            }
+            .foregroundStyle(theme[isSelected ? palette.selectedText : palette.text])
+            .padding(.horizontal, metrics.horizontalPadding)
+            .frame(height: metrics.height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TabButtonStyle())
+        .background {
+            if isSelected {
+                FloatingTabFill(key: palette.selectedFill, radius: metrics.radius, liftBacking: nil)
+                    .matchedGeometryEffect(id: "selected-tab", in: selection)
+            } else if hovering {
+                FloatingTabFill(key: palette.hoverFill, radius: metrics.radius, liftBacking: nil)
+            }
+        }
+        .onHover { hovering = $0 }
+        .excludedFromWindowDragRegion()
+        .contextMenu {
+            if !isSelected { Button("Show Tiles") { app.showTiles() } }
+            Button("Untile") { app.untile() }
+        }
+        .accessibilityLabel("Tiles")
+        .accessibilityValue("\(count) tiles\(isSelected ? "" : ", parked")")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .help(isSelected ? "Tiles · \(count)" : "Show Tiles (\(count))")
+    }
+}

@@ -26,6 +26,15 @@ extension View {
 }
 
 extension View {
+    /// ``windowTitleBarArea()`` when `isOn`: a tile's header below the top
+    /// row of tiles doesn't drag the window.
+    @ViewBuilder
+    func windowTitleBarArea(if isOn: Bool) -> some View {
+        if isOn { windowTitleBarArea() } else { self }
+    }
+}
+
+extension View {
     /// Keeps drags that start on this view from moving the window.
     ///
     /// macOS moves a window itself, in the window server, when a drag

@@ -700,7 +700,10 @@ struct MessageKeyHandler {
     /// meanwhile (after switching channels), which then leaves the focus
     /// here. The selection is there before any key can move it.
     func focusChanged(_ focused: Bool) {
-        uiState.setFocused(.messages, focused)
+        uiState.setFocused(.messages, focused, tile: tileID)
+        // With several tiles, the focus going to a tile's messages makes it
+        // the active tile.
+        if focused, let tileID, app.activeTileID != tileID { app.activateTile(tileID) }
         if focused {
             selectInitial()
         } else {

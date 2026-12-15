@@ -194,6 +194,8 @@ struct SidebarTreeView: View {
             .accessibilityMoveActions(axis: .vertical, index: index, count: siblings.count) { offset in
                 withAnimation(moveAnimation) { session.moveBuffer(buffer, by: offset) }
             }
+            // Dragged out of the sidebar, onto the tiles (`TileDropOverlay`).
+            .tileTearOff(buffer, along: .vertical) { [bufferReorder] in bufferReorder.cancel() }
             .reorderable(buffer.id, siblings: siblings, in: bufferReorder) { id, index in
                 guard let moving = session.buffers.first(where: { $0.id == id }) else { return }
                 session.moveBuffer(moving, toIndex: index)
@@ -417,6 +419,10 @@ struct SidebarBufferRow: View {
 
     @State private var hovering = false
 
+    /// Its tile's place, when it's in one (`AppModel.tileMarks`, which
+    /// changes only as tiles' conversations and places do).
+    private var mark: TileMark? { TilingFeature.isEnabled ? app.tileMarks[buffer.id] : nil }
+
     var body: some View {
         let activity = BufferActivity(buffer: buffer, session: session)
         let foreground = theme[activity.foregroundKey(isSelected: isSelected)]
@@ -434,6 +440,9 @@ struct SidebarBufferRow: View {
             Spacer(minLength: 4)
             if !isSelected {
                 SidebarActivityIndicator(activity: activity)
+            }
+            if let mark {
+                TileMarkView(mark: mark, foregroundKey: isSelected ? activity.foregroundKey(isSelected: true) : ThemeKey.sidebarSecondaryForeground, fontSize: max(9, style.sidebarFontSize - 1))
             }
         }
         .padding(.horizontal, SidebarMetrics.rowPadding)
@@ -455,7 +464,7 @@ struct SidebarBufferRow: View {
         .contextMenu { BufferContextMenuItems(buffer: buffer, session: session) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(buffer.kind == .query ? "Conversation with \(buffer.name)" : buffer.name)
-        .accessibilityValue(activity.accessibilityDescription)
+        .accessibilityValue([activity.accessibilityDescription, mark.map(TileMarkView.spoken) ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { open() }
     }

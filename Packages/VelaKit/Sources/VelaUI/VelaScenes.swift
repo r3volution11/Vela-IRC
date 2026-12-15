@@ -236,6 +236,7 @@ final class AppInstances {
         if demo {
             DemoArguments.apply(arguments, to: app.settings)
             DemoArguments.selectBuffer(from: arguments, in: app)
+            DemoArguments.applyTiles(from: arguments, to: app)
             // --icloud: iCloud sync available, with a temporary folder
             // standing in for iCloud Drive (the welcome screen's offer,
             // Settings → iCloud Sync).
@@ -267,6 +268,11 @@ final class AppInstances {
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
             // --palette commands|buffers: the palette open over the window.
             uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
+            // --tile-drag "#macdev" --tile-drag-point 900,300: that
+            // conversation dragged onto the tiles, the pointer there.
+            if let (buffer, point) = DemoArguments.tileDrag(from: arguments, in: app) {
+                uiState.tileDrag.begin(buffer.id, at: point)
+            }
         }
         #if os(iOS)
         if demo {
@@ -373,6 +379,7 @@ final class AppInstances {
         #if DEBUG && os(macOS)
         // Vela Dev, demo mode: --automation-self-test and --link-self-test (DevTools).
         AutomationSelfTest.scheduleIfAsked(app: app, uiState: uiState)
+        WindowLiveCheck.scheduleIfAsked(app: app)
         #endif
         // Applies updates.checkAutomatically and updates.installAutomatically,
         // then starts the updater (nothing for Vela Dev or a stand-in).

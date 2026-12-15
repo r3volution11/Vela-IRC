@@ -51,21 +51,28 @@ struct ChannelTab: View {
     /// What the × does, for VoiceOver and its tooltip ("Remove Channel",
     /// "Leave Channel", "Hide Channel"…; see `TabDescriptions.closeAction`).
     var closeTitle = "Close"
+    /// In the tiles' row (`TileTabRow`): the tile this tab is. Its × is
+    /// Close Tile (a console's too), and its menu starts with the tile's.
+    var tileID: TileID?
+    /// In the tiles' row, when they span networks: the network, after the
+    /// name ("#vela · Libera.Chat").
+    var networkSuffix: String?
 
     private var metrics: TabMetrics { context.metrics }
     private var palette: TabPalette { context.palette }
     private var isServer: Bool { buffer.kind == .server }
-    private var isClosable: Bool { !isServer }
+    private var isClosable: Bool { !isServer || tileID != nil }
     private var unread: Int { buffer.isMuted ? 0 : buffer.unreadCount }
     /// The full name, for VoiceOver and the tooltip.
     private var title: String { BufferTitle.title(for: buffer, in: session) }
-    private var isIconOnly: Bool { isServer && !showsNetworkName }
+    private var isIconOnly: Bool { isServer && !showsNetworkName && tileID == nil }
 
     /// What the tab shows: a channel's type prefix moves into the slot.
     private var displayName: (glyph: String, title: String) {
-        guard buffer.kind == .channel else { return ("", title) }
+        let suffix = networkSuffix.map { " · \($0)" } ?? ""
+        guard buffer.kind == .channel else { return ("", title + suffix) }
         let split = session.splitChannelPrefix(buffer.name, maxLength: 2)
-        return (split.prefix.isEmpty ? "#" : split.prefix, split.prefix.isEmpty ? buffer.name : split.name)
+        return (split.prefix.isEmpty ? "#" : split.prefix, (split.prefix.isEmpty ? buffer.name : split.name) + suffix)
     }
 
     /// A parted channel, or any tab of a network that isn't connected:
@@ -146,7 +153,13 @@ struct ChannelTab: View {
             .onHover(perform: onHover)
             .animation(.easeOut(duration: 0.12), value: context.isHovered)
             .animation(.easeOut(duration: 0.12), value: context.isLifted)
-            .contextMenu { BufferContextMenuItems(buffer: buffer, session: session) }
+            .contextMenu {
+                if let tileID {
+                    TileMenuItems(tile: tileID)
+                    Divider()
+                }
+                BufferContextMenuItems(buffer: buffer, session: session)
+            }
             .help(helpText)
     }
 
@@ -166,7 +179,7 @@ struct ChannelTab: View {
             minWidth: isIconOnly ? metrics.height * 1.25 : metrics.minWidth,
             centers: isIconOnly
         ) {
-            if isServer {
+            if isServer, tileID == nil {
                 Image(systemName: "server.rack")
                     .font(.system(size: max(9, metrics.fontSize - 1), weight: .medium))
                     .foregroundStyle(theme[textKey])
@@ -205,7 +218,7 @@ struct ChannelTab: View {
     private var titleWeight: Font.Weight { isEmphasized || context.isSelected ? .semibold : .regular }
 
     private func glyphWidth(_ glyph: String) -> CGFloat {
-        buffer.kind == .query ? metrics.iconSize + 1 : metrics.channelGlyphWidth(glyph)
+        buffer.kind == .channel ? metrics.channelGlyphWidth(glyph) : metrics.iconSize + 1
     }
 
     private func closeSlot(glyph: String) -> some View {
@@ -220,6 +233,10 @@ struct ChannelTab: View {
             if buffer.kind == .query {
                 AvatarView(nick: buffer.name, size: metrics.iconSize + 1)
                     .opacity(isDimmed && !context.isSelected ? ContrastStrength.secondaryOpacity(0.55, increasesContrast: increasesContrast) : 1)
+            } else if isServer {
+                Image(systemName: "server.rack")
+                    .font(.system(size: max(9, metrics.fontSize - 1), weight: .medium))
+                    .foregroundStyle(theme[textKey])
             } else {
                 Text(glyph)
                     .font(.system(size: metrics.fontSize, weight: titleWeight))

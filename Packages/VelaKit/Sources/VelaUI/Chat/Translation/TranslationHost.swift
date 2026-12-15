@@ -43,7 +43,7 @@ private struct TranslationContextModifier: ViewModifier {
     }
 }
 
-private struct TranslationDownloadsModifier: ViewModifier {
+struct TranslationDownloadsModifier: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(TranslationStore.self) private var store
 
@@ -63,9 +63,19 @@ private struct TranslationDownloadsModifier: ViewModifier {
             .onChange(of: target, initial: true) { _, target in
                 store.retarget(to: target, isDemo: isDemo)
             }
-            .onAppear { store.prepare(isDemo: isDemo) }
-            .onDisappear { downloads?.cancelAll() }
+            .onAppear {
+                store.prepare(isDemo: isDemo)
+                Self.hostCount += 1
+            }
+            .onDisappear {
+                downloads?.cancelAll()
+                Self.hostCount -= 1
+            }
     }
+
+    /// How many are on screen, for the tests that check there's one per
+    /// window however many tiles it shows.
+    static var hostCount = 0
 
     /// Points the translation task at the requested pair. Asking again for
     /// the pair already configured (a declined download, then Translate

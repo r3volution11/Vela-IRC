@@ -37,19 +37,12 @@ struct ChatColumnView: View {
         }
     }
 
-    /// The tile on screen: the active one. Tiling (`TilingFeature`) is
-    /// built in steps; until the window lays several out, it shows the
-    /// active tile alone, as it shows the one conversation without tiles.
+    /// The tiles on screen (`TileArea`): the window's one conversation, or
+    /// several side by side.
     private var tiles: some View {
-        let id = app.activeTileID
-        let tile = app.screenTiles.first { $0.id == id } ?? Tile(id: id, bufferID: app.selectedBufferID)
-        let buffer = tile.bufferID.flatMap { app.session(for: $0.networkID)?.buffer(id: $0) }
-        let session = buffer.flatMap { app.session(for: $0.id.networkID) }
-        return TileView(tile: tile)
-            .id(tile.id)
-            .environment(\.tileID, tile.id)
-            .environment(\.tileContext, TileContext(id: tile.id, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true))
-            .environment(\.textCacheCapacity, MessageTextCache.capacity(forTiles: 1))
+        let session = app.selectedSession
+        let buffer = app.selectedBuffer
+        return TileArea()
             .background {
                 if let buffer, let session {
                     WindowConversationHost(buffer: buffer, session: session)
@@ -66,6 +59,11 @@ struct ChatColumnView: View {
 /// title-bar tabs), the tab stacks there, its conversation's messages and
 /// message box, or the empty state. Tab stacks live here rather than in
 /// the per-buffer views so they persist while switching buffers.
+///
+/// One of several tiles, it has a header of its own and no tab stacks
+/// (they're the window's, `TileArea`); a tile with nothing in it yet is
+/// Choose a Conversation (`EmptyTileView`). VoiceOver hears each tile as a
+/// group: "#vela, Libera.Chat, Tile 2 of 4", selected when it's active.
 struct TileView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
@@ -80,8 +78,9 @@ struct TileView: View {
     var body: some View {
         let buffer = tile.bufferID.flatMap { app.session(for: $0.networkID)?.buffer(id: $0) }
         let session = tile.bufferID.flatMap { app.session(for: $0.networkID) }
-        // The tabs are the window's: in the tile that hosts its accessories.
-        let usesTabs = style.navigationStyle == .tabs && tileContext.hostsAccessories
+        // The tabs are the window's: in the tile that hosts its accessories,
+        // or with several tiles, around them all.
+        let usesTabs = style.navigationStyle == .tabs && tileContext.hostsAccessories && !tileContext.isTiled
         // On a material, each part tints it once: the conversation's color
         // goes under the conversation only, not under the header and input
         // too (which would tint those twice).
@@ -92,6 +91,8 @@ struct TileView: View {
                 TabStackView(placement: .titleBar)
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
+            } else if tileContext.isTiled {
+                // An empty tile has no header: Choose a Conversation fills it.
             } else {
                 // Nothing selected: the bell stays where the header has it,
                 // and on iPhone, so does the sidebar's button.
@@ -150,6 +151,9 @@ struct TileView: View {
                 InputBar(buffer: buffer, session: session)
                     .id(buffer.id)
                     .environment(\.nickColorBuffer, buffer)
+            } else if tileContext.isTiled {
+                EmptyTileView(tile: tile)
+                    .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
             } else {
                 EmptyStateView()
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
@@ -160,13 +164,15 @@ struct TileView: View {
         }
         .environment(\.messageListLink, messageListLink)
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
+        .modifier(TileAccessibility(buffer: buffer, session: session))
+        .activeTileFrame()
     }
 }
 
 /// What the window has once, for the active tile's conversation: the
 /// translation task that asks to download a language, and Siri's on-screen
 /// conversation. Behind the tiles, drawing nothing.
-private struct WindowConversationHost: View {
+struct WindowConversationHost: View {
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -216,7 +222,14 @@ struct ChatHeaderView: View {
 
     private var leadingPadding: CGFloat {
         if compactShell?.showsSidebarButton == true { return 4 }
+        if tileContext.isTiled { return tileContext.leadingInset ?? 16 }
         return trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed])
+    }
+
+    /// Several tiles, with the active one's header tinted
+    /// (`navigation.activeTile = header`): this header's look.
+    private var headerLook: TileHeaderLook {
+        TileHeaderLook(context: tileContext, style: app.settings[.navigationActiveTile])
     }
 
     /// Whether, at `width`, the title would get less than its minimum next
@@ -292,8 +305,8 @@ struct ChatHeaderView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(BufferTitle.title(for: buffer, in: session))
-                        .font(.ui(size: 14, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.titleBarForeground])
+                        .font(.ui(size: 14, weight: headerLook.titleWeight))
+                        .foregroundStyle(theme[headerLook.titleKey])
                         .lineLimit(1, largeText: 2)
                     if titleOpensSwitcher {
                         Image(systemName: "chevron.down")
@@ -378,6 +391,9 @@ struct ChatHeaderView: View {
                 }
             }
             Spacer(minLength: 8)
+            if tileContext.isFolded {
+                FoldedTilesButton()
+            }
             HeaderAccessoryButtons(buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras)
         }
         .padding(.leading, leadingPadding)
@@ -400,7 +416,7 @@ struct ChatHeaderView: View {
             if tileContext.hostsAccessories { uiState.isActivityBellFolded = folds }
         }
         .onDisappear { if tileContext.hostsAccessories { uiState.isActivityBellFolded = false } }
-        .surfaceBackground(ThemeKey.titleBarBackground, on: .content)
+        .surfaceBackground(headerLook.backgroundKey, on: .content)
         .devTag(
             "Chat header",
             tokens: [ThemeKey.titleBarBackground, ThemeKey.titleBarForeground, ThemeKey.titleBarSecondaryForeground, ThemeKey.titleBarBorder],
@@ -408,9 +424,9 @@ struct ChatHeaderView: View {
             padding: EdgeInsets(top: 0, leading: trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]), bottom: 0, trailing: 12)
         )
         .overlay(alignment: .bottom) {
-            Rectangle().fill(theme[ThemeKey.titleBarBorder]).frame(height: 1)
+            Rectangle().fill(theme[headerLook.borderKey]).frame(height: 1)
         }
-        .windowTitleBarArea()
+        .windowTitleBarArea(if: tileContext.dragsWindow)
         .allowsWindowActivationEvents(true)
         .channelTitleBarMenu()
     }
@@ -442,6 +458,7 @@ struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.tileContext) private var tileContext
     let buffer: BufferModel
     let session: NetworkSession
     var showsTopicButton: Bool
@@ -489,17 +506,30 @@ struct HeaderAccessoryButtons: View {
                 }
             } else {
                 if buffer.kind == .channel {
+                    // The member list is the active tile's: in another
+                    // tile, the button makes that tile active and shows
+                    // its members.
+                    let showsMine = settings[.memberListVisible] && tileContext.isActive
                     IconButton(
                         systemImage: "person.2",
-                        help: settings[.memberListVisible] ? "Hide Member List" : "Show Member List",
-                        isActive: settings[.memberListVisible],
+                        help: showsMine ? "Hide Member List" : "Show Member List",
+                        isActive: showsMine,
                         accessibilityLabel: "Member List",
-                        isSelected: settings[.memberListVisible]
+                        isSelected: showsMine
                     ) {
-                        settings[.memberListVisible].toggle()
+                        if !tileContext.isActive, let id = tileContext.id {
+                            app.activateTile(id)
+                            settings[.memberListVisible] = true
+                        } else {
+                            settings[.memberListVisible].toggle()
+                        }
                     }
                 }
-                ActivityButton()
+                // Once per window: with several tiles, in the one hosting
+                // the window's accessories.
+                if !tileContext.isTiled || tileContext.hostsAccessories {
+                    ActivityButton()
+                }
             }
         }
     }
