@@ -1,0 +1,852 @@
+{
+  "app": {
+    "build": "13",
+    "bundleID": "io.github.r3volution11.Vela.bench",
+    "version": "2.0"
+  },
+  "commit": "457c101",
+  "config": {
+    "accessibility": "auto",
+    "avatars": false,
+    "layout": "grouped",
+    "lines": 2000,
+    "mix": "full",
+    "pointer": "none",
+    "preset": "modern",
+    "theme": "Palenight",
+    "tiles": 4,
+    "trafficPerSecond": 4,
+    "window": "1440x900",
+    "windowShown": false
+  },
+  "date": "2026-12-15T07:20:36Z",
+  "display": {
+    "name": "Built-in Retina Display",
+    "refreshHz": 120,
+    "scale": 2
+  },
+  "machine": {
+    "arch": "arm64",
+    "cores": 18,
+    "cpu": "Apple M5 Pro",
+    "memoryGB": 64,
+    "model": "Mac17,12",
+    "os": "Version 27.2.1 (Build 26B8132)"
+  },
+  "modes": {
+    "lowend": {
+      "appActive": false,
+      "lowPowerMode": false,
+      "memory": {
+        "endMB": {
+          "median": 394.56396484375
+        },
+        "peakMB": {
+          "median": 471.1733856201172
+        }
+      },
+      "runs": 3,
+      "scenarios": {
+        "fling": {
+          "activeS": {
+            "median": 47.33350541675463
+          },
+          "cpuMsPer1000Pt": {
+            "median": 183.33542467123397
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 57.57987382550335
+          },
+          "cpuMsPerS": {
+            "median": 887.8311960252771
+          },
+          "distancePt": {
+            "median": 232780.5
+          },
+          "durationS": {
+            "median": 47.37288733338937
+          },
+          "footprintPeakMB": {
+            "median": 430.9702606201172
+          },
+          "frameMaxMs": {
+            "median": 275.880416855216
+          },
+          "frameP50Ms": {
+            "median": 14.238291885703802
+          },
+          "frameP95Ms": {
+            "median": 112.8872917033732
+          },
+          "frameP99Ms": {
+            "median": 155.44812474399805
+          },
+          "frames": {
+            "median": 1338.0
+          },
+          "framesOver1_5x": {
+            "median": 671.0
+          },
+          "framesOver2x": {
+            "median": 642.0
+          },
+          "hitchMsPerS": {
+            "median": 764.0602311448383
+          },
+          "instructionsMPer1000Pt": {
+            "median": 692.8381241641803
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 223.87668643221477
+          },
+          "mainBusyPct": {
+            "median": 89.70871888564807
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 789.0088319417035
+          },
+          "movedFrames": {
+            "median": 745.0
+          },
+          "ticksPerS": {
+            "median": 28.26511271260947
+          }
+        },
+        "jump": {
+          "activeS": {
+            "median": 6.069651499856263
+          },
+          "cpuMsPer1000Pt": {
+            "median": 1.8778615161629255
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 247.3794999999992
+          },
+          "cpuMsPerS": {
+            "median": 235.8854846444243
+          },
+          "distancePt": {
+            "median": 1053877.5
+          },
+          "durationS": {
+            "median": 8.07985679153353
+          },
+          "footprintPeakMB": {
+            "median": 415.0014877319336
+          },
+          "frameMaxMs": {
+            "median": 48.23291674256325
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 16.666666604578495
+          },
+          "frameP99Ms": {
+            "median": 37.266707979142666
+          },
+          "frames": {
+            "median": 651.0
+          },
+          "framesOver1_5x": {
+            "median": 38.0
+          },
+          "framesOver2x": {
+            "median": 28.0
+          },
+          "hitchMsPerS": {
+            "median": 102.10901291288661
+          },
+          "instructionsMPer1000Pt": {
+            "median": 4.553978978581476
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 599.916997625
+          },
+          "mainBusyPct": {
+            "median": 25.47297746644076
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 220.11410330388128
+          },
+          "movedFrames": {
+            "median": 8.0
+          },
+          "ticksPerS": {
+            "median": 107.630478997813
+          }
+        },
+        "medium": {
+          "activeS": {
+            "median": 16.841746292077005
+          },
+          "cpuMsPer1000Pt": {
+            "median": 586.7883728871435
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 16.590255972696244
+          },
+          "cpuMsPerS": {
+            "median": 802.713924381498
+          },
+          "distancePt": {
+            "median": 23353.0
+          },
+          "durationS": {
+            "median": 17.086327250115573
+          },
+          "footprintPeakMB": {
+            "median": 302.3295440673828
+          },
+          "frameMaxMs": {
+            "median": 91.66666679084301
+          },
+          "frameP50Ms": {
+            "median": 16.666666604578495
+          },
+          "frameP95Ms": {
+            "median": 44.563541654497385
+          },
+          "frameP99Ms": {
+            "median": 59.533458203077316
+          },
+          "frames": {
+            "median": 934.0
+          },
+          "framesOver1_5x": {
+            "median": 516.0
+          },
+          "framesOver2x": {
+            "median": 373.0
+          },
+          "hitchMsPerS": {
+            "median": 537.5622644238107
+          },
+          "instructionsMPer1000Pt": {
+            "median": 1950.4014445535254
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 53.94805790200708
+          },
+          "mainBusyPct": {
+            "median": 85.94314351603434
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 744.9874822404568
+          },
+          "movedFrames": {
+            "median": 847.0
+          },
+          "ticksPerS": {
+            "median": 55.93834208906484
+          }
+        },
+        "resize": {
+          "activeS": {
+            "median": 4.100033458322287
+          },
+          "cpuMsPer1000Pt": {
+            "median": 0.0
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 0.0
+          },
+          "cpuMsPerS": {
+            "median": 507.61221962441675
+          },
+          "distancePt": {
+            "median": 0.0
+          },
+          "durationS": {
+            "median": 4.336470250040293
+          },
+          "footprintPeakMB": {
+            "median": 402.0171127319336
+          },
+          "frameMaxMs": {
+            "median": 40.227541234344244
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 16.666666604578495
+          },
+          "frameP99Ms": {
+            "median": 36.43191698938608
+          },
+          "frames": {
+            "median": 438.0
+          },
+          "framesOver1_5x": {
+            "median": 31.0
+          },
+          "framesOver2x": {
+            "median": 19.0
+          },
+          "hitchMsPerS": {
+            "median": 106.59285959300725
+          },
+          "instructionsMPer1000Pt": {
+            "median": 0.0
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 0.0
+          },
+          "mainBusyPct": {
+            "median": 55.14143973125664
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 490.63055051334425
+          },
+          "movedFrames": {
+            "median": 0.0
+          },
+          "ticksPerS": {
+            "median": 106.76886345425706
+          }
+        },
+        "slow": {
+          "activeS": {
+            "median": 16.208366042003036
+          },
+          "cpuMsPer1000Pt": {
+            "median": 3001.7730496453896
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 8.630709624796083
+          },
+          "cpuMsPerS": {
+            "median": 643.8793729364244
+          },
+          "distancePt": {
+            "median": 3524.0
+          },
+          "durationS": {
+            "median": 16.433590583503246
+          },
+          "footprintPeakMB": {
+            "median": 158.48565673828125
+          },
+          "frameMaxMs": {
+            "median": 74.40908346325159
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 23.662499617785215
+          },
+          "frameP99Ms": {
+            "median": 40.16612470149994
+          },
+          "frames": {
+            "median": 1463.0
+          },
+          "framesOver1_5x": {
+            "median": 321.0
+          },
+          "framesOver2x": {
+            "median": 160.0
+          },
+          "hitchMsPerS": {
+            "median": 245.4327243136908
+          },
+          "instructionsMPer1000Pt": {
+            "median": 9352.291292849035
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 26.40908116999202
+          },
+          "mainBusyPct": {
+            "median": 71.26296731801163
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 616.688662681749
+          },
+          "movedFrames": {
+            "median": 1253.0
+          },
+          "ticksPerS": {
+            "median": 90.4480164343763
+          }
+        },
+        "sweep": {
+          "activeS": {
+            "median": 20.51791924983263
+          },
+          "cpuMsPer1000Pt": {
+            "median": 348.65791639322055
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 16.71833866133866
+          },
+          "cpuMsPerS": {
+            "median": 780.9004972297168
+          },
+          "distancePt": {
+            "median": 47998.5
+          },
+          "durationS": {
+            "median": 20.960079041309655
+          },
+          "footprintPeakMB": {
+            "median": 414.4233627319336
+          },
+          "frameMaxMs": {
+            "median": 80.35233337432146
+          },
+          "frameP50Ms": {
+            "median": 17.156291753053665
+          },
+          "frameP95Ms": {
+            "median": 40.465958416461945
+          },
+          "frameP99Ms": {
+            "median": 55.97345856949687
+          },
+          "frames": {
+            "median": 1027.0
+          },
+          "framesOver1_5x": {
+            "median": 780.0
+          },
+          "framesOver2x": {
+            "median": 571.0
+          },
+          "hitchMsPerS": {
+            "median": 578.6138519257312
+          },
+          "instructionsMPer1000Pt": {
+            "median": 996.1882459451857
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 47.76777374925075
+          },
+          "mainBusyPct": {
+            "median": 84.48860593180089
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 756.8447375310889
+          },
+          "movedFrames": {
+            "median": 1001.0
+          },
+          "ticksPerS": {
+            "median": 51.47881350415845
+          }
+        }
+      },
+      "thermalState": 0
+    },
+    "normal": {
+      "appActive": false,
+      "lowPowerMode": false,
+      "memory": {
+        "endMB": {
+          "median": 385.51708984375
+        },
+        "peakMB": {
+          "median": 475.9077377319336
+        }
+      },
+      "runs": 3,
+      "scenarios": {
+        "fling": {
+          "activeS": {
+            "median": 44.366819666698575
+          },
+          "cpuMsPer1000Pt": {
+            "median": 96.50005280712453
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 7.124362267937783
+          },
+          "cpuMsPerS": {
+            "median": 635.6565917629573
+          },
+          "distancePt": {
+            "median": 293472.5
+          },
+          "durationS": {
+            "median": 44.380772250238806
+          },
+          "footprintPeakMB": {
+            "median": 452.5015335083008
+          },
+          "frameMaxMs": {
+            "median": 49.30599965155125
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 16.666666604578495
+          },
+          "frameP99Ms": {
+            "median": 19.228707998991013
+          },
+          "frames": {
+            "median": 4672.0
+          },
+          "framesOver1_5x": {
+            "median": 652.0
+          },
+          "framesOver2x": {
+            "median": 146.0
+          },
+          "hitchMsPerS": {
+            "median": 127.61503508610828
+          },
+          "instructionsMPer1000Pt": {
+            "median": 838.3541816797145
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 61.80218110687406
+          },
+          "mainBusyPct": {
+            "median": 55.99120239473353
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 553.9540475303045
+          },
+          "movedFrames": {
+            "median": 3986.0
+          },
+          "ticksPerS": {
+            "median": 104.69034612495314
+          }
+        },
+        "jump": {
+          "activeS": {
+            "median": 6.049544834531844
+          },
+          "cpuMsPer1000Pt": {
+            "median": 1.4608556510846085
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 186.5868749999997
+          },
+          "cpuMsPerS": {
+            "median": 179.47308700228555
+          },
+          "distancePt": {
+            "median": 1021795.0
+          },
+          "durationS": {
+            "median": 8.049089833628386
+          },
+          "footprintPeakMB": {
+            "median": 404.2514877319336
+          },
+          "frameMaxMs": {
+            "median": 24.999999906867743
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 8.333333767950535
+          },
+          "frameP99Ms": {
+            "median": 20.66349983215332
+          },
+          "frames": {
+            "median": 691.0
+          },
+          "framesOver1_5x": {
+            "median": 25.0
+          },
+          "framesOver2x": {
+            "median": 12.0
+          },
+          "hitchMsPerS": {
+            "median": 41.75749058681775
+          },
+          "instructionsMPer1000Pt": {
+            "median": 4.609343261613142
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 588.72548725
+          },
+          "mainBusyPct": {
+            "median": 16.03732415023562
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 161.54174283999296
+          },
+          "movedFrames": {
+            "median": 8.0
+          },
+          "ticksPerS": {
+            "median": 114.3675377107585
+          }
+        },
+        "medium": {
+          "activeS": {
+            "median": 16.633399958256632
+          },
+          "cpuMsPer1000Pt": {
+            "median": 319.0057707104385
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 4.091458881578947
+          },
+          "cpuMsPerS": {
+            "median": 442.8782071971569
+          },
+          "distancePt": {
+            "median": 23404.0
+          },
+          "durationS": {
+            "median": 16.842352124862373
+          },
+          "footprintPeakMB": {
+            "median": 304.0638961791992
+          },
+          "frameMaxMs": {
+            "median": 29.955333098769188
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 8.333333767950535
+          },
+          "frameP99Ms": {
+            "median": 16.666666604578495
+          },
+          "frames": {
+            "median": 1932.0
+          },
+          "framesOver1_5x": {
+            "median": 57.0
+          },
+          "framesOver2x": {
+            "median": 18.0
+          },
+          "hitchMsPerS": {
+            "median": 31.9030459213026
+          },
+          "instructionsMPer1000Pt": {
+            "median": 2472.161432232711
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 31.757428338709676
+          },
+          "mainBusyPct": {
+            "median": 41.27629958966131
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 402.6162714592556
+          },
+          "movedFrames": {
+            "median": 1820.0
+          },
+          "ticksPerS": {
+            "median": 116.0764236198378
+          }
+        },
+        "resize": {
+          "activeS": {
+            "median": 4.095854458399117
+          },
+          "cpuMsPer1000Pt": {
+            "median": 0.0
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 0.0
+          },
+          "cpuMsPerS": {
+            "median": 328.4281811679689
+          },
+          "distancePt": {
+            "median": 0.0
+          },
+          "durationS": {
+            "median": 4.320005082990974
+          },
+          "footprintPeakMB": {
+            "median": 385.75146484375
+          },
+          "frameMaxMs": {
+            "median": 21.054583601653576
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 8.333333767950535
+          },
+          "frameP99Ms": {
+            "median": 17.189125064760447
+          },
+          "frames": {
+            "median": 475.0
+          },
+          "framesOver1_5x": {
+            "median": 16.0
+          },
+          "framesOver2x": {
+            "median": 6.0
+          },
+          "hitchMsPerS": {
+            "median": 33.71797751074131
+          },
+          "instructionsMPer1000Pt": {
+            "median": 0.0
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 0.0
+          },
+          "mainBusyPct": {
+            "median": 31.3930861692764
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 314.80282072728244
+          },
+          "movedFrames": {
+            "median": 0.0
+          },
+          "ticksPerS": {
+            "median": 115.94592750181371
+          }
+        },
+        "slow": {
+          "activeS": {
+            "median": 16.204220541752875
+          },
+          "cpuMsPer1000Pt": {
+            "median": 1394.2098695405557
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 2.979384242424242
+          },
+          "cpuMsPerS": {
+            "median": 299.65811905891593
+          },
+          "distancePt": {
+            "median": 3528.0
+          },
+          "durationS": {
+            "median": 16.417606458533555
+          },
+          "footprintPeakMB": {
+            "median": 158.26692962646484
+          },
+          "frameMaxMs": {
+            "median": 20.84970846772194
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 8.333333767950535
+          },
+          "frameP99Ms": {
+            "median": 16.666666604578495
+          },
+          "frames": {
+            "median": 1921.0
+          },
+          "framesOver1_5x": {
+            "median": 24.0
+          },
+          "framesOver2x": {
+            "median": 2.0
+          },
+          "hitchMsPerS": {
+            "median": 12.088427540664963
+          },
+          "instructionsMPer1000Pt": {
+            "median": 10400.1244519694
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 22.359861759338642
+          },
+          "mainBusyPct": {
+            "median": 28.265111918469493
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 280.35278305962277
+          },
+          "movedFrames": {
+            "median": 1638.0
+          },
+          "ticksPerS": {
+            "median": 118.53128559970487
+          }
+        },
+        "sweep": {
+          "activeS": {
+            "median": 9.166723583359271
+          },
+          "cpuMsPer1000Pt": {
+            "median": 106.75693243609244
+          },
+          "cpuMsPerMovedFrame": {
+            "median": 5.119106893106894
+          },
+          "cpuMsPerS": {
+            "median": 535.3507724050596
+          },
+          "distancePt": {
+            "median": 47999.0
+          },
+          "durationS": {
+            "median": 9.57171683339402
+          },
+          "footprintPeakMB": {
+            "median": 395.2514877319336
+          },
+          "frameMaxMs": {
+            "median": 20.17295826226473
+          },
+          "frameP50Ms": {
+            "median": 8.333333302289248
+          },
+          "frameP95Ms": {
+            "median": 16.666666604578495
+          },
+          "frameP99Ms": {
+            "median": 16.666667070239782
+          },
+          "frames": {
+            "median": 1029.0
+          },
+          "framesOver1_5x": {
+            "median": 71.0
+          },
+          "framesOver2x": {
+            "median": 13.0
+          },
+          "hitchMsPerS": {
+            "median": 64.19219712663406
+          },
+          "instructionsMPer1000Pt": {
+            "median": 889.8479812492187
+          },
+          "instructionsMPerMovedFrame": {
+            "median": 42.710923404
+          },
+          "mainBusyPct": {
+            "median": 52.004812171096034
+          },
+          "mainThreadCpuMsPerS": {
+            "median": 517.7751375499754
+          },
+          "movedFrames": {
+            "median": 1001.0
+          },
+          "ticksPerS": {
+            "median": 112.41452486831066
+          }
+        }
+      },
+      "thermalState": 0
+    }
+  },
+  "note": "Medians of scripts/benchmark-scroll.sh runs. Rewrite with scripts/benchmark-scroll.sh --update-baseline.",
+  "schema": 1
+}
