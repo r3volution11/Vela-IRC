@@ -122,7 +122,7 @@ struct TileView: View {
             }
 
             if let buffer, let session {
-                MessageListView(buffer: buffer, session: session)
+                MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // The network connecting, offline or back, over the

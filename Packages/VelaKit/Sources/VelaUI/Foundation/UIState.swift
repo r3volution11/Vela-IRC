@@ -177,6 +177,9 @@ public final class UIState {
     let tileDrag = TileDrag()
     /// A divider being dragged: its split's shares, as they go.
     let tileFractions = TileLiveFractions()
+    /// Where a message list was reading, for the list made in its place
+    /// as tiling starts or ends.
+    let listHandover = ListHandover()
     /// A jump to a line, for the list showing its conversation.
     public var lineJump: LineJump?
     /// The line ``lineJump`` goes to; setting it asks for a jump in

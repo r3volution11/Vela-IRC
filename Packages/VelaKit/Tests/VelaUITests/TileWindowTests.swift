@@ -16,10 +16,11 @@ import VelaTheme
 /// the tiles; a click makes a tile active; arrangements reset sizes; the
 /// tiles fold when the window is too small; a network's tab parks them.
 ///
-/// Tests that read the window's accessibility tree more than once leave
-/// the demo's #vela out: reading it twice sends SwiftUI's label lookup
-/// round in circles (a stack overflow, with or without tiles, on the base
-/// too), which is SwiftUI's to fix.
+/// Tests read the window's accessibility tree once at most while the
+/// demo's #vela-offtopic is on screen: a translation that lands after one
+/// read (selectable text with a label of its own) sends SwiftUI's label
+/// lookup round in circles on the next, a stack overflow that Vela 2.0
+/// has too, with or without tiles (`TranslationContent`).
 extension LinkSelectionTests.TileHostedTests {
     /// The window with `names` in tiles (the first one's tile active
     /// unless `active` says), side by side or as `arrangement`.
@@ -384,6 +385,87 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(!drag.isDragging)
         #expect(drag.end() == nil || true)
         #expect(hosted.app.tileGroup?.layout.count == 2)
+    }
+
+    // MARK: The reading place
+
+    /// The list showing `name`, by its controller (through its key view).
+    private func listController(_ name: String, in hosted: KeyboardHostedWindow) -> MessageListController? {
+        KeyboardHostedWindow.findAll(in: hosted.host) { $0 is MessageKeyView }
+            .compactMap { ($0 as? MessageKeyView)?.handler?.controller }
+            .first { $0.buffer.name == name && $0.isShown }
+    }
+
+    /// Waits for `name`'s list to be made anew (not `old`), and to be done
+    /// landing; returns it.
+    private func remadeList(
+        _ name: String, replacing old: MessageListController, in hosted: KeyboardHostedWindow
+    ) async -> MessageListController? {
+        var list: MessageListController?
+        _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            list = listController(name, in: hosted)
+            guard let list, list !== old else { return false }
+            return list.scrollDriver == .idle && list.topVisibleID != nil
+        }
+        return list === old ? nil : list
+    }
+
+    /// Tiling starting and ending makes the remaining conversation's list
+    /// anew (its tile's VoiceOver group comes and goes); the new one opens
+    /// where the old one was reading, the same line at the top
+    /// (`ListHandover`).
+    @Test func splittingAndClosingBackToOneKeepTheLineAtTheTop() async throws {
+        let hosted = try await hostTiles(["#vela"], size: CGSize(width: 1400, height: 560)) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let solo = try #require(listController("#vela", in: hosted))
+        hosted.uiState.focusInput()
+        #expect(await waitForMessageBox(hosted, "Message #vela"))
+        try await hosted.press(.pageUp)
+        try await hosted.press(.pageUp)
+        let scrolled = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            !solo.isPinnedToBottom && solo.scrollDriver == .idle && solo.topVisibleID != nil
+        }
+        #expect(scrolled, "Page Up took #vela up from its newest lines")
+        let top = try #require(solo.topVisibleID)
+
+        TileActions.split(.trailing, app: hosted.app, uiState: hosted.uiState)
+        #expect(hosted.app.tileGroup?.layout.count == 2)
+        let tiled = try #require(await remadeList("#vela", replacing: solo, in: hosted), "the first split made the list anew")
+        #expect(tiled.topVisibleID == top, "split: \(String(describing: tiled.topVisibleID)), was \(top)")
+        #expect(!tiled.isPinnedToBottom)
+
+        TileActions.close(hosted.app.activeTileID, app: hosted.app, uiState: hosted.uiState)
+        let untiled = try #require(await remadeList("#vela", replacing: tiled, in: hosted), "closing down to one made it anew")
+        #expect((hosted.app.tileGroup?.layout.count ?? 1) == 1)
+        #expect(untiled.topVisibleID == top, "closed: \(String(describing: untiled.topVisibleID)), was \(top)")
+        #expect(!untiled.isPinnedToBottom)
+    }
+
+    /// Following the newest line, the remade list goes on following it,
+    /// even where First unread would open it at the New line.
+    @Test func splittingAtTheBottomStaysAtTheBottom() async throws {
+        let hosted = try await hostTiles(["#vela"], size: CGSize(width: 1400, height: 560)) { app in
+            app.settings[.memberListVisible] = false
+            app.settings[.chatOpenAt] = .firstUnread
+        }
+        defer { hosted.close() }
+        let solo = try #require(listController("#vela", in: hosted))
+        let pinned = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            solo.isPinnedToBottom && solo.scrollDriver == .idle
+        }
+        #expect(pinned)
+        // Unread from near the start: a list opened now would land at the
+        // New line, far from the bottom.
+        let buffer = try #require(hosted.app.selectedBuffer)
+        buffer.unreadMarkerAfter = buffer.lines[2].time
+        let newest = DisplayItemID.line(try #require(buffer.lines.last).id)
+
+        TileActions.split(.trailing, app: hosted.app, uiState: hosted.uiState)
+        let tiled = try #require(await remadeList("#vela", replacing: solo, in: hosted))
+        #expect(tiled.isPinnedToBottom)
+        #expect(tiled.visibleIDs.contains(newest), "\(tiled.visibleIDs)")
     }
 
     @Test func theWindowHasOneTranslationHostHoweverManyTiles() async throws {

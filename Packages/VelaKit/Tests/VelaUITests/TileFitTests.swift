@@ -171,3 +171,63 @@ import Testing
         #expect(TileDropZone.label(for: .middle, swaps: false) == "Replace")
     }
 }
+
+/// What a list made anew as tiling starts or ends opens at
+/// (`ListHandover`): where the list it replaces was reading, whichever of
+/// the two SwiftUI brings first, and only then.
+@MainActor
+@Suite struct ListHandoverTests {
+    private let vela = BufferID(networkID: UUID(), foldedName: "#vela")
+    private let row = ReadingPlace.row(.line(UUID()))
+
+    /// A clock the tests move by hand.
+    private final class Clock {
+        var now = ContinuousClock.now
+    }
+
+    @Test func theNewListComingFirstAsksTheOldOne() {
+        let handover = ListHandover()
+        let old = handover.appeared(vela, isTiled: false) { row }
+        #expect(old.place == nil, "the first list opens as chat.openAt says")
+        let new = handover.appeared(vela, isTiled: true) { .bottom }
+        #expect(new.place == row)
+        // The old one going afterwards leaves the new one registered: it's
+        // the one asked next.
+        handover.disappeared(vela, token: old.token, place: row)
+        #expect(handover.appeared(vela, isTiled: false) { nil }.place == .bottom)
+    }
+
+    @Test func theOldListGoingFirstLeavesItsPlace() {
+        let handover = ListHandover()
+        let old = handover.appeared(vela, isTiled: true) { nil }
+        handover.disappeared(vela, token: old.token, place: .bottom)
+        #expect(handover.appeared(vela, isTiled: false) { nil }.place == .bottom)
+    }
+
+    @Test func onlyAsTilingStartsOrEnds() {
+        let handover = ListHandover()
+        let old = handover.appeared(vela, isTiled: true) { row }
+        handover.disappeared(vela, token: old.token, place: row)
+        // Opened again in a tile (switching back to it): as chat.openAt says.
+        #expect(handover.appeared(vela, isTiled: true) { nil }.place == nil)
+    }
+
+    @Test func aPlaceLeftLongAgoIsForgotten() {
+        let clock = Clock()
+        let handover = ListHandover { clock.now }
+        let old = handover.appeared(vela, isTiled: true) { nil }
+        handover.disappeared(vela, token: old.token, place: row)
+        clock.now += ListHandover.window
+        #expect(handover.appeared(vela, isTiled: false) { nil }.place == nil)
+    }
+
+    @Test func aPlaceIsTakenOnce() {
+        let handover = ListHandover()
+        let old = handover.appeared(vela, isTiled: true) { nil }
+        handover.disappeared(vela, token: old.token, place: row)
+        let new = handover.appeared(vela, isTiled: false) { nil }
+        #expect(new.place == row)
+        handover.disappeared(vela, token: new.token, place: nil)
+        #expect(handover.appeared(vela, isTiled: true) { nil }.place == nil)
+    }
+}

@@ -52,6 +52,11 @@ struct MessageListView: View {
     @Environment(\.textCacheCapacity) private var textCacheCapacity
     let buffer: BufferModel
     let session: NetworkSession
+    /// One of several tiles (`TileRole.isTiled`). Given rather than read
+    /// from the environment, so a tile's other roles changing never runs
+    /// this body; it changes only as tiling starts or ends, which makes
+    /// the list anew (`ListHandover`).
+    let isTiled: Bool
 
     @State private var controller: MessageListController
     /// Where the list is. It starts at the space after the last row, at the
@@ -72,6 +77,9 @@ struct MessageListView: View {
     @State private var typingLineHeight: CGFloat = 0
     /// This list's place in `messageListLink`, while it's on screen.
     @State private var linkToken: UUID?
+    /// This list's place in the window's `ListHandover`, while it's on
+    /// screen.
+    @State private var handoverToken: UUID?
     /// Ties the rows' VoiceOver elements to the list's rotors
     /// (`MessageListRotors`).
     @Namespace private var rotorNamespace
@@ -79,9 +87,10 @@ struct MessageListView: View {
     /// The rows' own coordinate space: content coordinates.
     private static let contentSpace = "MessageListContent"
 
-    init(buffer: BufferModel, session: NetworkSession) {
+    init(buffer: BufferModel, session: NetworkSession, isTiled: Bool = false) {
         self.buffer = buffer
         self.session = session
+        self.isTiled = isTiled
         _controller = State(initialValue: MessageListController(buffer: buffer, session: session))
     }
 
@@ -230,13 +239,20 @@ struct MessageListView: View {
         .onAppear {
             controller.isShown = true
             controller.trackLines()
-            listOpened(items)
+            let handover = uiState.listHandover.appeared(buffer.id, isTiled: isTiled) { [controller] in
+                Self.readingPlace(of: controller)
+            }
+            handoverToken = handover.token
+            listOpened(items, handedOver: handover.place)
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
         }
         .onDisappear {
             controller.isShown = false
             controller.bottomCheck?.cancel()
             if let linkToken { messageListLink?.unregister(buffer.id, token: linkToken) }
+            if let handoverToken {
+                uiState.listHandover.disappeared(buffer.id, token: handoverToken, place: Self.readingPlace(of: controller))
+            }
         }
         .onChange(of: app.isWindowActive) { _, active in
             if active { windowActivated() }
@@ -625,12 +641,27 @@ struct MessageListView: View {
         }
     }
 
-    /// The list appeared: land where `chat.openAt` says (see `ListLanding`).
-    /// It starts at the bottom, pinned, as far as the estimated row heights
-    /// tell; every landing scrolls for real.
-    private func listOpened(_ items: DisplayItems) {
+    /// The list appeared: land where `chat.openAt` says (see `ListLanding`),
+    /// or, made anew as tiling started or ended, where the list it replaces
+    /// was reading (`handedOver`, `ListHandover`). It starts at the bottom,
+    /// pinned, as far as the estimated row heights tell; every landing
+    /// scrolls for real.
+    private func listOpened(_ items: DisplayItems, handedOver place: ReadingPlace?) {
         // A jump asked for from elsewhere (a search result, a reply) wins.
         guard uiState.lineJump?.isFor(buffer.id) != true else { return }
+        switch place {
+        case .bottom:
+            // Following the newest line, it goes on doing so, even with
+            // First unread.
+            scrollToBottom()
+            return
+        case .row(let id) where items.contains(where: { $0.id == id }):
+            // The same row at the top, as a jump goes: at once, no flash.
+            scroll(to: id, at: 0, quietly: true)
+            return
+        case .row, nil:
+            break
+        }
         let reveal = intelligence.catchUp.reveal.flatMap { $0.bufferID == buffer.id ? $0 : nil }
         let landing = ListLanding.onOpen(
             openAt: style.openAt,
@@ -735,14 +766,31 @@ struct MessageListView: View {
         scroll(toLine: lineID, quietly: true)
     }
 
+    /// Where `controller`'s list is reading, for the list that takes its
+    /// place (`ListHandover`): following the newest line, or the row at
+    /// the top.
+    private static func readingPlace(of controller: MessageListController) -> ReadingPlace? {
+        if controller.isPinnedToBottom { return .bottom }
+        return controller.topVisibleID.map(ReadingPlace.row)
+    }
+
     /// Jumps to a line (a reply's quote, a notification, a search result)
     /// and flashes it. `quietly`: for VoiceOver's rotors, which go to the
     /// row as soon as this returns: no glide, no flash.
     private func scroll(toLine lineID: UUID, quietly: Bool = false) {
-        let id = DisplayItemID.line(lineID)
+        guard controller.displayCache.items.contains(where: { $0.id == .line(lineID) }) else { return }
+        uiState.lineJump = nil
+        scroll(to: .line(lineID), at: 0.5, quietly: quietly)
+        if !quietly { controller.flash(lineID, reduceMotion: reduceMotion) }
+    }
+
+    /// Jumps to a row, with its anchor `anchorY` of the way down the list
+    /// (0.5 centers it, 0 puts it at the top). `quietly`: at once, never
+    /// gliding.
+    private func scroll(to id: DisplayItemID, at anchorY: CGFloat, quietly: Bool) {
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
-        uiState.lineJump = nil
+        let anchor = UnitPoint(x: 0.5, y: anchorY)
         controller.unpin()
         controller.beginProgrammaticScroll { follow in
             if follow { scrollToBottom() }
@@ -752,7 +800,7 @@ struct MessageListView: View {
         let near = anchorIndex.map { abs($0 - targetIndex) <= 40 } ?? false
         if near && !reduceMotion && !quietly {
             withAnimation(.smooth(duration: 0.35)) {
-                position.scrollTo(id: id, anchor: .center)
+                position.scrollTo(id: id, anchor: anchor)
             }
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
@@ -762,9 +810,10 @@ struct MessageListView: View {
             // Far away rows have estimated heights: jump, then correct once
             // the rows around the target have been laid out.
             // (An equal ScrollPosition is ignored, hence the nudged anchors.)
-            position.scrollTo(id: id, anchor: .center)
+            position.scrollTo(id: id, anchor: anchor)
+            let nudged = anchorY >= 0.5 ? anchorY - 0.001 : anchorY + 0.001
             Task {
-                for nudge in [0.499, 0.5, 0.499] {
+                for nudge in [nudged, anchorY, nudged] {
                     try? await Task.sleep(for: .milliseconds(50))
                     guard stillHolds(id) else { return }
                     position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: nudge))
@@ -773,7 +822,6 @@ struct MessageListView: View {
                 releaseJumpTarget(id)
             }
         }
-        if !quietly { controller.flash(lineID, reduceMotion: reduceMotion) }
     }
 
     /// A landing's corrections go on only while nothing else has moved the
