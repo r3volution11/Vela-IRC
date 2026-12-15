@@ -54,7 +54,18 @@ struct MessageListView: View {
     let session: NetworkSession
 
     @State private var controller: MessageListController
-    @State private var position = ScrollPosition(idType: DisplayItemID.self)
+    /// Where the list is. It starts at the space after the last row, at the
+    /// bottom, so the first rows the lazy stack lays out are the newest
+    /// (`listOpened` then lands elsewhere when it should).
+    ///
+    /// Not `defaultScrollAnchor(.bottom, for: .initialOffset)`, which
+    /// starts at the bottom of the stack's estimated height: in a small
+    /// list (about 620 × 330 points, a tile or a small window) whose rows
+    /// differ a lot in height (the demo's #vela, with its video's player
+    /// card), the stack then never laid out a row. It showed nothing,
+    /// reported no rows in view, never placed the space after the last row,
+    /// and no scroll brought them back (`MessageListSmallTests`).
+    @State private var position = ScrollPosition(id: DisplayItemID.end, anchor: .bottom)
     /// Someone is typing: the typing line shows and the list makes room for it.
     @State private var typingShown = false
     /// The typing line's measured height.
@@ -165,7 +176,6 @@ struct MessageListView: View {
         // scrolling.
         .background { MessageKeyboard(controller: controller, scrolling: keyboardScrolling) }
         .modifier(ListScrollPosition(position: $position))
-        .defaultScrollAnchor(.bottom, for: .initialOffset)
         .defaultScrollAnchor(.bottom, for: .alignment)
         // Loading history: rows inserted above don't move what's on screen.
         // Otherwise no anchor for size changes, even while following the
