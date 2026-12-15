@@ -247,10 +247,11 @@ struct TileSelectionTests {
         #expect(swift.unreadMarkerAfter == marker)
     }
 
+    /// The server hears what's read in a tile that isn't active: a line
+    /// there is read as it arrives, and its MARKREAD follows within
+    /// `readMarkerInterval` (left as it is: it's shared, and
+    /// `ReadMarkerTests` change it).
     @Test func readMarkersAreSentForATileThatIsntActive() async throws {
-        let interval = NetworkSession.readMarkerInterval
-        NetworkSession.readMarkerInterval = .milliseconds(50)
-        defer { NetworkSession.readMarkerInterval = interval }
         let factory = MockTransportFactory { transport, _ in
             transport.setResponder { line in
                 if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time message-tags draft/read-marker"] }
@@ -291,12 +292,21 @@ struct TileSelectionTests {
         #expect(app.selectedBufferID == swift.id)
 
         // A line in #vela, on screen but not active: read as it arrives,
-        // here and on the server. (Within the interval, which other suites
-        // running meanwhile may have put back to its 10 seconds: the limit
-        // only guards against a hang.)
-        let time = IRCTime.format(Date().addingTimeInterval(5))
-        transport.receive(lines: ["@time=\(time) :ada!a@host PRIVMSG #vela :hello"])
-        try await waitUntil(timeout: .seconds(45)) { transport.sentLines.contains("MARKREAD #vela timestamp=\(time)") }
+        // its MARKREAD on the way. (Stamped on a whole second: a stamp with
+        // milliseconds can come back from parsing and formatting one off.)
+        let stamp = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 5).rounded(.down))
+        let marker = "MARKREAD #vela timestamp=\(IRCTime.format(stamp))"
+        transport.receive(lines: ["@time=\(IRCTime.format(stamp)) :ada!a@host PRIVMSG #vela :hello"])
+        try await waitUntil(timeout: .seconds(30)) { vela.lines.last?.text == "hello" }
+        #expect(vela.unreadCount == 0)
+        #expect(vela.lines.last?.time == stamp)
+        // Waiting for its turn, or (another suite's shorter interval) read.
+        #expect(session.pendingReadMarkers.contains(vela.id.foldedName) || vela.lastReadAt == stamp)
+        let sent = await RunningDeadline.wait(timeout: .seconds(45), every: .milliseconds(20)) {
+            transport.sentLines.contains(marker)
+        }
+        #expect(sent, "sent \(transport.sentLines); read to \(vela.lastReadAt.map(IRCTime.format) ?? "-")")
+        #expect(app.isShown(vela.id), "still on screen")
         #expect(vela.unreadCount == 0)
     }
 
