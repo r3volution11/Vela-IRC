@@ -101,7 +101,7 @@ The checks catch what can be checked. Deciding the version, writing the changelo
    - The version is `MARKETING_VERSION` in `Vela.xcodeproj/project.pbxproj` (the Vela target's Debug and Release configurations).
    - Also bump `CURRENT_PROJECT_VERSION`, the build number, by 1 for every build you ship, betas included: it rises across both channels.
    - The easiest way is Xcode: Vela target → General → Version and Build.
-   - **A patch goes straight to stable.** An update made mostly of fixes gets a patch version and no beta round: it's released on the stable channel only, like 2.0.1. Its changelog section stays `## <version> - Unreleased` until release day, then gets its date. Betas are for minor and major versions.
+   - **Straight to stable, for now.** A patch (mostly fixes, like 2.0.1) always goes straight to the stable channel, with no beta round. Minor and major versions may have betas once there are testers besides the maintainer to try them and give feedback; until then, they go straight to stable too, after the maintainer's own testing and App Review. Either way, the version's changelog section stays `## <version> - Unreleased` until release day, then gets its date.
    - *Checked:* both configurations agree, the version is newer than the previous stable release's, the build number is higher than the previous release's in either channel, and the tag `v<version>` isn't taken.
 2. **Finish the changelog.** In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <yyyy-mm-dd>`. Read it through as a user would, and move anything that isn't user-facing out. Start a new empty `## Unreleased` section above it for the next cycle. The section also becomes the [release notes](#release-notes).
    - *Checked:* the newest version section has that heading and entries, and `## Unreleased` has none. Whether the entries read well is up to you.
@@ -449,7 +449,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
 
 ## Beta Releases
 
-Vela is one app with two update channels. People choose in **Settings → Updates → Get updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. Only minor and major versions have betas; a patch version goes [straight to stable](#before-each-release). The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
+Vela is one app with two update channels. People choose in **Settings → Updates → Get updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. A patch always goes [straight to stable](#before-each-release), and for now minor and major versions do too: they may have betas once there are testers besides the maintainer. The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
 
 ### Channels, Branches and Tags
 
