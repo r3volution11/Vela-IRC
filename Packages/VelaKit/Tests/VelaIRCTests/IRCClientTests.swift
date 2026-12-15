@@ -555,7 +555,9 @@ private func config(
     /// After a network change: one PING now, and a quick timeout if the
     /// connection died with the old network, rather than minutes of silence.
     @Test func aConnectionCheckGivesUpQuicklyWithoutAnAnswer() async {
-        let harness = Harness(config(pingInterval: .seconds(90), pingTimeout: .seconds(60)))
+        // A keepalive that can't time out within the test: an hour before
+        // its PING, an hour for the answer. Only the check can end it.
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
         await harness.connectAndRegister()
 
         let started = ContinuousClock.now
@@ -564,7 +566,10 @@ private func config(
         #expect(ping?.hasPrefix("PING vela-ping-") == true)
         let reason = await harness.events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
         #expect(reason?.hasPrefix("Ping timeout") == true)
-        #expect(ContinuousClock.now - started < .seconds(5), "within the check's time, not the keepalive's")
+        // The check's 150 ms, however slow the machine (CI's simulator took
+        // over 5 seconds): far short of the keepalive's hours, and a guard
+        // against a hang rather than a measure of speed.
+        #expect(ContinuousClock.now - started < .seconds(60), "within the check's time, not the keepalive's")
     }
 
     @Test func aConnectionThatAnswersTheCheckStays() async {
