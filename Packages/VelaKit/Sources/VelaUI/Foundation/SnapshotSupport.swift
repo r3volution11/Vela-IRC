@@ -91,6 +91,7 @@ enum SnapshotSupport {
         }
         let content: AnyView
         let defaultSize: CGSize
+        var mainWindowMinimum: CGSize?
         if let base = value(after: "--theme-editor") {
             if let info = themeStore.info(for: base) {
                 ThemeEditorHandoff.shared.requestedBase = info
@@ -165,8 +166,17 @@ enum SnapshotSupport {
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
             )
             defaultSize = CGSize(width: 1280, height: 800)
+            mainWindowMinimum = CGSize(width: 640, height: 420)
         }
-        let size = value(after: "--size").flatMap(parseSize) ?? defaultSize
+        var size = value(after: "--size").flatMap(parseSize) ?? defaultSize
+        // The main window is never smaller than its minimum (640 × 420 of
+        // content, MainWindowView): asked for less, a shot would show its
+        // content squeezed into a frame it can't fit, cut off at the top
+        // and bottom (the message box half gone), which no window shows.
+        if mainWindowMinimum != nil, size.width < 640 || size.height < 420 {
+            FileHandle.standardError.write(Data("snapshot: \(Int(size.width))x\(Int(size.height)) is under the main window's minimum, 640x420; drawn at that\n".utf8))
+            size = CGSize(width: max(640, size.width), height: max(420, size.height))
+        }
         let hosting = NSHostingView(rootView: AnyView(content.frame(width: size.width, height: size.height)))
         let window = OffscreenWindow(
             contentRect: NSRect(origin: .zero, size: size),
