@@ -73,6 +73,16 @@ extension SettingKey where Value == Bool {
         .init("navigation.restoreTiles", default: true,
               summary: "Open the tiles you had when Vela last quit on this device. Tile layouts never sync.")
     }
+
+    public static var navigationAnimateOtherTiles: SettingKey<Bool> {
+        .init("navigation.animateOtherTiles", default: true,
+              summary: "Let the tiles you aren't typing into move, such as the dots that show someone typing. Off, they hold still until you go to them. With Reduce Motion they hold still either way.")
+    }
+
+    public static var navigationPlayMediaInOtherTiles: SettingKey<Bool> {
+        .init("navigation.playMediaInOtherTiles", default: true,
+              summary: "Play GIFs and videos in the tiles you aren't typing into. Off, their GIFs show a still frame until you go to the tile, and a video that's playing pauses when you go to another tile.")
+    }
 }
 
 /// Tiling's settings, for `SettingsCatalog` (only while tiling is on).
@@ -83,6 +93,8 @@ public enum TileSettingsCatalog {
             SettingKey.navigationActiveTile.descriptor,
             SettingKey.navigationTileGap.descriptor,
             SettingKey.navigationRestoreTiles.descriptor,
+            SettingKey.navigationAnimateOtherTiles.descriptor,
+            SettingKey.navigationPlayMediaInOtherTiles.descriptor,
         ]
     }
 
@@ -96,6 +108,8 @@ public enum TileSettingsCatalog {
         "navigation.activeTile": "Active Tile",
         "navigation.tileGap": "Space Between Tiles",
         "navigation.restoreTiles": "Reopen Tiles",
+        "navigation.animateOtherTiles": "Animate Other Tiles",
+        "navigation.playMediaInOtherTiles": "Play GIFs and Videos in Other Tiles",
     ]
 
     /// Their choices' labels.

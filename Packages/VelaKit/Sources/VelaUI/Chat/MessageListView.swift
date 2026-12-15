@@ -266,15 +266,18 @@ struct MessageListView: View {
                 .clipped()
         }
         .overlay(alignment: .bottom) {
+            // Read as the pill comes and goes (this body runs then).
+            let still = reduceMotion || !controller.tileMotion.animates
             ZStack {
                 if controller.showsJumpToPresent {
                     JumpToPresentPill(count: controller.unseenCount) { jumpToPresent() }
                         .padding(.bottom, ListEndSpacing.pillBottomPadding(typingLine: shownTypingLineHeight))
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                        .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: controller.showsJumpToPresent)
+            .animation(still ? nil : .snappy(duration: 0.2), value: controller.showsJumpToPresent)
         }
+        .background { MessageListMotionReader(controller: controller) }
         #if os(iOS)
         // Select Text, from a message's long-press menu. Inside the
         // environment below, so its links open as the list's do.
@@ -315,7 +318,7 @@ struct MessageListView: View {
     /// mid-animation.
     private func typingChanged(_ active: Bool, animated: Bool) {
         guard typingShown != active else { return }
-        let animation = animated && !reduceMotion ? ListEndSpacing.typingAnimation : nil
+        let animation = animated && !reduceMotion && controller.tileMotion.animates ? ListEndSpacing.typingAnimation : nil
         if animation != nil, controller.isPinnedToBottom, controller.scrollDriver == .idle {
             controller.beginProgrammaticScroll(for: ListEndSpacing.typingAnimationSettle) { follow in
                 if follow { scrollToBottom() } else { checkClipView() }
@@ -1002,6 +1005,21 @@ nonisolated enum KeyboardPaging {
 
     static func distance(containerHeight: CGFloat) -> CGFloat {
         max(containerHeight - overlap, containerHeight / 2)
+    }
+}
+
+/// Hands the list's controller what its tile lets move and play
+/// (`TileMotion`), from a body of its own: the list's body never reads it,
+/// so switching tiles doesn't run that body.
+private struct MessageListMotionReader: View {
+    @Environment(\.tileMotion) private var tileMotion
+    let controller: MessageListController
+
+    var body: some View {
+        Color.clear
+            .onChange(of: tileMotion, initial: true) { _, motion in
+                controller.tileMotion = motion
+            }
     }
 }
 

@@ -225,6 +225,9 @@ struct GIFCaption: Equatable {
 private struct LoopingGIFView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    /// In a tile you aren't typing into, it may show a still frame
+    /// (`TileMotion`).
+    @Environment(\.tileMotion) private var tileMotion
     @Environment(\.embedBlur) private var blur
     let linkURL: URL
     let videoURL: URL
@@ -315,6 +318,7 @@ private struct LoopingGIFView: View {
             isReady: video != nil && failure == nil,
             isBlurred: blur.isBlurred,
             isVisible: isVisible,
+            isHeldStill: !tileMotion.playsMedia,
             userChoice: userPlayback,
             reduceMotion: reduceMotion,
             compact: compact,
@@ -492,19 +496,21 @@ private struct LoopingGIFView: View {
 
 /// When a GIF plays.
 nonisolated enum GIFPlayback {
-    /// Never while it's loading, failed, blurred or out of view. Otherwise
-    /// as the user chose with play or pause; never by itself with Reduce
-    /// Motion; and a thumbnail only while the pointer is over it.
+    /// Never while it's loading, failed, blurred or out of view, or in a
+    /// tile that holds its media still (`isHeldStill`, `TileMotion`).
+    /// Otherwise as the user chose with play or pause; never by itself with
+    /// Reduce Motion; and a thumbnail only while the pointer is over it.
     static func shouldPlay(
         isReady: Bool,
         isBlurred: Bool,
         isVisible: Bool,
+        isHeldStill: Bool = false,
         userChoice: Bool?,
         reduceMotion: Bool,
         compact: Bool,
         hovering: Bool
     ) -> Bool {
-        guard isReady, !isBlurred, isVisible else { return false }
+        guard isReady, !isBlurred, isVisible, !isHeldStill else { return false }
         if let userChoice { return userChoice }
         if reduceMotion { return false }
         return compact ? hovering : true

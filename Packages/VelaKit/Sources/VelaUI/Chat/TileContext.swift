@@ -58,6 +58,21 @@ struct TileRole: Equatable {
     static let standalone = TileRole(isTiled: false, hostsAccessories: true)
 }
 
+/// Whether a tile's motion and media go on. Always in the active tile (and
+/// in the window's one conversation); in the others as
+/// `navigation.animateOtherTiles` and `navigation.playMediaInOtherTiles`
+/// say. Reduce Motion still holds motion still wherever it does.
+///
+/// Read only by the small views that move (the typing dots, a GIF, a
+/// placeholder's pulse, a fade): with both settings on it never changes,
+/// so switching tiles runs none of them.
+struct TileMotion: Equatable, Sendable {
+    /// The typing dots, fades and the room the typing line makes move.
+    var animates = true
+    /// GIFs loop and videos play.
+    var playsMedia = true
+}
+
 extension EnvironmentValues {
     /// The tile these views are in (``TileContext/standalone`` outside one).
     @Entry var tileContext = TileContext.standalone
@@ -71,6 +86,8 @@ extension EnvironmentValues {
     /// How many rendered lines each message list keeps
     /// (`MessageTextCache`): the window's budget, shared by its tiles.
     @Entry var textCacheCapacity = MessageTextCache.capacity(forTiles: 1)
+    /// Whether this tile's motion and media go on (``TileMotion``).
+    @Entry var tileMotion = TileMotion()
 }
 
 /// The keyboard requests of one tile: its message box takes the focus

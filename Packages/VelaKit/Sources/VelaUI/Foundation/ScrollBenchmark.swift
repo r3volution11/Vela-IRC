@@ -25,6 +25,7 @@ import VelaTheme
 ///          [--bench-pointer none|list] [--bench-screen <n>]
 ///          [--bench-accessibility auto|on] [--bench-label <text>]
 ///          [--tiles --bench-tiles <n>] [--bench-traffic <lines a second>]
+///          [--bench-other-tiles moving|still]
 ///          [--preset <id>] [--set key=value] [--theme <name>]
 ///
 /// `scripts/benchmark-scroll.sh` builds a Release copy, runs this several
@@ -51,6 +52,9 @@ import VelaTheme
 ///   conversations in the rest, and `--bench-traffic 4` has 4 lines a
 ///   second arrive in those others throughout. `--bench-scenarios resize`
 ///   adds a scenario that moves the tiles' first divider every frame.
+///   `--bench-other-tiles still` turns `navigation.animateOtherTiles` and
+///   `navigation.playMediaInOtherTiles` off, so the other tiles hold still
+///   and show still frames; `moving`, the default, leaves them on.
 /// - Scenarios, in order: `slow` (short swipes up, as when reading back),
 ///   `medium` (steady swipes that glide), `fling` (hard flings up to the
 ///   top, then down to the bottom), `jump` (to the top and back to the
@@ -118,6 +122,10 @@ enum ScrollBenchmark {
         if let channel, let tiles = value(after: "--bench-tiles").flatMap(Int.init), tiles >= 2 {
             ScrollBenchmarkContent.tile(channel, with: tiles, in: app)
         }
+        // Set either way: Vela Bench keeps its settings between runs.
+        let stillOthers = value(after: "--bench-other-tiles") == "still"
+        settings[.navigationAnimateOtherTiles] = !stillOthers
+        settings[.navigationPlayMediaInOtherTiles] = !stillOthers
     }
 
     /// Starts the run once the app has launched (on iPhone and iPad, once
@@ -819,6 +827,7 @@ final class ScrollBenchmarkRunner: NSObject {
                 "accessibility": options.forcesAccessibility ? "on" : "auto",
                 "tiles": app.tileGroup?.layout.count ?? 1,
                 "trafficPerSecond": options.traffic,
+                "otherTiles": settings[.navigationAnimateOtherTiles] || settings[.navigationPlayMediaInOtherTiles] ? "moving" : "still",
                 "lines": app.selectedBuffer?.lines.count ?? 0,
                 "arguments": Array(ScrollBenchmark.arguments.dropFirst()),
             ],

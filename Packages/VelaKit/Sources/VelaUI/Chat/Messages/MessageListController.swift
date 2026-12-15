@@ -94,6 +94,12 @@ final class MessageListController {
     /// list on its way out, its space after the last row going with it,
     /// doesn't check that space (`queueEndCheck`).
     @ObservationIgnored var isShown = false
+    /// What the list's tile lets move and play (`TileMotion`): in a tile
+    /// you aren't typing into, with `navigation.animateOtherTiles` off,
+    /// nothing moves. Read as the typing line comes and goes and as the
+    /// Jump to Present pill shows, never by the list's body
+    /// (`MessageListMotionReader`).
+    @ObservationIgnored var tileMotion = TileMotion()
 
     var isPinnedToBottom: Bool { pinning.isPinned }
     var metrics: ScrollMetrics? { pinning.metrics }

@@ -90,6 +90,8 @@ struct TileArea: View {
         let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: spacing)
         let edges = TileTreeEdges.edges(of: root)
         let capacity = MessageTextCache.capacity(forTiles: shown.count)
+        let animatesOthers = app.settings[.navigationAnimateOtherTiles]
+        let playsInOthers = app.settings[.navigationPlayMediaInOtherTiles]
         return TileTreeLayout(root: root, spacing: spacing, fractions: [:]) {
             ForEach(shown) { tile in
                 let context = context(for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits)
@@ -98,6 +100,10 @@ struct TileArea: View {
                     .environment(\.tileContext, context)
                     .environment(\.tileRole, TileRole(isTiled: context.isTiled, hostsAccessories: context.hostsAccessories))
                     .environment(\.textCacheCapacity, capacity)
+                    .environment(\.tileMotion, TileMotion(
+                        animates: context.isActive || animatesOthers,
+                        playsMedia: context.isActive || playsInOthers
+                    ))
                     .tilePanel(gap: gap, edges: edges[tile.id] ?? .all)
                     .layoutValue(key: TileSlotKey.self, value: .tile(tile.id))
             }

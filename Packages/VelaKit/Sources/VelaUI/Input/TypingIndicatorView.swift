@@ -20,6 +20,8 @@ struct TypingIndicatorView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
+    /// In a tile you aren't typing into, it may hold still (`TileMotion`).
+    @Environment(\.tileMotion) private var tileMotion
     let buffer: BufferModel
     let isShown: Bool
     let onActiveChange: (_ active: Bool, _ animated: Bool) -> Void
@@ -63,7 +65,7 @@ struct TypingIndicatorView: View {
                 if !new.isEmpty {
                     // Cross-fade only names changing on a line that's showing;
                     // appearing, the line moves as a whole.
-                    let crossFade = isShown && !old.isEmpty && !reduceMotion
+                    let crossFade = isShown && !old.isEmpty && !reduceMotion && tileMotion.animates
                     withAnimation(crossFade ? .easeOut(duration: 0.15) : nil) { shownNicks = new }
                 }
                 if old.isEmpty != new.isEmpty || old == new {
@@ -78,7 +80,7 @@ struct TypingIndicatorView: View {
     /// at the rows' leading edge.
     @ViewBuilder
     private var line: some View {
-        let dots = TypingDots(animated: isShown && !reduceMotion)
+        let dots = TypingDots(animated: isShown && !reduceMotion && tileMotion.animates)
         // A blank line keeps the height (which the list measures) the same
         // before anyone has typed.
         let text = (Self.message(for: shownNicks) ?? Text(verbatim: " "))

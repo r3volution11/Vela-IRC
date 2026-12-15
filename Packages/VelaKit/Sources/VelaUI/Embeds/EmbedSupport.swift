@@ -455,17 +455,18 @@ extension View {
 
 private struct EmbedFadeIn: ViewModifier {
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.tileMotion) private var tileMotion
     let enabled: Bool
     @State private var visible = false
 
     func body(content: Content) -> some View {
         content
-            .opacity(!enabled || reduceMotion || visible ? 1 : 0)
+            .opacity(!enabled || reduceMotion || !tileMotion.animates || visible ? 1 : 0)
             .onAppear {
                 guard !visible else { return }
                 // Shown without a fade: stay shown if `enabled` turns on later
                 // (a video facade whose oEmbed details arrive after it appeared).
-                guard enabled, !reduceMotion else {
+                guard enabled, !reduceMotion, tileMotion.animates else {
                     visible = true
                     return
                 }
@@ -475,10 +476,12 @@ private struct EmbedFadeIn: ViewModifier {
 }
 
 /// Space-holding box shown while an image or video loads. It pulses gently
-/// unless Reduce Motion is on.
+/// unless Reduce Motion is on (or it's in a tile that holds still,
+/// `TileMotion`).
 struct MediaPlaceholder: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.tileMotion) private var tileMotion
     /// With Increase Contrast the icon is dimmed less.
     @Environment(\.increasesContrast) private var increasesContrast
     var systemImage = "photo"
@@ -497,7 +500,7 @@ struct MediaPlaceholder: View {
                     .strokeBorder(theme[ThemeKey.embedBorder], lineWidth: 1)
             )
             .overlay {
-                if !reduceMotion {
+                if !reduceMotion && tileMotion.animates {
                     PlaceholderPulse(color: theme.color(ThemeKey.chatBackground).platformColor.cgColor, cornerRadius: cornerRadius)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

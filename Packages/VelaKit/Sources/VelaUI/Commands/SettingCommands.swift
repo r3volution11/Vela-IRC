@@ -294,6 +294,8 @@ enum SettingCommands {
         // Tiling's, listed only while it's on (TileSettings.swift).
         "navigation.activeTile": "Chooses how the tile you're typing into stands out",
         "navigation.restoreTiles": "Reopens the tiles you had when Vela last quit on this device",
+        "navigation.animateOtherTiles": "Lets the tiles you aren't typing into move, like the typing dots",
+        "navigation.playMediaInOtherTiles": "Plays GIFs and videos in the tiles you aren't typing into",
         "sync.networks": "Shares your networks and their channels through iCloud",
         "sync.passwords": "Shares passwords and AI keys through iCloud Keychain, encrypted",
         "sync.themes": "Shares the themes in your Themes folder through iCloud",

@@ -30,11 +30,13 @@ private struct MainWindowSupport: ViewModifier {
                 if selected != nil { uiState.showsDiscover = false }
             }
             // A conversation leaving the screen pauses (and un-expands) its
-            // videos; switching between tiles on screen doesn't. Closing the
-            // window stops them.
-            .onChange(of: app.shownBufferIDs) { _, shown in
+            // videos; switching between tiles on screen doesn't, unless
+            // videos play only in the active tile
+            // (`navigation.playMediaInOtherTiles` off). Closing the window
+            // stops them.
+            .onChange(of: PlayingConversations(app: app)) { _, playing in
                 // The expanded player had the keyboard focus.
-                if EmbedPlayerStore.shared.screenChanged(shown: shown) { uiState.focusInput() }
+                if EmbedPlayerStore.shared.screenChanged(shown: playing.bufferIDs) { uiState.focusInput() }
             }
             // A Catch Me Up card stays, and keeps summarizing, while you're in
             // other buffers; only a "nothing new" card closes when its
@@ -120,5 +122,22 @@ private struct MainWindowSupport: ViewModifier {
             }
             .historyDialogs($uiState.historyDialog)
             .updateChannelDialogs()
+    }
+}
+
+/// The conversations whose videos may play: every one on screen, or, with
+/// `navigation.playMediaInOtherTiles` off, the active tile's alone (a video
+/// in another tile pauses as you leave it, and waits to be played again).
+struct PlayingConversations: Equatable {
+    let bufferIDs: Set<BufferID>
+
+    @MainActor
+    init(app: AppModel) {
+        let shown = app.shownBufferIDs
+        if shown.count > 1, !app.settings[.navigationPlayMediaInOtherTiles] {
+            bufferIDs = app.selectedBufferID.map { [$0] } ?? []
+        } else {
+            bufferIDs = shown
+        }
     }
 }

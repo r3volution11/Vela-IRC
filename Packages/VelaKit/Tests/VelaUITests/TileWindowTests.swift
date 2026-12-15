@@ -468,6 +468,67 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(tiled.visibleIDs.contains(newest), "\(tiled.visibleIDs)")
     }
 
+    // MARK: Motion and media in other tiles
+
+    /// With `navigation.animateOtherTiles` and
+    /// `navigation.playMediaInOtherTiles` off, the tiles you aren't typing
+    /// into hold still and show still frames (`TileMotion`); the active
+    /// one doesn't, and switching tiles moves that along. On, every tile
+    /// moves.
+    @Test func otherTilesHoldStillWhenTheSettingsAreOff() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"]) { app in
+            app.settings[.memberListVisible] = false
+            app.settings[.navigationAnimateOtherTiles] = false
+            app.settings[.navigationPlayMediaInOtherTiles] = false
+        }
+        defer { hosted.close() }
+        let still = TileMotion(animates: false, playsMedia: false)
+        func motions() -> (vela: TileMotion?, swift: TileMotion?) {
+            (listController("#vela", in: hosted)?.tileMotion, listController("#swift", in: hosted)?.tileMotion)
+        }
+        let first = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            motions().vela == TileMotion() && motions().swift == still
+        }
+        #expect(first, "#vela is active and moves; #swift holds still: \(motions())")
+
+        hosted.app.activateTile(number: 2)
+        let switched = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            motions().vela == still && motions().swift == TileMotion()
+        }
+        #expect(switched, "the hold moved with the active tile: \(motions())")
+        #expect(PlayingConversations(app: hosted.app).bufferIDs == [try #require(hosted.app.selectedBufferID)])
+
+        // Each on its own: only animation held, then only media.
+        hosted.app.settings[.navigationPlayMediaInOtherTiles] = true
+        let animationOnly = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            motions().vela == TileMotion(animates: false, playsMedia: true)
+        }
+        #expect(animationOnly, "\(motions())")
+        #expect(PlayingConversations(app: hosted.app).bufferIDs == hosted.app.shownBufferIDs)
+        hosted.app.settings[.navigationAnimateOtherTiles] = true
+        hosted.app.settings[.navigationPlayMediaInOtherTiles] = false
+        let mediaOnly = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            motions().vela == TileMotion(animates: true, playsMedia: false)
+        }
+        #expect(mediaOnly, "\(motions())")
+    }
+
+    /// On (the default), every tile moves and plays, and switching tiles
+    /// changes nothing for them; videos play in every conversation on
+    /// screen.
+    @Test func everyTileMovesByDefault() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"]) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let all = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            listController("#vela", in: hosted)?.tileMotion == TileMotion() && listController("#swift", in: hosted)?.tileMotion == TileMotion()
+        }
+        #expect(all)
+        #expect(PlayingConversations(app: hosted.app).bufferIDs == hosted.app.shownBufferIDs)
+        #expect(hosted.app.shownBufferIDs.count == 2)
+    }
+
     @Test func theWindowHasOneTranslationHostHoweverManyTiles() async throws {
         let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic", "marisol"], arrangement: .grid)
         defer { hosted.close() }

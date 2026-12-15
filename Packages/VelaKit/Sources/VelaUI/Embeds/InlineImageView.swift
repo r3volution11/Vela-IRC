@@ -29,6 +29,9 @@ struct InlineImageView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
+    /// In a tile you aren't typing into, an animated image may show a still
+    /// frame (`TileMotion`).
+    @Environment(\.tileMotion) private var tileMotion
     @Environment(\.embedBlur) private var blur
     @Environment(\.displayScale) private var displayScale
 
@@ -122,7 +125,7 @@ struct InlineImageView: View {
     private var cornerRadius: CGFloat { compact ? 6 : 8 }
 
     private var shouldAnimate: Bool {
-        guard isAnimated, failure == nil, !blur.isBlurred else { return false }
+        guard isAnimated, failure == nil, !blur.isBlurred, tileMotion.playsMedia else { return false }
         if let userPlayback { return userPlayback }
         if reduceMotion { return false }
         return compact ? hovering : true

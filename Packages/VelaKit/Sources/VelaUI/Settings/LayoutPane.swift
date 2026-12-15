@@ -176,6 +176,16 @@ struct LayoutPane: View {
                         detail: "Open the tiles you had when Vela last quit on this device.",
                         isOn: $settings[.navigationRestoreTiles]
                     )
+                    SettingsToggle(
+                        "Animate other tiles",
+                        detail: "Motion in the tiles you aren't typing into, like the dots that show someone typing. With Reduce Motion they hold still either way.",
+                        isOn: $settings[.navigationAnimateOtherTiles]
+                    )
+                    SettingsToggle(
+                        "Play GIFs and videos in other tiles",
+                        detail: "Off, GIFs in the tiles you aren't typing into show a still frame, and a video pauses when you go to another tile.",
+                        isOn: $settings[.navigationPlayMediaInOtherTiles]
+                    )
                 }
             }
 
