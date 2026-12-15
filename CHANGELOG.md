@@ -2,6 +2,11 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
+## 2.0.1 - Unreleased
+
+- **Fixed: a crash with Voice Control and other accessibility apps on the Mac.** Vela could stop when a translation appeared under a message while an app that reads what's on screen was running, such as Voice Control, Switch Control or Accessibility Inspector. Those apps still read the translation as before ("Translated from Spanish: …"). VoiceOver wasn't affected.
+- **What's New no longer says "Unreleased".** Vela 2.0 from the App Store showed it under the title.
+
 ## 2.0 - 2026-12-13
 
 Vela 2.0 brings Vela to iPhone and iPad.
