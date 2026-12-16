@@ -1,47 +1,75 @@
 ---
 title: Command Palette & Quick Switcher
-description: Run any Vela command with the command palette (⇧⌘P, or Commands… on iPhone and iPad), jump to any channel or conversation (⌘P), and preview themes live with Select Theme (⌃⌘T).
+description: Search messages or run any command from one field (⌘F on a Mac, ⇧⌘P for commands), jump to any conversation (⌘P), and preview themes live with Select Theme (⌃⌘T).
 ---
 
 # Command Palette & Quick Switcher
 
-Vela has a [VS Code](https://code.visualstudio.com)-style palette that floats at the top of the window. It opens in three ways (and AI commands open its list of [models](#choose-a-model)):
+Vela has a [VS Code](https://code.visualstudio.com)-style **Search or Commands** field for your messages and every command, and a palette that floats at the top of the window for going to a conversation and picking a theme (and, from AI commands, a [model](#choose-a-model)):
 
 | Press | To |
 | --- | --- |
-| <kbd>⇧⌘P</kbd> | Run any command |
+| <kbd>⌘F</kbd> (on a Mac) | Search your messages, in [Search or Commands](#search-or-commands) |
+| <kbd>⇧⌘P</kbd> | Run any command or change a setting, in Search or Commands |
 | <kbd>⌘P</kbd> (or <kbd>⌘K</kbd> on a Mac) | Go to a channel, conversation or network console |
 | <kbd>⌃⌘T</kbd> | Select a theme, previewing each one live |
 
 ::: device mac ipad
-They're also in the menu bar<Device ipad> (on iPad, with a keyboard)</Device>: **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**.
+They're also in the menu bar<Device ipad> (on iPad, with a keyboard)</Device>: **Edit → Search Messages…**, **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**.
 :::
 
 ::: device touch
-With a keyboard, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open it, as on a Mac (<kbd>⌘K</kbd> is the Mac's alone). Without one:
+With a keyboard, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> work as on a Mac. <kbd>⌘K</kbd> and <kbd>⌘F</kbd> are the Mac's alone: on iPhone and iPad, <kbd>⌘F</kbd> is the system's Find, so press <kbd>⇧⌘P</kbd> and one <kbd>Backspace</kbd> to search messages from the keyboard. Without one:
 
-- **Touch and hold the conversation's name** at the top and choose **Commands…** or **Go to Conversation…**.
-- **In the More menu,** when the title bar's buttons fold into one (with big text, or on a narrow iPhone), **Commands…** is there too.
+- **Tap <Device ipad>the Search or Commands field, or </Device>the magnifying glass** at the top of the conversation to search, and type <kbd>></kbd> first for commands.
+- **Touch and hold the conversation's name** at the top and choose **Commands…** (Search or Commands' list of commands) or **Go to Conversation…**.
+- **In the More menu,** when the title bar's buttons fold into one (with big text, or on a narrow iPhone), **Commands…** and **Search Messages** are there too.
 - **In the [Focus layout](/guide/presets#focus),** tap the conversation's name for **Go to Conversation…**.
 
-Tap the search field to type, tap a row to choose it, and tap outside the palette to close it.
+Tap a row to choose it, and tap outside the list to close it.
 :::
 
-Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
+## Search or Commands
 
-<DeviceVideo name="command-palette" alt="Using the command palette: opening it, typing a few letters to find a command, choosing it, then going to another channel with Go to Conversation" />
+One field searches your messages and runs your commands, as VS Code's does.
+
+::: device mac
+It's in the title bar, before its buttons, and reads **Search or type > for commands**. Click it, or press <kbd>⌘F</kbd>, and start typing: what it finds drops down from the field. When the title bar is short of room for it (in a narrow window), and with [tabs in the title bar](/guide/tab-stacks), a magnifying glass takes its place, and the list opens at the top of the window with a field of its own.
+:::
+
+::: device ipad
+It's in the title bar, before its buttons, and reads **Search or type > for commands**. Tap it and start typing: what it finds drops down from the field. At the largest text sizes, in a window too narrow for the panes side by side, where the title bar is short of room, and with [tabs in the title bar](/guide/tab-stacks), a magnifying glass takes its place, and the list opens at the top of the screen with a field of its own.
+:::
+
+::: device iphone
+Tap the magnifying glass at the top of the conversation. The list opens at the top of the screen, with a field of its own to type in.
+:::
+
+- **Type some words** to [search your messages](#search-messages).
+- **Type <kbd>></kbd> first** to list commands and settings instead, as VS Code's command palette does: `>unread` finds **Go: Next Unread** and **Layout: Show Unread Counts on Tabs**. A setting's switch is checked while it's on, and choosing it turns it on or off. See [Run a Command](#run-a-command) and [Change a Setting](#change-a-setting).
+- <kbd>⇧⌘P</kbd><Device touch> (or **Commands…**)</Device> opens it with `> ` filled in. Delete the `>` (one <kbd>Backspace</kbd> after `> `) to go back to messages.
+- Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>, and <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> to choose. <kbd>Esc</kbd><Device touch>, or a tap outside the list,</Device> closes it.
+- Pressing <kbd>⇧⌘P</kbd> again closes it<Device mac>, as <kbd>⌘F</kbd> does on your messages; each one switches it to its own list</Device><Device touch>; from your messages, it switches to commands</Device>.
+
+The line at the top of the list says which list it's showing, and how to get to the other one.<Device mac> In the Settings window, <kbd>⌘F</kbd> still searches settings (and finds text in settings.json's view).</Device>
+
+<DeviceVideo name="command-palette" alt="Using Search or Commands: opening it on commands with > filled in, typing a few letters to find View: Toggle Member List, and choosing it" />
+
+## The Palette
+
+<kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open the palette, which floats at the top of the window. Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
 
 ## Go to a Conversation
 
 <kbd>⌘P</kbd> (or, on a Mac, <kbd>⌘K</kbd>, if your fingers know [Slack](https://slack.com) and [Discord](https://discord.com)) lists every channel, private conversation and network console, with unread and mention badges. With nothing typed, the ones you visited most recently come first.
 
-Add the network's name to narrow things down: `vela libera` finds `#vela` on Libera.Chat. Type `>` to switch to commands, and <kbd>Backspace</kbd> in the empty field to switch back.
+Add the network's name to narrow things down: `vela libera` finds `#vela` on Libera.Chat. Type `>` to switch to commands here too, and <kbd>Backspace</kbd> in the empty field to switch back.
 
 ## Run a Command
 
-<Screenshot src="/screenshots/command-palette.webp" alt="The command palette in Vela Night over a conversation: a Type a command field above rows such as AI: Manage Providers…, AI: Set Default Model… with Automatic (Apple) on the right, and Appearance: App Icon: Vela, checked, each with a short line under its name saying what it does" alt-iphone="The command palette on iPhone, at the top of the screen over the dimmed conversation: a search field above commands, each with a short line under its name saying what it does" alt-ipad="The command palette on iPad, at the top of the screen over the dimmed conversation: a search field above commands, each with a short line under its name saying what it does, and its shortcut on the right" caption="The command palette (⇧⌘P)." caption-iphone="The command palette on iPhone." caption-ipad="The command palette on iPad." />
+<Screenshot src="/screenshots/command-palette.webp" alt="Search or Commands in Vela Night: the field in the title bar reads > unread, and under it a list drops down, headed Commands and settings, delete > to search messages, with Go: Next Unread and Go: Previous Unread and their shortcuts, then Layout: Show Unread Counts in the Sidebar and Chat: Show New Line, each checked, each with a short line under its name saying what it does" alt-iphone="Search or Commands on iPhone, opened from the magnifying glass: a panel at the top of the screen with a field of its own reading > unread, above commands and settings, each with a short line under its name saying what it does, the switches that are on checked" alt-ipad="Search or Commands on iPad: the field in the title bar reads > unread, and under it a list of commands and settings drops down, each with a short line under its name saying what it does, its shortcut or a check on the right" caption="Search or Commands on its commands (⇧⌘P)." caption-iphone="Search or Commands on iPhone, on its commands." caption-ipad="Search or Commands on iPad, on its commands." />
 
-<kbd>⇧⌘P</kbd><Device touch> (or **Commands…**)</Device> lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Under each name, a short sentence says what it does; VoiceOver reads it after the name. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
+In [Search or Commands](#search-or-commands), <kbd>></kbd> first (<kbd>⇧⌘P</kbd><Device touch>, or **Commands…**</Device>, fills it in) lists everything you can do, named by category, such as **View: Toggle Member List** or **Layout: Focus**. Under each name, a short sentence says what it does; VoiceOver reads it after the name. Recently used commands come first, the current choice of a setting is checked, and shortcuts are shown on the right. Commands that don't apply right now are hidden.
 
 | Category | Commands |
 | --- | --- |
@@ -70,7 +98,7 @@ Add the network's name to narrow things down: `vela libera` finds `#vela` on Lib
 | **Help** | Set Up Vela…, Customize Appearance… and Choose a Nickname… (see [First Launch](/guide/first-launch#make-it-yours)), What's New in Vela, About Vela, Check for Updates… (the direct download only) |
 
 ::: device touch
-On iPhone and iPad, the palette leaves out what only the Mac has: **Toggle Full Screen**, **Open Theme Editor**, **Import Theme…** and **Reveal Themes Folder** (import themes in **Settings → Appearance** instead), **Open settings.json**, **Show Chat Logs**, the **App Icon** and **Integrations** commands, and **Updates**.
+On iPhone and iPad, the commands leave out what only the Mac has: **Toggle Full Screen**, **Open Theme Editor**, **Import Theme…** and **Reveal Themes Folder** (import themes in **Settings → Appearance** instead), **Open settings.json**, **Show Chat Logs**, the **App Icon** and **Integrations** commands, and **Updates**.
 :::
 
 **Activity**, **Mark All Activity as Read** and **Clear Activity** are there too: type "activity" to find them. See [Activity](/guide/activity).
@@ -83,7 +111,7 @@ Typing also finds commands by their descriptions, listed after the ones whose na
 
 ## Change a Setting
 
-Every setting that's a switch or a choice is in the palette, named by its group in Settings, such as **Messages: Large Emoji** or **Connection: Reconnect Automatically**. A switch is checked while it's on, and choosing it turns it on or off. A choice ends in **…**, such as **Messages: Clock Format…**, and shows what it's set to on the right; choosing it lists its values, with the one in effect checked and highlighted, and **Return** picks one. Settings that already have a command of their own, such as **Chat: Toggle Timestamps**, are listed once, under that command.
+Every setting that's a switch or a choice is among the commands (type <kbd>></kbd> first in [Search or Commands](#search-or-commands)), named by its group in Settings, such as **Messages: Large Emoji** or **Connection: Reconnect Automatically**. A switch is checked while it's on, and choosing it turns it on or off. A choice ends in **…**, such as **Messages: Clock Format…**, and shows what it's set to on the right; choosing it lists its values, with the one in effect checked and highlighted, and **Return** picks one. Settings that already have a command of their own, such as **Chat: Toggle Timestamps**, are listed once, under that command.
 
 **Settings → Accessibility**'s switches and choices are under **Accessibility:**, such as **Accessibility: Reduce Motion…** and **Accessibility: Underline Links**. See [Accessibility](/guide/accessibility#settings).
 
@@ -95,14 +123,16 @@ Settings that only mean something on the Mac, such as the Dock's, aren't listed 
 
 ## Search Messages
 
-**Go: Search Messages…** opens message search at the top of the window, where the palette was.<Device iphone> So does the magnifying glass at the top of the conversation.</Device> Type a few words to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. See [Message search](/guide/automation#message-search).
+<Screenshot src="/screenshots/search-messages.webp" alt="Search or Commands in Vela Night: the field in the title bar reads release, and under it a list drops down, headed Messages, type > for commands and settings, with two messages found: nadia's reads the release notes in #vela on Libera.Chat, highlighted, and rafael's question about the upgrade notes and the release team in #debian on OFTC, each with where and when" alt-iphone="Search or Commands on iPhone, opened from the magnifying glass: a panel at the top of the screen with a field of its own reading release, above two messages found, nadia's in #vela and rafael's in #debian, each with where and when" alt-ipad="Search or Commands on iPad: the field in the title bar reads release, and under it two messages found drop down, nadia's in #vela and rafael's in #debian, each with where and when" caption="Searching messages (⌘F)." caption-iphone="Searching messages on iPhone." caption-ipad="Searching messages on iPad." />
+
+Type a few words in [Search or Commands](#search-or-commands) (<Device mac><kbd>⌘F</kbd>, or click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
 
 ## Select a Theme
 
 <kbd>⌃⌘T</kbd> (or **Theme → Select Theme…**) lists every theme. As you move through the list, the whole app switches to the highlighted theme, so you can see it on your own conversations. **Return** keeps it; **Esc** goes back to the theme you had.
 
 ::: device touch
-Without a keyboard, choose **Theme: Select Theme…** in the palette and tap a theme to use it. **Settings → Appearance** has every theme too, as a gallery.
+Without a keyboard, choose **Theme: Select Theme…** among the commands (**Commands…**, or <kbd>></kbd> in Search or Commands) and tap a theme to use it. **Settings → Appearance** has every theme too, as a gallery.
 :::
 
 Your own themes are marked **custom**, and the theme in use is marked **current**. When themes switch between day and night, the theme you pick becomes the theme for now, by day or at night, and switching stays on. See [Choosing a theme](/customize/themes).
