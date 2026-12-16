@@ -22,8 +22,8 @@ import VelaIntents
 //   place (`CommandFieldMagnifier`), and the panel it opens carries a field
 //   of its own at the top.
 //
-// ⌘F opens it on messages, ⇧⌘P on commands, with ">" filled in; Esc
-// closes it. Message search's other ways in (vela://search, AppleScript's
+// ⌘F opens it on messages (on the Mac: iPadOS keeps ⌘F for its own Find),
+// ⇧⌘P on commands, with ">" filled in; Esc closes it. Message search's other ways in (vela://search, AppleScript's
 // `search`, Spotlight's "Search in Vela") open it too.
 
 /// What the field lists.
@@ -52,8 +52,13 @@ nonisolated enum CommandField {
     /// VoiceOver's name for the field, and for the magnifying glass.
     static let accessibilityLabel = "Search or Commands"
     static let accessibilityHint = "Searches messages. Type a greater-than sign first for commands and settings."
-    /// The pointer's tooltip.
+    /// The pointer's tooltip. ⌘F is the Mac's (iPadOS keeps it for its own
+    /// Find); ⇧⌘P works on both.
+    #if os(macOS)
     static let help = "Search messages, or type > for commands and settings (⌘F, ⇧⌘P)"
+    #else
+    static let help = "Search messages, or type > for commands and settings (⇧⌘P)"
+    #endif
 
     /// What a mode starts with: nothing to search for yet, or the prefix.
     static func initialText(for mode: CommandFieldMode) -> String {
@@ -214,10 +219,12 @@ extension CommandField {
         open(CommandFieldModel(text: initialText(for: mode), wantsKeyboard: wantsKeyboard), uiState: uiState)
     }
 
-    /// Opens the field with `text` typed in it (demo mode's renders).
+    /// Opens the field with `text` typed in it (demo mode's renders): on
+    /// iPhone and iPad without the on-screen keyboard, as a still shows it
+    /// best (the approved pictures, the palette's shots).
     @MainActor
     static func open(text: String, uiState: UIState) {
-        open(CommandFieldModel(text: text), uiState: uiState)
+        open(CommandFieldModel(text: text, wantsKeyboard: CommandFieldModel.keyboardAttached), uiState: uiState)
     }
 
     /// Message search for `request`: vela://search, AppleScript's `search`,

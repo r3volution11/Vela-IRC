@@ -96,7 +96,7 @@ struct CommandFieldAnchorKey: PreferenceKey {
 // MARK: - The field's look
 
 /// The field's capsule: a magnifying glass, what's typed (or the
-/// placeholder) and ⌘F. Drawn at rest in the title bar (`CommandFieldBar`),
+/// placeholder) and, on the Mac, ⌘F. Drawn at rest in the title bar (`CommandFieldBar`),
 /// and with the text field in it in front of that while it's open.
 struct CommandFieldCapsule<Content: View>: View {
     @Environment(\.theme) private var theme
@@ -112,6 +112,9 @@ struct CommandFieldCapsule<Content: View>: View {
                 .accessibilityHidden(true)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
+            #if os(macOS)
+            // Its shortcut. Not on iPhone and iPad, where ⌘F is the
+            // system's Find (`VelaCommandCatalog.searchMessagesShortcut`).
             Text("⌘F")
                 .font(.ui(size: 10.5, upTo: 16, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.titleBarSearchPlaceholder])
@@ -123,6 +126,7 @@ struct CommandFieldCapsule<Content: View>: View {
                 )
                 .fixedSize()
                 .accessibilityHidden(true)
+            #endif
         }
         .padding(.horizontal, 10)
         .frame(width: CommandFieldMetrics.width, height: CommandFieldMetrics.height)
@@ -248,6 +252,9 @@ struct CommandFieldOverlay: View {
     let fieldAnchor: Anchor<CGRect>?
 
     @State private var appeared = false
+    /// The card's field and its line above the list, as laid out: the
+    /// line wraps at bigger text sizes, and the list gets what's left.
+    @State private var chromeHeight: CGFloat = 0
     /// VoiceOver's count of commands, once typing pauses.
     @State private var announcement: Task<Void, Never>?
 
@@ -315,26 +322,30 @@ struct CommandFieldOverlay: View {
     private func results(fieldInside: Bool, room: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: PaletteMetrics.cornerRadius, style: .continuous)
         let fieldHeight = Platform.uiSize(20)
-        // What isn't the list: the field and its padding, the line.
-        let chrome = (fieldInside ? fieldHeight + 14 + 16 : 0) + Platform.uiSize(11) + 14
+        // What isn't the list: the field and its padding, and the line,
+        // as measured; until then, one line of it.
+        let chrome = chromeHeight > 0 ? chromeHeight : (fieldInside ? fieldHeight + 14 + 16 : 0) + Platform.uiSize(11) + 14
         return VStack(spacing: 0) {
-            if fieldInside {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.ui(size: 13, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.inputPlaceholder])
-                        .frame(width: Platform.uiSize(16))
-                        .accessibilityHidden(true)
-                    textField(font: .ui(size: 14), textKey: ThemeKey.inputForeground, placeholderKey: ThemeKey.inputPlaceholder)
-                        .frame(height: fieldHeight)
+            VStack(spacing: 0) {
+                if fieldInside {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.ui(size: 13, weight: .semibold))
+                            .foregroundStyle(theme[ThemeKey.inputPlaceholder])
+                            .frame(width: Platform.uiSize(16))
+                            .accessibilityHidden(true)
+                        textField(font: .ui(size: 14), textKey: ThemeKey.inputForeground, placeholderKey: ThemeKey.inputPlaceholder)
+                            .frame(height: fieldHeight)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: fieldHeight + 14)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme[ThemeKey.inputBackground]))
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: 1))
+                    .padding(8)
                 }
-                .padding(.horizontal, 10)
-                .frame(height: fieldHeight + 14)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme[ThemeKey.inputBackground]))
-                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: 1))
-                .padding(8)
+                CommandFieldHintLine(model: model, scopeName: scopeName)
             }
-            CommandFieldHintLine(model: model, scopeName: scopeName)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
             CommandFieldList(model: model, room: max(80, room - chrome), run: run(_:), open: open(_:))
         }
         .background(shape.fill(theme[ThemeKey.popoverBackground]))

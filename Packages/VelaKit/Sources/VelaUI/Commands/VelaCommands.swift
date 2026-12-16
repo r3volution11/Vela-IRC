@@ -178,10 +178,11 @@ private struct CloseMenuItems: View {
     }
 }
 
-/// Edit → Search Messages… (⌘F), while the main window is in front: the
-/// Settings window keeps ⌘F for its own search, and settings.json's editor
-/// for Find. On iPhone and iPad, a sheet over the conversation (Settings)
-/// keeps it.
+/// Edit → Search Messages… (⌘F on the Mac), while the main window is in
+/// front: the Settings window keeps ⌘F for its own search, and
+/// settings.json's editor for Find. On iPhone and iPad it has no shortcut
+/// (`VelaCommandCatalog.searchMessagesShortcut`), and a sheet over the
+/// conversation (Settings) turns it off.
 private struct SearchMessagesMenuItem: View {
     @FocusedValue(\.isVelaMainWindow) private var isMainWindow
     let commands: VelaCommandCatalog
