@@ -150,6 +150,19 @@ jobs:
             -derivedDataPath build/DerivedData-iOS \
             CODE_SIGNING_ALLOWED=NO
 
+      # The first launch after a cold boot can take the runner minutes
+      # (dyld and accessibility caches), past XCTest's launch limit: the
+      # first audit then fails with "does not have a process ID" though
+      # the app did start. One launch here, outside the tests, takes that.
+      - name: Launch Vela once before the audits
+        run: |
+          APP=$(find build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' ! -name '*-Runner.app' | head -1)
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl install "$SIMULATOR" "$APP"
+          xcrun simctl launch "$SIMULATOR" "$BUNDLE" --demo
+          sleep 20
+          xcrun simctl terminate "$SIMULATOR" "$BUNDLE" || true
+
       - name: Accessibility audit on iPhone
         timeout-minutes: 50
         run: |
