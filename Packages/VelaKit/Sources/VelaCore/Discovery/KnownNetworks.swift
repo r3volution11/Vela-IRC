@@ -62,7 +62,7 @@ nonisolated public struct KnownNetwork: Sendable, Hashable, Identifiable {
     public var domain: String
     /// The network's certificates can't be verified (self-signed), and
     /// Vela accepts them anyway: still encrypted, but not proven to be the
-    /// network (Doug's choice for EFnet, 2026-12-09).
+    /// network (Doug C. Hardester's choice for EFnet, 2026-12-09).
     public var allowsInvalidCertificates: Bool
     /// Offered when adding a network (Settings → Networks' presets).
     public var isOffered: Bool

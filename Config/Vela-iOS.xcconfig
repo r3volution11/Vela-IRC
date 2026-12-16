@@ -10,7 +10,7 @@ VELA_KLIPY_API_KEY =
 // Signing. The Simulator needs none: Vela Dev builds and runs there with
 // no Apple account. On an iPhone or iPad, Xcode signs automatically with
 // a development team:
-// - Doug's: Signing.xcconfig (scripts/dev-signing.sh) names it as
+// - Doug C. Hardester's: Signing.xcconfig (scripts/dev-signing.sh) names it as
 //   VELA_DEV_TEAM.
 // - Yours, as a contributor: put your team ID and a bundle ID of your own
 //   in Local.xcconfig, which git ignores:

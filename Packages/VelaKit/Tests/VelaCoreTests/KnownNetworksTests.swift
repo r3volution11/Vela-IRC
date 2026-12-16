@@ -65,7 +65,7 @@ struct KnownNetworksTests {
         #expect(contacts.helpChannel == "#help")
     }
 
-    /// EFnet's certificates are self-signed: accepted for it (Doug's
+    /// EFnet's certificates are self-signed: accepted for it (Doug C. Hardester's
     /// choice), and for no other network.
     @Test func onlyEFnetsCertificatesAreAcceptedUnverified() {
         #expect(KnownNetworks.all.filter(\.allowsInvalidCertificates).map(\.name) == ["EFnet"])
