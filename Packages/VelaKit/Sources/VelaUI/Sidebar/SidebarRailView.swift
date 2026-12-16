@@ -122,6 +122,8 @@ struct SidebarRailView: View {
             SidebarDiscoverButton()
         }
         .padding(.bottom, 6)
+        // In an iPad window, below iPadOS's window controls.
+        .leavesRoomForWindowControls(.top)
         #endif
     }
 

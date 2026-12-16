@@ -14,7 +14,7 @@ You can also open the pane from the [command palette](/guide/command-palette): *
 :::
 
 ::: device touch
-On iPhone and iPad, this pane is **Settings → Siri & Spotlight**: tap the gear at the bottom of the sidebar, then **Siri & Spotlight**. **Settings → Intelligence** links to it too. It has two sections, [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight), with the same settings as on a Mac.
+On iPhone and iPad, this pane is **Settings → Siri & Spotlight**: tap the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus, then **Siri & Spotlight**. **Settings → Intelligence** links to it too. It has two sections, [Siri and Shortcuts](#shortcuts-and-siri) and [Spotlight](#spotlight), with the same settings as on a Mac.
 
 Alfred, Raycast and AppleScript are the Mac's. [`vela://` links, channel links and IRC links](#links-on-iphone-and-ipad) work on iPhone and iPad too.
 :::

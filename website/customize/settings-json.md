@@ -26,7 +26,7 @@ The file is at:
 :::
 
 ::: device touch
-On iPhone and iPad, settings.json is inside Vela, where the Files app can't reach it, so change your settings in [Settings → Advanced](/customize/settings-editor): every setting is there, with a control for each. Open Settings from the gear at the bottom of the sidebar.
+On iPhone and iPad, settings.json is inside Vela, where the Files app can't reach it, so change your settings in [Settings → Advanced](/customize/settings-editor): every setting is there, with a control for each. Open Settings from the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus.
 
 With iCloud sync on, the settings your devices share are also in a settings.json in the Files app, under **iCloud Drive → Vela**. You can edit it in any app that edits text, and each device takes the change the next time it syncs. Settings each device keeps for itself aren't in it.
 :::

@@ -5,6 +5,7 @@
 import SwiftUI
 import VelaCore
 import VelaIRC
+import VelaIntelligence
 import VelaIntents
 import VelaStore
 import VelaTheme
@@ -37,8 +38,19 @@ struct ChatColumnView: View {
             // (on iPhone it covers the screen: `setupGuidePresentation()`).
             SetupGuideView(placement: .pane)
         } else if buffer == nil, uiState.showsDiscover {
-            DiscoverPage()
-                .background { theme[ThemeKey.chatBackground] }
+            // With tabs, they stay where the layout puts them, around
+            // Discover, as the sidebar stays beside it: a tap on one goes
+            // back to a conversation.
+            VStack(spacing: 0) {
+                if usesTabs && style.tabPlacement == .titleBar {
+                    TabStackView(placement: .titleBar)
+                }
+                DiscoverPage(belowHeader: usesTabs && style.tabPlacement == .top ? AnyView(TabStackView(placement: .top)) : nil)
+                if usesTabs && style.tabPlacement == .bottom {
+                    TabStackView(placement: .bottom)
+                }
+            }
+            .background { theme[ThemeKey.chatBackground] }
         } else {
             conversation(buffer: buffer, session: session, usesTabs: usesTabs, onMaterial: onMaterial)
         }
@@ -52,8 +64,9 @@ struct ChatColumnView: View {
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
             } else {
-                // Nothing selected: the bell stays where the header has it,
-                // and on iPhone, so does the sidebar's button.
+                // Nothing selected: the bell (and without a sidebar, the
+                // Settings gear) stays where the header has it, and on
+                // iPhone, so does the sidebar's button.
                 Color.clear.frame(height: 52)
                     .overlay(alignment: .leading) {
                         if let compactShell, compactShell.showsSidebarButton {
@@ -61,12 +74,19 @@ struct ChatColumnView: View {
                                 compactShell.toggleSidebar()
                             }
                             .padding(.leading, 4)
+                            .leavesRoomForWindowControls()
                         }
                     }
                     .overlay(alignment: .trailing) {
-                        if !app.sessions.isEmpty {
-                            ActivityButton().padding(.trailing, 12)
+                        HStack(spacing: 2) {
+                            if !app.sessions.isEmpty {
+                                ActivityButton()
+                            }
+                            if HeaderSettingsButton.isShown(for: style) {
+                                HeaderSettingsButton()
+                            }
                         }
+                        .padding(.trailing, 12)
                     }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .windowTitleBarArea()
@@ -168,7 +188,8 @@ struct ChatHeaderView: View {
     }
 
     /// Whether, at `width`, the title would get less than its minimum next
-    /// to the buttons: search, the bell and members, 44 points each.
+    /// to the buttons: search, the bell, members and (without a sidebar)
+    /// the Settings gear, 44 points each.
     private func shouldFoldExtras(width: CGFloat) -> Bool {
         guard let compactShell else { return false }
         #if os(macOS)
@@ -176,7 +197,8 @@ struct ChatHeaderView: View {
         #else
         let scale = Platform.textScale
         #endif
-        let buttons: CGFloat = 44 * (compactShell.showsMembersButton ? 3 : 2)
+        let count = (compactShell.showsMembersButton ? 3 : 2) + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+        let buttons = 44 * CGFloat(count)
         let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
         let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
         return titleRoom < Self.minimumTitleWidth * scale
@@ -330,6 +352,9 @@ struct ChatHeaderView: View {
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
+        // In an iPad window, its first thing (the name, or the sidebar's
+        // button) beside iPadOS's window controls, not under them.
+        .leavesRoomForWindowControls()
         #if os(iOS)
         // 52 points, or taller on iPhone and iPad as the title and topic
         // grow with the text size (a second line each at the accessibility
@@ -383,11 +408,13 @@ enum BufferTitle {
 }
 
 /// Media toggle, member-list toggle, the Activity bell and (in title-bar
-/// tab mode) a topic button.
+/// tab mode) a topic button; on iPhone and iPad without a sidebar, the
+/// Settings gear last (`HeaderSettingsButton`).
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.chatStyle) private var style
     let buffer: BufferModel
     let session: NetworkSession
     var showsTopicButton: Bool
@@ -447,13 +474,44 @@ struct HeaderAccessoryButtons: View {
                 }
                 ActivityButton()
             }
+            // In the More menu when the buttons fold.
+            if !foldsExtras, HeaderSettingsButton.isShown(for: style) {
+                HeaderSettingsButton()
+            }
         }
     }
 }
 
+/// Settings' gear at the end of the header on iPhone and iPad, in the
+/// layouts without a sidebar (tabs anywhere, Focus), whose own gear is at
+/// its bottom. Without it, only touching and holding the conversation's
+/// name led to Settings there, and nothing did with tabs in the title bar.
+/// Also on the title bar's tab strip, with nothing selected, and on
+/// Discover's header. Always shown: hiding it could leave no way back to
+/// Settings. The Mac has the Vela menu and ⌘,.
+struct HeaderSettingsButton: View {
+    @Environment(UIState.self) private var uiState
+
+    static func isShown(for style: ChatStyle) -> Bool {
+        #if os(iOS)
+        style.navigationStyle != .sidebar
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        #if os(iOS)
+        IconButton(systemImage: "gearshape", help: "Settings") {
+            uiState.showsSettings = true
+        }
+        #endif
+    }
+}
+
 /// The header's buttons as one menu, in a compact layout short of room:
-/// Activity, search, members and inline media, and Settings, which has no
-/// gear without a sidebar.
+/// Settings first (the gear folds into it too, without a sidebar), then
+/// Activity, search, members and inline media.
 private struct CompactMoreMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -464,6 +522,17 @@ private struct CompactMoreMenu: View {
     var body: some View {
         let unread = app.activity.unreadCount
         Menu {
+            #if os(iOS)
+            // First, where the largest text sizes don't push it below the
+            // menu's fold.
+            Section {
+                Button {
+                    uiState.showsSettings = true
+                } label: {
+                    Label("Settings…", systemImage: "gearshape")
+                }
+            }
+            #endif
             Button {
                 uiState.activityWantsKeyboard = false
                 uiState.isActivityShown.toggle()
@@ -496,18 +565,12 @@ private struct CompactMoreMenu: View {
                     Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
                 }
             }
-            #if os(iOS)
-            // Settings in every layout: with tabs or Focus there's no
-            // sidebar, and so no gear.
-            Button {
-                uiState.showsSettings = true
-            } label: {
-                Label("Settings…", systemImage: "gearshape")
-            }
-            #endif
         } label: {
+            // Capped as the header's other buttons are (`IconButton`): the
+            // glyph keeps its size at every text size, and a touch and hold
+            // shows its name large instead.
             Image(systemName: "ellipsis.circle")
-                .font(.ui(size: 13, weight: .medium))
+                .font(.ui(size: 13, upTo: 24, weight: .medium))
                 .frame(width: 44, height: 44)
                 .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
                 .overlay(alignment: .topTrailing) {
@@ -522,6 +585,11 @@ private struct CompactMoreMenu: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label("More", systemImage: "ellipsis.circle")
+        }
+        #endif
         .accessibilityLabel(unread > 0 ? "More, \(unread) new in Activity" : "More")
     }
 }
@@ -619,8 +687,11 @@ private struct ConnectionAnnouncements: ViewModifier {
 /// popover colors, not a sheet: iOS would otherwise turn it into one on a
 /// phone, the topic a band across the middle of the screen.
 struct TopicPopover: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(IntelligenceServices.self) private var intelligence
+    @Environment(\.openWindow) private var openWindow
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -663,6 +734,26 @@ struct TopicPopover: View {
                             .disabled(!hasChanges)
                     }
                 }
+            }
+            // This conversation's Recap, a tap on its name away.
+            if RecapActions.isOffered(app.settings) {
+                Rectangle()
+                    .fill(theme[ThemeKey.popoverBorder])
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
+                Button {
+                    dismiss()
+                    RecapActions.open(RecapActions.scope(for: buffer, intelligence: intelligence), openWindow: openWindow)
+                } label: {
+                    Label("Recap…", systemImage: "text.line.magnify")
+                        .font(.ui(size: 13, weight: .medium))
+                        .foregroundStyle(theme[ThemeKey.accent])
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .touchTargetInset(8)
+                }
+                .buttonStyle(.plain)
+                .touchTargetOutset(8)
+                .accessibilityHint("A Recap of \(buffer.name) since your first unread message")
             }
         }
         .padding(14)

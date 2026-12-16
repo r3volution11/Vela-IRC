@@ -5,7 +5,8 @@
 import XCTest
 
 /// Apple's accessibility audit (`performAccessibilityAudit`) over Vela on
-/// iPhone: the conversation, every Settings pane, the palette, the
+/// iPhone: the conversation (with the sidebar, tabs and Focus), every
+/// Settings pane, the palette, the
 /// sidebar's and the members' panels, the welcome screen, the setup guide
 /// and the empty sidebar's card, Quick Connect,
 /// Discover, Find Channels, a Recap and the emoji picker, and some of them
@@ -262,6 +263,36 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTheConversationAtTheLargestTextSize() {
         launch(largestText: true)
         audit("conversation, largest text")
+    }
+
+    // MARK: Tabs and Focus
+
+    /// The conversation without a sidebar: tabs at the top, tabs in the
+    /// title bar and Focus, each with the header's Settings gear, and the
+    /// tab rows' buttons (+, All Conversations, the network row's +).
+    func testTheConversationWithTabsOnTop() {
+        launch(["--layout", "tabsOnTop"])
+        audit("conversation, tabs on top")
+    }
+
+    func testTheConversationWithTabsOnTopAtTheLargestTextSize() {
+        launch(["--layout", "tabsOnTop"], largestText: true)
+        audit("conversation, tabs on top, largest text")
+    }
+
+    func testTheConversationWithTabsInTheTitleBar() {
+        launch(["--layout", "tabsInTitleBar"])
+        audit("conversation, tabs in the title bar")
+    }
+
+    func testTheConversationInFocus() {
+        launch(["--layout", "focus"])
+        audit("conversation, focus")
+    }
+
+    func testTheConversationInFocusAtTheLargestTextSize() {
+        launch(["--layout", "focus"], largestText: true)
+        audit("conversation, focus, largest text")
     }
 
     // MARK: Community Terms

@@ -28,7 +28,7 @@ A model of your own also works where Apple Intelligence can't run (on an Intel M
 
 <Screenshot src="/screenshots/settings-ai-providers.webp" alt="Settings → AI Providers: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), the Providers section with no providers yet, and On this Mac with links to ollama.com and lmstudio.ai" alt-iphone="Settings → AI Providers on iPhone: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), and the Providers section with no providers yet" alt-ipad="Settings → AI Providers on iPad: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), and the Providers section with no providers yet" caption="Settings → AI Providers before you add a provider." />
 
-Open **Settings → AI Providers**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar)</Device>, or run **AI: Manage Providers…** or **Settings: AI Providers** from the [command palette](/guide/command-palette). From top to bottom:
+Open **Settings → AI Providers**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus)</Device>, or run **AI: Manage Providers…** or **Settings: AI Providers** from the [command palette](/guide/command-palette). From top to bottom:
 
 - **Apple Intelligence:** a box that says whether it's ready on this <Device mac>Mac, with **Open System Settings** when it needs turning on</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
 - **Default Model:** the model Catch Me Up and Recap use, **Automatic (Apple)** until you choose another. See [Choose a model](#choose).

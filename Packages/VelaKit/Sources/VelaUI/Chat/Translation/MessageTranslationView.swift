@@ -52,6 +52,14 @@ private struct TranslationContent: View {
                     .lineSpacing(style.lineSpacing)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    // An element of its own, which the label then names: a
+                    // label straight on selectable text that appears after
+                    // an accessibility app (Voice Control, Switch Control,
+                    // Accessibility Inspector) has read the window sends
+                    // SwiftUI recursing until the stack overflows. Mouse
+                    // selection is unchanged; selecting inside it from an
+                    // accessibility app isn't offered, as with the message.
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Translated from \(source.translationDisplayName()): \(text)")
                     .accessibilityActions { TranslationOptions(line: line) }
                     // Right-clicking it opens the message's menu.

@@ -10,6 +10,7 @@ import UIKit
 #endif
 import SwiftUI
 import VelaCore
+import VelaIntelligence
 import VelaStore
 import VelaTheme
 
@@ -31,6 +32,8 @@ struct ActivityListView: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(IntelligenceServices.self) private var intelligence
+    @Environment(\.openWindow) private var openWindow
 
     /// Closes the list: after opening an entry (`true`), or for Esc.
     let close: (_ openedEntry: Bool) -> Void
@@ -171,6 +174,19 @@ struct ActivityListView: View {
             }
             .disabled(store.entries.isEmpty)
             .accessibilityHint(confirmsClear ? "Removes every entry from Activity" : "Asks again before removing every entry")
+            // A Recap of everything since you were last here, on every
+            // network: Activity's mentions, with what was said around them.
+            if RecapActions.isOffered(app.settings) {
+                if !isLargeText { Spacer(minLength: 8) }
+                ActivityFooterButton(title: "Recap…") {
+                    uiState.isActivityShown = false
+                    RecapActions.open(
+                        RecapScope(place: .everywhere, output: RecapActions.preferredOutput(intelligence)),
+                        openWindow: openWindow
+                    )
+                }
+                .accessibilityHint("A Recap of every network since your first unread message")
+            }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, isLargeText ? 6 : 0)

@@ -8,6 +8,7 @@ import VelaCore
 enum DiscoverActions {
     /// Shows Discover in place of the conversation.
     static func show(app: AppModel, uiState: UIState) {
+        if let selected = app.selectedBufferID { uiState.discoverReturnBufferID = selected }
         app.clearSelection()
         uiState.showsDiscover = true
         #if !os(macOS)

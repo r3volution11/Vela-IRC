@@ -101,6 +101,7 @@ The checks catch what can be checked. Deciding the version, writing the changelo
    - The version is `MARKETING_VERSION` in `Vela.xcodeproj/project.pbxproj` (the Vela target's Debug and Release configurations).
    - Also bump `CURRENT_PROJECT_VERSION`, the build number, by 1 for every build you ship, betas included: it rises across both channels.
    - The easiest way is Xcode: Vela target → General → Version and Build.
+   - **Straight to stable, for now.** A patch (mostly fixes, such as a 2.5.1) always goes straight to the stable channel, with no beta round. Minor and major versions may have betas once there are testers besides the maintainer to try them and give feedback; until then, they go straight to stable too, after the maintainer's own testing and App Review. Either way, the version's changelog section stays `## <version> - Unreleased` until release day, then gets its date.
    - *Checked:* both configurations agree, the version is newer than the previous stable release's, the build number is higher than the previous release's in either channel, and the tag `v<version>` isn't taken.
 2. **Finish the changelog.** In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <yyyy-mm-dd>`. Read it through as a user would, and move anything that isn't user-facing out. Start a new empty `## Unreleased` section above it for the next cycle. The section also becomes the [release notes](#release-notes).
    - *Checked:* the newest version section has that heading and entries, and `## Unreleased` has none. Whether the entries read well is up to you.
@@ -179,7 +180,7 @@ Skipped for `--adhoc`.
 
 Skipped for `--adhoc`.
 
-- **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>` or `<major>.<minor>.<patch>` (2.0, 2.0.1), and is newer than the previous stable release. For a beta, it's the version the beta leads to. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
+- **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>` or `<major>.<minor>.<patch>` (2.5, 2.5.1), and is newer than the previous stable release. For a beta, it's the version the beta leads to. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
 - **Build number.** `CURRENT_PROJECT_VERSION` is a whole number above 0, the same in both configurations, and higher than the previous release's in either channel (read from the project at its tag). *If it fails:* set it to one more than that release's (Xcode: Build).
 - **Version label** (a beta only). `Vela/Info.plist` has `VelaVersionLabel` = `$(VELA_VERSION_LABEL)`, the label the app shows after its version ("Beta 2"). *If it fails:* the build doesn't have the app's channel support yet; a beta needs it.
 - **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. For a beta it's the reverse: its version has no dated section yet, since that's for its stable release. *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.
@@ -448,7 +449,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
 
 ## Beta Releases
 
-Vela is one app with two update channels. People choose in **Settings → Updates → Get updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
+Vela is one app with two update channels. People choose in **Settings → Updates → Get updates**: **Stable**, the default, or **Beta**, which also gets betas of the next version. A patch always goes [straight to stable](#before-each-release), and for now minor and major versions do too: they may have betas once there are testers besides the maintainer. The website's [Beta Versions](https://velairc.app/guide/beta) page is their side of it. Vela Dev stays the local development build, never distributed.
 
 ### Channels, Branches and Tags
 
@@ -770,6 +771,7 @@ Once, on top of the [one-time setup](#one-time-setup) for the DMG:
 - **The number uploaded is the one checked.** The export tells Xcode not to change it (`manageAppVersionAndBuildNumber` is off), so if App Store Connect already has it, the upload fails instead of quietly renumbering the build.
 - **Bumping it:** in Xcode, each target → General → Build; or `sed -i '' 's/CURRENT_PROJECT_VERSION = 7;/CURRENT_PROJECT_VERSION = 8;/' Vela.xcodeproj/project.pbxproj`, after which `git diff` should show six lines (the UI test targets have their own number). Commit it before `--upload`.
 - **Release day:** one commit and one number for the DMG (`scripts/release.sh --publish`) and the App Store (`scripts/release-store.sh --upload`), so the App Store build that goes to review is the DMG's version and build.
+- **A build from before release day** (a TestFlight build, or one sent to review before the changelog is dated) carries its section as `## <version> - Unreleased`. What's New shows its notes under the version with no date, never "Unreleased"; a build from the dated commit shows the release date.
 
 ### Building for the Stores
 

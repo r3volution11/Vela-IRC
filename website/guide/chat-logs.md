@@ -11,7 +11,7 @@ Chat logs are **off by default**. They're separate from Vela's [message history]
 
 ## Turning Logs On
 
-Open **Settings → Messages**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (tap the gear at the bottom of the sidebar, then **Messages**)</Device>, scroll to **Chat Logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
+Open **Settings → Messages**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (tap the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus, then **Messages**)</Device>, scroll to **Chat Logs** and turn on **Save chat logs**. Vela starts logging straight away, from the next line in each channel.
 
 <Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat Logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" alt-iphone="Settings → Messages on iPhone: the Chat Logs section, with Save chat logs on, the folder set to Vela's folder, On My iPhone › Vela › Logs, with Choose… and Show in Files buttons under it, then Start a new file at, Files to keep, Include channel events and Include server messages" alt-ipad="Settings → Messages on iPad: the Chat Logs section, with Save chat logs on, the folder set to Vela's folder, On My iPad › Vela › Logs, with Choose… and Show in Files buttons, then Start a new file at, Files to keep, Include channel events and Include server messages" caption="The Chat logs section of Settings → Messages." />
 

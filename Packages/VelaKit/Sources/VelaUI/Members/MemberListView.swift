@@ -434,12 +434,21 @@ private struct MemberSectionHeader: View {
 
     var body: some View {
         HStack(spacing: 5) {
+            // One line: at the largest text sizes on iPad, a narrow member
+            // list broke the name mid-word ("OPER / ATORS"). Smaller rather
+            // than broken, as Discover's header does, then cut off at the
+            // end; the count always shows whole.
             Text(title)
                 .textCase(.uppercase)
                 .tracking(0.6)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .truncationMode(.tail)
             Text("\(count)")
                 .monospacedDigit()
                 .opacity(ContrastStrength.secondaryOpacity(0.75, increasesContrast: increasesContrast))
+                .lineLimit(1)
+                .fixedSize()
             Spacer(minLength: 0)
         }
         .font(.ui(size: 10, weight: .semibold))
