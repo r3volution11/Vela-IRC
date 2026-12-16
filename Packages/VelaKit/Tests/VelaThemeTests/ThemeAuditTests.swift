@@ -116,6 +116,32 @@ struct ThemeAuditTests {
         #expect(ThemeAudit.surface(ThemeKey.tabGroupBackground, in: theme).hex == "#606060")
     }
 
+    /// An offline network's name in the tabs' network row is dim text on
+    /// the row itself: 2.5:1, and 4.5:1 in a high-contrast theme. The tab
+    /// draws it in `tab.inactiveForeground` as it is, never faded further.
+    @Test func offlineNetworkTabsAreCheckedOnTheirRow() throws {
+        let check = try #require(ThemeAudit.checks.first {
+            $0.foreground == ThemeKey.tabInactiveForeground && $0.background == ThemeKey.tabServerBackground
+        })
+        #expect(check.minimum(at: .standard) == 2.5)
+        #expect(check.minimum(at: .highContrast) == 4.5)
+
+        // Dracula's colors before 2.5: fine on the strip and the title
+        // bar, 1.87:1 on its lighter network row.
+        var definition = ThemeDefinition(name: "Row", type: .dark, colors: [
+            "titleBar.background": "#21222C", "sidebar.background": "#21222C", "rail.background": "#343746",
+            "sidebar.disconnectedForeground": "#555E85",
+        ])
+        func rowFinding(_ theme: ResolvedTheme) -> ThemeAudit.Finding? {
+            ThemeAudit.audit(theme).first { $0.foreground == ThemeKey.tabInactiveForeground && $0.background == ThemeKey.tabServerBackground }
+        }
+        let before = try #require(rowFinding(try resolve(definition)))
+        #expect(!before.passes)
+        #expect(ThemeAudit.audit(try resolve(definition)).filter { !$0.passes && $0.foreground == ThemeKey.tabInactiveForeground }.count == 1)
+        definition.colors[ThemeKey.tabInactiveForeground] = "#6A739C"
+        #expect(try #require(rowFinding(try resolve(definition))).passes)
+    }
+
     @Test func linksMustLookLikeAnotherColor() throws {
         let plain = try resolve(ThemeDefinition(name: "Plain", type: .dark, colors: [
             "chat.foreground": "#C0C0C0", "chat.link": "#C4C4C8",
