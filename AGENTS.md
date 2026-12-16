@@ -92,6 +92,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 
 - **Branches.** `main` is the released app and deploys velairc.app, and `next` is the next release (its betas). Vela 2.0 is built on `vela-2` until it ships. Open pull requests against the branch the work is for, and ask in the pull request if you're not sure.
 - **Commit subjects** say what changed, for a person reading the log, often as "Area: what changed": "Tabs: no crash when a row is narrower than its edge fades". The body says why, and how it was checked.
+- **The maintainer's name in full.** Write it as "Doug C. Hardester" (or "the maintainer") in commits, pull requests, issues, code comments, docs and anything public: never a first name alone. Sample nicks in tests and demo chat, like `doug`, are nicks and stay as they are.
 - **No tool credits** in commits or pull requests: no co-author trailers for AI tools, no "generated with" lines. The project says once, in the README and on velairc.app, that it was made with the help of AI.
 - **Keep pull requests focused:** one feature or fix each. The [template](.github/pull_request_template.md) lists the checks.
 - **Coding agents:**

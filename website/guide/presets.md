@@ -5,7 +5,7 @@ description: Pick Vela's window layout, message style (Modern, Classic IRC or Co
 
 # Presets
 
-**Settings → Presets** sets up Vela's <Device mac>window</Device><Device touch>screen</Device> in three choices that combine freely. <Device mac>Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Open Settings with the gear at the bottom of the sidebar, or touch and hold the conversation's name and choose **Settings…**.</Device> You choose:
+**Settings → Presets** sets up Vela's <Device mac>window</Device><Device touch>screen</Device> in three choices that combine freely. <Device mac>Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Open Settings with the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus.</Device> You choose:
 
 - a **window layout**: where your networks and channels live;
 - a **message style**: how each message is laid out;

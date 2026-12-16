@@ -14,6 +14,8 @@ A **Recap** is a report of what was said while you were away, in a window of its
 ## Open a Recap {#open}
 
 - <Device mac>**Go → Recap…** (<kbd>⇧⌘R</kbd>)</Device><Device iphone>With a keyboard, <kbd>⇧⌘R</kbd></Device><Device ipad>With a keyboard, **Go → Recap…** in the menu bar (<kbd>⇧⌘R</kbd>)</Device> recaps the channel or conversation you're in. From a network's console, it recaps the whole network.
+- <Device mac>**Click the topic**</Device><Device touch>**Tap the conversation's name**</Device> at the top<Device mac> (with tabs in the title bar, the **ⓘ** button)</Device> and choose **Recap…** under the topic: a Recap of that channel.
+- **In [Activity](/guide/activity)**, under the bell, **Recap…** at the bottom recaps every network since your first unread message.
 - <Device mac>**Right-click**</Device><Device touch>**Touch and hold**</Device> a channel or conversation in the sidebar, the rail or the tabs and choose **Recap…**, or a network and choose **Recap Network…**.
 - <Device mac>**Right-click a person**</Device><Device touch>**Touch and hold a person**</Device> in the member list, or <Device mac>a nick in a message</Device><Device touch>the name above their message</Device>, and choose **Recap Conversations with alice…**.
 - In the [command palette](/guide/command-palette) (<Device mac><kbd>⇧⌘P</kbd></Device><Device touch>touch and hold the conversation's name and choose **Commands…**</Device>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.

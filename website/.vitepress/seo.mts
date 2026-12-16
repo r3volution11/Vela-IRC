@@ -16,6 +16,10 @@ export const REPO_URL = 'https://github.com/r3volution11/Vela-IRC'
 export const DOWNLOAD_URL = `${REPO_URL}/releases/latest/download/Vela.dmg`
 /** Vela IRC on the App Store: iPhone, iPad and the Mac App Store edition (theme/constants.ts). */
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6844703471'
+/** Vela's own accounts, beside GitHub in the nav bar and in schema.org's sameAs. */
+export const X_URL = 'https://x.com/VelaIRCApp'
+export const MASTODON_URL = 'https://mastodon.social/@VelaIRC'
+export const SUPPORT_EMAIL = 'support@velairc.app'
 
 const SITE_NAME = 'Vela'
 const TAGLINE = 'A modern, deeply themable IRC client for Mac, iPhone and iPad'
@@ -111,8 +115,9 @@ export const softwareApplication = {
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: { '@id': ids.author },
-  // The source, and the App Store's page (iPhone, iPad and the Mac App Store edition).
-  sameAs: [REPO_URL, APP_STORE_URL],
+  // The source, the App Store's page (iPhone, iPad and the Mac App Store
+  // edition), and Vela's accounts on X and Mastodon.
+  sameAs: [REPO_URL, APP_STORE_URL, X_URL, MASTODON_URL],
   featureList: [
     'One app for Mac, iPhone and iPad: a direct download or the Mac App Store on the Mac, the App Store on iPhone and iPad',
     'iCloud sync of networks, passwords, themes and settings between your devices',

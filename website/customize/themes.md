@@ -82,7 +82,7 @@ When themes switch, the theme you pick becomes the theme for now, the day theme 
 
 ## The Theme Gallery {#the-theme-gallery}
 
-<Device mac>Open Settings with <kbd>⌘,</kbd>.</Device><Device touch>To open Settings, tap the gear at the bottom of the sidebar, or touch and hold the conversation's name and choose **Settings…**.</Device> **Settings → Appearance** shows every theme as a small preview of Vela in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter.<Device mac> Hover a card for the theme's author and description.</Device> See [Previews are drawn for you](/customize/creating-themes#previews).
+<Device mac>Open Settings with <kbd>⌘,</kbd>.</Device><Device touch>To open Settings, tap the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus.</Device> **Settings → Appearance** shows every theme as a small preview of Vela in your own layout, with its selected channel, badges, tabs, links, mentions and the New line in the theme's colors, and translucency if the theme has it. Use **All**, **Dark**, **Light** and **High Contrast** to filter.<Device mac> Hover a card for the theme's author and description.</Device> See [Previews are drawn for you](/customize/creating-themes#previews).
 
 ::: device mac
 - **Click** a theme to use it. It follows the same rule as Select Theme: when themes switch, it becomes the theme for now, by day or at night.

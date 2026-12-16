@@ -23,6 +23,9 @@ public final class UIState {
     /// Discover shows in place of a conversation (nothing is selected
     /// while it does; selecting a conversation leaves it).
     public var showsDiscover = false
+    /// The conversation Discover was opened from: Focus's way back to it,
+    /// with no tabs or sidebar beside Discover (`DiscoverBackButton`).
+    var discoverReturnBufferID: BufferID?
 
     /// The channel name the next Join Channel sheet starts with (a
     /// `vela://join` link), taken when the sheet appears.

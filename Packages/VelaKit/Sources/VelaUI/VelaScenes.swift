@@ -66,6 +66,7 @@ public struct VelaScenes: Scene {
                 // the Community Terms.
                 .receivesLinks()
                 .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: true)
+                .onAppear { MainWindowLaunch.windowAppeared() }
         }
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified(showsTitle: false))
@@ -74,7 +75,10 @@ public struct VelaScenes: Scene {
         .defaultLaunchBehavior(ScrollBenchmark.isActive ? .suppressed : .presented)
         // Always open the main window at launch. Restoring saved window
         // state could otherwise restore "no windows" after a crash or a
-        // force quit, leaving Vela running with nothing on screen.
+        // force quit, leaving Vela running with nothing on screen. When
+        // macOS restores saved state at a launch in the background (at
+        // login, say), SwiftUI presents nothing, so MainWindowLaunch asks
+        // for the window then.
         .restorationBehavior(.disabled)
         .commands {
             VelaCommands(app: app, themeStore: themeStore, uiState: uiState)
@@ -353,6 +357,11 @@ final class AppInstances {
         self.uiState = uiState
         self.services = services
         self.siri = SiriSceneSupport(app: app, uiState: uiState, appShortcuts: appShortcuts)
+        #if os(macOS)
+        // The main window opens at every launch, even when macOS starts Vela
+        // in the background with saved window state (at login, say).
+        MainWindowLaunch.install(isSuppressed: ScrollBenchmark.isActive || SnapshotSupport.isActive)
+        #endif
         let recaps = RecapWindowRouter(intelligence: services.intelligence)
         RecapWindowRouter.shared = recaps
         self.recaps = recaps

@@ -27,7 +27,7 @@ To hide a message's previews, touch and hold one and choose **Hide Previews**. O
 
 They fold into one line, **Preview hidden**: <Device mac>click</Device><Device touch>tap</Device> it to show them again.
 
-The settings below are in **Settings → Media**<Device touch> (Settings is the gear at the bottom of the sidebar; see [Settings](/guide/getting-around#settings))</Device>, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
+The settings below are in **Settings → Media**<Device touch> (Settings is the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus; see [Settings](/guide/getting-around#settings))</Device>, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
 
 ## Link Previews
 

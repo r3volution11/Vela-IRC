@@ -20,7 +20,7 @@ It's off until you turn it on, on each device. Nothing goes anywhere but your ow
 
 On each device you want to share with, do one of these:
 
-- Open **Settings → iCloud Sync** and turn on **Sync with iCloud**. <Device mac>Settings is **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Settings is the gear at the bottom of the sidebar.</Device>
+- Open **Settings → iCloud Sync** and turn on **Sync with iCloud**. <Device mac>Settings is **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Settings is the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus.</Device>
 - On the welcome screen of a new install, choose **Sync with iCloud**, under **Add a Network or Bouncer…**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
 - In the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **iCloud: Sync with iCloud**.
 

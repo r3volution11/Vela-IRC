@@ -16,14 +16,19 @@ struct DiscoverPage: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.chatStyle) private var style
     @Environment(\.openWindow) private var openWindow
     @CompactWidth private var isCompactWidth
 
     @State private var model: ChannelSearchModel?
+    /// With tabs on top, the tabs, between the header and Discover: they
+    /// stay, as the sidebar does beside Discover, and a tap on one leaves.
+    var belowHeader: AnyView? = nil
 
     var body: some View {
         VStack(spacing: 0) {
             header
+            if let belowHeader { belowHeader }
             if let model {
                 DiscoverContent(model: model, isCompact: isCompactWidth) { session in
                     ChannelListActions.open(session.id, uiState: uiState, openWindow: openWindow)
@@ -57,6 +62,10 @@ struct DiscoverPage: View {
                     compactShell.toggleSidebar()
                 }
             }
+            // In Focus, with no tabs or sidebar to go back by.
+            if style.navigationStyle == .focus {
+                DiscoverBackButton()
+            }
             Label("Discover", systemImage: "safari")
                 .font(.ui(size: 14, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.titleBarForeground])
@@ -66,9 +75,15 @@ struct DiscoverPage: View {
                 .minimumScaleFactor(0.5)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            if !app.sessions.isEmpty { ActivityButton() }
+            HStack(spacing: 2) {
+                if !app.sessions.isEmpty { ActivityButton() }
+                // Without a sidebar (tabs, Focus), Settings' gear.
+                if HeaderSettingsButton.isShown(for: style) { HeaderSettingsButton() }
+            }
         }
         .padding(.horizontal, 12)
+        // In an iPad window, beside iPadOS's window controls.
+        .leavesRoomForWindowControls()
         // Taller with the title at larger text sizes on iPhone and iPad.
         .padding(.vertical, 6)
         .frame(minHeight: 52)

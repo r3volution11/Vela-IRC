@@ -2,6 +2,20 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
+## 2.5 - Unreleased
+
+- **Fixed: a crash with Voice Control and other accessibility apps on the Mac.** Vela could stop when a translation appeared under a message while an app that reads what's on screen was running, such as Voice Control, Switch Control or Accessibility Inspector. Those apps still read the translation as before ("Translated from Spanish: …"). VoiceOver wasn't affected.
+- **Vela opens its window when it starts at login.** With Vela in your Login Items, it started with no window until you clicked its Dock icon. The same could happen when another app or a script opened Vela in the background after Vela had quit unexpectedly, or with **Close windows when quitting an application** turned off in **System Settings → Desktop & Dock**. Vela opens its window now, and stays behind the app you're using.
+- **What's New no longer says "Unreleased".** Vela 2.0 from the App Store showed it under the title.
+- **Settings has a gear in every layout on iPhone and iPad.** With tabs or in Focus there's no sidebar, and so no gear at its bottom: only touching and holding the conversation's name opened Settings, and with tabs in the title bar nothing did. The gear is now at the end of the title bar in those layouts, and on Discover. When the title bar's buttons fold into **More**, **Settings…** is the first thing in it, at every text size.
+- **The More button keeps its size at the largest text sizes.** On iPhone and iPad, the title bar's **More** (…) grew without limit at the accessibility text sizes. It now stops where the title bar's other buttons do, and touching and holding it shows its name large.
+- **The tab rows' buttons are easier to tap on iPhone and iPad.** **+**, **All Conversations**, **»** and the network row's **+** now take a full-size touch, though they're drawn as before, and touching and holding one shows its name large.
+- **An offline network's tab is easier to read with Increase Contrast.** Its name, already in the tabs' dim color, was faded further, which took it under the contrast that setting promises.
+- **iPad windows leave room for the window controls.** With Windowed Apps or Stage Manager, iPadOS's close, minimize and full-screen controls covered the conversation's name, or the sidebar's button, at a window's top-left corner. The title bar, the tabs in it and Discover's header now start after them, and the rails' first button below them.
+- **The member list's headings stay whole at the largest text sizes.** On iPad, a narrow member list broke them mid-word ("OPER / ATORS"). They now keep to one line, a little smaller if they need to, and their counts always show.
+- **A way back from Discover with tabs or in Focus.** Discover took the tabs' place too, and nothing on the screen led back to your conversations. Now the tabs stay with Discover, wherever they are, and a tap on one goes back. In Focus, Discover's header starts with **‹** and the conversation you came from.
+- **Recap is a tap or two away.** **Recap…** is under a channel's topic, which tapping its name shows (clicking the topic on a Mac), and at the bottom of Activity, for every network since your first unread message.
+
 ## 2.0 - 2026-12-13
 
 Vela 2.0 brings Vela to iPhone and iPad.

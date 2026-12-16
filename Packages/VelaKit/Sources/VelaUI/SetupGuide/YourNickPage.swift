@@ -111,7 +111,7 @@ final class NickPageModel {
     func fillForDemo() {
         nick = "doug"
         backups = ["dougie", "dg"]
-        realName = "Doug"
+        realName = "Doug C. Hardester"
     }
 }
 

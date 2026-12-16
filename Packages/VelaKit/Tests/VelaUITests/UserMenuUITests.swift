@@ -511,11 +511,25 @@ extension LinkSelectionTests {
             // A double-click still opens a conversation.
             Self.app.select(vela)
             #expect(Self.app.selectedBuffer?.name == "#vela")
-            try await click("theo", count: 2)
+            // Selecting #vela again lays the list out anew: the double-click
+            // waits for it to settle, theo's row where it stays.
+            var lastPoint = try? rowPoint("theo", of: vela, in: hosted)
+            _ = await RunningDeadline.wait(timeout: .seconds(3), every: .milliseconds(100)) {
+                let point = try? rowPoint("theo", of: vela, in: hosted)
+                defer { lastPoint = point }
+                return point != nil && point == lastPoint
+            }
             // The conversation can open a moment after the double-click on
-            // a busy CI runner, so wait for it (in running time).
-            let opened = await RunningDeadline.wait(timeout: .seconds(3), every: .milliseconds(20)) {
-                Self.app.selectedBuffer?.name == "theo"
+            // a busy CI runner, so wait for it (in running time). Once on
+            // CI (run 49707014626) a double-click there opened nothing,
+            // every other click in this test landing; it gets one more try,
+            // so a double-click that doesn't open still fails both.
+            var opened = false
+            for _ in 1...2 where !opened {
+                try await click("theo", count: 2)
+                opened = await RunningDeadline.wait(timeout: .seconds(3), every: .milliseconds(20)) {
+                    Self.app.selectedBuffer?.name == "theo"
+                }
             }
             #expect(opened, "selected: \(Self.app.selectedBuffer?.name ?? "nothing")")
         }

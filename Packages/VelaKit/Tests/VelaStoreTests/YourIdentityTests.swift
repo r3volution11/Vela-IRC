@@ -66,11 +66,11 @@ struct YourIdentityTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let settings = SettingsStore(fileURL: folder.appending(path: "settings.json"), watchForChanges: false)
-        settings[.identityRealName] = "Doug"
+        settings[.identityRealName] = "Doug C. Hardester"
         #expect(!YourIdentity.keepFirst(nick: "  ", settings: settings), "nothing given")
         #expect(YourIdentity.keepFirst(nick: " visitor ", settings: settings))
         #expect(settings[.identityNick] == "visitor")
-        #expect(settings[.identityRealName] == "Doug", "nothing else changes")
+        #expect(settings[.identityRealName] == "Doug C. Hardester", "nothing else changes")
         #expect(!YourIdentity.keepFirst(nick: "someoneelse", settings: settings))
         #expect(settings[.identityNick] == "visitor", "one already set stays")
     }

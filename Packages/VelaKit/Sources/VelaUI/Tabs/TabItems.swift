@@ -390,7 +390,12 @@ struct ServerTab: View {
         }
         .frame(height: metrics.height)
         .contentShape(Rectangle())
-        .opacity(isOffline && !context.isSelected ? ContrastStrength.secondaryOpacity(0.85, increasesContrast: increasesContrast) : 1)
+        // An offline network's name is already in the dim color
+        // (`tab.inactiveForeground`, checked against the network row);
+        // fading it further is only for the standard contrast. With
+        // Increase Contrast it took Vela Night High Contrast's name under
+        // the 4.5:1 its dim text keeps.
+        .opacity(isOffline && !context.isSelected && !increasesContrast ? 0.85 : 1)
     }
 
     @ViewBuilder
@@ -558,6 +563,7 @@ struct TabAddMenu: View {
         .buttonStyle(TabButtonStyle())
         .menuIndicator(.hidden)
         .fixedSize()
+        .tabToolButton(size: (height * 0.82).rounded(), title: "New Tab", systemImage: "plus")
         .onHover { hovering = $0 }
         .help("Join a channel or add a network")
         .accessibilityLabel("New Tab")
@@ -583,6 +589,7 @@ struct TabAddNetworkButton: View {
             )
         }
         .buttonStyle(TabButtonStyle())
+        .tabToolButton(size: (height * 0.9).rounded(), title: "Add Network", systemImage: "plus")
         .onHover { hovering = $0 }
         .help("Add Network…")
         .accessibilityLabel("Add Network")
@@ -612,6 +619,7 @@ struct TabOverflowMenu<Items: View>: View {
         .buttonStyle(TabButtonStyle())
         .menuIndicator(.hidden)
         .fixedSize()
+        .tabToolButton(size: (height * 0.82).rounded(), title: accessibilityLabel, systemImage: "chevron.right.2")
         .onHover { hovering = $0 }
         .help(accessibilityLabel)
         .accessibilityLabel(accessibilityLabel)

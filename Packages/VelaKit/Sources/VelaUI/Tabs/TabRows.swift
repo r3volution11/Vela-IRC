@@ -133,6 +133,7 @@ struct ChannelTabRow: View {
                     )
                 }
                 .buttonStyle(TabButtonStyle())
+                .tabToolButton(size: (metrics.height * 0.82).rounded(), title: "All Conversations", systemImage: "square.grid.2x2")
                 .accessibilityLabel("All Conversations")
                 .padding(.trailing, 6)
                 .frame(height: rowHeight, alignment: rowAlignment)
