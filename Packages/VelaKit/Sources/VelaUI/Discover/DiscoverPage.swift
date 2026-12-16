@@ -74,6 +74,8 @@ struct DiscoverPage: View {
             }
         }
         .padding(.horizontal, 12)
+        // In an iPad window, beside iPadOS's window controls.
+        .leavesRoomForWindowControls()
         // Taller with the title at larger text sizes on iPhone and iPad.
         .padding(.vertical, 6)
         .frame(minHeight: 52)

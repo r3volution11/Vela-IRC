@@ -11,6 +11,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The More button keeps its size at the largest text sizes.** On iPhone and iPad, the title bar's **More** (…) grew without limit at the accessibility text sizes. It now stops where the title bar's other buttons do, and touching and holding it shows its name large.
 - **The tab rows' buttons are easier to tap on iPhone and iPad.** **+**, **All Conversations**, **»** and the network row's **+** now take a full-size touch, though they're drawn as before, and touching and holding one shows its name large.
 - **An offline network's tab is easier to read with Increase Contrast.** Its name, already in the tabs' dim color, was faded further, which took it under the contrast that setting promises.
+- **iPad windows leave room for the window controls.** With Windowed Apps or Stage Manager, iPadOS's close, minimize and full-screen controls covered the conversation's name, or the sidebar's button, at a window's top-left corner. The title bar, the tabs in it and Discover's header now start after them, and the rails' first button below them.
 
 ## 2.0 - 2026-12-13
 

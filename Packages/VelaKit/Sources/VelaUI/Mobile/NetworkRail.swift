@@ -47,6 +47,9 @@ struct NetworkRail: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.never)
+            // In an iPad window, the first network below iPadOS's window
+            // controls.
+            .leavesRoomForWindowControls(.top)
 
             VStack(spacing: 2) {
                 SidebarIconButton(systemImage: "safari", help: "Discover") {

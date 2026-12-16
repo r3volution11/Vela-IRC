@@ -62,6 +62,7 @@ struct ChatColumnView: View {
                                 compactShell.toggleSidebar()
                             }
                             .padding(.leading, 4)
+                            .leavesRoomForWindowControls()
                         }
                     }
                     .overlay(alignment: .trailing) {
@@ -339,6 +340,9 @@ struct ChatHeaderView: View {
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
+        // In an iPad window, its first thing (the name, or the sidebar's
+        // button) beside iPadOS's window controls, not under them.
+        .leavesRoomForWindowControls()
         #if os(iOS)
         // 52 points, or taller on iPhone and iPad as the title and topic
         // grow with the text size (a second line each at the accessibility

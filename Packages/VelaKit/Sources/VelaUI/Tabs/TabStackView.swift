@@ -206,6 +206,8 @@ private struct TitleBarTabStack: View {
         }
         .padding(.leading, trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]))
         .padding(.trailing, 12)
+        // In an iPad window, the networks beside iPadOS's window controls.
+        .leavesRoomForWindowControls()
         .frame(height: barHeight)
         .background {
             SurfaceFill(palette.background, on: .tabs)
