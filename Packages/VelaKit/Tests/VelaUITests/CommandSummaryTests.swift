@@ -197,6 +197,7 @@ struct CommandSummaryTests {
             "reopenClosed": [catalog.reopenClosed], "recentlyClosedCommands": catalog.recentlyClosedCommands,
             "showChatLogs": [catalog.showChatLogs], "searchSettings": [catalog.searchSettings],
             "closeTab": [catalog.closeTab(inMainWindow: true)], "closeWindow": [catalog.closeWindow],
+            "searchMessages": [catalog.searchMessages],
             "emojiAndGIFs": [catalog.emojiAndGIFs], "typingCommand": TextCheckingToggle.allCases.map(catalog.typingCommand),
             "commandPalette": [catalog.commandPalette],
             "toggleSidebar": [catalog.toggleSidebar], "toggleMemberList": [catalog.toggleMemberList],
