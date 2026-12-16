@@ -147,28 +147,35 @@ struct CommandFieldCapsule<Content: View>: View {
     }
 }
 
-/// The field at rest, at the start of the title bar's buttons: clicking or
+/// The field in the title bar, at the start of its buttons: clicking or
 /// tapping it opens it for typing. While it's open, the field you type in
 /// is drawn in front of it, in the same place (`CommandFieldOverlay`), with
 /// its results, so VoiceOver finds both together.
+///
+/// Open, it draws what the field in front shows (the text, the focus
+/// ring), not nothing: iPadOS's context menus (Commands… from the
+/// conversation's name) leave a live copy of the title bar over the window
+/// as they go away, for half a second, and a blank where the field is read
+/// as a glitch. Only this small view follows the typing; the title bar
+/// around it doesn't.
 struct CommandFieldBar: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let isOpen = uiState.commandField != nil
+        let model = uiState.commandField
+        let text = model?.text ?? ""
         Button {
             CommandField.open(.messages, uiState: uiState, wantsKeyboard: true)
         } label: {
-            CommandFieldCapsule(isFocused: false) {
-                Text(CommandField.placeholder)
+            CommandFieldCapsule(isFocused: model != nil) {
+                Text(text.isEmpty ? CommandField.placeholder : text)
                     .font(.ui(size: CommandFieldMetrics.fontSize))
-                    .foregroundStyle(theme[ThemeKey.titleBarSearchPlaceholder])
+                    .foregroundStyle(theme[text.isEmpty ? ThemeKey.titleBarSearchPlaceholder : ThemeKey.titleBarSearchForeground])
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             .anchorPreference(key: CommandFieldAnchorKey.self, value: .bounds) { $0 }
-            .opacity(isOpen ? 0 : 1)
             .frame(minHeight: CommandFieldMetrics.hitHeight)
             .contentShape(Rectangle())
         }
@@ -179,7 +186,7 @@ struct CommandFieldBar: View {
         .accessibilityAddTraits(.isSearchField)
         .accessibilityRemoveTraits(.isButton)
         // The open field in front of it is the one to type in.
-        .accessibilityHidden(isOpen)
+        .accessibilityHidden(model != nil)
         .padding(.trailing, CommandFieldMetrics.trailingGap)
     }
 }
