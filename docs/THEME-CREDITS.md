@@ -17,7 +17,7 @@ copyright notices are reproduced here as that license requires.
 - Source: <https://github.com/dracula/visual-studio-code> (palette from `src/dracula.yml`), consulted at `b50e62e320906d5f57a8bf05fd6ddf23b890d6dd`
 - License: MIT — Copyright (c) 2016 Dracula Theme
 - Accent purple `#BD93F9`, pink `#FF79C6` for mentions.
-- Changes for legibility: the mention badge uses dark text `#21222C` (white on pink is under 3:1); secondary text and timestamps use slightly brighter comment tones (`#8A93B8`, `#6D7AAD`).
+- Changes for legibility: the mention badge uses dark text `#21222C` (white on pink is under 3:1); secondary text and timestamps use slightly brighter comment tones (`#8A93B8`, `#6D7AAD`); an offline network's tab is `#6A739C`, lighter than the sidebar's `#555E85`, so it reads on the network row `#343746`.
 
 ### Nord — `nord.json`
 
@@ -63,8 +63,8 @@ copyright notices are reproduced here as that license requires.
 - Palette: Solarized by Ethan Schoonover, <https://github.com/altercation/solarized> (at `62f656a02f93c5190a8753159e34b385588d5ff3`)
   - License: MIT — Copyright (c) 2011 Ethan Schoonover
 - Solarized's bright terminal colors are greys, so IRC colors are mapped by palette meaning; slots 9 and 11 are derived tints.
-- **Dark** (accent cyan `#2AA198`): body text `#93A1A1` (base1) instead of `#839496` (base0) so highlighted rows stay above 4.5:1; mentions `#EEE8D5`; links `#45A3E6`; `chat.error` `#F06560`; four lightened nick tints.
-- **Light** (accent gold `#936E00` with white text: the original's badge gold `#B58900`, deepened so white reads at 4.7:1; primary buttons `#817540`, the original's `#AC9D57` deepened the same way, 4.6:1; `accentText` `#7A5C00`; warnings and IRC color 8 keep `#B58900`): body text `#586E75` (base01) because base00 `#657B83` is 4.1:1; sidebar, input and popover text darkened to about `#4E636A`–`#52676E`; links `#1A6FAF`, embed titles `#16609A`; notice `#B5410F`, action `#B92D6F`, error `#C42B28`; nick variants `#A67D00`, `#22877F`, `#6F8000`.
+- **Dark** (accent cyan `#2AA198`): body text `#93A1A1` (base1) instead of `#839496` (base0) so highlighted rows stay above 4.5:1; mentions `#EEE8D5`; links `#45A3E6`; `chat.error` `#F06560`; an offline network's tab `#566C73`; four lightened nick tints.
+- **Light** (accent gold `#936E00` with white text: the original's badge gold `#B58900`, deepened so white reads at 4.7:1; primary buttons `#817540`, the original's `#AC9D57` deepened the same way, 4.6:1; `accentText` `#7A5C00`; warnings and IRC color 8 keep `#B58900`): body text `#586E75` (base01) because base00 `#657B83` is 4.1:1; sidebar, input and popover text darkened to about `#4E636A`–`#52676E`; links `#1A6FAF`, embed titles `#16609A`; notice `#B5410F`, action `#B92D6F`, error `#C42B28`; an offline network's tab `#808E8E`; nick variants `#A67D00`, `#22877F`, `#6F8000`.
 
 ### Rosé Pine — `rose-pine.json`
 

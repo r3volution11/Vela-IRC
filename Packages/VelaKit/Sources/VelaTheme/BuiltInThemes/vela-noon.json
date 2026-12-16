@@ -40,6 +40,7 @@
     "rail.activeIndicator": "#0079A4",
 
     // Tabs
+    "tab.inactiveForeground": "#8F949B",
     "tab.serverBackground": "#E9ECEE",
 
     // Chat
