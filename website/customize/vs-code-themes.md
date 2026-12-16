@@ -12,7 +12,7 @@ Choose **Theme → Import Theme…**, pick the file, and Vela switches to it rig
 :::
 
 ::: device touch
-Save the theme file to the Files app first (see [Where to Find Theme Files](#where-to-find-theme-files)). Then open **Settings** from the gear at the bottom of the sidebar, go to **Appearance → Add Themes** and tap **Import Theme…**. Pick the file in the Files app, then tap **Use** on the theme Vela imported.
+Save the theme file to the Files app first (see [Where to Find Theme Files](#where-to-find-theme-files)). Then open **Settings** from the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus, go to **Appearance → Add Themes** and tap **Import Theme…**. Pick the file in the Files app, then tap **Use** on the theme Vela imported.
 :::
 
 ## What You Can Import

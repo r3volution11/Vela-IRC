@@ -25,7 +25,7 @@ On iPad, the sidebar, the conversation and the member list sit side by side, as 
 
 <DeviceVideo name="navigation" alt="Getting around Vela: opening the sidebar, picking a channel, showing the people in it and putting them away again" />
 
-Wherever a guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or in any layout from **Settings…** in the conversation's title menu: touch and hold the conversation's name.
+Wherever a guide says to right-click something on a Mac, touch and hold it on iPhone and iPad. Settings opens from the gear at the bottom of the sidebar, or with tabs or in Focus, from the gear at the end of the title bar. Touching and holding the conversation's name offers **Settings…** too.
 
 ## The Sidebar and Members on iPhone <Badge text="iPhone" /> {#iphone-panels}
 
@@ -60,11 +60,11 @@ At the top of the conversation are its name, how many people are in it and its t
 - **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
 
 ::: device iphone
-The buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Commands…**, **Turn Off Inline Media** and **Settings…** too.
+The buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…** and **Turn Off Inline Media** too.
 :::
 
 ::: device ipad
-The buttons on the right are the Mac's: **Inline Media**, the **people** button that shows or hides the member list, and [Activity](/guide/activity)'s bell. In a window too narrow for the panes, they're iPhone's: **Search Messages**, the bell and the **people** button.
+The buttons on the right are the Mac's: **Inline Media**, the **people** button that shows or hides the member list, and [Activity](/guide/activity)'s bell, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. In a window too narrow for the panes, they're iPhone's: **Search Messages**, the bell, the **people** button and the gear.
 :::
 
 ## Tabs and the Tab Overview {#tabs}
@@ -133,11 +133,11 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 ## Settings {#settings}
 
-Tap the gear at the bottom of the sidebar or the rail. Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it.
+Tap the gear at the bottom of the sidebar or the rail, or with [tabs](#tabs) or in [Focus](#focus), the gear at the end of the [title bar](#title-bar). Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-settings.webp" alt="Settings on iPhone: Set Up Vela… and Customize Appearance… at the top, then a list of panes, Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications and the rest, with Done at the top right" caption="Settings, from the gear." />
 
-With [tabs](#tabs) or in [Focus](#focus), there's no sidebar for the gear: touch and hold the conversation's name and choose **Settings…**, or, when the title bar's buttons have folded into **More**, choose it there. With a keyboard, it's <kbd>⌘,</kbd>.
+You can also touch and hold the conversation's name and choose **Settings…**. When the title bar's buttons have folded into **More**, **Settings…** is the first thing in it. With a keyboard, it's <kbd>⌘,</kbd>.
 
 ## When You Leave Vela {#background}
 

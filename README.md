@@ -268,7 +268,7 @@ On iPad, and iPhone, with a keyboard, the same shortcuts work, apart from a few 
 
 ## Customizing Vela
 
-- **Settings** (⌘, on a Mac; the gear at the bottom of the sidebar on iPhone and iPad) has panes for Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications, Intelligence, AI Providers, AI Privacy, Integrations (Siri & Spotlight on iPhone and iPad), iCloud Sync, Updates (in the direct download) and Advanced. Every change applies immediately, and on a Mac, the search field at the top of the sidebar finds any setting.
+- **Settings** (⌘, on a Mac; on iPhone and iPad, the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus) has panes for Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications, Intelligence, AI Providers, AI Privacy, Integrations (Siri & Spotlight on iPhone and iPad), iCloud Sync, Updates (in the direct download) and Advanced. Every change applies immediately, and on a Mac, the search field at the top of the sidebar finds any setting.
 - **Settings → Advanced** is a VS Code-style settings editor: every setting with the right control for it, search and filters (`@modified`, `@unknown`, `@category:`, `@pane:`), and on the Mac, a JSON view with suggestions, inline problems, hover docs and the defaults alongside.
 - **`settings.json`** holds everything, VS Code style. On a Mac, edit it in the settings editor's JSON view, or open it in your own editor from **Theme → Open settings.json**. Edits made in any editor apply live, and changes made in Vela keep your comments and formatting. With iCloud sync on, the settings your devices share are in a settings.json in iCloud Drive's Vela folder. Example:
 

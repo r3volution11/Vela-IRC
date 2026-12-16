@@ -16,6 +16,7 @@ struct DiscoverPage: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.chatStyle) private var style
     @Environment(\.openWindow) private var openWindow
     @CompactWidth private var isCompactWidth
 
@@ -66,7 +67,11 @@ struct DiscoverPage: View {
                 .minimumScaleFactor(0.5)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            if !app.sessions.isEmpty { ActivityButton() }
+            HStack(spacing: 2) {
+                if !app.sessions.isEmpty { ActivityButton() }
+                // Without a sidebar (tabs, Focus), Settings' gear.
+                if HeaderSettingsButton.isShown(for: style) { HeaderSettingsButton() }
+            }
         }
         .padding(.horizontal, 12)
         // Taller with the title at larger text sizes on iPhone and iPad.

@@ -18,11 +18,11 @@ Open **Settings** (<kbd>⌘,</kbd>), go to **Appearance → Dock Icon**, and cli
 :::
 
 ::: device iphone
-Open **Settings** from the gear at the bottom of the sidebar (swipe right for it), go to **Appearance → App Icon**, and tap an icon. iOS shows a message that the icon has changed; tap **OK**, and your Home Screen has the new icon.
+Open **Settings** from the gear at the bottom of the sidebar (swipe right for it), or at the end of the title bar with tabs or in Focus. Go to **Appearance → App Icon**, and tap an icon. iOS shows a message that the icon has changed; tap **OK**, and your Home Screen has the new icon.
 :::
 
 ::: device ipad
-Open **Settings** from the gear at the bottom of the sidebar, go to **Appearance → App Icon**, and tap an icon. iPadOS shows a message that the icon has changed; tap **OK**, and your Home Screen has the new icon.
+Open **Settings** from the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus. Go to **Appearance → App Icon**, and tap an icon. iPadOS shows a message that the icon has changed; tap **OK**, and your Home Screen has the new icon.
 :::
 
 | Icon | Looks like |

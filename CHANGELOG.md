@@ -7,6 +7,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **Fixed: a crash with Voice Control and other accessibility apps on the Mac.** Vela could stop when a translation appeared under a message while an app that reads what's on screen was running, such as Voice Control, Switch Control or Accessibility Inspector. Those apps still read the translation as before ("Translated from Spanish: …"). VoiceOver wasn't affected.
 - **Vela opens its window when it starts at login.** With Vela in your Login Items, it started with no window until you clicked its Dock icon. The same could happen when another app or a script opened Vela in the background after Vela had quit unexpectedly, or with **Close windows when quitting an application** turned off in **System Settings → Desktop & Dock**. Vela opens its window now, and stays behind the app you're using.
 - **What's New no longer says "Unreleased".** Vela 2.0 from the App Store showed it under the title.
+- **Settings has a gear in every layout on iPhone and iPad.** With tabs or in Focus there's no sidebar, and so no gear at its bottom: only touching and holding the conversation's name opened Settings, and with tabs in the title bar nothing did. The gear is now at the end of the title bar in those layouts, and on Discover. When the title bar's buttons fold into **More**, **Settings…** is the first thing in it, at every text size.
 
 ## 2.0 - 2026-12-13
 

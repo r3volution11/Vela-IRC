@@ -195,9 +195,13 @@ private struct TitleBarTabStack: View {
             }
             if let buffer = app.selectedBuffer, let selected = app.selectedSession {
                 HeaderAccessoryButtons(buffer: buffer, session: selected, showsTopicButton: true)
-            } else if !app.sessions.isEmpty {
-                // Nothing selected: the bell stays at the end of the strip.
-                ActivityButton()
+            } else {
+                // Nothing selected: the bell (and on iPhone and iPad, the
+                // Settings gear) stays at the end of the strip.
+                HStack(spacing: 2) {
+                    if !app.sessions.isEmpty { ActivityButton() }
+                    if HeaderSettingsButton.isShown(for: style) { HeaderSettingsButton() }
+                }
             }
         }
         .padding(.leading, trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]))

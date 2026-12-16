@@ -52,8 +52,9 @@ struct ChatColumnView: View {
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
             } else {
-                // Nothing selected: the bell stays where the header has it,
-                // and on iPhone, so does the sidebar's button.
+                // Nothing selected: the bell (and without a sidebar, the
+                // Settings gear) stays where the header has it, and on
+                // iPhone, so does the sidebar's button.
                 Color.clear.frame(height: 52)
                     .overlay(alignment: .leading) {
                         if let compactShell, compactShell.showsSidebarButton {
@@ -64,9 +65,15 @@ struct ChatColumnView: View {
                         }
                     }
                     .overlay(alignment: .trailing) {
-                        if !app.sessions.isEmpty {
-                            ActivityButton().padding(.trailing, 12)
+                        HStack(spacing: 2) {
+                            if !app.sessions.isEmpty {
+                                ActivityButton()
+                            }
+                            if HeaderSettingsButton.isShown(for: style) {
+                                HeaderSettingsButton()
+                            }
                         }
+                        .padding(.trailing, 12)
                     }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .windowTitleBarArea()
@@ -168,7 +175,8 @@ struct ChatHeaderView: View {
     }
 
     /// Whether, at `width`, the title would get less than its minimum next
-    /// to the buttons: search, the bell and members, 44 points each.
+    /// to the buttons: search, the bell, members and (without a sidebar)
+    /// the Settings gear, 44 points each.
     private func shouldFoldExtras(width: CGFloat) -> Bool {
         guard let compactShell else { return false }
         #if os(macOS)
@@ -176,7 +184,8 @@ struct ChatHeaderView: View {
         #else
         let scale = Platform.textScale
         #endif
-        let buttons: CGFloat = 44 * (compactShell.showsMembersButton ? 3 : 2)
+        let count = (compactShell.showsMembersButton ? 3 : 2) + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+        let buttons = 44 * CGFloat(count)
         let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
         let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
         return titleRoom < Self.minimumTitleWidth * scale
@@ -383,11 +392,13 @@ enum BufferTitle {
 }
 
 /// Media toggle, member-list toggle, the Activity bell and (in title-bar
-/// tab mode) a topic button.
+/// tab mode) a topic button; on iPhone and iPad without a sidebar, the
+/// Settings gear last (`HeaderSettingsButton`).
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.chatStyle) private var style
     let buffer: BufferModel
     let session: NetworkSession
     var showsTopicButton: Bool
@@ -447,13 +458,44 @@ struct HeaderAccessoryButtons: View {
                 }
                 ActivityButton()
             }
+            // In the More menu when the buttons fold.
+            if !foldsExtras, HeaderSettingsButton.isShown(for: style) {
+                HeaderSettingsButton()
+            }
         }
     }
 }
 
+/// Settings' gear at the end of the header on iPhone and iPad, in the
+/// layouts without a sidebar (tabs anywhere, Focus), whose own gear is at
+/// its bottom. Without it, only touching and holding the conversation's
+/// name led to Settings there, and nothing did with tabs in the title bar.
+/// Also on the title bar's tab strip, with nothing selected, and on
+/// Discover's header. Always shown: hiding it could leave no way back to
+/// Settings. The Mac has the Vela menu and ⌘,.
+struct HeaderSettingsButton: View {
+    @Environment(UIState.self) private var uiState
+
+    static func isShown(for style: ChatStyle) -> Bool {
+        #if os(iOS)
+        style.navigationStyle != .sidebar
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        #if os(iOS)
+        IconButton(systemImage: "gearshape", help: "Settings") {
+            uiState.showsSettings = true
+        }
+        #endif
+    }
+}
+
 /// The header's buttons as one menu, in a compact layout short of room:
-/// Activity, search, members and inline media, and Settings, which has no
-/// gear without a sidebar.
+/// Settings first (the gear folds into it too, without a sidebar), then
+/// Activity, search, members and inline media.
 private struct CompactMoreMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -464,6 +506,17 @@ private struct CompactMoreMenu: View {
     var body: some View {
         let unread = app.activity.unreadCount
         Menu {
+            #if os(iOS)
+            // First, where the largest text sizes don't push it below the
+            // menu's fold.
+            Section {
+                Button {
+                    uiState.showsSettings = true
+                } label: {
+                    Label("Settings…", systemImage: "gearshape")
+                }
+            }
+            #endif
             Button {
                 uiState.activityWantsKeyboard = false
                 uiState.isActivityShown.toggle()
@@ -496,15 +549,6 @@ private struct CompactMoreMenu: View {
                     Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
                 }
             }
-            #if os(iOS)
-            // Settings in every layout: with tabs or Focus there's no
-            // sidebar, and so no gear.
-            Button {
-                uiState.showsSettings = true
-            } label: {
-                Label("Settings…", systemImage: "gearshape")
-            }
-            #endif
         } label: {
             Image(systemName: "ellipsis.circle")
                 .font(.ui(size: 13, weight: .medium))

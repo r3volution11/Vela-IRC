@@ -25,11 +25,11 @@ On iPhone and iPad, the settings editor is this list; the JSON view is on the Ma
 :::
 
 ::: device iphone
-- **Settings → Advanced**: swipe right for the sidebar, tap the gear at its bottom, then **Advanced**. With tabs or in Focus, touch and hold the conversation's name and choose **Settings…**. With a keyboard, <kbd>⌘,</kbd> opens Settings.
+- **Settings → Advanced**: swipe right for the sidebar, tap the gear at its bottom, then **Advanced**. With tabs or in Focus, the gear is at the end of the title bar. With a keyboard, <kbd>⌘,</kbd> opens Settings.
 :::
 
 ::: device ipad
-- **Settings → Advanced**: tap the gear at the bottom of the sidebar, then **Advanced**. With tabs or in Focus, touch and hold the conversation's name and choose **Settings…**. With a keyboard, <kbd>⌘,</kbd> opens Settings.
+- **Settings → Advanced**: tap the gear at the bottom of the sidebar, then **Advanced**. With tabs or in Focus, the gear is at the end of the title bar. With a keyboard, <kbd>⌘,</kbd> opens Settings.
 :::
 
 - **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers, iCloud Sync<Device mac> and Updates</Device> panes, shows just that pane's settings. The Spotlight settings on <Device mac>**Integrations**</Device><Device touch>**Siri & Spotlight**</Device> are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
