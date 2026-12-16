@@ -124,9 +124,9 @@ final class SearchOrCommandsTests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
     }
 
-    /// ⇧⌘P opens it on commands, ">" filled in; one Backspace after it
-    /// goes back to messages; ⇧⌘P again switches back, and again closes it.
-    /// (⌘F is the Mac's: iPadOS's own Edit → Find has it.)
+    /// ⇧⌘P opens it on commands, ">" filled in, and again closes it; one
+    /// Backspace after "> " goes back to messages. (⌘F is the Mac's:
+    /// iPadOS's own Edit → Find has it.)
     func testShiftCommandP() {
         launch()
         app.prepareForKeyboardShortcuts()
@@ -137,20 +137,20 @@ final class SearchOrCommandsTests: XCTestCase {
         type("bigger")
         XCTAssertTrue(row(beginningWith: "Text: Bigger").waitForExistence(timeout: 10), "a command found")
         shot("shift command p")
-
-        for _ in "bigger" { app.typeKey(.delete, modifierFlags: []) }
-        XCTAssertEqual(field.value as? String, "> ")
-        app.typeKey(.delete, modifierFlags: [])
-        expectation(for: NSPredicate(format: "value != '> ' AND value != '>'"), evaluatedWith: field)
-        waitForExpectations(timeout: 5)
-        type("release")
-        XCTAssertTrue(row(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "messages again")
-
-        app.typeKey("p", modifierFlags: [.command, .shift])
-        expectation(for: NSPredicate(format: "value == '> '"), evaluatedWith: field)
-        waitForExpectations(timeout: 5)
         app.typeKey("p", modifierFlags: [.command, .shift])
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "closed")
+
+        // Backspace last, and from the on-screen keyboard: the Simulator's
+        // hardware Backspace (typeKey) deletes nothing in any text field or
+        // view, and after typeText its hardware keys stop arriving.
+        app.typeKey("p", modifierFlags: [.command, .shift])
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        waitForFocus(field)
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        expectation(for: NSPredicate(format: "value != '> ' AND value != '>'"), evaluatedWith: field)
+        waitForExpectations(timeout: 5)
+        field.typeText("release")
+        XCTAssertTrue(row(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "messages again")
     }
 
     /// The menus' shortcuts still reach Vela beside it: ⌘P (Go to
