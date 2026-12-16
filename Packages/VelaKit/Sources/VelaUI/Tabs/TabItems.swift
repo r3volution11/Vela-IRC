@@ -390,12 +390,12 @@ struct ServerTab: View {
         }
         .frame(height: metrics.height)
         .contentShape(Rectangle())
-        // An offline network's name is already in the dim color
-        // (`tab.inactiveForeground`, checked against the network row);
-        // fading it further is only for the standard contrast. With
-        // Increase Contrast it took Vela Night High Contrast's name under
-        // the 4.5:1 its dim text keeps.
-        .opacity(isOffline && !context.isSelected && !increasesContrast ? 0.85 : 1)
+        // An offline network's name is drawn in the dim color itself
+        // (`tab.inactiveForeground`, which `ThemeAudit` checks on the
+        // network row), never faded further: the audit measures the color
+        // as it is, and a fade on top took names under the contrast dim
+        // text keeps. The hollow dot says it's offline, so color isn't the
+        // only sign.
     }
 
     @ViewBuilder

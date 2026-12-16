@@ -594,7 +594,7 @@ Vivaldi-style tab stacks used when navigation is set to tabs.
 | `tab.foreground` | Text of read tabs. | `sidebar.foreground` | `sidebar.foreground` |
 | `tab.unreadForeground` | Text of tabs with unread messages. | `sidebar.unreadForeground` | `sidebar.unreadForeground` |
 | `tab.highlightForeground` | Text of tabs with mentions. | `sidebar.highlightForeground` | `sidebar.highlightForeground` |
-| `tab.inactiveForeground` | Muted, parted or offline tabs. | `sidebar.disconnectedForeground` | `sidebar.disconnectedForeground` |
+| `tab.inactiveForeground` | Muted, parted or offline tabs. Dim, but keep at least 2.5:1 on tab.barBackground, tab.serverBackground and titleBar.background. | `sidebar.disconnectedForeground` | `sidebar.disconnectedForeground` |
 | `tab.hoverBackground` | Hovered tab. | `sidebar.hoverBackground` | `sidebar.hoverBackground` |
 | `tab.activeBackground` | Selected tab that opens into the conversation. | `chat.background` | `chat.background` |
 | `tab.activeForeground` | Text of the selected attached tab. | `chat.foreground` | `chat.foreground` |

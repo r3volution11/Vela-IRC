@@ -176,6 +176,8 @@ public enum ThemeAudit {
         .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabPillBackground, role: .text),
         .init(foreground: ThemeKey.tabForeground, background: ThemeKey.tabServerBackground, role: .text),
         .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.tabServerBackground, role: .text),
+        // An offline network's name in the server row.
+        .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground, role: .dimText),
         .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabServerActiveBackground, role: .text),
         .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.titleBarBackground, role: .text),
         .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.titleBarBackground, role: .dimText),
