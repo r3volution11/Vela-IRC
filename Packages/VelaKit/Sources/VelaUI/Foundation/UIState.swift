@@ -203,6 +203,9 @@ public final class UIState {
     /// here rather than iOS-only so tests on the Mac can check the
     /// commands.
     var isCompactLayout = false
+    /// Room in the title bar for its tabs, and whether the layout they give
+    /// way to shows (`tabs.titleBarFallback`, `TitleBarFallback`).
+    var titleBarFit = TitleBarFit()
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?

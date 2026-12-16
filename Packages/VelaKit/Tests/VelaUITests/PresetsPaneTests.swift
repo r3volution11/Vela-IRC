@@ -282,7 +282,8 @@ struct PresetsPaneLogicTests {
         #expect(PresetKeyboard.move(for: .space) == nil)
     }
 
-    /// Four layouts in a row when they fit, else two rows of two.
+    /// Four layouts in a row when they fit, else two rows of two; five in
+    /// rows of three, then two.
     @Test func cardsWrapToHalfAsManyColumns() {
         let grid = PresetCardGrid(minimumItemWidth: 112, spacing: 10)
         #expect(grid.columns(forWidth: 563, count: 4) == 4)
@@ -292,6 +293,12 @@ struct PresetsPaneLogicTests {
         #expect(grid.columns(forWidth: 563, count: 3) == 3)
         #expect(grid.columns(forWidth: 300, count: 3) == 2)
         #expect(grid.columns(forWidth: 100, count: 1) == 1)
+        // When Tabs Don't Fit's five: in a row, in rows of three, or on an
+        // iPhone in rows of two, not one long column.
+        #expect(grid.columns(forWidth: 600, count: 5) == 5)
+        #expect(grid.columns(forWidth: 400, count: 5) == 3)
+        #expect(grid.columns(forWidth: 345, count: 5) == 2)
+        #expect(grid.columns(forWidth: 200, count: 5) == 1)
     }
 
     @Test func customizedNotesSayWhatWasChanged() {

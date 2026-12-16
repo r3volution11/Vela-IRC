@@ -15,6 +15,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The member list's headings stay whole at the largest text sizes.** On iPad, a narrow member list broke them mid-word ("OPER / ATORS"). They now keep to one line, a little smaller if they need to, and their counts always show.
 - **A way back from Discover with tabs or in Focus.** Discover took the tabs' place too, and nothing on the screen led back to your conversations. Now the tabs stay with Discover, wherever they are, and a tap on one goes back. In Focus, Discover's header starts with **‹** and the conversation you came from.
 - **Recap is a tap or two away.** **Recap…** is under a channel's topic, which tapping its name shows (clicking the topic on a Mac), and at the bottom of Activity, for every network since your first unread message.
+- **When Tabs Don't Fit.** With tabs in the title bar, the networks and the title bar's buttons left no room for a single channel tab on an iPhone, an iPad mini held upright or a narrow window. Where fewer than three fit, Vela now shows another layout, Tabs on Top unless you pick Tabs at the Bottom, Sidebar, Focus or Keep Tabs in Title Bar in **Settings → Layout → Tabs**, each shown as a picture of the layout, as in Presets. The title bar's tabs come back once four fit. In settings.json it's `tabs.titleBarFallback`, kept per device.
 
 ## 2.0 - 2026-12-13
 

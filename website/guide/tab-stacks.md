@@ -25,6 +25,18 @@ Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the mem
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />
 
+### When Tabs Don't Fit {#when-tabs-dont-fit}
+
+In the title bar, your networks and the title bar's buttons come first, so the channel tabs get what's left. <Device mac>In a narrow window</Device><Device iphone>On an iPhone held upright</Device><Device ipad>In a narrow window, or on an iPad mini held upright</Device>, with several networks or big text, that can be no room at all. **When Tabs Don't Fit**, under **Placement** in **Settings → Layout**, picks what shows instead while fewer than three channel tabs fit beside your networks:
+
+- **Tabs on Top** (`top`, the default): the tabs move under the channel title bar.
+- **Tabs at the Bottom** (`bottom`): above the message box.
+- **Sidebar** (`sidebar`): the sidebar takes the tabs' place.
+- **Focus** (`focus`): just the conversation; <Device mac>⌘P</Device><Device touch>tap its name</Device> to go to another.
+- **Keep Tabs in Title Bar** (`none`): they stay, and the ones that don't fit are in the **»** menu<Device iphone> and **All Conversations**</Device>.
+
+The tabs go back into the title bar once four fit, so a window resized across the edge doesn't flip back and forth. **Placement** stays **Title bar** the whole time. Each choice is a picture of the layout, as in **Settings → Presets**. In settings.json it's [`tabs.titleBarFallback`](/reference/settings#tabs.titleBarFallback), and like the rest of the layout, each device keeps its own.
+
 ### Hide the Channel Title Bar
 
 With tabs at the top or the bottom, the channel title bar shows the channel's name, how many people are in it and the topic. To give that room to the conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> the title bar and choose **Hide Channel Title Bar**. The tabs move up into the title bar<Device mac>, next to the window buttons</Device>, and the topic moves behind the **ⓘ** button.
