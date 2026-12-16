@@ -138,12 +138,47 @@ scroll_to() {
   done
 }
 
+# dismiss_notifications: closes what's showing at the screen's top right
+# (the VM's "App Background Activity", for a login item, comes up at every
+# start and stays), which would sit over the title bar in every frame. Each
+# notification's Close action, as VoiceOver would choose it.
+dismiss_notifications() {
+  osascript >/dev/null 2>&1 <<'APPLESCRIPT' || true
+on closeIn(e)
+	tell application "System Events"
+		try
+			repeat with a in (actions of e)
+				if (name of a) contains "Name:Close" then
+					perform a
+					return
+				end if
+			end repeat
+		end try
+		try
+			repeat with c in (UI elements of e)
+				my closeIn(c)
+			end repeat
+		end try
+	end tell
+end closeIn
+tell application "System Events"
+	if exists process "NotificationCenter" then
+		tell process "NotificationCenter"
+			if exists window "Notification Center" then my closeIn(window "Notification Center")
+		end tell
+	end if
+end tell
+APPLESCRIPT
+  sleep 0.8
+}
+
 recorder= started_at=
 # record [x y w h]: starts recording that part of the screen (the main
 # window unless given), with the pointer and its clicks.
 record() {
   local rect=(${@:-${window[@]}})
   print -r -- "${(j:,:)rect}" >"$out.rect"
+  dismiss_notifications
   rm -f "$out"
   screencapture -x -v -k -R"${(j:,:)rect}" "$out" &
   recorder=$! started_at=$EPOCHREALTIME
