@@ -21,7 +21,7 @@ Put the tab stacks where they suit you, in **Settings → Layout → Placement**
 
 Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the member list button.
 
-<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tab stacks at the top of the screen on iPhone, in place of the channel's title: networks in a segmented group, then channel tabs" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
+<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tabs in the title bar chosen on iPhone, where too few fit beside the networks: the channel title bar shows, with the network and channel tabs under it, as When Tabs Don't Fit's Tabs on Top has them" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />
 
