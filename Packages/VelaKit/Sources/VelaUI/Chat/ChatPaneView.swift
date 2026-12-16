@@ -5,6 +5,7 @@
 import SwiftUI
 import VelaCore
 import VelaIRC
+import VelaIntelligence
 import VelaIntents
 import VelaStore
 import VelaTheme
@@ -686,8 +687,11 @@ private struct ConnectionAnnouncements: ViewModifier {
 /// popover colors, not a sheet: iOS would otherwise turn it into one on a
 /// phone, the topic a band across the middle of the screen.
 struct TopicPopover: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(IntelligenceServices.self) private var intelligence
+    @Environment(\.openWindow) private var openWindow
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -730,6 +734,26 @@ struct TopicPopover: View {
                             .disabled(!hasChanges)
                     }
                 }
+            }
+            // This conversation's Recap, a tap on its name away.
+            if RecapActions.isOffered(app.settings) {
+                Rectangle()
+                    .fill(theme[ThemeKey.popoverBorder])
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
+                Button {
+                    dismiss()
+                    RecapActions.open(RecapActions.scope(for: buffer, intelligence: intelligence), openWindow: openWindow)
+                } label: {
+                    Label("Recap…", systemImage: "text.line.magnify")
+                        .font(.ui(size: 13, weight: .medium))
+                        .foregroundStyle(theme[ThemeKey.accent])
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .touchTargetInset(8)
+                }
+                .buttonStyle(.plain)
+                .touchTargetOutset(8)
+                .accessibilityHint("A Recap of \(buffer.name) since your first unread message")
             }
         }
         .padding(14)

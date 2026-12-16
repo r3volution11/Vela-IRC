@@ -88,6 +88,7 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 - **Opening an entry** marks it read.
 - <Device mac>**Right-click an entry**</Device><Device touch>**Touch and hold an entry**</Device> for **Mark as Read** (or **Mark as Unread**), **Copy Message** and **Remove**.
 - **Mark All Read**, at the bottom, marks every entry read.
+- **Recap…**, at the bottom too, opens a [Recap](/guide/recap) of every network since your first unread message: what was said around your mentions, and the rest. It's there while **Recap** is on in **Settings → Intelligence**.
 - **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and <Device mac>clicking</Device><Device touch>tapping</Device> it again clears the list. **Clear Activity** in the command palette clears without asking.
 
 ::: device mac

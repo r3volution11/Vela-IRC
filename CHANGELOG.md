@@ -14,6 +14,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **iPad windows leave room for the window controls.** With Windowed Apps or Stage Manager, iPadOS's close, minimize and full-screen controls covered the conversation's name, or the sidebar's button, at a window's top-left corner. The title bar, the tabs in it and Discover's header now start after them, and the rails' first button below them.
 - **The member list's headings stay whole at the largest text sizes.** On iPad, a narrow member list broke them mid-word ("OPER / ATORS"). They now keep to one line, a little smaller if they need to, and their counts always show.
 - **A way back from Discover with tabs or in Focus.** Discover took the tabs' place too, and nothing on the screen led back to your conversations. Now the tabs stay with Discover, wherever they are, and a tap on one goes back. In Focus, Discover's header starts with **‹** and the conversation you came from.
+- **Recap is a tap or two away.** **Recap…** is under a channel's topic, which tapping its name shows (clicking the topic on a Mac), and at the bottom of Activity, for every network since your first unread message.
 
 ## 2.0 - 2026-12-13
 

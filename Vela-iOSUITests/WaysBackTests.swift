@@ -4,11 +4,15 @@
 
 import XCTest
 
-/// Ways back from Discover that are on the screen: with tabs, the tab strip
-/// stays with Discover, and a tap on a tab goes to that conversation. In
-/// Focus, which has no tabs, Discover's header starts with a Back button to
-/// the conversation it was opened from. In Vela 2.0 Discover took the tabs'
-/// place too, and nothing led back.
+/// Ways back from Discover, and to Recap, that are on the screen:
+///
+/// - With tabs, the tab strip stays with Discover, and a tap on a tab goes
+///   to that conversation. In Focus, which has no tabs, Discover's header
+///   starts with a Back button to the conversation it was opened from. In
+///   Vela 2.0 Discover took the tabs' place too, and nothing led back.
+/// - Recap… is under the topic, which a tap on the conversation's name
+///   opens, for that conversation, and in Activity's footer, for every
+///   network. In 2.0 only touch-and-hold menus and the palette had it.
 @MainActor
 final class WaysBackTests: XCTestCase {
     private var app: XCUIApplication!
@@ -57,5 +61,25 @@ final class WaysBackTests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 5), "Back to #vela, the chevron alone")
         XCTAssertTrue(back.isHittable)
         XCTAssertGreaterThanOrEqual(back.frame.height, 44, "a full-size touch")
+    }
+
+    func testRecapIsUnderTheTopic() {
+        launch([])
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the title, a button to the topic")
+        title.tap()
+        let recap = app.buttons["Recap…"]
+        XCTAssertTrue(recap.waitForExistence(timeout: 5), "Recap… under the topic")
+        recap.tap()
+        XCTAssertTrue(app.staticTexts["Recap of #vela"].firstMatch.waitForExistence(timeout: 20), "#vela's Recap")
+    }
+
+    func testRecapIsInActivity() {
+        launch([])
+        button(beginningWith: "Activity").tap()
+        let recap = app.buttons["Recap…"]
+        XCTAssertTrue(recap.waitForExistence(timeout: 5), "Recap… in Activity's footer")
+        recap.tap()
+        XCTAssertTrue(app.buttons["Share as Markdown"].waitForExistence(timeout: 20), "a Recap")
     }
 }
