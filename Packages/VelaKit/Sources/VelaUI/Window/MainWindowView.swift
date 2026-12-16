@@ -68,6 +68,9 @@ struct MainWindowView: View {
                     .transition(reduceMotion ? .identity : .move(edge: .trailing))
             }
         }
+        // Tabs in the title bar give way to another layout where they
+        // don't fit (`TitleBarFallback`): the window's width, for that.
+        .tracksTitleBarFallback()
         // An expanded video fills the window, below the command palette.
         .overlay {
             ExpandedVideoOverlay()

@@ -62,8 +62,38 @@ enum PresetPixelArt {
         runsByChoice[choice.id] ?? []
     }
 
-    /// Worked out once, from `sprites`.
-    private static let runsByChoice: [String: [Run]] = sprites.mapValues { runs(of: $0) }
+    /// Worked out once, from `sprites`, with When Tabs Don't Fit's choices
+    /// drawn as the layouts they show (`TitleBarFallbackPicker`).
+    private static let runsByChoice: [String: [Run]] = {
+        var all = sprites
+        all[PresetChoice.fallbackTop.id] = sprites[PresetChoice.tabsOnTop.id]
+        all[PresetChoice.fallbackBottom.id] = tabsAtBottom
+        all[PresetChoice.fallbackSidebar.id] = sprites[PresetChoice.sidebar.id]
+        all[PresetChoice.fallbackFocus.id] = sprites[PresetChoice.focus.id]
+        all[PresetChoice.fallbackNone.id] = sprites[PresetChoice.tabsInTitleBar.id]
+        return all.mapValues { runs(of: $0) }
+    }()
+
+    /// Tabs at the bottom, above the message box: Tabs on Top's rows,
+    /// moved down.
+    private static let tabsAtBottom = [
+        "tttttttttttttttttttttttttttttttt",
+        "trtytgttTTTTTtuuuuuuuuuuuttttttt",
+        "tttttttttttttttttttttttttttttttt",
+        "--------------------------------",
+        "................................",
+        ".111.mm.........................",
+        ".wwwwwwwwwwwwwwwwwwwwwww........",
+        ".wwwwwwwwwwwww..................",
+        "................................",
+        ".222.mm.........................",
+        ".wwwwwwwwwwwwwwwwww.............",
+        "--------------------------------",
+        "bPFFFPbbffffbbfffffbbfffbbffffbb",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bPFFFFPbbfffffbbfffbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    ] + messageBox
 
     nonisolated static func runs(of sprite: [String]) -> [Run] {
         var runs: [Run] = []

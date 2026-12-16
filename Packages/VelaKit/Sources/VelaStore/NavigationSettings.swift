@@ -27,6 +27,22 @@ public enum TabStackPlacement: String, Codable, Sendable, CaseIterable, SettingV
     case bottom
 }
 
+/// What shows in place of tabs in the title bar where they don't fit
+/// (`tabs.titleBarFallback`): on an iPhone held upright, in a narrow window,
+/// with several networks or big text.
+public enum TabTitleBarFallback: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// Tabs on top, under the channel title bar.
+    case top
+    /// Tabs at the bottom, above the message box.
+    case bottom
+    /// The sidebar.
+    case sidebar
+    /// Focus: just the conversation.
+    case focus
+    /// The tabs stay in the title bar at every width.
+    case none
+}
+
 /// How the sidebar shows in a compact layout: on iPhone, or in an iPad
 /// window too narrow for the Mac's panes (`sidebar.compactStyle`).
 public enum CompactSidebarStyle: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
@@ -104,6 +120,13 @@ extension SettingKey where Value == TabStackPlacement {
     }
 }
 
+extension SettingKey where Value == TabTitleBarFallback {
+    public static var tabsTitleBarFallback: SettingKey<TabTitleBarFallback> {
+        .init("tabs.titleBarFallback", default: .top,
+              summary: "With tabs in the title bar, what shows where fewer than three channel tabs fit beside the networks (an iPhone held upright, a narrow window): top, bottom, sidebar, focus, or none to keep the tabs in the title bar. The title bar's tabs come back once four fit.")
+    }
+}
+
 extension SettingKey where Value == ServerTabRowMode {
     public static var tabsServerRow: SettingKey<ServerTabRowMode> {
         .init("tabs.serverRow", default: .auto,
@@ -148,6 +171,7 @@ enum NavigationSettingsCatalog {
             SettingKey.navigationPanes.descriptor,
             SettingKey.navigationPanelButtons.descriptor,
             SettingKey.tabsPlacement.descriptor,
+            SettingKey.tabsTitleBarFallback.descriptor,
             SettingKey.tabsServerRow.descriptor,
             SettingKey.tabsRoundness.descriptor,
             SettingKey.tabsHeight.descriptor,

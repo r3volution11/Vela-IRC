@@ -25,9 +25,17 @@ enum ChannelTitleBar {
     static let showTitle = "Show Channel Title Bar"
 
     /// Whether the channel title bar is on screen: always with the
-    /// sidebar, and with tabs anywhere but the title bar.
-    static func isShown(_ settings: SettingsStore) -> Bool {
-        !(settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .titleBar)
+    /// sidebar, and with tabs anywhere but the title bar, or in the title
+    /// bar where they don't fit and another layout shows
+    /// (`TitleBarFallback`).
+    static func isShown(_ settings: SettingsStore, uiState: UIState? = nil) -> Bool {
+        !(settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .titleBar) || showsFallback(settings, uiState: uiState)
+    }
+
+    /// The layout tabs in the title bar give way to is showing.
+    private static func showsFallback(_ settings: SettingsStore, uiState: UIState?) -> Bool {
+        guard let uiState, uiState.titleBarFit.isActive else { return false }
+        return settings[.tabsTitleBarFallback] != .none
     }
 
     /// Hide Channel Title Bar applies: tabs at the top or the bottom.
@@ -35,9 +43,10 @@ enum ChannelTitleBar {
         settings[.navigationStyle] == .tabs && settings[.tabsPlacement] != .titleBar
     }
 
-    /// Show Channel Title Bar applies: tabs in the title bar.
-    static func canShow(_ settings: SettingsStore) -> Bool {
-        settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .titleBar
+    /// Show Channel Title Bar applies: tabs in the title bar, and showing
+    /// there (not given way to another layout).
+    static func canShow(_ settings: SettingsStore, uiState: UIState? = nil) -> Bool {
+        settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .titleBar && !showsFallback(settings, uiState: uiState)
     }
 
     /// Where showing the title bar puts the tabs: back where they were, or
@@ -56,13 +65,13 @@ enum ChannelTitleBar {
 
     /// Puts the tabs back at the top or the bottom.
     static func show(settings: SettingsStore, uiState: UIState) {
-        guard canShow(settings) else { return }
+        guard canShow(settings, uiState: uiState) else { return }
         move(to: restoredPlacement(remembered: uiState.stripTabPlacement), settings: settings, uiState: uiState)
     }
 
     /// View → Show Channel Title Bar.
     static func toggle(settings: SettingsStore, uiState: UIState) {
-        if isShown(settings) {
+        if isShown(settings, uiState: uiState) {
             hide(settings: settings, uiState: uiState)
         } else {
             show(settings: settings, uiState: uiState)

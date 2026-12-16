@@ -214,6 +214,7 @@ public enum SettingsMetadata {
         "sidebar.wideStyle": "Sidebar on iPad",
         "navigation.panes": "Panes on iPad",
         "navigation.panelButtons": "Sidebar and Member Buttons",
+        "tabs.titleBarFallback": "When Tabs Don't Fit",
         "media.maxImageSizeMB": "Max Image Size (MB)",
         "media.disabledBuffers": "Channels Without Media",
         "media.blurredBuffers": "Blurred Channels",

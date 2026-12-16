@@ -69,7 +69,7 @@ The buttons on the right are the Mac's: **Inline Media**, the **people** button 
 
 ## Tabs and the Tab Overview {#tabs}
 
-Choose **Tabs** under **Navigation** in **Settings → Layout**, or a tabs layout in **Settings → Presets**, and your networks and channels are [tab stacks](/guide/tab-stacks) instead of a sidebar. Tap a tab to switch to it, and touch and hold it for its menu.
+Choose **Tabs** under **Navigation** in **Settings → Layout**, or a tabs layout in **Settings → Presets**, and your networks and channels are [tab stacks](/guide/tab-stacks) instead of a sidebar. Tap a tab to switch to it, and touch and hold it for its menu. With **Tabs in Title Bar**, where too few tabs fit beside your networks, as on an iPhone held upright, the tabs show on top instead, or wherever [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit) says.
 
 ::: device iphone
 A row shows only a few tabs, so the grid button at the end of the channel row, **All Conversations**, opens **Conversations**: every open channel and conversation as a card, by network, with what's unread and the last thing said. Tap a card to open it, touch and hold it for its menu, or tap **Done**.

@@ -21,9 +21,21 @@ Put the tab stacks where they suit you, in **Settings → Layout → Placement**
 
 Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the member list button.
 
-<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tab stacks at the top of the screen on iPhone, in place of the channel's title: networks in a segmented group, then channel tabs" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
+<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tabs in the title bar chosen on iPhone, where too few fit beside the networks: the channel title bar shows, with the network and channel tabs under it, as When Tabs Don't Fit's Tabs on Top has them" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />
+
+### When Tabs Don't Fit {#when-tabs-dont-fit}
+
+In the title bar, your networks and the title bar's buttons come first, so the channel tabs get what's left. <Device mac>In a narrow window</Device><Device iphone>On an iPhone held upright</Device><Device ipad>In a narrow window, or on an iPad mini held upright</Device>, with several networks or big text, that can be no room at all. **When Tabs Don't Fit**, under **Placement** in **Settings → Layout**, picks what shows instead while fewer than three channel tabs fit beside your networks:
+
+- **Tabs on Top** (`top`, the default): the tabs move under the channel title bar.
+- **Tabs at the Bottom** (`bottom`): above the message box.
+- **Sidebar** (`sidebar`): the sidebar takes the tabs' place.
+- **Focus** (`focus`): just the conversation; <Device mac>⌘P</Device><Device touch>tap its name</Device> to go to another.
+- **Keep Tabs in Title Bar** (`none`): they stay, and the ones that don't fit are in the **»** menu<Device iphone> and **All Conversations**</Device>.
+
+The tabs go back into the title bar once four fit, so a window resized across the edge doesn't flip back and forth. **Placement** stays **Title bar** the whole time. Each choice is a picture of the layout, as in **Settings → Presets**. In settings.json it's [`tabs.titleBarFallback`](/reference/settings#tabs.titleBarFallback), and like the rest of the layout, each device keeps its own.
 
 ### Hide the Channel Title Bar
 
