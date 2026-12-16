@@ -21,10 +21,14 @@ struct DiscoverPage: View {
     @CompactWidth private var isCompactWidth
 
     @State private var model: ChannelSearchModel?
+    /// With tabs on top, the tabs, between the header and Discover: they
+    /// stay, as the sidebar does beside Discover, and a tap on one leaves.
+    var belowHeader: AnyView? = nil
 
     var body: some View {
         VStack(spacing: 0) {
             header
+            if let belowHeader { belowHeader }
             if let model {
                 DiscoverContent(model: model, isCompact: isCompactWidth) { session in
                     ChannelListActions.open(session.id, uiState: uiState, openWindow: openWindow)
@@ -57,6 +61,10 @@ struct DiscoverPage: View {
                 IconButton(systemImage: "sidebar.leading", help: "Networks and Channels", accessibilityLabel: "Show Networks and Channels") {
                     compactShell.toggleSidebar()
                 }
+            }
+            // In Focus, with no tabs or sidebar to go back by.
+            if style.navigationStyle == .focus {
+                DiscoverBackButton()
             }
             Label("Discover", systemImage: "safari")
                 .font(.ui(size: 14, weight: .semibold))

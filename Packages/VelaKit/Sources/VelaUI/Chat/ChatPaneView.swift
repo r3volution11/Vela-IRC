@@ -37,8 +37,19 @@ struct ChatColumnView: View {
             // (on iPhone it covers the screen: `setupGuidePresentation()`).
             SetupGuideView(placement: .pane)
         } else if buffer == nil, uiState.showsDiscover {
-            DiscoverPage()
-                .background { theme[ThemeKey.chatBackground] }
+            // With tabs, they stay where the layout puts them, around
+            // Discover, as the sidebar stays beside it: a tap on one goes
+            // back to a conversation.
+            VStack(spacing: 0) {
+                if usesTabs && style.tabPlacement == .titleBar {
+                    TabStackView(placement: .titleBar)
+                }
+                DiscoverPage(belowHeader: usesTabs && style.tabPlacement == .top ? AnyView(TabStackView(placement: .top)) : nil)
+                if usesTabs && style.tabPlacement == .bottom {
+                    TabStackView(placement: .bottom)
+                }
+            }
+            .background { theme[ThemeKey.chatBackground] }
         } else {
             conversation(buffer: buffer, session: session, usesTabs: usesTabs, onMaterial: onMaterial)
         }
