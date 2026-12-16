@@ -33,6 +33,9 @@ struct MobileRootView: View {
                 RegularMobileLayout()
             }
         }
+        // Tabs in the title bar give way to another layout where they
+        // don't fit (`TitleBarFallback`): the window's width, for that.
+        .tracksTitleBarFallback()
         // A new text size lays the window out again: the interface's text
         // reads its size when drawn (`Font.ui`), not from the environment.
         .id(dynamicTypeSize)

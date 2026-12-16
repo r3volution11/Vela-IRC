@@ -93,6 +93,11 @@ struct LayoutPane: View {
                     selection: $settings[.tabsPlacement],
                     options: [(.top, "Top"), (.titleBar, "Title bar"), (.bottom, "Bottom")]
                 )
+                // For `--settings-section tabs-placement` (screenshots).
+                .id("tabs-placement")
+                // Where tabs in the title bar give way to another layout.
+                TitleBarFallbackPicker()
+                    .opacity(settings[.tabsPlacement] == .titleBar ? 1 : 0.6)
                 VStack(alignment: .leading, spacing: 0) {
                     SettingsSliderRow(
                         title: "Roundness",

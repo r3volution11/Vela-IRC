@@ -74,6 +74,9 @@ struct MainWindowView: View {
                     .transition(reduceMotion ? .identity : .move(edge: .trailing))
             }
         }
+        // Tabs in the title bar give way to another layout where they
+        // don't fit (`TitleBarFallback`): the window's width, for that.
+        .tracksTitleBarFallback()
         // A conversation dragged onto the tiles: where it would go.
         .overlay {
             TileDropOverlay()

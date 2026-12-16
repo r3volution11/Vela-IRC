@@ -262,7 +262,7 @@ struct VelaCommandCatalog {
             summary: "Shows the name and topic; off moves the tabs into the title bar",
             keywords: ["header", "topic", "title strip", "hide", "tabs in title bar"],
             isEnabled: settings[.navigationStyle] == .tabs,
-            isChecked: ChannelTitleBar.isShown(settings)
+            isChecked: ChannelTitleBar.isShown(settings, uiState: uiState)
         ) {
             ChannelTitleBar.toggle(settings: settings, uiState: uiState)
         }

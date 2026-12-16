@@ -117,6 +117,13 @@ struct ChannelTabRow: View {
                 .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: ids)
                 .coordinateSpace(.named(reorder.coordinateSpace))
             }
+            // In the title bar: the room its channel tabs get, less the
+            // row's insets, its + and the network's console tab, for
+            // whether they fit (`TitleBarFallback`).
+            .measuresTitleBarTabRoom(isTitleBar: surface == .titleBar, slot: metrics.minWidth + metrics.gap) { [leadingInset] width in
+                let add = (metrics.height * 0.82).rounded() + (metrics.gap == 0 ? 4 : 2)
+                return width - leadingInset - Self.trailingPadding - add - metrics.minWidth - metrics.gap
+            }
 
             #if !os(macOS)
             if compactShell != nil {

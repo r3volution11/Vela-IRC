@@ -226,6 +226,10 @@ struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
     let axis: PresetAxis
     let current: PresetChoice?
     let arrangement: Arrangement
+    /// Other choices than the axis's, under `title`: Settings → Layout's
+    /// When Tabs Don't Fit (`TitleBarFallbackPicker`).
+    var choices: [PresetChoice]? = nil
+    var title: String? = nil
     let choose: (PresetChoice) -> Void
     @ViewBuilder let item: (PresetChoice, PresetItemState) -> Item
 
@@ -233,7 +237,7 @@ struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
     @State private var highlighted: Int?
 
     var body: some View {
-        let choices = axis.choices
+        let choices = self.choices ?? axis.choices
         arrangement {
             ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
                 let isSelected = choice == current
@@ -262,7 +266,7 @@ struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
             if focused { highlighted = choices.firstIndex { $0 == current } ?? 0 }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(axis.title)
+        .accessibilityLabel(title ?? axis.title)
     }
 
     private func handle(_ key: KeyEquivalent, in choices: [PresetChoice]) -> KeyPress.Result {
@@ -282,7 +286,7 @@ struct PresetChoicePicker<Item: View, Arrangement: Layout>: View {
 
     private func pick(_ choice: PresetChoice) {
         if choice != current { choose(choice) }
-        KeyboardAnnouncement.post("\(axis.title): \(choice.name)")
+        KeyboardAnnouncement.post("\(title ?? axis.title): \(choice.name)")
     }
 }
 
@@ -299,8 +303,9 @@ private struct PresetPressStyle: ButtonStyle {
 }
 
 /// Equal-width columns: all the items in one row when they fit at
-/// `minimumItemWidth`, else half as many per row, else one. Every item in
-/// a row gets the row's height, so cards line up.
+/// `minimumItemWidth`, else half as many per row, else a third as many
+/// (five choices in rows of two, on an iPhone), else one. Every item in a
+/// row gets the row's height, so cards line up.
 struct PresetCardGrid: Layout {
     var minimumItemWidth: CGFloat
     var spacing: CGFloat
@@ -308,7 +313,7 @@ struct PresetCardGrid: Layout {
     /// How many columns `count` items get in `width`.
     func columns(forWidth width: CGFloat, count: Int) -> Int {
         guard count > 1 else { return max(count, 1) }
-        for candidate in [count, (count + 1) / 2] {
+        for candidate in [count, (count + 1) / 2, (count + 2) / 3] {
             let needed = CGFloat(candidate) * minimumItemWidth + CGFloat(candidate - 1) * spacing
             if needed <= width { return candidate }
         }
@@ -371,7 +376,7 @@ struct PresetCardGrid: Layout {
 /// A picture card: the drawing, the name with a selection mark, and a line
 /// about it. Selected: an accent border and tint. The keyboard's ring is
 /// drawn outside it in the theme's focus color.
-private struct PresetChoiceCard<Picture: View>: View {
+struct PresetChoiceCard<Picture: View>: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.reducesMotion) private var reduceMotion
