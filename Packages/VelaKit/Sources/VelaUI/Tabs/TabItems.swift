@@ -541,6 +541,7 @@ struct TabAddMenu: View {
         .buttonStyle(TabButtonStyle())
         .menuIndicator(.hidden)
         .fixedSize()
+        .tabToolButton(size: (height * 0.82).rounded(), title: "New Tab", systemImage: "plus")
         .onHover { hovering = $0 }
         .help("Join a channel or add a network")
         .accessibilityLabel("New Tab")
@@ -566,6 +567,7 @@ struct TabAddNetworkButton: View {
             )
         }
         .buttonStyle(TabButtonStyle())
+        .tabToolButton(size: (height * 0.9).rounded(), title: "Add Network", systemImage: "plus")
         .onHover { hovering = $0 }
         .help("Add Network…")
         .accessibilityLabel("Add Network")
@@ -595,6 +597,7 @@ struct TabOverflowMenu<Items: View>: View {
         .buttonStyle(TabButtonStyle())
         .menuIndicator(.hidden)
         .fixedSize()
+        .tabToolButton(size: (height * 0.82).rounded(), title: accessibilityLabel, systemImage: "chevron.right.2")
         .onHover { hovering = $0 }
         .help(accessibilityLabel)
         .accessibilityLabel(accessibilityLabel)

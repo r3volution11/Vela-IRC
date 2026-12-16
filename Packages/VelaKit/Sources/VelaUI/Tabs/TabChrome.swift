@@ -334,7 +334,16 @@ struct TabButtonStyle: ButtonStyle {
     }
 }
 
-/// Square-ish icon control used at the end of a row (+, »).
+/// Square-ish icon control used at the end of a row (+, », All
+/// Conversations, the network row's +).
+///
+/// On iPhone and iPad it's drawn `size` points square (about 27 to 39) but
+/// takes a touch 44 points square: the label takes the room around it
+/// (`touchTargetInset`), and its button gives it back with
+/// `tabToolButton(size:title:systemImage:)`, so nothing moves. Its glyph
+/// keeps to the row, whose height stops at 48 points however big the text
+/// (`TabMetrics.channelHeight`); a touch and hold shows its name large
+/// instead, as the system's bar buttons do.
 struct TabToolLabel: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -355,5 +364,35 @@ struct TabToolLabel: View {
                     .fill(isHovering ? theme[hoverFill] : .clear)
             )
             .contentShape(Rectangle())
+            .touchTargetInset(Self.touchRoom(for: size), edges: .all)
+    }
+
+    /// The room on each side that makes a control `size` points square a
+    /// 44-point touch target on iPhone and iPad. None on the Mac, where the
+    /// pointer is precise.
+    static func touchRoom(for size: CGFloat) -> CGFloat {
+        #if os(iOS)
+        max(0, ((44 - size) / 2).rounded(.up))
+        #else
+        0
+        #endif
+    }
+}
+
+extension View {
+    /// On a button or menu whose label is a `TabToolLabel` of `size`: gives
+    /// back the room the label took for a finger, so the control stays
+    /// where it's drawn while the touch reaches 44 points, and on iPhone and
+    /// iPad shows `title` large on a touch and hold (the Large Content
+    /// Viewer), since the glyph doesn't grow with the text.
+    func tabToolButton(size: CGFloat, title: String, systemImage: String) -> some View {
+        #if os(iOS)
+        touchTargetOutset(TabToolLabel.touchRoom(for: size), edges: .all)
+            .accessibilityShowsLargeContentViewer {
+                Label(title, systemImage: systemImage)
+            }
+        #else
+        self
+        #endif
     }
 }
