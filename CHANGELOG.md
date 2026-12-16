@@ -2,7 +2,7 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
-## 2.0.1 - Unreleased
+## 2.5 - Unreleased
 
 - **Fixed: a crash with Voice Control and other accessibility apps on the Mac.** Vela could stop when a translation appeared under a message while an app that reads what's on screen was running, such as Voice Control, Switch Control or Accessibility Inspector. Those apps still read the translation as before ("Translated from Spanish: …"). VoiceOver wasn't affected.
 - **Vela opens its window when it starts at login.** With Vela in your Login Items, it started with no window until you clicked its Dock icon. The same could happen when another app or a script opened Vela in the background after Vela had quit unexpectedly, or with **Close windows when quitting an application** turned off in **System Settings → Desktop & Dock**. Vela opens its window now, and stays behind the app you're using.
