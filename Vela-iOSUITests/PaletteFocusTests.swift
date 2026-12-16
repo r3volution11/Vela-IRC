@@ -36,7 +36,7 @@ final class PaletteFocusTests: XCTestCase {
 
     /// Searched for on the on-screen keyboard, then tapped.
     private func run(_ query: String, _ label: String) {
-        let field = app.textFields["Type a command"]
+        let field = app.textFields["Search or Commands"]
         XCTAssertTrue(field.waitForExistence(timeout: 30), "the palette")
         XCTAssertFalse(keyboard.exists, "no keyboard as the palette opens")
         field.tap()
@@ -78,7 +78,7 @@ final class PaletteFocusTests: XCTestCase {
         launch(palette: false)
         app.prepareForKeyboardShortcuts()
         app.typeKey("p", modifierFlags: [.command, .shift])
-        let field = app.textFields["Type a command"]
+        let field = app.textFields["Search or Commands"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the palette")
         expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
         waitForExpectations(timeout: 10)

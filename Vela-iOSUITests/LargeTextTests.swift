@@ -69,7 +69,7 @@ final class LargeTextTests: XCTestCase {
 
     func testTheCommandPalette() {
         launch(["--palette", "commands"])
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
         shot("palette commands")
     }
 
@@ -164,7 +164,7 @@ final class LargeTextTests: XCTestCase {
 
     func testWhatsNew() {
         launch(["--palette", "commands"])
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("What's New")

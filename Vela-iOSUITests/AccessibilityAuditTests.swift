@@ -336,14 +336,23 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testTheCommandPalette() {
         launch(["--palette", "commands"])
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
-        audit("palette", front: surface(named: "Command Palette"))
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
+        audit("palette", front: surface(named: "Search or Commands"))
     }
 
     func testTheCommandPaletteAtTheLargestTextSize() {
         launch(["--palette", "commands"], largestText: true)
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
-        audit("palette, largest text", front: surface(named: "Command Palette"))
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
+        audit("palette, largest text", front: surface(named: "Search or Commands"))
+    }
+
+    /// Search or Commands searching messages: the magnifying glass's
+    /// panel, with its field and the messages it found.
+    func testSearchOrCommandsSearching() {
+        launch(["--command-field", "release"])
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "Search or Commands")
+        XCTAssertTrue(element(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "a message found")
+        audit("palette, searching", front: surface(named: "Search or Commands"))
     }
 
     func testTheSidebarPanel() {
@@ -721,11 +730,11 @@ struct AuditExemption {
         AuditExemption(
             type: .dynamicType,
             reason: "The palette's own text field: its font and height come from the text size each time Vela lays the window out, which it does again for a new size (LargeTextTests shows it grown); the audit changes the size in place and reads UIKit's adjustsFontForContentSizeCategory, which is off"
-        ) { $0.screen.hasPrefix("palette") && $0.label == "Command Palette" && $0.elementType == .textField },
+        ) { $0.screen.hasPrefix("palette") && ["Command Palette", "Search or Commands"].contains($0.label) && $0.elementType == .textField },
         AuditExemption(
             type: .textClipped,
             reason: "The palette's own text field, sized for the text size each time Vela lays the window out (as above); the audit predicts it clipped at a size it isn't laid out for"
-        ) { $0.screen.hasPrefix("palette") && $0.label == "Command Palette" && $0.elementType == .textField },
+        ) { $0.screen.hasPrefix("palette") && ["Command Palette", "Search or Commands"].contains($0.label) && $0.elementType == .textField },
         AuditExemption(
             type: .dynamicType,
             reason: "The palette's rows, which take their sizes from the text size as Vela lays the window out again for a new one; the audit, changing the size in place, calls them partly unsupported, yet at the largest size (the largest-text palette audit here, LargeTextTests) every row's text is grown and whole"
