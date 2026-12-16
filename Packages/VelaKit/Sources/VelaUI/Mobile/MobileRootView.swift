@@ -67,18 +67,18 @@ struct MobileRootView: View {
             ExpandedVideoOverlay()
         }
         .activityOverlays()
-        // While the palette or message search is open, VoiceOver stays in
-        // it: the window behind is hidden. Their isModal trait alone left
-        // the conversation's messages in the accessibility tree beside
-        // them. VoiceOver's Esc gesture closes them (`.escape`).
-        .accessibilityHidden(uiState.commandPalette != nil || uiState.messageSearch != nil)
+        // While the palette or Search or Commands is open, VoiceOver
+        // stays in it: the window behind is hidden. Their isModal trait
+        // alone left the conversation's messages in the accessibility tree
+        // beside them. VoiceOver's Esc gesture closes them (`.escape`).
+        // (Search or Commands draws the field you type in itself, in front
+        // of the title bar's, so it isn't hidden with the window.)
+        .accessibilityHidden(uiState.commandPalette != nil || uiState.commandField != nil)
+        .commandFieldOverlay()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
                 CommandPaletteView(mode: mode)
                     .id(mode)
-            } else if let search = uiState.messageSearch {
-                MessageSearchPanel(request: search)
-                    .id(search.id)
             }
         }
         // A link Vela couldn't follow; Undo after leaving or closing

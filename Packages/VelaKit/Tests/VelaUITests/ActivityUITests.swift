@@ -337,12 +337,12 @@ struct ActivityCommandTests {
         #expect(command.keywords.contains("mentions") && command.keywords.contains("bell"))
 
         uiState.commandPalette = .commands
-        uiState.messageSearch = MessageSearchRequest(query: "x")
+        uiState.commandField = CommandFieldModel(text: "x")
         command.perform()
         #expect(uiState.isActivityShown)
         // It takes the palette's and search's place, in the main window.
         #expect(uiState.commandPalette == nil)
-        #expect(uiState.messageSearch == nil)
+        #expect(uiState.commandField == nil)
         #expect(broughtForward == 1)
         command.perform()
         #expect(!uiState.isActivityShown)

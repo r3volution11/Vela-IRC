@@ -63,11 +63,13 @@ struct VelaCommands: Commands {
         // (Print… and Page Setup…) for the palette.
         CommandGroup(replacing: .printItem) {}
 
-        // Edit → Emoji & GIFs… (⇧⌘E; Emoji… with GIF search turned off,
-        // GIFAvailability.isOn(in:)), then Spelling and Grammar and
-        // Substitutions (typing settings).
+        // Edit → Search Messages… (⌘F), Emoji & GIFs… (⇧⌘E; Emoji… with
+        // GIF search turned off, GIFAvailability.isOn(in:)), then Spelling
+        // and Grammar and Substitutions (typing settings).
         CommandGroup(replacing: .textEditing) {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in
+                SearchMessagesMenuItem(commands: commands)
+                Divider()
                 CommandMenuButton(commands.emojiAndGIFs)
                 Divider()
                 TypingMenuItems(commands: commands)
@@ -173,6 +175,25 @@ private struct CloseMenuItems: View {
     var body: some View {
         CommandMenuButton(commands.closeTab(inMainWindow: isMainWindow == true))
         CommandMenuButton(commands.closeWindow)
+    }
+}
+
+/// Edit → Search Messages… (⌘F), while the main window is in front: the
+/// Settings window keeps ⌘F for its own search, and settings.json's editor
+/// for Find. On iPhone and iPad, a sheet over the conversation (Settings)
+/// keeps it.
+private struct SearchMessagesMenuItem: View {
+    @FocusedValue(\.isVelaMainWindow) private var isMainWindow
+    let commands: VelaCommandCatalog
+
+    var body: some View {
+        #if os(macOS)
+        let isEnabled = isMainWindow == true
+        #else
+        let isEnabled = !commands.context.uiState.coversConversation
+        #endif
+        CommandMenuButton(commands.searchMessages)
+            .disabled(!isEnabled)
     }
 }
 

@@ -276,8 +276,16 @@ enum DemoArguments {
         return arguments[index + 1]
     }
 
-    /// `--palette buffers` or `--palette commands` opens the command palette
-    /// (iPhone and iPad).
+    /// `--command-field release` opens Search or Commands with "release"
+    /// typed (searching messages); `--command-field "> unread"` opens it on
+    /// commands with "unread" typed.
+    static func commandFieldText(from arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: "--command-field"), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    /// `--palette buffers` opens Go to Conversation; `--palette commands`
+    /// opens Search or Commands on its commands, as ⇧⌘P does.
     static func commandPalette(from arguments: [String]) -> CommandPaletteMode? {
         guard let index = arguments.firstIndex(of: "--palette"), arguments.indices.contains(index + 1) else { return nil }
         return switch arguments[index + 1] {

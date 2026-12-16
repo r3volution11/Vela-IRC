@@ -267,8 +267,16 @@ final class AppInstances {
             if arguments.contains("--nick-taken") { app.showNickRequestForDemo(selectsConsole: !arguments.contains("--select")) }
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
-            // --palette commands|buffers: the palette open over the window.
-            uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
+            // --palette buffers: Go to Conversation open over the window;
+            // --palette commands: Search or Commands on its commands (⇧⌘P);
+            // --command-field <text>: Search or Commands with <text> typed.
+            switch DemoArguments.commandPalette(from: arguments) {
+            case .commands: CommandField.open(.commands, uiState: uiState)
+            case let mode: uiState.commandPalette = mode
+            }
+            if let text = DemoArguments.commandFieldText(from: arguments) {
+                CommandField.open(text: text, uiState: uiState)
+            }
         }
         #if os(iOS)
         if demo {

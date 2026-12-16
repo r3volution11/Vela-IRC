@@ -54,12 +54,14 @@ struct PaletteSearchField: View {
     /// where the on-screen keyboard would cover what you're picking from).
     /// The Mac's always does.
     var takesFocus = false
+    /// What VoiceOver says after the field's name, if anything.
+    var accessibilityHint: String? = nil
 
     var body: some View {
         #if os(macOS)
         PaletteTextFieldView(
-            text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, font: font,
-            textColor: textColor, caretColor: caretColor, selectionColor: selectionColor,
+            text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, accessibilityHint: accessibilityHint,
+            font: font, textColor: textColor, caretColor: caretColor, selectionColor: selectionColor,
             onTextChange: onTextChange, onKey: onKey
         )
         .overlay(alignment: .leading) {
@@ -77,8 +79,8 @@ struct PaletteSearchField: View {
         }
         #else
         PaletteUITextFieldView(
-            text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, font: font,
-            textColor: textColor, placeholderColor: placeholderColor, caretColor: caretColor,
+            text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, accessibilityHint: accessibilityHint,
+            font: font, textColor: textColor, placeholderColor: placeholderColor, caretColor: caretColor,
             takesFocus: takesFocus, onTextChange: onTextChange, onKey: onKey
         )
         #endif
@@ -92,6 +94,7 @@ private struct PaletteTextFieldView: NSViewRepresentable {
     @Binding var text: String
     var placeholder: String
     var accessibilityLabel: String
+    var accessibilityHint: String?
     var font: NSFont
     var textColor: NSColor
     var caretColor: NSColor
@@ -141,6 +144,7 @@ private struct PaletteTextFieldView: NSViewRepresentable {
         field.caretColor = caretColor
         field.selectionColor = selectionColor
         field.setAccessibilityLabel(accessibilityLabel)
+        field.setAccessibilityHelp(accessibilityHint)
         field.setAccessibilityPlaceholderValue(placeholder)
         field.applyEditorColors()
     }
@@ -223,6 +227,11 @@ final class PaletteTextField: NSTextField {
     private func focus() {
         guard let window, window.firstResponder !== currentEditor() else { return }
         window.makeFirstResponder(self)
+        // The caret after what's there, not all of it selected: typing
+        // after ⇧⌘P's ">" goes on from it rather than replacing it.
+        if let editor = currentEditor() {
+            editor.selectedRange = NSRange(location: (stringValue as NSString).length, length: 0)
+        }
         applyEditorColors()
     }
 
@@ -250,6 +259,7 @@ private struct PaletteUITextFieldView: UIViewRepresentable {
     @Binding var text: String
     var placeholder: String
     var accessibilityLabel: String
+    var accessibilityHint: String?
     var font: UIFont
     var textColor: UIColor
     var placeholderColor: UIColor
@@ -294,6 +304,7 @@ private struct PaletteUITextFieldView: UIViewRepresentable {
             attributes: [.foregroundColor: placeholderColor, .font: font]
         )
         field.accessibilityLabel = accessibilityLabel
+        field.accessibilityHint = accessibilityHint
         field.onKey = onKey
     }
 

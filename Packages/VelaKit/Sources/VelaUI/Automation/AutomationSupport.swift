@@ -46,8 +46,7 @@ final class AutomationPresenterBridge: AutomationPresenter {
     }
 
     func openSearch(_ request: MessageSearchRequest) {
-        uiState.commandPalette = nil
-        uiState.messageSearch = request
+        CommandField.openSearch(request, uiState: uiState)
         activate()
     }
 

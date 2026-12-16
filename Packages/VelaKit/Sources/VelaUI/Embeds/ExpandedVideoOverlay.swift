@@ -63,6 +63,7 @@ struct ExpandedVideoOverlay: View {
               event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
               !store.isAnyInFullscreen,
               uiState.commandPalette == nil,
+              uiState.commandField == nil,
               NSApp.modalWindow == nil,
               let window = event.window,
               window.attachedSheet == nil,
