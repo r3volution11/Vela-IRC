@@ -550,8 +550,11 @@ private struct CompactMoreMenu: View {
                 }
             }
         } label: {
+            // Capped as the header's other buttons are (`IconButton`): the
+            // glyph keeps its size at every text size, and a touch and hold
+            // shows its name large instead.
             Image(systemName: "ellipsis.circle")
-                .font(.ui(size: 13, weight: .medium))
+                .font(.ui(size: 13, upTo: 24, weight: .medium))
                 .frame(width: 44, height: 44)
                 .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
                 .overlay(alignment: .topTrailing) {
@@ -566,6 +569,11 @@ private struct CompactMoreMenu: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label("More", systemImage: "ellipsis.circle")
+        }
+        #endif
         .accessibilityLabel(unread > 0 ? "More, \(unread) new in Activity" : "More")
     }
 }
