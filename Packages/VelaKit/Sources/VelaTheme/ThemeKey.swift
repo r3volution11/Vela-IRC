@@ -16,6 +16,10 @@ public enum ThemeKey {
     public static let titleBarForeground = "titleBar.foreground"
     public static let titleBarSecondaryForeground = "titleBar.secondaryForeground"
     public static let titleBarBorder = "titleBar.border"
+    public static let titleBarSearchBackground = "titleBar.searchBackground"
+    public static let titleBarSearchBorder = "titleBar.searchBorder"
+    public static let titleBarSearchForeground = "titleBar.searchForeground"
+    public static let titleBarSearchPlaceholder = "titleBar.searchPlaceholder"
 
     // Sidebar
     public static let sidebarBackground = "sidebar.background"

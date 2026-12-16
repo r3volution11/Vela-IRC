@@ -145,6 +145,10 @@ public enum ThemeAudit {
         // Title bar
         .init(foreground: ThemeKey.titleBarForeground, background: ThemeKey.titleBarBackground, role: .text),
         .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.titleBarBackground, role: .secondaryText),
+        // The Search or Commands field.
+        .init(foreground: ThemeKey.titleBarSearchForeground, background: ThemeKey.titleBarSearchBackground, role: .text),
+        .init(foreground: ThemeKey.titleBarSearchPlaceholder, background: ThemeKey.titleBarSearchBackground, role: .dimText),
+        .init(foreground: ThemeKey.focusBorder, background: ThemeKey.titleBarBackground, role: .graphic),
 
         // Sidebar and rail
         .init(foreground: ThemeKey.sidebarForeground, background: ThemeKey.sidebarBackground, role: .text),
