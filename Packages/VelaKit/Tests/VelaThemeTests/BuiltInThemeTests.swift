@@ -88,11 +88,17 @@ struct BuiltInThemeTests {
         #expect(body >= 4.5, "\(id): body text contrast \(body)")
         // The whole audit, at the theme's own level: high-contrast themes
         // at theirs (text 7:1, secondary and dim text 4.5:1, nick colors
-        // 7:1), the rest at the standard one.
+        // 7:1), the rest at the standard one. A pair kept as designed
+        // (`ThemeAudit.asDesigned`) is a warning, never in a high-contrast
+        // theme.
         #expect(theme.isHighContrast == (definition.highContrast == true))
         #expect(ThemeAudit.Level(theme) == (theme.isHighContrast ? .highContrast : .standard))
-        let failures = ThemeAudit.audit(theme).filter { !$0.passes }
+        let findings = ThemeAudit.audit(theme)
+        let failures = findings.filter(\.fails)
         #expect(failures.isEmpty, "\(id): \(failures)")
+        let designed = findings.filter { !$0.passes && $0.asDesigned != nil }
+        #expect(designed.count == ThemeAudit.asDesigned(forTheme: id).count, "\(id): \(designed)")
+        if theme.isHighContrast { #expect(designed.isEmpty, "\(id)") }
         let link = ThemeAudit.linkFinding(theme)
         #expect(link.passes, "\(id): links look too much like the text: \(link)")
 

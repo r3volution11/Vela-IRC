@@ -178,6 +178,12 @@ public actor ImageLoader {
         return images.value(for: url)?.image
     }
 
+    /// Hands out `image` for `url` from memory, as if it had just been
+    /// downloaded: how tests, which have no network, show an image.
+    func remember(_ image: LoadedImage, for url: URL) {
+        images.insert(CachedImage(image: image, finalURL: nil), for: url, cost: image.data.count)
+    }
+
     public func removeAllCachedImages() {
         images.removeAll()
         thumbnails.removeAll()

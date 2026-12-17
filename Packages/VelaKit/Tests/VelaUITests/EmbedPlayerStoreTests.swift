@@ -17,6 +17,7 @@ private final class FakeSurface: EmbedPlaybackSurface {
     var isInFullscreen = false
     var onEvent: ((EmbedPlaybackEvent) -> Void)?
     private(set) var pauseCount = 0
+    private(set) var playCount = 0
     private(set) var isStopped = false
 
     init(source: EmbedPlayerSource) {
@@ -24,6 +25,8 @@ private final class FakeSurface: EmbedPlaybackSurface {
     }
 
     func pause() { pauseCount += 1 }
+
+    func play() { playCount += 1 }
 
     func stop() {
         isStopped = true
@@ -287,6 +290,25 @@ struct EmbedPlayerStoreTests {
         harness.store.detach(row, for: k)
         harness.runDeferred()
         #expect(a.pauseCount == 0)
+    }
+
+    /// A divider between tiles dragged: a muted loop (a Reddit "GIF") that
+    /// comes back into view meanwhile waits, and plays once it's let go.
+    @Test func aLoopComingIntoViewDuringADividerDragWaitsForTheRelease() {
+        let harness = Harness()
+        let k = key("loop")
+        harness.store.start(k, source: .silentLoop(URL(string: "https://example.com/loop.mp4")!), info: harness.info(k))
+        let loop = harness.surface(k)
+        harness.store.attach(NSView(), for: k, placement: .inline)
+        harness.store.inlineVisibilityChanged(k, isVisible: false)
+        let plays = loop.playCount
+
+        harness.store.suspendForDrag()
+        harness.store.inlineVisibilityChanged(k, isVisible: true)
+        #expect(loop.playCount == plays, "held during the drag")
+
+        harness.store.resumeAfterDrag { _ in true }
+        #expect(loop.playCount > plays, "plays once it's let go")
     }
 
     @Test func stopAllStopsEverything() {

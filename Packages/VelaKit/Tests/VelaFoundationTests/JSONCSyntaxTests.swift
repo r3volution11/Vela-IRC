@@ -297,7 +297,10 @@ struct JSONCParserTests {
     /// text takes about four times as long. The two sizes are timed on the
     /// same machine, each the best of three, so a slow runner (CI's iOS
     /// Simulator, a Debug build) doesn't matter, while a quadratic slip
-    /// (about 16 times as long) still fails. The 30-second limit only guards
+    /// (about 16 times as long) still fails. Other tests run alongside, so
+    /// one comparison can be thrown by a busy moment (CI's iOS core saw
+    /// 10× once on a 3-core runner): it's measured up to three times, and a
+    /// quadratic parser fails every time. The 30-second limit only guards
     /// against a hang.
     @Test func largeFilesParseInLinearTime() {
         func settings(_ count: Int) -> String {
@@ -318,10 +321,16 @@ struct JSONCParserTests {
         #expect(document.errors.isEmpty)
         #expect(document.root?.properties.count == 4000)
 
-        let smallTime = fastest(settings(1000))
-        let largeTime = fastest(large)
-        #expect(largeTime < smallTime * 10, "4× the text took \(largeTime), against \(smallTime): more than 10×")
-        #expect(largeTime < .seconds(30))
+        let small = settings(1000)
+        var tries: [(small: Duration, large: Duration)] = []
+        for _ in 0..<3 {
+            let attempt = (small: fastest(small), large: fastest(large))
+            tries.append(attempt)
+            if attempt.large < attempt.small * 10 { break }
+        }
+        let last = tries[tries.count - 1]
+        #expect(last.large < last.small * 10, "4× the text took more than 10× as long in all \(tries.count) tries: \(tries)")
+        #expect(last.large < .seconds(30))
     }
 }
 

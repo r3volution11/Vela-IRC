@@ -17,7 +17,8 @@ import WebKit
 
 // MARK: - Keys and descriptions
 
-/// One player: the video link (`EmbedLink.id`) in one chat line.
+/// One link's media (`EmbedLink.id`) in one chat line: its video player,
+/// or what became of its GIF (`MediaPlaybackMemory`).
 struct EmbedPlayerKey: Hashable, Sendable {
     var lineID: UUID
     var linkID: String
@@ -39,6 +40,14 @@ enum EmbedPlayerSource: Hashable {
     case file(URL)
     /// A video without sound that loops like a GIF: muted, no controls.
     case silentLoop(URL)
+
+    /// The same video, starting `seconds` in, for a provider's player that
+    /// takes its start time in its address. Files seek once they start
+    /// instead (`EmbedPlaybackSurface.seek(to:)`).
+    func starting(at seconds: Double) -> EmbedPlayerSource {
+        guard case .embed(let embed) = self else { return self }
+        return .embed(embed.starting(at: Int(seconds)))
+    }
 
     /// A player with sound, not a GIF.
     var hasSound: Bool {
@@ -82,7 +91,16 @@ protocol EmbedPlaybackSurface: AnyObject {
     /// system's full-screen window: it isn't moved, and nothing pauses it.
     var isInFullscreen: Bool { get }
     var onEvent: ((EmbedPlaybackEvent) -> Void)? { get set }
+    /// Seconds into the video, for picking up there if the player is
+    /// closed now (`VideoResume`); nil to start over (a loop, the start or
+    /// the end, or not known).
+    var resumePosition: Double? { get }
     func pause()
+    /// Plays again after a pause: a muted loop coming back into view.
+    func play()
+    /// Moves to `seconds` in, just after it was made: a player Vela closed
+    /// picking up where it was.
+    func seek(to seconds: Double)
     /// Stops playback and loading for good and removes the view from its superview.
     func stop()
     /// Holds still while a tile's divider is dragged, remembering whether it
@@ -98,6 +116,12 @@ extension EmbedPlaybackSurface {
     func resumeAfterDrag(plays: Bool) {}
 }
 
+extension EmbedPlaybackSurface {
+    var resumePosition: Double? { nil }
+    func play() {}
+    func seek(to seconds: Double) {}
+}
+
 // MARK: - Store
 
 /// Owns the live video players, so a player outlives the chat row it's
@@ -106,7 +130,9 @@ extension EmbedPlaybackSurface {
 ///
 /// Rules:
 /// - **One at a time.** Starting a player, or media starting in one (the
-///   user pressed play in the provider's controls), pauses every other.
+///   user pressed play in the provider's controls), pauses every other
+///   player with sound. A muted loop (a Reddit "GIF") is a GIF: it neither
+///   pauses nor is paused by the others.
 /// - **At most `liveLimit` live players.** Starting another stops the least
 ///   recently used one (never the expanded one or one in full screen); its
 ///   line shows the thumbnail again.
@@ -121,6 +147,13 @@ extension EmbedPlaybackSurface {
 ///   well within that). Paused players stay live, so scrolling back shows
 ///   them paused in place; the user presses play to resume.
 /// - **Closing the window** stops every player.
+/// - **Picking up again.** A player Vela closed by itself (the live limit,
+///   the window closing) is remembered where it was
+///   (`MediaPlaybackMemory`), and starts there when played again. One the
+///   user stops (×, "Stop Video") starts over.
+/// - **Muted loops play like GIFs.** Paused out of view, they play again as
+///   their spot comes back into view, unless the user paused them ("Pause
+///   Animation", kept in `MediaPlaybackMemory`) or Reduce Motion is on.
 /// - Nothing moves, collapses or pauses a player that is in its own full screen.
 @MainActor
 @Observable
@@ -139,6 +172,8 @@ final class EmbedPlayerStore {
     private(set) var placements: [EmbedPlayerKey: EmbedPlayerPlacement] = [:]
     /// The player filling the window, if any.
     private(set) var expandedKey: EmbedPlayerKey?
+    /// Muted loops the user paused ("Pause Animation"). Menus read this.
+    private(set) var heldLoops: Set<EmbedPlayerKey> = []
 
     private struct Entry {
         var source: EmbedPlayerSource
@@ -164,15 +199,19 @@ final class EmbedPlayerStore {
     @ObservationIgnored private var clock: UInt64 = 0
     @ObservationIgnored private let makeSurface: SurfaceFactory
     @ObservationIgnored private let deferral: Deferral
+    /// Where players Vela closed by itself were.
+    @ObservationIgnored private let memory: MediaPlaybackMemory
     @ObservationIgnored private weak var hostWindow: PlatformWindow?
     @ObservationIgnored private var windowCloseObserver: (any NSObjectProtocol)?
 
     init(
         makeSurface: @escaping SurfaceFactory = EmbedPlayerStore.makeLiveSurface,
-        deferral: @escaping Deferral = EmbedPlayerStore.mainQueueDeferral
+        deferral: @escaping Deferral = EmbedPlayerStore.mainQueueDeferral,
+        memory: MediaPlaybackMemory = .shared
     ) {
         self.makeSurface = makeSurface
         self.deferral = deferral
+        self.memory = memory
     }
 
     isolated deinit {
@@ -217,17 +256,29 @@ final class EmbedPlayerStore {
         #if os(iOS)
         if source.hasSound { EmbedAudio.playbackStarted() }
         #endif
-        let surface = makeSurface(source)
+        // A player Vela closed by itself picks up where it was.
+        let resumeAt = memory.videoPosition(for: key)
+        memory.forgetVideoPosition(for: key)
+        let surface = makeSurface(resumeAt.map(source.starting(at:)) ?? source)
+        if let resumeAt { surface.seek(to: resumeAt) }
         surface.onEvent = { [weak self] event in self?.handle(event, for: key) }
         entries[key] = Entry(source: source, info: info, surface: surface, lastUsed: tick())
         placements[key] = .inline
-        pauseAll(except: key, includingFullscreen: true)
+        if case .silentLoop = source {
+            // ▶ on a loop's facade is a press of play, like a GIF's.
+            memory.rememberAnimationChoice(true, for: key)
+        } else {
+            pauseOthersWithSound(except: key)
+        }
         enforceLimit(keeping: key)
         place(key)
     }
 
-    /// Stops `key`'s player for good; its line shows the thumbnail again.
+    /// Stops `key`'s player for good; its line shows the thumbnail again,
+    /// and playing it starts over.
     func stop(_ key: EmbedPlayerKey) {
+        memory.forgetVideoPosition(for: key)
+        if heldLoops.contains(key) { heldLoops.remove(key) }
         guard let entry = entries.removeValue(forKey: key) else { return }
         if expandedKey == key { expandedKey = nil }
         placements[key] = nil
@@ -242,14 +293,39 @@ final class EmbedPlayerStore {
         #endif
     }
 
-    /// Stops every player (the window closed).
+    /// Closes every player (the window closed), remembering where each was.
     func stopAll() {
-        for key in Array(entries.keys) { stop(key) }
+        for key in Array(entries.keys) { close(key) }
+    }
+
+    /// Closes `key`'s player without being asked: playing it again picks
+    /// up where it was.
+    private func close(_ key: EmbedPlayerKey) {
+        let position = entries[key]?.surface.resumePosition
+        stop(key)
+        if let position { memory.rememberVideoPosition(position, for: key) }
     }
 
     func pause(_ key: EmbedPlayerKey) {
         entries[key]?.surface.pause()
     }
+
+    /// The user paused or played a muted loop (a Reddit "GIF"): it holds
+    /// until they press again, and is remembered for its line like a GIF's
+    /// press (`MediaPlaybackMemory`).
+    func setLoopPlaying(_ playing: Bool, for key: EmbedPlayerKey) {
+        guard let entry = entries[key], case .silentLoop = entry.source else { return }
+        memory.rememberAnimationChoice(playing, for: key)
+        if playing {
+            if heldLoops.contains(key) { heldLoops.remove(key) }
+            entry.surface.play()
+        } else {
+            heldLoops.insert(key)
+            entry.surface.pause()
+        }
+    }
+
+    func isLoopHeld(_ key: EmbedPlayerKey) -> Bool { heldLoops.contains(key) }
 
     /// Pauses every player but `key`. Automatic pauses leave a player in
     /// its own full screen alone.
@@ -351,12 +427,26 @@ final class EmbedPlayerStore {
     // MARK: Pause rules
 
     /// The player's spot in its line scrolled into or out of view. Out of
-    /// view pauses an inline player.
-    func inlineVisibilityChanged(_ key: EmbedPlayerKey, isVisible: Bool) {
+    /// view pauses an inline player; back in view, a muted loop plays again
+    /// unless the user paused it or Reduce Motion is on.
+    func inlineVisibilityChanged(_ key: EmbedPlayerKey, isVisible: Bool, reduceMotion: Bool = false) {
         guard let entry = entries[key] else { return }
         inlineSpotVisible[key] = isVisible
-        guard !isVisible, placements[key] == .inline, !entry.surface.isInFullscreen else { return }
+        if isVisible {
+            resumeLoop(key, reduceMotion: reduceMotion)
+            return
+        }
+        guard placements[key] == .inline, !entry.surface.isInFullscreen else { return }
         entry.surface.pause()
+    }
+
+    /// Plays a muted loop again as it comes back into view, as a GIF does:
+    /// only one the user started and hasn't paused, never with Reduce Motion.
+    private func resumeLoop(_ key: EmbedPlayerKey, reduceMotion: Bool) {
+        guard !isHeldForDrag, let entry = entries[key], case .silentLoop = entry.source, !heldLoops.contains(key), !reduceMotion,
+              placements[key] == .inline, entry.surface.view.superview != nil
+        else { return }
+        entry.surface.play()
     }
 
     /// The player's spot in its line left the screen (its row was recycled).
@@ -367,18 +457,27 @@ final class EmbedPlayerStore {
         inlineSpotVisible[key] = false
     }
 
-    /// A tile's divider is being dragged: every player holds still.
+    /// A tile's divider is being dragged: every player holds still, and a
+    /// muted loop coming into view meanwhile waits for the drag to end.
     func suspendForDrag() {
+        isHeldForDrag = true
         for entry in entries.values where !entry.surface.isInFullscreen { entry.surface.suspendForDrag() }
     }
 
     /// The drag ended: what was playing plays on where `plays` says for
-    /// its conversation.
+    /// its conversation, and so does a muted loop that came into view
+    /// during the drag.
     func resumeAfterDrag(plays: (BufferID?) -> Bool) {
+        isHeldForDrag = false
         for (key, entry) in entries where !entry.surface.isInFullscreen {
-            entry.surface.resumeAfterDrag(plays: plays(buffers[key]))
+            let allowed = plays(buffers[key])
+            entry.surface.resumeAfterDrag(plays: allowed)
+            if allowed, inlineSpotVisible[key] == true { resumeLoop(key, reduceMotion: false) }
         }
     }
+
+    /// Between `suspendForDrag()` and `resumeAfterDrag(plays:)`.
+    @ObservationIgnored private(set) var isHeldForDrag = false
 
     /// The selected conversation changed, with no tiles to say what's on
     /// screen: the expanded player returns to its line and every player
@@ -421,7 +520,7 @@ final class EmbedPlayerStore {
         switch event {
         case .startedPlaying:
             touch(key)
-            pauseAll(except: key, includingFullscreen: true)
+            if entries[key]?.source.hasSound == true { pauseOthersWithSound(except: key) }
         case .exitedFullscreen:
             // WebKit/AVKit put the view back where it was; it may belong
             // somewhere else by now.
@@ -484,7 +583,15 @@ final class EmbedPlayerStore {
                 candidate != key && candidate != expandedKey && !entry.surface.isInFullscreen
             }
             guard let oldest = candidates.min(by: { $0.value.lastUsed < $1.value.lastUsed })?.key else { return }
-            stop(oldest)
+            close(oldest)
+        }
+    }
+
+    /// One at a time: players with sound but `key` pause, even in their own
+    /// full screen. Muted loops play on.
+    private func pauseOthersWithSound(except key: EmbedPlayerKey) {
+        for (other, entry) in entries where other != key && entry.source.hasSound {
+            entry.surface.pause()
         }
     }
 
@@ -527,7 +634,9 @@ extension EmbedPlayerStore {
 ///
 /// A script in its own content world reports media starting in any frame
 /// (the provider's iframe included), so pressing play in the provider's
-/// controls pauses the other players. It sends nothing anywhere else.
+/// controls pauses the other players, and where the video is (as it pauses,
+/// and once a second while it plays), so a player Vela closes can pick up
+/// there. It sends nothing anywhere else.
 final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelegate, WKUIDelegate {
     let webView: EmbedWebView
     var view: PlatformView { webView }
@@ -536,15 +645,35 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
 
     private var fullscreenObservation: NSKeyValueObservation?
     private var wasInFullscreen = false
+    /// Where the video was at its last report: seconds in, and its length.
+    private var reportedTime: (seconds: Double, duration: Double)?
+
+    var resumePosition: Double? {
+        reportedTime.flatMap { VideoResume.position(seconds: $0.seconds, duration: $0.duration) }
+    }
 
     private static let world = WKContentWorld.world(name: "VelaPlayer")
     private static let messageName = "velaPlayback"
     private static let playReporter = """
     (() => {
       const isMedia = (target) => target && (target.tagName === 'VIDEO' || target.tagName === 'AUDIO');
+      const post = (message) => {
+        try { window.webkit.messageHandlers.\(messageName).postMessage(message); } catch (error) {}
+      };
+      let reported = 0;
+      const reportTime = (media) => {
+        if (!(media.duration > 0) || !isFinite(media.duration)) return;
+        reported = Date.now();
+        post({ time: media.currentTime, duration: media.duration });
+      };
       document.addEventListener('play', (event) => {
-        if (!isMedia(event.target)) return;
-        try { window.webkit.messageHandlers.\(messageName).postMessage('play'); } catch (error) {}
+        if (isMedia(event.target)) post('play');
+      }, true);
+      document.addEventListener('pause', (event) => {
+        if (isMedia(event.target)) reportTime(event.target);
+      }, true);
+      document.addEventListener('timeupdate', (event) => {
+        if (isMedia(event.target) && Date.now() - reported >= 1000) reportTime(event.target);
       }, true);
     })();
     """
@@ -570,6 +699,7 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         webView = EmbedWebView(frame: .zero, configuration: configuration)
         super.init()
         messages.onPlay = { [weak self] in self?.onEvent?(.startedPlaying) }
+        messages.onTime = { [weak self] seconds, duration in self?.reportedTime = (seconds, duration) }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.underPageBackgroundColor = .black
@@ -664,9 +794,17 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
 /// surface alive.
 private final class PlaybackMessageProxy: NSObject, WKScriptMessageHandler {
     var onPlay: (() -> Void)?
+    /// Seconds in, and the video's length.
+    var onTime: ((Double, Double) -> Void)?
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.body as? String == "play" { onPlay?() }
+        if message.body as? String == "play" {
+            onPlay?()
+        } else if let report = message.body as? [String: Any],
+                  let seconds = (report["time"] as? NSNumber)?.doubleValue,
+                  let duration = (report["duration"] as? NSNumber)?.doubleValue {
+            onTime?(seconds, duration)
+        }
     }
 }
 
@@ -683,9 +821,12 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
 
     private var statusObservation: NSKeyValueObservation?
     private var loopObserver: (any NSObjectProtocol)?
+    /// A muted loop, which has nowhere to pick up from.
+    fileprivate let loops: Bool
 
     init(url: URL, loops: Bool = false) {
         player = AVPlayer(url: url)
+        self.loops = loops
         player.preventsDisplaySleepDuringVideoPlayback = !loops
         playerView = EmbedAVPlayerView()
         super.init()
@@ -772,9 +913,12 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
 
     private var statusObservation: NSKeyValueObservation?
     private var loopObserver: (any NSObjectProtocol)?
+    /// A muted loop, which has nowhere to pick up from.
+    fileprivate let loops: Bool
 
     init(url: URL, loops: Bool = false) {
         player = AVPlayer(url: url)
+        self.loops = loops
         hostView = PlayerControllerHostView(controller: controller)
         super.init()
         controller.player = player
@@ -921,6 +1065,21 @@ enum EmbedAudio {
     }
 }
 #endif
+
+extension FilePlayerSurface {
+    var resumePosition: Double? {
+        guard !loops else { return nil }
+        return VideoResume.position(seconds: player.currentTime().seconds, duration: player.currentItem?.duration.seconds)
+    }
+
+    func play() {
+        player.play()
+    }
+
+    func seek(to seconds: Double) {
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+}
 
 // MARK: - Host
 

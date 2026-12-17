@@ -340,6 +340,7 @@ private struct LinkEmbedView: View {
                     fetchBlock = block
                     EmbedMemory.shared.fetchBlocks.insert(block, for: link.url)
                 },
+                playbackKey: EmbedPlayerKey(lineID: lineID, linkID: link.id),
                 onHide: onHide
             )
             .padding(.top, 6)
@@ -355,6 +356,7 @@ private struct LinkEmbedView: View {
                     fetchBlock = block
                     EmbedMemory.shared.fetchBlocks.insert(block, for: link.url)
                 },
+                playbackKey: EmbedPlayerKey(lineID: lineID, linkID: link.id),
                 onHide: onHide
             )
             .padding(.top, 6)

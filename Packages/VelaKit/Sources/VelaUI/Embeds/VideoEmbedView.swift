@@ -93,6 +93,11 @@ struct VideoEmbedView: View {
         .embedFadeIn(animateAppearance)
         .contextMenu {
             Button(isPlaying ? "Stop Video" : "Play Video") { isPlaying ? stop() : play() }
+            if isPlaying, embed.isGIF == true {
+                // A Reddit "GIF" has no controls: it pauses like a GIF.
+                let held = store.isLoopHeld(playerKey)
+                Button(held ? "Play Animation" : "Pause Animation") { store.setLoopPlaying(held, for: playerKey) }
+            }
             EmbedPlayerMenuItems(key: playerKey, onStartIfNeeded: play)
             Button("Open in Browser") { EmbedActions.open(linkURL) }
             Divider()
@@ -405,13 +410,24 @@ struct ExpandedPlayerPlaceholder: View {
 
 extension View {
     /// Reports whether a player's spot in its line is in view: scrolling it
-    /// out of view pauses an inline player (`EmbedPlayerStore`).
+    /// out of view pauses an inline player, and back into view plays a
+    /// muted loop again (`EmbedPlayerStore`).
     func embedPlayerVisibility(_ key: EmbedPlayerKey) -> some View {
-        onScrollVisibilityChange(threshold: 0.2) { visible in
-            EmbedPlayerStore.shared.inlineVisibilityChanged(key, isVisible: visible)
-        }
-        .onDisappear {
-            EmbedPlayerStore.shared.inlineSpotDisappeared(key)
-        }
+        modifier(EmbedPlayerVisibility(key: key))
+    }
+}
+
+private struct EmbedPlayerVisibility: ViewModifier {
+    @Environment(\.reducesMotion) private var reduceMotion
+    let key: EmbedPlayerKey
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollVisibilityChange(threshold: 0.2) { visible in
+                EmbedPlayerStore.shared.inlineVisibilityChanged(key, isVisible: visible, reduceMotion: reduceMotion)
+            }
+            .onDisappear {
+                EmbedPlayerStore.shared.inlineSpotDisappeared(key)
+            }
     }
 }

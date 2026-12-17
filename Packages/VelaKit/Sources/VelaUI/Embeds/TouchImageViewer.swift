@@ -270,11 +270,11 @@ private struct TouchImageViewerView: View {
             still = UIImage(data: image.data)
             if image.isAnimated {
                 player.load(image.data, frameCount: image.frameCount, maxPixelSize: framePixelBudget(for: image))
-                if !reduceMotion { player.play() }
+                if item.playsWhenOpened(reduceMotion: reduceMotion) { player.play() }
             }
         case .loopingVideo(_, let poster):
             still = poster.map { UIImage(cgImage: $0) }
-            videoPlaying = !reduceMotion
+            videoPlaying = item.playsWhenOpened(reduceMotion: reduceMotion)
         }
     }
 
@@ -474,6 +474,7 @@ private struct TouchImageViewerView: View {
         } else {
             player.toggle()
         }
+        item.choosePlayback(isPlaying)
     }
 
     /// A GIF site's video has nothing worth copying but its link.
