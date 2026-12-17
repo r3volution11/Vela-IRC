@@ -734,8 +734,36 @@ struct MessageListView: View {
     /// isn't on screen, in the middle, gliding when it's near (unless
     /// Reduce Motion is on), without the flash a jump has.
     private func revealFindMatch(_ lineID: UUID) {
-        guard !controller.visibleIDs.contains(.line(lineID)) else { return }
-        scroll(toLine: lineID, flashes: false)
+        guard controller.visibleIDs.contains(.line(lineID)) else {
+            scroll(toLine: lineID, flashes: false)
+            return
+        }
+        // Its row is on screen, at least half of it: the text may still be
+        // cut off (a tall preview's message, its top out of view). Once
+        // the text is laid out, to the middle if it isn't all in view.
+        Task { @MainActor in
+            for _ in 0..<15 {
+                try? await Task.sleep(for: .milliseconds(20))
+                guard find?.currentMatch?.line == lineID, !controller.isUserScrolling else { return }
+                guard let distance = controller.findMatchScrollDistance(for: lineID) else { continue }
+                if abs(distance) > 0.5 { scrollFindMatch(by: distance) }
+                return
+            }
+        }
+    }
+
+    /// Moves the list `distance` points for the current match, gliding
+    /// unless Reduce Motion is on.
+    private func scrollFindMatch(by distance: CGFloat) {
+        guard let offset = controller.clipMinY ?? controller.metrics?.visibleMinY else { return }
+        if distance < 0 { controller.unpin() }
+        controller.beginProgrammaticScroll(for: reduceMotion ? 0.2 : 0.45, followsNearBottom: false) { follow in
+            if follow { scrollToBottom() }
+            updatePill()
+        }
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
+            position.scrollTo(y: max(0, offset + distance))
+        }
     }
 
     /// Find in Conversation, when it's open on this conversation.

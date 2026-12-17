@@ -427,3 +427,51 @@ extension UIState {
         if focusingMessageBox { focusInput() }
     }
 }
+
+/// Marks the current match's text in its row (`MessageBodyText`), so the
+/// list can measure whether it's all in view
+/// (`MessageListController.findMatchScrollDistance(for:)`). Draws nothing.
+#if os(macOS)
+struct FindMatchAnchor: NSViewRepresentable {
+    @Environment(MessageListController.self) private var controller
+    let line: UUID
+
+    final class AnchorView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    // Both: a new view isn't always updated right after it's made. The
+    // controller keeps it weakly.
+    func makeNSView(context: Context) -> AnchorView {
+        let view = AnchorView()
+        view.setAccessibilityElement(false)
+        controller.setFindMatchView(view, line: line)
+        return view
+    }
+
+    func updateNSView(_ view: AnchorView, context: Context) {
+        controller.setFindMatchView(view, line: line)
+    }
+}
+#else
+struct FindMatchAnchor: UIViewRepresentable {
+    @Environment(MessageListController.self) private var controller
+    let line: UUID
+
+    final class AnchorView: UIView {
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+    }
+
+    func makeUIView(context: Context) -> AnchorView {
+        let view = AnchorView()
+        view.isAccessibilityElement = false
+        view.isUserInteractionEnabled = false
+        controller.setFindMatchView(view, line: line)
+        return view
+    }
+
+    func updateUIView(_ view: AnchorView, context: Context) {
+        controller.setFindMatchView(view, line: line)
+    }
+}
+#endif

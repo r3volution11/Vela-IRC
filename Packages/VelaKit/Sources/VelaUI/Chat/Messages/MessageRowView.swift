@@ -680,6 +680,13 @@ struct MessageBodyText: View {
             #endif
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, large ? 2 : 0)
+            // Find in Conversation's current match: where its text is, so
+            // the list can tell whether it's all in view. Only on that row.
+            .background {
+                if controller.findCurrentLineID == line.id {
+                    FindMatchAnchor(line: line.id)
+                }
+            }
         } else {
             Text(compose(deletedText))
                 .font(style.bodyFont)
