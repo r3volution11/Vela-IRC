@@ -157,12 +157,15 @@ private final class PositionedSurface: EmbedPlaybackSurface {
     var onEvent: ((EmbedPlaybackEvent) -> Void)?
     var resumePosition: Double?
     private(set) var seeks: [Double] = []
+    private(set) var pauseCount = 0
+    private(set) var playCount = 0
 
     init(source: EmbedPlayerSource) {
         self.source = source
     }
 
-    func pause() {}
+    func pause() { pauseCount += 1 }
+    func play() { playCount += 1 }
     func seek(to seconds: Double) { seeks.append(seconds) }
     func stop() { view.removeFromSuperview() }
 }
@@ -264,5 +267,135 @@ struct EmbedPlayerResumeTests {
         #expect(started.startSeconds == 95)
         let query = URLComponents(url: started.embedURL, resolvingAgainstBaseURL: false)?.queryItems ?? []
         #expect(query.first { $0.name == "start" }?.value == "95")
+    }
+}
+
+/// A Reddit "GIF" (a muted loop) in the player store: a GIF, not a video.
+@MainActor
+@Suite("Embed player store: muted loops")
+struct EmbedPlayerLoopTests {
+    private let memory = MediaPlaybackMemory()
+    private let made = MadeSurfaces()
+
+    private func makeStore() -> EmbedPlayerStore {
+        EmbedPlayerStore(
+            makeSurface: { [made] source in
+                let surface = PositionedSurface(source: source)
+                made.all.append(surface)
+                return surface
+            },
+            deferral: { _, _ in },
+            memory: memory
+        )
+    }
+
+    private func key(_ name: String) -> EmbedPlayerKey {
+        EmbedPlayerKey(lineID: UUID(), linkID: name)
+    }
+
+    @discardableResult
+    private func start(_ store: EmbedPlayerStore, _ key: EmbedPlayerKey, loop: Bool) -> PositionedSurface {
+        let url = URL(string: "https://v.redd.it/\(key.linkID)/HLSPlaylist.m3u8")!
+        store.start(
+            key, source: loop ? .silentLoop(url) : .file(url),
+            info: EmbedPlayerInfo(linkURL: url, title: key.linkID, provider: .reddit, siteName: "Reddit", aspectRatio: 1)
+        )
+        // swiftlint:disable:next force_cast
+        return store.surface(for: key) as! PositionedSurface
+    }
+
+    /// In its line, as a row shows it.
+    private func host(_ store: EmbedPlayerStore, _ key: EmbedPlayerKey) -> NSView {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+        store.attach(container, for: key, placement: .inline)
+        return container
+    }
+
+    @Test func loopsAndVideosDontPauseEachOther() {
+        let store = makeStore()
+        let video = start(store, key("video"), loop: false)
+        let loop = start(store, key("loop"), loop: true)
+        #expect(video.pauseCount == 0, "starting a loop paused a video")
+        let other = start(store, key("other"), loop: false)
+        #expect(loop.pauseCount == 0, "starting a video paused a loop")
+        #expect(video.pauseCount == 1, "videos are still one at a time")
+        loop.onEvent?(.startedPlaying)
+        #expect(other.pauseCount == 0)
+        other.onEvent?(.startedPlaying)
+        #expect(loop.pauseCount == 0)
+    }
+
+    @Test func aLoopPlaysAgainWhenItComesBackIntoView() {
+        let store = makeStore()
+        let k = key("loop")
+        let loop = start(store, k, loop: true)
+        let container = host(store, k)
+        #expect(loop.view.superview === container)
+        #expect(memory.animationChoice(for: k) == true, "▶ on its facade is a press of play")
+
+        store.inlineVisibilityChanged(k, isVisible: false)
+        #expect(loop.pauseCount == 1)
+        store.inlineVisibilityChanged(k, isVisible: true)
+        #expect(loop.playCount == 1, "it stayed paused")
+
+        // A video doesn't start by itself.
+        let v = key("video")
+        let video = start(store, v, loop: false)
+        _ = host(store, v)
+        store.inlineVisibilityChanged(v, isVisible: false)
+        store.inlineVisibilityChanged(v, isVisible: true)
+        #expect(video.playCount == 0)
+    }
+
+    @Test func reduceMotionKeepsALoopStill() {
+        let store = makeStore()
+        let k = key("loop")
+        let loop = start(store, k, loop: true)
+        _ = host(store, k)
+        store.inlineVisibilityChanged(k, isVisible: false)
+        store.inlineVisibilityChanged(k, isVisible: true, reduceMotion: true)
+        #expect(loop.playCount == 0)
+        // Played by hand, it plays.
+        store.setLoopPlaying(true, for: k)
+        #expect(loop.playCount == 1)
+    }
+
+    @Test func aLoopTheUserPausedStaysPaused() {
+        let store = makeStore()
+        let k = key("loop")
+        let loop = start(store, k, loop: true)
+        _ = host(store, k)
+        store.setLoopPlaying(false, for: k)
+        #expect(store.isLoopHeld(k))
+        #expect(memory.animationChoice(for: k) == false)
+        #expect(loop.pauseCount == 1)
+
+        // Leaving the conversation and coming back: still paused.
+        store.selectedBufferChanged()
+        store.inlineVisibilityChanged(k, isVisible: false)
+        store.inlineVisibilityChanged(k, isVisible: true)
+        #expect(loop.playCount == 0)
+
+        store.setLoopPlaying(true, for: k)
+        #expect(!store.isLoopHeld(k))
+        #expect(memory.animationChoice(for: k) == true)
+        #expect(loop.playCount == 1)
+
+        // Stopped and started again, it's played: nothing held.
+        store.setLoopPlaying(false, for: k)
+        store.stop(k)
+        #expect(!store.isLoopHeld(k))
+        start(store, k, loop: true)
+        #expect(memory.animationChoice(for: k) == true)
+    }
+
+    @Test func onlyLoopsTakeAPauseOrPlay() {
+        let store = makeStore()
+        let k = key("video")
+        let video = start(store, k, loop: false)
+        store.setLoopPlaying(false, for: k)
+        #expect(!store.isLoopHeld(k))
+        #expect(video.pauseCount == 0)
+        #expect(memory.animationChoice(for: k) == nil)
     }
 }

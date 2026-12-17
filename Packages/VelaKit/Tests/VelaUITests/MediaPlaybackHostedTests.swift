@@ -14,7 +14,8 @@ import VelaTestKit
 
 extension LinkSelectionTests {
     /// Leaving a conversation and coming back: a GIF someone paused stays
-    /// paused, and a video is where it was, paused.
+    /// paused, a video is where it was, paused, and a Reddit "GIF" plays
+    /// again unless someone paused it.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
@@ -239,6 +240,45 @@ extension LinkSelectionTests {
             }
             #expect(resumed, "it started over, at \(again.player.currentTime().seconds)")
             #expect(abs(again.player.currentTime().seconds - position) < 0.2)
+        }
+
+        // MARK: Reddit's "GIFs"
+
+        /// A muted loop (a Reddit "GIF") plays again when its conversation
+        /// comes back, unless the user paused it, as a GIF does.
+        @Test func aRedditGIFPlaysAgainWhenYouComeBackUnlessYouPausedIt() async throws {
+            let file = try await Self.videoFile(seconds: 3)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let hosted = try await host(Self.videoLink)
+            defer { hosted.window.close() }
+            let store = EmbedPlayerStore.shared
+            let key = EmbedPlayerKey(lineID: hosted.line.id, linkID: EmbedLink(url: Self.videoLink).id)
+            defer { store.stop(key) }
+            // As ▶ on a Reddit "GIF" does, but from the file on disk.
+            store.start(key, source: .silentLoop(file), info: EmbedPlayerInfo(
+                linkURL: Self.videoLink, title: "clip", provider: .reddit, siteName: "Reddit", aspectRatio: 16.0 / 9.0
+            ))
+            let player = try #require(store.surface(for: key) as? FilePlayerSurface).player
+            #expect(player.isMuted)
+            func playing() async -> Bool {
+                await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) { player.rate > 0 }
+            }
+            #expect(await playing(), "it didn't play")
+
+            try await goAwayAndBack(hosted)
+            #expect(await playing(), "it stayed paused after coming back")
+            #expect(MediaPlaybackMemory.shared.animationChoice(for: key) == true)
+
+            // Paused by the user: it stays paused.
+            store.setLoopPlaying(false, for: key)
+            #expect(player.rate == 0)
+            try await goAwayAndBack(hosted)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(player.rate == 0, "it played by itself")
+            #expect(MediaPlaybackMemory.shared.animationChoice(for: key) == false)
+
+            store.setLoopPlaying(true, for: key)
+            #expect(await playing())
         }
     }
 }

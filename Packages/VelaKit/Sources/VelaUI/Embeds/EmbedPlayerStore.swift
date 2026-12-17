@@ -95,6 +95,8 @@ protocol EmbedPlaybackSurface: AnyObject {
     /// the end, or not known).
     var resumePosition: Double? { get }
     func pause()
+    /// Plays again after a pause: a muted loop coming back into view.
+    func play()
     /// Moves to `seconds` in, just after it was made: a player Vela closed
     /// picking up where it was.
     func seek(to seconds: Double)
@@ -104,6 +106,7 @@ protocol EmbedPlaybackSurface: AnyObject {
 
 extension EmbedPlaybackSurface {
     var resumePosition: Double? { nil }
+    func play() {}
     func seek(to seconds: Double) {}
 }
 
@@ -115,7 +118,9 @@ extension EmbedPlaybackSurface {
 ///
 /// Rules:
 /// - **One at a time.** Starting a player, or media starting in one (the
-///   user pressed play in the provider's controls), pauses every other.
+///   user pressed play in the provider's controls), pauses every other
+///   player with sound. A muted loop (a Reddit "GIF") is a GIF: it neither
+///   pauses nor is paused by the others.
 /// - **At most `liveLimit` live players.** Starting another stops the least
 ///   recently used one (never the expanded one or one in full screen); its
 ///   line shows the thumbnail again.
@@ -133,6 +138,9 @@ extension EmbedPlaybackSurface {
 ///   the window closing) is remembered where it was
 ///   (`MediaPlaybackMemory`), and starts there when played again. One the
 ///   user stops (×, "Stop Video") starts over.
+/// - **Muted loops play like GIFs.** Paused out of view, they play again as
+///   their spot comes back into view, unless the user paused them ("Pause
+///   Animation", kept in `MediaPlaybackMemory`) or Reduce Motion is on.
 /// - Nothing moves, collapses or pauses a player that is in its own full screen.
 @MainActor
 @Observable
@@ -151,6 +159,8 @@ final class EmbedPlayerStore {
     private(set) var placements: [EmbedPlayerKey: EmbedPlayerPlacement] = [:]
     /// The player filling the window, if any.
     private(set) var expandedKey: EmbedPlayerKey?
+    /// Muted loops the user paused ("Pause Animation"). Menus read this.
+    private(set) var heldLoops: Set<EmbedPlayerKey> = []
 
     private struct Entry {
         var source: EmbedPlayerSource
@@ -233,7 +243,12 @@ final class EmbedPlayerStore {
         surface.onEvent = { [weak self] event in self?.handle(event, for: key) }
         entries[key] = Entry(source: source, info: info, surface: surface, lastUsed: tick())
         placements[key] = .inline
-        pauseAll(except: key, includingFullscreen: true)
+        if case .silentLoop = source {
+            // ▶ on a loop's facade is a press of play, like a GIF's.
+            memory.rememberAnimationChoice(true, for: key)
+        } else {
+            pauseOthersWithSound(except: key)
+        }
         enforceLimit(keeping: key)
         place(key)
     }
@@ -242,6 +257,7 @@ final class EmbedPlayerStore {
     /// and playing it starts over.
     func stop(_ key: EmbedPlayerKey) {
         memory.forgetVideoPosition(for: key)
+        if heldLoops.contains(key) { heldLoops.remove(key) }
         guard let entry = entries.removeValue(forKey: key) else { return }
         if expandedKey == key { expandedKey = nil }
         placements[key] = nil
@@ -271,6 +287,23 @@ final class EmbedPlayerStore {
     func pause(_ key: EmbedPlayerKey) {
         entries[key]?.surface.pause()
     }
+
+    /// The user paused or played a muted loop (a Reddit "GIF"): it holds
+    /// until they press again, and is remembered for its line like a GIF's
+    /// press (`MediaPlaybackMemory`).
+    func setLoopPlaying(_ playing: Bool, for key: EmbedPlayerKey) {
+        guard let entry = entries[key], case .silentLoop = entry.source else { return }
+        memory.rememberAnimationChoice(playing, for: key)
+        if playing {
+            if heldLoops.contains(key) { heldLoops.remove(key) }
+            entry.surface.play()
+        } else {
+            heldLoops.insert(key)
+            entry.surface.pause()
+        }
+    }
+
+    func isLoopHeld(_ key: EmbedPlayerKey) -> Bool { heldLoops.contains(key) }
 
     /// Pauses every player but `key`. Automatic pauses leave a player in
     /// its own full screen alone.
@@ -372,12 +405,26 @@ final class EmbedPlayerStore {
     // MARK: Pause rules
 
     /// The player's spot in its line scrolled into or out of view. Out of
-    /// view pauses an inline player.
-    func inlineVisibilityChanged(_ key: EmbedPlayerKey, isVisible: Bool) {
+    /// view pauses an inline player; back in view, a muted loop plays again
+    /// unless the user paused it or Reduce Motion is on.
+    func inlineVisibilityChanged(_ key: EmbedPlayerKey, isVisible: Bool, reduceMotion: Bool = false) {
         guard let entry = entries[key] else { return }
         inlineSpotVisible[key] = isVisible
-        guard !isVisible, placements[key] == .inline, !entry.surface.isInFullscreen else { return }
+        if isVisible {
+            resumeLoop(key, reduceMotion: reduceMotion)
+            return
+        }
+        guard placements[key] == .inline, !entry.surface.isInFullscreen else { return }
         entry.surface.pause()
+    }
+
+    /// Plays a muted loop again as it comes back into view, as a GIF does:
+    /// only one the user started and hasn't paused, never with Reduce Motion.
+    private func resumeLoop(_ key: EmbedPlayerKey, reduceMotion: Bool) {
+        guard let entry = entries[key], case .silentLoop = entry.source, !heldLoops.contains(key), !reduceMotion,
+              placements[key] == .inline, entry.surface.view.superview != nil
+        else { return }
+        entry.surface.play()
     }
 
     /// The player's spot in its line left the screen (its row was recycled).
@@ -412,7 +459,7 @@ final class EmbedPlayerStore {
         switch event {
         case .startedPlaying:
             touch(key)
-            pauseAll(except: key, includingFullscreen: true)
+            if entries[key]?.source.hasSound == true { pauseOthersWithSound(except: key) }
         case .exitedFullscreen:
             // WebKit/AVKit put the view back where it was; it may belong
             // somewhere else by now.
@@ -476,6 +523,14 @@ final class EmbedPlayerStore {
             }
             guard let oldest = candidates.min(by: { $0.value.lastUsed < $1.value.lastUsed })?.key else { return }
             close(oldest)
+        }
+    }
+
+    /// One at a time: players with sound but `key` pause, even in their own
+    /// full screen. Muted loops play on.
+    private func pauseOthersWithSound(except key: EmbedPlayerKey) {
+        for (other, entry) in entries where other != key && entry.source.hasSound {
+            entry.surface.pause()
         }
     }
 
@@ -920,6 +975,10 @@ extension FilePlayerSurface {
     var resumePosition: Double? {
         guard !loops else { return nil }
         return VideoResume.position(seconds: player.currentTime().seconds, duration: player.currentItem?.duration.seconds)
+    }
+
+    func play() {
+        player.play()
     }
 
     func seek(to seconds: Double) {
