@@ -8,7 +8,7 @@ import XCTest
 /// at the start of the title bar's buttons, its results dropping down from
 /// it; on iPhone (and in a narrow iPad window), a magnifying glass whose
 /// panel has a field of its own. Typing searches messages; ">" first lists
-/// commands and settings, a switch checked while it's on; ⌘F and ⇧⌘P open
+/// commands and settings, a switch checked while it's on; ⇧⌘F and ⇧⌘P open
 /// it with a keyboard; ⌘. (Esc, as the Simulator delivers it) closes it.
 ///
 /// Keys are typed with `typeKey`, letter by letter: `typeText` brings up
@@ -124,9 +124,31 @@ final class SearchOrCommandsTests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
     }
 
+    /// ⇧⌘F opens it on messages, as on the Mac; ⇧⌘P switches it to
+    /// commands, and ⇧⌘F back; again, it closes.
+    func testShiftCommandF() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        app.typeKey("f", modifierFlags: [.command, .shift])
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "open on messages")
+        waitForFocus(field)
+        type("release")
+        XCTAssertTrue(row(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "a message found")
+        // Each switch makes the field anew: wait for it to have the keys.
+        app.typeKey("p", modifierFlags: [.command, .shift])
+        expectation(for: NSPredicate(format: "value == '> '"), evaluatedWith: field)
+        waitForExpectations(timeout: 5)
+        waitForFocus(field)
+        app.typeKey("f", modifierFlags: [.command, .shift])
+        expectation(for: NSPredicate(format: "value != '> '"), evaluatedWith: field)
+        waitForExpectations(timeout: 5)
+        waitForFocus(field)
+        app.typeKey("f", modifierFlags: [.command, .shift])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "closed")
+    }
+
     /// ⇧⌘P opens it on commands, ">" filled in, and again closes it; one
-    /// Backspace after "> " goes back to messages. (⌘F is the Mac's:
-    /// iPadOS's own Edit → Find has it.)
+    /// Backspace after "> " goes back to messages.
     func testShiftCommandP() {
         launch()
         app.prepareForKeyboardShortcuts()
@@ -153,15 +175,34 @@ final class SearchOrCommandsTests: XCTestCase {
         XCTAssertTrue(row(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "messages again")
     }
 
-    /// The menus' shortcuts still reach Vela beside it: ⌘P (Go to
-    /// Conversation), in the menu Search Messages… is in on the Mac. A
-    /// second ⌘F there, beside iPadOS's Find, made UIKit drop the menu.
+    /// The menus' shortcuts still reach Vela beside Edit → Search
+    /// Messages… (⇧⌘F): ⇧⌘E in the Edit menu, ⌘P and ⇧⌘A in Go. A ⌘F
+    /// there, beside iPadOS's own Find, made UIKit drop the menu it was
+    /// in, shortcuts and all.
     func testTheMenusShortcutsStillWork() {
         launch()
         app.prepareForKeyboardShortcuts()
         app.typeKey("p", modifierFlags: .command)
-        let goTo = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Go to Conversation'")).firstMatch
+        // The palette's field (the title's actions and the menu bar have
+        // "Go to Conversation…" too).
+        let goTo = app.textFields["Go to Conversation"]
         XCTAssertTrue(goTo.waitForExistence(timeout: 10), "Go to Conversation, from ⌘P")
+        // ⌘P again closes it.
+        app.typeKey("p", modifierFlags: .command)
+        XCTAssertTrue(goTo.waitForNonExistence(timeout: 5), "Go to Conversation, closed by ⌘P")
+
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        let activity = app.staticTexts["Activity"].firstMatch
+        XCTAssertTrue(activity.waitForExistence(timeout: 10), "Activity, from ⇧⌘A")
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        XCTAssertTrue(activity.waitForNonExistence(timeout: 5), "Activity, closed by ⇧⌘A")
+
+        app.textViews["composer"].tap()
+        app.typeKey("e", modifierFlags: [.command, .shift])
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Search emoji'")).firstMatch.waitForExistence(timeout: 10),
+            "the emoji picker, from ⇧⌘E"
+        )
     }
 
     /// A narrow iPad window (Windowed Apps or Stage Manager) has the
