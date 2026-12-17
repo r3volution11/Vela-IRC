@@ -137,11 +137,104 @@ struct ThemeAuditTests {
             "sidebar.foreground": "#C6C8D4", "sidebar.disconnectedForeground": "#555E85",
         ])
         func failing(_ theme: ResolvedTheme) -> [String] {
-            ThemeAudit.audit(theme).filter { !$0.passes && $0.foreground == ThemeKey.tabInactiveForeground }.map(\.background)
+            ThemeAudit.audit(theme).filter { $0.fails && $0.foreground == ThemeKey.tabInactiveForeground }.map(\.background)
         }
         #expect(failing(try resolve(definition)) == [ThemeKey.tabServerBackground, ThemeKey.tabGroupBackground])
         definition.colors[ThemeKey.tabInactiveForeground] = "#6A739C"
         #expect(failing(try resolve(definition)).isEmpty)
+    }
+
+    // MARK: Themes as designed
+
+    private func builtIn(_ id: String, overrides: [String: String] = [:]) throws -> ResolvedTheme {
+        let definition = try #require(ThemeLoader.builtInDefinitions[id])
+        return try ThemeResolver.resolve(definition, id: id, includeLoader: { _ in nil }, overrides: overrides)
+    }
+
+    /// The list names built-in themes that aren't high-contrast, pairs the
+    /// audit checks, and reasons, once each, and every entry is still
+    /// needed.
+    @Test func asDesignedListIsValid() {
+        #expect(ThemeAudit.asDesignedProblems().isEmpty, "\(ThemeAudit.asDesignedProblems())")
+        for entry in ThemeAudit.asDesigned {
+            #expect(entry.reason.hasPrefix("\(ThemeLoader.builtInDefinitions[entry.theme]?.name ?? entry.theme) as designed"), "\(entry)")
+        }
+    }
+
+    /// Dracula keeps its offline networks' dim color on the network row
+    /// and in the title bar's group: the audit reports both as designed, a
+    /// warning, and fails them without the list or in another theme with
+    /// the same colors.
+    @Test func asDesignedPairsAreWarnings() throws {
+        let dracula = try builtIn("dracula")
+        let pairs = [ThemeKey.tabServerBackground, ThemeKey.tabGroupBackground]
+        let designed = ThemeAudit.audit(dracula).filter { !$0.passes }
+        #expect(designed.map(\.background) == pairs)
+        #expect(designed.allSatisfy { $0.foreground == ThemeKey.tabInactiveForeground && !$0.fails && $0.asDesigned != nil })
+        #expect(designed.first?.description.hasSuffix(", as designed") == true)
+        #expect(ThemeAudit.asDesigned(forTheme: "dracula").count == 2)
+
+        #expect(ThemeAudit.audit(dracula, asDesigned: []).filter(\.fails).map(\.background) == pairs)
+        let definition = try #require(ThemeLoader.builtInDefinitions["dracula"])
+        let copy = try ThemeResolver.resolve(definition, id: "my-dracula", includeLoader: { _ in nil }, overrides: [:])
+        #expect(ThemeAudit.audit(copy).filter(\.fails).map(\.background) == pairs)
+    }
+
+    /// High-contrast themes exist to pass, so they can never be kept as
+    /// designed: the list rejects them, and the audit fails the pair
+    /// anyway, at either level.
+    @Test func highContrastThemesAreNeverExcepted() throws {
+        let ids = ThemeLoader.builtInDefinitions.filter { $0.value.highContrast == true }.keys.sorted()
+        #expect(ids.count == 2)
+        for id in ids {
+            let entry = ThemeAudit.AsDesigned(
+                theme: id, foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabGroupBackground, reason: "As designed"
+            )
+            let problems = ThemeAudit.asDesignedProblems([entry])
+            #expect(problems.count == 1 && problems[0].contains("high-contrast"), "\(id): \(problems)")
+            #expect(!ThemeAudit.asDesigned.contains { $0.theme == id })
+
+            // Far too dim for the group, and listed: still a failure.
+            let faint = ThemeLoader.builtInDefinitions[id]?.type == .dark ? "#262A38" : "#DDE2E8"
+            let dim = try builtIn(id, overrides: [ThemeKey.tabInactiveForeground: faint])
+            for level in [ThemeAudit.Level.highContrast, .standard] {
+                let finding = try #require(ThemeAudit.audit(dim, level: level, asDesigned: [entry]).first {
+                    $0.foreground == ThemeKey.tabInactiveForeground && $0.background == ThemeKey.tabGroupBackground
+                })
+                #expect(finding.fails && finding.asDesigned == nil, "\(id) at \(level): \(finding)")
+            }
+        }
+    }
+
+    /// Entries the audit couldn't use, or no longer needs, are reported.
+    @Test func asDesignedProblemsAreReported() {
+        func problems(_ theme: String, _ foreground: String, _ background: String, reason: String = "Why") -> [String] {
+            ThemeAudit.asDesignedProblems([.init(theme: theme, foreground: foreground, background: background, reason: reason)])
+        }
+        #expect(problems("no-such-theme", ThemeKey.chatForeground, ThemeKey.chatBackground).count == 1)
+        #expect(problems("dracula", ThemeKey.chatForeground, ThemeKey.sidebarBackground).first?.contains("doesn't check") == true)
+        #expect(problems("dracula", ThemeKey.chatForeground, ThemeKey.chatBackground).first?.contains("passes now") == true)
+        #expect(problems("dracula", ThemeKey.tabInactiveForeground, ThemeKey.tabServerBackground, reason: " ").first?.contains("reason") == true)
+        let entry = ThemeAudit.AsDesigned(theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground, reason: "Why")
+        #expect(ThemeAudit.asDesignedProblems([entry, entry]).contains { $0.contains("twice") })
+    }
+
+    /// A change that moves a color more than a subtle contrast fix may
+    /// stands out; the title bar's fixes are subtle.
+    @Test func colorChangesMeasureLightness() throws {
+        let dracula = try builtIn("dracula")
+        let lighter = try builtIn("dracula", overrides: [ThemeKey.tabInactiveForeground: "#6A739C"])
+        let changes = ThemeAudit.colorChanges(from: dracula, to: lighter)
+        #expect(changes.map(\.key) == [ThemeKey.tabInactiveForeground])
+        let change = try #require(changes.first)
+        #expect(abs(change.lightness - 0.074) < 0.001, "\(change.lightness)")
+        #expect(!change.isSubtle)
+        #expect(ThemeAudit.colorChanges(from: dracula, to: dracula).isEmpty)
+
+        let night = try builtIn("vela-night")
+        let before = try builtIn("vela-night", overrides: [ThemeKey.tabInactiveForeground: "#606C90"])
+        let fix = try #require(ThemeAudit.colorChanges(from: before, to: night).first)
+        #expect(fix.key == ThemeKey.tabInactiveForeground && fix.isSubtle && fix.lightness > 0)
     }
 
     @Test func linksMustLookLikeAnotherColor() throws {

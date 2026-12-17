@@ -27,6 +27,7 @@ the reference that lives with the source.
 - [Choosing themes, day and night](#choosing-themes-day-and-night)
 - [Importing VS Code themes](#importing-vs-code-themes)
 - [Checking your theme](#checking-your-theme)
+- [Contrast and Themes as Designed](#contrast-and-themes-as-designed)
 - [Limits](#limits)
 - [Built-in themes](#built-in-themes)
 - [Token reference](#token-reference)
@@ -436,6 +437,7 @@ swift run vela-theme-tool preview my-theme.json out.png # render a mock Vela win
 swift run vela-theme-tool import some-color-theme.json  # VS Code → Vela JSON on stdout
 swift run vela-theme-tool schema                        # regenerate schemas/vela-theme.schema.json
 swift run vela-theme-tool tokens                        # regenerate the token table below
+swift run vela-theme-tool changes v2.0                  # built-in colors moved past a subtle fix since v2.0
 ```
 
 `check` measures every token that carries text against what it's drawn on
@@ -459,10 +461,53 @@ Links are checked against the text around them by color instead (an OKLab
 distance of at least 0.08): WCAG's 3:1 between a link and its text can't
 be had with both readable on most backgrounds, and **Settings →
 Accessibility** can underline links for anyone who needs more than color.
-Every built-in theme passes all of it. `check` also lists the file's [typos and skipped values](#typos-and-skipped-values):
+Every built-in theme passes all of it, apart from the few pairs kept as
+their authors designed them, which `check` lists as warnings (⚠; see
+[Contrast and Themes as Designed](#contrast-and-themes-as-designed)).
+`check` also lists the file's [typos and skipped values](#typos-and-skipped-values):
 ⚠ for unknown keys and tokens, ✗ for a value it can't use (which counts as a
 failure). Themes with `vibrancy` are measured as described under
 [Translucency](#translucency).
+
+## Contrast and Themes as Designed
+
+Built-in themes look as their authors made them. Many people choose a
+theme for how it looks, and some themes are simply not made for people with
+low vision. So Vela fixes their contrast only where the fix doesn't change
+the look:
+
+- **Subtle fixes go in.** A color that falls a little short of a check is
+  moved just enough to pass: by at most **0.035 in OKLab lightness**
+  (3.5%), with its hue and chroma kept.
+- **Bigger gaps stay as designed.** Where passing would take more, the
+  color stays as the author made it, and the pair is listed in
+  `ThemeAudit.asDesigned` (in
+  [`ThemeAudit.swift`](../Packages/VelaKit/Sources/VelaTheme/ThemeAudit.swift))
+  with the theme's id and a reason, such as "Dracula as designed: …".
+  `vela-theme-tool check`, `BuiltInThemeTests` and the audit report it as a
+  warning, not a failure, and fail an entry that's no longer needed. Today
+  that's Dracula's offline networks on the tabs' network row and in the
+  title bar's network group, which keep the sidebar's dim `#555E85`.
+- **High-contrast themes always pass.** Vela Night High Contrast and Vela
+  Day High Contrast exist for people who need contrast, so they can never be
+  listed: the check and the tests fail if one is, and the audit ignores
+  such an entry.
+- **More contrast comes from a high-contrast theme,** never a recolored
+  one. Vela's answer for someone who needs more is Increase Contrast, which
+  by default puts a high-contrast theme in place of theirs and strengthens
+  dimmed text and borders ([`appearance.increaseContrast`](https://velairc.app/reference/settings#appearance.increaseContrast)),
+  or a theme's high-contrast partner. The list is public, so a notice can
+  read it to say which themes fall short, why, and what to use instead.
+
+To spot a change that moves a built-in theme more than a subtle fix may,
+compare the themes with the last release. `changes` takes a git ref or a
+folder of theme files, and exits 1 when a color moved more than 0.035:
+
+```sh
+cd Packages/VelaKit
+swift run vela-theme-tool changes v2.0             # colors that moved more than 0.035
+swift run vela-theme-tool changes v2.0 --verbose   # every color that changed, and by how much
+```
 
 ## Limits
 

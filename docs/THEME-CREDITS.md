@@ -17,7 +17,7 @@ copyright notices are reproduced here as that license requires.
 - Source: <https://github.com/dracula/visual-studio-code> (palette from `src/dracula.yml`), consulted at `b50e62e320906d5f57a8bf05fd6ddf23b890d6dd`
 - License: MIT — Copyright (c) 2016 Dracula Theme
 - Accent purple `#BD93F9`, pink `#FF79C6` for mentions.
-- Changes for legibility: the mention badge uses dark text `#21222C` (white on pink is under 3:1); secondary text and timestamps use slightly brighter comment tones (`#8A93B8`, `#6D7AAD`); an offline network's tab is `#6A739C`, lighter than the sidebar's `#555E85`, so it reads on the network row `#343746`.
+- Changes for legibility: the mention badge uses dark text `#21222C` (white on pink is under 3:1); secondary text and timestamps use slightly brighter comment tones (`#8A93B8`, `#6D7AAD`).
 
 ### Nord — `nord.json`
 
