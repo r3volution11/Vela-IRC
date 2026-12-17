@@ -60,12 +60,12 @@ struct VelaCommandCatalog {
         /// Search or Commands on its commands (">" typed), as VS Code's
         /// command palette.
         static let commandPalette = KeyboardShortcut("p", modifiers: [.command, .shift])
-        /// Search or Commands on messages: Edit → Search Messages…, in the
-        /// main window only (the Settings window keeps ⌘F for its search,
-        /// settings.json's editor for Find). The Mac's alone: iPadOS's own
-        /// Edit → Find has ⌘F, and a second ⌘F in the menus makes UIKit
-        /// drop the menu it's in, shortcuts and all.
-        static let searchMessages = KeyboardShortcut("f", modifiers: .command)
+        /// Search or Commands on messages: Edit → Search Messages…, as VS
+        /// Code's Search (⇧⌘F). ⌘F is for finding in the conversation; the
+        /// Settings window keeps its own (its search, settings.json's Find),
+        /// as iPadOS keeps its Edit → Find: a second ⌘F in the menus made
+        /// UIKit drop the menu it was in, shortcuts and all.
+        static let searchMessages = KeyboardShortcut("f", modifiers: [.command, .shift])
         static let goToConversation = KeyboardShortcut("p", modifiers: .command)
         /// Also opens "Go to Conversation…" (handled by `AlternateShortcuts`;
         /// a menu item can carry only one shortcut).
@@ -175,23 +175,14 @@ struct VelaCommandCatalog {
         }
     }
 
-    /// ⌘F on the Mac (`Shortcuts.searchMessages`); none on iPhone and iPad.
-    static var searchMessagesShortcut: KeyboardShortcut? {
-        #if os(macOS)
-        Shortcuts.searchMessages
-        #else
-        nil
-        #endif
-    }
-
-    /// ⌘F: Search or Commands on messages. Message search is also opened
+    /// ⇧⌘F: Search or Commands on messages. Message search is also opened
     /// by vela://search, AppleScript's `search` and Spotlight's "Search in
     /// Vela".
     var searchMessages: VelaCommand {
         VelaCommand(
             id: "go.searchMessages", category: .go, title: "Search Messages…",
             summary: "Searches your channels and conversations for words",
-            shortcut: Self.searchMessagesShortcut,
+            shortcut: Shortcuts.searchMessages,
             keywords: ["find", "search", "history", "grep", "look up"]
         ) { [context] in
             CommandField.toggle(.messages, uiState: context.uiState)

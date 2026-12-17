@@ -273,7 +273,7 @@ Vela has its own [Alfred workflow and Raycast extension](/guide/alfred-and-rayca
 Vela can search your messages, in [Search or Commands](/guide/command-palette#search-or-commands): the field in the <Device mac ipad>title bar (or a magnifying glass, where the title bar is short of room or has tabs in it)</Device><Device iphone>magnifying glass at the top of the conversation</Device>, where typing searches messages and <kbd>></kbd> first lists commands instead. These all open it on your messages:
 
 ::: device mac
-- the **Search or Commands** field itself: click it, or press <kbd>⌘F</kbd> (**Edit → Search Messages…**);
+- the **Search or Commands** field itself: click it, or press <kbd>⇧⌘F</kbd> (**Edit → Search Messages…**);
 - **Go: Search Messages…** among the [commands](/guide/command-palette#run-a-command);
 - `vela://search`, AppleScript's `search` and Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords);
 - the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
@@ -281,14 +281,14 @@ Vela can search your messages, in [Search or Commands](/guide/command-palette#se
 
 ::: device iphone
 - the **magnifying glass** in the conversation's title bar (**Search Messages** in its **More** menu, when the buttons fold into one);
-- with a keyboard, <kbd>⇧⌘P</kbd>, which opens it on commands: one <kbd>Backspace</kbd> takes it to your messages (<kbd>⌘F</kbd> is the Mac's: on iPhone and iPad it's the system's Find);
+- with a keyboard, <kbd>⇧⌘F</kbd>;
 - **Go: Search Messages…** among the [commands](/guide/command-palette#run-a-command): touch and hold the conversation's name and choose **Commands…**;
 - `vela://search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
 :::
 
 ::: device ipad
 - the **Search or Commands** field in the title bar. At the largest text sizes, where the title bar is short of room, and with tabs in the title bar, a **magnifying glass** takes the field's place; in a window too narrow for the panes side by side, the title bar is iPhone's, with the magnifying glass (and **Search Messages** in its **More** menu);
-- with a keyboard, <kbd>⇧⌘P</kbd>, which opens it on commands: one <kbd>Backspace</kbd> takes it to your messages (<kbd>⌘F</kbd> is the Mac's: on iPhone and iPad it's the system's Find);
+- with a keyboard, <kbd>⇧⌘F</kbd> (**Edit → Search Messages…** in the menu bar);
 - **Go: Search Messages…** among the [commands](/guide/command-palette#run-a-command): touch and hold the conversation's name and choose **Commands…**;
 - `vela://search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
 :::

@@ -390,7 +390,7 @@ Vela from the Mac App Store has no betas, so it says "A newer Vela changed your 
 
 ### Can I Search My Messages?
 
-Yes. <Device mac>Click the **Search or Commands** field in the title bar, or press <kbd>⌘F</kbd>, and type</Device><Device iphone>Tap the magnifying glass at the top of the conversation and type</Device><Device ipad>Tap the **Search or Commands** field in the title bar (or the magnifying glass in its place),, and type</Device> to search your saved history and what your open channels hold. See [Search or Commands](/guide/command-palette#search-or-commands) and [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
+Yes. <Device mac>Click the **Search or Commands** field in the title bar, or press <kbd>⇧⌘F</kbd>, and type</Device><Device iphone>Tap the magnifying glass at the top of the conversation and type</Device><Device ipad>Tap the **Search or Commands** field in the title bar (or the magnifying glass in its place),, and type</Device> to search your saved history and what your open channels hold. See [Search or Commands](/guide/command-palette#search-or-commands) and [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
 
 ### Can I Sync Vela Between My Devices? {#sync}
 

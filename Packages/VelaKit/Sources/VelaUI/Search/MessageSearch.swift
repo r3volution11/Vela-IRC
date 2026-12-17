@@ -16,7 +16,7 @@ import VelaTheme
 // Message search: finds messages in saved history (the database's
 // full-text index) and in what the open conversations hold in memory,
 // newest first. Search or Commands (`CommandField`) shows what it finds as
-// you type; choosing a result shows it in its conversation. ⌘F, "Search
+// you type; choosing a result shows it in its conversation. ⇧⌘F, "Search
 // Messages…", `vela://search`, AppleScript's `search` and Spotlight's
 // "Search in Vela" open it.
 

@@ -14,7 +14,7 @@ import VelaTheme
 @testable import VelaUI
 
 extension LinkSelectionTests {
-    /// Search or Commands in the main window, hosted offscreen: ⌘F and
+    /// Search or Commands in the main window, hosted offscreen: ⇧⌘F and
     /// ⇧⌘P put the keys in the title bar's field, typing ">" lists
     /// commands, ↑ ↓ and Return run one, Esc closes it, and the message box
     /// gets the keys back. A narrow window has a magnifying glass, whose
@@ -52,7 +52,7 @@ extension LinkSelectionTests {
             }
         }
 
-        @Test func commandFLandsInTheTitleBarsField() async throws {
+        @Test func shiftCommandFLandsInTheTitleBarsField() async throws {
             let hosted = try await KeyboardHostedWindow.show()
             defer { hosted.close() }
             #expect(try await hosted.waitForMessageBox())

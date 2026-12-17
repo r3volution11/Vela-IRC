@@ -213,10 +213,10 @@ Vela doesn't run IRC networks, so, like a web browser, it helps you reach the pe
 ### Fast to drive
 
 - **The whole window from the keyboard:** ⌥⌘1 to ⌥⌘4 (or F6) move the keyboard between the sidebar or tabs, the messages, the message box and the member list. Pick a message with the arrow keys, then reply, react, copy or translate it with one key. ⌘W closes the tab and ⇧⌘W the window, as in a browser. On iPad, a keyboard brings the same shortcuts.
-- **Search or Commands,** one field in the title bar, VS Code style: type to search your messages (⌘F on a Mac), or type `>` first to run any command (⇧⌘P): layouts, message styles, densities, themes, network actions, every setting's switch and more. On iPhone and in narrow windows, it's a magnifying glass.
+- **Search or Commands,** one field in the title bar, VS Code style: type to search your messages (⇧⌘F), or type `>` first to run any command (⇧⌘P): layouts, message styles, densities, themes, network actions, every setting's switch and more. On iPhone and in narrow windows, it's a magnifying glass.
 - **Settings editor:** every setting in one searchable list, VS Code style, with filters such as `@modified`, plus, on the Mac, a JSON view of `settings.json` that suggests settings and values, flags mistakes as you type and shows docs on hover.
 - **Quick switcher** (⌘P or ⌘K) jumps to any channel or conversation with fuzzy search.
-- **Message search:** Search or Commands (⌘F on a Mac) finds messages in your saved history and your open channels as you type, newest first, and shows each one in its conversation.
+- **Message search:** Search or Commands (⇧⌘F) finds messages in your saved history and your open channels as you type, newest first, and shows each one in its conversation.
 - **Alfred and Raycast,** on the Mac: jump to a channel or private conversation, send a message, and open Catch Me Up or a Recap from Alfred (the workflow comes with Vela) or Raycast, mentions and unread first. Underneath are `vela://` links and an AppleScript dictionary, for your own scripts too. **Settings → Integrations** sets them up, with Siri, Shortcuts and Spotlight. See [Integrations](https://velairc.app/guide/integrations).
 - **Composer:** Tab completion for nicks, channels, `/commands` and `:emoji:` shortcodes, plus per-channel history and drafts. An emoji and GIF picker (⇧⌘E), with GIFs from KLIPY or GIPHY sent as links, and a send button. Pasting multiple lines asks for confirmation before sending.
 - **Typing options:** spelling, autocorrect and smart quotes (and on the Mac, grammar and text replacements), following your device's settings until you change them. Commands, nicks, channel names, links and code are never corrected.
@@ -245,7 +245,7 @@ To have the same networks on your other devices, turn on **Settings → iCloud S
 
 | Action | Shortcut |
 |---|---|
-| Search messages (Search or Commands) | ⌘F |
+| Search messages (Search or Commands) | ⇧⌘F |
 | Run a command (Search or Commands, with `>`) | ⇧⌘P |
 | Go to channel or conversation | ⌘P or ⌘K |
 | Select theme | ⌃⌘T |

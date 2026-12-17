@@ -1,6 +1,6 @@
 ---
 title: Command Palette & Quick Switcher
-description: Search messages or run any command from one field (⌘F on a Mac, ⇧⌘P for commands), jump to any conversation (⌘P), and preview themes live with Select Theme (⌃⌘T).
+description: Search messages or run any command from one field (⇧⌘F, or ⇧⌘P for commands), jump to any conversation (⌘P), and preview themes live with Select Theme (⌃⌘T).
 ---
 
 # Command Palette & Quick Switcher
@@ -9,7 +9,7 @@ Vela has a [VS Code](https://code.visualstudio.com)-style **Search or Commands**
 
 | Press | To |
 | --- | --- |
-| <kbd>⌘F</kbd> (on a Mac) | Search your messages, in [Search or Commands](#search-or-commands) |
+| <kbd>⇧⌘F</kbd> | Search your messages, in [Search or Commands](#search-or-commands) |
 | <kbd>⇧⌘P</kbd> | Run any command or change a setting, in Search or Commands |
 | <kbd>⌘P</kbd> (or <kbd>⌘K</kbd> on a Mac) | Go to a channel, conversation or network console |
 | <kbd>⌃⌘T</kbd> | Select a theme, previewing each one live |
@@ -19,7 +19,7 @@ They're also in the menu bar<Device ipad> (on iPad, with a keyboard)</Device>: *
 :::
 
 ::: device touch
-With a keyboard, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> work as on a Mac. <kbd>⌘K</kbd> and <kbd>⌘F</kbd> are the Mac's alone: on iPhone and iPad, <kbd>⌘F</kbd> is the system's Find, so press <kbd>⇧⌘P</kbd> and one <kbd>Backspace</kbd> to search messages from the keyboard. Without one:
+With a keyboard, <kbd>⇧⌘F</kbd>, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> work as on a Mac (<kbd>⌘K</kbd> is the Mac's alone). Without one:
 
 - **Tap <Device ipad>the Search or Commands field, or </Device>the magnifying glass** at the top of the conversation to search, and type <kbd>></kbd> first for commands.
 - **Touch and hold the conversation's name** at the top and choose **Commands…** (Search or Commands' list of commands) or **Go to Conversation…**.
@@ -34,24 +34,24 @@ Tap a row to choose it, and tap outside the list to close it.
 One field searches your messages and runs your commands, as VS Code's does.
 
 ::: device mac
-It's in the title bar, before its buttons, and reads **Search or type > for commands**. Click it, or press <kbd>⌘F</kbd>, and start typing: what it finds drops down from the field. When the title bar is short of room for it (in a narrow window), and with [tabs in the title bar](/guide/tab-stacks), a magnifying glass takes its place, and the list opens at the top of the window with a field of its own.
+It's in the title bar, before its buttons, and reads **Search or type > for commands**. Click it, or press <kbd>⇧⌘F</kbd> (as in VS Code), and start typing: what it finds drops down from the field. When the title bar is short of room for it (in a narrow window), and with [tabs in the title bar](/guide/tab-stacks), a magnifying glass takes its place, and the list opens at the top of the window with a field of its own.
 :::
 
 ::: device ipad
-It's in the title bar, before its buttons, and reads **Search or type > for commands**. Tap it and start typing: what it finds drops down from the field. At the largest text sizes, in a window too narrow for the panes side by side, where the title bar is short of room, and with [tabs in the title bar](/guide/tab-stacks), a magnifying glass takes its place, and the list opens at the top of the screen with a field of its own.
+It's in the title bar, before its buttons, and reads **Search or type > for commands**. Tap it, or press <kbd>⇧⌘F</kbd> with a keyboard, and start typing: what it finds drops down from the field. At the largest text sizes, in a window too narrow for the panes side by side, where the title bar is short of room, and with [tabs in the title bar](/guide/tab-stacks), a magnifying glass takes its place, and the list opens at the top of the screen with a field of its own.
 :::
 
 ::: device iphone
-Tap the magnifying glass at the top of the conversation. The list opens at the top of the screen, with a field of its own to type in.
+Tap the magnifying glass at the top of the conversation (or press <kbd>⇧⌘F</kbd> with a keyboard). The list opens at the top of the screen, with a field of its own to type in.
 :::
 
 - **Type some words** to [search your messages](#search-messages).
 - **Type <kbd>></kbd> first** to list commands and settings instead, as VS Code's command palette does: `>unread` finds **Go: Next Unread** and **Layout: Show Unread Counts on Tabs**. A setting's switch is checked while it's on, and choosing it turns it on or off. See [Run a Command](#run-a-command) and [Change a Setting](#change-a-setting).
 - <kbd>⇧⌘P</kbd><Device touch> (or **Commands…**)</Device> opens it with `> ` filled in. Delete the `>` (one <kbd>Backspace</kbd> after `> `) to go back to messages.
 - Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>, and <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> to choose. <kbd>Esc</kbd><Device touch>, or a tap outside the list,</Device> closes it.
-- Pressing <kbd>⇧⌘P</kbd> again closes it<Device mac>, as <kbd>⌘F</kbd> does on your messages; each one switches it to its own list</Device><Device touch>; from your messages, it switches to commands</Device>.
+- Pressing <kbd>⇧⌘F</kbd> or <kbd>⇧⌘P</kbd> again closes it; the other one switches it to its own list.
 
-The line at the top of the list says which list it's showing, and how to get to the other one.<Device mac> In the Settings window, <kbd>⌘F</kbd> still searches settings (and finds text in settings.json's view).</Device>
+The line at the top of the list says which list it's showing, and how to get to the other one.<Device mac> In the Settings window, <kbd>⌘F</kbd> searches settings (and finds text in settings.json's view).</Device>
 
 <DeviceVideo name="command-palette" alt="Using Search or Commands: opening it on commands with > filled in, typing a few letters to find View: Toggle Member List, and choosing it" />
 
@@ -123,9 +123,9 @@ Settings that only mean something on the Mac, such as the Dock's, aren't listed 
 
 ## Search Messages
 
-<Screenshot src="/screenshots/search-messages.webp" alt="Search or Commands in Vela Night: the field in the title bar reads release, and under it a list drops down, headed Messages, type > for commands and settings, with two messages found: nadia's reads the release notes in #vela on Libera.Chat, highlighted, and rafael's question about the upgrade notes and the release team in #debian on OFTC, each with where and when" alt-iphone="Search or Commands on iPhone, opened from the magnifying glass: a panel at the top of the screen with a field of its own reading release, above two messages found, nadia's in #vela and rafael's in #debian, each with where and when" alt-ipad="Search or Commands on iPad: the field in the title bar reads release, and under it two messages found drop down, nadia's in #vela and rafael's in #debian, each with where and when" caption="Searching messages (⌘F)." caption-iphone="Searching messages on iPhone." caption-ipad="Searching messages on iPad." />
+<Screenshot src="/screenshots/search-messages.webp" alt="Search or Commands in Vela Night: the field in the title bar reads release, and under it a list drops down, headed Messages, type > for commands and settings, with two messages found: nadia's reads the release notes in #vela on Libera.Chat, highlighted, and rafael's question about the upgrade notes and the release team in #debian on OFTC, each with where and when" alt-iphone="Search or Commands on iPhone, opened from the magnifying glass: a panel at the top of the screen with a field of its own reading release, above two messages found, nadia's in #vela and rafael's in #debian, each with where and when" alt-ipad="Search or Commands on iPad: the field in the title bar reads release, and under it two messages found drop down, nadia's in #vela and rafael's in #debian, each with where and when" caption="Searching messages (⇧⌘F)." caption-iphone="Searching messages on iPhone." caption-ipad="Searching messages on iPad." />
 
-Type a few words in [Search or Commands](#search-or-commands) (<Device mac><kbd>⌘F</kbd>, or click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
+Type a few words in [Search or Commands](#search-or-commands) (<kbd>⇧⌘F</kbd>, or <Device mac>click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
 
 ## Select a Theme
 

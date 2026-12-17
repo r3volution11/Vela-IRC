@@ -21,7 +21,7 @@ Every command, with or without a shortcut, is also among the commands in [Search
 
 | Action | Shortcut |
 | --- | --- |
-| Search messages, in [Search or Commands](/guide/command-palette#search-or-commands) (**Edit → Search Messages…**) <Badge text="Mac" /> | <kbd>⌘F</kbd> |
+| Search messages, in [Search or Commands](/guide/command-palette#search-or-commands) (**Edit → Search Messages…**) | <kbd>⇧⌘F</kbd> |
 | Run a command or change a setting: Search or Commands with <kbd>></kbd> typed (**View → Command Palette…**) | <kbd>⇧⌘P</kbd> |
 | Go to a channel or conversation | <kbd>⌘P</kbd>, or <kbd>⌘K</kbd> on a Mac |
 | Select Theme… (live preview) | <kbd>⌃⌘T</kbd> |
@@ -244,10 +244,10 @@ In [Search or Commands](/guide/command-palette#search-or-commands), where typing
 
 | Action | Shortcut |
 | --- | --- |
-| Open it on your messages, or close it <Badge text="Mac" /> | <kbd>⌘F</kbd> |
+| Open it on your messages, or close it | <kbd>⇧⌘F</kbd> |
 | Open it on commands and settings, with `> ` filled in, or close it | <kbd>⇧⌘P</kbd> |
 | Switch from messages to commands | type <kbd>></kbd> first |
-| Switch back to messages | delete the <kbd>></kbd> (one <kbd>Backspace</kbd> after `> `), or on a Mac <kbd>⌘F</kbd> |
+| Switch back to messages | delete the <kbd>></kbd> (one <kbd>Backspace</kbd> after `> `), or <kbd>⇧⌘F</kbd> |
 | Move through the results | <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>⌃P</kbd> <kbd>⌃N</kbd> |
 | Move a page at a time | <kbd>Page Up</kbd> <kbd>Page Down</kbd> |
 | Show the message in its conversation, or run the command | <kbd>Return</kbd> |
@@ -270,7 +270,7 @@ In **Settings → Advanced**. See [Settings editor](/customize/settings-editor).
 
 | Action | Shortcut |
 | --- | --- |
-| Search settings (UI view; in the Settings window, <kbd>⌘F</kbd> is this search, not the main window's) | <kbd>⌘F</kbd> |
+| Search settings (UI view) | <kbd>⌘F</kbd> |
 | Clear the search | <kbd>Esc</kbd> |
 
 In the [JSON view](/customize/settings-editor#json-view), on a Mac:
@@ -300,7 +300,6 @@ With a keyboard, iPad and iPhone have the shortcuts on this page, apart from the
 What's only on a Mac, and what to use instead:
 
 - <kbd>⌘K</kbd>: use <kbd>⌘P</kbd> to go to a conversation.
-- <kbd>⌘F</kbd>, which is the system's Find on iPhone and iPad: press <kbd>⇧⌘P</kbd> and one <kbd>Backspace</kbd> to search your messages in Search or Commands.
 - <kbd>⌥⌘3</kbd>: use <kbd>⌘L</kbd> for the message box.
 - <kbd>⌃Tab</kbd> and <kbd>⌃⇧Tab</kbd>: use <kbd>⇧⌘]</kbd> and <kbd>⇧⌘[</kbd> for the next and previous tab.
 - <kbd>⇧⌘W</kbd>, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘W</kbd> in Settings: Vela has one window there, and Settings is a list of panes, with **Done** to close it.

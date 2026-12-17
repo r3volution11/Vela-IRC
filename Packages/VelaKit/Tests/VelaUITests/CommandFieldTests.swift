@@ -12,7 +12,7 @@ import VelaTheme
 @testable import VelaUI
 
 /// Search or Commands' rules, apart from its views: ">" first lists
-/// commands, ⌘F and ⇧⌘P open, switch and close it, and what it says.
+/// commands, ⇧⌘F and ⇧⌘P open, switch and close it, and what it says.
 @Suite("Search or Commands: the field's rules")
 struct CommandFieldTests {
     @Test func greaterThanFirstListsCommands() {
@@ -54,7 +54,7 @@ struct CommandFieldTests {
         #expect(CommandField.text(afterEditFrom: "rel", to: "rele") == "rele")
     }
 
-    /// ⌘F and ⇧⌘P open it on their list, switch it there from the other,
+    /// ⇧⌘F and ⇧⌘P open it on their list, switch it there from the other,
     /// and close it when it's already on theirs.
     @Test func shortcutsOpenSwitchAndClose() {
         #expect(CommandField.toggle(.messages, openText: nil) == .open(""))
@@ -90,14 +90,35 @@ struct CommandFieldTests {
     /// The field shows where the title bar has room for it beside the
     /// conversation's name; short of it, a magnifying glass.
     @Test func roomForTheField() {
+        let field: CGFloat = 270
         let reserved: CGFloat = 16 + 12 + CommandFieldMetrics.buttonWidth * 3
-        let needed = reserved + CommandFieldMetrics.width + CommandFieldMetrics.trailingGap + CommandFieldMetrics.minimumTitleWidth
-        #expect(CommandFieldMetrics.hasRoom(width: needed, reserved: reserved))
-        #expect(!CommandFieldMetrics.hasRoom(width: needed - 1, reserved: reserved))
+        let needed = reserved + field + CommandFieldMetrics.trailingGap + CommandFieldMetrics.minimumTitleWidth
+        #expect(CommandFieldMetrics.hasRoom(width: needed, reserved: reserved, field: field))
+        #expect(!CommandFieldMetrics.hasRoom(width: needed - 1, reserved: reserved, field: field))
         // Bigger text wants more room for the name.
-        #expect(!CommandFieldMetrics.hasRoom(width: needed, reserved: reserved, scale: 1.5))
+        #expect(!CommandFieldMetrics.hasRoom(width: needed, reserved: reserved, field: field, scale: 1.5))
         // The Mac's narrowest conversation column (360) has no room.
-        #expect(!CommandFieldMetrics.hasRoom(width: 360, reserved: reserved))
+        #expect(!CommandFieldMetrics.hasRoom(width: 360, reserved: reserved, field: field))
+    }
+
+    /// The Mac's field is wide enough for its placeholder to read whole
+    /// beside the glass and ⇧⌘F ("Search or type > for comm…" was cut
+    /// off at 240 points), and no wider than 320.
+    @MainActor
+    @Test func theMacsFieldFitsItsPlaceholder() {
+        let width = CommandFieldMetrics.width
+        #expect(width >= 240 && width <= 320, "\(width)")
+        let text = (CommandField.placeholder as NSString).size(withAttributes: [.font: PlatformFont.ui(size: CommandFieldMetrics.fontSize)]).width
+        let key = (CommandField.keyHint as NSString).size(withAttributes: [.font: PlatformFont.ui(size: CommandFieldMetrics.keyFontSize, weight: .medium)]).width
+        let chrome: CGFloat = 10 + CommandFieldMetrics.glassWidth + 6 + 6 + 10 + 10
+        #expect(width >= chrome + text + key, "\(width) < \(chrome + text + key)")
+        // At the widths people use, with the sidebar and the member list
+        // open, the title bar has room for it: 1280 and 1440 points wide,
+        // less a 220-point sidebar and a 180-point member list.
+        let reserved: CGFloat = 16 + 12 + CommandFieldMetrics.buttonWidth * 3
+        for window: CGFloat in [1280, 1440] {
+            #expect(CommandFieldMetrics.hasRoom(width: window - 220 - 180, reserved: reserved), "\(window)")
+        }
     }
 
     /// The results hang from the field: their right edge under its right
@@ -132,14 +153,16 @@ struct CommandFieldStateTests {
         return (catalog, themes)
     }
 
-    /// ⌘F is Search Messages… and ⇧⌘P the Command Palette…, and nothing
-    /// else in the catalog takes either.
-    @Test func commandFAndShiftCommandP() throws {
+    /// ⇧⌘F is Search Messages… and ⇧⌘P the Command Palette…, as in VS
+    /// Code, and nothing else in the catalog takes either; nothing takes
+    /// ⌘F, left for finding in the conversation.
+    @Test func shiftCommandFAndShiftCommandP() throws {
         let app = AppModel.demo()
         let (catalog, themes) = catalog(app, uiState: UIState())
         defer { try? FileManager.default.removeItem(at: themes) }
         #expect(catalog.searchMessages.shortcut == VelaCommandCatalog.Shortcuts.searchMessages)
-        #expect(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.searchMessages) == "⌘F")
+        #expect(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.searchMessages) == "⇧⌘F")
+        #expect(CommandField.keyHint == ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.searchMessages))
         #expect(catalog.commandPalette.shortcut == VelaCommandCatalog.Shortcuts.commandPalette)
         #expect(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.commandPalette) == "⇧⌘P")
         // ⌘P and ⌘K stay Go to Conversation.
@@ -150,9 +173,10 @@ struct CommandFieldStateTests {
         let taking = { (shortcut: KeyboardShortcut) in all.filter { $0.shortcut == shortcut }.map(\.id) }
         #expect(Set(taking(VelaCommandCatalog.Shortcuts.searchMessages)) == ["go.searchMessages"])
         #expect(Set(taking(VelaCommandCatalog.Shortcuts.commandPalette)) == ["view.commandPalette"])
+        #expect(taking(KeyboardShortcut("f", modifiers: .command)).isEmpty)
     }
 
-    /// ⌘F opens it on messages, ⇧⌘P on commands with ">" filled in; the
+    /// ⇧⌘F opens it on messages, ⇧⌘P on commands with ">" filled in; the
     /// other switches it, and the same one again closes it.
     @Test func theShortcutsOpenSwitchAndCloseIt() {
         let app = AppModel.demo()

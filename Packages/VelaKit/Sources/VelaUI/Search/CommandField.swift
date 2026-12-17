@@ -22,8 +22,9 @@ import VelaIntents
 //   place (`CommandFieldMagnifier`), and the panel it opens carries a field
 //   of its own at the top.
 //
-// ⌘F opens it on messages (on the Mac: iPadOS keeps ⌘F for its own Find),
-// ⇧⌘P on commands, with ">" filled in; Esc closes it. Message search's other ways in (vela://search, AppleScript's
+// ⇧⌘F opens it on messages, as VS Code's Search does, and ⇧⌘P on commands,
+// with ">" filled in; Esc closes it. ⌘F is left for finding in the
+// conversation. Message search's other ways in (vela://search, AppleScript's
 // `search`, Spotlight's "Search in Vela") open it too.
 
 /// What the field lists.
@@ -52,13 +53,11 @@ nonisolated enum CommandField {
     /// VoiceOver's name for the field, and for the magnifying glass.
     static let accessibilityLabel = "Search or Commands"
     static let accessibilityHint = "Searches messages. Type a greater-than sign first for commands and settings."
-    /// The pointer's tooltip. ⌘F is the Mac's (iPadOS keeps it for its own
-    /// Find); ⇧⌘P works on both.
-    #if os(macOS)
-    static let help = "Search messages, or type > for commands and settings (⌘F, ⇧⌘P)"
-    #else
-    static let help = "Search messages, or type > for commands and settings (⇧⌘P)"
-    #endif
+    /// The pointer's tooltip.
+    static let help = "Search messages (⇧⌘F), or type > for commands and settings (⇧⌘P)"
+    /// The shortcut the field shows: Search Messages… (⇧⌘F, as VS Code's
+    /// Search). ⌘F is left for finding in the conversation.
+    static let keyHint = "⇧⌘F"
 
     /// What a mode starts with: nothing to search for yet, or the prefix.
     static func initialText(for mode: CommandFieldMode) -> String {
@@ -104,7 +103,7 @@ nonisolated enum CommandField {
         count == 0 ? "No matching commands" : StatusAnnouncement.count(count, "command or setting", "commands and settings")
     }
 
-    /// What ⌘F (`messages`) or ⇧⌘P (`commands`) does, with the field
+    /// What ⇧⌘F (`messages`) or ⇧⌘P (`commands`) does, with the field
     /// closed (`openText` nil) or open with `openText` in it: opens it,
     /// switches it to the other list, or, pressed again, closes it (as the
     /// palette's shortcuts do, and Spotlight's).
@@ -211,7 +210,7 @@ final class CommandFieldModel: Identifiable {
 // MARK: - Opening and closing
 
 extension CommandField {
-    /// Opens the field on `mode`: ⌘F and the magnifying glass on messages,
+    /// Opens the field on `mode`: ⇧⌘F and the magnifying glass on messages,
     /// ⇧⌘P and Commands… on commands. Closes what else would be in front
     /// of it (the palette, Activity).
     @MainActor
@@ -241,7 +240,7 @@ extension CommandField {
         uiState.commandField = model
     }
 
-    /// ⌘F or ⇧⌘P: opens the field on `mode`, switches it there, or closes
+    /// ⇧⌘F or ⇧⌘P: opens the field on `mode`, switches it there, or closes
     /// it (`toggle(_:openText:)`).
     @MainActor
     static func toggle(_ mode: CommandFieldMode, uiState: UIState) {

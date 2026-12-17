@@ -222,14 +222,14 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("palette")
     }
 
-    /// Search or Commands searching messages: ⌘F, through the menu bar's
+    /// Search or Commands searching messages: ⇧⌘F, through the menu bar's
     /// Edit → Search Messages…, puts the keys in the title bar's field;
     /// typing finds messages under it.
     func testSearchOrCommandsSearching() {
         launch()
-        app.typeKey("f", modifierFlags: .command)
+        app.typeKey("f", modifierFlags: [.command, .shift])
         let field = app.textFields["Search or Commands"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "⌘F opens Search or Commands")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "⇧⌘F opens Search or Commands")
         app.typeText("release")
         XCTAssertTrue(element(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "a message found")
         audit("palette, searching")
