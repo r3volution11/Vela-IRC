@@ -194,6 +194,35 @@ extension EmbedInfo {
         EmbedInfo(provider: .reddit, videoID: id, embedURL: RedditLinks.playlistURL(videoID: id))
     }
 
+    /// The same video, starting `seconds` in: where a player Vela closed
+    /// had got to. YouTube, Vimeo and Twitch videos take a start time;
+    /// Twitch clips and Streamable start over, and Reddit's videos play in
+    /// AVKit, which seeks instead.
+    public func starting(at seconds: Int) -> EmbedInfo {
+        guard seconds > 0, var components = URLComponents(url: embedURL, resolvingAgainstBaseURL: false) else { return self }
+        func set(_ name: String, to value: String) {
+            var items = components.queryItems ?? []
+            if let index = items.firstIndex(where: { $0.name == name }) {
+                items[index].value = value
+            } else {
+                items.append(URLQueryItem(name: name, value: value))
+            }
+            components.queryItems = items
+        }
+        switch provider {
+        case .youtube: set("start", to: String(seconds))
+        // Vimeo's player reads the start time from the fragment.
+        case .vimeo: components.fragment = "t=\(seconds)s"
+        case .twitch where components.host == "player.twitch.tv": set("time", to: TimestampParser.twitchFormat(seconds))
+        case .twitch, .streamable, .reddit: return self
+        }
+        guard let url = components.url else { return self }
+        var started = self
+        started.embedURL = url
+        started.startSeconds = seconds
+        return started
+    }
+
     /// The public page for this video, used as the `url` parameter of oEmbed lookups.
     var canonicalPageURL: URL? {
         switch provider {

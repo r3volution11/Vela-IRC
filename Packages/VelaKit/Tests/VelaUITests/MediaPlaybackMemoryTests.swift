@@ -2,13 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import AppKit
 import Foundation
 import Testing
 import VelaMedia
 @testable import VelaUI
 
-/// What a GIF someone paused or played keeps while Vela runs
-/// (`MediaPlaybackMemory`).
+/// What a GIF someone paused or played, and a video Vela closed, keep
+/// while Vela runs (`MediaPlaybackMemory`).
 @MainActor
 @Suite("Media playback memory")
 struct MediaPlaybackMemoryTests {
@@ -72,6 +73,13 @@ struct MediaPlaybackMemoryTests {
         #expect(memory.animationChoice(for: kept) == false, "the one in use stays")
         #expect(memory.animationChoice(for: keys[99]) == true, "the newest stays")
         #expect(memory.animationChoice(for: keys[1]) == nil, "the oldest go")
+
+        for index in 0..<100 {
+            memory.rememberVideoPosition(Double(index + 1), for: keys[index])
+        }
+        #expect(memory.videoPositionCount <= 40)
+        #expect(memory.videoPosition(for: keys[99]) == 100)
+        #expect(memory.videoPosition(for: keys[0]) == nil)
     }
 
     @Test func theSharedMemoryHoldsAFewHundred() {
@@ -124,5 +132,137 @@ struct MediaPlaybackMemoryTests {
             isReady: true, isBlurred: true, isVisible: true, userChoice: choice,
             reduceMotion: false, compact: false, hovering: false
         ))
+    }
+
+    // MARK: Video positions
+
+    @Test func aVideoPicksUpOnlyBetweenItsStartAndItsEnd() {
+        #expect(VideoResume.position(seconds: 42, duration: 600) == 42)
+        #expect(VideoResume.position(seconds: 42, duration: nil) == 42)
+        #expect(VideoResume.position(seconds: 0.4, duration: 600) == nil, "barely started")
+        #expect(VideoResume.position(seconds: 599.5, duration: 600) == nil, "at its end: start over")
+        #expect(VideoResume.position(seconds: .nan, duration: 600) == nil)
+        #expect(VideoResume.position(seconds: 42, duration: .infinity) == 42, "a stream")
+    }
+}
+
+// MARK: - The store
+
+/// A player that says where it is.
+@MainActor
+private final class PositionedSurface: EmbedPlaybackSurface {
+    let source: EmbedPlayerSource
+    let view = NSView(frame: NSRect(x: 0, y: 0, width: 10, height: 10))
+    var isInFullscreen = false
+    var onEvent: ((EmbedPlaybackEvent) -> Void)?
+    var resumePosition: Double?
+    private(set) var seeks: [Double] = []
+
+    init(source: EmbedPlayerSource) {
+        self.source = source
+    }
+
+    func pause() {}
+    func seek(to seconds: Double) { seeks.append(seconds) }
+    func stop() { view.removeFromSuperview() }
+}
+
+/// The players it made.
+@MainActor
+private final class MadeSurfaces {
+    var all: [PositionedSurface] = []
+}
+
+@MainActor
+@Suite("Embed player store: picking up again")
+struct EmbedPlayerResumeTests {
+    private let memory = MediaPlaybackMemory()
+    private let made = MadeSurfaces()
+
+    private func makeStore() -> EmbedPlayerStore {
+        EmbedPlayerStore(
+            makeSurface: { [made] source in
+                let surface = PositionedSurface(source: source)
+                made.all.append(surface)
+                return surface
+            },
+            deferral: { _, _ in },
+            memory: memory
+        )
+    }
+
+    private func key(_ name: String) -> EmbedPlayerKey {
+        EmbedPlayerKey(lineID: UUID(), linkID: name)
+    }
+
+    @discardableResult
+    private func start(_ store: EmbedPlayerStore, _ key: EmbedPlayerKey, source: EmbedPlayerSource? = nil) -> PositionedSurface {
+        let url = URL(string: "https://example.com/\(key.linkID).mp4")!
+        store.start(
+            key,
+            source: source ?? .file(url),
+            info: EmbedPlayerInfo(linkURL: url, title: key.linkID, provider: nil, siteName: "example.com", aspectRatio: 16.0 / 9.0)
+        )
+        // swiftlint:disable:next force_cast
+        return store.surface(for: key) as! PositionedSurface
+    }
+
+    @Test func aPlayerClosedForAFourthPicksUpWhereItWas() {
+        let store = makeStore()
+        let first = key("a")
+        let surface = start(store, first)
+        surface.resumePosition = 42
+        for name in ["b", "c", "d"] { start(store, key(name)) }
+        #expect(!store.isLive(first))
+        #expect(memory.videoPosition(for: first) == 42)
+
+        let again = start(store, first)
+        #expect(again !== surface)
+        #expect(again.seeks == [42])
+        #expect(memory.videoPosition(for: first) == nil, "used up")
+    }
+
+    @Test func closingTheWindowRemembersEveryPlayer() {
+        let store = makeStore()
+        let a = key("a")
+        let b = key("b")
+        start(store, a).resumePosition = 12
+        start(store, b).resumePosition = nil
+        store.stopAll()
+        #expect(memory.videoPosition(for: a) == 12)
+        #expect(memory.videoPosition(for: b) == nil, "nowhere to pick up from")
+        #expect(start(store, b).seeks.isEmpty)
+    }
+
+    @Test func aVideoTheUserStopsStartsOver() {
+        let store = makeStore()
+        let a = key("a")
+        start(store, a).resumePosition = 30
+        store.stopAll()
+        #expect(memory.videoPosition(for: a) == 30)
+        start(store, a).resumePosition = 50
+        store.stop(a)
+        #expect(memory.videoPosition(for: a) == nil)
+        #expect(start(store, a).seeks.isEmpty)
+    }
+
+    @Test func aProvidersPlayerStartsThereFromItsAddress() throws {
+        let store = makeStore()
+        let a = key("yt")
+        guard case .embed(let video) = MediaClassifier.classify(URL(string: "https://www.youtube.com/watch?v=aqz-KE-bpKQ")!) else {
+            Issue.record("not a YouTube video")
+            return
+        }
+        start(store, a, source: .embed(video)).resumePosition = 95.6
+        store.stopAll()
+        start(store, a, source: .embed(video))
+        let source = try #require(made.all.last?.source)
+        guard case .embed(let started) = source else {
+            Issue.record("not an embed: \(source)")
+            return
+        }
+        #expect(started.startSeconds == 95)
+        let query = URLComponents(url: started.embedURL, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(query.first { $0.name == "start" }?.value == "95")
     }
 }

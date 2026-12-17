@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import AVFoundation
 import SwiftUI
 import Testing
 @testable import VelaCore
@@ -13,7 +14,7 @@ import VelaTestKit
 
 extension LinkSelectionTests {
     /// Leaving a conversation and coming back: a GIF someone paused stays
-    /// paused.
+    /// paused, and a video is where it was, paused.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
@@ -21,6 +22,7 @@ extension LinkSelectionTests {
     @Suite("Media coming back to a conversation", .serialized)
     struct MediaPlaybackHostedTests {
         private static let gifLink = URL(string: "https://gifs.example.com/vela-tests/spin.gif")!
+        private static let videoLink = URL(string: "https://videos.example.com/vela-tests/clip.mp4")!
         private static let gifLabel = "Animated image: spin.gif"
 
         private struct Hosted {
@@ -146,6 +148,97 @@ extension LinkSelectionTests {
             try await goAwayAndBack(hosted)
             #expect(await waitForGIF(offering: "Pause animation", in: hosted), "the GIF played again came back paused")
             #expect(memory.animationChoice(for: key) == true)
+        }
+
+        // MARK: Videos
+
+        /// A video file of `seconds` seconds at 10 frames a second, on disk.
+        private static func videoFile(seconds: Int) async throws -> URL {
+            let fileURL = FileManager.default.temporaryDirectory.appending(path: "vela-resume-\(UUID().uuidString).mp4")
+            let writer = try AVAssetWriter(outputURL: fileURL, fileType: .mp4)
+            let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+                AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 160, AVVideoHeightKey: 90,
+            ])
+            input.expectsMediaDataInRealTime = false
+            let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferWidthKey as String: 160,
+                kCVPixelBufferHeightKey as String: 90,
+            ])
+            writer.add(input)
+            #expect(writer.startWriting())
+            writer.startSession(atSourceTime: .zero)
+            for frame in 0..<(seconds * 10) {
+                while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+                let pool = try #require(adaptor.pixelBufferPool)
+                var buffer: CVPixelBuffer?
+                CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
+                let pixels = try #require(buffer)
+                CVPixelBufferLockBaseAddress(pixels, [])
+                if let base = CVPixelBufferGetBaseAddress(pixels) {
+                    memset(base, Int32(frame * 7 % 255), CVPixelBufferGetDataSize(pixels))
+                }
+                CVPixelBufferUnlockBaseAddress(pixels, [])
+                adaptor.append(pixels, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10))
+            }
+            input.markAsFinished()
+            await writer.finishWriting()
+            #expect(writer.status == .completed)
+            return fileURL
+        }
+
+        @Test func aVideoComesBackPausedWhereItWas() async throws {
+            let file = try await Self.videoFile(seconds: 30)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let hosted = try await host(Self.videoLink)
+            defer { hosted.window.close() }
+            let store = EmbedPlayerStore.shared
+            let key = EmbedPlayerKey(lineID: hosted.line.id, linkID: EmbedLink(url: Self.videoLink).id)
+            defer { store.stop(key) }
+            let info = EmbedPlayerInfo(linkURL: Self.videoLink, title: "clip.mp4", provider: nil, siteName: "videos.example.com", aspectRatio: 16.0 / 9.0)
+            // As ▶ does, but from the file on disk.
+            store.start(key, source: .file(file), info: info)
+            let surface = try #require(store.surface(for: key) as? FilePlayerSurface)
+            let player = surface.player
+
+            let inItsLine = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                surface.view.window === hosted.window.window
+            }
+            #expect(inItsLine, "the player isn't in its line")
+            let played = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                player.currentTime().seconds >= 1.5
+            }
+            #expect(played, "the video didn't play")
+
+            try await goAwayAndBack(hosted)
+            #expect(player.rate == 0, "leaving didn't pause it")
+            let position = player.currentTime().seconds
+            #expect(position >= 1.5)
+
+            let back = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                surface.view.window === hosted.window.window
+            }
+            #expect(back, "the player didn't come back to its line")
+            #expect(store.placement(of: key) == .inline)
+            #expect(store.surface(for: key) === surface, "the player was made again")
+            // Paused where it was, and it stays paused.
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(player.rate == 0, "it played by itself")
+            #expect(abs(player.currentTime().seconds - position) < 0.2, "moved from \(position) to \(player.currentTime().seconds)")
+
+            // Closing the window closes it; played again, it picks up there.
+            store.stopAll()
+            #expect(!store.isLive(key))
+            #expect(abs((MediaPlaybackMemory.shared.videoPosition(for: key) ?? 0) - position) < 0.2)
+            store.start(key, source: .file(file), info: info)
+            let again = try #require(store.surface(for: key) as? FilePlayerSurface)
+            // Held still, so only the seek can move it.
+            again.pause()
+            let resumed = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                again.player.currentItem?.status == .readyToPlay && again.player.currentTime().seconds > 0.5
+            }
+            #expect(resumed, "it started over, at \(again.player.currentTime().seconds)")
+            #expect(abs(again.player.currentTime().seconds - position) < 0.2)
         }
     }
 }

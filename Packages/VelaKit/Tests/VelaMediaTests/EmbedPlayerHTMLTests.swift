@@ -58,6 +58,34 @@ import Testing
         #expect(streamable.absoluteString == "https://streamable.com/e/abc123?autoplay=1")
     }
 
+    /// Where a player Vela closed picks up: in the address, for the
+    /// players that take a start time.
+    @Test func startingPartWayIn() throws {
+        let youtube = try embed("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42").starting(at: 95)
+        #expect(youtube.startSeconds == 95)
+        #expect(youtube.embedURL.absoluteString
+            == "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=95&autoplay=1&playsinline=1&rel=0")
+        let short = try embed("https://youtube.com/shorts/dQw4w9WgXcQ").starting(at: 3)
+        #expect(short.embedURL.absoluteString.contains("start=3"))
+        #expect(short.aspectRatio < 1)
+
+        let vimeo = try embed("https://vimeo.com/76979871#t=10s").starting(at: 75)
+        #expect(EmbedPlayerHTML.playerURL(for: vimeo, autoplay: true).absoluteString
+            == "https://player.vimeo.com/video/76979871?autoplay=1#t=75s")
+
+        let vod = try embed("https://www.twitch.tv/videos/123").starting(at: 3_725)
+        #expect(EmbedPlayerHTML.playerURL(for: vod, autoplay: true).absoluteString
+            == "https://player.twitch.tv/?video=123&parent=r3volution11.github.io&time=1h2m5s&autoplay=true")
+
+        // No start time to give: they start over.
+        let clip = try embed("https://clips.twitch.tv/SomeClipSlug")
+        #expect(clip.starting(at: 20) == clip)
+        let streamable = try embed("https://streamable.com/abc123")
+        #expect(streamable.starting(at: 20) == streamable)
+        let video = try embed("https://youtu.be/dQw4w9WgXcQ")
+        #expect(video.starting(at: 0) == video)
+    }
+
     @Test func twitchParentMatchesBaseHost() throws {
         let info = try embed("https://clips.twitch.tv/SomeClipSlug")
         let parent = URLComponents(url: info.embedURL, resolvingAgainstBaseURL: false)?

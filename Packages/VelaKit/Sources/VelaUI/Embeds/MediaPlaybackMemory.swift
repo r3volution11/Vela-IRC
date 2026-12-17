@@ -12,21 +12,26 @@ import Foundation
 ///   the menus, VoiceOver's action). Automatic pauses (scrolled out of
 ///   view, Reduce Motion, a tile holding still) are never stored: they're
 ///   decided again each time, on top of this choice (`GIFPlayback`).
+/// - **Videos:** where a player was when Vela closed it without being asked
+///   (a fourth player started, the window closed), so playing it again
+///   picks up there (`EmbedPlayerStore`).
 ///
 /// Keyed by line and link (`EmbedPlayerKey`), so the same GIF posted twice
-/// is two GIFs. Nothing is written to disk or synced. It keeps the
+/// is two GIFs. Nothing is written to disk or synced. Each kind keeps the
 /// `countLimit` most recently used entries; a row reads one when it's made.
 @MainActor
 final class MediaPlaybackMemory {
     static let shared = MediaPlaybackMemory()
 
-    /// A few hundred GIFs, a few bytes each.
+    /// Entries of each kind: a few hundred GIFs and videos, a few bytes each.
     static let countLimit = 400
 
     private var animationChoices: MemoCache<EmbedPlayerKey, Bool>
+    private var videoPositions: MemoCache<EmbedPlayerKey, Double>
 
     init(countLimit: Int = MediaPlaybackMemory.countLimit) {
         animationChoices = MemoCache(countLimit: countLimit)
+        videoPositions = MemoCache(countLimit: countLimit)
     }
 
     // MARK: GIFs
@@ -46,6 +51,25 @@ final class MediaPlaybackMemory {
     }
 
     var animationChoiceCount: Int { animationChoices.count }
+
+    // MARK: Videos
+
+    /// Seconds into the video where its player was when Vela closed it.
+    func videoPosition(for key: EmbedPlayerKey) -> Double? {
+        videoPositions.value(for: key)
+    }
+
+    func rememberVideoPosition(_ seconds: Double, for key: EmbedPlayerKey) {
+        videoPositions.insert(seconds, for: key)
+    }
+
+    /// The video starts over next time: someone stopped it, or it picked up
+    /// where it was.
+    func forgetVideoPosition(for key: EmbedPlayerKey) {
+        videoPositions.removeValue(for: key)
+    }
+
+    var videoPositionCount: Int { videoPositions.count }
 }
 
 extension GIFPlayback {
@@ -58,5 +82,15 @@ extension GIFPlayback {
         if let pressed { return pressed }
         if remembered == true, reduceMotion { return nil }
         return remembered
+    }
+}
+
+/// Where a video can pick up again: at least a second in, and not at its
+/// end (which starts over). Nil otherwise.
+nonisolated enum VideoResume {
+    static func position(seconds: Double, duration: Double?) -> Double? {
+        guard seconds.isFinite, seconds >= 1 else { return nil }
+        if let duration, duration.isFinite, duration > 0, seconds >= duration - 1 { return nil }
+        return seconds
     }
 }

@@ -40,6 +40,14 @@ enum EmbedPlayerSource: Hashable {
     /// A video without sound that loops like a GIF: muted, no controls.
     case silentLoop(URL)
 
+    /// The same video, starting `seconds` in, for a provider's player that
+    /// takes its start time in its address. Files seek once they start
+    /// instead (`EmbedPlaybackSurface.seek(to:)`).
+    func starting(at seconds: Double) -> EmbedPlayerSource {
+        guard case .embed(let embed) = self else { return self }
+        return .embed(embed.starting(at: Int(seconds)))
+    }
+
     /// A player with sound, not a GIF.
     var hasSound: Bool {
         switch self {
@@ -82,9 +90,21 @@ protocol EmbedPlaybackSurface: AnyObject {
     /// system's full-screen window: it isn't moved, and nothing pauses it.
     var isInFullscreen: Bool { get }
     var onEvent: ((EmbedPlaybackEvent) -> Void)? { get set }
+    /// Seconds into the video, for picking up there if the player is
+    /// closed now (`VideoResume`); nil to start over (a loop, the start or
+    /// the end, or not known).
+    var resumePosition: Double? { get }
     func pause()
+    /// Moves to `seconds` in, just after it was made: a player Vela closed
+    /// picking up where it was.
+    func seek(to seconds: Double)
     /// Stops playback and loading for good and removes the view from its superview.
     func stop()
+}
+
+extension EmbedPlaybackSurface {
+    var resumePosition: Double? { nil }
+    func seek(to seconds: Double) {}
 }
 
 // MARK: - Store
@@ -109,6 +129,10 @@ protocol EmbedPlaybackSurface: AnyObject {
 ///   well within that). Paused players stay live, so scrolling back shows
 ///   them paused in place; the user presses play to resume.
 /// - **Closing the window** stops every player.
+/// - **Picking up again.** A player Vela closed by itself (the live limit,
+///   the window closing) is remembered where it was
+///   (`MediaPlaybackMemory`), and starts there when played again. One the
+///   user stops (×, "Stop Video") starts over.
 /// - Nothing moves, collapses or pauses a player that is in its own full screen.
 @MainActor
 @Observable
@@ -149,15 +173,19 @@ final class EmbedPlayerStore {
     @ObservationIgnored private var clock: UInt64 = 0
     @ObservationIgnored private let makeSurface: SurfaceFactory
     @ObservationIgnored private let deferral: Deferral
+    /// Where players Vela closed by itself were.
+    @ObservationIgnored private let memory: MediaPlaybackMemory
     @ObservationIgnored private weak var hostWindow: PlatformWindow?
     @ObservationIgnored private var windowCloseObserver: (any NSObjectProtocol)?
 
     init(
         makeSurface: @escaping SurfaceFactory = EmbedPlayerStore.makeLiveSurface,
-        deferral: @escaping Deferral = EmbedPlayerStore.mainQueueDeferral
+        deferral: @escaping Deferral = EmbedPlayerStore.mainQueueDeferral,
+        memory: MediaPlaybackMemory = .shared
     ) {
         self.makeSurface = makeSurface
         self.deferral = deferral
+        self.memory = memory
     }
 
     isolated deinit {
@@ -197,7 +225,11 @@ final class EmbedPlayerStore {
         #if os(iOS)
         if source.hasSound { EmbedAudio.playbackStarted() }
         #endif
-        let surface = makeSurface(source)
+        // A player Vela closed by itself picks up where it was.
+        let resumeAt = memory.videoPosition(for: key)
+        memory.forgetVideoPosition(for: key)
+        let surface = makeSurface(resumeAt.map(source.starting(at:)) ?? source)
+        if let resumeAt { surface.seek(to: resumeAt) }
         surface.onEvent = { [weak self] event in self?.handle(event, for: key) }
         entries[key] = Entry(source: source, info: info, surface: surface, lastUsed: tick())
         placements[key] = .inline
@@ -206,8 +238,10 @@ final class EmbedPlayerStore {
         place(key)
     }
 
-    /// Stops `key`'s player for good; its line shows the thumbnail again.
+    /// Stops `key`'s player for good; its line shows the thumbnail again,
+    /// and playing it starts over.
     func stop(_ key: EmbedPlayerKey) {
+        memory.forgetVideoPosition(for: key)
         guard let entry = entries.removeValue(forKey: key) else { return }
         if expandedKey == key { expandedKey = nil }
         placements[key] = nil
@@ -221,9 +255,17 @@ final class EmbedPlayerStore {
         #endif
     }
 
-    /// Stops every player (the window closed).
+    /// Closes every player (the window closed), remembering where each was.
     func stopAll() {
-        for key in Array(entries.keys) { stop(key) }
+        for key in Array(entries.keys) { close(key) }
+    }
+
+    /// Closes `key`'s player without being asked: playing it again picks
+    /// up where it was.
+    private func close(_ key: EmbedPlayerKey) {
+        let position = entries[key]?.surface.resumePosition
+        stop(key)
+        if let position { memory.rememberVideoPosition(position, for: key) }
     }
 
     func pause(_ key: EmbedPlayerKey) {
@@ -433,7 +475,7 @@ final class EmbedPlayerStore {
                 candidate != key && candidate != expandedKey && !entry.surface.isInFullscreen
             }
             guard let oldest = candidates.min(by: { $0.value.lastUsed < $1.value.lastUsed })?.key else { return }
-            stop(oldest)
+            close(oldest)
         }
     }
 
@@ -476,7 +518,9 @@ extension EmbedPlayerStore {
 ///
 /// A script in its own content world reports media starting in any frame
 /// (the provider's iframe included), so pressing play in the provider's
-/// controls pauses the other players. It sends nothing anywhere else.
+/// controls pauses the other players, and where the video is (as it pauses,
+/// and once a second while it plays), so a player Vela closes can pick up
+/// there. It sends nothing anywhere else.
 final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelegate, WKUIDelegate {
     let webView: EmbedWebView
     var view: PlatformView { webView }
@@ -485,15 +529,35 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
 
     private var fullscreenObservation: NSKeyValueObservation?
     private var wasInFullscreen = false
+    /// Where the video was at its last report: seconds in, and its length.
+    private var reportedTime: (seconds: Double, duration: Double)?
+
+    var resumePosition: Double? {
+        reportedTime.flatMap { VideoResume.position(seconds: $0.seconds, duration: $0.duration) }
+    }
 
     private static let world = WKContentWorld.world(name: "VelaPlayer")
     private static let messageName = "velaPlayback"
     private static let playReporter = """
     (() => {
       const isMedia = (target) => target && (target.tagName === 'VIDEO' || target.tagName === 'AUDIO');
+      const post = (message) => {
+        try { window.webkit.messageHandlers.\(messageName).postMessage(message); } catch (error) {}
+      };
+      let reported = 0;
+      const reportTime = (media) => {
+        if (!(media.duration > 0) || !isFinite(media.duration)) return;
+        reported = Date.now();
+        post({ time: media.currentTime, duration: media.duration });
+      };
       document.addEventListener('play', (event) => {
-        if (!isMedia(event.target)) return;
-        try { window.webkit.messageHandlers.\(messageName).postMessage('play'); } catch (error) {}
+        if (isMedia(event.target)) post('play');
+      }, true);
+      document.addEventListener('pause', (event) => {
+        if (isMedia(event.target)) reportTime(event.target);
+      }, true);
+      document.addEventListener('timeupdate', (event) => {
+        if (isMedia(event.target) && Date.now() - reported >= 1000) reportTime(event.target);
       }, true);
     })();
     """
@@ -519,6 +583,7 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         webView = EmbedWebView(frame: .zero, configuration: configuration)
         super.init()
         messages.onPlay = { [weak self] in self?.onEvent?(.startedPlaying) }
+        messages.onTime = { [weak self] seconds, duration in self?.reportedTime = (seconds, duration) }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.underPageBackgroundColor = .black
@@ -603,9 +668,17 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
 /// surface alive.
 private final class PlaybackMessageProxy: NSObject, WKScriptMessageHandler {
     var onPlay: (() -> Void)?
+    /// Seconds in, and the video's length.
+    var onTime: ((Double, Double) -> Void)?
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.body as? String == "play" { onPlay?() }
+        if message.body as? String == "play" {
+            onPlay?()
+        } else if let report = message.body as? [String: Any],
+                  let seconds = (report["time"] as? NSNumber)?.doubleValue,
+                  let duration = (report["duration"] as? NSNumber)?.doubleValue {
+            onTime?(seconds, duration)
+        }
     }
 }
 
@@ -622,9 +695,12 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
 
     private var statusObservation: NSKeyValueObservation?
     private var loopObserver: (any NSObjectProtocol)?
+    /// A muted loop, which has nowhere to pick up from.
+    fileprivate let loops: Bool
 
     init(url: URL, loops: Bool = false) {
         player = AVPlayer(url: url)
+        self.loops = loops
         player.preventsDisplaySleepDuringVideoPlayback = !loops
         playerView = EmbedAVPlayerView()
         super.init()
@@ -699,9 +775,12 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
 
     private var statusObservation: NSKeyValueObservation?
     private var loopObserver: (any NSObjectProtocol)?
+    /// A muted loop, which has nowhere to pick up from.
+    fileprivate let loops: Bool
 
     init(url: URL, loops: Bool = false) {
         player = AVPlayer(url: url)
+        self.loops = loops
         hostView = PlayerControllerHostView(controller: controller)
         super.init()
         controller.player = player
@@ -836,6 +915,17 @@ enum EmbedAudio {
     }
 }
 #endif
+
+extension FilePlayerSurface {
+    var resumePosition: Double? {
+        guard !loops else { return nil }
+        return VideoResume.position(seconds: player.currentTime().seconds, duration: player.currentItem?.duration.seconds)
+    }
+
+    func seek(to seconds: Double) {
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+}
 
 // MARK: - Host
 
