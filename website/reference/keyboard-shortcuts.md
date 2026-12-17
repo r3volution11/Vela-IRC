@@ -22,6 +22,7 @@ Every command, with or without a shortcut, is also among the commands in [Search
 | Action | Shortcut |
 | --- | --- |
 | Search messages, in [Search or Commands](/guide/command-palette#search-or-commands) (**Edit → Search Messages…**) | <kbd>⇧⌘F</kbd> |
+| Find words in the conversation you're in, with [Find in Conversation](/guide/command-palette#find-in-conversation) (**Edit → Find**) | <kbd>⌘F</kbd> |
 | Run a command or change a setting: Search or Commands with <kbd>></kbd> typed (**View → Command Palette…**) | <kbd>⇧⌘P</kbd> |
 | Go to a channel or conversation | <kbd>⌘P</kbd>, or <kbd>⌘K</kbd> on a Mac |
 | Select Theme… (live preview) | <kbd>⌃⌘T</kbd> |
@@ -252,6 +253,19 @@ In [Search or Commands](/guide/command-palette#search-or-commands), where typing
 | Move a page at a time | <kbd>Page Up</kbd> <kbd>Page Down</kbd> |
 | Show the message in its conversation, or run the command | <kbd>Return</kbd> |
 | Close | <kbd>Esc</kbd> |
+
+## Find in Conversation {#find-in-conversation}
+
+In [Find in Conversation](/guide/command-palette#find-in-conversation), whose matches are counted from the newest (match 1 is nearest the bottom):
+
+| Action | Shortcut |
+| --- | --- |
+| Open it, or put the keys back in its field | <kbd>⌘F</kbd> |
+| Next match, older (**Edit → Find → Find Next**) | <kbd>⌘G</kbd>, or <kbd>Return</kbd> or <kbd>↑</kbd> in the field <Badge text="Mac" /> |
+| Previous match, newer (**Edit → Find → Find Previous**) | <kbd>⇧⌘G</kbd>, or <kbd>⇧Return</kbd> or <kbd>↓</kbd> in the field <Badge text="Mac" /> |
+| Close it and clear the highlights | <kbd>Esc</kbd> |
+
+On iPhone and iPad it's the system's find bar, with the system's keys: <kbd>⌘F</kbd>, <kbd>⌘G</kbd> and <kbd>⇧⌘G</kbd>.
 
 ## Settings
 

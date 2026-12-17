@@ -98,6 +98,9 @@ shots=(
   # iPad's title bar field, iPhone's magnifying glass and its panel).
   'command-palette            both   night  --command-field "> unread"'
   'search-messages            both   night  --command-field release'
+  # Find in Conversation: the system's find bar, on the fourth match of
+  # "the" from the newest.
+  'find-in-conversation       both   night  --find the --find-current 4'
   # First launch: Find Your People by night and by day, and Quick Connect
   # over it, with its login open too. Adding a network or a bouncer.
   'welcome-night          both   night  --no-networks'

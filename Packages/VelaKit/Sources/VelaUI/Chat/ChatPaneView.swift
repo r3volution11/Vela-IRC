@@ -98,6 +98,14 @@ struct ChatColumnView: View {
             if usesTabs && style.tabPlacement == .top {
                 TabStackView(placement: .top)
             }
+            #if os(macOS)
+            // Find in Conversation (⌘F): under the title bar and the tabs.
+            // iPhone and iPad have the system's find bar
+            // (`ConversationFindTouch`).
+            if let buffer, let find = uiState.conversationFind, find.bufferID == buffer.id {
+                ConversationFindBar(find: find, buffer: buffer)
+            }
+            #endif
 
             if let buffer, let session {
                 MessageListView(buffer: buffer, session: session)
@@ -119,6 +127,10 @@ struct ChatColumnView: View {
                     .environment(\.nickColorBuffer, buffer)
                     .translationHost(buffer: buffer)
                     .onscreenEntity(buffer: buffer, session: session)
+                    #if os(iOS)
+                    // Find in Conversation: the system's find bar.
+                    .background { ConversationFindTouch(bufferID: buffer.id) }
+                    #endif
                     // Under the nickname card, the messages give way first:
                     // the header, the card and the message box get their
                     // room, and the messages what's left.
@@ -149,6 +161,10 @@ struct ChatColumnView: View {
             }
         }
         .environment(\.messageListLink, messageListLink)
+        // Find in Conversation finds in one conversation: another closes it.
+        .onChange(of: buffer?.id) { _, _ in
+            uiState.closeConversationFind(focusingMessageBox: false)
+        }
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
         // Here, not on the header: the header isn't there with tabs in the
         // title bar.
@@ -356,6 +372,7 @@ struct ChatHeaderView: View {
                     }
                     Button("Commands…") { CommandField.open(.commands, uiState: uiState) }
                     Button("Go to Conversation…") { uiState.commandPalette = .buffers }
+                    Button("Find in Conversation…") { uiState.showConversationFind(bufferID: buffer.id) }
                     Button("Settings…") { uiState.showsSettings = true }
                     #endif
                     if ChannelTitleBar.canHide(app.settings) {
@@ -602,6 +619,13 @@ private struct CompactMoreMenu: View {
             } label: {
                 Label("Search Messages", systemImage: "magnifyingglass")
             }
+            #if os(iOS)
+            Button {
+                uiState.showConversationFind(bufferID: buffer.id)
+            } label: {
+                Label("Find in Conversation…", systemImage: "text.magnifyingglass")
+            }
+            #endif
             if buffer.kind == .channel, shell.showsMembersButton {
                 Button {
                     shell.toggleMembers()

@@ -184,8 +184,43 @@
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
           "type" : "string"
         },
+        "chat.findBarBackground" : {
+          "description" : "The find bar under the title bar (⌘F, on the Mac).\n\nDefault: titleBar.background",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "chat.findBarBorder" : {
+          "description" : "Line under the find bar.\n\nDefault: titleBar.border",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "chat.findCurrentMatchBackground" : {
+          "description" : "Behind the match Find Next and Find Previous are on. Its text is bold too, so it's told by more than its color.\n\nDefault: accent",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "chat.findCurrentMatchForeground" : {
+          "description" : "Text of the match Find Next and Find Previous are on.\n\nDefault: accentForeground",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "chat.findHighlightBackground" : {
+          "description" : "Behind each match while finding in the conversation (⌘F). Usually translucent; message text on it keeps 4.5:1.\n\nDefault: transparent(accent, 25%) (dark), transparent(accent, 20%) (light)",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
         "chat.findMatchBackground" : {
-          "description" : "Reserved for matches when searching the conversation, which this version of Vela can't do yet: not drawn. Usually translucent.\n\nDefault: transparent(status.warning, 35%)",
+          "description" : "Reserved, from VS Code's editor.findMatchBackground: not drawn. Finding in the conversation draws chat.findHighlightBackground and chat.findCurrentMatchBackground.\n\nDefault: transparent(status.warning, 35%)",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",

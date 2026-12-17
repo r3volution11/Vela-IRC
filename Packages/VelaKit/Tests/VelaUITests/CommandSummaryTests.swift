@@ -198,6 +198,7 @@ struct CommandSummaryTests {
             "showChatLogs": [catalog.showChatLogs], "searchSettings": [catalog.searchSettings],
             "closeTab": [catalog.closeTab(inMainWindow: true)], "closeWindow": [catalog.closeWindow],
             "searchMessages": [catalog.searchMessages],
+            "findInConversation": [catalog.findInConversation], "findNext": [catalog.findNext], "findPrevious": [catalog.findPrevious],
             "emojiAndGIFs": [catalog.emojiAndGIFs], "typingCommand": TextCheckingToggle.allCases.map(catalog.typingCommand),
             "commandPalette": [catalog.commandPalette],
             "toggleSidebar": [catalog.toggleSidebar], "toggleMemberList": [catalog.toggleMemberList],
@@ -240,6 +241,8 @@ struct CommandSummaryTests {
         "file.closeTab",
         // It would close the window the palette is in.
         "file.closeWindow",
+        // Only while finding, from the find bar's own keys and buttons.
+        "chat.findNext", "chat.findPrevious",
         // One palette switch for both, Use Smart Quotes and Dashes.
         "input.toggleSmartQuotes", "input.toggleSmartDashes",
     ]

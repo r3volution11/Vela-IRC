@@ -68,6 +68,7 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 - when a [Recap](/guide/recap) is ready, or couldn't be written;
 - when a network asks for another nickname, once: "doug and dougie are taken on Libera.Chat. Choose another nickname." When **Continue** finds something wrong on Choose a Nickname, what it is;
 - how many messages a [message search](/guide/automation#message-search) found, and in [Search or Commands](/guide/command-palette#search-or-commands), how many commands and settings match, and which list shows when typing <kbd>></kbd> changes it;
+- how many matches [Find in Conversation](/guide/command-palette#find-in-conversation) found, and at each step, where you are and the line: "Match 3 of 12, nadia: reads the release notes";
 - which nick <kbd>Tab</kbd> put in, and where it is among the matches: "wren, 2 of 5";
 - the suggestions over the message box on iPhone and iPad: "3 suggestions, first wren";
 - on iPhone and iPad, the **Undo** notice after leaving or closing something, or removing it from Activity: "Left #vela. Undo available." The notice is one button, and it stays while VoiceOver is on it;
@@ -164,6 +165,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - **A connecting network's dot is half filled,** between the filled dot of a connected network and the ring of an offline one.
 - **Tabs for channels you've left and networks that are offline** are italic, as they always are in the sidebar.
 - **Links are underlined.**
+- **[Find in Conversation](/guide/command-palette#find-in-conversation)'s matches are underlined,** beside their tint. The match you're on is bold whatever the setting.
 
 Some marks are there whatever the setting: **Settings → Networks** shows a warning sign beside a network that dropped on an error, and in the theme editor, a nick color with too little contrast has a warning sign and an mIRC color the theme sets has a pencil.
 

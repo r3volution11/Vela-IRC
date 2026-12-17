@@ -123,7 +123,7 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument:
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
@@ -282,6 +282,18 @@ enum DemoArguments {
     static func commandFieldText(from arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: "--command-field"), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
+    }
+
+    /// `--find the` opens Find in Conversation with "the" typed, on its
+    /// newest match; `--find-current 4` puts it on the fourth (newest first,
+    /// as "4 of 17" counts).
+    static func conversationFind(from arguments: [String]) -> (text: String, current: Int)? {
+        guard let index = arguments.firstIndex(of: "--find"), arguments.indices.contains(index + 1) else { return nil }
+        var current = 1
+        if let at = arguments.firstIndex(of: "--find-current"), arguments.indices.contains(at + 1), let number = Int(arguments[at + 1]) {
+            current = max(1, number)
+        }
+        return (arguments[index + 1], current)
     }
 
     /// `--palette buffers` opens Go to Conversation; `--palette commands`

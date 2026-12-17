@@ -1507,6 +1507,19 @@ final class ComposerUITextView: UITextView {
         (super.keyCommands ?? []) + AreaCycleKeys.commands
     }
 
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        // The conversation's, not the message box's own: it has no find
+        // bar (`isFindInteractionEnabled` is off).
+        if let find = ConversationFindRouting.canPerform(action, from: self) { return find }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    // ⌘F, ⌘G and ⇧⌘G (the system's Edit → Find): Find in Conversation
+    // (`ConversationFindRouting`).
+    override func find(_ sender: Any?) { ConversationFindRouting.find(from: self) }
+    override func findNext(_ sender: Any?) { ConversationFindRouting.step(1, from: self) }
+    override func findPrevious(_ sender: Any?) { ConversationFindRouting.step(-1, from: self) }
+
     /// ⌘Z or ⇧⌘Z (`redo`) on the window's undo stack (leaving, removing
     /// and closing; Activity's Remove and Clear All) while the message box
     /// has nothing of its own to undo or redo. Its typing has a stack of

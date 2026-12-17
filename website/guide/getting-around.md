@@ -60,7 +60,7 @@ At the top of the conversation are its name, how many people are in it and its t
 - **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
 
 ::: device iphone
-The buttons on the right are the magnifying glass for [Search or Commands](/guide/command-palette#search-or-commands) (search your messages, or type <kbd>></kbd> first for commands and settings), [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…**, **Search Messages** and **Turn Off Inline Media** too.
+The buttons on the right are the magnifying glass for [Search or Commands](/guide/command-palette#search-or-commands) (search your messages, or type <kbd>></kbd> first for commands and settings), [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…**, **Search Messages**, **Find in Conversation…** and **Turn Off Inline Media** too.
 :::
 
 ::: device ipad

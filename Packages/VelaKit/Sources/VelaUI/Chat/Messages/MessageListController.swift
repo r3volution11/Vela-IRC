@@ -706,8 +706,15 @@ final class MessageListController {
     /// More changed nicks than this at once start over instead.
     private static let nickChangesSortedOut = 64
 
+    /// Changes with every new stamp. The list's rows read it, so SwiftUI
+    /// looks at them again when only stamps changed (it otherwise keeps
+    /// the rows of a list whose items and inputs are the same); only the
+    /// stamped ones then run (`DisplayItemRow` is equatable).
+    var textStampRevision: Int { textStampCount }
+
     /// For a row: changes when its line's text has to render again for a
-    /// nick change (`DisplayItemRow`). 0 for nearly every row.
+    /// nick change or Find in Conversation's highlights (`DisplayItemRow`).
+    /// 0 for nearly every row.
     func textStamp(for item: DisplayItem) -> Int {
         guard !textStamps.isEmpty, case .line(let lineItem) = item else { return 0 }
         return textStamps[lineItem.line.id] ?? 0
@@ -744,6 +751,78 @@ final class MessageListController {
             // Stamps outlive renderings; when they pile up, one full pass.
             textStamps.removeAll()
             textGeneration &+= 1
+        }
+    }
+
+    // MARK: Find in Conversation
+
+    /// What Find in Conversation highlights now (`applyFind`).
+    @ObservationIgnored private var findHighlight: ConversationFindHighlight?
+    /// The current match's line: its row's text carries an anchor
+    /// (`FindMatchAnchor`), read by `findMatchScrollDistance(for:)`.
+    var findCurrentLineID: UUID? { findHighlight?.current?.line }
+    @ObservationIgnored private weak var findMatchView: PlatformView?
+    @ObservationIgnored private var findMatchViewLine: UUID?
+
+    /// The current match's text, laid out (`FindMatchAnchor`).
+    func setFindMatchView(_ view: PlatformView, line: UUID) {
+        guard line == findCurrentLineID else { return }
+        findMatchView = view
+        findMatchViewLine = line
+    }
+
+    /// How far the list must scroll to bring the current match's text to
+    /// its middle (its top, for text taller than the list): down when
+    /// positive, up when negative, 0 when it's all in view. Nil until that
+    /// text is laid out.
+    func findMatchScrollDistance(for line: UUID) -> CGFloat? {
+        guard findMatchViewLine == line, let view = findMatchView, view.window != nil else { return nil }
+        let text = view.convert(view.bounds, to: nil)
+        #if os(macOS)
+        guard let clip = scrollView?.contentView else { return nil }
+        let visible = clip.convert(clip.bounds, to: nil)
+        // In the window's coordinates, y grows upward.
+        if text.minY >= visible.minY - 0.5, text.maxY <= visible.maxY + 0.5 { return 0 }
+        return text.height > visible.height ? visible.maxY - text.maxY : visible.midY - text.midY
+        #else
+        var ancestor = view.superview
+        while let candidate = ancestor, !(candidate is UIScrollView) || candidate is UITextView { ancestor = candidate.superview }
+        guard let list = ancestor as? UIScrollView else { return nil }
+        let visible = list.convert(list.bounds.inset(by: list.adjustedContentInset), to: nil)
+        // In the window's coordinates, y grows downward.
+        if text.minY >= visible.minY - 0.5, text.maxY <= visible.maxY + 0.5 { return 0 }
+        return text.height > visible.height ? text.minY - visible.minY : text.midY - visible.midY
+        #endif
+    }
+
+    /// Find in Conversation's highlights, as the list's body reads them:
+    /// the lines whose highlights changed get a new stamp, so only their
+    /// rows run again (`textStamp(for:)`); every other row compares equal.
+    /// Cheap when nothing changed.
+    func applyFind(_ highlight: ConversationFindHighlight?) {
+        guard highlight != findHighlight else { return }
+        findHighlight = highlight
+        let changed = textCache.setFind(highlight)
+        guard !changed.isEmpty else { return }
+        textStampCount &+= 1
+        for id in changed { textStamps[id] = textStampCount }
+        if textStamps.count > textCache.capacity {
+            // Words in nearly every line: one full pass instead.
+            textStamps.removeAll()
+            textGeneration &+= 1
+        }
+    }
+
+    /// The lines Find in Conversation looks in, oldest first: what people
+    /// said as the conversation shows it, not hidden, not deleted. Their
+    /// text still has its formatting codes (`ConversationFindMatching`
+    /// takes them out, off the main actor).
+    func findableLines() -> [ConversationFindLine] {
+        displayCache.items.compactMap { item in
+            guard case .line(let lineItem) = item, !lineItem.isHidden else { return nil }
+            let line = lineItem.line
+            guard line.kind.isConversation, !line.isRedacted else { return nil }
+            return ConversationFindLine(id: line.id, text: line.text, nick: line.nick)
         }
     }
 

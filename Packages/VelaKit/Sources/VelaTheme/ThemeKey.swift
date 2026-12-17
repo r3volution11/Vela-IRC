@@ -94,6 +94,11 @@ public enum ThemeKey {
     public static let chatHoverBackground = "chat.hoverBackground"
     public static let chatSelectionBackground = "chat.selectionBackground"
     public static let chatFindMatchBackground = "chat.findMatchBackground"
+    public static let chatFindHighlightBackground = "chat.findHighlightBackground"
+    public static let chatFindCurrentMatchBackground = "chat.findCurrentMatchBackground"
+    public static let chatFindCurrentMatchForeground = "chat.findCurrentMatchForeground"
+    public static let chatFindBarBackground = "chat.findBarBackground"
+    public static let chatFindBarBorder = "chat.findBarBorder"
     public static let chatCodeBackground = "chat.codeBackground"
     public static let chatCodeForeground = "chat.codeForeground"
 

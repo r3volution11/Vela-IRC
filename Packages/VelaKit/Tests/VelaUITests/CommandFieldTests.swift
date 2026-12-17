@@ -154,8 +154,9 @@ struct CommandFieldStateTests {
     }
 
     /// ⇧⌘F is Search Messages… and ⇧⌘P the Command Palette…, as in VS
-    /// Code, and nothing else in the catalog takes either; nothing takes
-    /// ⌘F, left for finding in the conversation.
+    /// Code, and nothing else in the catalog takes either; ⌘F, ⌘G and ⇧⌘G
+    /// are Find in Conversation's alone, and only on the Mac: iPhone and
+    /// iPad leave them to the system's Edit → Find.
     @Test func shiftCommandFAndShiftCommandP() throws {
         let app = AppModel.demo()
         let (catalog, themes) = catalog(app, uiState: UIState())
@@ -173,7 +174,14 @@ struct CommandFieldStateTests {
         let taking = { (shortcut: KeyboardShortcut) in all.filter { $0.shortcut == shortcut }.map(\.id) }
         #expect(Set(taking(VelaCommandCatalog.Shortcuts.searchMessages)) == ["go.searchMessages"])
         #expect(Set(taking(VelaCommandCatalog.Shortcuts.commandPalette)) == ["view.commandPalette"])
+        #if os(macOS)
+        #expect(taking(KeyboardShortcut("f", modifiers: .command)) == ["chat.findInConversation"])
+        let steps = [catalog.findNext, catalog.findPrevious]
+        #expect(steps.map(\.shortcut) == [KeyboardShortcut("g", modifiers: .command), KeyboardShortcut("g", modifiers: [.command, .shift])])
+        #expect((all + steps).filter { $0.shortcut?.key == "g" }.count == 2, "nothing else takes ⌘G or ⇧⌘G")
+        #else
         #expect(taking(KeyboardShortcut("f", modifiers: .command)).isEmpty)
+        #endif
     }
 
     /// ⇧⌘F opens it on messages, ⇧⌘P on commands with ">" filled in; the

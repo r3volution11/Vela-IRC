@@ -73,6 +73,8 @@ The header shows the channel name, how many people are in it and the topic. Clic
 
 The bell is beside the member list button in every layout, Focus and tabs in the title bar included, and with no channel selected. **View → Show Activity Button** hides it.
 
+<kbd>⌘F</kbd> opens [Find in Conversation](/guide/command-palette#find-in-conversation)'s bar under the header (and the tabs), to find words in the conversation, as in Safari. <kbd>⌘G</kbd> goes to the next match, older, and <kbd>Esc</kbd> closes it.
+
 With [tabs](/guide/tab-stacks) at the top or the bottom, you can hide the header. Right-click it and choose **Hide Channel Title Bar**, or use **View → Show Channel Title Bar**. The tabs move up into the title bar, and the topic moves behind the **ⓘ** button. See [Hide the channel title bar](/guide/tab-stacks#hide-the-channel-title-bar).
 
 When the conversation's network is connecting, a bubble at the top of the messages says so, and when it's back, the bubble says **Connected** for a moment. When the network is offline, the bubble says so until it's back, with a **Reconnect** button; **×** puts it away until the next try. When it's offline because the network [didn't accept your login](/guide/adding-a-network#login-turned-down), the bubble says that ("Libera.Chat didn't accept your login"), with **Edit Network…** to correct it. The message field offers **Reconnect** too. If you've left a channel, it offers **Join** instead. Otherwise it ends with a smiley, which opens the [emoji and GIF picker](/guide/emoji-and-gifs), and a send button, unless you've hidden it. See [Sending messages](/guide/sending-messages).

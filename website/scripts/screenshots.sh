@@ -114,9 +114,12 @@ shot tabs-pill      1280x800 1400 --theme "Vela Night" --preset tabbed --set tab
 shot sidebar-rail   1280x800 1400 --theme "Vela Night" --preset modern --set sidebar.collapsed=true
 
 # Search or Commands: on its commands (⇧⌘P), each with what it does, and
-# searching messages (⌘F), each dropping down from the title bar's field.
+# searching messages (⇧⌘F), each dropping down from the title bar's field.
 shot command-palette  1280x800 1400 --theme "Vela Night" --preset modern --command-field "> unread"
 shot search-messages  1280x800 1400 --theme "Vela Night" --preset modern --command-field release
+# Find in Conversation (⌘F): the bar under the title bar, on the fourth
+# match of "the" from the newest.
+shot find-in-conversation 1280x800 1400 --theme "Vela Night" --preset modern --find the --find-current 4
 
 # The home page's layout showcase (.vitepress/theme/layoutShowcase.json):
 # every window layout, message style and density in each of its themes

@@ -185,6 +185,13 @@ public enum ThemeAudit {
         // Title bar
         .init(foreground: ThemeKey.titleBarForeground, background: ThemeKey.titleBarBackground, role: .text),
         .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.titleBarBackground, role: .secondaryText),
+        // Find in Conversation: message text on a match, the current
+        // match's own text, and on the bar, its count, its arrows and Done.
+        .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatFindHighlightBackground, role: .text),
+        .init(foreground: ThemeKey.chatFindCurrentMatchForeground, background: ThemeKey.chatFindCurrentMatchBackground, role: .text),
+        .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.chatFindBarBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.titleBarForeground, background: ThemeKey.chatFindBarBackground, role: .graphic),
+        .init(foreground: ThemeKey.accentText, background: ThemeKey.chatFindBarBackground, role: .text),
         // The Search or Commands field.
         .init(foreground: ThemeKey.titleBarSearchForeground, background: ThemeKey.titleBarSearchBackground, role: .text),
         .init(foreground: ThemeKey.titleBarSearchPlaceholder, background: ThemeKey.titleBarSearchBackground, role: .dimText),
@@ -285,7 +292,8 @@ public enum ThemeAudit {
     /// needs to read or find: lines between panes, tabs and days, outlines
     /// of cards, pills and popovers, the bars beside previews and quotes,
     /// hover and selection washes, scrollbars (drawn only while
-    /// scrolling), and the find-match fill (not drawn yet). Every other
+    /// scrolling), the line under the find bar, and the reserved find-match
+    /// fill (not drawn). Every other
     /// token is in `checks`, as text, graphic or surface; a test keeps it
     /// so as tokens are added.
     public static let decorative: Set<String> = [
@@ -295,7 +303,7 @@ public enum ThemeAudit {
         ThemeKey.reactionBorder, ThemeKey.reactionSelfBorder, ThemeKey.replyQuoteBar, ThemeKey.popoverBorder,
         ThemeKey.settingsBorder, ThemeKey.sidebarHoverBackground, ThemeKey.tabHoverBackground,
         ThemeKey.memberListHoverBackground, ThemeKey.chatHoverBackground, ThemeKey.chatSelectionBackground,
-        ThemeKey.chatFindMatchBackground, ThemeKey.scrollbarThumb, ThemeKey.scrollbarThumbHover,
+        ThemeKey.chatFindMatchBackground, ThemeKey.chatFindBarBorder, ThemeKey.scrollbarThumb, ThemeKey.scrollbarThumbHover,
         ThemeKey.whatsNewBorder, ThemeKey.whatsNewMediaBorder,
     ]
 

@@ -33,6 +33,11 @@ nonisolated struct MessageTextPalette: Equatable, Sendable {
     /// (`chat.nickColorSource`).
     var nickShades: [[Color]] = []
     var usesNickShades: Bool { !nickShades.isEmpty }
+    /// Find in Conversation: behind every match, and the current one's
+    /// fill and text.
+    var findHighlight: Color = .clear
+    var findCurrentMatch: Color = .clear
+    var findCurrentMatchText: Color = .primary
 
     @MainActor
     init(theme: ResolvedTheme, style: ChatStyle) {
@@ -47,6 +52,9 @@ nonisolated struct MessageTextPalette: Equatable, Sendable {
         nickColors = theme.nickPalette.map(\.color)
         nickGeometry = theme.nickPaletteGeometry
         nickShades = theme.usesNickShades ? theme.nickShades.map { $0.map(\.color) } : []
+        findHighlight = theme[ThemeKey.chatFindHighlightBackground]
+        findCurrentMatch = theme[ThemeKey.chatFindCurrentMatchBackground]
+        findCurrentMatchText = theme[ThemeKey.chatFindCurrentMatchForeground]
     }
 
     init(
@@ -507,6 +515,10 @@ final class MessageTextCache {
     /// Who's here, for nicks in messages (`MessageTextRenderer.render`).
     private var nicks: NickLookup?
     private var entries: [UUID: Entry] = [:]
+    /// Find in Conversation's matches (`setFind`), and the renderings of
+    /// the lines that have them, drawn over: only those lines pay for it.
+    private var find: ConversationFindHighlight?
+    private var highlighted: [UUID: Entry] = [:]
     /// Each entry's `RenderedText.nickKeys`, when it has any, kept apart so
     /// `invalidate(nickKeys:)` scans small arrays rather than copying every
     /// entry (its attributed text and strings) out of `entries`.
@@ -538,7 +550,59 @@ final class MessageTextCache {
         removeAll()
     }
 
-    func rendered(_ line: ChatLine) -> RenderedText {
+    /// `showingFind`: false for the text on its own (the Show Text
+    /// sheet), without Find in Conversation's highlights.
+    func rendered(_ line: ChatLine, showingFind: Bool = true) -> RenderedText {
+        let base = baseRendering(line)
+        // A set lookup per row while Find in Conversation is open; nothing
+        // otherwise.
+        guard showingFind, let find, find.lines.contains(line.id), let palette else { return base }
+        if let entry = highlighted[line.id], entry.text == line.text { return entry.rendered }
+        let marked = Self.markFinds(in: base, line: line.id, find: find, palette: palette)
+        // Words in nearly every line of a long scrollback: start over
+        // rather than hold two renderings of each.
+        if highlighted.count >= capacity / 2 { highlighted.removeAll(keepingCapacity: true) }
+        highlighted[line.id] = Entry(text: line.text, rendered: marked, lastUse: tick)
+        return marked
+    }
+
+    /// Find in Conversation's matches to draw from now on. Returns the lines
+    /// whose highlights changed, the only rows to draw again.
+    @discardableResult
+    func setFind(_ new: ConversationFindHighlight?) -> Set<UUID> {
+        let changed = ConversationFindHighlight.changedLines(from: find, to: new)
+        find = new
+        if new == nil {
+            highlighted.removeAll()
+        } else {
+            for id in changed { highlighted.removeValue(forKey: id) }
+        }
+        return changed
+    }
+
+    /// `rendered` with `find`'s matches marked: a tint behind each, and the
+    /// current one filled, its text bold. With `underlines`, each is
+    /// underlined too.
+    nonisolated static func markFinds(in rendered: RenderedText, line: UUID, find: ConversationFindHighlight, palette: MessageTextPalette) -> RenderedText {
+        var result = rendered
+        let ranges = ConversationFindMatching.ranges(of: find.query, in: rendered.plain, options: find.options)
+        let current = find.current?.line == line ? find.current?.occurrence : nil
+        for (index, range) in ranges.enumerated() {
+            guard let attributedRange = MessageTextRenderer.attributedRange(range, in: rendered.plain, attributed: result.attributed) else { continue }
+            if index == current {
+                result.attributed[attributedRange].backgroundColor = palette.findCurrentMatch
+                result.attributed[attributedRange].foregroundColor = palette.findCurrentMatchText
+                result.attributed[attributedRange].inlinePresentationIntent =
+                    (result.attributed[attributedRange].inlinePresentationIntent ?? []).union(.stronglyEmphasized)
+            } else {
+                result.attributed[attributedRange].backgroundColor = palette.findHighlight
+            }
+            if find.underlines { result.attributed[attributedRange].underlineStyle = .single }
+        }
+        return result
+    }
+
+    private func baseRendering(_ line: ChatLine) -> RenderedText {
         tick &+= 1
         if let index = entries.index(forKey: line.id), entries.values[index].text == line.text {
             entries.values[index].lastUse = tick
@@ -578,6 +642,7 @@ final class MessageTextCache {
         for id in dropped {
             entries.removeValue(forKey: id)
             nickKeys.removeValue(forKey: id)
+            highlighted.removeValue(forKey: id)
         }
         return dropped
     }
@@ -586,6 +651,7 @@ final class MessageTextCache {
     func removeAll() {
         entries.removeAll(keepingCapacity: true)
         nickKeys.removeAll(keepingCapacity: true)
+        highlighted.removeAll()
     }
 
     /// Half on a warning; everything when critical (rows on screen keep
@@ -596,6 +662,7 @@ final class MessageTextCache {
         case .critical:
             entries.removeAll()
             nickKeys.removeAll()
+            highlighted.removeAll()
         }
     }
 
@@ -605,6 +672,7 @@ final class MessageTextCache {
         for (id, _) in oldest {
             entries.removeValue(forKey: id)
             nickKeys.removeValue(forKey: id)
+            highlighted.removeValue(forKey: id)
         }
     }
 }
