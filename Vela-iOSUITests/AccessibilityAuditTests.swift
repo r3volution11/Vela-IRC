@@ -295,6 +295,44 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("conversation, focus, largest text")
     }
 
+    // MARK: A network asking for another nickname
+
+    /// The card in Libera.Chat's console, above the message box
+    /// (`--nick-taken`), at the largest text size: its title wraps, whole,
+    /// and the card scrolls in the room between the header and the message
+    /// box, covering neither, with Connect a scroll away. (It once covered
+    /// the header and pushed the message box off the screen, its title cut
+    /// to "Choose An…" and its links cut off.)
+    ///
+    /// Checked by where things are, not audited yet: the audit fails the
+    /// card's text on contrast at every size, as the card's shadow draws a
+    /// halo behind each text, and fixing that changes how the card looks,
+    /// which is the maintainer's call.
+    func testTheNicknameCardAtTheLargestTextSize() {
+        launch(["--nick-taken"], largestText: true)
+        let title = app.staticTexts["Choose Another Nickname"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
+        settle()
+        let screen = app.windows.firstMatch.frame
+        let composer = app.textViews["composer"]
+        let server = element(beginningWith: "irc.libera.chat")
+        XCTAssertTrue(server.exists, "the header's second line, the server")
+        XCTAssertLessThanOrEqual(server.frame.maxY, title.frame.minY, "the header whole, above the card: \(server.frame), \(title.frame)")
+        XCTAssertTrue(screen.contains(composer.frame), "the message box on the screen: \(composer.frame)")
+        XCTAssertLessThanOrEqual(title.frame.maxY, composer.frame.minY, "the card above the message box")
+
+        let card = app.scrollViews.containing(NSPredicate(format: "label == %@", "Choose Another Nickname")).firstMatch
+        XCTAssertTrue(card.exists, "the card, scrolling")
+        let connect = app.buttons["Connect"]
+        for _ in 1...4 where !card.frame.contains(connect.frame) {
+            card.swipeUp()
+        }
+        XCTAssertTrue(card.frame.contains(connect.frame), "Connect, scrolled to: \(connect.frame) in \(card.frame)")
+        XCTAssertLessThanOrEqual(connect.frame.maxY, composer.frame.minY, "Connect above the message box")
+        connect.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "answered")
+    }
+
     // MARK: Community Terms
 
     /// The first thing on a fresh install of an App Store build. Demo runs

@@ -58,6 +58,8 @@ struct ChatColumnView: View {
 
     @ViewBuilder
     private func conversation(buffer: BufferModel?, session: NetworkSession?, usesTabs: Bool, onMaterial: Bool) -> some View {
+        // The network asks for a nickname, and this is its console.
+        let showsNickCard = session?.nickRequest != nil && buffer?.kind == .server
         VStack(spacing: 0) {
             if usesTabs && style.tabPlacement == .titleBar {
                 TabStackView(placement: .titleBar)
@@ -117,9 +119,17 @@ struct ChatColumnView: View {
                     .environment(\.nickColorBuffer, buffer)
                     .translationHost(buffer: buffer)
                     .onscreenEntity(buffer: buffer, session: session)
+                    // Under the nickname card, the messages give way first:
+                    // the header, the card and the message box get their
+                    // room, and the messages what's left.
+                    .layoutPriority(showsNickCard ? -1 : 0)
                 // Asking for a nickname: the question in the console, above
                 // its message box, with the console's last lines above it.
-                if let request = session.nickRequest, buffer.kind == .server {
+                // It gets all the room between the header and the message
+                // box it needs, and there scrolls when it's taller
+                // (`ScrollsWhenShort`), rather than covering the header and
+                // pushing the message box off the screen.
+                if showsNickCard, let request = session.nickRequest {
                     NickRequestCard(session: session, request: request)
                         .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                         .transition(.opacity)

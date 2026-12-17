@@ -75,24 +75,50 @@ struct NickRequestTop: View {
 /// The card in the console, above the message box: what happened, the
 /// nickname to try (the suggestion, ready for Return), Connect, and Edit
 /// Network… for a lasting change.
+///
+/// At the accessibility text sizes on iPhone and iPad (`LargeText`) the
+/// title and the explanation take the card's whole width, without the
+/// icon, and the links stack. There the card scrolls when it's taller
+/// than the room it's given (`ScrollsWhenShort`), which is all the room
+/// between the header and the message box (`ChatColumnView` has the
+/// messages give way first): it never covers the header or pushes the
+/// message box away.
 struct NickRequestCard: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState
     @CompactWidth private var isCompactWidth
+    @LargeText private var largeText
     let session: NetworkSession
     let request: IRCNickRequest
 
     var body: some View {
+        scrollsWhenShort(content)
+            .frame(maxWidth: 560, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme[ThemeKey.popoverBackground]))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme[ThemeKey.popoverBorder]))
+            .shadow(color: .black.opacity(theme.kind == .dark ? 0.35 : 0.12), radius: 14, y: 4)
+            .padding(.horizontal, isCompactWidth ? 12 : 20)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+            .devTag("Nickname card", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, ThemeKey.statusWarning])
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "person.crop.circle.badge.questionmark")
-                    .font(.ui(size: 15, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.statusWarning])
-                    .accessibilityHidden(true)
+                // At the largest text sizes the words need the room.
+                if !largeText {
+                    Image(systemName: "person.crop.circle.badge.questionmark")
+                        .font(.ui(size: 15, weight: .semibold))
+                        .foregroundStyle(theme[ThemeKey.statusWarning])
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Choose Another Nickname")
                         .font(.ui(size: 14, weight: .semibold))
                         .foregroundStyle(theme[ThemeKey.popoverForeground])
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(NickPrompt.headline(request, network: session.displayName) + " " + Self.detail(session))
                         .font(.ui(size: 12.5))
@@ -101,29 +127,56 @@ struct NickRequestCard: View {
                 }
             }
             NickRequestForm(session: session, request: request, isCompact: false)
-            HStack(spacing: 16) {
-                Button("Edit Network…") {
+            let links = largeText ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+            links {
+                // The room above and below each takes a finger too, as
+                // tall as the row (`touchTargetInset`).
+                Button {
                     uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
+                } label: {
+                    Text("Edit Network…").touchTargetInset(13)
                 }
                 .buttonStyle(GuideLinkButtonStyle())
                 .font(.ui(size: 12.5, weight: .medium))
+                .touchTargetOutset(13)
                 .accessibilityHint("To change \(session.displayName)'s nicknames for good")
-                Button("Disconnect") { session.disconnect() }
-                    .buttonStyle(GuideLinkButtonStyle())
-                    .font(.ui(size: 12.5, weight: .medium))
+                Button { session.disconnect() } label: {
+                    Text("Disconnect").touchTargetInset(13)
+                }
+                .buttonStyle(GuideLinkButtonStyle())
+                .font(.ui(size: 12.5, weight: .medium))
+                .touchTargetOutset(13)
             }
             .frame(minHeight: Platform.isMac ? nil : 44)
         }
         .padding(14)
-        .frame(maxWidth: 560, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme[ThemeKey.popoverBackground]))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme[ThemeKey.popoverBorder]))
-        .shadow(color: .black.opacity(theme.kind == .dark ? 0.35 : 0.12), radius: 14, y: 4)
-        .padding(.horizontal, isCompactWidth ? 12 : 20)
-        .padding(.bottom, 12)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .devTag("Nickname card", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, ThemeKey.statusWarning])
+    }
+
+    /// At the accessibility text sizes, `content` in a scroll view as tall
+    /// as it is, or as the room it's offered when that's less. At the
+    /// other sizes the card fits, and is drawn as it always was (the Mac's
+    /// text doesn't grow).
+    @ViewBuilder
+    private func scrollsWhenShort(_ content: some View) -> some View {
+        #if os(iOS)
+        if largeText {
+            ScrollsWhenShort {
+                ScrollView {
+                    content
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                // There's more of the card to scroll to.
+                .scrollIndicatorsFlash(onAppear: true)
+                // Scrolling to Connect leaves the keyboard up.
+                .scrollDismissesKeyboard(.never)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 
     /// Whether the connection is still waiting, or will connect again.
@@ -198,4 +251,21 @@ struct NickRequestForm: View {
 @MainActor
 enum NickRequestAnnouncements {
     static var announced: IRCNickRequest?
+}
+
+/// A vertical scroll view as tall as its content, or as the height it's
+/// offered when that's less, where it scrolls. (A scroll view on its own
+/// takes all the height it's offered.) Its content is measured as the
+/// scroll view lays it out, with no height given; nothing is measured
+/// twice or after the fact.
+nonisolated struct ScrollsWhenShort: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let scrollView = subviews.first else { return .zero }
+        let content = scrollView.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: content.width, height: min(content.height, proposal.height ?? .infinity))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+    }
 }
