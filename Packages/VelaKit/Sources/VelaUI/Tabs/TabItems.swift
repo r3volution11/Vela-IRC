@@ -375,10 +375,10 @@ struct ServerTab: View {
         .contentShape(Rectangle())
         // An offline network's name is drawn in the dim color itself
         // (`tab.inactiveForeground`, which `ThemeAudit` checks on the
-        // network row), never faded further: the audit measures the color
-        // as it is, and a fade on top took names under the contrast dim
-        // text keeps. The hollow dot says it's offline, so color isn't the
-        // only sign.
+        // network row and in the title bar's group), never faded further:
+        // the audit measures the color as it is, and a fade on top took
+        // names under the contrast dim text keeps. The hollow dot says it's
+        // offline, so color isn't the only sign.
     }
 
     @ViewBuilder

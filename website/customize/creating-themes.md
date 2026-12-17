@@ -456,7 +456,7 @@ In the [theme editor](/customize/theme-editor):
 - **Each failing token says what's wrong.** On a text color: "3.9:1 on chat.background, needs 4.5:1". On a background: "chat.foreground on this is 3.9:1, needs 4.5:1". Fix either color.
 - **A nick color under 3:1** gets a dot under its well; hover it for the ratio.
 
-These are warnings: a theme with contrast issues still loads and works. Every built-in theme passes every check, and a theme submitted for the built-in collection has to as well.
+These are warnings: a theme with contrast issues still loads and works. Built-in themes pass every check, apart from a few gaps kept as their authors designed them, such as Dracula's dim offline networks on its tabs: Vela fixes a built-in theme's contrast only with changes too small to alter its look. A theme submitted for the built-in collection has to pass every check.
 
 Tips:
 
@@ -540,7 +540,7 @@ The full mapping is in [Importing VS Code themes](/customize/vs-code-themes). Af
 
 To propose a theme for Vela's built-in collection, open a [theme submission](https://github.com/r3volution11/Vela-IRC/issues/new?template=theme_submission.yml) with the theme's JSON, or send a pull request. A built-in theme needs:
 
-1. **No contrast issues.** Every built-in theme passes every [check](#checking-contrast).
+1. **No contrast issues.** It passes every [check](#checking-contrast).
 2. **An `author` and a one-sentence `description`**, which appears on the [Built-in themes](/reference/built-in-themes) page.
 3. **Screenshots** of all three message layouts: Classic, Modern and Compact columns.
 4. **For a port of someone else's theme, a license that allows it**, and attribution in [THEME-CREDITS.md](https://github.com/r3volution11/Vela-IRC/blob/main/docs/THEME-CREDITS.md).

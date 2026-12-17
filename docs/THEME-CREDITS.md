@@ -17,36 +17,36 @@ copyright notices are reproduced here as that license requires.
 - Source: <https://github.com/dracula/visual-studio-code> (palette from `src/dracula.yml`), consulted at `b50e62e320906d5f57a8bf05fd6ddf23b890d6dd`
 - License: MIT — Copyright (c) 2016 Dracula Theme
 - Accent purple `#BD93F9`, pink `#FF79C6` for mentions.
-- Changes for legibility: the mention badge uses dark text `#21222C` (white on pink is under 3:1); secondary text and timestamps use slightly brighter comment tones (`#8A93B8`, `#6D7AAD`); an offline network's tab is `#6A739C`, lighter than the sidebar's `#555E85`, so it reads on the network row `#343746`.
+- Changes for legibility: the mention badge uses dark text `#21222C` (white on pink is under 3:1); secondary text and timestamps use slightly brighter comment tones (`#8A93B8`, `#6D7AAD`).
 
 ### Nord — `nord.json`
 
 - Source: <https://github.com/nordtheme/visual-studio-code>, consulted at `8ead09822c02d0d49d0f764104505e5a34d3689f`
 - License: MIT — Copyright (c) 2016-present Sven Greb &lt;development@svengreb.de&gt; (<https://www.svengreb.de>)
 - Accent Frost `#88C0D0`; the selected sidebar row is a Frost fill with dark text, as in the original.
-- Changes for legibility: `chat.error` is `#DC8A92` (Nord red `#BF616A` is 3.1:1 for body-size text); timestamps `#6F7B93` instead of the line-number color `#4C566A`; a visible title bar border; two nick tints (`#D99AA0`, `#E3A98C`).
+- Changes for legibility: `chat.error` is `#DC8A92` (Nord red `#BF616A` is 3.1:1 for body-size text); timestamps `#6F7B93` instead of the line-number color `#4C566A`; a visible title bar border; an offline network's tab `#6C7A95`, a touch lighter than the sidebar's `#62708A`; two nick tints (`#D99AA0`, `#E3A98C`).
 
 ### Catppuccin Latte and Catppuccin Mocha — `catppuccin-latte.json`, `catppuccin-mocha.json`
 
 - Source: <https://github.com/catppuccin/vscode> (layout from its `uiColors.ts`), consulted at `befc9e6fc41980f4241408f7049755d47c06ff45`; palette from <https://github.com/catppuccin/palette> at `07d02aa110ef9eb7e7427afca5c73ba9cf7f8ebd`
 - License: MIT — Copyright (c) 2021 Catppuccin
 - Accent Mauve, links Blue.
-- Mocha uses the palette unchanged.
-- Latte darkens colors that are too light to read as text on its base: `accentText` `#7A30E0`, link `#1A5CE0` (Blue `#1E66F5` is 4.3:1), notice `#B3460A`, action `#A93E8E`, join `#3A8F27`, part `#C0394A`, code `#2A7019`, and the peach/yellow/sky/lavender/pink nick colors (`#D9530A`, `#B07012`, `#0389C0`, `#5A6FEA`, `#C8559F`). Text on the accent uses base `#EFF1F5`, and IRC color 0 is `#FFFFFF`.
+- Mocha uses the palette unchanged, except an offline network's tab: `#585C71`, a step lighter than Surface 2 `#585B70`.
+- Latte darkens colors that are too light to read as text on its base: `accentText` `#7A30E0`, link `#1A5CE0` (Blue `#1E66F5` is 4.3:1), notice `#B3460A`, action `#A93E8E`, join `#3A8F27`, part `#C0394A`, code `#2A7019`, and the peach/yellow/sky/lavender/pink nick colors (`#D9530A`, `#B07012`, `#0389C0`, `#5A6FEA`, `#C8559F`). Text on the accent uses base `#EFF1F5`, IRC color 0 is `#FFFFFF`, and an offline network's tab is `#838696`.
 
 ### Tokyo Night — `tokyo-night.json`
 
 - Source: <https://github.com/enkia/tokyo-night-vscode-theme>, consulted at `7c0f11eaef322f293621ca7befe462214b7ea468`
 - License: MIT — Copyright (c) 2018-present Enkia
 - Accent fill `#3D59A1` with white text; `accentText` `#7AA2F7`.
-- Changes for legibility: links `#7AA2F7` (the original `#6183BB` is 4.4:1); `chat.error` uses palette red `#F7768E`; sidebar text brightened to `#8A91B5`; timestamps use the comment color `#565F89`; a slightly more visible scrollbar.
+- Changes for legibility: links `#7AA2F7` (the original `#6183BB` is 4.4:1); `chat.error` uses palette red `#F7768E`; sidebar text brightened to `#8A91B5`; timestamps use the comment color `#565F89`; an offline network's tab `#585D72`; a slightly more visible scrollbar.
 
 ### One Dark — `one-dark.json`
 
 - Source: One Dark Pro, <https://github.com/Binaryify/OneDark-Pro>, consulted at `75c80ab18d90655e05ad837bb8d89f5e68d5ce53` (itself based on Atom's One Dark)
 - License: MIT — Copyright (c) 2013-2022 Binaryify
 - Accent fill `#4170C8`, `accentText` `#61AFEF`.
-- Changes for legibility: the accent fill is darkened from `#4D78CC` so white text passes 4.5:1 (`#4D78CC` is kept for focus, hover and badges); `chat.error` `#E5737C` (`#E06C75` is 4.37:1); timestamps `#636D83`; IRC color 8 uses palette yellow `#E5C07B` because One Dark's terminal bright yellow is orange.
+- Changes for legibility: the accent fill is darkened from `#4D78CC` so white text passes 4.5:1 (`#4D78CC` is kept for focus, hover and badges); `chat.error` `#E5737C` (`#E06C75` is 4.37:1); timestamps `#636D83`; an offline network's tab `#68717E`; IRC color 8 uses palette yellow `#E5C07B` because One Dark's terminal bright yellow is orange.
 
 ### Gruvbox Dark — `gruvbox-dark.json`
 
@@ -63,7 +63,7 @@ copyright notices are reproduced here as that license requires.
 - Palette: Solarized by Ethan Schoonover, <https://github.com/altercation/solarized> (at `62f656a02f93c5190a8753159e34b385588d5ff3`)
   - License: MIT — Copyright (c) 2011 Ethan Schoonover
 - Solarized's bright terminal colors are greys, so IRC colors are mapped by palette meaning; slots 9 and 11 are derived tints.
-- **Dark** (accent cyan `#2AA198`): body text `#93A1A1` (base1) instead of `#839496` (base0) so highlighted rows stay above 4.5:1; mentions `#EEE8D5`; links `#45A3E6`; `chat.error` `#F06560`; an offline network's tab `#566C73`; four lightened nick tints.
+- **Dark** (accent cyan `#2AA198`): body text `#93A1A1` (base1) instead of `#839496` (base0) so highlighted rows stay above 4.5:1; mentions `#EEE8D5`; links `#45A3E6`; `chat.error` `#F06560`; an offline network's tab `#586F76`; four lightened nick tints.
 - **Light** (accent gold `#936E00` with white text: the original's badge gold `#B58900`, deepened so white reads at 4.7:1; primary buttons `#817540`, the original's `#AC9D57` deepened the same way, 4.6:1; `accentText` `#7A5C00`; warnings and IRC color 8 keep `#B58900`): body text `#586E75` (base01) because base00 `#657B83` is 4.1:1; sidebar, input and popover text darkened to about `#4E636A`–`#52676E`; links `#1A6FAF`, embed titles `#16609A`; notice `#B5410F`, action `#B92D6F`, error `#C42B28`; an offline network's tab `#808E8E`; nick variants `#A67D00`, `#22877F`, `#6F8000`.
 
 ### Rosé Pine — `rose-pine.json`
@@ -71,7 +71,7 @@ copyright notices are reproduced here as that license requires.
 - Source: <https://github.com/rose-pine/vscode>, consulted at `d8f5ebe8e096fa833e997c07eb7685ee1677a4ba`
 - License: MIT — Copyright (c) 2021 Rosé Pine
 - Accent rose `#EBBCBA`, links iris.
-- Rosé Pine has six hues, so the nick palette and some IRC colors also borrow from its official Moon and Dawn variants (`#3E8FB0`, `#D7827E`, `#907AA9`, `#56949F`, `#EA9D34`, `#B4637A`). Timestamps `#6E6A86`; a visible pane divider `#26233A`.
+- Rosé Pine has six hues, so the nick palette and some IRC colors also borrow from its official Moon and Dawn variants (`#3E8FB0`, `#D7827E`, `#907AA9`, `#56949F`, `#EA9D34`, `#B4637A`). Timestamps `#6E6A86`; a visible pane divider `#26233A`; an offline network's tab `#5E5C74`.
 
 ### MIT License text
 
