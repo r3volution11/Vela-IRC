@@ -16,6 +16,10 @@ public enum ThemeKey {
     public static let titleBarForeground = "titleBar.foreground"
     public static let titleBarSecondaryForeground = "titleBar.secondaryForeground"
     public static let titleBarBorder = "titleBar.border"
+    public static let titleBarSearchBackground = "titleBar.searchBackground"
+    public static let titleBarSearchBorder = "titleBar.searchBorder"
+    public static let titleBarSearchForeground = "titleBar.searchForeground"
+    public static let titleBarSearchPlaceholder = "titleBar.searchPlaceholder"
 
     // Sidebar
     public static let sidebarBackground = "sidebar.background"
@@ -90,6 +94,11 @@ public enum ThemeKey {
     public static let chatHoverBackground = "chat.hoverBackground"
     public static let chatSelectionBackground = "chat.selectionBackground"
     public static let chatFindMatchBackground = "chat.findMatchBackground"
+    public static let chatFindHighlightBackground = "chat.findHighlightBackground"
+    public static let chatFindCurrentMatchBackground = "chat.findCurrentMatchBackground"
+    public static let chatFindCurrentMatchForeground = "chat.findCurrentMatchForeground"
+    public static let chatFindBarBackground = "chat.findBarBackground"
+    public static let chatFindBarBorder = "chat.findBarBorder"
     public static let chatCodeBackground = "chat.codeBackground"
     public static let chatCodeForeground = "chat.codeForeground"
 

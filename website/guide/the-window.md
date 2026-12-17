@@ -66,11 +66,14 @@ With VoiceOver or Full Keyboard Access, use the **Move Up** and **Move Down** ac
 
 The header shows the channel name, how many people are in it and the topic. Click the topic to read all of it. When you may change it (you're a channel operator or half-operator, or the channel isn't set to `+t`, which lets only them), it opens as a field: edit it and press <kbd>Return</kbd> or **Set Topic**. Leave it empty to clear the topic. Colors and bold in a topic aren't shown there, so a topic you change loses them. On the right:
 
+- **Search or Commands** is a field that searches your messages, or with <kbd>></kbd> typed first, lists every command and setting (<kbd>⇧⌘F</kbd>, <kbd>⇧⌘P</kbd>). In a narrow window, and with tabs in the title bar, it's a magnifying glass. See [Search or Commands](/guide/command-palette#search-or-commands).
 - **Media** (picture icon) turns inline images and previews on or off for this channel. See [Inline media & privacy](/guide/inline-media).
 - **Members** (people icon) shows or hides the member list (<kbd>⇧⌘M</kbd>).
 - **Activity** (bell icon) counts your unread mentions in every channel, and opens [Activity](/guide/activity) to list them (<kbd>⇧⌘A</kbd>). Click one to go to its message.
 
 The bell is beside the member list button in every layout, Focus and tabs in the title bar included, and with no channel selected. **View → Show Activity Button** hides it.
+
+<kbd>⌘F</kbd> opens [Find in Conversation](/guide/command-palette#find-in-conversation)'s bar under the header (and the tabs), to find words in the conversation, as in Safari. <kbd>⌘G</kbd> goes to the next match, older, and <kbd>Esc</kbd> closes it.
 
 With [tabs](/guide/tab-stacks) at the top or the bottom, you can hide the header. Right-click it and choose **Hide Channel Title Bar**, or use **View → Show Channel Title Bar**. The tabs move up into the title bar, and the topic moves behind the **ⓘ** button. See [Hide the channel title bar](/guide/tab-stacks#hide-the-channel-title-bar).
 
@@ -113,7 +116,7 @@ Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Fo
 
 <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. Switching channels from the sidebar or the tabs leaves the keyboard there until you do.
 
-When you come back to Vela with a shortcut, <kbd>⌘Tab</kbd> or the Dock, the keyboard goes to the message box, so you can type right away. It stays where it was when you were typing in another field, like the command palette or search, or moving through a list with the keyboard. A click that brings Vela forward goes where you clicked.
+When you come back to Vela with a shortcut, <kbd>⌘Tab</kbd> or the Dock, the keyboard goes to the message box, so you can type right away. It stays where it was when you were typing in another field, like Search or Commands or the palette, or moving through a list with the keyboard. A click that brings Vela forward goes where you clicked.
 
 ## The Dock Icon
 

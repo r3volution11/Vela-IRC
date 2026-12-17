@@ -448,6 +448,17 @@ final class KeyboardFocusUIView: UIView {
         return accepted
     }
 
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if let find = ConversationFindRouting.canPerform(action, from: self) { return find }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    // ⌘F, ⌘G and ⇧⌘G (the system's Edit → Find): Find in Conversation
+    // (`ConversationFindRouting`).
+    override func find(_ sender: Any?) { ConversationFindRouting.find(from: self) }
+    override func findNext(_ sender: Any?) { ConversationFindRouting.step(1, from: self) }
+    override func findPrevious(_ sender: Any?) { ConversationFindRouting.step(-1, from: self) }
+
     override func willMove(toWindow newWindow: UIWindow?) {
         // Taken out of the window with the focus (the member list hidden,
         // a panel closed): the area doesn't have it any more.

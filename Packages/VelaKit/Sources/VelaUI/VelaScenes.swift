@@ -270,12 +270,25 @@ final class AppInstances {
             if arguments.contains("--nick-taken") { app.showNickRequestForDemo(selectsConsole: !arguments.contains("--select")) }
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
-            // --palette commands|buffers: the palette open over the window.
-            uiState.commandPalette = DemoArguments.commandPalette(from: arguments)
+            // --palette buffers: Go to Conversation open over the window;
+            // --palette commands: Search or Commands on its commands (⇧⌘P);
+            // --command-field <text>: Search or Commands with <text> typed.
+            switch DemoArguments.commandPalette(from: arguments) {
+            case .commands: CommandField.open(.commands, uiState: uiState)
+            case let mode: uiState.commandPalette = mode
+            }
+            if let text = DemoArguments.commandFieldText(from: arguments) {
+                CommandField.open(text: text, uiState: uiState)
+            }
             // --tile-drag "#macdev" --tile-drag-point 900,300: that
             // conversation dragged onto the tiles, the pointer there.
             if let (buffer, point) = DemoArguments.tileDrag(from: arguments, in: app) {
                 uiState.tileDrag.begin(buffer.id, at: point)
+            }
+            // --find <text> [--find-current <n>]: Find in Conversation open
+            // with <text> typed, on its nth match.
+            if let find = DemoArguments.conversationFind(from: arguments), let bufferID = app.selectedBufferID {
+                uiState.startConversationFind(bufferID: bufferID, text: find.text, match: find.current - 1)
             }
         }
         #if os(iOS)

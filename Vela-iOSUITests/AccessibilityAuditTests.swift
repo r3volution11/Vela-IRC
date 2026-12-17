@@ -325,6 +325,44 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("conversation, focus, largest text")
     }
 
+    // MARK: A network asking for another nickname
+
+    /// The card in Libera.Chat's console, above the message box
+    /// (`--nick-taken`), at the largest text size: its title wraps, whole,
+    /// and the card scrolls in the room between the header and the message
+    /// box, covering neither, with Connect a scroll away. (It once covered
+    /// the header and pushed the message box off the screen, its title cut
+    /// to "Choose An…" and its links cut off.)
+    ///
+    /// Checked by where things are, not audited yet: the audit fails the
+    /// card's text on contrast at every size, as the card's shadow draws a
+    /// halo behind each text, and fixing that changes how the card looks,
+    /// which is the maintainer's call.
+    func testTheNicknameCardAtTheLargestTextSize() {
+        launch(["--nick-taken"], largestText: true)
+        let title = app.staticTexts["Choose Another Nickname"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
+        settle()
+        let screen = app.windows.firstMatch.frame
+        let composer = app.textViews["composer"]
+        let server = element(beginningWith: "irc.libera.chat")
+        XCTAssertTrue(server.exists, "the header's second line, the server")
+        XCTAssertLessThanOrEqual(server.frame.maxY, title.frame.minY, "the header whole, above the card: \(server.frame), \(title.frame)")
+        XCTAssertTrue(screen.contains(composer.frame), "the message box on the screen: \(composer.frame)")
+        XCTAssertLessThanOrEqual(title.frame.maxY, composer.frame.minY, "the card above the message box")
+
+        let card = app.scrollViews.containing(NSPredicate(format: "label == %@", "Choose Another Nickname")).firstMatch
+        XCTAssertTrue(card.exists, "the card, scrolling")
+        let connect = app.buttons["Connect"]
+        for _ in 1...4 where !card.frame.contains(connect.frame) {
+            card.swipeUp()
+        }
+        XCTAssertTrue(card.frame.contains(connect.frame), "Connect, scrolled to: \(connect.frame) in \(card.frame)")
+        XCTAssertLessThanOrEqual(connect.frame.maxY, composer.frame.minY, "Connect above the message box")
+        connect.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "answered")
+    }
+
     // MARK: Community Terms
 
     /// The first thing on a fresh install of an App Store build. Demo runs
@@ -366,14 +404,23 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testTheCommandPalette() {
         launch(["--palette", "commands"])
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
-        audit("palette", front: surface(named: "Command Palette"))
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
+        audit("palette", front: surface(named: "Search or Commands"))
     }
 
     func testTheCommandPaletteAtTheLargestTextSize() {
         launch(["--palette", "commands"], largestText: true)
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
-        audit("palette, largest text", front: surface(named: "Command Palette"))
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
+        audit("palette, largest text", front: surface(named: "Search or Commands"))
+    }
+
+    /// Search or Commands searching messages: the magnifying glass's
+    /// panel, with its field and the messages it found.
+    func testSearchOrCommandsSearching() {
+        launch(["--command-field", "release"])
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "Search or Commands")
+        XCTAssertTrue(element(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "a message found")
+        audit("palette, searching", front: surface(named: "Search or Commands"))
     }
 
     func testTheSidebarPanel() {
@@ -751,15 +798,19 @@ struct AuditExemption {
         AuditExemption(
             type: .dynamicType,
             reason: "The palette's own text field: its font and height come from the text size each time Vela lays the window out, which it does again for a new size (LargeTextTests shows it grown); the audit changes the size in place and reads UIKit's adjustsFontForContentSizeCategory, which is off"
-        ) { $0.screen.hasPrefix("palette") && $0.label == "Command Palette" && $0.elementType == .textField },
+        ) { $0.screen.hasPrefix("palette") && ["Command Palette", "Search or Commands"].contains($0.label) && $0.elementType == .textField },
         AuditExemption(
             type: .textClipped,
             reason: "The palette's own text field, sized for the text size each time Vela lays the window out (as above); the audit predicts it clipped at a size it isn't laid out for"
-        ) { $0.screen.hasPrefix("palette") && $0.label == "Command Palette" && $0.elementType == .textField },
+        ) { $0.screen.hasPrefix("palette") && ["Command Palette", "Search or Commands"].contains($0.label) && $0.elementType == .textField },
         AuditExemption(
             type: .dynamicType,
             reason: "The palette's rows, which take their sizes from the text size as Vela lays the window out again for a new one; the audit, changing the size in place, calls them partly unsupported, yet at the largest size (the largest-text palette audit here, LargeTextTests) every row's text is grown and whole"
         ) { $0.screen.hasPrefix("palette") && $0.compactDescription.contains("partially") && $0.elementType == .staticText },
+        AuditExemption(
+            type: .textClipped,
+            reason: "A message search result's text and its place, one line each at the standard text sizes, as a list of messages found shows them (Mail's, Messages'), ending in …: VoiceOver reads each result whole (its row's label: who, the whole message, where and when), and at the accessibility text sizes they wrap"
+        ) { $0.screen == "palette, searching" && $0.elementType == .staticText },
         AuditExemption(
             type: .elementDetection,
             reason: "Text the audit can't name an element for, where text is drawn inside elements that read it: each palette row is one element whose label reads its name, summary, state and spoken shortcut (the keycaps are hidden)"

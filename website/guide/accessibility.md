@@ -50,8 +50,9 @@ This page is organized by need. The settings it names are also in the [command p
 - **The topic is a button** that shows the whole topic, and lets you change it when you may.
 - **The Inline Media and Member List buttons** say whether they're on.
 - **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
-- **The command palette** shows a one-line description under every command, and VoiceOver reads it after the name. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. VoiceOver stays in the palette and in message search while they're open; on iPhone and iPad, a two-finger scrub closes them, and on a Mac, <kbd>Esc</kbd> does.
-- **Lists have names on a Mac.** VoiceOver calls the conversation **Messages**, the member list **Members**, the lists in the command palette and message search **Results**, the emoji picker's grid **Emoji**, and the list in **Settings → Advanced** **Settings**.
+- **Search or Commands** is a search field VoiceOver calls **Search or Commands**, with a hint that typing a greater-than sign first shows commands and settings (on iPhone, and wherever the title bar has a magnifying glass for it, the button has the same name). As you type, VoiceOver says which list is showing when it changes ("Commands and settings", "Messages") and, once you pause, how many there are. While it's open, VoiceOver stays in it, its field and its results, and the window behind is out of reach; on iPhone and iPad, a two-finger scrub closes it, and on a Mac, <kbd>Esc</kbd> does.
+- **The commands** show a one-line description under each one, and VoiceOver reads it after the name, then whether a switch is on and its shortcut. On iPhone and at the largest text sizes, names and descriptions wrap rather than being cut off. VoiceOver stays in the palette (Go to Conversation, Select Theme) while it's open, too.
+- **Lists have names on a Mac.** VoiceOver calls the conversation **Messages**, the member list **Members**, the lists in Search or Commands and the palette **Results**, the emoji picker's grid **Emoji**, and the list in **Settings → Advanced** **Settings**.
 - **iPhone's tab overview** reads each card as one item, with an action named for what closing it does: **Remove Channel**, **Leave Channel**, **Hide Channel** or **Close Conversation**.
 - **A channel in Discover, Find Channels and the welcome screen is one button,** read with its network, how many people are in it and its topic, and whether you're in it. Its hint says what it does (joins it, opens it, or opens Quick Connect for a network you haven't added), and its actions are **Copy Link**, **Hide This Channel** and **Report…**. On a Mac with keyboard navigation on, <kbd>Tab</kbd> reaches each one, and <kbd>Space</kbd> or <kbd>Return</kbd> joins it; in a network's channel list, <kbd>Return</kbd> joins the selected channel.
 - **The setup guide** ([Choose a Nickname and Customize Appearance](/guide/first-launch#choose-a-nickname)) reads each page's title with where it is, "Choose a Theme, step 2 of 5", and moves there as the page changes. A nickname that can't be one says why, in words and with a symbol, and VoiceOver reads it with the field. On the first launch's Choose a Nickname, **Skip**, **Set Up a Bouncer…** and **Add a Network…** come after the fields and **Continue**, and stay in view at every text size and with the keyboard up.
@@ -66,7 +67,8 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 - when the open conversation's network goes offline, and when it's back online;
 - when a [Recap](/guide/recap) is ready, or couldn't be written;
 - when a network asks for another nickname, once: "doug and dougie are taken on Libera.Chat. Choose another nickname." When **Continue** finds something wrong on Choose a Nickname, what it is;
-- how many messages a [message search](/guide/automation#message-search) found;
+- how many messages a [message search](/guide/automation#message-search) found, and in [Search or Commands](/guide/command-palette#search-or-commands), how many commands and settings match, and which list shows when typing <kbd>></kbd> changes it;
+- how many matches [Find in Conversation](/guide/command-palette#find-in-conversation) found, and at each step, where you are and the line: "Match 3 of 12, nadia: reads the release notes";
 - which nick <kbd>Tab</kbd> put in, and where it is among the matches: "wren, 2 of 5";
 - the suggestions over the message box on iPhone and iPad: "3 suggestions, first wren";
 - on iPhone and iPad, the **Undo** notice after leaving or closing something, or removing it from Activity: "Left #vela. Undo available." The notice is one button, and it stays while VoiceOver is on it;
@@ -163,6 +165,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - **A connecting network's dot is half filled,** between the filled dot of a connected network and the ring of an offline one.
 - **Tabs for channels you've left and networks that are offline** are italic, as they always are in the sidebar.
 - **Links are underlined.**
+- **[Find in Conversation](/guide/command-palette#find-in-conversation)'s matches are underlined,** beside their tint. The match you're on is bold whatever the setting.
 
 Some marks are there whatever the setting: **Settings → Networks** shows a warning sign beside a network that dropped on an error, and in the theme editor, a nick color with too little contrast has a warning sign and an mIRC color the theme sets has a pencil.
 

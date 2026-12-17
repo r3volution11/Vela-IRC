@@ -18,7 +18,11 @@
 #              count from it, not from the real time),
 #            --select <buffer> ("#swift" or "OFTC/#debian"), --catch-up,
 #            --activity (the Activity list open under the bell),
-#            --palette commands|buffers (the command palette open),
+#            --palette commands|buffers (Search or Commands on its
+#              commands, or Go to Conversation, open),
+#            --command-field <text> (Search or Commands open with <text>
+#              typed: "release" searches messages, "> unread" lists
+#              commands),
 #            --no-networks (no networks: the first launch's welcome screen),
 #            --topic <id> (the welcome screen or Discover on a topic, e.g.
 #              programming, with its channels),

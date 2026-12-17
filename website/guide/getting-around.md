@@ -60,11 +60,11 @@ At the top of the conversation are its name, how many people are in it and its t
 - **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
 
 ::: device iphone
-The buttons on the right are **Search Messages**, [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…** and **Turn Off Inline Media** too.
+The buttons on the right are the magnifying glass for [Search or Commands](/guide/command-palette#search-or-commands) (search your messages, or type <kbd>></kbd> first for commands and settings), [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…**, **Search Messages**, **Find in Conversation…** and **Turn Off Inline Media** too.
 :::
 
 ::: device ipad
-The buttons on the right are the Mac's: **Inline Media**, the **people** button that shows or hides the member list, and [Activity](/guide/activity)'s bell, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. In a window too narrow for the panes, they're iPhone's: **Search Messages**, the bell, the **people** button and the gear.
+The title bar's buttons start with the [Search or Commands](/guide/command-palette#search-or-commands) field, as on the Mac: tap it and type to search your messages, or type <kbd>></kbd> first for commands and settings. Then come the Mac's buttons: **Inline Media**, the **people** button that shows or hides the member list, and [Activity](/guide/activity)'s bell, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. At the largest text sizes, where the title bar is short of room, and with tabs in the title bar, a magnifying glass takes the field's place. In a window too narrow for the panes, the buttons are iPhone's: the magnifying glass, the bell, the **people** button and the gear.
 :::
 
 ## Tabs and the Tab Overview {#tabs}

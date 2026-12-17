@@ -270,29 +270,33 @@ Vela has its own [Alfred workflow and Raycast extension](/guide/alfred-and-rayca
 
 ## Message Search {#message-search}
 
-Vela can search your messages. These all open the same search, at the top of the <Device mac>window</Device><Device touch>screen</Device>:
+Vela can search your messages, in [Search or Commands](/guide/command-palette#search-or-commands): the field in the <Device mac ipad>title bar (or a magnifying glass, where the title bar is short of room or has tabs in it)</Device><Device iphone>magnifying glass at the top of the conversation</Device>, where typing searches messages and <kbd>></kbd> first lists commands instead. These all open it on your messages:
 
 ::: device mac
-- **Go: Search Messages…** in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>);
+- the **Search or Commands** field itself: click it, or press <kbd>⇧⌘F</kbd> (**Edit → Search Messages…**);
+- **Go: Search Messages…** among the [commands](/guide/command-palette#run-a-command);
 - `vela://search`, AppleScript's `search` and Alfred's [`vsearch`](/guide/alfred-and-raycast#alfred-keywords);
 - the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
 :::
 
 ::: device iphone
 - the **magnifying glass** in the conversation's title bar (**Search Messages** in its **More** menu, when the buttons fold into one);
-- **Go: Search Messages…** in the [command palette](/guide/command-palette): touch and hold the conversation's name and choose **Commands…**;
+- with a keyboard, <kbd>⇧⌘F</kbd>;
+- **Go: Search Messages…** among the [commands](/guide/command-palette#run-a-command): touch and hold the conversation's name and choose **Commands…**;
 - `vela://search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
 :::
 
 ::: device ipad
-- **Go: Search Messages…** in the [command palette](/guide/command-palette): touch and hold the conversation's name and choose **Commands…**, or press <kbd>⇧⌘P</kbd> with a keyboard. (In a window too narrow for the panes side by side, the title bar has a **magnifying glass** for it, as on iPhone.)
+- the **Search or Commands** field in the title bar. At the largest text sizes, where the title bar is short of room, and with tabs in the title bar, a **magnifying glass** takes the field's place; in a window too narrow for the panes side by side, the title bar is iPhone's, with the magnifying glass (and **Search Messages** in its **More** menu);
+- with a keyboard, <kbd>⇧⌘F</kbd> (**Edit → Search Messages…** in the menu bar);
+- **Go: Search Messages…** among the [commands](/guide/command-palette#run-a-command): touch and hold the conversation's name and choose **Commands…**;
 - `vela://search`, the [Search Messages](/guide/siri-shortcuts#shortcuts) action, and Spotlight's [Search in Vela](/guide/siri-shortcuts#spotlight-actions).
 :::
 
-- **Type some words.** It finds messages that have all of them (capitals and accents don't matter), in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations have in memory, newest first, up to 100. Without saved history, it searches what's in memory.
+- **Type some words.** It finds messages that have all of them (capitals and accents don't matter), in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations have in memory, newest first, up to 100. Without saved history, it searches what's in memory. The results drop down from the field<Device touch> (or, from the magnifying glass, show under the field at the top of the panel)</Device>, after a short pause in your typing.
 - **Each result** shows who said it and what, then the channel or conversation, the network and when.
-- <Device mac>**Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or click a result</Device><Device touch>**Tap a result** (or, with a keyboard, move with <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Return</kbd>)</Device> to show the message in its conversation, loading older history to reach it. <Device mac><kbd>Esc</kbd> closes the search.</Device><Device touch>A tap outside the search, or <kbd>Esc</kbd>, closes it.</Device>
-- **A link or a script can search one network or conversation.** The search field then says where, such as "Search messages in #vela".
+- <Device mac>**Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or click a result</Device><Device touch>**Tap a result** (or, with a keyboard, move with <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Return</kbd>)</Device> to show the message in its conversation, loading older history to reach it. <Device mac><kbd>Esc</kbd>, or a click outside the list, closes the search.</Device><Device touch>A tap outside the list, or <kbd>Esc</kbd>, closes it.</Device>
+- **A link or a script can search one network or conversation.** The line at the top of the results then says where, such as "Messages in #vela".
 
 Network consoles and deleted messages aren't searched. A message whose conversation you've since closed or removed can't be shown; Vela says so.
 

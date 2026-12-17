@@ -88,13 +88,13 @@ struct MainWindowView: View {
         // The Activity list while the bell is hidden (or a snapshot's), under
         // the palette.
         .activityOverlays()
+        // Search or Commands, dropping down from the title bar's field
+        // (or at the top, with a field of its own), under the palette.
+        .commandFieldOverlay()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
                 CommandPaletteView(mode: mode)
                     .id(mode)
-            } else if let search = uiState.messageSearch {
-                MessageSearchPanel(request: search)
-                    .id(search.id)
             }
         }
         .overlay(alignment: .top) {

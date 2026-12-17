@@ -54,12 +54,12 @@ final class PaletteTouchTests: XCTestCase {
         XCTAssertTrue(app.buttons["Go to Conversation…"].exists)
         commands.tap()
 
-        XCTAssertTrue(app.textFields["Type a command"].waitForExistence(timeout: 5), "the palette, without a keyboard")
+        XCTAssertTrue(app.textFields["Search or Commands"].waitForExistence(timeout: 5), "the palette, without a keyboard")
         shot("palette")
 
         // A description is searched too: "people" finds the member list.
-        app.textFields["Type a command"].tap()
-        app.textFields["Type a command"].typeText("people")
+        app.textFields["Search or Commands"].tap()
+        app.textFields["Search or Commands"].typeText("people")
         let members = button(app, containing: "Toggle Member List")
         XCTAssertTrue(members.waitForExistence(timeout: 5))
         XCTAssertTrue(members.label.contains("Shows or hides the people in the channel"), "VoiceOver reads what it does: \(members.label)")
@@ -73,13 +73,13 @@ final class PaletteTouchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--palette", "commands"]
         app.launch()
-        XCTAssertTrue(app.textFields["Type a command"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.textFields["Search or Commands"].waitForExistence(timeout: 20))
         let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'reads the release notes'")).firstMatch
         XCTAssertFalse(message.exists, "a message behind the palette")
 
         // A tap outside the palette closes it.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)).tap()
-        XCTAssertTrue(app.textFields["Type a command"].waitForNonExistence(timeout: 5), "the palette, closed")
+        XCTAssertTrue(app.textFields["Search or Commands"].waitForNonExistence(timeout: 5), "the palette, closed")
         XCTAssertTrue(message.waitForExistence(timeout: 5), "the message, back")
     }
 
@@ -88,7 +88,7 @@ final class PaletteTouchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--palette", "commands"]
         app.launch()
-        let field = app.textFields["Type a command"]
+        let field = app.textFields["Search or Commands"]
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
         field.typeText("clock format")

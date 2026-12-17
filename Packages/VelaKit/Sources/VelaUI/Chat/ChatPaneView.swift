@@ -80,6 +80,7 @@ struct ChatColumnView: View {
 /// group: "#vela, Libera.Chat, Tile 2 of 4", selected when it's active.
 struct TileView: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
@@ -101,7 +102,8 @@ struct TileView: View {
         // goes under the conversation only, not under the header and input
         // too (which would tint those twice).
         let onMaterial = vibrancy.material(for: .content) != nil
-
+        // The network asks for a nickname, and this is its console.
+        let showsNickCard = session?.nickRequest != nil && buffer?.kind == .server
         VStack(spacing: 0) {
             if usesTabs && style.tabPlacement == .titleBar {
                 TabStackView(placement: .titleBar)
@@ -147,6 +149,14 @@ struct TileView: View {
             if usesTabs && style.tabPlacement == .top {
                 TabStackView(placement: .top)
             }
+            #if os(macOS)
+            // Find in Conversation (⌘F): under the title bar and the tabs.
+            // iPhone and iPad have the system's find bar
+            // (`ConversationFindTouch`).
+            if let buffer, let find = uiState.conversationFind, find.bufferID == buffer.id {
+                ConversationFindBar(find: find, buffer: buffer)
+            }
+            #endif
 
             if let buffer, let session {
                 MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
@@ -168,9 +178,21 @@ struct TileView: View {
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)
                     .translationContext(buffer: buffer)
+                    #if os(iOS)
+                    // Find in Conversation: the system's find bar.
+                    .background { ConversationFindTouch(bufferID: buffer.id) }
+                    #endif
+                    // Under the nickname card, the messages give way first:
+                    // the header, the card and the message box get their
+                    // room, and the messages what's left.
+                    .layoutPriority(showsNickCard ? -1 : 0)
                 // Asking for a nickname: the question in the console, above
                 // its message box, with the console's last lines above it.
-                if let request = session.nickRequest, buffer.kind == .server {
+                // It gets all the room between the header and the message
+                // box it needs, and there scrolls when it's taller
+                // (`ScrollsWhenShort`), rather than covering the header and
+                // pushing the message box off the screen.
+                if showsNickCard, let request = session.nickRequest {
                     NickRequestCard(session: session, request: request)
                         .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                         .transition(.opacity)
@@ -194,6 +216,10 @@ struct TileView: View {
             }
         }
         .environment(\.messageListLink, messageListLink)
+        // Find in Conversation finds in one conversation: another closes it.
+        .onChange(of: buffer?.id) { _, _ in
+            uiState.closeConversationFind(focusingMessageBox: false)
+        }
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
         .modifier(TileAccessibility(buffer: buffer, session: session))
         .activeTileFrame()
@@ -247,6 +273,13 @@ struct ChatHeaderView: View {
     /// Short of room for the title (a narrow window, big text), the
     /// header's buttons fold into one More menu: compact layouts only.
     @State private var foldsExtras = false
+    /// Room for Search or Commands' field beside the title, in a regular
+    /// layout (the Mac, a full-screen iPad); short of it, a magnifying
+    /// glass.
+    @State private var hasRoomForSearchField = true
+    /// At the accessibility text sizes on iPhone and iPad, the magnifying
+    /// glass takes the field's place.
+    @LargeText private var isLargeText
 
     /// The narrowest the title may get before the buttons fold.
     private static let minimumTitleWidth: CGFloat = 110
@@ -278,6 +311,27 @@ struct ChatHeaderView: View {
         let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
         let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
         return titleRoom < Self.minimumTitleWidth * scale
+    }
+
+    /// Whether, at `width`, the field fits beside the title (at least
+    /// `CommandFieldMetrics.minimumTitleWidth` of it) and the buttons:
+    /// inline media, members, the bell and, without a sidebar, the gear.
+    private func fitsSearchField(width: CGFloat) -> Bool {
+        guard compactShell == nil else { return false }
+        #if os(macOS)
+        let scale: CGFloat = 1
+        #else
+        let scale = Platform.textScale
+        #endif
+        let buttons = (buffer.kind != .server ? 1 : 0) + (buffer.kind == .channel ? 1 : 0) + 1
+            + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+        let reserved = leadingPadding + 12 + CommandFieldMetrics.buttonWidth * CGFloat(buttons)
+        return CommandFieldMetrics.hasRoom(width: width, reserved: reserved, scale: scale)
+    }
+
+    /// The field, or a magnifying glass in its place.
+    private var searchStyle: HeaderSearchStyle {
+        hasRoomForSearchField && !isLargeText ? .field : .magnifier
     }
 
     /// In Focus on iPhone and iPad, with no sidebar or tabs, the title is
@@ -392,8 +446,9 @@ struct ChatHeaderView: View {
                             Button("Show Members") { compactShell.toggleMembers() }
                         }
                     }
-                    Button("Commands…") { uiState.commandPalette = .commands }
+                    Button("Commands…") { CommandField.open(.commands, uiState: uiState) }
                     Button("Go to Conversation…") { uiState.commandPalette = .buffers }
+                    Button("Find in Conversation…") { uiState.showConversationFind(bufferID: buffer.id) }
                     Button("Settings…") { uiState.showsSettings = true }
                     #endif
                     if ChannelTitleBar.canHide(app.settings) {
@@ -427,8 +482,10 @@ struct ChatHeaderView: View {
             if tileContext.isFolded {
                 FoldedTilesButton()
             }
-            HeaderAccessoryButtons(buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras)
-                .tileDragShift(.headerButtons)
+            HeaderAccessoryButtons(
+                buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras, searchStyle: searchStyle
+            )
+            .tileDragShift(.headerButtons)
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
@@ -446,6 +503,7 @@ struct ChatHeaderView: View {
         #endif
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             foldsExtras = shouldFoldExtras(width: width)
+            hasRoomForSearchField = fitsSearchField(width: width)
         }
         // The window's bell is in one header: the tile hosting the
         // window's accessories says whether it folded.
@@ -492,9 +550,10 @@ enum BufferTitle {
     }
 }
 
-/// Media toggle, member-list toggle, the Activity bell and (in title-bar
-/// tab mode) a topic button; on iPhone and iPad without a sidebar, the
-/// Settings gear last (`HeaderSettingsButton`).
+/// Search or Commands (its field, or a magnifying glass), media toggle,
+/// member-list toggle, the Activity bell and (in title-bar tab mode) a
+/// topic button; on iPhone and iPad without a sidebar, the Settings gear
+/// last (`HeaderSettingsButton`).
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -507,12 +566,23 @@ struct HeaderAccessoryButtons: View {
     /// In a compact layout short of room: one More menu in place of the
     /// buttons (`ChatHeaderView`).
     var foldsExtras = false
+    /// Search or Commands in a regular layout: the field where the title
+    /// bar has room for it (`ChatHeaderView`), else a magnifying glass, as
+    /// beside tabs in the title bar. (A compact layout's is a magnifying
+    /// glass, among its buttons.)
+    var searchStyle: HeaderSearchStyle = .magnifier
 
     @State private var showTopic = false
 
     var body: some View {
         let settings = app.settings
         HStack(spacing: 2) {
+            if compactShell == nil {
+                switch searchStyle {
+                case .field: CommandFieldBar()
+                case .magnifier: CommandFieldMagnifier()
+                }
+            }
             if showsTopicButton, buffer.kind == .channel {
                 IconButton(systemImage: "info.circle", help: "Topic and channel info") { showTopic.toggle() }
                     .popover(isPresented: $showTopic, arrowEdge: TopicPopover.arrowEdge) {
@@ -522,9 +592,7 @@ struct HeaderAccessoryButtons: View {
             if let compactShell, foldsExtras {
                 CompactMoreMenu(buffer: buffer, shell: compactShell)
             } else if compactShell != nil {
-                IconButton(systemImage: "magnifyingglass", help: "Search Messages") {
-                    uiState.messageSearch = MessageSearchRequest(query: "")
-                }
+                CommandFieldMagnifier()
             } else if buffer.kind != .server {
                 let enabled = app.isMediaEnabled(for: buffer.id)
                 IconButton(
@@ -639,17 +707,25 @@ private struct CompactMoreMenu: View {
             } label: {
                 Label(unread > 0 ? "Activity (\(unread))" : "Activity", systemImage: "bell")
             }
-            // The palette by touch; a keyboard has ⇧⌘P.
+            // Search or Commands by touch, on either list; a keyboard has
+            // ⌘F and ⇧⌘P.
             Button {
-                uiState.commandPalette = .commands
+                CommandField.open(.commands, uiState: uiState)
             } label: {
                 Label("Commands…", systemImage: "command")
             }
             Button {
-                uiState.messageSearch = MessageSearchRequest(query: "")
+                CommandField.open(.messages, uiState: uiState, wantsKeyboard: true)
             } label: {
                 Label("Search Messages", systemImage: "magnifyingglass")
             }
+            #if os(iOS)
+            Button {
+                uiState.showConversationFind(bufferID: buffer.id)
+            } label: {
+                Label("Find in Conversation…", systemImage: "text.magnifyingglass")
+            }
+            #endif
             if buffer.kind == .channel, shell.showsMembersButton {
                 Button {
                     shell.toggleMembers()

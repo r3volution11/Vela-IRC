@@ -5,9 +5,10 @@
 import XCTest
 
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
-/// up): the conversation, the palette, Settings, Activity, Discover, the
-/// tab overview, a Recap, message search, the rail's channels, the emoji
-/// picker and What's New, each with a screenshot to look over for text
+/// up): the conversation, the nickname card, the palette, Settings,
+/// Activity, Discover, the tab overview, a Recap, message search, the
+/// rail's channels, the emoji picker and What's New, each with a
+/// screenshot to look over for text
 /// that's cut off or overlapping. iPhone; run them with an iPhone
 /// Simulator:
 ///
@@ -67,9 +68,25 @@ final class LargeTextTests: XCTestCase {
         shot("conversation")
     }
 
+    /// A network asking for another nickname: the card in its console,
+    /// and scrolled to its links.
+    func testTheNicknameCard() {
+        launch(["--nick-taken"])
+        let title = app.staticTexts["Choose Another Nickname"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
+        shot("nickname card")
+        let card = app.scrollViews.containing(NSPredicate(format: "label == %@", "Choose Another Nickname")).firstMatch
+        let disconnect = app.buttons["Disconnect"]
+        for _ in 1...4 where !card.frame.contains(disconnect.frame) {
+            card.swipeUp()
+        }
+        XCTAssertTrue(card.frame.contains(disconnect.frame), "the links, scrolled to")
+        shot("nickname card, scrolled")
+    }
+
     func testTheCommandPalette() {
         launch(["--palette", "commands"])
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
         shot("palette commands")
     }
 
@@ -164,7 +181,7 @@ final class LargeTextTests: XCTestCase {
 
     func testWhatsNew() {
         launch(["--palette", "commands"])
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 5), "the palette")
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("What's New")

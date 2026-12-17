@@ -218,8 +218,21 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testTheCommandPalette() {
         launch(["--palette", "commands"], waitForComposer: false)
-        XCTAssertTrue(element(beginningWith: "Command Palette").waitForExistence(timeout: 10), "the palette")
+        XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 10), "the palette")
         audit("palette")
+    }
+
+    /// Search or Commands searching messages: ⇧⌘F, through the menu bar's
+    /// Edit → Search Messages…, puts the keys in the title bar's field;
+    /// typing finds messages under it.
+    func testSearchOrCommandsSearching() {
+        launch()
+        app.typeKey("f", modifierFlags: [.command, .shift])
+        let field = app.textFields["Search or Commands"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "⇧⌘F opens Search or Commands")
+        app.typeText("release")
+        XCTAssertTrue(element(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10), "a message found")
+        audit("palette, searching")
     }
 
     /// A first launch: the welcome screen, with Choose a Nickname and
@@ -601,7 +614,7 @@ struct AuditExemption {
             type: .parentChild,
             reason: "The main window behind the palette: the palette's isModal trait leaves it out of the tree (the window's content lists only the palette, so VoiceOver stays in it; PaletteModalityHostedTests), but AppKit's own views in it (the message list's and member list's scroll views, the message box) still name that content as their parent"
         ) { finding in
-            finding.screen == "palette"
+            finding.screen.hasPrefix("palette")
                 && (finding.unlisted.map { ["AXScrollArea", "AXTextArea"].contains($0.role) && $0.parentRole == "AXGroup" } ?? false)
         },
         AuditExemption(

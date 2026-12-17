@@ -659,33 +659,45 @@ struct MessageBodyText: View {
 
     var body: some View {
         if let rendered {
-            let large = style.largeEmoji && rendered.isEmojiOnly
-            // The pointing hand over links, the I-beam elsewhere.
-            LinkPointerText(compose(rendered.attributed)) { text in
-                text
-                    .font(large ? style.font(size: (style.fontSize * 2.2).rounded()) : style.bodyFont)
-                    .italic(line.kind == .action)
-                    .foregroundStyle(theme[baseColorKey])
+            // Find in Conversation's current match: an anchor where its
+            // text is, so the list can tell whether it's all in view. Only
+            // on that row, and no extra view on any other.
+            if controller.findCurrentLineID == line.id {
+                text(rendered)
+                    .background { FindMatchAnchor(line: line.id) }
+            } else {
+                text(rendered)
             }
-            #if os(macOS)
-            .environment(\.wordContextMenu, nickMenu)
-            #endif
-            .lineSpacing(style.lineSpacing)
-            .tint(theme[ThemeKey.chatLink])
-            #if os(macOS)
-            // On iOS a long press opens the message's menu, and Select Text
-            // there selects part of it (`MessageTextSheet`): text here
-            // would only select whole.
-            .textSelection(.enabled)
-            #endif
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, large ? 2 : 0)
         } else {
             Text(compose(deletedText))
                 .font(style.bodyFont)
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func text(_ rendered: RenderedText) -> some View {
+        let large = style.largeEmoji && rendered.isEmojiOnly
+        // The pointing hand over links, the I-beam elsewhere.
+        return LinkPointerText(compose(rendered.attributed)) { text in
+            text
+                .font(large ? style.font(size: (style.fontSize * 2.2).rounded()) : style.bodyFont)
+                .italic(line.kind == .action)
+                .foregroundStyle(theme[baseColorKey])
+        }
+        #if os(macOS)
+        .environment(\.wordContextMenu, nickMenu)
+        #endif
+        .lineSpacing(style.lineSpacing)
+        .tint(theme[ThemeKey.chatLink])
+        #if os(macOS)
+        // On iOS a long press opens the message's menu, and Select Text
+        // there selects part of it (`MessageTextSheet`): text here would
+        // only select whole.
+        .textSelection(.enabled)
+        #endif
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, large ? 2 : 0)
     }
 
     #if os(macOS)

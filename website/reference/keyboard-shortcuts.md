@@ -1,6 +1,6 @@
 ---
 title: Keyboard Shortcuts
-description: "Every keyboard shortcut in Vela on a Mac, and on iPad or iPhone with a keyboard: the command palette, moving around, the sidebar and tabs, messages, the member list and settings."
+description: "Every keyboard shortcut in Vela on a Mac, and on iPad or iPhone with a keyboard: Search or Commands, the palette, moving around, the sidebar and tabs, messages, the member list and settings."
 ---
 
 # Keyboard Shortcuts
@@ -8,20 +8,22 @@ description: "Every keyboard shortcut in Vela on a Mac, and on iPad or iPhone wi
 Vela has the same shortcuts on a Mac and on an iPad or iPhone with a keyboard. The few that only a Mac has are marked <Badge text="Mac" />, and [iPhone and iPad](#iphone-and-ipad) has what's different there.
 
 ::: device iphone
-On iPhone, these shortcuts need a keyboard: a Magic Keyboard or any Bluetooth keyboard. Without one, everything here is a tap or a touch and hold away: touch and hold the conversation's name and choose **Commands…** for the command palette, and see [Getting Around on iPhone and iPad](/guide/getting-around) for the rest. The shortcuts that work differently on iPhone are under [iPhone and iPad](#iphone-and-ipad).
+On iPhone, these shortcuts need a keyboard: a Magic Keyboard or any Bluetooth keyboard. Without one, everything here is a tap or a touch and hold away: tap the magnifying glass at the top of the conversation and type <kbd>></kbd> for commands (or touch and hold the conversation's name and choose **Commands…**), and see [Getting Around on iPhone and iPad](/guide/getting-around) for the rest. The shortcuts that work differently on iPhone are under [iPhone and iPad](#iphone-and-ipad).
 :::
 
 ::: device ipad
 On iPad, these shortcuts work with a keyboard: a Magic Keyboard, a Smart Keyboard or any Bluetooth keyboard. The iPad's menu bar has Vela's menus, with each one's shortcut; hold <kbd>⌘</kbd> to see them. Without a keyboard, see [Getting Around on iPhone and iPad](/guide/getting-around). The shortcuts that work differently on iPad are under [iPhone and iPad](#iphone-and-ipad).
 :::
 
-Every command, with or without a shortcut, is also in the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>). For using Vela from the keyboard alone, and with VoiceOver, see [Accessibility](/guide/accessibility#keyboard).
+Every command, with or without a shortcut, is also among the commands in [Search or Commands](/guide/command-palette#search-or-commands) (<kbd>⇧⌘P</kbd>). For using Vela from the keyboard alone, and with VoiceOver, see [Accessibility](/guide/accessibility#keyboard).
 
 ## The Essentials
 
 | Action | Shortcut |
 | --- | --- |
-| Command palette | <kbd>⇧⌘P</kbd> |
+| Search messages, in [Search or Commands](/guide/command-palette#search-or-commands) (**Edit → Search Messages…**) | <kbd>⇧⌘F</kbd> |
+| Find words in the conversation you're in, with [Find in Conversation](/guide/command-palette#find-in-conversation) (**Edit → Find**) | <kbd>⌘F</kbd> |
+| Run a command or change a setting: Search or Commands with <kbd>></kbd> typed (**View → Command Palette…**) | <kbd>⇧⌘P</kbd> |
 | Go to a channel or conversation | <kbd>⌘P</kbd>, or <kbd>⌘K</kbd> on a Mac |
 | Select Theme… (live preview) | <kbd>⌃⌘T</kbd> |
 | Focus the message box | <kbd>⌘L</kbd> |
@@ -100,7 +102,7 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Smaller text | <kbd>⌘−</kbd> |
 | Actual size | <kbd>⌘0</kbd> |
 
-**View → Layout**, **Message Style** and **Density** have no shortcuts. In the command palette, type "layout", "message style" or "density" for **Layout: Focus**, **Message Style: Columns**, **Density: Compact** and the rest. See [Presets](/guide/presets).
+**View → Layout**, **Message Style** and **Density** have no shortcuts. Among the commands (<kbd>⇧⌘P</kbd>), type "layout", "message style" or "density" for **Layout: Focus**, **Message Style: Columns**, **Density: Compact** and the rest. See [Presets](/guide/presets).
 
 ## Networks and Channels
 
@@ -226,6 +228,8 @@ On the welcome screen, and when a network [asks for another nickname](/help/trou
 
 ## In the Palette
 
+In Go to Conversation, Select Theme and the palette's other lists:
+
 | Action | Shortcut |
 | --- | --- |
 | Move the highlight | <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>⌃P</kbd> <kbd>⌃N</kbd> |
@@ -235,16 +239,33 @@ On the welcome screen, and when a network [asks for another nickname](/help/trou
 | Switch from conversations to commands | type <kbd>></kbd> |
 | Switch back to conversations | <kbd>Backspace</kbd> in the empty field |
 
-## Message Search
+## Search or Commands {#message-search}
 
-In [message search](/guide/automation#message-search) (**Go: Search Messages…** in the command palette):
+In [Search or Commands](/guide/command-palette#search-or-commands), where typing searches your [messages](/guide/automation#message-search) and <kbd>></kbd> first lists commands and settings:
 
 | Action | Shortcut |
 | --- | --- |
-| Move through the results | <kbd>↑</kbd> <kbd>↓</kbd> |
+| Open it on your messages, or close it | <kbd>⇧⌘F</kbd> |
+| Open it on commands and settings, with `> ` filled in, or close it | <kbd>⇧⌘P</kbd> |
+| Switch from messages to commands | type <kbd>></kbd> first |
+| Switch back to messages | delete the <kbd>></kbd> (one <kbd>Backspace</kbd> after `> `), or <kbd>⇧⌘F</kbd> |
+| Move through the results | <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>⌃P</kbd> <kbd>⌃N</kbd> |
 | Move a page at a time | <kbd>Page Up</kbd> <kbd>Page Down</kbd> |
-| Show the message in its conversation | <kbd>Return</kbd> |
+| Show the message in its conversation, or run the command | <kbd>Return</kbd> |
 | Close | <kbd>Esc</kbd> |
+
+## Find in Conversation {#find-in-conversation}
+
+In [Find in Conversation](/guide/command-palette#find-in-conversation), whose matches are counted from the newest (match 1 is nearest the bottom):
+
+| Action | Shortcut |
+| --- | --- |
+| Open it, or put the keys back in its field | <kbd>⌘F</kbd> |
+| Next match, older (**Edit → Find → Find Next**) | <kbd>⌘G</kbd>, or <kbd>Return</kbd> or <kbd>↑</kbd> in the field <Badge text="Mac" /> |
+| Previous match, newer (**Edit → Find → Find Previous**) | <kbd>⇧⌘G</kbd>, or <kbd>⇧Return</kbd> or <kbd>↓</kbd> in the field <Badge text="Mac" /> |
+| Close it and clear the highlights | <kbd>Esc</kbd> |
+
+On iPhone and iPad it's the system's find bar, with the system's keys: <kbd>⌘F</kbd>, <kbd>⌘G</kbd> and <kbd>⇧⌘G</kbd>.
 
 ## Settings
 
@@ -288,7 +309,7 @@ In the [JSON view](/customize/settings-editor#json-view), on a Mac:
 
 ## iPhone and iPad <Badge text="iPhone & iPad" /> {#iphone-and-ipad}
 
-With a keyboard, iPad and iPhone have the shortcuts on this page, apart from the ones marked <Badge text="Mac" />.<Device ipad> The menu bar has Vela's menus, with each one's shortcut; hold <kbd>⌘</kbd> to see them.</Device><Device iphone> iPhone has no menu bar: the command palette (<kbd>⇧⌘P</kbd>) lists every command.</Device>
+With a keyboard, iPad and iPhone have the shortcuts on this page, apart from the ones marked <Badge text="Mac" />.<Device ipad> The menu bar has Vela's menus, with each one's shortcut; hold <kbd>⌘</kbd> to see them.</Device><Device iphone> iPhone has no menu bar: Search or Commands (<kbd>⇧⌘P</kbd>) lists every command.</Device>
 
 What's only on a Mac, and what to use instead:
 

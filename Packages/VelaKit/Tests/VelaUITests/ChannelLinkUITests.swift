@@ -24,13 +24,13 @@ struct ChannelLinkUITests {
         uiState.joinChannelNetwork = UUID()
         uiState.joinChannelPrefill = "#a"
         uiState.commandPalette = .commands
-        uiState.messageSearch = MessageSearchRequest(query: "hi")
+        uiState.commandField = CommandFieldModel(text: "hi")
         #expect(!uiState.isShowingSheetWithWork)
         uiState.showLinkQuickConnect(elsewhere)
         #expect(uiState.joinChannelNetwork == nil)
         #expect(uiState.joinChannelPrefill == nil)
         #expect(uiState.commandPalette == nil)
-        #expect(uiState.messageSearch == nil)
+        #expect(uiState.commandField == nil)
         #expect(uiState.linkQuickConnect == QuickConnectOffer(channel: elsewhere))
     }
 
@@ -87,11 +87,11 @@ struct ChannelLinkUITests {
         let uiState = UIState()
         let network = UUID()
         uiState.commandPalette = .commands
-        uiState.messageSearch = MessageSearchRequest(query: "hi")
+        uiState.commandField = CommandFieldModel(text: "hi")
         AutomationPresenterBridge(uiState: uiState).showChannelList(networkID: network)
         #expect(uiState.linkChannelList == network)
         #expect(uiState.commandPalette == nil)
-        #expect(uiState.messageSearch == nil)
+        #expect(uiState.commandField == nil)
     }
 
     /// Links clicked or tapped in Vela that open in Vela, whatever app the

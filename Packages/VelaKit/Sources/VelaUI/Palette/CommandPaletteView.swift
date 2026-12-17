@@ -21,7 +21,9 @@ import VelaTheme
 ///
 /// - `.buffers` (⌘P/⌘K): jump to any conversation; typing `>` switches to
 ///   commands, and Backspace in the empty field switches back.
-/// - `.commands` (⇧⌘P): run any ``VelaCommand``; recently used ones first.
+/// - `.commands`: run any ``VelaCommand``; recently used ones first. ⇧⌘P
+///   and Commands… open Search or Commands' list of them instead
+///   (`CommandField`), in the title bar.
 /// - `.themes`: pick a theme. Moving the highlight previews it across the
 ///   app; Return keeps it, Esc (or any other way of closing) reverts.
 ///

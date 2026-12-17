@@ -320,7 +320,7 @@ final class WebsiteVideoTests: XCTestCase {
 
         press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch)
         tap(app.buttons["Commands…"], then: 1.2)
-        let field = app.textFields["Type a command"]
+        let field = app.textFields["Search or Commands"]
         tap(field, then: 0.5)
         type("members", into: field)
         pause(1.2)

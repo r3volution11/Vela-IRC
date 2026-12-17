@@ -590,6 +590,10 @@ The toolbar area above the conversation.
 | `titleBar.foreground` | Channel name and toolbar icons. | `chat.foreground` | `chat.foreground` |
 | `titleBar.secondaryForeground` | Topic and other secondary title bar text. | `mix(titleBar.foreground, titleBar.background, 40%)` | `mix(titleBar.foreground, titleBar.background, 33%)` |
 | `titleBar.border` | Line under the title bar. | `pane.divider` | `pane.divider` |
+| `titleBar.searchBackground` | The Search or Commands field in the title bar. | `input.background` | `input.background` |
+| `titleBar.searchBorder` | Border of the Search or Commands field, and of its ⌘F key. | `input.border` | `input.border` |
+| `titleBar.searchForeground` | Text typed in the Search or Commands field. | `input.foreground` | `input.foreground` |
+| `titleBar.searchPlaceholder` | The Search or Commands field's placeholder, magnifying glass and ⌘F key. | `input.placeholder` | `input.placeholder` |
 
 ### Sidebar
 
@@ -683,7 +687,12 @@ The conversation view.
 | `chat.unreadMarker` | Line and label marking the first unread message. | `accent` | `accent` |
 | `chat.hoverBackground` | Message under the pointer. Usually translucent. | `transparent(chat.foreground, 4%)` | `transparent(chat.foreground, 4%)` |
 | `chat.selectionBackground` | Selected text and selected messages. Usually translucent. | `transparent(accent, 30%)` | `transparent(accent, 25%)` |
-| `chat.findMatchBackground` | Reserved for matches when searching the conversation, which this version of Vela can't do yet: not drawn. Usually translucent. | `transparent(status.warning, 35%)` | `transparent(status.warning, 35%)` |
+| `chat.findMatchBackground` | Reserved, from VS Code's editor.findMatchBackground: not drawn. Finding in the conversation draws chat.findHighlightBackground and chat.findCurrentMatchBackground. | `transparent(status.warning, 35%)` | `transparent(status.warning, 35%)` |
+| `chat.findHighlightBackground` | Behind each match while finding in the conversation (⌘F). Usually translucent; message text on it keeps 4.5:1. | `transparent(accent, 25%)` | `transparent(accent, 20%)` |
+| `chat.findCurrentMatchBackground` | Behind the match Find Next and Find Previous are on. Its text is bold too, so it's told by more than its color. | `accent` | `accent` |
+| `chat.findCurrentMatchForeground` | Text of the match Find Next and Find Previous are on. | `accentForeground` | `accentForeground` |
+| `chat.findBarBackground` | The find bar under the title bar (⌘F, on the Mac). | `titleBar.background` | `titleBar.background` |
+| `chat.findBarBorder` | Line under the find bar. | `titleBar.border` | `titleBar.border` |
 | `chat.codeBackground` | Background of inline code and preformatted text. | `mix(chat.background, chat.foreground, 7.0%)` | `mix(chat.background, chat.foreground, 5%)` |
 | `chat.codeForeground` | Inline code and preformatted text. | `chat.foreground` | `chat.foreground` |
 

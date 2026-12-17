@@ -425,7 +425,7 @@ final class AppPreviewTests: XCTestCase {
             launchConversation()
         } else {
             launch(["--palette", "commands"])
-            wait(for: app.textFields["Command Palette"].firstMatch, 40)
+            wait(for: app.textFields["Search or Commands"].firstMatch, 40)
             pause(3)
         }
         record("2-2-commands")
@@ -439,7 +439,7 @@ final class AppPreviewTests: XCTestCase {
                 lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: XCUIGestureVelocity(rawValue: 300), thenHoldForDuration: 0.3)
             }
         } else {
-            typeInPalette("Command Palette", "tabs on")
+            typeInPalette("Search or Commands", "tabs on")
             pause(1.2)
             tap(topmost(startingWith: "Layout: Tabs on Top"), then: 0)
         }

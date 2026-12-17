@@ -94,8 +94,13 @@ shots=(
   'tabs-square                both   night  --preset tabbed --set tabs.roundness=0'
   'tabs-pill                  both   night  --preset tabbed --set tabs.roundness=1'
   'theme-tokyo-night          both   "Tokyo Night"'
-  # The command palette, with its commands.
-  'command-palette            both   night  --palette commands'
+  # Search or Commands: on its commands, and searching messages (the
+  # iPad's title bar field, iPhone's magnifying glass and its panel).
+  'command-palette            both   night  --command-field "> unread"'
+  'search-messages            both   night  --command-field release'
+  # Find in Conversation: the system's find bar, on the fourth match of
+  # "the" from the newest.
+  'find-in-conversation       both   night  --find the --find-current 4'
   # First launch: Find Your People by night and by day, and Quick Connect
   # over it, with its login open too. Adding a network or a bouncer.
   'welcome-night          both   night  --no-networks'
