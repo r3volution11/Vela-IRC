@@ -529,6 +529,151 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(hosted.app.shownBufferIDs.count == 2)
     }
 
+    /// While the tiles move with a divider drag, VoiceOver finds each tile
+    /// where it's drawn: its frame is the drag's frame for it, inside the
+    /// window, never over its neighbor (not everything its moved content
+    /// covers, which the drag clips from sight), and the divider stays,
+    /// where its line is drawn. Letting go lays them out there.
+    @Test func aDragGivesVoiceOverTheTilesWhereTheyreDrawn() async throws {
+        for arrangement in [TileArrangement.sideBySide, .stacked] {
+            let hosted = try await hostTiles(["#vela", "#swift"], arrangement: arrangement, size: CGSize(width: 1200, height: 700)) { app in
+                app.settings[.memberListVisible] = false
+            }
+            defer { hosted.close() }
+            let live = hosted.uiState.tileFractions
+            #expect(live.style == .transform)
+            let tiles = try #require(hosted.app.tileGroup?.layout.tiles)
+            let names = ["#vela, Libera.Chat": tiles[0].id, "#swift, Libera.Chat": tiles[1].id]
+            let before = tileFrames(hosted)
+            let divider = "Divider between #vela and #swift"
+            #expect(hosted.accessibilityFrames()[divider] != nil)
+
+            live.fractions = [[]: [0.6, 0.4]]
+            try await hosted.settle()
+            let during = tileFrames(hosted)
+            let frames = hosted.accessibilityFrames()
+            let window = try #require(hosted.window.contentView).bounds
+            var drawn: [String: CGRect] = [:]
+            for (name, id) in names {
+                // The window's coordinates run up: the tile's top edge is
+                // its frame's maxY.
+                let start = try #require(before[name])
+                let moved = try #require(live.dragFrames(of: id, laidOut: nil))
+                let expected = CGRect(
+                    x: start.minX + moved.leading, y: start.minY - moved.bottom,
+                    width: start.width + moved.trailing - moved.leading, height: start.height + moved.bottom - moved.top
+                )
+                drawn[name] = expected
+                let frame = try #require(during[name])
+                #expect(close(frame, expected), "\(arrangement) \(name): \(frame), drawn at \(expected)")
+                #expect(window.insetBy(dx: -0.5, dy: -0.5).contains(frame), "\(arrangement) \(name): \(frame) past the window")
+            }
+            let vela = try #require(during["#vela, Libera.Chat"])
+            let swift = try #require(during["#swift, Libera.Chat"])
+            #expect(vela != before["#vela, Libera.Chat"], "\(arrangement): the drag moved it")
+            #expect(!vela.insetBy(dx: 0.5, dy: 0.5).intersects(swift), "\(arrangement): \(vela) over \(swift)")
+            // The divider: still there, on the line drawn between them.
+            let line = try #require(frames[divider], "\(arrangement): the divider left VoiceOver during the drag")
+            if arrangement == .stacked {
+                #expect(abs(line.midY - (vela.minY + swift.maxY) / 2) <= 1, "\(arrangement): \(line)")
+            } else {
+                #expect(abs(line.midX - (vela.maxX + swift.minX) / 2) <= 1, "\(arrangement): \(line)")
+            }
+
+            // Let go: saved, laid out where it was drawn.
+            hosted.app.setTileFractions([0.6, 0.4], at: [])
+            live.fractions = [:]
+            let settled = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                tileFrames(hosted)["#swift, Libera.Chat"].map { close($0, drawn["#swift, Libera.Chat"]!) } ?? false
+            }
+            #expect(settled, "\(arrangement) after: \(String(describing: tileFrames(hosted)["#swift, Libera.Chat"]))")
+        }
+
+        func close(_ a: CGRect, _ b: CGRect) -> Bool {
+            abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+        }
+    }
+
+    /// "Show a line" (`navigation.liveTileResize` off): the drag follows the
+    /// setting, so resting on the way saves nothing and the tiles stay as
+    /// they are until the divider's let go. With it on again, the tiles
+    /// move as they're dragged.
+    @Test func showALineSavesNothingAtARest() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"], size: CGSize(width: 1200, height: 700)) { app in
+            app.settings[.memberListVisible] = false
+            app.settings[.navigationLiveTileResize] = false
+        }
+        defer { hosted.close() }
+        let live = hosted.uiState.tileFractions
+        #expect(live.style == .line)
+        let before = try #require(hosted.app.tileGroup?.layout.root)
+        live.fractions = [[]: [0.6, 0.4]]
+        // Well past a rest (200 ms and four frames): nothing saved.
+        let saved = await RunningDeadline.wait(timeout: .seconds(1), every: .milliseconds(30)) {
+            hosted.app.tileGroup?.layout.root != before
+        }
+        #expect(!saved)
+        live.fractions = [:]
+        hosted.app.settings[.navigationLiveTileResize] = true
+        let follows = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            live.style == .transform
+        }
+        #expect(follows, "\(live.style)")
+    }
+
+    /// The tiles moving as they're dragged: what the drag draws is where the layout
+    /// puts the tiles when a rest saves the shares, and when it's let go,
+    /// even dragged past the smallest a tile may be. So a save never leaves
+    /// the drag's effects moving tiles from where they were (twice), and
+    /// letting go never jumps.
+    @Test func whatADragDrawsIsWhereSavingAndLettingGoPutTheTiles() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"], size: CGSize(width: 1000, height: 700)) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let live = hosted.uiState.tileFractions
+        #expect(live.style == .transform, "the tiles move by default")
+        let tiles = try #require(hosted.app.tileGroup?.layout.tiles)
+        let swift = tiles[1].id
+        let before = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+        let view = try #require(live.view)
+        let root = try #require(live.layoutRoot)
+        let divider = try #require(TileGeometry(root, in: view.bounds, spacing: live.layoutSpacing).dividers.first)
+        let minimums = TileFit.minimumFractions(beside: divider, in: root, minimum: live.layoutMinimum, spacing: live.layoutSpacing)
+        func drawn() -> CGRect? { live.liveGeometry(in: CGRect(origin: .zero, size: view.bounds.size))?.tiles[swift] }
+
+        // Dragged right, and then on past where #swift is as small as a
+        // tile may be.
+        for delta in [120, 2000] as [CGFloat] {
+            let moved = TileFit.dragged(divider.fractions, divider: 0, by: delta, length: divider.length, minimums: minimums)
+            live.fractions = [[]: moved]
+            try await hosted.settle()
+            let target = try #require(drawn())
+            #expect(target.width >= live.layoutMinimum.width, "\(target)")
+            // A rest saves the shares (as `paused()` does): the tile is
+            // laid out where it was drawn.
+            hosted.app.setTileFractions(moved, at: [])
+            let saved = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                abs((tileFrames(hosted)["#swift, Libera.Chat"]?.width ?? 0) - target.width) <= 0.5
+            }
+            #expect(saved, "drawn \(target.width) wide, laid out \(String(describing: tileFrames(hosted)["#swift, Libera.Chat"]))")
+            // And the effects start from there: the frame `TileArea` hands
+            // the tile is the saved tree's, fitted, and the drag draws
+            // nothing more.
+            let area = CGRect(origin: .zero, size: view.bounds.size)
+            let savedTree = try #require(hosted.app.tileGroup?.layout.root)
+            let laidOut = try #require(TileFit.fitted(savedTree, in: area.size, minimum: live.layoutMinimum, spacing: live.layoutSpacing))
+            let rebased = try #require(live.dragFrames(of: swift, laidOut: TileGeometry(laidOut, in: area, spacing: live.layoutSpacing).tiles[swift]))
+            #expect(rebased.leading == 0 && rebased.trailing == 0 && rebased.top == 0 && rebased.bottom == 0, "\(rebased)")
+        }
+        // Let go: nothing moves.
+        let last = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+        live.fractions = [:]
+        try await hosted.settle()
+        #expect(tileFrames(hosted)["#swift, Libera.Chat"] == last)
+        #expect(last.minX > before.minX, "\(before) → \(last)")
+    }
+
     @Test func theWindowHasOneTranslationHostHoweverManyTiles() async throws {
         let hosted = try await hostTiles(["#vela", "#swift", "#vela-offtopic", "marisol"], arrangement: .grid)
         defer { hosted.close() }

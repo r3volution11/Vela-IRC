@@ -264,6 +264,8 @@ struct MessageListView: View {
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { typingLineHeight = $0 }
                 .offset(y: typingShown || reduceMotion ? 0 : ListEndSpacing.typingRise(typingLine: typingLineHeight))
                 .clipped()
+                // At the bottom the tile shows while a divider is dragged.
+                .tileDragShift(.listBottom(buffer.id, centered: false))
         }
         .overlay(alignment: .bottom) {
             // Read as the pill comes and goes (this body runs then).
@@ -276,6 +278,7 @@ struct MessageListView: View {
                 }
             }
             .animation(still ? nil : .snappy(duration: 0.2), value: controller.showsJumpToPresent)
+            .tileDragShift(.listBottom(buffer.id, centered: true))
         }
         .background { MessageListMotionReader(controller: controller) }
         #if os(iOS)

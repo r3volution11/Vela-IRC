@@ -11,12 +11,13 @@ import VelaTheme
 ///
 /// It works as `PaneDivider` does, on either axis and in shares of the
 /// split rather than points. Under the pointer it shows a handle and the
-/// pointer turns to resize. While it's dragged a line shows where it would
-/// go (`TileLiveFractions`, `TileResizePreview`), and the tiles take their
-/// new sizes once, when it's let go: laying four tiles out on every frame
-/// was too slow. It stops where each side is as small as the layout keeps
-/// it (`TileFit`), so a drag never folds the tiles, and letting go never
-/// moves them.
+/// pointer turns to resize. While it's dragged the tiles move with it as
+/// they're drawn (`TileDragTransform`), saved when the pointer rests and
+/// when it's let go; or, with "Show a line" (`navigation.liveTileResize`
+/// off), a line shows where it would go (`TileResizePreview`), and the
+/// tiles take their new sizes when it's let go (`TileLiveFractions`). It
+/// stops where each side is as small as the layout keeps it (`TileFit`),
+/// so a drag never folds the tiles, and letting go never moves them.
 ///
 /// VoiceOver hears a slider, "Divider between #vela and #swift", at the
 /// percentage of the split before it; a swipe up or down moves it 5%.
@@ -46,6 +47,8 @@ struct TileDivider: View {
     nonisolated static let step: Double = 0.05
 
     private var isHorizontal: Bool { divider.axis == .horizontal }
+    /// How wide the pointer's target is across the line.
+    private var target: CGFloat { max(8, gap + 4) }
     /// The smallest share saved with new shares: both sides already have
     /// theirs, so it moves neither.
     private var minimumShare: Double { min(minimumFractions.before, minimumFractions.after) }
@@ -75,10 +78,12 @@ struct TileDivider: View {
                     .allowsHitTesting(false)
             }
         }
+        // While the tiles move with a drag, drawn where it'd go instead.
+        .hiddenWhileTransformDragging()
         .overlay {
             // A wider target than the line, for the pointer.
             Color.clear
-                .frame(width: isHorizontal ? max(8, gap + 4) : nil, height: isHorizontal ? nil : max(8, gap + 4))
+                .frame(width: isHorizontal ? target : nil, height: isHorizontal ? nil : target)
                 .contentShape(Rectangle())
                 #if os(macOS)
                 .pointerStyle(.frameResize(position: isHorizontal ? .trailing : .bottom))
@@ -122,6 +127,8 @@ struct TileDivider: View {
             }
         }
         .accessibilityValue("\(Int((position * 100).rounded())) percent")
+        // Where it's drawn while the tiles move with a drag.
+        .tileDividerDragShape(divider, target: target)
         .help("Drag to resize \(names.before) and \(names.after)")
     }
 

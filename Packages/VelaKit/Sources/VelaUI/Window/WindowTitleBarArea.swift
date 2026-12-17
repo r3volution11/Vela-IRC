@@ -99,7 +99,7 @@ private struct WindowDragExclusion: NSViewRepresentable {
 /// adjacent tabs can report the enter before the exit), and keeps the
 /// window unmovable while there's any.
 @MainActor
-private enum TitleBarDragGuard {
+enum TitleBarDragGuard {
     private static var counts: [ObjectIdentifier: Int] = [:]
 
     static func enter(_ window: NSWindow) {

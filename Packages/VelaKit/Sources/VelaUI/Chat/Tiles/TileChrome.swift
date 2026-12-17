@@ -59,14 +59,20 @@ extension View {
 
 private struct ActiveTileFrame: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.tileContext) private var tileContext
+    @Environment(\.tileID) private var tileID
+    @Environment(\.tileLaidOutFrame) private var laidOutFrame
     @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.tilePanelRadius) private var radius
 
     var body: some View {
         if tileContext.isTiled, !tileContext.isFolded, tileContext.isActive, app.settings[.navigationActiveTile] == .border {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
+            // While a divider is dragged, around the tile where the drag
+            // has it, so the edge that moves is drawn where it's going.
+            let frames = tileID.flatMap { uiState.tileFractions.dragFrames(of: $0, laidOut: laidOutFrame) }
+            TileFrameOutline(cornerRadius: radius, frames: frames)
                 .strokeBorder(theme[ThemeKey.accent], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -85,6 +91,7 @@ private struct ActiveTileMessageBoxHighlight: View {
         if tileContext.isTiled, !tileContext.isFolded, tileContext.isActive, app.settings[.navigationActiveTile] == .messageBox {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
+                .tileDragStretched()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -113,6 +120,7 @@ struct TileAccessibility: ViewModifier {
                 .accessibilityLabel(Self.label(name: name, place: place, isActive: tileContext.isActive))
                 .accessibilityValue(place)
                 .accessibilityAddTraits(tileContext.isActive ? .isSelected : [])
+                .tileDragAccessibilityFrame()
         } else {
             content
         }

@@ -164,9 +164,13 @@ struct ScrollBenchmarkOptions {
         /// With tiles (`--bench-tiles`): the first divider moved every frame
         /// for 4 seconds, as a drag does; asked for by name only.
         case resize
+        /// With tiles: the first divider moved for half a second, then
+        /// held still for 0.35 s (a rest, which saves the shares: one
+        /// layout), six times; asked for by name only.
+        case resizePauses = "resize-pauses"
     }
 
-    var scenarios: [Scenario] = Scenario.allCases.filter { $0 != .resize }
+    var scenarios: [Scenario] = Scenario.allCases.filter { $0 != .resize && $0 != .resizePauses }
     /// `--bench-tiles <n>`: how many tiles the window has (1: none).
     var tiles = 1
     /// `--bench-traffic <lines a second>`: lines arriving in the other
@@ -347,7 +351,8 @@ final class ScrollBenchmarkRunner: NSObject {
             case .jump: await jump()
             case .sweep: await sweep()
             case .sweepAccessibility: await sweep(named: "sweep-a11y")
-            case .resize: await resize()
+            case .resize: await resize(pausing: false)
+            case .resizePauses: await resize(pausing: true)
             }
             let accessibilityAfter = accessibilityIsActive()
             if !results.isEmpty {
@@ -435,22 +440,37 @@ final class ScrollBenchmarkRunner: NSObject {
     }
 
     /// With tiles: the tiles' first divider swings back and forth every
-    /// frame for 4 seconds, by up to 15% of the window, as dragging it does
-    /// (the live shares the layout follows, `TileLiveFractions`), and is
-    /// let go where it started. Every tile changes size every frame.
-    private func resize() async {
+    /// frame for 4 seconds, by up to 15% of the window, as dragging it with
+    /// the pointer does (`TileLiveFractions`: the tiles move as they're
+    /// drawn, or with `--set navigation.liveTileResize=false`, a line), and
+    /// is let go where it started. `pausing`, it rests on the way
+    /// (`resize-pauses`), and each rest saves the shares.
+    private func resize(pausing: Bool) async {
+        let name = pausing ? "resize-pauses" : "resize"
         guard let root = app.tileGroup?.layout.root, case .split(let split) = root else {
-            notes.append("resize: no tiles (--bench-tiles), skipped")
+            notes.append("\(name): no tiles (--bench-tiles), skipped")
             return
         }
-        begin("resize")
+        let saves = uiState.tileFractions.restSaveTimes.count
+        begin(name)
+        resizePauses = pausing
         resizeStart = CACurrentMediaTime()
         resizeBase = split.fractions
         await withCheckedContinuation { resizeDone = $0 }
         uiState.tileFractions.fractions = [:]
+        app.setTileFractions(resizeBase, at: [])
         await sleep(0.3)
         end()
+        let times = Array(uiState.tileFractions.restSaveTimes.dropFirst(saves)).sorted()
+        if !times.isEmpty {
+            notes.append(String(
+                format: "%@ (%@): %d saves at a rest, layout included, median %.1f ms, max %.1f ms",
+                name, uiState.tileFractions.style.rawValue, times.count, times[times.count / 2], times.last ?? 0
+            ))
+        }
     }
+
+    private var resizePauses = false
 
     private var resizeStart: CFTimeInterval?
     private var resizeBase: [Double] = []
@@ -460,14 +480,28 @@ final class ScrollBenchmarkRunner: NSObject {
     private func resizeFrame(at now: CFTimeInterval) {
         guard let start = resizeStart, resizeBase.count >= 2 else { return }
         let elapsed = now - start
-        guard elapsed < 4 else {
+        guard elapsed < (resizePauses ? 5.1 : 4) else {
             resizeStart = nil
             resizeDone?.resume()
             resizeDone = nil
             return
         }
         var fractions = resizeBase
-        let swing = 0.15 * sin(elapsed * 2 * .pi / 1.6)
+        var swing = 0.15 * sin(elapsed * 2 * .pi / 1.6)
+        if resizePauses {
+            // Half a second moving between 0 and 12%, then 0.35 s still.
+            let cycle = 0.85
+            let step = Int(elapsed / cycle)
+            let phase = elapsed - Double(step) * cycle
+            guard phase < 0.5 else {
+                recording?.markActive(until: now + 0.1)
+                return
+            }
+            let from = step.isMultiple(of: 2) ? 0.0 : 0.12
+            let to = step.isMultiple(of: 2) ? 0.12 : 0.0
+            let eased = 0.5 - cos(phase / 0.5 * .pi) / 2
+            swing = from + (to - from) * eased
+        }
         fractions[0] = resizeBase[0] + swing
         fractions[1] = resizeBase[1] - swing
         uiState.tileFractions.fractions = [[]: fractions]

@@ -88,6 +88,12 @@ extension EnvironmentValues {
     @Entry var textCacheCapacity = MessageTextCache.capacity(forTiles: 1)
     /// Whether this tile's motion and media go on (``TileMotion``).
     @Entry var tileMotion = TileMotion()
+    /// This tile's frame in the tiles' area as it's laid out now: what a
+    /// divider drag's effects move from (`TileDragShift`). Set with the
+    /// layout itself, so when a drag's rest saves the shares, the effects
+    /// start from the new frames in the same update as the tiles move
+    /// there, never from the old ones on top of the new.
+    @Entry var tileLaidOutFrame: CGRect?
 }
 
 /// The keyboard requests of one tile: its message box takes the focus

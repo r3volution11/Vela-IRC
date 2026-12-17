@@ -107,6 +107,7 @@ struct TileView: View {
                 TabStackView(placement: .titleBar)
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
+                    .tileDragShift(.header)
             } else if tileRole.isTiled {
                 // An empty tile has no header: Choose a Conversation fills it.
             } else {
@@ -151,6 +152,7 @@ struct TileView: View {
                 MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tileDragShift(.list(buffer.id))
                     // The network connecting, offline or back, over the
                     // top of the messages (not a badge in the title bar);
                     // or, asking for a nickname, elsewhere on it, a bubble
@@ -177,6 +179,7 @@ struct TileView: View {
                     TabStackView(placement: .bottom)
                 }
                 InputBar(buffer: buffer, session: session)
+                    .tileDragShift(.footer)
                     .id(buffer.id)
                     .environment(\.nickColorBuffer, buffer)
             } else if tileRole.isTiled {
@@ -425,6 +428,7 @@ struct ChatHeaderView: View {
                 FoldedTilesButton()
             }
             HeaderAccessoryButtons(buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras)
+                .tileDragShift(.headerButtons)
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
@@ -450,6 +454,9 @@ struct ChatHeaderView: View {
         }
         .onDisappear { if tileContext.hostsAccessories { uiState.isActivityBellFolded = false } }
         .surfaceBackground(headerLook.backgroundKey, on: .content)
+        // Its background at the tile's new width while a divider is
+        // dragged.
+        .tileDragBackground(theme[headerLook.backgroundKey])
         .devTag(
             "Chat header",
             tokens: [ThemeKey.titleBarBackground, ThemeKey.titleBarForeground, ThemeKey.titleBarSecondaryForeground, ThemeKey.titleBarBorder],
@@ -457,7 +464,7 @@ struct ChatHeaderView: View {
             padding: EdgeInsets(top: 0, leading: trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]), bottom: 0, trailing: 12)
         )
         .overlay(alignment: .bottom) {
-            Rectangle().fill(theme[headerLook.borderKey]).frame(height: 1)
+            Rectangle().fill(theme[headerLook.borderKey]).frame(height: 1).tileDragStretched()
         }
         .windowTitleBarArea(if: tileContext.dragsWindow)
         .allowsWindowActivationEvents(true)

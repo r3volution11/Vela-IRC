@@ -182,6 +182,11 @@ struct LayoutPane: View {
                         isOn: $settings[.navigationRestoreTiles]
                     )
                     SettingsToggle(
+                        "Resize tiles live",
+                        detail: "Tiles follow a divider as you drag it. Off, a line shows where it will go, and the tiles resize when you let go.",
+                        isOn: $settings[.navigationLiveTileResize]
+                    )
+                    SettingsToggle(
                         "Animate other tiles",
                         detail: "Motion in the tiles you aren't typing into, like the dots that show someone typing. With Reduce Motion they hold still either way.",
                         isOn: $settings[.navigationAnimateOtherTiles]

@@ -75,6 +75,8 @@ final class MessageListController {
         didSet {
             guard scrollView !== oldValue else { return }
             watchClipHeight()
+            // Its scroller stays out of sight during a divider drag.
+            if let scrollView { TileDragScrollers.register(scrollView) }
         }
     }
     @ObservationIgnored private var clipFrameObserver: NSObjectProtocol?
@@ -323,6 +325,9 @@ final class MessageListController {
     func scrollPhaseChanged(isUserScrolling scrolling: Bool) -> Bool {
         let ended = isUserScrolling && !scrolling
         isUserScrolling = scrolling
+        #if os(macOS)
+        if scrolling { TileDragScrollers.userScrolls() }
+        #endif
         guard ended else { return false }
         let follow = pinning.gestureEnded()
         if let pending = pendingHover {

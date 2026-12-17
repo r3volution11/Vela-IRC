@@ -75,6 +75,11 @@ final class ListHandover {
         return (token, handed)
     }
 
+    /// Whether the list of `bufferID` on screen follows its newest line.
+    func isFollowing(_ bufferID: BufferID) -> Bool {
+        shown[bufferID]?.place() == .bottom
+    }
+
     /// The list with `token` left the screen, reading at `place`.
     func disappeared(_ bufferID: BufferID, token: UUID, place: ReadingPlace?) {
         guard let list = shown[bufferID], list.token == token else { return }

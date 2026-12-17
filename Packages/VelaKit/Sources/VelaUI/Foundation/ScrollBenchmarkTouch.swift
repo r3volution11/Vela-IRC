@@ -102,7 +102,7 @@ final class ScrollBenchmarkRunner: NSObject {
             case .sweepAccessibility:
                 notes.append("sweep-a11y skipped: it's Mac-only")
                 continue
-            case .resize:
+            case .resize, .resizePauses:
                 // Tiles come to iPhone and iPad later.
                 notes.append("resize skipped: tiles are Mac-only for now")
                 continue

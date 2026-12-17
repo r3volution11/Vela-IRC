@@ -256,7 +256,6 @@ struct InputBar: View {
     }
 
     private var field: some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         let border = app.settings[.appearanceMessageBoxBorder]
         return VStack(alignment: .leading, spacing: 0) {
             if let replyTarget {
@@ -302,20 +301,20 @@ struct InputBar: View {
                 .frame(maxWidth: .infinity)
                 // Centered on the first line, however tall the text grows.
                 trailingAccessory
+                    .tileDragShift(.footerButtons)
                     .frame(height: Self.singleLineHeight(for: style.bodyPlatformFont))
                     .frame(minHeight: editorHeight, alignment: .top)
             }
             .padding(.leading, 12)
             .padding(.trailing, 8)
         }
-        .background(shape.fill(theme[ThemeKey.inputBackground]))
-        .clipShape(shape)
-        .overlay {
-            // Settings → Appearance → Message box → Border.
-            if let stroke = border.stroke(isFocused: isFocused) {
-                shape.strokeBorder(theme[stroke.token], lineWidth: stroke.width)
-            }
-        }
+        // Settings → Appearance → Message box → Border. At the tile's new
+        // width while a divider is dragged (`messageBoxField`).
+        .messageBoxField(
+            cornerRadius: 10,
+            fill: theme[ThemeKey.inputBackground],
+            stroke: border.stroke(isFocused: isFocused).map { (theme[$0.token], $0.width) }
+        )
         // With several tiles, the active one's stays highlighted (its own
         // small view, so switching tiles doesn't run this body).
         .activeTileMessageBoxHighlight(cornerRadius: 10)

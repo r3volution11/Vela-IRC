@@ -16,8 +16,9 @@ import VelaTheme
 ///
 /// One flat `ForEach` of tiles, keyed by tile: a split, a swap or an
 /// arrangement moves tiles without rebuilding any, so no list loses its
-/// place. Fractions live only in the layout: a divider dragged re-places
-/// the tiles without running a tile's body.
+/// place. A divider dragged with the pointer moves the tiles as they're
+/// drawn, not laid out (`TileDragTransform`), and its shares are saved
+/// when the pointer rests and when it's let go (`TileLiveFractions`).
 ///
 /// When the tiles don't fit (`TileFit`), the window shows the active tile
 /// alone ("folded"), its header saying which of how many it is, with a
@@ -92,6 +93,10 @@ struct TileArea: View {
         let capacity = MessageTextCache.capacity(forTiles: shown.count)
         let animatesOthers = app.settings[.navigationAnimateOtherTiles]
         let playsInOthers = app.settings[.navigationPlayMediaInOtherTiles]
+        // The tiles move as a divider is dragged, or "Show a line".
+        let resize: TileResizeStyle = app.settings[.navigationLiveTileResize] ? .transform : .line
+        // Laid out with the saved shares only: a drag moves the tiles as
+        // they're drawn (`TileDragTransform`).
         return TileTreeLayout(root: root, spacing: spacing, fractions: [:]) {
             ForEach(shown) { tile in
                 let context = context(for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits)
@@ -104,7 +109,11 @@ struct TileArea: View {
                         animates: context.isActive || animatesOthers,
                         playsMedia: context.isActive || playsInOthers
                     ))
-                    .tilePanel(gap: gap, edges: edges[tile.id] ?? .all)
+                    // Where the layout puts it: a drag's effects move from
+                    // here, so a save at a rest moves both together.
+                    .environment(\.tileLaidOutFrame, geometry.tiles[tile.id])
+                    .tileDragMask(tile.id, laidOut: geometry.tiles[tile.id])
+                    .tilePanel(gap: gap, edges: edges[tile.id] ?? .all, id: tile.id, laidOut: geometry.tiles[tile.id])
                     .layoutValue(key: TileSlotKey.self, value: .tile(tile.id))
             }
             if let layout, isTree {
@@ -130,11 +139,22 @@ struct TileArea: View {
                 TileClickMonitor(geometry: geometry) { [app] id in
                     if app.activeTileID != id { app.activateTile(id) }
                 }
+                // The display's frames, for a divider dragged.
+                TileFramesProbe(
+                    fractions: uiState.tileFractions, style: resize, root: root, saved: layout?.root ?? root,
+                    minimum: minimum, spacing: spacing, app: app
+                )
             }
         }
         #endif
-        // A divider being dragged: where it would go, until it's let go.
-        .overlay { if isTree { TileResizePreview(root: root, spacing: spacing) } }
+        // "Show a line": where the divider would go, until it's let go.
+        .overlay { if isTree, resize == .line { TileResizePreview(root: root, spacing: spacing) } }
+        // The tiles moving: their backgrounds and dividers where they'd go.
+        .background {
+            if isTree, resize == .transform {
+                TileDragStrips(root: root, spacing: spacing, gap: gap, radius: TilePanel.radius(gap: gap, style: style))
+            }
+        }
         .publishesTileDropTargets(root, spacing: spacing, drag: uiState.tileDrag)
     }
 
@@ -202,18 +222,244 @@ struct TileChromePlacement: Equatable {
     }
 }
 
-/// The shares of a split whose divider is being dragged, by the split's
-/// path. The tiles stay as they are until the drag ends and the shares are
-/// saved; meanwhile a line shows where the divider would go
-/// (`TileResizePreview`, the only view that reads them). Laying the tiles
-/// out on every frame of a drag was too slow: four tiles resized live took
-/// 23 ms a frame at the 95th percentile on an M5 Pro, over the 16.7 ms a
-/// frame has (the scroll benchmark's `resize`, which moves these every
-/// frame as a drag does).
+/// The shares of a split whose divider is being dragged with the pointer,
+/// by the split's path, until the drag ends and they're saved.
+///
+/// The drag (and the scroll benchmark's `resize`) writes ``fractions`` as
+/// it goes. What's drawn follows ``laidOut``, which takes them at most once
+/// a display frame, and skips the frame after one that ran late so that
+/// frame is shown before the next starts; without a display (tests) it
+/// takes them at once. How the drag shows is the setting's ``style``: the
+/// tiles move as they're drawn (`TileDragTransform`), and the shares are
+/// saved when the pointer rests and when it's let go; or, with "Show a
+/// line", a line shows where the divider will go (`TileResizePreview`),
+/// and they're saved only when it's let go.
 @Observable
 final class TileLiveFractions {
-    var fractions: [[Int]: [Double]] = [:]
+    /// What the drag asks for. Not observed: nothing draws from it.
+    @ObservationIgnored var fractions: [[Int]: [Double]] = [:] {
+        didSet { fractionsChanged() }
+    }
+    /// What's drawn: the tiles' effects (`TileDragTransform`) or the line
+    /// (`TileResizePreview`).
+    private(set) var laidOut: [[Int]: [Double]] = [:]
+    /// A divider is being dragged with the pointer (from its first move to
+    /// its release). Changes only as a drag starts and ends.
+    private(set) var isDragging = false
+    /// How a drag shows: the setting's choice, handed down by the tiles
+    /// (`TileFramesProbe`).
+    @ObservationIgnored var style = TileResizeStyle.transform
+
+    /// The tiles' tree and spacing as laid out (`TileDragTransform`).
+    @ObservationIgnored var layoutRoot: TileNode?
+    @ObservationIgnored var layoutSpacing: CGFloat = 0
+    /// The tree as saved, before it's fitted to the window, and the
+    /// smallest a tile may be: what the drag's frames are worked out
+    /// from, as the layout will work them out (``liveGeometry(in:)``).
+    @ObservationIgnored var savedRoot: TileNode?
+    @ObservationIgnored var layoutMinimum: CGSize = .zero
+    @ObservationIgnored private var liveCache: (fractions: [[Int]: [Double]], size: CGSize, root: TileNode, geometry: TileGeometry)?
+    /// Saves shares (at a rest).
+    @ObservationIgnored var commit: ([[Int]: [Double]]) -> Void = { _ in }
+    /// How long each save at a rest took, in ms, layout included (the
+    /// scroll benchmark's `resize-pauses`).
+    @ObservationIgnored private(set) var restSaveTimes: [Double] = []
+
+    /// When the shares last changed, and the display frames since.
+    @ObservationIgnored private var lastChange: CFTimeInterval = 0
+    @ObservationIgnored private var stillFrames = 0
+    @ObservationIgnored private var savedAtRest = false
+
+    #if os(macOS)
+    /// A view in the tiles' window, for its display's frames.
+    @ObservationIgnored weak var view: NSView?
+    @ObservationIgnored private var link: CADisplayLink?
+    @ObservationIgnored private var lastFrame: CFTimeInterval?
+    @ObservationIgnored private var skipped = false
+    @ObservationIgnored private var idleFrames = 0
+    /// The window held unmovable for the drag (`TitleBarDragGuard`).
+    @ObservationIgnored private var heldWindow: NSWindow?
+    #endif
+
+    /// The tiles' area, for a drag's transforms: the Mac's for now (the
+    /// iPad's come with Phase 3).
+    var dragArea: CGRect? {
+        #if os(macOS)
+        view.map { CGRect(origin: .zero, size: $0.bounds.size) }
+        #else
+        nil
+        #endif
+    }
+
+    /// The tiles as the drag has them: the saved tree with the drag's
+    /// shares, fitted to the window as the layout fits it, so a rest or
+    /// letting go puts every tile exactly where it was drawn. Worked out
+    /// once for each step of the drag, however many views ask.
+    func liveGeometry(in area: CGRect) -> TileGeometry? {
+        guard let base = savedRoot ?? layoutRoot else { return nil }
+        if let liveCache, liveCache.fractions == laidOut, liveCache.size == area.size, liveCache.root == base {
+            return liveCache.geometry
+        }
+        let dragged = TileFit.applying(laidOut, to: base)
+        let fitted = layoutMinimum == .zero ? dragged : TileFit.fitted(dragged, in: area.size, minimum: layoutMinimum, spacing: layoutSpacing) ?? dragged
+        let geometry = TileGeometry(fitted, in: area, spacing: layoutSpacing)
+        liveCache = (laidOut, area.size, base, geometry)
+        return geometry
+    }
+
+    private func fractionsChanged() {
+        if isDragging == fractions.isEmpty {
+            isDragging = !fractions.isEmpty
+            #if os(macOS)
+            if isDragging {
+                // No scroller flashes as the saves move the lists.
+                TileDragScrollers.dragStarted(in: view?.window)
+            } else {
+                TileDragScrollers.dragEnded()
+            }
+            #endif
+        }
+        guard !fractions.isEmpty else {
+            // Let go: at once.
+            laidOut = [:]
+            stop()
+            #if os(macOS)
+            if let heldWindow { TitleBarDragGuard.leave(heldWindow) }
+            heldWindow = nil
+            #endif
+            return
+        }
+        #if os(macOS)
+        // The window can't be moved during a divider drag anyway. Held
+        // unmovable, AppKit doesn't work out the title bar's drag region
+        // again on every frame as the top tiles' headers change (6% of a
+        // resize frame).
+        if heldWindow == nil, let window = view?.window {
+            TitleBarDragGuard.enter(window)
+            heldWindow = window
+        }
+        // Saved when the pointer rests (`frame(_:)`): counted in frames as
+        // well as time, so a slow frame never passes for a rest.
+        lastChange = CACurrentMediaTime()
+        stillFrames = 0
+        // The first frame of a drag (or the first after a rest) goes at
+        // once; the rest with the display's frames.
+        if link == nil {
+            laidOut = fractions
+            start()
+        }
+        #else
+        laidOut = fractions
+        #endif
+    }
+
+    private func start() {
+        #if os(macOS)
+        guard link == nil, let view else { return }
+        let link = view.displayLink(target: DisplayLinkTarget { [weak self] link in self?.frame(link) }, selector: #selector(DisplayLinkTarget.fire(_:)))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        lastFrame = nil
+        skipped = false
+        idleFrames = 0
+        #endif
+    }
+
+    private func stop() {
+        #if os(macOS)
+        link?.invalidate()
+        link = nil
+        #endif
+    }
+
+    #if os(macOS)
+    /// The pointer rested: the shares are saved, and the tiles laid out
+    /// where the drag has drawn them, at once.
+    private func rested() {
+        guard !fractions.isEmpty else { return }
+        let started = CACurrentMediaTime()
+        commit(fractions)
+        if let content = view?.window?.contentView {
+            content.needsLayout = true
+            content.layoutSubtreeIfNeeded()
+        }
+        restSaveTimes.append((CACurrentMediaTime() - started) * 1000)
+    }
+
+    private func frame(_ link: CADisplayLink) {
+        if style == .transform, !fractions.isEmpty {
+            stillFrames += 1
+            if stillFrames == 1 { savedAtRest = false }
+            if !savedAtRest, stillFrames >= TileResizeStyle.restFrames,
+               (CACurrentMediaTime() - lastChange) * 1000 >= TileResizeStyle.restMilliseconds {
+                savedAtRest = true
+                rested()
+            }
+        }
+        let now = link.timestamp
+        let interval = link.targetTimestamp - link.timestamp
+        let late = lastFrame.map { now - $0 > interval * 1.5 } ?? false
+        lastFrame = now
+        guard laidOut != fractions else {
+            idleFrames += 1
+            // Still: no need for frames until the drag moves again (once
+            // a rest has been saved, while the tiles move).
+            if idleFrames > 30, style == .line || savedAtRest { stop() }
+            return
+        }
+        idleFrames = 0
+        // The last frame ran over: show it before the next.
+        if late, !skipped {
+            skipped = true
+            return
+        }
+        skipped = false
+        laidOut = fractions
+    }
+    #endif
 }
+
+#if os(macOS)
+/// A display link's target that doesn't keep its owner alive.
+private final class DisplayLinkTarget: NSObject {
+    let action: (CADisplayLink) -> Void
+    init(_ action: @escaping (CADisplayLink) -> Void) { self.action = action }
+    @objc func fire(_ link: CADisplayLink) { action(link) }
+}
+
+/// Hands the live fractions a view in the tiles' window (for its display's
+/// frames), the setting's style, the tiles as laid out, and how to save.
+private struct TileFramesProbe: NSViewRepresentable {
+    let fractions: TileLiveFractions
+    /// How a drag shows, as the setting says: with "Show a line", nothing
+    /// is saved until it's let go.
+    let style: TileResizeStyle
+    let root: TileNode
+    /// `root` as saved, before it's fitted, and the smallest tile.
+    let saved: TileNode
+    let minimum: CGSize
+    let spacing: CGFloat
+    let app: AppModel
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        updateNSView(view, context: context)
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        fractions.view = view
+        fractions.style = style
+        fractions.layoutRoot = root
+        fractions.layoutSpacing = spacing
+        fractions.savedRoot = saved
+        fractions.layoutMinimum = minimum
+        fractions.commit = { [app] live in
+            for (path, shares) in live { app.setTileFractions(shares, at: path) }
+        }
+    }
+}
+#endif
 
 /// Where the divider being dragged would go: a line in the focus color
 /// over the tiles, until it's let go.
@@ -225,7 +471,7 @@ private struct TileResizePreview: View {
     let spacing: CGFloat
 
     var body: some View {
-        let live = uiState.tileFractions.fractions
+        let live = uiState.tileFractions.laidOut
         if !live.isEmpty {
             GeometryReader { proxy in
                 let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: proxy.size), spacing: spacing, fractions: live)
@@ -322,9 +568,11 @@ enum TileTreeEdges {
 
 extension View {
     /// With a gap between tiles, each is a rounded panel, outlined; with a
-    /// hairline, a plain rectangle.
-    func tilePanel(gap: CGFloat, edges: TileEdges) -> some View {
-        modifier(TilePanel(gap: gap))
+    /// hairline, a plain rectangle. `id` and `laidOut` (its frame as laid
+    /// out): while a divider is dragged, the panel is clipped and outlined
+    /// at the frame the drag has the tile at.
+    func tilePanel(gap: CGFloat, edges: TileEdges, id: TileID? = nil, laidOut: CGRect? = nil) -> some View {
+        modifier(TilePanel(gap: gap, id: id, laidOut: laidOut))
     }
 }
 
@@ -333,7 +581,10 @@ extension View {
 private struct TilePanel: ViewModifier {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(UIState.self) private var uiState
     let gap: CGFloat
+    var id: TileID?
+    var laidOut: CGRect?
 
     /// The corner radius for `gap`.
     static func radius(gap: CGFloat, style: ChatStyle) -> CGFloat {
@@ -345,10 +596,15 @@ private struct TilePanel: ViewModifier {
     func body(content: Content) -> some View {
         let radius = Self.radius(gap: gap, style: style)
         if gap > 0 {
+            // At the frame a divider drag has it at, so a tile that grows
+            // is never cut at its old edge: the same corners, moved.
+            let shape = TileFrameOutline(
+                cornerRadius: radius, frames: id.flatMap { uiState.tileFractions.dragFrames(of: $0, laidOut: laidOut) }
+            )
             content
-                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .clipShape(shape)
                 .overlay {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    shape
                         .strokeBorder(theme[ThemeKey.paneDivider], lineWidth: 1)
                         .allowsHitTesting(false)
                 }

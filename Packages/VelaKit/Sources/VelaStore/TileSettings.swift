@@ -74,6 +74,11 @@ extension SettingKey where Value == Bool {
               summary: "Open the tiles you had when Vela last quit on this device. Tile layouts never sync.")
     }
 
+    public static var navigationLiveTileResize: SettingKey<Bool> {
+        .init("navigation.liveTileResize", default: true,
+              summary: "Tiles follow a divider as you drag it. Off, a line shows where the divider will go, and the tiles take their new sizes when you let go, which is lighter work for a slower Mac.")
+    }
+
     public static var navigationAnimateOtherTiles: SettingKey<Bool> {
         .init("navigation.animateOtherTiles", default: true,
               summary: "Let the tiles you aren't typing into move, such as the dots that show someone typing. Off, they hold still until you go to them. With Reduce Motion they hold still either way.")
@@ -93,6 +98,7 @@ public enum TileSettingsCatalog {
             SettingKey.navigationActiveTile.descriptor,
             SettingKey.navigationTileGap.descriptor,
             SettingKey.navigationRestoreTiles.descriptor,
+            SettingKey.navigationLiveTileResize.descriptor,
             SettingKey.navigationAnimateOtherTiles.descriptor,
             SettingKey.navigationPlayMediaInOtherTiles.descriptor,
         ]
@@ -108,6 +114,7 @@ public enum TileSettingsCatalog {
         "navigation.activeTile": "Active Tile",
         "navigation.tileGap": "Space Between Tiles",
         "navigation.restoreTiles": "Reopen Tiles",
+        "navigation.liveTileResize": "Resize Tiles Live",
         "navigation.animateOtherTiles": "Animate Other Tiles",
         "navigation.playMediaInOtherTiles": "Play GIFs and Videos in Other Tiles",
     ]
