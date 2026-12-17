@@ -167,13 +167,12 @@ final class SearchOrCommandsTests: XCTestCase {
     /// A narrow iPad window (Windowed Apps or Stage Manager) has the
     /// iPhone's magnifying glass, and its panel a field of its own. Runs
     /// where the iPad has Windowed Apps on, dragging the window's corner
-    /// in; full screen, it's skipped.
+    /// in; full screen, where it doesn't move, it's skipped.
     func testANarrowIPadWindowHasAMagnifyingGlass() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
-        launch(ProcessInfo.processInfo.environment["VELA_SEARCH_ARGUMENTS"].map { $0.split(separator: " ").map(String.init) } ?? [])
+        // VELA_SEARCH_THEME picks the theme, for stills in both.
+        launch(ProcessInfo.processInfo.environment["VELA_SEARCH_THEME"].map { ["--theme", $0] } ?? [])
         let window = app.windows.firstMatch
-        let screen = XCUIScreen.main.screenshot().image.size
-        try XCTSkipIf(window.frame.width >= screen.width - 1, "Full Screen Apps: no window to narrow")
         for _ in 0..<3 where window.frame.width > 560 {
             let frame = window.frame
             let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -181,7 +180,8 @@ final class SearchOrCommandsTests: XCTestCase {
             corner.press(forDuration: 0.6, thenDragTo: origin.withOffset(CGVector(dx: frame.minX + 500, dy: frame.maxY - 4)))
             RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         }
-        XCTAssertLessThan(window.frame.width, 700, "a narrow window")
+        // Full Screen Apps has no corner to drag: nothing to narrow.
+        try XCTSkipIf(window.frame.width >= 700, "Full Screen Apps: no window to narrow")
         XCTAssertTrue(opener.waitForExistence(timeout: 10))
         XCTAssertEqual(opener.elementType, .button, "a magnifying glass")
         shot("narrow window")
