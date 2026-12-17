@@ -49,6 +49,11 @@ struct TileArea: View {
             if layout != nil, placement.tabsAbove {
                 TabStackView(placement: style.tabPlacement)
             }
+            // Offered once, after slow drags: show a line instead.
+            if layout != nil, uiState.tileFractions.offerShown {
+                TileDragOfferView()
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             tiles(layout, fitted: fitted, minimum: minimum, gap: gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(gap)
@@ -250,6 +255,8 @@ final class TileLiveFractions {
     /// its release): media and hover hold still meanwhile. Changes only as
     /// a drag starts and ends.
     private(set) var isDragging = false
+    /// The one-time offer of the line is showing (`TileDragOfferView`).
+    var offerShown = false
     /// How a drag shows: the setting's choice, handed down by the tiles
     /// (`TileFramesProbe`).
     @ObservationIgnored var style = TileResizeStyle.transform
@@ -273,6 +280,13 @@ final class TileLiveFractions {
     @ObservationIgnored private var lastChange: CFTimeInterval = 0
     @ObservationIgnored private var stillFrames = 0
     @ObservationIgnored private var savedAtRest = false
+
+    /// How the drag ran, for the offer of the line (`TileDragSlowness`).
+    @ObservationIgnored private var slowness = TileDragSlowness()
+    @ObservationIgnored private var dragStarted: CFTimeInterval = 0
+    @ObservationIgnored private var dragFrames = 0
+    @ObservationIgnored private var dragLongFrames = 0
+    @ObservationIgnored private var lastDragFrame: CFTimeInterval?
 
     #if os(macOS)
     /// A view in the tiles' window, for its display's frames.
@@ -322,11 +336,16 @@ final class TileLiveFractions {
                 // No scroller flashes as the saves move the lists.
                 TileDragScrollers.dragStarted(in: view?.window)
                 #endif
+                dragStarted = CACurrentMediaTime()
+                dragFrames = 0
+                dragLongFrames = 0
+                lastDragFrame = nil
             } else {
                 HoverHold.shared.dragEnded()
                 #if os(macOS)
                 TileDragScrollers.dragEnded()
                 #endif
+                dragEnded()
             }
         }
         guard !fractions.isEmpty else {
@@ -382,6 +401,19 @@ final class TileLiveFractions {
         #endif
     }
 
+    /// A drag ended: offers the line once if drags have run slowly
+    /// (`TileDragSlowness`), when the tiles move as they're dragged.
+    private func dragEnded() {
+        guard style == .transform else { return }
+        let seconds = CACurrentMediaTime() - dragStarted
+        let slow = slowness.noteDrag(seconds: seconds, frames: dragFrames, longFrames: dragLongFrames)
+        let defaults = UserDefaults.standard
+        if slow, !defaults.bool(forKey: TileDragSlowness.offeredKey) {
+            defaults.set(true, forKey: TileDragSlowness.offeredKey)
+            withAnimation(.snappy(duration: 0.25)) { offerShown = true }
+        }
+    }
+
     #if os(macOS)
     /// The pointer rested: the shares are saved, and the tiles laid out
     /// where the drag has drawn them, at once.
@@ -397,6 +429,13 @@ final class TileLiveFractions {
     }
 
     private func frame(_ link: CADisplayLink) {
+        if isDragging {
+            if let last = lastDragFrame {
+                dragFrames += 1
+                if link.timestamp - last > 0.05 { dragLongFrames += 1 }
+            }
+            lastDragFrame = link.timestamp
+        }
         if style == .transform, !fractions.isEmpty {
             stillFrames += 1
             if stillFrames == 1 { savedAtRest = false }

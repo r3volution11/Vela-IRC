@@ -284,3 +284,36 @@ import Testing
         #expect(handover.appeared(vela, isTiled: true) { nil }.place == nil)
     }
 }
+
+/// When Vela offers "Show a line" (`TileDragSlowness`): after three slow
+/// drags of the last five, where a drag is slow when it ran under 30
+/// frames a second or more than a third of its frames took over 50 ms.
+@Suite struct TileDragSlownessTests {
+    /// Notes a drag of `seconds` with `frames` frames, `late` of them over
+    /// 50 ms: whether the line is offered.
+    private static func note(_ slowness: inout TileDragSlowness, frames: Int, late: Int = 0, seconds: Double = 1) -> Bool {
+        slowness.noteDrag(seconds: seconds, frames: frames, longFrames: late)
+    }
+
+    @Test func threeSlowDragsOfTheLastFiveOfferTheLine() {
+        var slowness = TileDragSlowness()
+        // One second each: 60 frames is smooth, 20 is slow.
+        var offers = [20, 60, 20, 60].map { Self.note(&slowness, frames: $0) }
+        #expect(offers == [false, false, false, false])
+        offers = [Self.note(&slowness, frames: 60, late: 25)]
+        #expect(offers == [true], "a third of the frames late is slow too")
+    }
+
+    @Test func slowDragsOutsideTheLastFiveDontCount() {
+        var slowness = TileDragSlowness()
+        let offers = [20, 20, 60, 60, 60, 60, 20].map { Self.note(&slowness, frames: $0) }
+        #expect(!offers.contains(true), "the first two are past the last five by the third slow one")
+    }
+
+    @Test func shortDragsAreLeftOut() {
+        var slowness = TileDragSlowness()
+        let offers = (0..<5).map { _ in Self.note(&slowness, frames: 2, late: 2, seconds: 0.3) }
+        #expect(!offers.contains(true))
+        #expect(slowness.recent.isEmpty)
+    }
+}
