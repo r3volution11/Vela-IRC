@@ -14,8 +14,9 @@ import VelaTheme
 /// pointer turns to resize. While it's dragged a line shows where it would
 /// go (`TileLiveFractions`, `TileResizePreview`), and the tiles take their
 /// new sizes once, when it's let go: laying four tiles out on every frame
-/// was too slow. Neither tile gets smaller than a tile may be (`TileFit`),
-/// so a drag never folds the tiles.
+/// was too slow. It stops where each side is as small as the layout keeps
+/// it (`TileFit`), so a drag never folds the tiles, and letting go never
+/// moves them.
 ///
 /// VoiceOver hears a slider, "Divider between #vela and #swift", at the
 /// percentage of the split before it; a swipe up or down moves it 5%.
@@ -29,8 +30,10 @@ struct TileDivider: View {
     let gap: CGFloat
     /// The conversations on either side, for VoiceOver.
     let names: (before: String, after: String)
-    /// The smallest share a tile beside it may have.
-    let minimumFraction: Double
+    /// The smallest shares the sides beside it may have: what the layout
+    /// keeps them at (`TileFit.minimumFractions`), so a drag stops where
+    /// letting go would leave it.
+    let minimumFractions: (before: Double, after: Double)
     @Binding var liveFractions: [[Int]: [Double]]
     /// The new shares, and the smallest share, to save.
     let onCommit: (_ fractions: [Double], _ minimum: Double) -> Void
@@ -43,6 +46,9 @@ struct TileDivider: View {
     nonisolated static let step: Double = 0.05
 
     private var isHorizontal: Bool { divider.axis == .horizontal }
+    /// The smallest share saved with new shares: both sides already have
+    /// theirs, so it moves neither.
+    private var minimumShare: Double { min(minimumFractions.before, minimumFractions.after) }
     private var fractions: [Double] { liveFractions[divider.path] ?? divider.fractions }
 
     /// Where it is, as a share of its split: the shares before it, added.
@@ -85,11 +91,11 @@ struct TileDivider: View {
                             if dragStart == nil { dragStart = start }
                             let delta = isHorizontal ? value.translation.width : value.translation.height
                             liveFractions[divider.path] = TileFit.dragged(
-                                start, divider: divider.index, by: delta, length: divider.length, minimum: minimumFraction
+                                start, divider: divider.index, by: delta, length: divider.length, minimums: minimumFractions
                             )
                         }
                         .onEnded { _ in
-                            if let fractions = liveFractions[divider.path] { onCommit(fractions, minimumFraction) }
+                            if let fractions = liveFractions[divider.path] { onCommit(fractions, minimumShare) }
                             liveFractions[divider.path] = nil
                             dragStart = nil
                         }
@@ -123,7 +129,7 @@ struct TileDivider: View {
     /// back, and saves at once.
     private func step(later: Bool) {
         let points = CGFloat(Self.step) * divider.length * (later ? 1 : -1)
-        let new = TileFit.dragged(divider.fractions, divider: divider.index, by: points, length: divider.length, minimum: minimumFraction)
-        if new != divider.fractions { onCommit(new, minimumFraction) }
+        let new = TileFit.dragged(divider.fractions, divider: divider.index, by: points, length: divider.length, minimums: minimumFractions)
+        if new != divider.fractions { onCommit(new, minimumShare) }
     }
 }

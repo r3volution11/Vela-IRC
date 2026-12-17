@@ -113,7 +113,7 @@ struct TileArea: View {
                         divider: divider,
                         gap: gap,
                         names: (tileName(divider.before, in: layout), tileName(divider.after, in: layout)),
-                        minimumFraction: TileFit.minimumFraction(along: divider.axis, length: divider.length, minimum: minimum),
+                        minimumFractions: TileFit.minimumFractions(beside: divider, in: root, minimum: minimum, spacing: spacing),
                         liveFractions: Bindable(uiState.tileFractions).fractions
                     ) { fractions, minimumShare in
                         app.setTileFractions(fractions, at: divider.path, minimum: minimumShare)

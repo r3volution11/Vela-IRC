@@ -136,6 +136,59 @@ import Testing
         #expect(abs(back[0] - 0.3) < 1e-9)
         #expect(TileFit.minimumFraction(along: .horizontal, length: 1000, minimum: CGSize(width: 300, height: 220)) == 0.3)
     }
+
+    /// A divider drag stops where letting go leaves it: each side at the
+    /// smallest the layout keeps it at (a side split along the drag's axis
+    /// needs room for each of its tiles), so fitting the tree for the
+    /// window after a rest or a release moves nothing the drag drew.
+    @Test func draggingStopsWhereTheLayoutKeepsIt() throws {
+        // #a | (#b over (#c | #d)): the right side needs two tiles' width.
+        var tree = TileLayout(solo: a)
+        let split1 = tree.split(a.id, edge: .trailing, adding: b, limit: 6)
+        #expect(split1)
+        let split2 = tree.split(b.id, edge: .bottom, adding: c, limit: 6)
+        #expect(split2)
+        let split3 = tree.split(c.id, edge: .trailing, adding: d, limit: 6)
+        #expect(split3)
+        let minimum = TileFit.minimum(textScale: 1)
+        for width in [900, 1100, 1400, 2000] as [CGFloat] {
+            let size = CGSize(width: width, height: 800)
+            let rect = CGRect(origin: .zero, size: size)
+            guard let root = TileFit.fitted(tree.root, in: size, minimum: minimum, spacing: 1) else { continue }
+            let divider = try #require(TileGeometry(root, in: rect, spacing: 1).dividers.first { $0.path.isEmpty })
+            let minimums = TileFit.minimumFractions(beside: divider, in: root, minimum: minimum, spacing: 1)
+            #expect(abs(minimums.before - 300 / divider.length) < 1e-9)
+            #expect(abs(minimums.after - 601 / divider.length) < 1e-9, "\(minimums)")
+            for delta in stride(from: -2000, through: 2000, by: 25) {
+                let moved = TileFit.dragged(divider.fractions, divider: 0, by: CGFloat(delta), length: divider.length, minimums: minimums)
+                let drawn = TileFit.applying([[]: moved], to: root)
+                let laidOut = try #require(TileFit.fitted(drawn, in: size, minimum: minimum, spacing: 1), "width \(width), delta \(delta)")
+                #expect(
+                    TileGeometry(laidOut, in: rect, spacing: 1) == TileGeometry(drawn, in: rect, spacing: 1),
+                    "width \(width), delta \(delta): letting go would move the tiles"
+                )
+            }
+        }
+    }
+
+    /// The window of the round 4 takes, two tiles in 700 points: the drag
+    /// stops with the smaller tile at 300 points, and no further.
+    @Test func aDragInASmallWindowStopsAtTheSmallestTile() throws {
+        var tree = TileLayout(solo: a)
+        let split4 = tree.split(a.id, edge: .trailing, adding: b, limit: 6)
+        #expect(split4)
+        let rect = CGRect(x: 0, y: 0, width: 700, height: 560)
+        let minimum = TileFit.minimum(textScale: 1)
+        let divider = try #require(TileGeometry(tree.root, in: rect, spacing: 1).dividers.first)
+        let minimums = TileFit.minimumFractions(beside: divider, in: tree.root, minimum: minimum, spacing: 1)
+        for delta in [-400, -60, 60, 400] as [CGFloat] {
+            let moved = TileFit.dragged(divider.fractions, divider: 0, by: delta, length: divider.length, minimums: minimums)
+            let frames = TileGeometry(TileFit.applying([[]: moved], to: tree.root), in: rect, spacing: 1).tiles
+            let narrower = min(frames[a.id]!.width, frames[b.id]!.width)
+            #expect(narrower >= 300, "delta \(delta): \(narrower)")
+            if abs(delta) == 400 { #expect(narrower == 300, "stops at the smallest tile") }
+        }
+    }
 }
 
 @Suite struct TileDropZoneTests {

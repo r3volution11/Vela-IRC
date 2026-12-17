@@ -174,6 +174,29 @@ nonisolated enum TileFit {
         }
     }
 
+    /// `root` with the splits at the paths in `fractions` taking those
+    /// shares (a divider being dragged).
+    static func applying(_ fractions: [[Int]: [Double]], to root: TileNode) -> TileNode {
+        guard !fractions.isEmpty else { return root }
+        func visit(_ node: TileNode, path: [Int]) -> TileNode {
+            guard case .split(var split) = node else { return node }
+            if let shares = fractions[path], shares.count == split.children.count { split.fractions = shares }
+            split.children = split.children.enumerated().map { visit($1, path: path + [$0]) }
+            return .split(split)
+        }
+        return visit(root, path: [])
+    }
+
+    /// The node at `path` (child indices) under `root`.
+    private static func node(at path: [Int], in root: TileNode) -> TileNode? {
+        var node = root
+        for index in path {
+            guard case .split(let split) = node, split.children.indices.contains(index) else { return nil }
+            node = split.children[index]
+        }
+        return node
+    }
+
     /// The least room `node` needs along `axis`.
     private static func extent(of node: TileNode, along axis: TileAxis, minimum: CGSize, spacing: CGFloat) -> CGFloat {
         switch node {
@@ -217,14 +240,43 @@ nonisolated enum TileFit {
     /// and shrink, each kept at `minimum` (a share) or more, the others
     /// untouched.
     static func dragged(_ fractions: [Double], divider index: Int, by delta: CGFloat, length: CGFloat, minimum: Double) -> [Double] {
+        guard fractions.indices.contains(index + 1) else { return fractions }
+        let low = min(minimum, (fractions[index] + fractions[index + 1]) / 2)
+        return dragged(fractions, divider: index, by: delta, length: length, minimums: (low, low))
+    }
+
+    /// `fractions` with the divider after child `index` moved by `delta`
+    /// points, the child before it kept at `minimums.before` (a share) or
+    /// more and the one after at `minimums.after`; where the two can't both
+    /// have theirs, it stays put.
+    static func dragged(
+        _ fractions: [Double], divider index: Int, by delta: CGFloat, length: CGFloat, minimums: (before: Double, after: Double)
+    ) -> [Double] {
         guard length > 0, fractions.indices.contains(index + 1) else { return fractions }
-        var result = fractions
         let pair = fractions[index] + fractions[index + 1]
-        let low = min(minimum, pair / 2)
-        let moved = min(pair - low, max(low, fractions[index] + Double(delta / length)))
+        let low = minimums.before
+        let high = pair - minimums.after
+        guard low <= high else { return fractions }
+        var result = fractions
+        let moved = min(high, max(low, fractions[index] + Double(delta / length)))
         result[index] = moved
         result[index + 1] = pair - moved
         return result
+    }
+
+    /// The smallest shares the two sides of `divider` may have as it's
+    /// dragged: what ``fitted(_:in:minimum:spacing:)`` would keep them at
+    /// (a side that's itself split along the divider's axis needs room for
+    /// each of its tiles), so letting go never moves it.
+    static func minimumFractions(
+        beside divider: TileGeometry.Divider, in root: TileNode, minimum: CGSize, spacing: CGFloat
+    ) -> (before: Double, after: Double) {
+        guard divider.length > 0, case .split(let split)? = node(at: divider.path, in: root),
+              split.children.indices.contains(divider.index + 1) else { return (0, 0) }
+        func share(_ child: TileNode) -> Double {
+            Double(extent(of: child, along: split.axis, minimum: minimum, spacing: spacing) / divider.length)
+        }
+        return (share(split.children[divider.index]), share(split.children[divider.index + 1]))
     }
 }
 
