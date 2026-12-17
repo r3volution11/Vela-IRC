@@ -66,6 +66,11 @@ struct ChatColumnView: View {
             // the title bar.
             .announcesConnectionChanges(of: session)
             .onAppear { uiState.followActiveTile(of: app) }
+            // Find in Conversation finds in one conversation, the active
+            // tile's: another conversation, or another tile, closes it.
+            .onChange(of: app.selectedBufferID) { _, _ in
+                uiState.closeConversationFind(focusingMessageBox: false)
+            }
     }
 }
 
@@ -80,7 +85,6 @@ struct ChatColumnView: View {
 /// group: "#vela, Libera.Chat, Tile 2 of 4", selected when it's active.
 struct TileView: View {
     @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
@@ -150,11 +154,13 @@ struct TileView: View {
                 TabStackView(placement: .top)
             }
             #if os(macOS)
-            // Find in Conversation (⌘F): under the title bar and the tabs.
+            // Find in Conversation (⌘F): under the title bar and the tabs,
+            // or with several tiles, under the active tile's header, across
+            // that tile only (it finds in the active tile's conversation).
             // iPhone and iPad have the system's find bar
             // (`ConversationFindTouch`).
-            if let buffer, let find = uiState.conversationFind, find.bufferID == buffer.id {
-                ConversationFindBar(find: find, buffer: buffer)
+            if let buffer {
+                TileFindBar(buffer: buffer)
             }
             #endif
 
@@ -216,15 +222,29 @@ struct TileView: View {
             }
         }
         .environment(\.messageListLink, messageListLink)
-        // Find in Conversation finds in one conversation: another closes it.
-        .onChange(of: buffer?.id) { _, _ in
-            uiState.closeConversationFind(focusingMessageBox: false)
-        }
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
         .modifier(TileAccessibility(buffer: buffer, session: session))
         .activeTileFrame()
     }
 }
+
+#if os(macOS)
+/// Find in Conversation's bar, while it's open on `buffer` (the active
+/// tile's conversation). A view of its own, so the tile's body doesn't run
+/// as it opens and closes.
+private struct TileFindBar: View {
+    @Environment(UIState.self) private var uiState
+    let buffer: BufferModel
+
+    var body: some View {
+        if let find = uiState.conversationFind, find.bufferID == buffer.id {
+            ConversationFindBar(find: find, buffer: buffer)
+                // With the header as a divider is dragged.
+                .tileDragShift(.header)
+        }
+    }
+}
+#endif
 
 /// What the window has once, for the active tile's conversation: the
 /// translation task that asks to download a language, and Siri's on-screen
@@ -323,8 +343,10 @@ struct ChatHeaderView: View {
         #else
         let scale = Platform.textScale
         #endif
+        // Inline media, members, the bell, the gear and, with the tiles
+        // folded, their "1 of 4" (about two buttons wide).
         let buttons = (buffer.kind != .server ? 1 : 0) + (buffer.kind == .channel ? 1 : 0) + 1
-            + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+            + (HeaderSettingsButton.isShown(for: style) ? 1 : 0) + (tileContext.isFolded ? 2 : 0)
         let reserved = leadingPadding + 12 + CommandFieldMetrics.buttonWidth * CGFloat(buttons)
         return CommandFieldMetrics.hasRoom(width: width, reserved: reserved, scale: scale)
     }
@@ -553,7 +575,9 @@ enum BufferTitle {
 /// Search or Commands (its field, or a magnifying glass), media toggle,
 /// member-list toggle, the Activity bell and (in title-bar tab mode) a
 /// topic button; on iPhone and iPad without a sidebar, the Settings gear
-/// last (`HeaderSettingsButton`).
+/// last (`HeaderSettingsButton`). With several tiles, Search or Commands,
+/// the bell and the gear are the window's: only the tile hosting its
+/// accessories has them.
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -576,8 +600,12 @@ struct HeaderAccessoryButtons: View {
 
     var body: some View {
         let settings = app.settings
+        // What the window has once: with several tiles, in the one hosting
+        // the window's accessories (or the title bar's strip, with the tabs
+        // there: `TitleBarTabStack`).
+        let hostsWindowAccessories = !tileContext.isTiled || tileContext.hostsAccessories
         HStack(spacing: 2) {
-            if compactShell == nil {
+            if compactShell == nil, hostsWindowAccessories {
                 switch searchStyle {
                 case .field: CommandFieldBar()
                 case .magnifier: CommandFieldMagnifier()
@@ -635,15 +663,14 @@ struct HeaderAccessoryButtons: View {
                         }
                     }
                 }
-                // Once per window: with several tiles, in the one hosting
-                // the window's accessories.
-                if !tileContext.isTiled || tileContext.hostsAccessories {
+                // Once per window, as Search or Commands is.
+                if hostsWindowAccessories {
                     ActivityButton()
                 }
             }
             // In the More menu when the buttons fold; once per window, as
             // the bell is.
-            if !foldsExtras, HeaderSettingsButton.isShown(for: style), !tileContext.isTiled || tileContext.hostsAccessories {
+            if !foldsExtras, HeaderSettingsButton.isShown(for: style), hostsWindowAccessories {
                 HeaderSettingsButton()
             }
         }

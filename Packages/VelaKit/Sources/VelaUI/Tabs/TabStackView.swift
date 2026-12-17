@@ -177,6 +177,7 @@ private struct TitleBarTabStack: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.compactShell) private var compactShell
     let session: NetworkSession?
     let showsServers: Bool
 
@@ -218,8 +219,10 @@ private struct TitleBarTabStack: View {
                 TabAddMenu(session: nil, height: tabHeight, palette: palette)
             }
             if app.tilesOnScreen {
-                // Each tile's header has its own buttons; the bell is the
-                // window's, here.
+                // Each tile's header has its own buttons; Search or Commands
+                // (a magnifying glass, as beside the tabs with one
+                // conversation) and the bell are the window's, here.
+                if compactShell == nil { CommandFieldMagnifier() }
                 ActivityButton()
             } else if let buffer = app.selectedBuffer, let selected = app.selectedSession {
                 HeaderAccessoryButtons(buffer: buffer, session: selected, showsTopicButton: true)

@@ -679,6 +679,163 @@ extension LinkSelectionTests.TileHostedTests {
         defer { hosted.close() }
         #expect(TranslationDownloadsModifier.hostCount == 1)
     }
+
+    // MARK: Find in Conversation and Search or Commands
+
+    /// The find bar's fields: one while it's open, none otherwise.
+    private func findFields(_ hosted: KeyboardHostedWindow) -> [PaletteTextField] {
+        KeyboardHostedWindow.findAll(in: hosted.host) { $0 is PaletteTextField }.compactMap { $0 as? PaletteTextField }
+    }
+
+    /// ⌘F (Edit → Find → Find in Conversation…), and the find bar's field
+    /// with the keys.
+    private func openFind(_ hosted: KeyboardHostedWindow) async -> Bool {
+        VelaCommandCatalog.forTests(app: hosted.app, uiState: hosted.uiState).findInConversation.perform()
+        return await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.fieldEditorHasFocus && findFields(hosted).count == 1
+        }
+    }
+
+    /// Where the find bar's field is in the window.
+    private func findFieldFrame(_ hosted: KeyboardHostedWindow) throws -> CGRect {
+        let field = try #require(findFields(hosted).first)
+        return field.convert(field.bounds, to: nil)
+    }
+
+    /// The frames of every element VoiceOver calls `label`.
+    private func accessibilityFrames(labelled label: String, in hosted: KeyboardHostedWindow) -> [CGRect] {
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
+        var frames: [CGRect] = []
+        func visit(_ object: AnyObject) {
+            if (object.accessibilityLabel?() ?? nil) == label {
+                frames.append(hosted.window.convertFromScreen(object.accessibilityFrame?() ?? .zero))
+            }
+            for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject) }
+        }
+        visit(hosted.window)
+        return frames
+    }
+
+    @Test func commandFFindsInTheActiveTileAndHighlightsOnlyThere() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"], active: 2)
+        defer { hosted.close() }
+        let swift = try #require(hosted.app.selectedBuffer)
+        #expect(swift.name == "#swift")
+        #expect(await openFind(hosted), "\(String(describing: hosted.window.firstResponder))")
+        let find = try #require(hosted.uiState.conversationFind)
+        #expect(find.bufferID == swift.id)
+
+        // In #swift's tile, right under its header, and not in #macdev's.
+        let frames = tileFrames(hosted)
+        let macdevTile = try #require(frames["#macdev, Libera.Chat"])
+        let swiftTile = try #require(frames["#swift, Libera.Chat"])
+        let field = try findFieldFrame(hosted)
+        #expect(swiftTile.contains(CGPoint(x: field.midX, y: field.midY)), "\(field) in \(swiftTile)")
+        #expect(field.minX > macdevTile.maxX)
+        // (The window's y grows upward.) The header is 52 points.
+        let belowTileTop = swiftTile.maxY - field.maxY
+        #expect(belowTileTop > 52 && belowTileTop < 52 + 24, "\(belowTileTop)")
+
+        // Typing finds in #swift. #macdev has matches too, but its list
+        // highlights nothing.
+        try await hosted.press(.text("the"))
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { !find.matches.isEmpty })
+        let swiftList = try #require(listController("#swift", in: hosted))
+        let macdevList = try #require(listController("#macdev", in: hosted))
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { swiftList.findCurrentLineID != nil })
+        #expect(Set(find.matches.map(\.line)).isSubset(of: Set(swift.lines.map(\.id))))
+        #expect(!ConversationFindMatching.search(macdevList.findableLines(), query: "the").matches.isEmpty, "#macdev has matches of its own")
+        #expect(macdevList.findCurrentLineID == nil)
+
+        // ⌘G and Return step through #swift's matches; the keys stay in
+        // the field, and #macdev stays as it was.
+        let catalog = VelaCommandCatalog.forTests(app: hosted.app, uiState: hosted.uiState)
+        #expect(catalog.findNext.isEnabled)
+        catalog.findNext.perform()
+        try await hosted.press(.return)
+        #expect(find.current == 2 % max(find.matches.count, 1))
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { swiftList.findCurrentLineID == find.currentMatch?.line })
+        #expect(macdevList.findCurrentLineID == nil)
+        #expect(hosted.fieldEditorHasFocus)
+        #expect(hosted.app.selectedBuffer?.name == "#swift", "finding never moves the active tile")
+    }
+
+    @Test func anotherTileClosesFindAndClearsItsHighlights() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"], active: 2)
+        defer { hosted.close() }
+        #expect(await openFind(hosted))
+        try await hosted.press(.text("the"))
+        let swiftList = try #require(listController("#swift", in: hosted))
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { swiftList.findCurrentLineID != nil })
+
+        // ⌘[: #macdev's tile. The find closes, as another conversation
+        // closes it, and #swift's highlights go with it.
+        TileActions.adjacent(forward: false, app: hosted.app, uiState: hosted.uiState)
+        #expect(hosted.app.selectedBuffer?.name == "#macdev")
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { hosted.uiState.conversationFind == nil })
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { swiftList.findCurrentLineID == nil && findFields(hosted).isEmpty })
+        #expect(!VelaCommandCatalog.forTests(app: hosted.app, uiState: hosted.uiState).findNext.isEnabled)
+
+        // ⌘F again: in #macdev's tile now, one bar in the window.
+        #expect(await openFind(hosted))
+        #expect(hosted.uiState.conversationFind?.bufferID == hosted.app.selectedBufferID)
+        let macdevTile = try #require(tileFrames(hosted)["#macdev, Libera.Chat"])
+        let field = try findFieldFrame(hosted)
+        #expect(macdevTile.contains(CGPoint(x: field.midX, y: field.midY)), "\(field) in \(macdevTile)")
+
+        // A click in #swift's tile makes it active, which closes it too.
+        hosted.app.activateTile(number: 2)
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { hosted.uiState.conversationFind == nil && findFields(hosted).isEmpty })
+    }
+
+    @Test func searchOrCommandsIsOncePerWindow() async throws {
+        let label = CommandField.accessibilityLabel
+
+        // Side by side: in the trailing tile's header, which has the bell.
+        do {
+            let hosted = try await hostTiles(["#macdev", "#swift"])
+            defer { hosted.close() }
+            let fields = accessibilityFrames(labelled: label, in: hosted)
+            #expect(fields.count == 1, "\(fields)")
+            let swiftTile = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+            if let field = fields.first {
+                #expect(swiftTile.contains(CGPoint(x: field.midX, y: field.midY)), "\(field) in \(swiftTile)")
+            }
+        }
+        // A grid of four: in the top-trailing tile's header.
+        do {
+            let hosted = try await hostTiles(["#macdev", "#swift", "#vela", "marisol"], arrangement: .grid) { app in
+                app.settings[.memberListVisible] = false
+            }
+            defer { hosted.close() }
+            #expect(!hosted.app.tilesFolded)
+            let fields = accessibilityFrames(labelled: label, in: hosted)
+            #expect(fields.count == 1, "\(fields)")
+            let topTrailing = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+            if let field = fields.first {
+                #expect(topTrailing.contains(CGPoint(x: field.midX, y: field.midY)), "\(field) in \(topTrailing)")
+            }
+        }
+        // Tabs in the title bar: beside the bell in the window's strip,
+        // above the tiles, and in no tile's header.
+        do {
+            let hosted = try await hostTiles(["#macdev", "#swift"]) { app in
+                app.settings[.navigationStyle] = .tabs
+                app.settings[.tabsPlacement] = .titleBar
+                app.settings[.tabsTitleBarFallback] = .none
+            }
+            defer { hosted.close() }
+            #expect(hosted.app.tilesOnScreen)
+            let fields = accessibilityFrames(labelled: label, in: hosted)
+            #expect(fields.count == 1, "\(fields)")
+            let tiles = tileFrames(hosted)
+            #expect(tiles.count == 2)
+            if let field = fields.first {
+                #expect(tiles.values.allSatisfy { field.minY >= $0.maxY - 1 }, "\(field) above \(tiles)")
+            }
+        }
+    }
 }
 
 extension VelaCommandCatalog {
