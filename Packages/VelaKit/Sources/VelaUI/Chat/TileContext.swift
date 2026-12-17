@@ -71,6 +71,11 @@ struct TileMotion: Equatable, Sendable {
     var animates = true
     /// GIFs loop and videos play.
     var playsMedia = true
+    /// A divider is being dragged: media holds its frame until it's let
+    /// go, silently. Unlike `playsMedia`, nothing shows it as paused (a
+    /// GIF's badge stays as it was): ▶ is for Reduce Motion and a pause
+    /// someone chose.
+    var holdsForDrag = false
 }
 
 extension EnvironmentValues {

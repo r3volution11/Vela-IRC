@@ -61,7 +61,7 @@ struct MessageEmbedsView: View {
                 .opacity(hovering ? 1 : 0)
                 .animation(.easeOut(duration: 0.12), value: hovering)
         }
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(links.count == 1 ? "Link preview" : "\(links.count) link previews")
         .accessibilityAction(named: "Hide previews", hide)
@@ -111,7 +111,7 @@ private struct HidePreviewsButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .help("Hide previews")
         .accessibilityLabel("Hide previews")
     }

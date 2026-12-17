@@ -129,7 +129,7 @@ struct TileDivider: View {
         .accessibilityValue("\(Int((position * 100).rounded())) percent")
         // Where it's drawn while the tiles move with a drag.
         .tileDividerDragShape(divider, target: target)
-        .help("Drag to resize \(names.before) and \(names.after)")
+        .helpUnlessHeld("Drag to resize \(names.before) and \(names.after)")
     }
 
     /// Moves it a `step` toward the end of its split (right or down), or

@@ -347,7 +347,11 @@ final class MessageListController {
     /// scrolls: rows passing under the pointer would each run again and
     /// fade their toolbar in and out. Only the last row entered then is
     /// remembered, for when the scroll ends; leaving a row always applies.
+    ///
+    /// While a divider between tiles is dragged, and until the pointer
+    /// moves after, nothing shows (`HoverHold`).
     func hoverChanged(_ hovering: Bool, row: UUID, apply: @escaping (Bool) -> Void) {
+        if HoverHold.shared.hovered(hovering, id: row, apply: apply) { return }
         if hovering, isUserScrolling {
             pendingHover = (row, apply)
             return

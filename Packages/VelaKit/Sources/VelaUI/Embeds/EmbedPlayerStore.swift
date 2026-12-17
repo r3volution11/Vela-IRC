@@ -85,6 +85,17 @@ protocol EmbedPlaybackSurface: AnyObject {
     func pause()
     /// Stops playback and loading for good and removes the view from its superview.
     func stop()
+    /// Holds still while a tile's divider is dragged, remembering whether it
+    /// was playing.
+    func suspendForDrag()
+    /// After the drag: plays on if it was playing and `plays`, else stays
+    /// paused.
+    func resumeAfterDrag(plays: Bool)
+}
+
+extension EmbedPlaybackSurface {
+    func suspendForDrag() { pause() }
+    func resumeAfterDrag(plays: Bool) {}
 }
 
 // MARK: - Store
@@ -356,6 +367,19 @@ final class EmbedPlayerStore {
         inlineSpotVisible[key] = false
     }
 
+    /// A tile's divider is being dragged: every player holds still.
+    func suspendForDrag() {
+        for entry in entries.values where !entry.surface.isInFullscreen { entry.surface.suspendForDrag() }
+    }
+
+    /// The drag ended: what was playing plays on where `plays` says for
+    /// its conversation.
+    func resumeAfterDrag(plays: (BufferID?) -> Bool) {
+        for (key, entry) in entries where !entry.surface.isInFullscreen {
+            entry.surface.resumeAfterDrag(plays: plays(buffers[key]))
+        }
+    }
+
     /// The selected conversation changed, with no tiles to say what's on
     /// screen: the expanded player returns to its line and every player
     /// pauses. Returns whether a player was expanded.
@@ -569,6 +593,16 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         webView.pauseAllMediaPlayback(completionHandler: nil)
     }
 
+    func suspendForDrag() {
+        // Suspended, WebKit resumes exactly what was playing.
+        webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
+    }
+
+    func resumeAfterDrag(plays: Bool) {
+        if !plays { webView.pauseAllMediaPlayback(completionHandler: nil) }
+        webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
+    }
+
     func stop() {
         fullscreenObservation = nil
         onEvent = nil
@@ -683,6 +717,18 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
         player.pause()
     }
 
+    private var playedBeforeDrag = false
+
+    func suspendForDrag() {
+        playedBeforeDrag = player.rate > 0
+        player.pause()
+    }
+
+    func resumeAfterDrag(plays: Bool) {
+        if plays, playedBeforeDrag { player.play() }
+        playedBeforeDrag = false
+    }
+
     func stop() {
         statusObservation = nil
         if let loopObserver { NotificationCenter.default.removeObserver(loopObserver) }
@@ -760,6 +806,18 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
 
     func pause() {
         player.pause()
+    }
+
+    private var playedBeforeDrag = false
+
+    func suspendForDrag() {
+        playedBeforeDrag = player.rate > 0
+        player.pause()
+    }
+
+    func resumeAfterDrag(plays: Bool) {
+        if plays, playedBeforeDrag { player.play() }
+        playedBeforeDrag = false
     }
 
     func stop() {

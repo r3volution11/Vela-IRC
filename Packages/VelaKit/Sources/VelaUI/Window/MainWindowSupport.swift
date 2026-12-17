@@ -20,6 +20,7 @@ extension View {
 private struct MainWindowSupport: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(IntelligenceServices.self) private var intelligence
 
     func body(content: Content) -> some View {
@@ -37,6 +38,19 @@ private struct MainWindowSupport: ViewModifier {
             .onChange(of: PlayingConversations(app: app)) { _, playing in
                 // The expanded player had the keyboard focus.
                 if EmbedPlayerStore.shared.screenChanged(shown: playing.bufferIDs) { uiState.focusInput() }
+            }
+            // Dragging a tile's divider, videos pause; let go, what was
+            // playing plays on, where videos may play (and not with
+            // Reduce Motion).
+            .onChange(of: uiState.tileFractions.isDragging) { _, dragging in
+                if dragging {
+                    EmbedPlayerStore.shared.suspendForDrag()
+                } else {
+                    let playing = PlayingConversations(app: app).bufferIDs
+                    EmbedPlayerStore.shared.resumeAfterDrag { buffer in
+                        !reduceMotion && (buffer.map(playing.contains) ?? false)
+                    }
+                }
             }
             // A Catch Me Up card stays, and keeps summarizing, while you're in
             // other buffers; only a "nothing new" card closes when its

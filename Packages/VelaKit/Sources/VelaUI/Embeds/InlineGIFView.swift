@@ -151,7 +151,7 @@ struct InlineGIFView: View {
         .truncationMode(.middle)
         .textSelection(.enabled)
         .linkClickArea(caption.url)
-        .onHover { captionHovering = $0 }
+        .onHoverUnlessHeld { captionHovering = $0 }
         .help(caption.help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(caption.accessibilityLabel)
@@ -313,7 +313,15 @@ private struct LoopingGIFView: View {
     private var maxHeight: CGFloat { compact ? InlineImageView.compactHeight : max(40, maxImageHeight) }
     private var cornerRadius: CGFloat { compact ? 6 : 8 }
 
+    /// Whether the player plays: as the badge says, except that a divider
+    /// being dragged holds the frame meanwhile (`TileMotion.holdsForDrag`).
     private var shouldAnimate: Bool {
+        playsAsChosen && !tileMotion.holdsForDrag
+    }
+
+    /// Whether it plays, leaving a divider drag out: what the badge shows,
+    /// so a drag's hold changes nothing on it.
+    private var playsAsChosen: Bool {
         GIFPlayback.shouldPlay(
             isReady: video != nil && failure == nil,
             isBlurred: blur.isBlurred,
@@ -399,11 +407,11 @@ private struct LoopingGIFView: View {
         .overlay(shape.strokeBorder(theme[ThemeKey.embedBorder], lineWidth: 1))
         .overlay(alignment: .bottomLeading) {
             GIFCornerMarks(watermark: gif.provider.showsWatermark && (poster != nil || (hasPlayer && video != nil)), compact: compact) {
-                AnimationBadge(compact: compact, isPlaying: shouldAnimate, hovering: hovering, toggle: togglePlayback)
+                AnimationBadge(compact: compact, isPlaying: playsAsChosen, hovering: hovering, toggle: togglePlayback)
             }
         }
         .overlay {
-            if video != nil, !compact, !shouldAnimate, isVisible, reduceMotion || userPlayback == false {
+            if video != nil, !compact, !playsAsChosen, isVisible, reduceMotion || userPlayback == false {
                 Button {
                     userPlayback = true
                 } label: {
@@ -416,12 +424,12 @@ private struct LoopingGIFView: View {
         }
         .contentShape(shape)
         .onTapGesture { openViewer() }
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .help(compact ? EmbedActions.displayHost(linkURL) : "")
         .contextMenu {
             Button("Open Image Viewer") { openViewer() }
             Button("Open in Browser") { EmbedActions.open(linkURL) }
-            Button(shouldAnimate ? "Pause Animation" : "Play Animation") { togglePlayback() }
+            Button(playsAsChosen ? "Pause Animation" : "Play Animation") { togglePlayback() }
             Divider()
             EmbedLinkMenuItems(url: linkURL, onHide: onHide)
         }
@@ -430,11 +438,11 @@ private struct LoopingGIFView: View {
         .accessibilityAddTraits([.isImage, .isButton])
         .accessibilityHint("Opens the image viewer")
         .accessibilityAction { openViewer() }
-        .accessibilityAction(named: shouldAnimate ? "Pause animation" : "Play animation") { togglePlayback() }
+        .accessibilityAction(named: playsAsChosen ? "Pause animation" : "Play animation") { togglePlayback() }
     }
 
     private func togglePlayback() {
-        userPlayback = !shouldAnimate
+        userPlayback = !playsAsChosen
     }
 
     private func load() async {

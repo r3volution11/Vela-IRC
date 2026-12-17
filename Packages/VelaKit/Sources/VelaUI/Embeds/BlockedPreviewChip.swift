@@ -161,7 +161,7 @@ private struct ChipTextButton: View {
                 .lineLimit(1)
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .linkPointer()
         .help(help)
     }

@@ -124,11 +124,24 @@ struct InlineImageView: View {
     private var maxHeight: CGFloat { compact ? Self.compactHeight : max(40, maxImageHeight) }
     private var cornerRadius: CGFloat { compact ? 6 : 8 }
 
+    /// Whether the animation plays: as chosen, except that a divider being
+    /// dragged holds the frame meanwhile (`TileMotion.holdsForDrag`).
     private var shouldAnimate: Bool {
+        playsAsChosen && !tileMotion.holdsForDrag
+    }
+
+    /// Whether it plays, leaving a divider drag out.
+    private var playsAsChosen: Bool {
         guard isAnimated, failure == nil, !blur.isBlurred, tileMotion.playsMedia else { return false }
         if let userPlayback { return userPlayback }
         if reduceMotion { return false }
         return compact ? hovering : true
+    }
+
+    /// Playing, as the badge, menu and VoiceOver say: a drag's hold
+    /// changes none of them.
+    private var showsPlaying: Bool {
+        tileMotion.holdsForDrag ? playsAsChosen : player.isPlaying
     }
 
     var body: some View {
@@ -199,12 +212,12 @@ struct InlineImageView: View {
         .overlay(alignment: .bottomLeading) {
             GIFCornerMarks(watermark: watermark && (still != nil || player.hasFrame), compact: compact) {
                 if isAnimated {
-                    AnimationBadge(compact: compact, isPlaying: player.isPlaying, hovering: hovering, toggle: togglePlayback)
+                    AnimationBadge(compact: compact, isPlaying: showsPlaying, hovering: hovering, toggle: togglePlayback)
                 }
             }
         }
         .overlay {
-            if isAnimated, !compact, !player.isPlaying, reduceMotion || userPlayback == false {
+            if isAnimated, !compact, !showsPlaying, reduceMotion || userPlayback == false {
                 Button {
                     userPlayback = true
                 } label: {
@@ -217,14 +230,14 @@ struct InlineImageView: View {
         }
         .contentShape(shape)
         .onTapGesture { openViewer() }
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .help(compact ? EmbedActions.displayName(linkURL) : "")
         .contextMenu {
             Button("Open Image Viewer") { openViewer() }
             Button("Open in Browser") { EmbedActions.open(linkURL) }
             Button("Copy Image") { copyImage() }
             if isAnimated {
-                Button(player.isPlaying ? "Pause Animation" : "Play Animation") { togglePlayback() }
+                Button(showsPlaying ? "Pause Animation" : "Play Animation") { togglePlayback() }
             }
             Divider()
             EmbedLinkMenuItems(url: linkURL, onHide: onHide)
@@ -234,7 +247,7 @@ struct InlineImageView: View {
         .accessibilityAddTraits([.isImage, .isButton])
         .accessibilityHint("Opens the image viewer")
         .accessibilityAction { openViewer() }
-        .accessibilityAction(named: isAnimated ? (player.isPlaying ? "Pause animation" : "Play animation") : "Open in browser") {
+        .accessibilityAction(named: isAnimated ? (showsPlaying ? "Pause animation" : "Play animation") : "Open in browser") {
             if isAnimated { togglePlayback() } else { EmbedActions.open(linkURL) }
         }
     }
@@ -258,7 +271,7 @@ struct InlineImageView: View {
     }
 
     private func togglePlayback() {
-        userPlayback = !player.isPlaying
+        userPlayback = !showsPlaying
     }
 
     private func load() async {

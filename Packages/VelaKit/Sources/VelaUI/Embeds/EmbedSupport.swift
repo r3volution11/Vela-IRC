@@ -663,7 +663,7 @@ struct EmbedChip: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .linkPointer()
         .help(help ?? title)
         .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
@@ -785,7 +785,7 @@ struct MediaOverlayButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .help(label)
         .accessibilityLabel(label)
     }

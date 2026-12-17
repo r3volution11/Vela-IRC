@@ -72,7 +72,7 @@ struct HiddenMessageRow: View {
             // Not while scrolling (see `MessageRow`).
             controller.hoverChanged(inside, row: line.id) { if hovering != $0 { hovering = $0 } }
         }
-        .help("Show the hidden message")
+        .helpUnlessHeld("Show the hidden message")
         .contextMenu { HiddenMessageMenuItems(line: line) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)

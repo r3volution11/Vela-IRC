@@ -93,6 +93,8 @@ struct TileArea: View {
         let capacity = MessageTextCache.capacity(forTiles: shown.count)
         let animatesOthers = app.settings[.navigationAnimateOtherTiles]
         let playsInOthers = app.settings[.navigationPlayMediaInOtherTiles]
+        // Dragging a divider, nothing plays: GIFs hold their frame.
+        let dragging = uiState.tileFractions.isDragging
         // The tiles move as a divider is dragged, or "Show a line".
         let resize: TileResizeStyle = app.settings[.navigationLiveTileResize] ? .transform : .line
         // Laid out with the saved shares only: a drag moves the tiles as
@@ -107,7 +109,8 @@ struct TileArea: View {
                     .environment(\.textCacheCapacity, capacity)
                     .environment(\.tileMotion, TileMotion(
                         animates: context.isActive || animatesOthers,
-                        playsMedia: context.isActive || playsInOthers
+                        playsMedia: context.isActive || playsInOthers,
+                        holdsForDrag: dragging
                     ))
                     // Where the layout puts it: a drag's effects move from
                     // here, so a save at a rest moves both together.
@@ -244,7 +247,8 @@ final class TileLiveFractions {
     /// (`TileResizePreview`).
     private(set) var laidOut: [[Int]: [Double]] = [:]
     /// A divider is being dragged with the pointer (from its first move to
-    /// its release). Changes only as a drag starts and ends.
+    /// its release): media and hover hold still meanwhile. Changes only as
+    /// a drag starts and ends.
     private(set) var isDragging = false
     /// How a drag shows: the setting's choice, handed down by the tiles
     /// (`TileFramesProbe`).
@@ -310,14 +314,20 @@ final class TileLiveFractions {
     private func fractionsChanged() {
         if isDragging == fractions.isEmpty {
             isDragging = !fractions.isEmpty
-            #if os(macOS)
             if isDragging {
+                // Rows the pointer passes show no hover until it's let go
+                // and the pointer moves.
+                HoverHold.shared.dragStarted()
+                #if os(macOS)
                 // No scroller flashes as the saves move the lists.
                 TileDragScrollers.dragStarted(in: view?.window)
+                #endif
             } else {
+                HoverHold.shared.dragEnded()
+                #if os(macOS)
                 TileDragScrollers.dragEnded()
+                #endif
             }
-            #endif
         }
         guard !fractions.isEmpty else {
             // Let go: at once.

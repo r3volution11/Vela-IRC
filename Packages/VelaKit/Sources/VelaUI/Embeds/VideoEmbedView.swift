@@ -130,7 +130,7 @@ struct VideoEmbedView: View {
         EmbedColumnLayout(spacing: 6, minWidth: 260, maxWidth: Self.cardMaxWidth - 4 - 24) {
             header
                 .linkClickArea(linkURL)
-                .onHover { hoveringHeader = $0 }
+                .onHoverUnlessHeld { hoveringHeader = $0 }
                 .help("Open \(linkURL.absoluteString)")
             if let title {
                 titleText(title, lineLimit: 2, size: style.fontSize + 1)
@@ -176,7 +176,7 @@ struct VideoEmbedView: View {
             .fixedSize(horizontal: false, vertical: lineLimit > 1)
             .textSelection(.enabled)
             .linkClickArea(linkURL)
-            .onHover { hoveringTitle = $0 }
+            .onHoverUnlessHeld { hoveringTitle = $0 }
             .help("Open \(linkURL.absoluteString)")
             .accessibilityAddTraits(.isLink)
             .accessibilityAction { EmbedActions.open(linkURL) }
@@ -240,7 +240,7 @@ struct VideoEmbedView: View {
             .clipped()
         }
         .buttonStyle(.plain)
-        .onHover { hoveringFacade = $0 }
+        .onHoverUnlessHeld { hoveringFacade = $0 }
         .animation(.easeOut(duration: 0.12), value: hoveringFacade)
         .help("Play \(title ?? "video") here")
         .accessibilityLabel("Play \(embed.isGIF == true ? "GIF" : "video"): \(title ?? linkURL.absoluteString), \(embed.provider.displayName)")
@@ -389,7 +389,7 @@ struct ExpandedPlayerPlaceholder: View {
                             .underline(hovering || underlinesLinks)
                     }
                     .buttonStyle(.plain)
-                    .onHover { hovering = $0 }
+                    .onHoverUnlessHeld { hovering = $0 }
                     .linkPointer()
                     .help("Return the video to the chat")
                 }
