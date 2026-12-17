@@ -171,6 +171,47 @@ import Testing
         }
     }
 
+    /// A divider's pointer shows the ways it can still move: both, or at
+    /// either limit (the clamp's own, `minimumFractions`) only away from
+    /// it, within half a point; neither when both sides are at theirs.
+    @Test func aDividerAtItsLimitMovesOneWay() throws {
+        var tree = TileLayout(solo: a)
+        let split = tree.split(a.id, edge: .trailing, adding: b, limit: 6)
+        #expect(split)
+        let rect = CGRect(x: 0, y: 0, width: 1000, height: 600)
+        let minimum = TileFit.minimum(textScale: 1)
+        let divider = try #require(TileGeometry(tree.root, in: rect, spacing: 1).dividers.first)
+        let minimums = TileFit.minimumFractions(beside: divider, in: tree.root, minimum: minimum, spacing: 1)
+        func directions(after delta: CGFloat) -> TileDividerDirections {
+            let moved = TileFit.dragged(divider.fractions, divider: 0, by: delta, length: divider.length, minimums: minimums)
+            return TileFit.directions(of: moved, divider: 0, length: divider.length, minimums: minimums)
+        }
+        #expect(directions(after: 0) == [.towardStart, .towardEnd])
+        // Dragged to the left limit and past it: it can only go right.
+        let toLeft = (minimums.before - divider.fractions[0]) * Double(divider.length)
+        #expect(directions(after: CGFloat(toLeft)) == [.towardEnd])
+        #expect(directions(after: -2000) == [.towardEnd])
+        // Within half a point of the limit is at it; a point away isn't.
+        #expect(directions(after: CGFloat(toLeft) + 0.4) == [.towardEnd])
+        #expect(directions(after: CGFloat(toLeft) + 1) == [.towardStart, .towardEnd])
+        // And at the right limit, only left.
+        #expect(directions(after: 2000) == [.towardStart])
+        // Neither side has room: no way to go.
+        let tight = (before: divider.fractions[0], after: divider.fractions[1])
+        #expect(TileFit.directions(of: divider.fractions, divider: 0, length: divider.length, minimums: tight) == [])
+        // A split side needs room for each of its tiles (#b over #c | #d):
+        // its limit is where those reach theirs.
+        let split2 = tree.split(b.id, edge: .bottom, adding: c, limit: 6)
+        #expect(split2)
+        let split3 = tree.split(c.id, edge: .trailing, adding: d, limit: 6)
+        #expect(split3)
+        let root = try #require(TileFit.fitted(tree.root, in: rect.size, minimum: minimum, spacing: 1))
+        let outer = try #require(TileGeometry(root, in: rect, spacing: 1).dividers.first { $0.path.isEmpty })
+        let outerMinimums = TileFit.minimumFractions(beside: outer, in: root, minimum: minimum, spacing: 1)
+        let pinned = TileFit.dragged(outer.fractions, divider: 0, by: 2000, length: outer.length, minimums: outerMinimums)
+        #expect(TileFit.directions(of: pinned, divider: 0, length: outer.length, minimums: outerMinimums) == [.towardStart])
+    }
+
     /// The window of the round 4 takes, two tiles in 700 points: the drag
     /// stops with the smaller tile at 300 points, and no further.
     @Test func aDragInASmallWindowStopsAtTheSmallestTile() throws {

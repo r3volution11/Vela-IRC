@@ -2,6 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 import VelaCore
 import VelaTheme
@@ -18,6 +21,10 @@ import VelaTheme
 /// tiles take their new sizes when it's let go (`TileLiveFractions`). It
 /// stops where each side is as small as the layout keeps it (`TileFit`),
 /// so a drag never folds the tiles, and letting go never moves them.
+///
+/// Its pointer is the system's two-way arrow for a divider, or, where one
+/// side is as small as it may be, a one-way arrow pointing the way it can
+/// still go, as a split view's is (`TileDividerPointer`).
 ///
 /// VoiceOver hears a slider, "Divider between #vela and #swift", at the
 /// percentage of the split before it; a swipe up or down moves it 5%.
@@ -42,6 +49,9 @@ struct TileDivider: View {
     @State private var dragStart: [Double]?
     @State private var hovering = false
     @FocusState private var isFocused: Bool
+    #if os(macOS)
+    @State private var pointer = TileDividerPointer()
+    #endif
 
     /// The share each arrow key or VoiceOver swipe moves it.
     nonisolated static let step: Double = 0.05
@@ -53,6 +63,11 @@ struct TileDivider: View {
     /// theirs, so it moves neither.
     private var minimumShare: Double { min(minimumFractions.before, minimumFractions.after) }
     private var fractions: [Double] { liveFractions[divider.path] ?? divider.fractions }
+
+    /// The ways it can move from `fractions`.
+    private func directions(_ fractions: [Double]) -> TileDividerDirections {
+        TileFit.directions(of: fractions, divider: divider.index, length: divider.length, minimums: minimumFractions)
+    }
 
     /// Where it is, as a share of its split: the shares before it, added.
     private var position: Double {
@@ -86,23 +101,35 @@ struct TileDivider: View {
                 .frame(width: isHorizontal ? target : nil, height: isHorizontal ? nil : target)
                 .contentShape(Rectangle())
                 #if os(macOS)
-                .pointerStyle(.frameResize(position: isHorizontal ? .trailing : .bottom))
+                .pointerStyle(TileDividerPointer.style(for: directions(divider.fractions), isHorizontal: isHorizontal))
                 #endif
                 .onHover { hovering = $0 }
                 .gesture(
                     DragGesture(minimumDistance: 1, coordinateSpace: .global)
                         .onChanged { value in
                             let start = dragStart ?? divider.fractions
-                            if dragStart == nil { dragStart = start }
+                            if dragStart == nil {
+                                dragStart = start
+                                #if os(macOS)
+                                pointer.began(directions(start))
+                                #endif
+                            }
                             let delta = isHorizontal ? value.translation.width : value.translation.height
-                            liveFractions[divider.path] = TileFit.dragged(
+                            let moved = TileFit.dragged(
                                 start, divider: divider.index, by: delta, length: divider.length, minimums: minimumFractions
                             )
+                            liveFractions[divider.path] = moved
+                            #if os(macOS)
+                            pointer.dragged(to: directions(moved), isHorizontal: isHorizontal)
+                            #endif
                         }
                         .onEnded { _ in
                             if let fractions = liveFractions[divider.path] { onCommit(fractions, minimumShare) }
                             liveFractions[divider.path] = nil
                             dragStart = nil
+                            #if os(macOS)
+                            pointer.ended()
+                            #endif
                         }
                 )
         }
@@ -140,3 +167,49 @@ struct TileDivider: View {
         if new != divider.fractions { onCommit(new, minimumShare) }
     }
 }
+
+#if os(macOS)
+/// A divider's pointer: the system's two-way arrow for a divider, or, at
+/// a limit, a one-way arrow pointing the way it can still move, as a split
+/// view shows (with no room either way, the two-way one). On hover it
+/// follows the saved shares (`style(for:isHorizontal:)`). During a drag
+/// the pointer soon leaves the divider's target, which stays where it's
+/// laid out, so the arrow is set as the drag reaches a limit or leaves it.
+@MainActor
+final class TileDividerPointer {
+    /// The ways the arrow shows during a drag.
+    private var shown: TileDividerDirections?
+
+    static func style(for directions: TileDividerDirections, isHorizontal: Bool) -> PointerStyle {
+        let start = directions.contains(.towardStart)
+        let end = directions.contains(.towardEnd)
+        if isHorizontal {
+            return start == end ? .columnResize : .columnResize(directions: start ? .leading : .trailing)
+        }
+        return start == end ? .rowResize : .rowResize(directions: start ? .up : .down)
+    }
+
+    static func cursor(for directions: TileDividerDirections, isHorizontal: Bool) -> NSCursor {
+        let start = directions.contains(.towardStart)
+        let end = directions.contains(.towardEnd)
+        if isHorizontal {
+            return start == end ? .columnResize : .columnResize(directions: start ? .left : .right)
+        }
+        return start == end ? .rowResize : .rowResize(directions: start ? .up : .down)
+    }
+
+    func began(_ directions: TileDividerDirections) {
+        shown = directions
+    }
+
+    func dragged(to directions: TileDividerDirections, isHorizontal: Bool) {
+        guard directions != shown else { return }
+        shown = directions
+        Self.cursor(for: directions, isHorizontal: isHorizontal).set()
+    }
+
+    func ended() {
+        shown = nil
+    }
+}
+#endif

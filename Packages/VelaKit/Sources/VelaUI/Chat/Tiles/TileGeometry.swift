@@ -278,6 +278,30 @@ nonisolated enum TileFit {
         }
         return (share(split.children[divider.index]), share(split.children[divider.index + 1]))
     }
+
+    /// The ways the divider after child `index` can still move: none toward
+    /// a side that's at its smallest share (`minimums`, from
+    /// ``minimumFractions(beside:in:minimum:spacing:)``), within half a
+    /// point of it. Its pointer shows them (`TileDivider`).
+    static func directions(
+        of fractions: [Double], divider index: Int, length: CGFloat, minimums: (before: Double, after: Double)
+    ) -> TileDividerDirections {
+        guard length > 0, fractions.indices.contains(index + 1) else { return [] }
+        let slack = 0.5 / Double(length)
+        var directions: TileDividerDirections = []
+        if fractions[index] - minimums.before > slack { directions.insert(.towardStart) }
+        if fractions[index + 1] - minimums.after > slack { directions.insert(.towardEnd) }
+        return directions
+    }
+}
+
+/// The ways a divider between tiles can move: toward the start of its
+/// split (left, or up) and toward its end (right, or down).
+nonisolated struct TileDividerDirections: OptionSet, Hashable, Sendable {
+    let rawValue: Int
+
+    static let towardStart = TileDividerDirections(rawValue: 1)
+    static let towardEnd = TileDividerDirections(rawValue: 2)
 }
 
 /// Where a conversation dragged over a tile would go, from where the
