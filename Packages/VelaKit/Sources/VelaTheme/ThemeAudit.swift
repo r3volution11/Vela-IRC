@@ -181,8 +181,10 @@ public enum ThemeAudit {
         .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabServerActiveBackground, role: .text),
         .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.titleBarBackground, role: .text),
         .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.titleBarBackground, role: .dimText),
-        // Networks in the title bar's segmented group.
+        // Networks in the title bar's segmented group, and an offline
+        // one's name there.
         .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.tabGroupBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabGroupBackground, role: .dimText),
         .init(foreground: ThemeKey.tabActiveIndicator, background: ThemeKey.tabActiveBackground, role: .graphic),
 
         // Composer

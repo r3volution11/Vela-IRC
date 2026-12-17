@@ -565,7 +565,7 @@ The network and channel list.
 | `sidebar.badgeForeground` | Text of the unread-count badge. | `sidebar.unreadForeground` | `sidebar.unreadForeground` |
 | `sidebar.highlightBadgeBackground` | Badge counting unread mentions of you. | `accent` | `accent` |
 | `sidebar.highlightBadgeForeground` | Text of the mention badge. | `accentForeground` | `accentForeground` |
-| `sidebar.disconnectedForeground` | Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too). | `mix(sidebar.foreground, sidebar.background, 42%)` | `mix(sidebar.foreground, sidebar.background, 36%)` |
+| `sidebar.disconnectedForeground` | Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too). | `mix(sidebar.foreground, sidebar.background, 40%)` | `mix(sidebar.foreground, sidebar.background, 35%)` |
 | `sidebar.border` | Edge between the sidebar and the conversation. | `pane.divider` | `pane.divider` |
 
 ### Rail
@@ -594,7 +594,7 @@ Vivaldi-style tab stacks used when navigation is set to tabs.
 | `tab.foreground` | Text of read tabs. | `sidebar.foreground` | `sidebar.foreground` |
 | `tab.unreadForeground` | Text of tabs with unread messages. | `sidebar.unreadForeground` | `sidebar.unreadForeground` |
 | `tab.highlightForeground` | Text of tabs with mentions. | `sidebar.highlightForeground` | `sidebar.highlightForeground` |
-| `tab.inactiveForeground` | Muted, parted or offline tabs. Dim, but keep at least 2.5:1 on tab.barBackground, tab.serverBackground and titleBar.background. | `sidebar.disconnectedForeground` | `sidebar.disconnectedForeground` |
+| `tab.inactiveForeground` | Muted, parted or offline tabs. Dim, but keep at least 2.5:1 on tab.barBackground, tab.serverBackground, titleBar.background and tab.groupBackground. | `sidebar.disconnectedForeground` | `sidebar.disconnectedForeground` |
 | `tab.hoverBackground` | Hovered tab. | `sidebar.hoverBackground` | `sidebar.hoverBackground` |
 | `tab.activeBackground` | Selected tab that opens into the conversation. | `chat.background` | `chat.background` |
 | `tab.activeForeground` | Text of the selected attached tab. | `chat.foreground` | `chat.foreground` |
