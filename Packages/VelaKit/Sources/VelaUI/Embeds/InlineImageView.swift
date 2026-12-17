@@ -14,7 +14,8 @@ import VelaTheme
 /// An image posted in chat, sized to fit the column and
 /// `chatStyle.maxImageHeight` (or an ~80 pt thumbnail in compact mode).
 /// Animated GIF/APNG/WebP play inline; with Reduce Motion they show the first
-/// frame and a play button. Clicking opens the full-size viewer. An image
+/// frame and a play button. A play or pause the user presses holds when the
+/// row is made again (`MediaPlaybackMemory`). Clicking opens the full-size viewer. An image
 /// over `media.maxImageSizeMB` (or one that fails) shows a chip saying so,
 /// e.g. "Image larger than 10 MB", that opens the link in the browser.
 ///
@@ -52,6 +53,9 @@ struct InlineImageView: View {
     /// KLIPY's watermark goes in the corner while the picture shows (a
     /// KLIPY GIF; see `GIFCornerMarks`).
     var watermark = false
+    /// The line and link it's in: a play or pause someone presses is kept
+    /// for them (`MediaPlaybackMemory`). Nil keeps it to this row.
+    var playbackKey: EmbedPlayerKey?
     let onHide: () -> Void
 
     /// Widest an inline image gets in full mode, even in a very wide window.
@@ -67,7 +71,9 @@ struct InlineImageView: View {
     @State private var player = AnimatedImagePlayer()
     @State private var hovering = false
     /// Set when the user explicitly plays or pauses an animation.
-    @State private var userPlayback: Bool?
+    @State private var pressedPlayback: Bool?
+    /// What they pressed before this row was made again.
+    private let rememberedPlayback: Bool?
     @State private var arrivedAsync = false
 
     init(
@@ -80,6 +86,7 @@ struct InlineImageView: View {
         onUnsupported: (() -> Void)? = nil,
         onBlocked: ((SiteBlock) -> Void)? = nil,
         watermark: Bool = false,
+        playbackKey: EmbedPlayerKey? = nil,
         onHide: @escaping () -> Void
     ) {
         self.linkURL = linkURL
@@ -91,7 +98,9 @@ struct InlineImageView: View {
         self.onUnsupported = onUnsupported
         self.onBlocked = onBlocked
         self.watermark = watermark
+        self.playbackKey = playbackKey
         self.onHide = onHide
+        rememberedPlayback = MediaPlaybackMemory.shared.animationChoice(for: playbackKey)
         let memory = EmbedMemory.shared
         _pixelSize = State(initialValue: memory.pixelSize(for: imageURL, policy: policy))
         // A too-large image gets another try once the size limit is raised.
@@ -120,6 +129,12 @@ struct InlineImageView: View {
     private var maxWidth: CGFloat { compact ? Self.compactMaxWidth : Self.fullMaxWidth }
     private var maxHeight: CGFloat { compact ? Self.compactHeight : max(40, maxImageHeight) }
     private var cornerRadius: CGFloat { compact ? 6 : 8 }
+
+    /// The play or pause the user chose, on this row or before it was made
+    /// again (`GIFPlayback.choice`).
+    private var userPlayback: Bool? {
+        GIFPlayback.choice(pressed: pressedPlayback, remembered: rememberedPlayback, reduceMotion: reduceMotion)
+    }
 
     private var shouldAnimate: Bool {
         guard isAnimated, failure == nil, !blur.isBlurred else { return false }
@@ -203,7 +218,7 @@ struct InlineImageView: View {
         .overlay {
             if isAnimated, !compact, !player.isPlaying, reduceMotion || userPlayback == false {
                 Button {
-                    userPlayback = true
+                    choosePlayback(true)
                 } label: {
                     PlayGlyph(diameter: 44, hovering: hovering)
                 }
@@ -255,7 +270,14 @@ struct InlineImageView: View {
     }
 
     private func togglePlayback() {
-        userPlayback = !player.isPlaying
+        choosePlayback(!player.isPlaying)
+    }
+
+    /// The user pressed play or pause: it holds here, and for this line's
+    /// next row (switching conversations, scrolling back).
+    private func choosePlayback(_ playing: Bool) {
+        pressedPlayback = playing
+        MediaPlaybackMemory.shared.rememberAnimationChoice(playing, for: playbackKey)
     }
 
     private func load() async {
@@ -308,11 +330,11 @@ struct InlineImageView: View {
         let reduceMotion = reduceMotion
         Task {
             guard let loaded = try? await ImageLoader.shared.load(imageURL, policy: policy) else { return }
-            ImageViewer.present(
-                ImageViewerItem(linkURL: linkURL, imageURL: imageURL, image: loaded, description: description),
-                theme: theme,
-                reduceMotion: reduceMotion
-            )
+            var item = ImageViewerItem(linkURL: linkURL, imageURL: imageURL, image: loaded, description: description)
+            // It opens as the user left it here, and a press there holds here.
+            item.playbackKey = playbackKey
+            item.onPlaybackChoice = { pressedPlayback = $0 }
+            ImageViewer.present(item, theme: theme, reduceMotion: reduceMotion)
         }
     }
 
