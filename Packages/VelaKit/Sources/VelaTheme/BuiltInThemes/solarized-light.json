@@ -66,6 +66,7 @@
     "chat.hoverBackground": "#EEE8D5AA",
     "chat.selectionBackground": "#DFCA8866",
     "chat.findMatchBackground": "#936E0033",
+    "chat.findHighlightBackground": "#EEE8D5CC",
     "chat.codeBackground": "#EEE8D5",
     "chat.codeForeground": "#52676E",
 
