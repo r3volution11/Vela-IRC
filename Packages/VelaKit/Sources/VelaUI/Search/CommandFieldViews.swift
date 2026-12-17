@@ -20,7 +20,19 @@ import VelaTheme
 /// The field's size, and its room in the title bar.
 enum CommandFieldMetrics {
     #if os(macOS)
-    static let width: CGFloat = 240
+    /// Wide enough for the placeholder to read whole beside the glass and
+    /// the shortcut ("Search or type > for commands", ⇧⌘F), between 240
+    /// and 320 points: measured once, as the Mac's text has one size.
+    @MainActor static let width: CGFloat = {
+        let text = (CommandField.placeholder as NSString).size(withAttributes: [.font: PlatformFont.ui(size: fontSize)]).width
+        let key = (CommandField.keyHint as NSString).size(withAttributes: [.font: PlatformFont.ui(size: keyFontSize, weight: .medium)]).width
+        // Padding, the glass's column and the gaps either side of the text,
+        // and the key's own padding.
+        let chrome: CGFloat = 10 + glassWidth + 6 + 6 + 10 + 10
+        return min(320, max(240, (chrome + text + key).rounded(.up)))
+    }()
+    /// The magnifying glass's column.
+    static let glassWidth: CGFloat = 15
     /// The pointer's whole height in the title bar takes clicks.
     static let hitHeight: CGFloat = 28
     /// The title bar's buttons beside it, each with the gap after it.
@@ -42,6 +54,8 @@ enum CommandFieldMetrics {
     static let minimumTitleWidth: CGFloat = 140
     /// Its text's size, in the Mac's points (`Font.ui`).
     static let fontSize: CGFloat = 12.5
+    /// The shortcut's (⇧⌘F, on the Mac).
+    static let keyFontSize: CGFloat = 10.5
 
     /// The field's height: 24 points on the Mac, and on iPhone and iPad
     /// tall enough for its text at the text size.
@@ -58,8 +72,14 @@ enum CommandFieldMetrics {
     /// `reserved` points of padding and buttons, with the conversation's
     /// name and topic getting at least `minimumTitleWidth` (times `scale`,
     /// the text size on iPhone and iPad).
+    @MainActor
     static func hasRoom(width: CGFloat, reserved: CGFloat, scale: CGFloat = 1) -> Bool {
-        width - reserved - Self.width - trailingGap >= minimumTitleWidth * scale
+        hasRoom(width: width, reserved: reserved, field: Self.width, scale: scale)
+    }
+
+    /// `hasRoom(width:reserved:scale:)` for a field `field` points wide.
+    static func hasRoom(width: CGFloat, reserved: CGFloat, field: CGFloat, scale: CGFloat = 1) -> Bool {
+        width - reserved - field - trailingGap >= minimumTitleWidth * scale
     }
 
     /// Where the results go under the field at `field` (in the window's
@@ -96,10 +116,16 @@ struct CommandFieldAnchorKey: PreferenceKey {
 // MARK: - The field's look
 
 /// The field's capsule: a magnifying glass, what's typed (or the
-/// placeholder) and, on the Mac, ⌘F. Drawn at rest in the title bar (`CommandFieldBar`),
-/// and with the text field in it in front of that while it's open.
+/// placeholder) and, on the Mac, its shortcut (⇧⌘F). Drawn at rest in the
+/// title bar (`CommandFieldBar`), and with the text field in it in front
+/// of that while it's open.
+///
+/// A circular capsule: the default, continuous one has flat ends at this
+/// height, which read as a bar at each end of the focus ring.
 struct CommandFieldCapsule<Content: View>: View {
     @Environment(\.theme) private var theme
+    /// With Increase Contrast the border is thicker, at rest and focused.
+    @Environment(\.increasesContrast) private var increasesContrast
     /// Outlined in the focus color while it's open.
     let isFocused: Bool
     @ViewBuilder let content: Content
@@ -109,14 +135,17 @@ struct CommandFieldCapsule<Content: View>: View {
             Image(systemName: "magnifyingglass")
                 .font(.ui(size: 12, upTo: 20, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.titleBarSearchPlaceholder])
+                #if os(macOS)
+                .frame(width: CommandFieldMetrics.glassWidth)
+                #endif
                 .accessibilityHidden(true)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
             #if os(macOS)
-            // Its shortcut. Not on iPhone and iPad, where ⌘F is the
-            // system's Find (`VelaCommandCatalog.searchMessagesShortcut`).
-            Text("⌘F")
-                .font(.ui(size: 10.5, upTo: 16, weight: .medium))
+            // Its shortcut, on the Mac. iPhone and iPad have it too (with a
+            // keyboard), but their field is drawn as approved, without it.
+            Text(CommandField.keyHint)
+                .font(.ui(size: CommandFieldMetrics.keyFontSize, upTo: 16, weight: .medium))
                 .foregroundStyle(theme[ThemeKey.titleBarSearchPlaceholder])
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
@@ -130,11 +159,11 @@ struct CommandFieldCapsule<Content: View>: View {
         }
         .padding(.horizontal, 10)
         .frame(width: CommandFieldMetrics.width, height: CommandFieldMetrics.height)
-        .background(Capsule().fill(theme[ThemeKey.titleBarSearchBackground]))
+        .background(Capsule(style: .circular).fill(theme[ThemeKey.titleBarSearchBackground]))
         .overlay(
-            Capsule().strokeBorder(
+            Capsule(style: .circular).strokeBorder(
                 theme[isFocused ? ThemeKey.focusBorder : ThemeKey.titleBarSearchBorder],
-                lineWidth: isFocused ? 1.5 : 1
+                lineWidth: (isFocused ? 1.5 : 1) + (increasesContrast ? 0.5 : 0)
             )
         )
         .devTag(
