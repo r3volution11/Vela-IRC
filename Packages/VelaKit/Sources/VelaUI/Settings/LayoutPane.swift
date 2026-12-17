@@ -181,10 +181,11 @@ struct LayoutPane: View {
                         detail: "Open the tiles you had when Vela last quit on this device.",
                         isOn: $settings[.navigationRestoreTiles]
                     )
-                    SettingsToggle(
-                        "Resize tiles live",
-                        detail: "Tiles follow a divider as you drag it. Off, a line shows where it will go, and the tiles resize when you let go.",
-                        isOn: $settings[.navigationLiveTileResize]
+                    SettingsSegmentedRow(
+                        title: "While dragging a divider",
+                        detail: "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for a slower Mac.",
+                        selection: $settings[.navigationTileDividerDrag],
+                        options: [(.moveTiles, "Move the tiles"), (.showLine, "Show a line")]
                     )
                     SettingsToggle(
                         "Animate other tiles",

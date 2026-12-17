@@ -61,6 +61,24 @@ extension SettingKey where Value == ActiveTileStyle {
     }
 }
 
+/// What a divider between tiles shows as it's dragged with the pointer
+/// (`navigation.tileDividerDrag`).
+public enum TileDividerDrag: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// The tiles move with it, saved when the pointer rests and when it's
+    /// let go.
+    case moveTiles
+    /// A line where it will go; the tiles take their new sizes when it's
+    /// let go.
+    case showLine
+}
+
+extension SettingKey where Value == TileDividerDrag {
+    public static var navigationTileDividerDrag: SettingKey<TileDividerDrag> {
+        .init("navigation.tileDividerDrag", default: .moveTiles,
+              summary: "While dragging a divider between tiles: moveTiles moves the tiles with it; showLine shows a line where it will go, and the tiles take their new sizes when you let go, which is lighter work for a slower Mac.")
+    }
+}
+
 extension SettingKey where Value == Double {
     public static var navigationTileGap: SettingKey<Double> {
         .init("navigation.tileGap", default: 0,
@@ -72,11 +90,6 @@ extension SettingKey where Value == Bool {
     public static var navigationRestoreTiles: SettingKey<Bool> {
         .init("navigation.restoreTiles", default: true,
               summary: "Open the tiles you had when Vela last quit on this device. Tile layouts never sync.")
-    }
-
-    public static var navigationLiveTileResize: SettingKey<Bool> {
-        .init("navigation.liveTileResize", default: true,
-              summary: "Tiles follow a divider as you drag it. Off, a line shows where the divider will go, and the tiles take their new sizes when you let go, which is lighter work for a slower Mac.")
     }
 
     public static var navigationAnimateOtherTiles: SettingKey<Bool> {
@@ -98,7 +111,7 @@ public enum TileSettingsCatalog {
             SettingKey.navigationActiveTile.descriptor,
             SettingKey.navigationTileGap.descriptor,
             SettingKey.navigationRestoreTiles.descriptor,
-            SettingKey.navigationLiveTileResize.descriptor,
+            SettingKey.navigationTileDividerDrag.descriptor,
             SettingKey.navigationAnimateOtherTiles.descriptor,
             SettingKey.navigationPlayMediaInOtherTiles.descriptor,
         ]
@@ -114,7 +127,7 @@ public enum TileSettingsCatalog {
         "navigation.activeTile": "Active Tile",
         "navigation.tileGap": "Space Between Tiles",
         "navigation.restoreTiles": "Reopen Tiles",
-        "navigation.liveTileResize": "Resize Tiles Live",
+        "navigation.tileDividerDrag": "While Dragging a Divider",
         "navigation.animateOtherTiles": "Animate Other Tiles",
         "navigation.playMediaInOtherTiles": "Play GIFs and Videos in Other Tiles",
     ]
@@ -124,6 +137,8 @@ public enum TileSettingsCatalog {
         "messageBox": "Message box highlight",
         "border": "Tile border",
         "header": "Tinted header",
+        "moveTiles": "Move the tiles",
+        "showLine": "Show a line",
     ]
 
     /// Whether `key` is one of them.

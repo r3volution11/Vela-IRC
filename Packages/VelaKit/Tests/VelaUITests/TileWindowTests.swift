@@ -594,14 +594,14 @@ extension LinkSelectionTests.TileHostedTests {
         }
     }
 
-    /// "Show a line" (`navigation.liveTileResize` off): the drag follows the
+    /// "Show a line" (`navigation.tileDividerDrag`): the drag follows the
     /// setting, so resting on the way saves nothing and the tiles stay as
-    /// they are until the divider's let go. With it on again, the tiles
-    /// move as they're dragged.
+    /// they are until the divider's let go. With "Move the tiles" again, the
+    /// tiles move as they're dragged.
     @Test func showALineSavesNothingAtARest() async throws {
         let hosted = try await hostTiles(["#vela", "#swift"], size: CGSize(width: 1200, height: 700)) { app in
             app.settings[.memberListVisible] = false
-            app.settings[.navigationLiveTileResize] = false
+            app.settings[.navigationTileDividerDrag] = .showLine
         }
         defer { hosted.close() }
         let live = hosted.uiState.tileFractions
@@ -614,7 +614,7 @@ extension LinkSelectionTests.TileHostedTests {
         }
         #expect(!saved)
         live.fractions = [:]
-        hosted.app.settings[.navigationLiveTileResize] = true
+        hosted.app.settings[.navigationTileDividerDrag] = .moveTiles
         let follows = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
             live.style == .transform
         }

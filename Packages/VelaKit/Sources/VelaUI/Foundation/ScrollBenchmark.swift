@@ -442,7 +442,7 @@ final class ScrollBenchmarkRunner: NSObject {
     /// With tiles: the tiles' first divider swings back and forth every
     /// frame for 4 seconds, by up to 15% of the window, as dragging it with
     /// the pointer does (`TileLiveFractions`: the tiles move as they're
-    /// drawn, or with `--set navigation.liveTileResize=false`, a line), and
+    /// drawn, or with `--set navigation.tileDividerDrag=showLine`, a line), and
     /// is let go where it started. `pausing`, it rests on the way
     /// (`resize-pauses`), and each rest saves the shares.
     private func resize(pausing: Bool) async {

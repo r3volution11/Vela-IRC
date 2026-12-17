@@ -101,7 +101,7 @@ struct TileArea: View {
         // Dragging a divider, nothing plays: GIFs hold their frame.
         let dragging = uiState.tileFractions.isDragging
         // The tiles move as a divider is dragged, or "Show a line".
-        let resize: TileResizeStyle = app.settings[.navigationLiveTileResize] ? .transform : .line
+        let resize: TileResizeStyle = app.settings[.navigationTileDividerDrag] == .moveTiles ? .transform : .line
         // Laid out with the saved shares only: a drag moves the tiles as
         // they're drawn (`TileDragTransform`).
         return TileTreeLayout(root: root, spacing: spacing, fractions: [:]) {

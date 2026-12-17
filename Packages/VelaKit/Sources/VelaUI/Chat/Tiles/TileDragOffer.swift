@@ -77,7 +77,7 @@ struct TileDragOfferView: View {
 
     private var lineButton: some View {
         Button("Show a Line") {
-            app.settings[.navigationLiveTileResize] = false
+            app.settings[.navigationTileDividerDrag] = .showLine
             uiState.tileFractions.offerShown = false
         }
         .buttonStyle(OfferButtonStyle(prominent: true))

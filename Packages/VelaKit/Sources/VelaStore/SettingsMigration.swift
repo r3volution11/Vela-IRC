@@ -65,6 +65,7 @@ public enum SettingsMigration {
         .mergeDomainListsIntoSiteRules,
         .splitMediaPresentation,
         .themeSwitchingKeys,
+        .tileDividerDragChoice,
     ]
 
     /// `values` with `rules` applied.
@@ -95,6 +96,10 @@ public enum SettingsMigration {
         static let preferredDarkTheme = "appearance.preferredDarkTheme"
         /// `String`: the Light Mode theme. Now `appearance.dayTheme`.
         static let preferredLightTheme = "appearance.preferredLightTheme"
+        /// `Bool`, default true: tiles follow a divider as it's dragged; off,
+        /// a line shows where it goes. Vela Dev only, while tiling was being
+        /// built. Now `navigation.tileDividerDrag`.
+        static let liveTileResize = "navigation.liveTileResize"
         /// `[String]`: never load media from these domains (and subdomains).
         static let blockedDomains = "media.blockedDomains"
         /// `[String]`: with `media.restrictToAllowed`, the only domains media may load from.
@@ -324,5 +329,18 @@ extension SettingsMigration {
         while domain.hasPrefix("*") || domain.hasPrefix(".") { domain.removeFirst() }
         while domain.hasSuffix(".") { domain.removeLast() }
         return domain.isEmpty ? nil : domain
+    }
+}
+
+extension SettingsMigration.Rule {
+    /// `navigation.liveTileResize` (a switch, Vela Dev only while tiling
+    /// was built) became the choice `navigation.tileDividerDrag`: on is
+    /// moveTiles, off showLine. A valid choice already there stays.
+    public static let tileDividerDragChoice = Self(id: "navigation.liveTileResizeToTileDividerDrag") { values in
+        typealias Legacy = SettingsMigration.LegacyKey
+        guard let old = values.removeValue(forKey: Legacy.liveTileResize) else { return }
+        let key = SettingKey<TileDividerDrag>.navigationTileDividerDrag.key
+        guard values[key].flatMap(TileDividerDrag.init(settingJSON:)) == nil, let on = old.boolValue else { return }
+        values[key] = .string((on ? TileDividerDrag.moveTiles : .showLine).rawValue)
     }
 }

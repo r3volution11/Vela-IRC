@@ -16,8 +16,8 @@ import VelaTheme
 /// split rather than points. Under the pointer it shows a handle and the
 /// pointer turns to resize. While it's dragged the tiles move with it as
 /// they're drawn (`TileDragTransform`), saved when the pointer rests and
-/// when it's let go; or, with "Show a line" (`navigation.liveTileResize`
-/// off), a line shows where it would go (`TileResizePreview`), and the
+/// when it's let go; or, with "Show a line" (`navigation.tileDividerDrag`),
+/// a line shows where it would go (`TileResizePreview`), and the
 /// tiles take their new sizes when it's let go (`TileLiveFractions`). It
 /// stops where each side is as small as the layout keeps it (`TileFit`),
 /// so a drag never folds the tiles, and letting go never moves them.

@@ -9,8 +9,8 @@ import SwiftUI
 import VelaCore
 import VelaTheme
 
-// The tiles move as a divider is dragged with the pointer
-// (`navigation.liveTileResize`, on by default), without being laid out:
+// The tiles move as a divider is dragged with the pointer ("Move the
+// tiles", `navigation.tileDividerDrag`'s default), without being laid out:
 // laying four tiles out on every frame takes longer than a frame has, even
 // on a fast Mac. The tiles keep their frames meanwhile, and the drag shows
 // only through effects applied as the window is drawn: each tile clipped
@@ -22,7 +22,7 @@ import VelaTheme
 //
 // The divider's keyboard and VoiceOver steps don't drag: each saves at once.
 
-/// How a divider drag shows, as `navigation.liveTileResize` says.
+/// How a divider drag shows, as `navigation.tileDividerDrag` says.
 enum TileResizeStyle: String {
     /// The tiles move as they're drawn (`TileDragTransform`); the shares
     /// are saved when the pointer rests and when it's let go.
