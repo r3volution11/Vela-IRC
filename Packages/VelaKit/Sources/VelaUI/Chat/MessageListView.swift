@@ -104,7 +104,12 @@ struct MessageListView: View {
         // rows whose `selection` changed (the rest compare equal).
         let selection = controller.selection
         // Find in Conversation: observed too, its matches and the current
-        // one. Only the rows whose highlights changed get a new stamp.
+        // one (by their revision, read here on its own: on iPhone, reading
+        // it only inside `highlight` sometimes left the list without the
+        // results of the first search). Only the rows whose highlights
+        // changed get a new stamp.
+        let find = find
+        let _ = find?.highlightRevision
         let _ = controller.applyFind(find?.highlight(underlines: differentiatesWithoutColor))
         // After the stamps: read by every row below, so new stamps alone
         // bring SwiftUI back to the rows (only the stamped ones run). And

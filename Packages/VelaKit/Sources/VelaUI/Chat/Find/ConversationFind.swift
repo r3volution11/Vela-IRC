@@ -424,6 +424,9 @@ extension UIState {
         guard let find = conversationFind else { return }
         find.cancel()
         conversationFind = nil
+        #if os(iOS)
+        conversationFindDismisser?()
+        #endif
         if focusingMessageBox { focusInput() }
     }
 }

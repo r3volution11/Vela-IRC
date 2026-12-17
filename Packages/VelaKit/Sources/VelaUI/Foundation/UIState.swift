@@ -132,6 +132,9 @@ public final class UIState {
     /// Shows the system's find bar over the conversation: set by the
     /// conversation while it's on screen (`ConversationFindTouch`).
     @ObservationIgnored var conversationFindPresenter: (() -> Void)?
+    /// Puts the system's find bar away when Find in Conversation closes
+    /// some other way (another conversation, the palette).
+    @ObservationIgnored var conversationFindDismisser: (() -> Void)?
     /// Demo renders: the system's find bar opens with this typed, on this
     /// match (`--find`, `--find-current`).
     @ObservationIgnored var demoConversationFind: DemoConversationFind?

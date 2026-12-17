@@ -83,6 +83,10 @@ final class ConversationFindHostView: UIView, UIFindInteractionDelegate {
                 guard let self, self.window != nil else { return }
                 self.findInteraction.searchText = demo.text
                 self.present()
+                // The bar without the on-screen keyboard, as it is with a
+                // hardware one: the conversation shows, not the keys.
+                try? await Task.sleep(for: .milliseconds(900))
+                self.window?.endEditing(true)
             }
         }
     }
@@ -93,6 +97,10 @@ final class ConversationFindHostView: UIView, UIFindInteractionDelegate {
     private func register() {
         guard window != nil, let uiState else { return }
         uiState.conversationFindPresenter = { [weak self] in self?.present() }
+        uiState.conversationFindDismisser = { [weak self] in
+            guard let self, self.findInteraction.isFindNavigatorVisible else { return }
+            self.findInteraction.dismissFindNavigator()
+        }
     }
 
     /// Gone with the conversation: the find bar goes too.
