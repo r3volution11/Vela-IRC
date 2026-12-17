@@ -120,7 +120,7 @@ private struct ChannelTitleBarMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             #if os(iOS)
-            Button("Commands…", systemImage: "command") { uiState.commandPalette = .commands }
+            Button("Commands…", systemImage: "command") { CommandField.open(.commands, uiState: uiState) }
             Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
             Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
             #endif

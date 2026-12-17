@@ -57,7 +57,15 @@ struct VelaCommandCatalog {
     /// Every shortcut Vela binds, in one place so conflicts are easy to spot.
     /// Avoids the standard macOS ones (⌘H, ⌘M, ⌥⌘M, ⌘W, ⌘Q, ⌘,, ⌘`, ⌥⌘T…).
     enum Shortcuts {
+        /// Search or Commands on its commands (">" typed), as VS Code's
+        /// command palette.
         static let commandPalette = KeyboardShortcut("p", modifiers: [.command, .shift])
+        /// Search or Commands on messages: Edit → Search Messages…, as VS
+        /// Code's Search (⇧⌘F). ⌘F is for finding in the conversation; the
+        /// Settings window keeps its own (its search, settings.json's Find),
+        /// as iPadOS keeps its Edit → Find: a second ⌘F in the menus made
+        /// UIKit drop the menu it was in, shortcuts and all.
+        static let searchMessages = KeyboardShortcut("f", modifiers: [.command, .shift])
         static let goToConversation = KeyboardShortcut("p", modifiers: .command)
         /// Also opens "Go to Conversation…" (handled by `AlternateShortcuts`;
         /// a menu item can carry only one shortcut).
@@ -134,19 +142,25 @@ struct VelaCommandCatalog {
             return
         }
         uiState.commandPalette = mode
+        uiState.commandField = nil
         uiState.isActivityShown = false
         // The palette lives in the main window; bring it forward when the
         // shortcut is used from Settings or the theme editor.
         openWindow(id: WindowID.main)
     }
 
+    /// ⇧⌘P: Search or Commands on its commands, ">" filled in. Pressed
+    /// again, it closes; from messages, it switches.
     var commandPalette: VelaCommand {
         VelaCommand(
             id: "view.commandPalette", category: .view, title: "Command Palette…",
             summary: "Finds and runs any Vela command by name",
             shortcut: Shortcuts.commandPalette, showsInPalette: false
         ) { [context] in
-            Self.togglePalette(.commands, uiState: context.uiState, openWindow: context.openWindow)
+            CommandField.toggle(.commands, uiState: context.uiState)
+            // The field lives in the main window; bring it forward when
+            // the shortcut is used from Settings or the theme editor.
+            if context.uiState.commandField != nil { context.openWindow(id: WindowID.main) }
         }
     }
 
@@ -161,18 +175,18 @@ struct VelaCommandCatalog {
         }
     }
 
-    /// Message search, also opened by vela://search, AppleScript's
-    /// `search` and Spotlight's "Search in Vela".
+    /// ⇧⌘F: Search or Commands on messages. Message search is also opened
+    /// by vela://search, AppleScript's `search` and Spotlight's "Search in
+    /// Vela".
     var searchMessages: VelaCommand {
         VelaCommand(
             id: "go.searchMessages", category: .go, title: "Search Messages…",
             summary: "Searches your channels and conversations for words",
+            shortcut: Shortcuts.searchMessages,
             keywords: ["find", "search", "history", "grep", "look up"]
         ) { [context] in
-            context.uiState.commandPalette = nil
-            context.uiState.isActivityShown = false
-            context.uiState.messageSearch = MessageSearchRequest(query: "")
-            context.openWindow(id: WindowID.main)
+            CommandField.toggle(.messages, uiState: context.uiState)
+            if context.uiState.commandField != nil { context.openWindow(id: WindowID.main) }
         }
     }
 

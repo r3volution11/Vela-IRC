@@ -88,6 +88,21 @@ public enum ThemeRegistry {
         t(ThemeKey.titleBarBorder, "titleBar",
           "Line under the title bar.",
           .ref(ThemeKey.paneDivider)),
+        // The search and commands field: the message field's colors, so it
+        // reads as a field to type in. Its border while it has the focus
+        // is `focusBorder`.
+        t(ThemeKey.titleBarSearchBackground, "titleBar",
+          "The Search or Commands field in the title bar.",
+          .ref(ThemeKey.inputBackground)),
+        t(ThemeKey.titleBarSearchBorder, "titleBar",
+          "Border of the Search or Commands field, and of its ⌘F key.",
+          .ref(ThemeKey.inputBorder)),
+        t(ThemeKey.titleBarSearchForeground, "titleBar",
+          "Text typed in the Search or Commands field.",
+          .ref(ThemeKey.inputForeground)),
+        t(ThemeKey.titleBarSearchPlaceholder, "titleBar",
+          "The Search or Commands field's placeholder, magnifying glass and ⌘F key.",
+          .ref(ThemeKey.inputPlaceholder)),
     ]
 
     private static let sidebar: [ThemeToken] = [

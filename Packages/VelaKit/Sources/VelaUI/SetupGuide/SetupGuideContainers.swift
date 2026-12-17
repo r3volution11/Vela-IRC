@@ -116,7 +116,7 @@ struct GuideSkipButton: View {
         .buttonStyle(.plain)
         .linkPointer()
         // Esc, unless the palette or a search is open over the guide.
-        .keyboardShortcut(takesEscape && uiState.commandPalette == nil && uiState.messageSearch == nil ? .cancelAction : nil)
+        .keyboardShortcut(takesEscape && uiState.commandPalette == nil && uiState.commandField == nil ? .cancelAction : nil)
         .accessibilityHint("Closes the guide and keeps your choices. Set Up Vela is in Settings whenever you want it.")
         .devTag("Setup guide skip", tokens: style == .capsule ? [ThemeKey.popoverBackground, ThemeKey.popoverForeground] : [ThemeKey.accentText])
     }
@@ -385,7 +385,7 @@ struct NickPageExitButtons: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(GuideLinkButtonStyle())
-            .keyboardShortcut(exit == .skip && uiState.commandPalette == nil ? .cancelAction : nil)
+            .keyboardShortcut(exit == .skip && uiState.commandPalette == nil && uiState.commandField == nil ? .cancelAction : nil)
             .accessibilityHint(exit.hint)
         }
     }

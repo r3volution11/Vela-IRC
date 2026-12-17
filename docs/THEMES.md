@@ -590,6 +590,10 @@ The toolbar area above the conversation.
 | `titleBar.foreground` | Channel name and toolbar icons. | `chat.foreground` | `chat.foreground` |
 | `titleBar.secondaryForeground` | Topic and other secondary title bar text. | `mix(titleBar.foreground, titleBar.background, 40%)` | `mix(titleBar.foreground, titleBar.background, 33%)` |
 | `titleBar.border` | Line under the title bar. | `pane.divider` | `pane.divider` |
+| `titleBar.searchBackground` | The Search or Commands field in the title bar. | `input.background` | `input.background` |
+| `titleBar.searchBorder` | Border of the Search or Commands field, and of its ⌘F key. | `input.border` | `input.border` |
+| `titleBar.searchForeground` | Text typed in the Search or Commands field. | `input.foreground` | `input.foreground` |
+| `titleBar.searchPlaceholder` | The Search or Commands field's placeholder, magnifying glass and ⌘F key. | `input.placeholder` | `input.placeholder` |
 
 ### Sidebar
 

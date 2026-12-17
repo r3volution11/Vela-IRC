@@ -53,7 +53,7 @@ final class SettingsWidthTests: XCTestCase {
             app.launchArguments = ["--demo", "--palette", "commands"]
             app.launch()
             self.app = app
-            let field = app.textFields["Type a command"]
+            let field = app.textFields["Search or Commands"]
             XCTAssertTrue(field.waitForExistence(timeout: 30), "the palette")
             field.tap()
             field.typeText("manage providers")

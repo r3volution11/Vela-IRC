@@ -63,11 +63,13 @@ struct VelaCommands: Commands {
         // (Print… and Page Setup…) for the palette.
         CommandGroup(replacing: .printItem) {}
 
-        // Edit → Emoji & GIFs… (⇧⌘E; Emoji… with GIF search turned off,
-        // GIFAvailability.isOn(in:)), then Spelling and Grammar and
-        // Substitutions (typing settings).
+        // Edit → Search Messages… (⇧⌘F), Emoji & GIFs… (⇧⌘E; Emoji… with
+        // GIF search turned off, GIFAvailability.isOn(in:)), then Spelling
+        // and Grammar and Substitutions (typing settings).
         CommandGroup(replacing: .textEditing) {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in
+                SearchMessagesMenuItem(commands: commands)
+                Divider()
                 CommandMenuButton(commands.emojiAndGIFs)
                 Divider()
                 TypingMenuItems(commands: commands)
@@ -173,6 +175,23 @@ private struct CloseMenuItems: View {
     var body: some View {
         CommandMenuButton(commands.closeTab(inMainWindow: isMainWindow == true))
         CommandMenuButton(commands.closeWindow)
+    }
+}
+
+/// Edit → Search Messages… (⇧⌘F). On the Mac it brings the main window
+/// forward from any other, as ⇧⌘P does; on iPhone and iPad a sheet over
+/// the conversation (Settings) turns it off, as the field would open
+/// behind it.
+private struct SearchMessagesMenuItem: View {
+    let commands: VelaCommandCatalog
+
+    var body: some View {
+        #if os(macOS)
+        CommandMenuButton(commands.searchMessages)
+        #else
+        CommandMenuButton(commands.searchMessages)
+            .disabled(commands.context.uiState.coversConversation)
+        #endif
     }
 }
 

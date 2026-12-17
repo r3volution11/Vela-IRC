@@ -122,8 +122,9 @@ public final class UIState {
         demoTopic = nil
         return topic
     }
-    /// Message search, while it's open, and what it opened with.
-    var messageSearch: MessageSearchRequest?
+    /// Search or Commands (`CommandField`), while it's open: what's typed
+    /// and what it found. Changes as it opens and closes, not as you type.
+    var commandField: CommandFieldModel?
     /// The Activity list, while it's open: the bell's popover, or a panel
     /// at the top of the window while the bell is hidden
     /// (`activity.showButton`). The bell and Go → Activity (⇧⌘A) toggle it.
@@ -281,14 +282,14 @@ public final class UIState {
     }
 
     /// What a link's Quick Connect or channel list closes: Find Channels,
-    /// the palette, message search; on iPhone and iPad, the tabs' overview
+    /// the palette, Search or Commands; on iPhone and iPad, the tabs' overview
     /// and What's New.
     private func closeForLink() {
         joinChannelNetwork = nil
         joinChannelPrefill = nil
         joinChannelKeyPrefill = nil
         commandPalette = nil
-        messageSearch = nil
+        commandField = nil
         #if !os(macOS)
         showsTabOverview = false
         showsWhatsNew = false
