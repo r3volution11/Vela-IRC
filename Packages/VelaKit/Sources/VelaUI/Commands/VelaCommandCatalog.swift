@@ -66,6 +66,12 @@ struct VelaCommandCatalog {
         /// as iPadOS keeps its Edit → Find: a second ⌘F in the menus made
         /// UIKit drop the menu it was in, shortcuts and all.
         static let searchMessages = KeyboardShortcut("f", modifiers: [.command, .shift])
+        /// Edit → Find → Find in Conversation…, Find Next and Find Previous
+        /// on the Mac, as in Safari and Xcode. iPhone and iPad have the
+        /// system's Edit → Find, with the same keys (`ConversationFindTouch`).
+        static let findInConversation = KeyboardShortcut("f", modifiers: .command)
+        static let findNext = KeyboardShortcut("g", modifiers: .command)
+        static let findPrevious = KeyboardShortcut("g", modifiers: [.command, .shift])
         static let goToConversation = KeyboardShortcut("p", modifiers: .command)
         /// Also opens "Go to Conversation…" (handled by `AlternateShortcuts`;
         /// a menu item can carry only one shortcut).
@@ -187,6 +193,45 @@ struct VelaCommandCatalog {
         ) { [context] in
             CommandField.toggle(.messages, uiState: context.uiState)
             if context.uiState.commandField != nil { context.openWindow(id: WindowID.main) }
+        }
+    }
+
+    // MARK: Find in Conversation
+
+    /// ⌘F: finds words in the selected conversation (`ConversationFindModel`).
+    /// On the Mac, a bar under the title bar; on iPhone and iPad, the
+    /// system's find bar, whose own Edit → Find has the keys there.
+    var findInConversation: VelaCommand {
+        let uiState = uiState
+        let bufferID = app.selectedBufferID
+        return VelaCommand(
+            id: "chat.findInConversation", category: .chat, title: "Find in Conversation…",
+            summary: "Finds words in this conversation, newest first",
+            shortcut: Platform.isMac ? Shortcuts.findInConversation : nil,
+            keywords: ["find", "search", "look for", "highlight", "words", "this channel"],
+            isEnabled: bufferID != nil
+        ) {
+            guard let bufferID else { return }
+            uiState.showConversationFind(bufferID: bufferID)
+        }
+    }
+
+    /// ⌘G: the next match, older. Menu only, while finding.
+    var findNext: VelaCommand { findStep(1) }
+
+    /// ⇧⌘G: the previous match, newer. Menu only, while finding.
+    var findPrevious: VelaCommand { findStep(-1) }
+
+    private func findStep(_ delta: Int) -> VelaCommand {
+        let find = uiState.conversationFind.flatMap { $0.bufferID == app.selectedBufferID ? $0 : nil }
+        return VelaCommand(
+            id: delta > 0 ? "chat.findNext" : "chat.findPrevious", category: .chat,
+            title: delta > 0 ? "Find Next" : "Find Previous",
+            shortcut: Platform.isMac ? (delta > 0 ? Shortcuts.findNext : Shortcuts.findPrevious) : nil,
+            isEnabled: find?.matches.isEmpty == false,
+            showsInPalette: false
+        ) {
+            find?.step(delta)
         }
     }
 
@@ -1379,7 +1424,7 @@ struct VelaCommandCatalog {
     /// Every command, for the palette (which hides disabled ones).
     var all: [VelaCommand] {
         var commands: [VelaCommand] = [
-            goToConversation, searchMessages, activity,
+            goToConversation, searchMessages, findInConversation, activity,
             toggleSidebar, toggleMemberList, toggleChannelTitleBar, toggleActivityButton, toggleFullScreen,
         ]
         commands += activityCommands

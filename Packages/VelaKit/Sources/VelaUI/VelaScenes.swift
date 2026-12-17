@@ -277,6 +277,11 @@ final class AppInstances {
             if let text = DemoArguments.commandFieldText(from: arguments) {
                 CommandField.open(text: text, uiState: uiState)
             }
+            // --find <text> [--find-current <n>]: Find in Conversation open
+            // with <text> typed, on its nth match.
+            if let find = DemoArguments.conversationFind(from: arguments), let bufferID = app.selectedBufferID {
+                uiState.startConversationFind(bufferID: bufferID, text: find.text, match: find.current - 1)
+            }
         }
         #if os(iOS)
         if demo {

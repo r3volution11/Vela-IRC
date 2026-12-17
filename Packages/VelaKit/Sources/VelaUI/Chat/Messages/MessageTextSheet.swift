@@ -53,7 +53,7 @@ struct MessageTextSheet: View {
     /// The message as the list renders it, with an action's nick before it
     /// ("nadia waves"), as the Columns layout shows one.
     private var text: NSAttributedString {
-        var attributed = controller.textCache.rendered(line).attributed
+        var attributed = controller.textCache.rendered(line, showingFind: false).attributed
         if line.kind == .action, let nick = line.nick {
             var prefix = AttributedString(nick + " ")
             prefix.foregroundColor = theme.nickDisplayColor(nick, isSelf: line.isSelf, colorNicks: style.colorNicks, in: controller.buffer)

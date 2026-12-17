@@ -45,6 +45,7 @@ struct MessageListView: View {
     @Environment(IntelligenceServices.self) private var intelligence
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.underlinesLinks) private var underlinesLinks
+    @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     @Environment(\.messageListLink) private var messageListLink
     let buffer: BufferModel
     let session: NetworkSession
@@ -85,7 +86,7 @@ struct MessageListView: View {
         // (macOS 26, `BufferModel.linesRevision`).
         let _ = buffer.linesRevision
         let items = controller.displayCache.items(for: buffer.lines, options: options)
-        let textGeneration = controller.prepareText(
+        let _ = controller.prepareText(
             palette: .cached(theme: theme, style: style),
             options: MessageTextOptions(
                 renderFormatting: style.renderFormatting,
@@ -102,6 +103,15 @@ struct MessageListView: View {
         // Observed here only: a new selection runs this body, and the two
         // rows whose `selection` changed (the rest compare equal).
         let selection = controller.selection
+        // Find in Conversation: observed too, its matches and the current
+        // one. Only the rows whose highlights changed get a new stamp.
+        let _ = controller.applyFind(find?.highlight(underlines: differentiatesWithoutColor))
+        // After the stamps: read by every row below, so new stamps alone
+        // bring SwiftUI back to the rows (only the stamped ones run). And
+        // the text generation after them too: matches in nearly every line
+        // start a new one.
+        let stampRevision = controller.textStampRevision
+        let textGeneration = controller.textGeneration
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -110,7 +120,7 @@ struct MessageListView: View {
                     DisplayItemRow(
                         item: item,
                         textGeneration: textGeneration,
-                        textStamp: controller.textStamp(for: item),
+                        textStamp: stampRevision == 0 ? 0 : controller.textStamp(for: item),
                         selection: selection?.id == item.id ? selection : nil
                     )
                     .equatable()
@@ -194,7 +204,9 @@ struct MessageListView: View {
         }
         .onChange(of: LinesSignature(buffer.lines)) { _, _ in
             linesChanged()
+            find?.linesChanged()
         }
+        .modifier(FindHooks(find: find, controller: controller) { revealFindMatch($0) })
         .onChange(of: buffer.isLoadingHistory) { _, loading in
             if !loading { releaseHistoryAnchor() }
         }
@@ -718,10 +730,25 @@ struct MessageListView: View {
         scroll(toLine: lineID, quietly: true)
     }
 
+    /// Find in Conversation's current match: into view only when its row
+    /// isn't on screen, in the middle, gliding when it's near (unless
+    /// Reduce Motion is on), without the flash a jump has.
+    private func revealFindMatch(_ lineID: UUID) {
+        guard !controller.visibleIDs.contains(.line(lineID)) else { return }
+        scroll(toLine: lineID, flashes: false)
+    }
+
+    /// Find in Conversation, when it's open on this conversation.
+    private var find: ConversationFindModel? {
+        guard let find = uiState.conversationFind, find.bufferID == buffer.id else { return nil }
+        return find
+    }
+
     /// Jumps to a line (a reply's quote, a notification, a search result)
     /// and flashes it. `quietly`: for VoiceOver's rotors, which go to the
-    /// row as soon as this returns: no glide, no flash.
-    private func scroll(toLine lineID: UUID, quietly: Bool = false) {
+    /// row as soon as this returns: no glide, no flash. `flashes`: false
+    /// for Find in Conversation, whose highlight already marks the line.
+    private func scroll(toLine lineID: UUID, quietly: Bool = false, flashes: Bool = true) {
         let id = DisplayItemID.line(lineID)
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
@@ -756,7 +783,7 @@ struct MessageListView: View {
                 releaseJumpTarget(id)
             }
         }
-        if !quietly { controller.flash(lineID, reduceMotion: reduceMotion) }
+        if !quietly && flashes { controller.flash(lineID, reduceMotion: reduceMotion) }
     }
 
     /// A landing's corrections go on only while nothing else has moved the
@@ -1029,5 +1056,24 @@ private struct JumpToPresentPill: View {
         .onHover { hovering = $0 }
         .help("Jump to the newest messages")
         .accessibilityLabel(count > 0 ? "Jump to Present, \(count) new messages" : "Jump to Present")
+    }
+}
+
+/// Find in Conversation on the list: where it looks (the lines as the list
+/// shows them), and bringing the current match into view.
+private struct FindHooks: ViewModifier {
+    let find: ConversationFindModel?
+    let controller: MessageListController
+    let reveal: (UUID) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: find?.id, initial: true) { _, _ in
+                find?.lineSource = { [controller] in controller.findableLines() }
+                find?.linesAttached()
+            }
+            .onChange(of: find?.scrollRequest) { _, request in
+                if let request { reveal(request.line) }
+            }
     }
 }

@@ -63,11 +63,15 @@ struct VelaCommands: Commands {
         // (Print… and Page Setup…) for the palette.
         CommandGroup(replacing: .printItem) {}
 
-        // Edit → Search Messages… (⇧⌘F), Emoji & GIFs… (⇧⌘E; Emoji… with
-        // GIF search turned off, GIFAvailability.isOn(in:)), then Spelling
-        // and Grammar and Substitutions (typing settings).
+        // Edit → Find (on the Mac: Find in Conversation…, ⌘F; Find Next,
+        // ⌘G; Find Previous, ⇧⌘G), Search Messages… (⇧⌘F), Emoji & GIFs…
+        // (⇧⌘E; Emoji… with GIF search turned off, GIFAvailability.isOn(in:)),
+        // then Spelling and Grammar and Substitutions (typing settings).
         CommandGroup(replacing: .textEditing) {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in
+                #if os(macOS)
+                FindMenu(commands: commands)
+                #endif
                 SearchMessagesMenuItem(commands: commands)
                 Divider()
                 CommandMenuButton(commands.emojiAndGIFs)
@@ -194,6 +198,31 @@ private struct SearchMessagesMenuItem: View {
         #endif
     }
 }
+
+#if os(macOS)
+/// Edit → Find: Find in Conversation… (⌘F), Find Next (⌘G) and Find
+/// Previous (⇧⌘G), while the main window is in front. The Settings window
+/// keeps its own ⌘F (its search, settings.json's Find). iPhone and iPad
+/// keep the system's Edit → Find, which drives the system's find bar
+/// (`ConversationFindTouch`): a second ⌘F in their menus would drop the
+/// menu it's in.
+private struct FindMenu: View {
+    @FocusedValue(\.isVelaMainWindow) private var isMainWindow
+    let commands: VelaCommandCatalog
+
+    var body: some View {
+        let inMainWindow = isMainWindow == true
+        Menu("Find") {
+            CommandMenuButton(commands.findInConversation)
+                .disabled(!inMainWindow)
+            CommandMenuButton(commands.findNext)
+                .disabled(!inMainWindow)
+            CommandMenuButton(commands.findPrevious)
+                .disabled(!inMainWindow)
+        }
+    }
+}
+#endif
 
 extension FocusedValues {
     /// Set by the main window's scene, so File → Close Tab knows it's in front.

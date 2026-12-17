@@ -125,6 +125,17 @@ public final class UIState {
     /// Search or Commands (`CommandField`), while it's open: what's typed
     /// and what it found. Changes as it opens and closes, not as you type.
     var commandField: CommandFieldModel?
+    /// Find in Conversation (⌘F), while it's open: what's typed and what it
+    /// found (`ConversationFindModel`).
+    var conversationFind: ConversationFindModel?
+    #if os(iOS)
+    /// Shows the system's find bar over the conversation: set by the
+    /// conversation while it's on screen (`ConversationFindTouch`).
+    @ObservationIgnored var conversationFindPresenter: (() -> Void)?
+    /// Demo renders: the system's find bar opens with this typed, on this
+    /// match (`--find`, `--find-current`).
+    @ObservationIgnored var demoConversationFind: DemoConversationFind?
+    #endif
     /// The Activity list, while it's open: the bell's popover, or a panel
     /// at the top of the window while the bell is hidden
     /// (`activity.showButton`). The bell and Go → Activity (⇧⌘A) toggle it.
