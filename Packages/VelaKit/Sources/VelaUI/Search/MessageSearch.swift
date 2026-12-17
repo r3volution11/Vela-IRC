@@ -129,20 +129,28 @@ enum MessageSearch {
     }
 }
 
-/// One result: who and what, then where and when.
+/// One result: who and what, then where and when, a line each, as a list
+/// of messages found shows them. At the accessibility text sizes on iPhone
+/// and iPad, where one line holds a word or two, they wrap. VoiceOver reads
+/// each result whole (`MessageSearch.accessibilityLabel(for:)`).
 struct MessageSearchRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
+    @LargeText private var isLargeText
     let result: MessageSearchResult
     let isSelected: Bool
     let isHovered: Bool
-    /// `CommandFieldList.messageRowHeight`, or taller with the text size.
+    /// `CommandFieldList.messageRowHeight`, or taller with the text size:
+    /// the row's height, or at the accessibility text sizes its least.
     let height: CGFloat
 
     var body: some View {
         let primary = theme[ThemeKey.popoverForeground]
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
+            // The nick above the message at the accessibility text sizes,
+            // beside it otherwise.
+            let line = isLargeText ? AnyLayout(VStackLayout(alignment: .leading, spacing: 1)) : AnyLayout(HStackLayout(spacing: 6))
+            line {
                 if let nick = result.nick {
                     Text(nick)
                         .font(.ui(size: 13, weight: .semibold))
@@ -153,17 +161,20 @@ struct MessageSearchRow: View {
                 Text(result.text.replacingOccurrences(of: "\n", with: " "))
                     .font(.ui(size: 13))
                     .foregroundStyle(primary.dimmed(0.9, increasesContrast: increasesContrast))
-                    .lineLimit(1)
+                    .lineLimit(isLargeText ? 4 : 1)
                     .truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: isLargeText)
             }
             Text("\(result.bufferName) · \(result.networkName) · \(result.time.formatted(date: .abbreviated, time: .shortened))")
                 .font(.ui(size: 11))
                 .foregroundStyle(primary.dimmed(0.55, increasesContrast: increasesContrast))
-                .lineLimit(1)
+                .lineLimit(isLargeText ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: isLargeText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
-        .frame(height: height)
+        .padding(.vertical, isLargeText ? 6 : 0)
+        .frame(minHeight: height, maxHeight: isLargeText ? nil : height)
         .background(
             RoundedRectangle(cornerRadius: PaletteMetrics.rowCornerRadius, style: .continuous)
                 .fill(background)

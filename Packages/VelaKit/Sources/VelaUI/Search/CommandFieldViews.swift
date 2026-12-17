@@ -605,6 +605,9 @@ struct CommandFieldList: View {
 
     /// The commands' measured height, up to `contentHeightCap`.
     @State private var commandsHeight: CGFloat = 0
+    /// The messages' measured height, likewise: rows grow at the
+    /// accessibility text sizes, where their text wraps.
+    @State private var messagesHeight: CGFloat = 0
 
     static let messageRowHeight: CGFloat = 44
     static let maxVisibleMessages = 8
@@ -646,7 +649,10 @@ struct CommandFieldList: View {
             note(model.isSearching ? "Searching…" : "No messages found")
         } else {
             let selectedID = results.indices.contains(model.selection) ? results[model.selection].id : nil
-            let height = min(CGFloat(min(results.count, Self.maxVisibleMessages)) * messageRowHeight + PaletteMetrics.listPadding * 2, cap)
+            let estimate = CGFloat(results.count) * messageRowHeight + PaletteMetrics.listPadding * 2
+            let most = CGFloat(Self.maxVisibleMessages) * messageRowHeight + PaletteMetrics.listPadding * 2
+            let height = min(messagesHeight > 0 ? messagesHeight : estimate, isLargeText ? cap : min(most, cap))
+            let measuredCap = Self.contentHeightCap
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
                     LazyVStack(spacing: 0) {
@@ -666,8 +672,10 @@ struct CommandFieldList: View {
                     }
                     .macListName("Results")
                     .padding(PaletteMetrics.listPadding)
+                    // Clamped, as the commands' is.
+                    .onGeometryChange(for: CGFloat.self) { min($0.size.height, measuredCap) } action: { messagesHeight = $0 }
                 }
-                .scrollIndicators(CGFloat(results.count) * messageRowHeight + PaletteMetrics.listPadding * 2 > height ? .automatic : .never)
+                .scrollIndicators((messagesHeight > 0 ? messagesHeight : estimate) > height ? .automatic : .never)
                 .frame(height: height)
                 .onChange(of: selectedID) { _, id in if let id { proxy.scrollTo(id) } }
             }
