@@ -63,9 +63,14 @@ struct FileWatcherTests {
             reported.withLock { $0.removeAll() }
         }
 
-        /// Whether `name` is reported within `timeout` of running time.
+        /// Whether `name` is reported within `timeout` of running time. By
+        /// default a guard against a hang, not the speed expected: the
+        /// watcher's queue is a utility one, which a busy CI runner can
+        /// leave waiting for seconds while the other suites start (on the
+        /// iPhone Simulator, a probe took 11 s and three reports more than
+        /// the 5 s this waited before).
         @MainActor
-        func see(_ name: String, within timeout: Duration = .seconds(5)) async -> Bool {
+        func see(_ name: String, within timeout: Duration = .seconds(30)) async -> Bool {
             await RunningDeadline.wait(timeout: timeout, every: .milliseconds(20)) { names.contains(name) }
         }
     }
