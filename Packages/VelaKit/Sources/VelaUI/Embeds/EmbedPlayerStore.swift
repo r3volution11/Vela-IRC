@@ -16,7 +16,8 @@ import WebKit
 
 // MARK: - Keys and descriptions
 
-/// One player: the video link (`EmbedLink.id`) in one chat line.
+/// One link's media (`EmbedLink.id`) in one chat line: its video player,
+/// or what became of its GIF (`MediaPlaybackMemory`).
 struct EmbedPlayerKey: Hashable, Sendable {
     var lineID: UUID
     var linkID: String

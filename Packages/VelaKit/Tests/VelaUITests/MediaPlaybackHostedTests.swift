@@ -1,0 +1,151 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import AppKit
+import SwiftUI
+import Testing
+@testable import VelaCore
+@testable import VelaMedia
+import VelaStore
+import VelaTestKit
+@testable import VelaUI
+
+extension LinkSelectionTests {
+    /// Leaving a conversation and coming back: a GIF someone paused stays
+    /// paused.
+    ///
+    /// Nested in the serialized `LinkSelectionTests` with the other suites
+    /// that use offscreen windows.
+    @MainActor
+    @Suite("Media coming back to a conversation", .serialized)
+    struct MediaPlaybackHostedTests {
+        private static let gifLink = URL(string: "https://gifs.example.com/vela-tests/spin.gif")!
+        private static let gifLabel = "Animated image: spin.gif"
+
+        private struct Hosted {
+            let window: KeyboardHostedWindow
+            let media: BufferModel
+            let quiet: BufferModel
+            let line: ChatLine
+        }
+
+        /// The main window on a conversation whose newest line links to
+        /// `link`, and a quiet one to switch to. Media loads by itself, and
+        /// Reduce Motion is off.
+        private func host(_ link: URL) async throws -> Hosted {
+            var made: (media: BufferModel, quiet: BufferModel, line: ChatLine)?
+            let window = try await KeyboardHostedWindow.show(configure: { app in
+                app.settings[.mediaAutoLoad] = true
+                app.settings[.accessibilityReduceMotion] = .off
+                guard let session = app.sessions.first else { return }
+                let start = Date().addingTimeInterval(-600)
+                let media = session.ensureBuffer(name: "##media-\(UUID().uuidString.prefix(6))", kind: .channel, persist: false)
+                let line = ChatLine(
+                    msgid: UUID().uuidString, time: start.addingTimeInterval(60), kind: .message,
+                    nick: "ada", userHost: "ada@user/ada", text: "look \(link.absoluteString)", isHistory: true
+                )
+                media.insertSorted([
+                    ChatLine(msgid: UUID().uuidString, time: start, kind: .message, nick: "wren", userHost: "wren@user/wren", text: "anything new?", isHistory: true),
+                    line,
+                ])
+                let quiet = session.ensureBuffer(name: "##quiet-\(UUID().uuidString.prefix(6))", kind: .channel, persist: false)
+                quiet.insertSorted([
+                    ChatLine(msgid: UUID().uuidString, time: start, kind: .message, nick: "eve", userHost: "eve@user/eve", text: "a quiet line", isHistory: true),
+                ])
+                app.select(media)
+                made = (media, quiet, line)
+            }, reduceMotion: false)
+            let (media, quiet, line) = try #require(made)
+            return Hosted(window: window, media: media, quiet: quiet, line: line)
+        }
+
+        /// Switches to the quiet conversation, waits past the players'
+        /// grace, and comes back.
+        private func goAwayAndBack(_ hosted: Hosted) async throws {
+            hosted.window.app.select(hosted.quiet)
+            try await hosted.window.settle()
+            try await Task.sleep(for: EmbedPlayerStore.adoptionGrace + .milliseconds(300))
+            hosted.window.app.select(hosted.media)
+            try await hosted.window.settle()
+        }
+
+        // MARK: VoiceOver's view
+
+        /// The custom actions' names of the element VoiceOver calls `label`;
+        /// nil while there's none.
+        private func actions(of label: String, in hosted: Hosted) -> [NSAccessibilityCustomAction]? {
+            var found: [NSAccessibilityCustomAction]?
+            func visit(_ object: AnyObject) {
+                guard found == nil else { return }
+                if (object.accessibilityLabel?() ?? nil) == label {
+                    found = (object.accessibilityCustomActions?() ?? nil) ?? []
+                    return
+                }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject) }
+            }
+            visit(hosted.window.window)
+            return found
+        }
+
+        /// Waits for the GIF to load and offer `action` ("Pause animation"
+        /// while it plays, "Play animation" while it's paused).
+        private func waitForGIF(offering action: String, in hosted: Hosted) async -> Bool {
+            await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                hosted.window.window.contentView?.layoutSubtreeIfNeeded()
+                return actions(of: Self.gifLabel, in: hosted)?.contains { $0.name == action } == true
+            }
+        }
+
+        private func perform(_ name: String, on label: String, in hosted: Hosted) async throws {
+            let actions = actions(of: label, in: hosted) ?? []
+            let action = try #require(actions.first { $0.name == name }, "\(label): \(actions.map(\.name))")
+            if let handler = action.handler {
+                _ = handler()
+            } else {
+                _ = action.target?.perform(action.selector)
+            }
+            try await hosted.window.settle()
+        }
+
+        // MARK: GIFs
+
+        @Test func aGIFYouPauseStaysPausedWhenYouComeBack() async throws {
+            // The GIF, with no network: 8 frames, 160 × 120.
+            await ImageLoader.shared.remember(
+                LoadedImage(data: GIFMediaStandIn.animatedGIF, pixelSize: CGSize(width: 160, height: 120), frameCount: 8, utType: "com.compuserve.gif"),
+                for: Self.gifLink
+            )
+            let hosted = try await host(Self.gifLink)
+            defer { hosted.window.close() }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            let key = EmbedPlayerKey(lineID: hosted.line.id, linkID: EmbedLink(url: Self.gifLink).id)
+            let memory = MediaPlaybackMemory.shared
+
+            #expect(await waitForGIF(offering: "Pause animation", in: hosted), "the GIF didn't play")
+            // Leaving pauses it by itself, which isn't a choice: back, it plays.
+            try await goAwayAndBack(hosted)
+            #expect(await waitForGIF(offering: "Pause animation", in: hosted), "the GIF didn't play again")
+            #expect(memory.animationChoice(for: key) == nil, "an automatic pause was remembered")
+
+            try await perform("Pause animation", on: Self.gifLabel, in: hosted)
+            #expect(await waitForGIF(offering: "Play animation", in: hosted), "pausing didn't pause")
+            #expect(memory.animationChoice(for: key) == false)
+
+            try await goAwayAndBack(hosted)
+            #expect(await waitForGIF(offering: "Play animation", in: hosted), "the GIF came back playing")
+            // And stays so once it has loaded and settled.
+            try await Task.sleep(for: .milliseconds(400))
+            try await hosted.window.settle()
+            #expect(actions(of: Self.gifLabel, in: hosted)?.map(\.name).contains("Play animation") == true)
+
+            // Playing it again is remembered too.
+            try await perform("Play animation", on: Self.gifLabel, in: hosted)
+            #expect(await waitForGIF(offering: "Pause animation", in: hosted))
+            try await goAwayAndBack(hosted)
+            #expect(await waitForGIF(offering: "Pause animation", in: hosted), "the GIF played again came back paused")
+            #expect(memory.animationChoice(for: key) == true)
+        }
+    }
+}

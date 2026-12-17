@@ -25,7 +25,8 @@ import VelaTheme
 ///
 /// Otherwise it behaves like an inline image: sized to the column and
 /// `maxImageHeight` (or a thumbnail that plays while hovered), the "GIF"
-/// badge pauses and plays, Reduce Motion shows the first frame and a play
+/// badge pauses and plays (and that holds when the row is made again,
+/// `MediaPlaybackMemory`), Reduce Motion shows the first frame and a play
 /// button, it pauses out of view, clicking opens the viewer, it stays
 /// blurred until clicked, and one over `media.maxImageSizeMB` shows a chip.
 struct InlineGIFView: View {
@@ -45,6 +46,9 @@ struct InlineGIFView: View {
     /// Called instead of showing an error when a rendition redirects into a
     /// blocked site, so the link can show why (and offer "Show Once").
     var onBlocked: ((SiteBlock) -> Void)?
+    /// The line and link it's in: a play or pause someone presses is kept
+    /// for them (`MediaPlaybackMemory`).
+    var playbackKey: EmbedPlayerKey?
     let onHide: () -> Void
 
     /// Why the video shows a chip instead (too large, or nothing to fall back to).
@@ -61,6 +65,7 @@ struct InlineGIFView: View {
         maxImageHeight: CGFloat,
         description: String? = nil,
         onBlocked: ((SiteBlock) -> Void)? = nil,
+        playbackKey: EmbedPlayerKey? = nil,
         onHide: @escaping () -> Void
     ) {
         self.linkURL = linkURL
@@ -70,6 +75,7 @@ struct InlineGIFView: View {
         self.maxImageHeight = maxImageHeight
         self.description = description
         self.onBlocked = onBlocked
+        self.playbackKey = playbackKey
         self.onHide = onHide
         // A re-created row starts where the last one ended: on the image
         // rendition, or with the video's chip.
@@ -116,6 +122,7 @@ struct InlineGIFView: View {
                     failure: $videoFailure,
                     onFallBack: Self.fallbackImageURL(gif, policy: policy).map { _ in { fellBack = true } },
                     onBlocked: onBlocked,
+                    playbackKey: playbackKey,
                     onHide: onHide
                 )
             } else if let imageURL = gif.imageURL {
@@ -128,6 +135,7 @@ struct InlineGIFView: View {
                     description: Self.shownDescription(description, gif: gif),
                     onBlocked: onBlocked,
                     watermark: gif.provider.showsWatermark,
+                    playbackKey: playbackKey,
                     onHide: onHide
                 )
             }
@@ -239,6 +247,8 @@ private struct LoopingGIFView: View {
     /// Switches to the image rendition; nil when there is none.
     let onFallBack: (() -> Void)?
     var onBlocked: ((SiteBlock) -> Void)?
+    /// Where a play or pause someone presses is kept (`MediaPlaybackMemory`).
+    let playbackKey: EmbedPlayerKey?
     let onHide: () -> Void
 
     @State private var video: LoadedLoopingVideo?
@@ -246,7 +256,9 @@ private struct LoopingGIFView: View {
     @State private var pixelSize: CGSize?
     @State private var hovering = false
     /// Set when the user explicitly plays or pauses.
-    @State private var userPlayback: Bool?
+    @State private var pressedPlayback: Bool?
+    /// What they pressed before this row was made again.
+    private let rememberedPlayback: Bool?
     /// The GIF's spot is on screen; out of view it pauses.
     @State private var isVisible = true
     /// The player exists. It is made once the GIF has been on screen for
@@ -266,6 +278,7 @@ private struct LoopingGIFView: View {
         failure: Binding<ImageLoadFailure?>,
         onFallBack: (() -> Void)?,
         onBlocked: ((SiteBlock) -> Void)?,
+        playbackKey: EmbedPlayerKey?,
         onHide: @escaping () -> Void
     ) {
         self.linkURL = linkURL
@@ -278,7 +291,9 @@ private struct LoopingGIFView: View {
         _failure = failure
         self.onFallBack = onFallBack
         self.onBlocked = onBlocked
+        self.playbackKey = playbackKey
         self.onHide = onHide
+        rememberedPlayback = MediaPlaybackMemory.shared.animationChoice(for: playbackKey)
         let memory = EmbedMemory.shared
         _video = State(initialValue: memory.loopingVideo(for: videoURL, policy: policy))
         // The page's own size reserves the space until the video says.
@@ -309,6 +324,12 @@ private struct LoopingGIFView: View {
     private var maxWidth: CGFloat { compact ? InlineImageView.compactMaxWidth : InlineImageView.fullMaxWidth }
     private var maxHeight: CGFloat { compact ? InlineImageView.compactHeight : max(40, maxImageHeight) }
     private var cornerRadius: CGFloat { compact ? 6 : 8 }
+
+    /// The play or pause the user chose, on this row or before it was made
+    /// again (`GIFPlayback.choice`).
+    private var userPlayback: Bool? {
+        GIFPlayback.choice(pressed: pressedPlayback, remembered: rememberedPlayback, reduceMotion: reduceMotion)
+    }
 
     private var shouldAnimate: Bool {
         GIFPlayback.shouldPlay(
@@ -362,7 +383,7 @@ private struct LoopingGIFView: View {
             guard shouldAnimate, !hasPlayer else { return }
             // Cancelled if the GIF stops playing or leaves first. A click on
             // play starts it straight away.
-            if userPlayback != true {
+            if pressedPlayback != true {
                 do { try await Task.sleep(for: Self.playerDelay) } catch { return }
             }
             hasPlayer = true
@@ -401,7 +422,7 @@ private struct LoopingGIFView: View {
         .overlay {
             if video != nil, !compact, !shouldAnimate, isVisible, reduceMotion || userPlayback == false {
                 Button {
-                    userPlayback = true
+                    choosePlayback(true)
                 } label: {
                     PlayGlyph(diameter: 44, hovering: hovering)
                 }
@@ -430,7 +451,14 @@ private struct LoopingGIFView: View {
     }
 
     private func togglePlayback() {
-        userPlayback = !shouldAnimate
+        choosePlayback(!shouldAnimate)
+    }
+
+    /// The user pressed play or pause: it holds here, and for this line's
+    /// next row (switching conversations, scrolling back).
+    private func choosePlayback(_ playing: Bool) {
+        pressedPlayback = playing
+        MediaPlaybackMemory.shared.rememberAnimationChoice(playing, for: playbackKey)
     }
 
     private func load() async {
