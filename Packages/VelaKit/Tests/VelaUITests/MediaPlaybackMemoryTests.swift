@@ -134,6 +134,48 @@ struct MediaPlaybackMemoryTests {
         ))
     }
 
+    // MARK: The full-size viewer
+
+    private func viewerItem(_ key: EmbedPlayerKey?) -> ImageViewerItem {
+        var item = ImageViewerItem(
+            linkURL: URL(string: "https://example.com/spin.gif")!,
+            imageURL: URL(string: "https://example.com/spin.gif")!,
+            image: LoadedImage(data: Data(), pixelSize: CGSize(width: 160, height: 120), frameCount: 8, utType: "com.compuserve.gif")
+        )
+        item.playbackKey = key
+        return item
+    }
+
+    @Test func theViewerOpensAGIFAsTheUserLeftIt() {
+        let memory = MediaPlaybackMemory()
+        let paused = key()
+        let played = key()
+        let untouched = key()
+        memory.rememberAnimationChoice(false, for: paused)
+        memory.rememberAnimationChoice(true, for: played)
+        #expect(!viewerItem(paused).playsWhenOpened(reduceMotion: false, memory: memory), "paused in the chat: opens paused")
+        #expect(viewerItem(played).playsWhenOpened(reduceMotion: false, memory: memory))
+        #expect(viewerItem(untouched).playsWhenOpened(reduceMotion: false, memory: memory), "nobody pressed: plays, as before")
+        #expect(viewerItem(nil).playsWhenOpened(reduceMotion: false, memory: memory))
+        // Reduce Motion: still until pressed, a remembered play included.
+        #expect(!viewerItem(untouched).playsWhenOpened(reduceMotion: true, memory: memory))
+        #expect(!viewerItem(played).playsWhenOpened(reduceMotion: true, memory: memory))
+        #expect(!viewerItem(paused).playsWhenOpened(reduceMotion: true, memory: memory))
+    }
+
+    @Test func aPressInTheViewerIsRememberedAndTheRowFollows() {
+        let memory = MediaPlaybackMemory()
+        let gif = key()
+        var item = viewerItem(gif)
+        let told = Presses()
+        item.onPlaybackChoice = { told.all.append($0) }
+        item.choosePlayback(false, memory: memory)
+        #expect(memory.animationChoice(for: gif) == false)
+        item.choosePlayback(true, memory: memory)
+        #expect(memory.animationChoice(for: gif) == true)
+        #expect(told.all == [false, true])
+    }
+
     // MARK: Video positions
 
     @Test func aVideoPicksUpOnlyBetweenItsStartAndItsEnd() {
@@ -144,6 +186,12 @@ struct MediaPlaybackMemoryTests {
         #expect(VideoResume.position(seconds: .nan, duration: 600) == nil)
         #expect(VideoResume.position(seconds: 42, duration: .infinity) == 42, "a stream")
     }
+}
+
+/// What the row a viewer was opened from was told.
+@MainActor
+final class Presses {
+    var all: [Bool] = []
 }
 
 // MARK: - The store

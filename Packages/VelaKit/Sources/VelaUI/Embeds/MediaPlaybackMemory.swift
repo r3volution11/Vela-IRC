@@ -9,9 +9,12 @@ import Foundation
 /// scrolling far away and back, or closing the window and opening another.
 ///
 /// - **GIFs:** a pause or a play someone pressed (the GIF badge, the big ▶,
-///   the menus, VoiceOver's action). Automatic pauses (scrolled out of
-///   view, Reduce Motion, a tile holding still) are never stored: they're
-///   decided again each time, on top of this choice (`GIFPlayback`).
+///   the menus, VoiceOver's action, the full-size viewer's Play and Pause;
+///   a Reddit "GIF"'s ▶ and Pause Animation). Automatic pauses (scrolled
+///   out of view, Reduce Motion, a tile holding still) are never stored:
+///   they're decided again each time, on top of this choice
+///   (`GIFPlayback`). The full-size viewer opens as it says
+///   (`ImageViewerItem.playsWhenOpened`).
 /// - **Videos:** where a player was when Vela closed it without being asked
 ///   (a fourth player started, the window closed), so playing it again
 ///   picks up there (`EmbedPlayerStore`).

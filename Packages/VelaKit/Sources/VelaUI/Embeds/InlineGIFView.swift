@@ -497,13 +497,13 @@ private struct LoopingGIFView: View {
 
     private func openViewer() {
         guard let video else { return }
-        ImageViewer.present(
-            ImageViewerItem(
-                linkURL: linkURL, videoURL: videoURL, video: video, poster: poster, accessibilityLabel: accessibilityLabel
-            ),
-            theme: theme,
-            reduceMotion: reduceMotion
+        var item = ImageViewerItem(
+            linkURL: linkURL, videoURL: videoURL, video: video, poster: poster, accessibilityLabel: accessibilityLabel
         )
+        // It opens as the user left it here, and a press there holds here.
+        item.playbackKey = playbackKey
+        item.onPlaybackChoice = { pressedPlayback = $0 }
+        ImageViewer.present(item, theme: theme, reduceMotion: reduceMotion)
     }
 
     /// The first frame, decoded off the main actor.

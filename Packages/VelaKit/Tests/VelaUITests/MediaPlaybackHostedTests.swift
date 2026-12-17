@@ -15,7 +15,8 @@ import VelaTestKit
 extension LinkSelectionTests {
     /// Leaving a conversation and coming back: a GIF someone paused stays
     /// paused, a video is where it was, paused, and a Reddit "GIF" plays
-    /// again unless someone paused it.
+    /// again unless someone paused it. And the full-size viewer opens a GIF
+    /// as it was left.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
@@ -279,6 +280,62 @@ extension LinkSelectionTests {
 
             store.setLoopPlaying(true, for: key)
             #expect(await playing())
+        }
+
+        // MARK: The full-size viewer
+
+        /// A GIF paused in the chat opens paused full size; Play there plays
+        /// it, and is remembered and told to the row.
+        @Test func theViewerOpensAPausedGIFPaused() async throws {
+            let link = URL(string: "https://gifs.example.com/vela-tests/viewer.gif")!
+            let key = EmbedPlayerKey(lineID: UUID(), linkID: EmbedLink(url: link).id)
+            MediaPlaybackMemory.shared.rememberAnimationChoice(false, for: key)
+            var item = ImageViewerItem(
+                linkURL: link, imageURL: link,
+                image: LoadedImage(data: GIFMediaStandIn.animatedGIF, pixelSize: CGSize(width: 160, height: 120), frameCount: 8, utType: "com.compuserve.gif")
+            )
+            item.playbackKey = key
+            let told = Presses()
+            item.onPlaybackChoice = { told.all.append($0) }
+            let shown = item
+            let hosted = try await KeyboardHostedWindow.show(configure: { app in
+                app.settings[.accessibilityReduceMotion] = .off
+            }, reduceMotion: false, content: {
+                AnyView(ImageViewerView(item: shown, onClose: {}))
+            })
+            defer { hosted.close() }
+            let opened = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                hosted.accessibilityFrames()["Play"] != nil
+            }
+            #expect(opened, "it didn't open paused: \(hosted.accessibilityFrames().keys.sorted())")
+
+            try await hosted.click("Play")
+            let played = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                hosted.accessibilityFrames()["Pause"] != nil
+            }
+            #expect(played, "Play didn't play")
+            #expect(MediaPlaybackMemory.shared.animationChoice(for: key) == true)
+            #expect(told.all == [true])
+        }
+
+        @Test func theViewerPlaysAGIFNobodyPressed() async throws {
+            let link = URL(string: "https://gifs.example.com/vela-tests/untouched.gif")!
+            var item = ImageViewerItem(
+                linkURL: link, imageURL: link,
+                image: LoadedImage(data: GIFMediaStandIn.animatedGIF, pixelSize: CGSize(width: 160, height: 120), frameCount: 8, utType: "com.compuserve.gif")
+            )
+            item.playbackKey = EmbedPlayerKey(lineID: UUID(), linkID: EmbedLink(url: link).id)
+            let shown = item
+            let hosted = try await KeyboardHostedWindow.show(configure: { app in
+                app.settings[.accessibilityReduceMotion] = .off
+            }, reduceMotion: false, content: {
+                AnyView(ImageViewerView(item: shown, onClose: {}))
+            })
+            defer { hosted.close() }
+            let playing = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                hosted.accessibilityFrames()["Pause"] != nil
+            }
+            #expect(playing, "it didn't play: \(hosted.accessibilityFrames().keys.sorted())")
         }
     }
 }

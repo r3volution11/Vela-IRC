@@ -330,11 +330,11 @@ struct InlineImageView: View {
         let reduceMotion = reduceMotion
         Task {
             guard let loaded = try? await ImageLoader.shared.load(imageURL, policy: policy) else { return }
-            ImageViewer.present(
-                ImageViewerItem(linkURL: linkURL, imageURL: imageURL, image: loaded, description: description),
-                theme: theme,
-                reduceMotion: reduceMotion
-            )
+            var item = ImageViewerItem(linkURL: linkURL, imageURL: imageURL, image: loaded, description: description)
+            // It opens as the user left it here, and a press there holds here.
+            item.playbackKey = playbackKey
+            item.onPlaybackChoice = { pressedPlayback = $0 }
+            ImageViewer.present(item, theme: theme, reduceMotion: reduceMotion)
         }
     }
 
