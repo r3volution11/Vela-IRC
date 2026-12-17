@@ -22,6 +22,12 @@ import Foundation
 ///
 /// Links get a check of their own (`linkFinding(_:)`): they're told from
 /// the text around them by color, not contrast.
+///
+/// Built-in themes look as their authors made them. A contrast fix moves a
+/// color only subtly (`subtleLightnessChange`); where a theme falls further
+/// short by design, the pair is listed in `asDesigned` with its reason,
+/// and reported as a warning rather than a failure. High-contrast themes
+/// are never listed: they exist to pass.
 public enum ThemeAudit {
     /// What a pair carries, which sets the contrast it needs (see
     /// `Check.minimum(at:)`).
@@ -92,17 +98,51 @@ public enum ThemeAudit {
         public let background: String
         public let ratio: Double
         public let minimum: Double
+        /// Set when the pair falls short in a built-in theme made that way
+        /// (`ThemeAudit.asDesigned`): a warning, not a failure.
+        public let asDesigned: AsDesigned?
+        /// Whether the pair reaches its minimum.
         public var passes: Bool { ratio >= minimum }
+        /// Whether the pair fails the audit: short of its minimum, and not
+        /// a theme kept as designed.
+        public var fails: Bool { !passes && asDesigned == nil }
 
-        public init(foreground: String, background: String, ratio: Double, minimum: Double) {
+        public init(foreground: String, background: String, ratio: Double, minimum: Double, asDesigned: AsDesigned? = nil) {
             self.foreground = foreground
             self.background = background
             self.ratio = ratio
             self.minimum = minimum
+            self.asDesigned = asDesigned
         }
 
         public var description: String {
             String(format: "%@ on %@: %.2f:1 (needs %.1f)", foreground, background, ratio, minimum)
+                + (asDesigned == nil ? "" : ", as designed")
+        }
+    }
+
+    /// A pair a built-in theme falls short on because its author made it
+    /// that way, and closing the gap would take more than a subtle change
+    /// (`subtleLightnessChange`). The audit reports it as a warning, with
+    /// the reason, instead of a failure.
+    ///
+    /// Whoever needs more contrast gets it from Increase Contrast (a
+    /// high-contrast theme stands in) or the theme's high-contrast partner,
+    /// not from recoloring the theme. A future notice can read this list to
+    /// suggest that.
+    public struct AsDesigned: Sendable, Hashable {
+        /// The built-in theme's id: its file name, such as `dracula`.
+        public let theme: String
+        public let foreground: String
+        public let background: String
+        /// Why, in words a person can read: "Dracula as designed: …".
+        public let reason: String
+
+        public init(theme: String, foreground: String, background: String, reason: String) {
+            self.theme = theme
+            self.foreground = foreground
+            self.background = background
+            self.reason = reason
         }
     }
 
@@ -181,11 +221,15 @@ public enum ThemeAudit {
         .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabPillBackground, role: .text),
         .init(foreground: ThemeKey.tabForeground, background: ThemeKey.tabServerBackground, role: .text),
         .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.tabServerBackground, role: .text),
+        // An offline network's name in the server row.
+        .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground, role: .dimText),
         .init(foreground: ThemeKey.tabPillForeground, background: ThemeKey.tabServerActiveBackground, role: .text),
         .init(foreground: ThemeKey.tabHighlightForeground, background: ThemeKey.titleBarBackground, role: .text),
         .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.titleBarBackground, role: .dimText),
-        // Networks in the title bar's segmented group.
+        // Networks in the title bar's segmented group, and an offline
+        // one's name there.
         .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.tabGroupBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabGroupBackground, role: .dimText),
         .init(foreground: ThemeKey.tabActiveIndicator, background: ThemeKey.tabActiveBackground, role: .graphic),
 
         // Composer
@@ -270,17 +314,94 @@ public enum ThemeAudit {
         highContrast ? highContrastNickMinimum : nickMinimum
     }
 
+    // MARK: Themes as designed
+
+    /// The most a contrast fix may move a built-in theme's color: 0.035 of
+    /// OKLab lightness (3.5%), with its hue and chroma kept. A gap that
+    /// takes more stays as the theme's author made it, listed in
+    /// `asDesigned`. `colorChanges(from:to:)` measures what a change moved.
+    public static let subtleLightnessChange = 0.035
+
+    /// The pairs built-in themes fall short on by design, each with its
+    /// reason. `audit(_:level:)` reports them as warnings (a finding's
+    /// `asDesigned`) instead of failures, at the standard level only.
+    /// `asDesignedProblems(_:)` keeps the list honest: no high-contrast
+    /// theme, no pair the audit doesn't check, no entry that's no longer
+    /// needed.
+    public static let asDesigned: [AsDesigned] = [
+        // Dracula's offline networks keep the sidebar's dim #555E85 on the
+        // tabs too. Its network row (#343746) is lighter than its sidebar,
+        // and the title bar's group is a light wash: 2.5:1 on the row
+        // takes #6A739C, 0.074 lighter.
+        .init(
+            theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground,
+            reason: "Dracula as designed: an offline network keeps the sidebar's dim color on the lighter network row."
+        ),
+        .init(
+            theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabGroupBackground,
+            reason: "Dracula as designed: an offline network keeps the sidebar's dim color in the title bar's network group."
+        ),
+    ]
+
+    /// The as-designed entries for the theme with this id.
+    public static func asDesigned(forTheme id: String) -> [AsDesigned] {
+        asDesigned.filter { $0.theme == id }
+    }
+
+    /// What's wrong with an as-designed list, as messages; empty when
+    /// nothing is. An entry must name a built-in theme that isn't
+    /// high-contrast, a pair the audit checks and a reason, appear once,
+    /// and still be needed: its pair falls short in the theme as it ships.
+    public static func asDesignedProblems(_ entries: [AsDesigned] = asDesigned) -> [String] {
+        var problems: [String] = []
+        var seen: Set<String> = []
+        for entry in entries {
+            let pair = "\(entry.foreground) on \(entry.background)"
+            guard let definition = ThemeLoader.builtInDefinitions[entry.theme] else {
+                problems.append("“\(entry.theme)” isn't a built-in theme, so it can't be kept as designed (\(pair)).")
+                continue
+            }
+            if definition.highContrast == true {
+                problems.append("\(definition.name) is a high-contrast theme: it must pass every check, so \(pair) can't be kept as designed.")
+                continue
+            }
+            if !checks.contains(where: { $0.foreground == entry.foreground && $0.background == entry.background }) {
+                problems.append("\(definition.name): the audit doesn't check \(pair).")
+                continue
+            }
+            if entry.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                problems.append("\(definition.name): \(pair) needs a reason.")
+            }
+            if !seen.insert("\(entry.theme) \(pair)").inserted {
+                problems.append("\(definition.name): \(pair) is listed twice.")
+            }
+            let theme = try? ThemeResolver.resolve(definition, id: entry.theme, includeLoader: { try ThemeLoader.builtInDefinition(named: $0) }, overrides: [:])
+            if let theme, let finding = audit(theme, asDesigned: []).first(where: { $0.foreground == entry.foreground && $0.background == entry.background }), finding.passes {
+                problems.append("\(definition.name): \(pair) passes now (\(String(format: "%.2f:1", finding.ratio))), so it no longer needs to be kept as designed.")
+            }
+        }
+        return problems
+    }
+
     /// Runs every check at `level` (by default the theme's own:
     /// `Level(theme)`). Translucent backgrounds are composited over the
     /// surface they're drawn on (chat, sidebar, member list, tab strip…).
     /// With vibrancy, a surface on a material is measured as its tint over
     /// `ThemeVibrancy.materialStandIn(for:)`, the least favorable desktop.
-    public static func audit(_ theme: ResolvedTheme, level: Level? = nil) -> [Finding] {
+    ///
+    /// A pair that falls short where `asDesigned` lists it for this theme
+    /// carries that entry, at the standard level and never in a
+    /// high-contrast theme.
+    public static func audit(_ theme: ResolvedTheme, level: Level? = nil, asDesigned entries: [AsDesigned] = asDesigned) -> [Finding] {
         let level = level ?? Level(theme)
+        let designed = level == .standard && !theme.isHighContrast ? entries.filter { $0.theme == theme.id } : []
         var findings = checks(at: level).map { check, minimum in
             let background = surface(check.background, in: theme)
             let ratio = theme.color(check.foreground).contrastRatio(against: background)
-            return Finding(foreground: check.foreground, background: check.background, ratio: ratio, minimum: minimum)
+            let exception = ratio < minimum
+                ? designed.first { $0.foreground == check.foreground && $0.background == check.background }
+                : nil
+            return Finding(foreground: check.foreground, background: check.background, ratio: ratio, minimum: minimum, asDesigned: exception)
         }
         let chat = surface(ThemeKey.chatBackground, in: theme)
         for (index, color) in theme.nickColors.enumerated() {
@@ -322,6 +443,46 @@ public enum ThemeAudit {
             ratio: link.distance(to: text),
             minimum: linkMinimumDifference
         )
+    }
+
+    // MARK: What a change moved
+
+    /// A color that differs between two versions of a theme.
+    public struct ColorChange: Sendable, Hashable {
+        /// A token, or `nickColors[i]` or `ircColors[i]`.
+        public let key: String
+        public let old: ThemeColor
+        public let new: ThemeColor
+        /// New minus old OKLab lightness, each as drawn: a translucent
+        /// color over the surface under it.
+        public let lightness: Double
+        /// Whether the color moved no more than a contrast fix may
+        /// (`subtleLightnessChange`).
+        public var isSubtle: Bool { abs(lightness) <= ThemeAudit.subtleLightnessChange }
+    }
+
+    /// Every color that differs between two versions of a theme, in token
+    /// order, then nick colors and IRC colors 0–15: to spot a change that
+    /// moves a built-in theme more than `subtleLightnessChange`
+    /// (`vela-theme-tool changes`).
+    public static func colorChanges(from old: ResolvedTheme, to new: ResolvedTheme) -> [ColorChange] {
+        func change(_ key: String, _ before: ThemeColor, _ after: ThemeColor, drawnBefore: ThemeColor, drawnAfter: ThemeColor) -> ColorChange? {
+            guard before.hex != after.hex else { return nil }
+            return ColorChange(key: key, old: before, new: after, lightness: drawnAfter.oklab.l - drawnBefore.oklab.l)
+        }
+        var changes = ThemeRegistry.tokens.compactMap { token in
+            change(token.key, old.color(token.key), new.color(token.key),
+                   drawnBefore: surface(token.key, in: old), drawnAfter: surface(token.key, in: new))
+        }
+        let chatBefore = surface(ThemeKey.chatBackground, in: old), chatAfter = surface(ThemeKey.chatBackground, in: new)
+        let palettes = zip(old.nickColors, new.nickColors).enumerated().map { ("nickColors[\($0)]", $1.0, $1.1) }
+            + (0..<16).map { ("ircColors[\($0)]", old.ircColors[$0], new.ircColors[$0]) }
+        for (key, before, after) in palettes {
+            if let found = change(key, before, after, drawnBefore: before.composited(over: chatBefore), drawnAfter: after.composited(over: chatAfter)) {
+                changes.append(found)
+            }
+        }
+        return changes
     }
 
     /// The opaque color a (possibly translucent) background token produces.

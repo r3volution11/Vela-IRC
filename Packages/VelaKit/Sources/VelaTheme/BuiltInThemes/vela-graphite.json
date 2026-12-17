@@ -39,6 +39,9 @@
     "rail.foreground": "#B9B4AD",
     "rail.activeIndicator": "#F0705F",
 
+    // Tabs
+    "tab.inactiveForeground": "#6F6A62",
+
     // Chat
     "chat.background": "#252423",
     "chat.foreground": "#E3E0DB",

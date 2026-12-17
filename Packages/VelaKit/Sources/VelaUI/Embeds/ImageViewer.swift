@@ -27,6 +27,12 @@ struct ImageViewerItem {
     /// the same thing in both ("Image: a cat asleep on a keyboard",
     /// "GIF, dancing cat, via Tenor").
     let accessibilityLabel: String
+    /// The line and link it was opened from: an animation opens paused if
+    /// the user paused it, and a press here is remembered like one in the
+    /// chat (`MediaPlaybackMemory`). Nil outside chat.
+    var playbackKey: EmbedPlayerKey?
+    /// Tells the row it was opened from about a press here, so it follows.
+    var onPlaybackChoice: (@MainActor (Bool) -> Void)?
 
     /// An image; `description` says what it shows, when its preview said.
     init(linkURL: URL, imageURL: URL, image: LoadedImage, description: String? = nil) {
@@ -64,6 +70,20 @@ struct ImageViewerItem {
         case .image(let image): image.isAnimated
         case .loopingVideo: true
         }
+    }
+
+    /// Whether the animation plays as the viewer opens: as the user last
+    /// chose for it, else unless Reduce Motion is on (which also keeps a
+    /// remembered play waiting, as in the chat: `GIFPlayback.choice`).
+    func playsWhenOpened(reduceMotion: Bool, memory: MediaPlaybackMemory = .shared) -> Bool {
+        let remembered = memory.animationChoice(for: playbackKey)
+        return GIFPlayback.choice(pressed: nil, remembered: remembered, reduceMotion: reduceMotion) ?? !reduceMotion
+    }
+
+    /// The user pressed play or pause in the viewer.
+    func choosePlayback(_ playing: Bool, memory: MediaPlaybackMemory = .shared) {
+        memory.rememberAnimationChoice(playing, for: playbackKey)
+        onPlaybackChoice?(playing)
     }
 }
 
@@ -180,7 +200,7 @@ final class ImageViewerPanel: NSPanel {
     }
 }
 
-private struct ImageViewerView: View {
+struct ImageViewerView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
     /// The system's setting: this panel doesn't get `VelaEnvironmentModifier`.
@@ -227,11 +247,11 @@ private struct ImageViewerView: View {
                 still = NSImage(data: image.data)
                 if image.isAnimated {
                     player.load(image.data, frameCount: image.frameCount, maxPixelSize: Self.framePixelBudget(for: image))
-                    if !reduceMotion { player.play() }
+                    if item.playsWhenOpened(reduceMotion: reduceMotion) { player.play() }
                 }
             case .loopingVideo(_, let poster):
                 still = poster.map { NSImage(cgImage: $0, size: .zero) }
-                videoPlaying = !reduceMotion
+                videoPlaying = item.playsWhenOpened(reduceMotion: reduceMotion)
             }
         }
         .onDisappear { player.pause() }
@@ -251,6 +271,7 @@ private struct ImageViewerView: View {
         } else {
             player.toggle()
         }
+        item.choosePlayback(isPlaying)
     }
 
     @ViewBuilder
