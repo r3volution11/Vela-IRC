@@ -131,7 +131,8 @@ Hidden messages stay in your history, but they never:
 - count as unread or as a mention;
 - go in [Activity](/guide/activity), or get spoken by **Speak new mentions**;
 - load link previews, or translate by themselves;
-- go to [Catch Me Up](/guide/apple-intelligence#catch-me-up), a [Recap](/guide/recap) or any [AI provider](/guide/ai-models).
+- go to [Catch Me Up](/guide/apple-intelligence#catch-me-up), a [Recap](/guide/recap) or any [AI provider](/guide/ai-models);
+- turn up in [Find in Conversation](/guide/command-palette#find-in-conversation).
 
 ## Accessibility {#accessibility}
 

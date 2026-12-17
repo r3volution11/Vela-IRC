@@ -1,6 +1,6 @@
 ---
 title: Command Palette & Quick Switcher
-description: Search messages or run any command from one field (⇧⌘F, or ⇧⌘P for commands), jump to any conversation (⌘P), and preview themes live with Select Theme (⌃⌘T).
+description: Search messages or run any command from one field (⇧⌘F, or ⇧⌘P for commands), find words in a conversation (⌘F), jump to any conversation (⌘P), and preview themes live (⌃⌘T).
 ---
 
 # Command Palette & Quick Switcher
@@ -10,20 +10,21 @@ Vela has a [VS Code](https://code.visualstudio.com)-style **Search or Commands**
 | Press | To |
 | --- | --- |
 | <kbd>⇧⌘F</kbd> | Search your messages, in [Search or Commands](#search-or-commands) |
+| <kbd>⌘F</kbd> | Find words in the conversation you're in, with [Find in Conversation](#find-in-conversation) |
 | <kbd>⇧⌘P</kbd> | Run any command or change a setting, in Search or Commands |
 | <kbd>⌘P</kbd> (or <kbd>⌘K</kbd> on a Mac) | Go to a channel, conversation or network console |
 | <kbd>⌃⌘T</kbd> | Select a theme, previewing each one live |
 
 ::: device mac ipad
-They're also in the menu bar<Device ipad> (on iPad, with a keyboard)</Device>: **Edit → Search Messages…**, **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**.
+They're also in the menu bar<Device ipad> (on iPad, with a keyboard)</Device>: **Edit → Search Messages…**, **Edit → Find**<Device mac> **→ Find in Conversation…**</Device>, **View → Command Palette…**, **Go → Go to Conversation…** and **Theme → Select Theme…**.
 :::
 
 ::: device touch
-With a keyboard, <kbd>⇧⌘F</kbd>, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> work as on a Mac (<kbd>⌘K</kbd> is the Mac's alone). Without one:
+With a keyboard, <kbd>⇧⌘F</kbd>, <kbd>⌘F</kbd>, <kbd>⇧⌘P</kbd>, <kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> work as on a Mac (<kbd>⌘K</kbd> is the Mac's alone). Without one:
 
 - **Tap <Device ipad>the Search or Commands field, or </Device>the magnifying glass** at the top of the conversation to search, and type <kbd>></kbd> first for commands.
-- **Touch and hold the conversation's name** at the top and choose **Commands…** (Search or Commands' list of commands) or **Go to Conversation…**.
-- **In the More menu,** when the title bar's buttons fold into one (with big text, or on a narrow iPhone), **Commands…** and **Search Messages** are there too.
+- **Touch and hold the conversation's name** at the top and choose **Commands…** (Search or Commands' list of commands), **Go to Conversation…** or **Find in Conversation…**.
+- **In the More menu,** when the title bar's buttons fold into one (with big text, or on a narrow iPhone), **Commands…**, **Search Messages** and **Find in Conversation…** are there too.
 - **In the [Focus layout](/guide/presets#focus),** tap the conversation's name for **Go to Conversation…**.
 
 Tap a row to choose it, and tap outside the list to close it.
@@ -78,7 +79,7 @@ In [Search or Commands](#search-or-commands), <kbd>></kbd> first (<kbd>⇧⌘P</
 | **Layout** | Sidebar, Tabs on Top, Tabs in Title Bar, Focus (the [window layouts](/guide/presets#window-layout)) |
 | **Message Style** | Modern, Classic IRC, Columns |
 | **Density** | Compact, Standard, Comfortable |
-| **Chat** | Toggle Timestamps, Timestamps on the Left / on the Right / at the Top / at the Bottom (for the layout you're using), Toggle Monospace Font, Toggle Nick Colors, Toggle Nick Colors in Messages, Toggle Avatars, Toggle mIRC Formatting, Show / Collapse / Hide Join/Part Messages, Open Channels at Newest Messages, Show New Line, Save Message History, Delete Saved History…, Save Chat Logs, Show Chat Logs |
+| **Chat** | Find in Conversation…, Toggle Timestamps, Timestamps on the Left / on the Right / at the Top / at the Bottom (for the layout you're using), Toggle Monospace Font, Toggle Nick Colors, Toggle Nick Colors in Messages, Toggle Avatars, Toggle mIRC Formatting, Show / Collapse / Hide Join/Part Messages, Open Channels at Newest Messages, Show New Line, Save Message History, Delete Saved History…, Save Chat Logs, Show Chat Logs |
 | **Media** | Load Previews Automatically, Toggle Link Previews, Minimal / Standard / Large Link Previews, Play Videos Inline, Compact Videos, Videos as Links, Full-Size Images, Image Thumbnails, Hide Adult Site Previews, Blur Images Until Clicked |
 | **Text** | Bigger, Smaller, Actual Size |
 | **Typing** | Check Spelling While Typing, Check Grammar, Correct Spelling Automatically, Use Text Replacements, Use Smart Quotes and Dashes, Use Writing Tools (Check Grammar and Use Text Replacements on a Mac only), Message Box Border: None / Subtle / Accent When Typing |
@@ -126,6 +127,26 @@ Settings that only mean something on the Mac, such as the Dock's, aren't listed 
 <Screenshot src="/screenshots/search-messages.webp" alt="Search or Commands in Vela Night: the field in the title bar reads release, and under it a list drops down, headed Messages, type > for commands and settings, with two messages found: nadia's reads the release notes in #vela on Libera.Chat, highlighted, and rafael's question about the upgrade notes and the release team in #debian on OFTC, each with where and when" alt-iphone="Search or Commands on iPhone, opened from the magnifying glass: a panel at the top of the screen with a field of its own reading release, above two messages found, nadia's in #vela and rafael's in #debian, each with where and when" alt-ipad="Search or Commands on iPad: the field in the title bar reads release, and under it two messages found drop down, nadia's in #vela and rafael's in #debian, each with where and when" caption="Searching messages (⇧⌘F)." caption-iphone="Searching messages on iPhone." caption-ipad="Searching messages on iPad." />
 
 Type a few words in [Search or Commands](#search-or-commands) (<kbd>⇧⌘F</kbd>, or <Device mac>click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
+
+## Find in Conversation
+
+<Screenshot src="/screenshots/find-in-conversation.webp" alt="Find in Conversation in Vela Night: a bar under the title bar with a field reading the, 4 of 17, an up and a down arrow, and Done. In the messages below, every the is tinted, and the one in nadia's reads the release notes is filled with the accent and bold" alt-iphone="Find in Conversation on iPhone: the system's find bar at the bottom of the screen reads the, and in the messages above it every the is tinted, the one in nadia's reads the release notes filled with the accent and bold" alt-ipad="Find in Conversation on iPad: the system's find bar under the message box reads the, 4 of 17, and in the messages every the is tinted, the one in nadia's reads the release notes filled with the accent and bold" caption="Finding in the conversation (⌘F)." caption-iphone="Finding in the conversation on iPhone." caption-ipad="Finding in the conversation on iPad." />
+
+::: device mac
+<kbd>⌘F</kbd> (**Edit → Find → Find in Conversation…**) opens a bar under the title bar and the tabs, as Safari's and Xcode's do, with the keys in its field. Type a few words: every match in the conversation is tinted, the one you're on is filled with your theme's accent and bold, and the bar says where you are ("4 of 17").
+:::
+
+::: device touch
+With a keyboard, <kbd>⌘F</kbd> (**Edit → Find**<Device ipad> in the menu bar</Device>) opens the system's find bar. Without one, touch and hold the conversation's name and choose **Find in Conversation…** (it's in the **More** menu too, when the title bar's buttons fold into one). Type a few words: every match in the conversation is tinted, the one you're on is filled with your theme's accent and bold, and the bar says where you are ("4 of 17").
+:::
+
+- **Match 1 is the newest.** <kbd>⌘G</kbd><Device mac>, <kbd>Return</kbd> or <kbd>↑</kbd></Device><Device touch> or the bar's arrow</Device> goes to the next one up, older, and <kbd>⇧⌘G</kbd><Device mac>, <kbd>⇧Return</kbd> or <kbd>↓</kbd></Device><Device touch> or the other arrow</Device> back down, newer. After the oldest, it goes round to the newest.
+- **The conversation scrolls only when the match is out of view,** even partly, to bring it to the middle (at once, with [Reduce Motion](/guide/accessibility#motion)).
+- <kbd>Esc</kbd> or **Done** closes it and clears the highlights. Going to another conversation closes it too.<Device mac> <kbd>⌘F</kbd> while it's open puts the keys back in its field.</Device>
+- **It finds what the conversation has loaded,** ignoring case and accents<Device touch> (the find bar's options can match case, or find only the starts of words or whole words)</Device>, and leaves out [hidden messages](/guide/report-and-hide#hidden-messages). New messages are found as they come in. To search everything Vela saved, across your conversations, use [Search Messages](#search-messages) (<kbd>⇧⌘F</kbd>).
+- **Not by color alone:** with **Differentiate Without Color**, every match is underlined too. VoiceOver says how many it found, then "Match 3 of 12" and the line at each step. See [Accessibility](/guide/accessibility#differentiate-without-color).
+
+Themes color it with `chat.findHighlightBackground`, `chat.findCurrentMatchBackground` and `chat.findCurrentMatchForeground`<Device mac>, and the bar with `chat.findBarBackground` and `chat.findBarBorder`</Device>. See [Theme tokens](/reference/theme-tokens).
 
 ## Select a Theme
 
