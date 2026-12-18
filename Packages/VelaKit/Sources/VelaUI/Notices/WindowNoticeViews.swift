@@ -202,11 +202,16 @@ struct WindowNoticeActions {
                 app.setupGuide.dismissUpgradeOffer()
                 app.notices.answer(notice)
             }
-        case .contrastOffer:
-            return NoticeButton("Not Now", hint: "Keeps the theme as it is. This isn't offered again for it.") {
-                app.notices.answer(notice)
-            }
+        case .contrastOffer(let id):
+            let name = themeStore.themes.first { $0.id == id }?.name ?? "This Theme"
+            return ContrastOffer.keepButton(themeName: name) { app.notices.answer(notice) }
         }
+    }
+
+    /// The choice that changes nothing, for the VoiceOver escape gesture on
+    /// a card: OK for status, Not Now or Keep for an offer.
+    func safeChoice(_ notice: WindowNotice) -> NoticeButton {
+        notice == .historyKept ? primary(notice) : secondary(notice)
     }
 
     private func open(_ reveal: SettingsReveal) {
@@ -260,6 +265,8 @@ struct WindowNoticeCard: View {
         NoticeCard(words: actions.words(notice), docked: docked, arrives: uiState.arrivedNotice != notice) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: docked ? .dock : .card)
         }
+        // VoiceOver's escape, in the card: the choice that changes nothing.
+        .accessibilityAction(.escape) { actions.safeChoice(notice).action() }
         .onAppear { uiState.arrivedNotice = notice }
     }
 

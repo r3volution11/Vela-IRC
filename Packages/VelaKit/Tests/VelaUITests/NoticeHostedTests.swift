@@ -276,6 +276,16 @@ extension LinkSelectionTests {
             #expect(words.writesInForeground)
             let draculaInfo = try #require(draculaStore.currentInfo)
             #expect(ContrastOffer.ownHighContrastVersion(of: draculaInfo, themeStore: draculaStore) == nil)
+
+            // Keep Dracula is the safe choice, the one VoiceOver's escape
+            // picks; the history card's is OK.
+            let actions = WindowNoticeActions(app: dracula, uiState: UIState(), themeStore: draculaStore)
+            let offer = WindowNotice.contrastOffer(themeID: "dracula")
+            #expect(actions.primary(offer).title == "Choose a Theme…")
+            #expect(actions.secondary(offer).title == "Keep Dracula")
+            #expect(actions.safeChoice(offer).title == "Keep Dracula")
+            #expect(actions.safeChoice(.setupOffer).title == "Not Now")
+            #expect(actions.safeChoice(.historyKept).title == "OK")
         }
 
         private func appearance(_ configure: @escaping (AppModel) -> Void) async throws -> KeyboardHostedWindow {
@@ -296,7 +306,7 @@ extension LinkSelectionTests {
             #expect(await RunningDeadline.wait(timeout: .seconds(10)) { shows(Self.contrastTitle, in: hosted) }, "the offer")
             #expect(shows("Choose a Theme…", in: hosted))
             #expect(hosted.app.notices.contrastOfferWasShownInSettings(themeID: "dracula"), "the window won't offer it")
-            try await hosted.click("Not Now")
+            try await hosted.click("Keep Dracula")
             #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !shows(Self.contrastTitle, in: hosted) }, "answered")
             #expect(hosted.app.notices.isAnswered(.contrastOffer(themeID: "dracula")))
             hosted.close()

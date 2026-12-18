@@ -46,7 +46,8 @@ enum ContrastOffer {
     static func words(themeID: String, themeStore: ThemeStore, inSettings: Bool) -> NoticeWords {
         let info = themeStore.themes.first { $0.id == themeID }
         let name = info?.name ?? "This theme"
-        let fainter = ThemeAudit.fainterInPlainWords(forTheme: themeID)
+        // Two examples at most, what people see most often first.
+        let fainter = Array(ThemeAudit.fainterInPlainWords(forTheme: themeID).prefix(2))
         let like = fainter.isEmpty ? "" : ", like \(listed(fainter)),"
         let ownVersion = info.flatMap { ownHighContrastVersion(of: $0, themeStore: themeStore) } != nil
         let way = ownVersion
@@ -61,6 +62,13 @@ enum ContrastOffer {
             writesInForeground: true,
             spokenKind: "An offer"
         )
+    }
+
+    /// The safe choice: keeps the theme as it is, and answers the offer
+    /// for good for that theme on this device. Named for the theme ("Keep
+    /// Dracula"), so it says what stays.
+    static func keepButton(themeName: String, action: @escaping @MainActor () -> Void) -> NoticeButton {
+        NoticeButton("Keep \(themeName)", hint: "Keeps \(themeName) as it is. This isn't offered again for it.", action: action)
     }
 
     /// "a", "a and b", "a, b and c".
@@ -97,7 +105,7 @@ struct ContrastOfferInline: View {
                     Color.clear.frame(height: 0)
                         .sheet(isPresented: Binding(get: { !notices.isAnswered(notice) }, set: { if !$0 { notices.answer(notice) } })) {
                             NoticeTouchSheet(words: words, inSettings: true) {
-                                NoticeButtons(primary: primary(info, notice), secondary: secondary(notice), shape: .sheet)
+                                NoticeButtons(primary: primary(info, notice), secondary: secondary(info, notice), shape: .sheet)
                             }
                             .sheetCorners()
                         }
@@ -106,7 +114,7 @@ struct ContrastOfferInline: View {
                     NoticeCard(words: words, docked: true, inSettings: true) {
                         // On iPhone one above the other, as wide as the
                         // section, as Settings' own buttons are.
-                        NoticeButtons(primary: primary(info, notice), secondary: secondary(notice), shape: NoticeDevice.isPhone ? .card : .dock)
+                        NoticeButtons(primary: primary(info, notice), secondary: secondary(info, notice), shape: NoticeDevice.isPhone ? .card : .dock)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     // Inside the section's box, clear of its edges.
@@ -132,9 +140,7 @@ struct ContrastOfferInline: View {
         }
     }
 
-    private func secondary(_ notice: WindowNotice) -> NoticeButton {
-        NoticeButton("Not Now", hint: "Keeps the theme as it is. This isn't offered again for it.") {
-            app.notices.answer(notice)
-        }
+    private func secondary(_ info: ThemeInfo, _ notice: WindowNotice) -> NoticeButton {
+        ContrastOffer.keepButton(themeName: info.name) { app.notices.answer(notice) }
     }
 }

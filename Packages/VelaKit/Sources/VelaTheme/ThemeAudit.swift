@@ -380,12 +380,49 @@ public enum ThemeAudit {
         }
     }
 
-    /// What's fainter in the theme with this id, in plain words, each once
-    /// and in the list's order: "offline networks' names on the tabs". Empty
-    /// for a theme with nothing kept as designed.
+    /// What's fainter in the theme with this id, in plain words, each once,
+    /// what people see most often first (`howOftenSeen`): "offline
+    /// networks' names on the tabs". Empty for a theme with nothing kept as
+    /// designed.
     public static func fainterInPlainWords(forTheme id: String) -> [String] {
+        fainterInPlainWords(asDesigned(forTheme: id))
+    }
+
+    /// `entries`' plain words, each once, what people see most often first;
+    /// entries seen as often keep their order.
+    public static func fainterInPlainWords(_ entries: [AsDesigned]) -> [String] {
         var seen: Set<String> = []
-        return asDesigned(forTheme: id).map(\.inPlainWords).filter { !$0.isEmpty && seen.insert($0).inserted }
+        return entries.enumerated()
+            .sorted { a, b in
+                let (rankA, rankB) = (howOftenSeen(a.element), howOftenSeen(b.element))
+                return rankA != rankB ? rankA < rankB : a.offset < b.offset
+            }
+            .map(\.element.inPlainWords)
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    /// How often people see an entry's text, for the contrast offer's
+    /// examples, lowest first: the topic line under a conversation's name;
+    /// link previews' site names; timestamps; the member list's secondary
+    /// text; the rest of the conversation, the message box and the
+    /// sidebar; then offline networks and anything on the tabs, which many
+    /// layouts never show.
+    public static func howOftenSeen(_ entry: AsDesigned) -> Int {
+        let (foreground, background) = (entry.foreground, entry.background)
+        // On the tabs, or an offline network: only some layouts and
+        // moments show them.
+        if foreground.hasPrefix("tab.") || background.hasPrefix("tab.")
+            || foreground == ThemeKey.sidebarDisconnectedForeground || foreground == ThemeKey.railInactiveForeground {
+            return 6
+        }
+        switch foreground {
+        case ThemeKey.titleBarSecondaryForeground: return 0
+        case ThemeKey.embedSiteName: return 1
+        case ThemeKey.chatTimestamp: return 2
+        case _ where foreground.hasPrefix("memberList."): return 3
+        case _ where ["chat.", "embed.", "reply.", "typing.", "reaction.", "input.", "sidebar."].contains(where: foreground.hasPrefix): return 4
+        default: return 5
+        }
     }
 
     /// What's wrong with an as-designed list, as messages; empty when
