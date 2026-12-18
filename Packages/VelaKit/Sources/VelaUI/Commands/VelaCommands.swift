@@ -266,14 +266,18 @@ private struct ViewMenuItems: View {
 
         if TilingFeature.isEnabled, commands.context.app.tileLimit > 1 {
             Menu("Tiles") {
-                CommandMenuButton(commands.splitRight)
-                CommandMenuButton(commands.splitDown)
+                // An iPhone's tiles follow the screen's shape: one Split.
+                if TilingFeature.tilesFollowShape {
+                    CommandMenuButton(commands.split)
+                } else {
+                    CommandMenuButton(commands.splitRight)
+                    CommandMenuButton(commands.splitDown)
+                }
                 CommandMenuButton(commands.closeTile)
                 Divider()
                 CommandMenuButton(commands.previousTile)
                 CommandMenuButton(commands.nextTile)
                 Divider()
-                // An iPhone's tiles follow the screen's shape.
                 if !TilingFeature.tilesFollowShape {
                     CommandMenuButton(commands.arrangeTiles(.sideBySide))
                     CommandMenuButton(commands.arrangeTiles(.stacked))

@@ -22,13 +22,16 @@ extension VelaCommandCatalog {
     }
 
     /// Every tiling command, for the palette and the menu. An iPhone's
-    /// tiles follow the shape of the screen, so it has no arrangements.
+    /// tiles follow the shape of the screen, so it has one Split and no
+    /// arrangements.
     var tileCommands: [VelaCommand] {
         guard TilingFeature.isEnabled, context.app.tileLimit > 1 else { return [] }
-        let arrangements = TilingFeature.tilesFollowShape
-            ? [] : [arrangeTiles(.sideBySide), arrangeTiles(.stacked), arrangeTiles(.grid)]
+        if TilingFeature.tilesFollowShape {
+            return [split, closeTile, previousTile, nextTile, tileTabStack, untile, showTiles]
+        }
         return [splitRight, splitDown, closeTile, previousTile, nextTile]
-            + arrangements + [tileTabStack, untile, showTiles]
+            + [arrangeTiles(.sideBySide), arrangeTiles(.stacked), arrangeTiles(.grid)]
+            + [tileTabStack, untile, showTiles]
     }
 
     /// Why a split can't be made: "Up to 6 tiles fit in a window."
@@ -46,6 +49,20 @@ extension VelaCommandCatalog {
             shortcut: TileShortcuts.splitRight, keywords: ["tile", "split", "side by side", "new tile", "pane"],
             isEnabled: canSplit
         ) { TileActions.split(.trailing, app: app, uiState: uiState) }
+    }
+
+    /// iPhone: one Split, as the screen's shape places the new tile
+    /// (below upright, beside in landscape).
+    var split: VelaCommand {
+        let app = context.app
+        let uiState = context.uiState
+        let canSplit = app.canAddTile && !app.setupGuide.isShowing
+        return VelaCommand(
+            id: "tiles.split", category: .tiles, title: "Split",
+            summary: canSplit ? "Opens a new tile, to choose a conversation for" : limitSummary,
+            shortcut: TileShortcuts.splitRight, keywords: ["tile", "split", "two", "new tile", "pane"],
+            isEnabled: canSplit
+        ) { TileActions.split(.bottom, app: app, uiState: uiState) }
     }
 
     var splitDown: VelaCommand {
@@ -204,8 +221,8 @@ struct OpenInNewTileMenuItem: View {
 /// move it among the others: what dragging it would do, from the
 /// keyboard and VoiceOver too. With `arrangements` (an iPad's header,
 /// where there's no menu bar at hand), Side by Side, Stacked and Grid too.
-/// On iPhone, where the screen's shape places the two tiles, Swap With
-/// is the only move, and there are no arrangements.
+/// On iPhone, where the screen's shape places the two tiles, there's one
+/// Split, Swap With is the only move, and there are no arrangements.
 struct TileMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -216,10 +233,15 @@ struct TileMenuItems: View {
         if TilingFeature.isEnabled, let group = app.tileGroup, group.isShown, let index = group.layout.tiles.firstIndex(where: { $0.id == tile }) {
             let tiles = group.layout.tiles
             Button("Close Tile") { TileActions.close(tile, app: app, uiState: uiState) }
-            Button("Split Right") { TileActions.split(.trailing, app: app, uiState: uiState, beside: tile) }
-                .disabled(!app.canAddTile)
-            Button("Split Down") { TileActions.split(.bottom, app: app, uiState: uiState, beside: tile) }
-                .disabled(!app.canAddTile)
+            if TilingFeature.tilesFollowShape {
+                Button("Split") { TileActions.split(.bottom, app: app, uiState: uiState, beside: tile) }
+                    .disabled(!app.canAddTile)
+            } else {
+                Button("Split Right") { TileActions.split(.trailing, app: app, uiState: uiState, beside: tile) }
+                    .disabled(!app.canAddTile)
+                Button("Split Down") { TileActions.split(.bottom, app: app, uiState: uiState, beside: tile) }
+                    .disabled(!app.canAddTile)
+            }
             if tiles.count > 1 {
                 Menu("Swap With") {
                     ForEach(Array(tiles.enumerated()), id: \.element.id) { other, target in

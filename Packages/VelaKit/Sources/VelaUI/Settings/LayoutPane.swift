@@ -217,7 +217,7 @@ struct LayoutPane: View {
         "Split Right (⌘D) and Split Down (⇧⌘D) show conversations side by side. Tile layouts stay on this device and never sync."
         #else
         if TilingFeature.tilesFollowShape {
-            return "Touch and hold a conversation and choose Open in New Tile to show two at once: one above the other with your iPhone upright, side by side when you turn it. With a keyboard, Split Right is ⌘D and Split Down ⇧⌘D. Tile layouts stay on this device and never sync."
+            return "Touch and hold a conversation and choose Open in New Tile to show two at once: one above the other with your iPhone upright, side by side when you turn it. With a keyboard, Split is ⌘D. Tile layouts stay on this device and never sync."
         }
         return "Touch and hold a conversation and choose Open in New Tile, or drag it onto a tile, to show conversations side by side; with a keyboard, Split Right is ⌘D and Split Down ⇧⌘D. Tile layouts stay on this device and never sync."
         #endif
