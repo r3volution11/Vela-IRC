@@ -344,6 +344,11 @@ struct ChatHeaderView: View {
 
     /// The narrowest the title may get before the buttons fold.
     private static let minimumTitleWidth: CGFloat = 110
+    /// The header's width, and how much of it iPadOS's window controls
+    /// take at its leading edge (in a window, at the window's corner): what
+    /// the title and buttons share is the difference.
+    @State private var width: CGFloat = 0
+    @State private var windowControlsRoom: CGFloat = 0
 
     private var leadingPadding: CGFloat {
         if compactShell?.showsSidebarButton == true { return 4 }
@@ -359,7 +364,8 @@ struct ChatHeaderView: View {
 
     /// Whether, at `width`, the title would get less than its minimum next
     /// to the buttons: search, the bell, members and (without a sidebar)
-    /// the Settings gear, 44 points each.
+    /// the Settings gear, 44 points each, and with the tiles folded, their
+    /// "2 of 4" (about two buttons wide).
     private func shouldFoldExtras(width: CGFloat) -> Bool {
         guard let compactShell else { return false }
         #if os(macOS)
@@ -368,6 +374,7 @@ struct ChatHeaderView: View {
         let scale = Platform.textScale
         #endif
         let count = (compactShell.showsMembersButton ? 3 : 2) + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+            + (tileContext.isFolded ? 2 : 0)
         let buttons = 44 * CGFloat(count)
         let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
         let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
@@ -403,6 +410,14 @@ struct ChatHeaderView: View {
         #else
         false
         #endif
+    }
+
+    /// Folds the buttons, or shows the search field, as the title's room
+    /// says: the header's width less the window controls'.
+    private func fitButtons() {
+        let room = width - windowControlsRoom
+        foldsExtras = shouldFoldExtras(width: room)
+        hasRoomForSearchField = fitsSearchField(width: room)
     }
 
     /// The field, or a magnifying glass in its place.
@@ -574,7 +589,7 @@ struct ChatHeaderView: View {
         .padding(.trailing, compactShell == nil ? 12 : 4)
         // In an iPad window, its first thing (the name, or the sidebar's
         // button) beside iPadOS's window controls, not under them.
-        .leavesRoomForWindowControls()
+        .leavesRoomForWindowControls(room: $windowControlsRoom)
         #if os(iOS)
         // 52 points, or taller on iPhone and iPad as the title and topic
         // grow with the text size (a second line each at the accessibility
@@ -585,9 +600,10 @@ struct ChatHeaderView: View {
         .frame(height: 52)
         #endif
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            foldsExtras = shouldFoldExtras(width: width)
-            hasRoomForSearchField = fitsSearchField(width: width)
+            self.width = width
+            fitButtons()
         }
+        .onChange(of: windowControlsRoom) { fitButtons() }
         // The window's bell is in one header: the tile hosting the
         // window's accessories says whether it folded.
         .onChange(of: foldsExtras, initial: true) { _, folds in

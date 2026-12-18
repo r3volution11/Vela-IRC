@@ -9,7 +9,8 @@ import XCTest
 /// its Tile button), a divider taking a finger beside its line, a sidebar
 /// row dragged onto the tiles, a touch making a tile the active one, the
 /// keys going to the active tile's message box, the tiles folding in a
-/// narrow window, and Find in Conversation finding in the active tile.
+/// narrow window (its header clear of iPadOS's window controls), and Find
+/// in Conversation finding in the active tile.
 ///
 /// Each tile is a group VoiceOver reads as its conversation, with "Tile 2
 /// of 3" for its value and the active one selected (`TileAccessibility`).
@@ -418,6 +419,17 @@ final class PadTileTests: XCTestCase {
         XCTAssertTrue((shown.value as? String)?.contains("folded") == true, "the others folded away: \(shown.value ?? "")")
         XCTAssertTrue(shown.buttons["Tiles, 2 of 2"].exists, "its header's menu of the others")
         XCTAssertFalse(shown.buttons["tile-menu"].exists, "in place of the Tile button")
+
+        // iPadOS's window controls, over the window's top-leading corner,
+        // leave the header's first button clear.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let controls = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'window-controls:'")).firstMatch
+        let sidebarButton = app.buttons["Show Networks and Channels"].firstMatch
+        XCTAssertTrue(controls.waitForExistence(timeout: 5), "iPadOS's window controls")
+        XCTAssertTrue(sidebarButton.waitForExistence(timeout: 5), "the sidebar's button")
+        waitUntil(!controls.frame.intersects(sidebarButton.frame),
+                  "the window controls \(controls.frame) clear of the sidebar's button \(sidebarButton.frame)")
     }
 
     /// Puts the window back as it was, full size: the Zoom button among

@@ -24,9 +24,11 @@ extension View {
     /// `edge` is where the room goes: `.leading` for a header, which then
     /// starts after the controls; `.top` for a rail at the window's edge,
     /// too narrow to start after them, whose first button goes below them.
-    func leavesRoomForWindowControls(_ edge: WindowControlsEdge = .leading) -> some View {
+    /// `room`, when given, is told how much it is: a header that fits its
+    /// buttons to its width counts it.
+    func leavesRoomForWindowControls(_ edge: WindowControlsEdge = .leading, room: Binding<CGFloat>? = nil) -> some View {
         #if os(iOS)
-        modifier(WindowControlsRoom(edge: edge))
+        modifier(WindowControlsRoom(edge: edge, told: room))
         #else
         self
         #endif
@@ -42,6 +44,7 @@ enum WindowControlsEdge {
 #if os(iOS)
 private struct WindowControlsRoom: ViewModifier {
     let edge: WindowControlsEdge
+    let told: Binding<CGFloat>?
     @State private var room: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -53,6 +56,7 @@ private struct WindowControlsRoom: ViewModifier {
             .background {
                 WindowControlsProbe(edge: edge) { measured in
                     if measured != room { room = measured }
+                    if let told, told.wrappedValue != measured { told.wrappedValue = measured }
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -100,20 +104,55 @@ private struct WindowControlsProbe: UIViewRepresentable {
         }
 
         func report() {
-            guard window != nil else { return }
-            let plain = directionalEdgeInsets(for: .safeArea())
-            let room: CGFloat
-            switch edge {
-            case .leading:
-                room = directionalEdgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).leading - plain.leading
-            case .top:
-                room = directionalEdgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top - plain.top
-            }
-            let measured = max(0, room.rounded())
+            guard let window else { return }
+            let measured = max(0, max(ownRoom(), room(in: window)).rounded())
             guard measured != reported else { return }
             reported = measured
             // Not in the middle of SwiftUI's layout pass.
             DispatchQueue.main.async { [onChange] in onChange?(measured) }
+        }
+
+        /// What UIKit says the controls need where this view is: its safe
+        /// area adapted to the window's corner, beyond its plain one.
+        private func ownRoom() -> CGFloat {
+            let plain = directionalEdgeInsets(for: .safeArea())
+            switch edge {
+            case .leading:
+                return directionalEdgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).leading - plain.leading
+            case .top:
+                return directionalEdgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top - plain.top
+            }
+        }
+
+        /// The same, worked out from the window's safe area and where this
+        /// view is in it. A view SwiftUI lays out below the window's top
+        /// safe area can get no safe area of its own at all, so `ownRoom()`
+        /// was nothing there: in a window as narrow as an iPhone, the
+        /// header's sidebar button, at the top-leading corner, sat under
+        /// the controls.
+        ///
+        /// The controls' corner reaches as far in as the window's safe area
+        /// adapted across (`.horizontal`) and as far down as it adapted
+        /// downward (`.vertical`); none in full screen, where both are the
+        /// plain safe area.
+        private func room(in window: UIWindow) -> CGFloat {
+            let plain = window.directionalEdgeInsets(for: .safeArea())
+            let across = window.directionalEdgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).leading
+            let down = window.directionalEdgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top
+            guard across > plain.leading || down > plain.top else { return 0 }
+            let frame = convert(bounds, to: window)
+            let leading = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                ? window.bounds.width - frame.maxX : frame.minX
+            // Only a view in the corner itself: from the window's leading
+            // edge, and starting above the controls' bottom. One beside a
+            // rail or a sidebar has them over its neighbor.
+            guard leading <= plain.leading + 0.5, frame.minY < down else { return 0 }
+            switch edge {
+            case .leading:
+                return max(0, across - leading) - max(0, plain.leading - leading)
+            case .top:
+                return max(0, down - frame.minY) - max(0, plain.top - frame.minY)
+            }
         }
     }
 }
