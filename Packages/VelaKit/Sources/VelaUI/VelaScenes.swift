@@ -267,9 +267,7 @@ final class AppInstances {
             if arguments.contains("--nick-taken") { app.showNickRequestForDemo(selectsConsole: !arguments.contains("--select")) }
             // --history-kept: Vela kept this device's chat history as it
             // updated, so the main window's card about it comes once the
-            // launch settles. (--setup-guide-offer brings Set Up Vela's
-            // card; --contrast-offer, with --theme Dracula, the contrast
-            // offer's: `NoticeDemo`.)
+            // launch settles. (--setup-guide-offer brings Set Up Vela's.)
             if arguments.contains("--history-kept") {
                 app.launchRecord.recordEvent(HistorySaveMigration.keptHistoryEvent, version: AppModel.appVersion)
                 app.settings[.historySave] = true

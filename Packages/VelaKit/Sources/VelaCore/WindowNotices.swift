@@ -17,17 +17,13 @@ public enum WindowNotice: Hashable, Sendable {
     /// An offer to someone upgrading from Vela 1: Set Up Vela's Customize
     /// Appearance (``SetupGuide/showsUpgradeOffer``).
     case setupOffer
-    /// An offer: the theme in use is kept as its authors designed it, with
-    /// lower contrast than Vela recommends in places
-    /// (`ThemeAudit.asDesigned`). Per theme.
-    case contrastOffer(themeID: String)
 
     /// An offer, rather than app status: at most one a launch, and answered
     /// once, whatever the answer.
     public var isOffer: Bool {
         switch self {
         case .historyKept: false
-        case .setupOffer, .contrastOffer: true
+        case .setupOffer: true
         }
     }
 
@@ -37,7 +33,6 @@ public enum WindowNotice: Hashable, Sendable {
         switch self {
         case .historyKept: HistorySaveMigration.keptHistoryEvent
         case .setupOffer: "setupGuide.upgradeOffer"
-        case .contrastOffer(let id): "contrastOffer.\(id)"
         }
     }
 }
@@ -49,7 +44,7 @@ public enum WindowNotice: Hashable, Sendable {
 ///
 /// The window says what could show (``update(candidates:isCalm:now:)``);
 /// this decides. The card stays until it's answered, or until it no longer
-/// applies (the theme changed, history was turned off).
+/// applies (history was turned off).
 @MainActor
 @Observable
 public final class WindowNotices {
@@ -67,9 +62,6 @@ public final class WindowNotices {
     @ObservationIgnored public private(set) var offeredThisLaunch = false
     /// After an answer, the next card waits as long as at launch.
     @ObservationIgnored private var quietUntil: Date?
-    /// Contrast offers shown in Settings → Appearance this launch, by
-    /// theme id: those never come again in the main window.
-    @ObservationIgnored private var contrastSeenInSettings: Set<String> = []
 
     /// How long after the window appears, or after an answer, before a card.
     public static let settleDelay: TimeInterval = 3
@@ -99,31 +91,13 @@ public final class WindowNotices {
         quietUntil = now.addingTimeInterval(Self.settleDelay)
     }
 
-    /// Settings → Appearance showed the contrast offer for `themeID`, beside
-    /// the theme it's about: the main window never offers it for that theme
-    /// (it didn't arrive some other way). Remembered on this device.
-    public func contrastOfferShownInSettings(themeID: String) {
-        guard contrastSeenInSettings.insert(themeID).inserted else { return }
-        record.recordNoticeAnswered(Self.seenInSettingsID(themeID), version: version)
-        if shown == .contrastOffer(themeID: themeID) { shown = nil }
-    }
-
-    /// Whether Settings has shown the contrast offer for `themeID`.
-    public func contrastOfferWasShownInSettings(themeID: String) -> Bool {
-        contrastSeenInSettings.contains(themeID) || record.isNoticeAnswered(Self.seenInSettingsID(themeID))
-    }
-
-    private static func seenInSettingsID(_ themeID: String) -> String {
-        "contrastOffer.\(themeID).seenInSettings"
-    }
-
     /// Works out what shows. `candidates` are the notices that apply now,
     /// in order (status first); `isCalm` says nobody's typing and nothing
     /// is over the window. A card showing stays while it applies, calm or
     /// not; a new one waits for calm, for the launch to settle and for the
     /// quiet after an answer.
     public func update(candidates: [WindowNotice], isCalm: Bool, now: Date = Date()) {
-        let open = candidates.filter { !isAnswered($0) && !isSettledInSettings($0) }
+        let open = candidates.filter { !isAnswered($0) }
         if let shown, !open.contains(shown) {
             self.shown = nil
         }
@@ -138,12 +112,7 @@ public final class WindowNotices {
     /// Whether one of `candidates` could still show this launch: one not
     /// answered, and status, or an offer while none has shown yet.
     public func mayShow(_ candidates: [WindowNotice]) -> Bool {
-        candidates.contains { !isAnswered($0) && !isSettledInSettings($0) && (!$0.isOffer || !offeredThisLaunch) }
-    }
-
-    private func isSettledInSettings(_ notice: WindowNotice) -> Bool {
-        if case .contrastOffer(let id) = notice { return contrastOfferWasShownInSettings(themeID: id) }
-        return false
+        candidates.contains { !isAnswered($0) && (!$0.isOffer || !offeredThisLaunch) }
     }
 
     // MARK: What applies

@@ -34,16 +34,11 @@ struct NoticeWords {
     /// The symbol's color: `accentText`, or `status.warning` for a warning.
     var symbolKey: String = ThemeKey.accentText
     var title: String
-    /// Why, as a sheet says it.
+    /// Why.
     var message: String
-    /// Why, shorter, as a card says it; `message` when nil.
-    var shortMessage: String?
     /// Where the choice lives later ("You can turn it off in Settings →
-    /// Messages → History."). Left out in Settings and on a short screen.
+    /// Messages → History."): an offer's last line.
     var footnote: String?
-    /// All of it in the foreground color, never the theme's secondary one:
-    /// for a notice about faint text, which mustn't be written in it.
-    var writesInForeground = false
     /// How VoiceOver introduces a card: "An offer" or "A notice".
     var spokenKind = "A notice"
 }
@@ -117,9 +112,6 @@ struct NoticeBody<Actions: View>: View {
     let words: NoticeWords
     let shape: NoticeShape
     var part: NoticePart = .all
-    /// In Settings, beside what it's about: no footnote pointing back to
-    /// where it already is.
-    var inSettings = false
     @ViewBuilder let actions: Actions
     @AccessibilityFocusState private var titleFocused: Bool
 
@@ -134,9 +126,9 @@ struct NoticeBody<Actions: View>: View {
     }
 
     /// The why and the footnote: the theme's secondary color, or the
-    /// foreground with Increase Contrast, or for a notice that asks.
+    /// foreground with Increase Contrast.
     private var secondaryKey: String {
-        increasesContrast || words.writesInForeground ? ThemeKey.popoverForeground : ThemeKey.chatSecondaryForeground
+        increasesContrast ? ThemeKey.popoverForeground : ThemeKey.chatSecondaryForeground
     }
 
     /// An upright iPhone's sheet: the symbol beside the title, as on a
@@ -148,17 +140,15 @@ struct NoticeBody<Actions: View>: View {
         VStack(alignment: .leading, spacing: shape == .sheet ? 10 : 7) {
             if part != .actions {
                 header
-                let message = shape == .sheet ? words.message : (words.shortMessage ?? words.message)
-                if !message.isEmpty {
-                    Text(message)
+                if !words.message.isEmpty {
+                    Text(words.message)
                         .font(.ui(size: shape == .sheet ? 13 : 12.5))
                         .foregroundStyle(theme[shape == .sheet ? ThemeKey.popoverForeground : secondaryKey])
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Where the choice lives, as an offer's last line: on every
-                // device and in landscape too, but not in Settings, where
-                // it already is.
-                if let footnote = words.footnote, !inSettings {
+                // device, in landscape too.
+                if let footnote = words.footnote {
                     Text(footnote)
                         .font(.ui(size: 12))
                         .foregroundStyle(theme[secondaryKey])
@@ -295,8 +285,6 @@ struct NoticeCard<Actions: View>: View {
     @Environment(\.increasesContrast) private var increasesContrast
     let words: NoticeWords
     var docked = false
-    /// In Settings → Appearance, beside the themes.
-    var inSettings = false
     /// Rises in and is announced as it appears; not when it only moves
     /// (between the corner and the dock).
     var arrives = true
@@ -305,7 +293,7 @@ struct NoticeCard<Actions: View>: View {
     var body: some View {
         let shape: NoticeShape = docked ? .dock : .card
         let corner = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        NoticeBody(words: words, shape: shape, inSettings: inSettings) { actions }
+        NoticeBody(words: words, shape: shape) { actions }
             .padding(14)
             .frame(maxWidth: docked ? NoticeDevice.dockedMaxWidth : NoticeDevice.cardWidth, alignment: .leading)
             .background {
@@ -319,7 +307,7 @@ struct NoticeCard<Actions: View>: View {
             .accessibilityElement(children: .contain)
             .onAppear {
                 guard arrives else { return }
-                StatusAnnouncement.post("\(words.title). \(words.spokenKind) \(inSettings ? "above the themes" : "below the messages").")
+                StatusAnnouncement.post("\(words.title). \(words.spokenKind) below the messages.")
             }
             .devTag(docked ? "Docked notice" : "Notice card", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, words.symbolKey])
     }
@@ -385,7 +373,6 @@ struct NoticeTouchSheet<Actions: View>: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     let words: NoticeWords
-    var inSettings = false
     @ViewBuilder let actions: Actions
     @State private var wordsHeight: CGFloat = 200
     @State private var actionsHeight: CGFloat = 100
@@ -402,7 +389,7 @@ struct NoticeTouchSheet<Actions: View>: View {
     /// The words, then the actions; the sheet as tall as both.
     private var plain: some View {
         ScrollView {
-            NoticeBody(words: words, shape: .sheet, inSettings: inSettings) { actions }
+            NoticeBody(words: words, shape: .sheet) { actions }
                 .padding(.horizontal, 22)
                 .padding(.top, NoticeDevice.isPhone ? 28 : 24)
                 .padding(.bottom, 20)
@@ -425,7 +412,7 @@ struct NoticeTouchSheet<Actions: View>: View {
     /// at the sheet's foot, under a hairline.
     private var pinned: some View {
         ScrollView {
-            NoticeBody(words: words, shape: .sheet, part: .words, inSettings: inSettings) { actions }
+            NoticeBody(words: words, shape: .sheet, part: .words) { actions }
                 .padding(.horizontal, 22)
                 .padding(.top, NoticeDevice.isPhone ? 28 : 24)
                 .padding(.bottom, 12)
@@ -436,7 +423,7 @@ struct NoticeTouchSheet<Actions: View>: View {
         .scrollIndicatorsFlash(onAppear: true)
         .scrollDismissesKeyboard(.never)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            NoticeBody(words: words, shape: .sheet, part: .actions, inSettings: inSettings) { actions }
+            NoticeBody(words: words, shape: .sheet, part: .actions) { actions }
                 .padding(.horizontal, 22)
                 .padding(.top, 8)
                 .padding(.bottom, 16)

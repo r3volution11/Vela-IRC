@@ -9,15 +9,14 @@ import Testing
 import VelaIRC
 import VelaStore
 import VelaTestKit
-import VelaTheme
 @testable import VelaUI
 
 extension LinkSelectionTests {
     /// Notices follow one formula: a sheet asks, a card offers, a capsule
     /// tells. Checked in the main window, hosted offscreen on the Mac: the
     /// taken nickname's sheet over the console alone, the main window's
-    /// cards in the corner or docked, the contrast offer in Settings →
-    /// Appearance, and the capsules at the largest text sizes. Nested in the
+    /// cards in the corner or docked, and the capsules at the largest text
+    /// sizes. Nested in the
     /// serialized `LinkSelectionTests` with the other suites that use
     /// offscreen windows.
     @MainActor
@@ -237,105 +236,12 @@ extension LinkSelectionTests {
             #expect(hosted.app.notices.isAnswered(.setupOffer))
         }
 
-        // MARK: The contrast offer
-
-        private func themeStore(_ settings: (SettingsStore) -> Void) -> (AppModel, ThemeStore) {
-            let app = AppModel.demo()
-            settings(app.settings)
-            let store = ThemeStore(
-                userThemesDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("VelaNotices-\(UUID().uuidString)"),
-                settings: ThemeSettings(settings: app.settings)
-            )
-            store.reload()
-            return (app, store)
-        }
-
-        /// Only for a theme the audit keeps as designed (Dracula), never
-        /// with Increase Contrast on.
-        @Test func theContrastOfferIsOnlyForThemesKeptAsDesigned() throws {
-            NoticeDemo.contrastOffer = true
-            defer { NoticeDemo.contrastOffer = false }
-            let (dracula, draculaStore) = themeStore { $0[.appearanceTheme] = "Dracula"; $0[.appearanceSwitching] = .fixed }
-            #expect(ContrastOffer.theme(themeStore: draculaStore, increasesContrast: false)?.id == "dracula")
-            #expect(WindowNoticeCandidates.current(app: dracula, themeStore: draculaStore, increasesContrast: false) == [.contrastOffer(themeID: "dracula")])
-            // The system's Increase Contrast, or Vela's.
-            #expect(WindowNoticeCandidates.current(app: dracula, themeStore: draculaStore, increasesContrast: true).isEmpty)
-            let (always, alwaysStore) = themeStore {
-                $0[.appearanceTheme] = "Dracula"; $0[.appearanceSwitching] = .fixed; $0[.appearanceIncreaseContrast] = .always
-            }
-            #expect(WindowNoticeCandidates.current(app: always, themeStore: alwaysStore, increasesContrast: false).isEmpty)
-            // A theme that passes.
-            let (night, nightStore) = themeStore { $0[.appearanceTheme] = "Vela Night"; $0[.appearanceSwitching] = .fixed }
-            #expect(WindowNoticeCandidates.current(app: night, themeStore: nightStore, increasesContrast: false).isEmpty)
-
-            // Its words: the audit's, plainly; Choose a Theme…, as Dracula
-            // has no high-contrast version of its own.
-            let words = ContrastOffer.words(themeID: "dracula", themeStore: draculaStore, inSettings: false)
-            #expect(words.title == "Dracula Has Lower Contrast in Places")
-            #expect(words.message.contains("like offline networks' names on the tabs"))
-            #expect(words.writesInForeground)
-            let draculaInfo = try #require(draculaStore.currentInfo)
-            #expect(ContrastOffer.ownHighContrastVersion(of: draculaInfo, themeStore: draculaStore) == nil)
-
-            // Keep Dracula is the safe choice, the one VoiceOver's escape
-            // picks; the history card's is OK.
-            let actions = WindowNoticeActions(app: dracula, uiState: UIState(), themeStore: draculaStore)
-            let offer = WindowNotice.contrastOffer(themeID: "dracula")
-            #expect(actions.primary(offer).title == "Choose a Theme…")
-            #expect(actions.secondary(offer).title == "Keep Dracula")
-            #expect(actions.safeChoice(offer).title == "Keep Dracula")
+        /// Each card's safe choice, the one VoiceOver's escape picks: Not
+        /// Now for an offer, OK for status.
+        @Test func eachCardsSafeChoice() {
+            let actions = WindowNoticeActions(app: .demo(), uiState: UIState())
             #expect(actions.safeChoice(.setupOffer).title == "Not Now")
             #expect(actions.safeChoice(.historyKept).title == "OK")
-        }
-
-        private func appearance(_ configure: @escaping (AppModel) -> Void) async throws -> KeyboardHostedWindow {
-            try await KeyboardHostedWindow.show(size: CGSize(width: 760, height: 900), configure: configure, loadsThemes: true) {
-                AnyView(AppearancePane(navigate: { _ in }))
-            }
-        }
-
-        private static let contrastTitle = "Dracula Has Lower Contrast in Places"
-
-        /// In Settings → Appearance, at the top of the Theme section, until
-        /// it's answered; then never again for Dracula, on this device.
-        @Test func theContrastOfferInSettingsStaysAnswered() async throws {
-            var hosted = try await appearance { app in
-                app.settings[.appearanceTheme] = "Dracula"
-                app.settings[.appearanceSwitching] = .fixed
-            }
-            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { shows(Self.contrastTitle, in: hosted) }, "the offer")
-            #expect(shows("Choose a Theme…", in: hosted))
-            #expect(hosted.app.notices.contrastOfferWasShownInSettings(themeID: "dracula"), "the window won't offer it")
-            try await hosted.click("Keep Dracula")
-            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !shows(Self.contrastTitle, in: hosted) }, "answered")
-            #expect(hosted.app.notices.isAnswered(.contrastOffer(themeID: "dracula")))
-            hosted.close()
-
-            // Increase Contrast on: never.
-            hosted = try await appearance { app in
-                app.settings[.appearanceTheme] = "Dracula"
-                app.settings[.appearanceSwitching] = .fixed
-                app.settings[.appearanceIncreaseContrast] = .always
-            }
-            defer { hosted.close() }
-            try await Task.sleep(for: .milliseconds(500))
-            #expect(!shows(Self.contrastTitle, in: hosted))
-        }
-
-        /// Choose a Theme… shows the high-contrast themes.
-        @Test func chooseATheme() async throws {
-            let hosted = try await appearance { app in
-                app.settings[.appearanceTheme] = "Dracula"
-                app.settings[.appearanceSwitching] = .fixed
-            }
-            defer { hosted.close() }
-            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { shows("Choose a Theme…", in: hosted) })
-            try await hosted.click("Choose a Theme…")
-            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !shows(Self.contrastTitle, in: hosted) }, "answered")
-            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
-                let labels = texts(in: hosted).keys
-                return labels.contains { $0.contains("Vela Night High Contrast") } && !labels.contains { $0.contains("Nord") }
-            }, "the high-contrast themes: \(texts(in: hosted).keys.sorted())")
         }
 
         // MARK: Capsules at the largest text

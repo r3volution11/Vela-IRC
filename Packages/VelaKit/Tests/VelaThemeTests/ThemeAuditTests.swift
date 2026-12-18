@@ -248,51 +248,7 @@ struct ThemeAuditTests {
         #expect(ThemeAudit.linkFinding(blue).passes)
     }
 
-    // MARK: The contrast offer
-
-    /// What the offer says is fainter comes from the list, in plain words,
-    /// each once: Dracula's two tab pairs are one thing to a person.
-    @Test func fainterInPlainWords() {
-        #expect(ThemeAudit.fainterInPlainWords(forTheme: "dracula") == ["offline networks' names on the tabs"])
-        #expect(ThemeAudit.fainterInPlainWords(forTheme: "vela-night").isEmpty)
-        #expect(ThemeAudit.asDesigned.allSatisfy { !$0.inPlainWords.isEmpty })
-    }
-
-    /// The offer's examples start with what people see most often: the
-    /// topic line, link previews' site names, timestamps and the member
-    /// list before anything only the tabs or an offline network show,
-    /// whatever order the list has them in.
-    @Test func fainterWordsListWhatPeopleSeeMostFirst() {
-        func entry(_ foreground: String, _ background: String, _ words: String) -> ThemeAudit.AsDesigned {
-            .init(theme: "example", foreground: foreground, background: background, reason: "Why", inPlainWords: words)
-        }
-        let entries = [
-            entry(ThemeKey.tabInactiveForeground, ThemeKey.tabServerBackground, "offline networks' names on the tabs"),
-            entry(ThemeKey.titleBarSecondaryForeground, ThemeKey.tabGroupBackground, "networks' names in the title bar"),
-            entry(ThemeKey.sidebarDisconnectedForeground, ThemeKey.sidebarBackground, "offline networks in the sidebar"),
-            entry(ThemeKey.memberListAwayForeground, ThemeKey.memberListBackground, "away people in the member list"),
-            entry(ThemeKey.chatTimestamp, ThemeKey.chatBackground, "timestamps"),
-            entry(ThemeKey.embedSiteName, ThemeKey.embedBackground, "the site names on link previews"),
-            entry(ThemeKey.titleBarSecondaryForeground, ThemeKey.titleBarBackground, "the topic under a conversation's name"),
-            entry(ThemeKey.chatEvent, ThemeKey.chatBackground, "joins and parts"),
-        ]
-        #expect(ThemeAudit.fainterInPlainWords(entries) == [
-            "the topic under a conversation's name",
-            "the site names on link previews",
-            "timestamps",
-            "away people in the member list",
-            "joins and parts",
-            // Tabs and offline networks last, in the list's order.
-            "offline networks' names on the tabs",
-            "networks' names in the title bar",
-            "offline networks in the sidebar",
-        ])
-    }
-
-    @Test func anEntryNeedsPlainWords() {
-        let entry = ThemeAudit.AsDesigned(theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground, reason: "Why")
-        #expect(ThemeAudit.asDesignedProblems([entry]).contains { $0.contains("plain words") })
-    }
+    // MARK: The theme editor
 
     /// The theme editor's copy of Dracula keeps its pairs as designed while
     /// their colors are Dracula's; a pair with a color changed is the

@@ -47,10 +47,8 @@
 #              field focused), --setup-guide-offer (the card offering
 #              Customize Appearance to Vela 1 upgraders),
 #            --history-kept (the card saying chat history is still saved,
-#              as after an upgrade that kept it), --contrast-offer (the
-#              card about a theme kept as designed, with --theme Dracula;
-#              the cards come once the launch settles, so give
-#              --snapshot-delay 6),
+#              as after an upgrade that kept it; the cards come once the
+#              launch settles, so give --snapshot-delay 6),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --whats-new (the What's New window, 560x640 unless --size is
 #              given; --whats-new-frame poster|<seconds> shows a still of

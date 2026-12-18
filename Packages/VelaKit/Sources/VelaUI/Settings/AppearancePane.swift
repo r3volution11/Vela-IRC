@@ -21,7 +21,6 @@ struct AppearancePane: View {
     @Environment(\.theme) private var theme
     @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(UIState.self) private var uiState: UIState?
     let navigate: (SettingsPane) -> Void
 
     @State private var filter: KindFilter = .all
@@ -72,9 +71,6 @@ struct AppearancePane: View {
                     ? "Choosing a theme here makes it the theme for now, by day or at night. \(DeviceWords.openMenuCapitalized) a theme to use it for the other."
                     : nil
             ) {
-                // A theme kept as its authors designed it, with lower
-                // contrast in places: the offer, beside it.
-                ContrastOfferInline { filter = .highContrast }
                 // The accent rows come first so they're visible without
                 // scrolling past the whole gallery.
                 ForEach(accentThemes) { entry in
@@ -93,13 +89,6 @@ struct AppearancePane: View {
                 // than running off it.
                 .fixedSize(horizontal: !isLargeText, vertical: true)
                 .accessibilityLabel("Show themes")
-            }
-            // The main window's contrast offer opens here (Choose a Theme…).
-            .id(ContrastOffer.themeSectionID)
-            .onChange(of: uiState?.themeFilterRequest, initial: true) { _, request in
-                guard let request else { return }
-                filter = request
-                uiState?.themeFilterRequest = nil
             }
 
             DayNightSection()

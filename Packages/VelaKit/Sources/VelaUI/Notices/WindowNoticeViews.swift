@@ -6,7 +6,6 @@ import SwiftUI
 import VelaCore
 import VelaIRC
 import VelaStore
-import VelaTheme
 
 // The main window's cards about Vela as a whole (`WindowNotice`): which
 // could show, when the window is calm enough for one, what each says and
@@ -18,26 +17,18 @@ enum NoticeDemo {
     /// `--history-kept`: Vela kept this device's history as it updated, so
     /// its card comes (the demo has no history to keep).
     static var historyKept: Bool { ProcessInfo.processInfo.arguments.contains("--history-kept") }
-    /// `--contrast-offer`: the contrast offer may come in the main window
-    /// (with `--theme Dracula`). Without it the demo never shows it, so
-    /// screenshots in Dracula stay clean. Tests set it.
-    static var contrastOffer = ProcessInfo.processInfo.arguments.contains("--contrast-offer")
 }
 
 /// The cards that could show in the main window now, status first.
 @MainActor
 enum WindowNoticeCandidates {
-    static func current(app: AppModel, themeStore: ThemeStore, increasesContrast: Bool) -> [WindowNotice] {
+    static func current(app: AppModel) -> [WindowNotice] {
         var notices: [WindowNotice] = []
         if WindowNotices.historyKeptApplies(record: app.launchRecord, historySaved: app.settings[.historySave], version: AppModel.appVersion) {
             notices.append(.historyKept)
         }
         if app.setupGuide.showsUpgradeOffer {
             notices.append(.setupOffer)
-        }
-        if let theme = ContrastOffer.theme(themeStore: themeStore, increasesContrast: increasesContrast),
-           !app.isDemo || NoticeDemo.contrastOffer {
-            notices.append(.contrastOffer(themeID: theme.id))
         }
         return notices
     }
@@ -74,15 +65,13 @@ extension View {
 private struct WindowNoticeDriver: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(ThemeStore.self) private var themeStore
-    @Environment(\.increasesContrast) private var increasesContrast
     #if os(iOS)
     @Environment(\.dynamicTypeSize) private var typeSize
     #endif
 
     func body(content: Content) -> some View {
         let notices = app.notices
-        let candidates = WindowNoticeCandidates.current(app: app, themeStore: themeStore, increasesContrast: increasesContrast)
+        let candidates = WindowNoticeCandidates.current(app: app)
         content
             .onAppear { notices.windowAppeared() }
             // Waits for a calm moment, checking about once a second while
@@ -103,7 +92,7 @@ private struct WindowNoticeDriver: ViewModifier {
             #if os(iOS)
             .sheet(isPresented: Binding(
                 get: { touchCard != nil },
-                set: { if !$0, let notice = touchCard { WindowNoticeActions(app: app, uiState: uiState, themeStore: themeStore).dismissed(notice) } }
+                set: { if !$0, let notice = touchCard { WindowNoticeActions(app: app, uiState: uiState).dismissed(notice) } }
             )) {
                 if let notice = touchCard {
                     WindowNoticeTouchSheet(notice: notice)
@@ -154,7 +143,6 @@ private struct WindowNoticeDriver: ViewModifier {
 struct WindowNoticeActions {
     let app: AppModel
     let uiState: UIState
-    let themeStore: ThemeStore
     #if os(macOS)
     var openSettings: (() -> Void)?
     #endif
@@ -175,18 +163,6 @@ struct WindowNoticeActions {
                 app.notices.answer(notice)
                 SetupGuideLaunch.open(.look, app: app, uiState: uiState)
             }
-        case .contrastOffer(let id):
-            if let info = themeStore.themes.first(where: { $0.id == id }), ContrastOffer.ownHighContrastVersion(of: info, themeStore: themeStore) != nil {
-                return NoticeButton("Turn On Increase Contrast", hint: "Shows \(info.name)'s high-contrast version in its place.") {
-                    app.notices.answer(notice)
-                    app.settings[.appearanceIncreaseContrast] = .always
-                }
-            }
-            return NoticeButton("Choose a Theme…", hint: "Opens Settings → Appearance at the high-contrast themes.") {
-                app.notices.answer(notice)
-                uiState.themeFilterRequest = .highContrast
-                open(SettingsReveal(pane: .appearance, section: ContrastOffer.themeSectionID))
-            }
         }
     }
 
@@ -202,14 +178,11 @@ struct WindowNoticeActions {
                 app.setupGuide.dismissUpgradeOffer()
                 app.notices.answer(notice)
             }
-        case .contrastOffer(let id):
-            let name = themeStore.themes.first { $0.id == id }?.name ?? "This Theme"
-            return ContrastOffer.keepButton(themeName: name) { app.notices.answer(notice) }
         }
     }
 
     /// The choice that changes nothing, for the VoiceOver escape gesture on
-    /// a card: OK for status, Not Now or Keep for an offer.
+    /// a card: OK for status, Not Now for an offer.
     func safeChoice(_ notice: WindowNotice) -> NoticeButton {
         notice == .historyKept ? primary(notice) : secondary(notice)
     }
@@ -243,8 +216,6 @@ struct WindowNoticeActions {
                 footnote: "You can find it later in Settings → Presets.",
                 spokenKind: "An offer"
             )
-        case .contrastOffer(let id):
-            ContrastOffer.words(themeID: id, themeStore: themeStore, inSettings: false)
         }
     }
 }
@@ -253,7 +224,6 @@ struct WindowNoticeActions {
 struct WindowNoticeCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(ThemeStore.self) private var themeStore
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -273,9 +243,9 @@ struct WindowNoticeCard: View {
     private var actions: WindowNoticeActions {
         #if os(macOS)
         let openSettings = self.openSettings
-        return WindowNoticeActions(app: app, uiState: uiState, themeStore: themeStore, openSettings: { openSettings() })
+        return WindowNoticeActions(app: app, uiState: uiState, openSettings: { openSettings() })
         #else
-        WindowNoticeActions(app: app, uiState: uiState, themeStore: themeStore)
+        WindowNoticeActions(app: app, uiState: uiState)
         #endif
     }
 }
@@ -285,11 +255,10 @@ struct WindowNoticeCard: View {
 private struct WindowNoticeTouchSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(ThemeStore.self) private var themeStore
     let notice: WindowNotice
 
     var body: some View {
-        let actions = WindowNoticeActions(app: app, uiState: uiState, themeStore: themeStore)
+        let actions = WindowNoticeActions(app: app, uiState: uiState)
         NoticeTouchSheet(words: actions.words(notice)) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: .sheet)
         }

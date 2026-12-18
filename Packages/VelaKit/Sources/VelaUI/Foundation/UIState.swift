@@ -168,9 +168,6 @@ public final class UIState {
     /// announced): moving between the corner and the dock as the window
     /// narrows, it's simply there, not arriving again.
     @ObservationIgnored var arrivedNotice: WindowNotice?
-    /// Settings → Appearance's theme list opens on this filter (the
-    /// contrast offer's Choose a Theme…), then clears it.
-    var themeFilterRequest: AppearancePane.KindFilter?
     /// Network awaiting removal confirmation.
     public var networkPendingRemoval: UUID?
     /// The settings editor in Settings → Advanced: UI or JSON view, search

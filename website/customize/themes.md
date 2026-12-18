@@ -56,8 +56,6 @@ The place stays on your device: it isn't in settings.json and never goes to iClo
 
 Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. The command palette has the same choices<Device mac>, and so does **Theme → High Contrast Theme**</Device><Device ipad>, and so does **Theme → High Contrast Theme** in the iPad's menu bar</Device>. **Settings → Accessibility** has the same setting.
 
-**Themes kept as designed.** A few built-in themes keep a gap in contrast as their authors made them, such as Dracula's dim offline networks on its tabs. While you use one, the top of **Settings → Appearance → Theme** says so in plain words, with **Choose a Theme…**, which shows the high-contrast themes, and **Keep** with the theme's name, such as **Keep Dracula**. If the theme came another way (the palette, or a theme you already had), the main window offers the same once, in a card. **Keep Dracula** keeps it away for that theme on this device, and neither shows while a high-contrast theme is standing in.
-
 With Increase Contrast on, or a high-contrast theme in use, Vela also draws its interface more strongly: dimmed text dims less, and borders, focus rings and the edges between panes are stronger. See [Contrast and Color](/guide/accessibility#contrast-and-color), which also covers Differentiate Without Color and color-blind-friendly nick colors.
 
 ## Select Theme: The Quickest Way {#select-theme-the-quickest-way}

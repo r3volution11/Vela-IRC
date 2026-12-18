@@ -127,9 +127,9 @@ public enum ThemeAudit {
     /// the reason, instead of a failure.
     ///
     /// Whoever needs more contrast gets it from Increase Contrast (a
-    /// high-contrast theme stands in) or another theme, not from
-    /// recoloring the theme. The contrast offer (Settings → Appearance,
-    /// and once in the main window) reads this list to suggest that.
+    /// high-contrast theme stands in) or the theme's high-contrast partner,
+    /// not from recoloring the theme. Vela shows themes as designed and
+    /// says nothing about it outside the theme check and the theme editor.
     public struct AsDesigned: Sendable, Hashable {
         /// The built-in theme's id: its file name, such as `dracula`.
         public let theme: String
@@ -137,17 +137,12 @@ public enum ThemeAudit {
         public let background: String
         /// Why, in words a person can read: "Dracula as designed: …".
         public let reason: String
-        /// What's fainter, in plain words for the contrast offer's "Some of
-        /// Dracula's text, like …, is fainter than Vela recommends":
-        /// "offline networks' names on the tabs".
-        public let inPlainWords: String
 
-        public init(theme: String, foreground: String, background: String, reason: String, inPlainWords: String = "") {
+        public init(theme: String, foreground: String, background: String, reason: String) {
             self.theme = theme
             self.foreground = foreground
             self.background = background
             self.reason = reason
-            self.inPlainWords = inPlainWords
         }
     }
 
@@ -348,13 +343,11 @@ public enum ThemeAudit {
         // takes #6A739C, 0.074 lighter.
         .init(
             theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground,
-            reason: "Dracula as designed: an offline network keeps the sidebar's dim color on the lighter network row.",
-            inPlainWords: "offline networks' names on the tabs"
+            reason: "Dracula as designed: an offline network keeps the sidebar's dim color on the lighter network row."
         ),
         .init(
             theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabGroupBackground,
-            reason: "Dracula as designed: an offline network keeps the sidebar's dim color in the title bar's network group.",
-            inPlainWords: "offline networks' names on the tabs"
+            reason: "Dracula as designed: an offline network keeps the sidebar's dim color in the title bar's network group."
         ),
     ]
 
@@ -376,52 +369,7 @@ public enum ThemeAudit {
         return entries.compactMap { entry in
             guard theme.color(entry.foreground).hex == original.color(entry.foreground).hex,
                   theme.color(entry.background).hex == original.color(entry.background).hex else { return nil }
-            return AsDesigned(theme: theme.id, foreground: entry.foreground, background: entry.background, reason: entry.reason, inPlainWords: entry.inPlainWords)
-        }
-    }
-
-    /// What's fainter in the theme with this id, in plain words, each once,
-    /// what people see most often first (`howOftenSeen`): "offline
-    /// networks' names on the tabs". Empty for a theme with nothing kept as
-    /// designed.
-    public static func fainterInPlainWords(forTheme id: String) -> [String] {
-        fainterInPlainWords(asDesigned(forTheme: id))
-    }
-
-    /// `entries`' plain words, each once, what people see most often first;
-    /// entries seen as often keep their order.
-    public static func fainterInPlainWords(_ entries: [AsDesigned]) -> [String] {
-        var seen: Set<String> = []
-        return entries.enumerated()
-            .sorted { a, b in
-                let (rankA, rankB) = (howOftenSeen(a.element), howOftenSeen(b.element))
-                return rankA != rankB ? rankA < rankB : a.offset < b.offset
-            }
-            .map(\.element.inPlainWords)
-            .filter { !$0.isEmpty && seen.insert($0).inserted }
-    }
-
-    /// How often people see an entry's text, for the contrast offer's
-    /// examples, lowest first: the topic line under a conversation's name;
-    /// link previews' site names; timestamps; the member list's secondary
-    /// text; the rest of the conversation, the message box and the
-    /// sidebar; then offline networks and anything on the tabs, which many
-    /// layouts never show.
-    public static func howOftenSeen(_ entry: AsDesigned) -> Int {
-        let (foreground, background) = (entry.foreground, entry.background)
-        // On the tabs, or an offline network: only some layouts and
-        // moments show them.
-        if foreground.hasPrefix("tab.") || background.hasPrefix("tab.")
-            || foreground == ThemeKey.sidebarDisconnectedForeground || foreground == ThemeKey.railInactiveForeground {
-            return 6
-        }
-        switch foreground {
-        case ThemeKey.titleBarSecondaryForeground: return 0
-        case ThemeKey.embedSiteName: return 1
-        case ThemeKey.chatTimestamp: return 2
-        case _ where foreground.hasPrefix("memberList."): return 3
-        case _ where ["chat.", "embed.", "reply.", "typing.", "reaction.", "input.", "sidebar."].contains(where: foreground.hasPrefix): return 4
-        default: return 5
+            return AsDesigned(theme: theme.id, foreground: entry.foreground, background: entry.background, reason: entry.reason)
         }
     }
 
@@ -455,9 +403,6 @@ public enum ThemeAudit {
             let theme = try? ThemeResolver.resolve(definition, id: entry.theme, includeLoader: { try ThemeLoader.builtInDefinition(named: $0) }, overrides: [:])
             if let theme, let finding = audit(theme, asDesigned: []).first(where: { $0.foreground == entry.foreground && $0.background == entry.background }), finding.passes {
                 problems.append("\(definition.name): \(pair) passes now (\(String(format: "%.2f:1", finding.ratio))), so it no longer needs to be kept as designed.")
-            }
-            if entry.inPlainWords.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                problems.append("\(definition.name): \(pair) needs plain words for the contrast offer (what's fainter).")
             }
         }
         return problems

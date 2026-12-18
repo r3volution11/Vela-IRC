@@ -39,7 +39,6 @@ final class KeyboardHostedWindow {
         configure: (AppModel) -> Void = { _ in },
         reduceMotion: Bool? = nil,
         reduceTransparency: Bool? = nil,
-        loadsThemes: Bool = false,
         content: (() -> AnyView)? = nil
     ) async throws -> KeyboardHostedWindow {
         let defaults = UserDefaults.standard
@@ -54,9 +53,6 @@ final class KeyboardHostedWindow {
             userThemesDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("VelaKeyboard-\(UUID().uuidString)"),
             settings: ThemeSettings(settings: app.settings)
         )
-        // The themes themselves, for what depends on which one is in use
-        // (otherwise the fallback theme draws it all).
-        if loadsThemes { themeStore.reload() }
         let root = content?() ?? AnyView(MainWindowView())
         var view = AnyView(root
             .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: SceneServices(intelligence: .demo()), isPrimary: false)

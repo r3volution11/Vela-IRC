@@ -49,15 +49,19 @@ struct WindowNoticesTests {
         #expect(notices.shown == .setupOffer)
     }
 
+    /// An offer that went unanswered (it stopped applying a moment) doesn't
+    /// come again the same launch, however long it waits.
     @Test func atMostOneOfferALaunch() {
         let notices = makeNotices()
-        notices.update(candidates: [.setupOffer, .contrastOffer(themeID: "dracula")], isCalm: true, now: later(5))
+        notices.update(candidates: [.setupOffer], isCalm: true, now: later(5))
         #expect(notices.shown == .setupOffer)
-        notices.answer(.setupOffer, at: later(6))
-        // Not the second offer, however long it waits.
-        notices.update(candidates: [.contrastOffer(themeID: "dracula")], isCalm: true, now: later(60))
+        notices.update(candidates: [], isCalm: true, now: later(6))
         #expect(notices.shown == nil)
-        #expect(!notices.mayShow([.contrastOffer(themeID: "dracula")]))
+        notices.update(candidates: [.setupOffer], isCalm: true, now: later(60))
+        #expect(notices.shown == nil)
+        #expect(!notices.mayShow([.setupOffer]))
+        // Status still comes.
+        #expect(notices.mayShow([.historyKept]))
     }
 
     /// Lasting app status isn't an offer: it comes whether or not an offer
@@ -77,16 +81,15 @@ struct WindowNoticesTests {
     @Test func anAnswerSticksOnThisDevice() {
         let record = LaunchRecord.inMemory()
         let first = makeNotices(record)
-        first.update(candidates: [.contrastOffer(themeID: "dracula")], isCalm: true, now: later(5))
-        first.answer(.contrastOffer(themeID: "dracula"), at: later(6))
-        #expect(record.isNoticeAnswered("contrastOffer.dracula"))
+        first.update(candidates: [.setupOffer], isCalm: true, now: later(5))
+        first.answer(.setupOffer, at: later(6))
+        #expect(record.isNoticeAnswered("setupGuide.upgradeOffer"))
 
-        // The next launch: not again for Dracula; another theme can offer.
+        // The next launch: not again.
         let next = makeNotices(record)
-        next.update(candidates: [.contrastOffer(themeID: "dracula")], isCalm: true, now: later(60))
+        next.update(candidates: [.setupOffer], isCalm: true, now: later(60))
         #expect(next.shown == nil)
-        next.update(candidates: [.contrastOffer(themeID: "other")], isCalm: true, now: later(61))
-        #expect(next.shown == .contrastOffer(themeID: "other"))
+        #expect(!next.mayShow([.setupOffer]))
     }
 
     /// An offer left unanswered comes again at the next launch.
@@ -100,32 +103,15 @@ struct WindowNoticesTests {
         #expect(next.shown == .setupOffer)
     }
 
-    /// Settings → Appearance showed the offer beside the theme as it was
-    /// chosen: the main window never offers it for that theme.
-    @Test func theContrastOfferShownInSettingsNeverComesInTheWindow() {
-        let record = LaunchRecord.inMemory()
-        let notices = makeNotices(record)
-        notices.contrastOfferShownInSettings(themeID: "dracula")
-        notices.update(candidates: [.contrastOffer(themeID: "dracula")], isCalm: true, now: later(10))
-        #expect(notices.shown == nil)
-        #expect(!notices.mayShow([.contrastOffer(themeID: "dracula")]))
-        // Not at the next launch either.
-        let next = makeNotices(record)
-        next.update(candidates: [.contrastOffer(themeID: "dracula")], isCalm: true, now: later(10))
-        #expect(next.shown == nil)
-        // It isn't answered, though: Settings keeps showing it until it is.
-        #expect(!next.isAnswered(.contrastOffer(themeID: "dracula")))
-    }
-
-    /// A card goes when it no longer applies (the theme changed, history
-    /// was turned off), answered or not.
+    /// A card goes when it no longer applies (history was turned off, the
+    /// setup guide was opened another way), answered or not.
     @Test func aCardGoesWhenItNoLongerApplies() {
         let notices = makeNotices()
-        notices.update(candidates: [.contrastOffer(themeID: "dracula")], isCalm: true, now: later(5))
-        #expect(notices.shown == .contrastOffer(themeID: "dracula"))
+        notices.update(candidates: [.historyKept], isCalm: true, now: later(5))
+        #expect(notices.shown == .historyKept)
         notices.update(candidates: [], isCalm: true, now: later(6))
         #expect(notices.shown == nil)
-        #expect(!notices.isAnswered(.contrastOffer(themeID: "dracula")))
+        #expect(!notices.isAnswered(.historyKept))
     }
 
     // MARK: The history card
