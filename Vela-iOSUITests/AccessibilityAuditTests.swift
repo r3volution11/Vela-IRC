@@ -846,8 +846,11 @@ struct AuditExemption {
         ) { $0.screen.hasPrefix("welcome") && $0.element == nil },
         AuditExemption(
             type: .elementDetection,
-            reason: "Text the audit can't name an element for in Appearance: the presets' pictures, which draw a window's text as bars, inside cards named for the preset"
-        ) { $0.screen.hasPrefix("settings appearance") && $0.element == nil },
+            reason: "Text the audit can't name an element for in Appearance, and on Set Up Vela's Choose a Layout and Text and Spacing, which have the same rows: the presets' pictures, which draw a window's text as bars, hidden from VoiceOver inside cards named for the preset"
+        ) { finding in
+            finding.element == nil
+                && ["settings appearance", "customize layout", "customize text"].contains(where: { finding.screen.hasPrefix($0) })
+        },
         AuditExemption(
             type: .hitRegion,
             reason: "Text you can select (iOS 26 counts a long press to select as a control): a line of text, as tall as its text, which WCAG's target size leaves out; here Settings → Accessibility's \"In place of …\" and a Recap's place and span"
