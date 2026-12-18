@@ -16,7 +16,9 @@ import VelaTheme
 // Pieces of the window's layout that the shared views use too.
 
 /// A themed 1-pt divider (2 pt with Increase Contrast) with a wider
-/// invisible grab area for resizing.
+/// invisible grab area for resizing: the pointer's 8 points on the Mac,
+/// and on iPhone and iPad a finger's 20, as the tiles' dividers take. It
+/// looks the same on both, a line.
 ///
 /// While dragging, the pane follows `liveWidth`; the width is saved
 /// (`onCommit`) once, when the drag ends. Saving on every step re-ran
@@ -44,6 +46,15 @@ struct PaneDivider: View {
 
     /// Points per VoiceOver adjustment or arrow key.
     nonisolated static let step: Double = 10
+
+    /// How wide its target is across the line: a pointer's on the Mac, a
+    /// finger's on iPhone and iPad. VoiceOver's outline, and the hit area
+    /// Apple's audit measures, are this wide too.
+    #if os(macOS)
+    nonisolated static let target: CGFloat = 8
+    #else
+    nonisolated static let target: CGFloat = 20
+    #endif
 
     /// `width` a `step` wider (or narrower), kept within `range`.
     nonisolated static func steppedWidth(_ width: Double, wider: Bool, range: ClosedRange<Double>) -> Double {
@@ -83,7 +94,7 @@ struct PaneDivider: View {
             }
             .overlay {
                 Color.clear
-                    .frame(width: 8)
+                    .frame(width: Self.target)
                     .contentShape(Rectangle())
                     #if os(macOS)
                     .pointerStyle(.frameResize(position: edge == .leading ? .trailing : .leading))
