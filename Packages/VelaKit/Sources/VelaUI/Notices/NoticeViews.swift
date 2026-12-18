@@ -294,6 +294,9 @@ struct NoticeCard<Actions: View>: View {
     var docked = false
     /// In Settings → Appearance, beside the themes.
     var inSettings = false
+    /// Rises in and is announced as it appears; not when it only moves
+    /// (between the corner and the dock).
+    var arrives = true
     @ViewBuilder let actions: Actions
 
     var body: some View {
@@ -309,9 +312,10 @@ struct NoticeCard<Actions: View>: View {
             .overlay(
                 corner.strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: ContrastStrength.lineWidth(1, increasesContrast: increasesContrast))
             )
-            .modifier(NoticeReveal(from: 28))
+            .modifier(NoticeReveal(from: 28, animates: arrives))
             .accessibilityElement(children: .contain)
             .onAppear {
+                guard arrives else { return }
                 StatusAnnouncement.post("\(words.title). \(words.spokenKind) \(inSettings ? "above the themes" : "below the messages").")
             }
             .devTag(docked ? "Docked notice" : "Notice card", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, words.symbolKey])
@@ -348,15 +352,22 @@ struct NoticeSheetPanel<Actions: View>: View {
 /// it has moved, in one step. With Reduce Motion it only fades.
 struct NoticeReveal: ViewModifier {
     @Environment(\.reducesMotion) private var reducesMotion
-    /// Set as this view appears, so each arrival animates on its own.
-    @State private var appeared = false
+    /// Set as this view appears, so each arrival animates on its own; set
+    /// from the start for a notice that's only moving.
+    @State private var appeared: Bool
     let from: CGFloat
+
+    init(from: CGFloat, animates: Bool = true) {
+        self.from = from
+        _appeared = State(initialValue: !animates)
+    }
 
     func body(content: Content) -> some View {
         content
             .opacity(appeared ? 1 : 0)
             .offset(y: appeared || reducesMotion ? 0 : from)
             .onAppear {
+                guard !appeared else { return }
                 withAnimation(.spring(duration: 0.45, bounce: 0.1)) { appeared = true }
             }
     }

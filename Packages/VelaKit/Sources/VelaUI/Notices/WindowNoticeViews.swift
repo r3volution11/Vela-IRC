@@ -255,9 +255,10 @@ struct WindowNoticeCard: View {
 
     var body: some View {
         let actions = self.actions
-        NoticeCard(words: actions.words(notice), docked: docked) {
+        NoticeCard(words: actions.words(notice), docked: docked, arrives: uiState.arrivedNotice != notice) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: docked ? .dock : .card)
         }
+        .onAppear { uiState.arrivedNotice = notice }
     }
 
     private var actions: WindowNoticeActions {

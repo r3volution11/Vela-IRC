@@ -164,6 +164,10 @@ public final class UIState {
     /// within a few seconds of it (`WindowNoticeCandidates.isCalm`). Set
     /// per keystroke, read about once a second, so not observed.
     @ObservationIgnored var lastTypedAt: Date?
+    /// The window's card that has already arrived (risen in and been
+    /// announced): moving between the corner and the dock as the window
+    /// narrows, it's simply there, not arriving again.
+    @ObservationIgnored var arrivedNotice: WindowNotice?
     /// Settings → Appearance's theme list opens on this filter (the
     /// contrast offer's Choose a Theme…), then clears it.
     var themeFilterRequest: AppearancePane.KindFilter?
