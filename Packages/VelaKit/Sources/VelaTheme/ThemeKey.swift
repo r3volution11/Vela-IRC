@@ -37,6 +37,7 @@ public enum ThemeKey {
     public static let sidebarHighlightBadgeForeground = "sidebar.highlightBadgeForeground"
     public static let sidebarDisconnectedForeground = "sidebar.disconnectedForeground"
     public static let sidebarBorder = "sidebar.border"
+    public static let sidebarStepBackShadow = "sidebar.stepBackShadow"
 
     // Rail (collapsed sidebar)
     public static let railBackground = "rail.background"

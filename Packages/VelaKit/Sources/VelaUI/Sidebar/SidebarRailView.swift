@@ -19,6 +19,9 @@ struct SidebarRailView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
     @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
+    /// The sidebar stepped back to this rail, for the member list's room
+    /// (the prototype's B and C): its first button brings it forward.
+    @Environment(\.sidebarStepBack) private var stepBack
 
     /// The sidebar has the keyboard focus: the tile the keyboard is on
     /// gets a ring (see `SidebarContainer`).
@@ -79,10 +82,14 @@ struct SidebarRailView: View {
         .padding(.trailing, 1)
         .frame(width: SidebarMetrics.railWidth)
         .frame(maxHeight: .infinity)
-        .surfaceBackground(ThemeKey.railBackground, on: .sidebar)
+        // Tucked under the conversation (the prototype's C), it's the
+        // sidebar's strip: the sidebar's color, its edge the conversation's.
+        .surfaceBackground(stepBack?.look == .tuckedRail ? ThemeKey.sidebarBackground : ThemeKey.railBackground, on: .sidebar)
         .devTag("Rail", tokens: [ThemeKey.railBackground, ThemeKey.railBorder])
         .overlay(alignment: .trailing) {
-            Rectangle().fill(theme[ThemeKey.railBorder]).frame(width: 1)
+            if stepBack?.look != .tuckedRail {
+                Rectangle().fill(theme[ThemeKey.railBorder]).frame(width: 1)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sidebar")
@@ -102,9 +109,14 @@ struct SidebarRailView: View {
     /// conversation's buttons.
     @ViewBuilder
     private var top: some View {
-        let expand = SidebarIconButton(systemImage: "sidebar.left", help: "Expand Sidebar") {
-            app.settings[.sidebarCollapsed] = false
+        let expand = SidebarIconButton(systemImage: "sidebar.left", help: stepBack == nil ? "Expand Sidebar" : "Show Sidebar") {
+            if let stepBack {
+                stepBack.bringForward()
+            } else {
+                app.settings[.sidebarCollapsed] = false
+            }
         }
+        .accessibilityHint("Shows your networks and channels, and hides the member list.", isEnabled: stepBack != nil)
         #if os(macOS)
         SidebarTitleStrip(height: SidebarMetrics.railTopHeight) { EmptyView() }
         VStack(spacing: 4) {
@@ -320,6 +332,11 @@ private struct RailItem<Tile: View>: View {
             .onHover { hovering = $0 }
             .onTapGesture(perform: action)
             .help(help)
+            #if os(iOS)
+            .accessibilityShowsLargeContentViewer {
+                Text(help)
+            }
+            #endif
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityValue(activity.accessibilityDescription)
@@ -374,7 +391,9 @@ private struct RailNetworkItem: View {
                 .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                 .overlay {
                     Text(RailLabel.networkInitial(for: session.displayName))
-                        .font(.ui(size: 14 * SidebarMetrics.railTileScale, weight: .bold, design: .rounded))
+                        // Fits its tile at every text size (a touch and
+                        // hold shows the name large).
+                        .font(.ui(size: 14 * SidebarMetrics.railTileScale, upTo: 22, weight: .bold, design: .rounded))
                         .foregroundStyle(theme[isOffline ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -426,7 +445,7 @@ private struct RailBufferItem: View {
                     .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                     .overlay {
                         Text(RailLabel.initials(for: buffer.name))
-                            .font(.ui(size: 12 * SidebarMetrics.railTileScale, weight: .semibold, design: .rounded))
+                            .font(.ui(size: 12 * SidebarMetrics.railTileScale, upTo: 19, weight: .semibold, design: .rounded))
                             .italic(activity.isInactive)
                             .foregroundStyle(theme[dimmed && !isSelected ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                             .minimumScaleFactor(0.7)
@@ -449,7 +468,7 @@ private struct RailBadge: View {
     var body: some View {
         if activity.hasHighlights {
             Text(activity.highlights > 99 ? "99+" : "\(activity.highlights)")
-                .font(.ui(size: 9, weight: .bold).monospacedDigit())
+                .font(.ui(size: 9, upTo: 14, weight: .bold).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.railBadgeForeground])
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)

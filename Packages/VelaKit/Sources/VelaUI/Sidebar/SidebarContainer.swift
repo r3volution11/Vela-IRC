@@ -24,6 +24,10 @@ struct SidebarContainer: View {
     /// The iPad's wide layout's width, for the sidebar's default there
     /// (`PaneDefaults`).
     @Environment(\.wideLayoutWidth) private var layoutWidth
+    /// Whether the wide layout shows the member list, as it decided.
+    @Environment(\.wideMemberListShown) private var wideMemberListShown
+    /// Stepped back to a strip, for the member list's room (the prototype).
+    @Environment(\.sidebarStepBack) private var stepBack
 
     @State private var railHovering = false
     @State private var overlayHovering = false
@@ -40,12 +44,19 @@ struct SidebarContainer: View {
     var body: some View {
         let settings = app.settings
         let collapsed = settings[.sidebarCollapsed]
-        let width = SidebarMetrics.clampedWidth(dragWidth?.rounded() ?? settings.sidebarWidth(inWindow: layoutWidth))
+        let width = SidebarMetrics.clampedWidth(
+            dragWidth?.rounded() ?? settings.sidebarWidth(inWindow: layoutWidth, memberListShown: wideMemberListShown)
+        )
+        // B and C show the rail while stepped back; A keeps the tree, under
+        // the conversation, behind one button.
+        let showsRail = collapsed || (stepBack.map { $0.look != .tucked } ?? false)
+        let tucked = stepBack?.look == .tucked
 
         ZStack(alignment: .topLeading) {
-            if collapsed {
+            if showsRail {
                 SidebarRailView(hasKeyboardFocus: hasKeyboardFocus, onReorderingChange: { railReordering = $0 })
                     .onHover { inside in
+                        guard stepBack == nil else { return }
                         railHovering = inside
                         updateHoverExpansion()
                     }
@@ -70,11 +81,21 @@ struct SidebarContainer: View {
                 .transition(.opacity)
             }
         }
-        .frame(width: collapsed ? SidebarMetrics.railWidth : width + 1, alignment: .leading)
+        // B's rail takes only its own width; A and C keep the sidebar's,
+        // under the conversation, so it slides over the sidebar.
+        .frame(width: collapsed || stepBack?.look == .rail ? SidebarMetrics.railWidth : width + 1, alignment: .leading)
         .frame(maxHeight: .infinity)
         // A floating panel on iPad, rounded here, under the floating tree.
         .modifier(FloatingPanelShape(isOn: roundsPanel))
         .modifier(SidebarKeyboardArea(keyboard: keyboard, hasKeyboardFocus: $hasKeyboardFocus))
+        // Under the conversation (A), all of it out of VoiceOver's reach:
+        // the strip's button stands for it.
+        .accessibilityHidden(true, isEnabled: tucked)
+        .overlay(alignment: .leading) {
+            if let stepBack, tucked {
+                StepBackStrip(stepBack: stepBack)
+            }
+        }
         #if os(iOS)
         .overlay(alignment: .topLeading) {
             // Floated by a swipe: the rest of the window dims, and a tap
@@ -102,6 +123,17 @@ struct SidebarContainer: View {
         // Lets the floating tree (and the divider's grab area) sit above the chat.
         .zIndex(1)
         .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: collapsed)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: showsRail)
+        .onChange(of: stepBack != nil) {
+            hoverTask?.cancel()
+            railHovering = false
+            uiState.isRailHoverExpanded = false
+        }
+        // ⌥⌘1 or F6 into a sidebar under the conversation (A) brings it
+        // forward, as the strip does.
+        .onChange(of: hasKeyboardFocus) { _, focused in
+            if focused, tucked { stepBack?.bringForward() }
+        }
         .onChange(of: collapsed) {
             hoverTask?.cancel()
             railHovering = false
@@ -150,6 +182,11 @@ struct SidebarContainer: View {
                 let dx = value.translation.width
                 guard abs(dx) > 40, abs(dx) > abs(value.translation.height) * 1.5, (dx > 0) == opens,
                       !railReordering, !overlayReordering else { return }
+                // Stepped back, a swipe in brings the sidebar forward.
+                if opens, let stepBack {
+                    stepBack.bringForward()
+                    return
+                }
                 if opens {
                     // Pinned for touch even if a hover floated it first.
                     guard !uiState.isRailPeekByTouch else { return }
@@ -333,5 +370,34 @@ struct SidebarKeyboardArea: ViewModifier {
             activity = BufferActivity(buffer: buffer, session: session)
         }
         return [name, activity.accessibilityDescription].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// The strip of a sidebar stepped back under the conversation (the
+/// prototype's A): its rows show, and all of it is one button that brings
+/// the sidebar forward and puts the member list away. So does a swipe in.
+private struct StepBackStrip: View {
+    let stepBack: SidebarStepBack
+
+    var body: some View {
+        Button {
+            stepBack.bringForward()
+        } label: {
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(width: stepBack.look.stripWidth)
+                .frame(maxHeight: .infinity)
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20).onEnded { value in
+                if value.translation.width > 40, value.translation.width > abs(value.translation.height) {
+                    stepBack.bringForward()
+                }
+            }
+        )
+        .accessibilityLabel("Show Sidebar")
+        .accessibilityHint("Shows your networks and channels, and hides the member list.")
+        .ignoresSafeArea(edges: .vertical)
     }
 }
