@@ -20,6 +20,8 @@ On iPhone, it slides over the conversation: tap the **people** icon at the right
 ::: device ipad
 On iPad, it sits on the right, beside the conversation, as on a Mac. Show or hide it with the **people** icon in the channel's title bar, and drag its edge to make it wider or narrower. With a keyboard, <kbd>⇧⌘M</kbd> and **View → Show Member List** do it too.
 
+At the largest text sizes (Larger Accessibility Sizes), it starts hidden, so the sidebar has room for your channels' names. Show it with the **people** icon, and Vela remembers.
+
 In a window too narrow for it, beside another app, it slides over the conversation instead, as on iPhone: tap the **people** icon or swipe left on the conversation, and tap **Hide Members** or the dimmed conversation to put it away.
 :::
 
