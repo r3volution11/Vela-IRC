@@ -211,8 +211,13 @@ enum TileNames {
 /// tiles' glyph and, while the tiles are on screen, the shortcut to its
 /// tile ("⌘2"), in secondary text with even digits. VoiceOver hears "In
 /// tile 2, Command 2" in the row's value (``TileMarkView/spoken(_:)``).
+///
+/// Never wrapped or cut: the conversation's name beside it gives way. At
+/// the accessibility text sizes (iPhone and iPad), the glyph alone, so the
+/// name keeps what room the row has.
 struct TileMarkView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let mark: TileMark
     var foregroundKey = ThemeKey.sidebarSecondaryForeground
     var fontSize: CGFloat = 11
@@ -221,11 +226,12 @@ struct TileMarkView: View {
         HStack(spacing: 3) {
             Image(systemName: "square.split.2x2")
                 .font(.system(size: fontSize, weight: .regular))
-            if mark.isShown, mark.number <= 6 {
+            if mark.isShown, mark.number <= 6, !dynamicTypeSize.isAccessibilitySize {
                 Text("⌘\(mark.number)")
                     .font(.system(size: fontSize, weight: .regular).monospacedDigit())
             }
         }
+        .fixedSize()
         .foregroundStyle(theme[foregroundKey])
         .accessibilityHidden(true)
     }
