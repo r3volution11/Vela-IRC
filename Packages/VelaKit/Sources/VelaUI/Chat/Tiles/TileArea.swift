@@ -121,8 +121,8 @@ struct TileArea: View {
             keyboardMoved(0)
         }
         // VoiceOver finds the folded tile's button, and the other tile
-        // where it is now.
-        .onChange(of: keyboardFolds) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+        // where it is now: as a tile folds or unfolds, and as the two swap.
+        .onChange(of: keyboardFolds ? fold?.tile : nil) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
         #endif
         // Folded to one, or (iPhone) to a header while the keyboard is up:
         // only the active tile's conversation is on screen.
