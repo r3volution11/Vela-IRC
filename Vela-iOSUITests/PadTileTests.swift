@@ -5,11 +5,11 @@
 import XCTest
 
 /// Tiles on iPad: splitting from the keyboard (⌘D, ⇧⌘D, ⌃⌘W, as on the
-/// Mac) and by touch (a row's Open in New Tile, a tile's header menu), a
-/// divider taking a finger beside its line, a sidebar row dragged onto the
-/// tiles, a touch making a tile the active one, the keys going to the
-/// active tile's message box, the tiles folding in a narrow window, and
-/// Find in Conversation finding in the active tile.
+/// Mac) and by touch (a row's Open in New Tile, a tile's header menu and
+/// its Tile button), a divider taking a finger beside its line, a sidebar
+/// row dragged onto the tiles, a touch making a tile the active one, the
+/// keys going to the active tile's message box, the tiles folding in a
+/// narrow window, and Find in Conversation finding in the active tile.
 ///
 /// Each tile is a group VoiceOver reads as its conversation, with "Tile 2
 /// of 3" for its value and the active one selected (`TileAccessibility`).
@@ -198,6 +198,25 @@ final class PadTileTests: XCTestCase {
         waitUntil(one.exists && two.exists && one.frame.maxY <= two.frame.minY + 1 && abs(one.frame.minX - two.frame.minX) < 1,
                   "stacked: tile 2 under tile 1")
         shot("stacked")
+    }
+
+    /// The Tile button in a tile's header opens the same menu, for a
+    /// finger that doesn't know to touch and hold: Split Down from it.
+    func testTheTileButtonOpensTheTilesMenu() throws {
+        try launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        let second = tile(2, of: 2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        let button = second.buttons["tile-menu"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the Tile button in #swift's header")
+        XCTAssertEqual(button.label, "Tile")
+        XCTAssertTrue(tile(1, of: 2).buttons["tile-menu"].exists, "and in #vela's")
+        button.tap()
+        let splitDown = app.buttons["Split Down"]
+        XCTAssertTrue(splitDown.waitForExistence(timeout: 5), "the tile's menu")
+        XCTAssertTrue(app.buttons["Grid"].exists, "with the arrangements")
+        shot("tile button menu")
+        splitDown.tap()
+        XCTAssertTrue(tile(3, of: 3).waitForExistence(timeout: 10), "a third tile, below #swift")
     }
 
     // MARK: Dividers
@@ -397,6 +416,8 @@ final class PadTileTests: XCTestCase {
         let shown = tile(2, of: 2)
         XCTAssertTrue(shown.exists, "the active one")
         XCTAssertTrue((shown.value as? String)?.contains("folded") == true, "the others folded away: \(shown.value ?? "")")
+        XCTAssertTrue(shown.buttons["Tiles, 2 of 2"].exists, "its header's menu of the others")
+        XCTAssertFalse(shown.buttons["tile-menu"].exists, "in place of the Tile button")
     }
 
     /// Puts the window back as it was, full size: the Zoom button among

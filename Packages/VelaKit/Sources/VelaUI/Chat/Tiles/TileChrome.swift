@@ -149,6 +149,47 @@ struct TileAccessibility: ViewModifier {
     }
 }
 
+// MARK: - The tile's menu (iPad)
+
+#if os(iOS)
+/// In each tile's header on iPad, beside its other buttons: the tile's
+/// menu (close it, split it, move it, arrange the tiles), the one its
+/// header's touch and hold opens, for a finger that doesn't know to hold.
+/// The Mac has the menu bar and a right-click for it.
+struct TileMenuButton: View {
+    @Environment(\.theme) private var theme
+    let tile: TileID
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            TileMenuItems(tile: tile, arrangements: true)
+        } label: {
+            // As the header's other buttons are (`IconButton`).
+            Image(systemName: "square.split.2x2")
+                .font(.ui(size: 13, upTo: 24, weight: .medium))
+                .frame(width: 44, height: 44)
+                .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(hovering ? theme[ThemeKey.chatHoverBackground] : .clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .help("Tile")
+        .accessibilityShowsLargeContentViewer {
+            Label("Tile", systemImage: "square.split.2x2")
+        }
+        .accessibilityLabel("Tile")
+        .accessibilityHint("Closes, splits or moves this tile, or arranges the tiles.")
+        .accessibilityIdentifier("tile-menu")
+        .onHover { hovering = $0 }
+    }
+}
+#endif
+
 // MARK: - Folded
 
 /// In the header of the one tile shown when the tiles don't fit: which of

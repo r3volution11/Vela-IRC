@@ -385,11 +385,24 @@ struct ChatHeaderView: View {
         let scale = Platform.textScale
         #endif
         // Inline media, members, the bell, the gear and, with the tiles
-        // folded, their "1 of 4" (about two buttons wide).
+        // folded, their "1 of 4" (about two buttons wide), or on iPad the
+        // tile's menu.
         let buttons = (buffer.kind != .server ? 1 : 0) + (buffer.kind == .channel ? 1 : 0) + 1
             + (HeaderSettingsButton.isShown(for: style) ? 1 : 0) + (tileContext.isFolded ? 2 : 0)
+            + (showsTileMenuButton ? 1 : 0)
         let reserved = leadingPadding + 12 + CommandFieldMetrics.buttonWidth * CGFloat(buttons)
         return CommandFieldMetrics.hasRoom(width: width, reserved: reserved, scale: scale)
+    }
+
+    /// On iPad, a tile's menu has a button in its header, beside the
+    /// others, while the tiles show side by side (folded, their "2 of 4"
+    /// has the menu of the others instead).
+    private var showsTileMenuButton: Bool {
+        #if os(iOS)
+        tileContext.isTiled && !tileContext.isFolded
+        #else
+        false
+        #endif
     }
 
     /// The field, or a magnifying glass in its place.
@@ -545,6 +558,13 @@ struct ChatHeaderView: View {
             if tileContext.isFolded {
                 FoldedTilesButton()
             }
+            #if os(iOS)
+            if showsTileMenuButton, let id = tileContext.id {
+                TileMenuButton(tile: id)
+                    // Spaced as the buttons beside it are.
+                    .padding(.trailing, -10)
+            }
+            #endif
             HeaderAccessoryButtons(
                 buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras, searchStyle: searchStyle
             )
