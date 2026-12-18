@@ -8,8 +8,10 @@ import XCTest
 /// side in landscape, whatever arrangement was saved; folded to the active
 /// one at the accessibility text sizes, with "1 of 2" in its header; the
 /// sidebar's panel over both, opened from either tile for that tile; the
-/// keys typed into the active tile; and the lower tile's message box above
-/// the on-screen keyboard.
+/// keys typed into the active tile; and with the on-screen keyboard up,
+/// the tile you type in above it and the other folded to its header (one
+/// button that switches to it; an empty tile hides), while in landscape
+/// the two stay side by side.
 ///
 /// Each tile is a group VoiceOver reads as its conversation, with "Tile 2
 /// of 2" for its value and the active one selected (`TileAccessibility`).
@@ -37,12 +39,21 @@ final class PhoneTileTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// More launch arguments for every test, |-separated, from
+    /// `TEST_RUNNER_PHONE_TILE_ARGUMENTS` (`xcodebuild` passes it on
+    /// without the prefix): `--set|accessibility.reduceMotion=true` runs
+    /// the suite with Vela's motion calmed.
+    private static var extraArguments: [String] {
+        guard let joined = ProcessInfo.processInfo.environment["PHONE_TILE_ARGUMENTS"], !joined.isEmpty else { return [] }
+        return joined.split(separator: "|").map(String.init)
+    }
+
     /// #vela above #swift, #swift active, unless the arguments say
     /// otherwise; the member list's setting on, as it is by default.
     private func launch(_ arguments: [String] = ["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"]) {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--tiles"] + arguments
+        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--tiles"] + arguments + Self.extraArguments
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].firstMatch.waitForExistence(timeout: 30), "the conversation")
@@ -243,13 +254,19 @@ final class PhoneTileTests: XCTestCase {
         launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
         let second = tile(2)
         XCTAssertTrue(second.waitForExistence(timeout: 10))
-        // At its newest line first: a short tile (an SE's) opens #swift at
-        // its first unread line, further up.
+        // At its newest line first: #swift opens at its first unread line,
+        // the newest further down (with Jump to Present in a short tile, an
+        // SE's), and stays there as the keyboard comes up.
         let present = second.buttons["Jump to Present"]
         if present.waitForExistence(timeout: 3) {
             present.tap()
             XCTAssertTrue(present.waitForNonExistence(timeout: 5), "at #swift's newest line")
         }
+        let newest = second.staticTexts["SE-0466 has all the details"]
+        for _ in 0..<3 where !(newest.exists && newest.isHittable) {
+            second.scrollViews.firstMatch.swipeUp()
+        }
+        waitUntil(newest.exists && newest.isHittable, "#swift at its newest line")
         let composer = second.textViews["composer"]
         composer.tap()
         waitForSelected(second, "a tap makes #swift's tile active")
@@ -265,16 +282,142 @@ final class PhoneTileTests: XCTestCase {
         app.typeText("k")
         typed += "k"
         // Once the keyboard and the tiles have landed, #swift's message box
-        // is above it (the tile it's in shown, whatever happens to the other).
+        // is above it (#vela folded to its header above #swift).
         let box = second.textViews["composer"]
-        waitUntil(box.exists && box.frame.maxY <= keyboard.frame.minY + 0.5,
-                  "#swift's message box above the keyboard: \(box.frame), the keyboard \(keyboard.frame)")
+        waitUntil(box.exists && box.frame.maxY <= keyboardTop(keyboard) + 0.5,
+                  "#swift's message box above the keyboard: \(box.frame), the keyboard's top \(keyboardTop(keyboard))")
         waitUntil(box.isHittable, "and in reach")
         XCTAssertEqual((box.value as? String)?.lowercased(), typed, "typed in #swift's")
         // Its newest line above the message box, not under it.
-        let newest = second.staticTexts["SE-0466 has all the details"]
         waitUntil(newest.exists && newest.frame.maxY <= box.frame.minY + 0.5,
                   "#swift's newest line above the message box: \(newest.frame), \(box.frame)")
         shot("keyboard up")
+    }
+
+    /// The on-screen keyboard, brought up for tile `number`'s message box
+    /// with `text` typed on it.
+    private func typeOnScreen(_ text: String, inTile number: Int) -> XCUIElement {
+        let composer = tile(number).textViews["composer"]
+        XCTAssertTrue(composer.waitForExistence(timeout: 10), "tile \(number)'s message box")
+        composer.tap()
+        waitForSelected(tile(number), "a tap makes tile \(number) active")
+        app.typeText(text)
+        let keyboard = app.keyboards.firstMatch
+        waitUntil(keyboard.exists && keyboard.frame.height > 150, "the on-screen keyboard")
+        return keyboard
+    }
+
+    /// The top of the on-screen keyboard: of its bar of typing predictions,
+    /// above the keys' own element.
+    private func keyboardTop(_ keyboard: XCUIElement) -> CGFloat {
+        let predictions = app.otherElements["Typing Predictions"]
+        return predictions.exists ? min(predictions.frame.minY, keyboard.frame.minY) : keyboard.frame.minY
+    }
+
+    /// The folded tile's header: one button.
+    private var foldedHeader: XCUIElement { app.buttons["folded-tile"] }
+
+    /// Swiped down from the active tile's newest lines, past the keyboard.
+    private func swipeTheKeyboardAway() {
+        let keyboard = app.keyboards.firstMatch
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        var isUp: Bool { keyboard.exists && keyboard.frame.height > 150 }
+        for _ in 0..<3 where isUp {
+            let box = app.textViews.matching(NSPredicate(format: "identifier == 'composer' AND hasKeyboardFocus == true")).firstMatch
+            let startY = (box.exists ? box.frame.minY : window.frame.midY) - 36
+            // Left of the middle, clear of Jump to Present.
+            let x = window.frame.width * 0.2
+            origin.withOffset(CGVector(dx: x, dy: startY))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: window.frame.maxY - 8)),
+                       withVelocity: .default, thenHoldForDuration: 0.1)
+            let deadline = Date().addingTimeInterval(3)
+            while isUp, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        }
+        waitUntil(!isUp, "the keyboard swiped away")
+    }
+
+    /// Upright, the tile you type in grows and the other folds to its
+    /// header, one button above the keyboard's tile ("#vela, folded");
+    /// the message box you type in stays above the keyboard. Tapping the
+    /// folded header switches: the keyboard stays up, the keys go to that
+    /// tile, and the other folds in its place, its strip above the
+    /// keyboard. Swiped away, the two are as they were.
+    func testWithTheOnScreenKeyboardTheOtherTileFoldsToItsHeader() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        let first = tile(1), second = tile(2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        let atRest = (first.frame, second.frame)
+        let keyboard = typeOnScreen("o", inTile: 2)
+
+        // #vela folds to its header, at the top; #swift has the rest.
+        waitUntil(foldedHeader.exists && foldedHeader.label == "#vela, folded", "#vela folded to its header")
+        let strip = foldedHeader.frame
+        waitUntil(foldedHeader.frame == strip && foldedHeader.frame.height < 100, "a header's height: \(foldedHeader.frame)")
+        XCTAssertEqual(strip.minY, atRest.0.minY, accuracy: 1, "where #vela's tile was")
+        XCTAssertTrue(foldedHeader.isHittable)
+        let box = second.textViews["composer"]
+        waitUntil(box.frame.maxY <= keyboardTop(keyboard) + 0.5 && box.isHittable,
+                  "#swift's message box above the keyboard: \(box.frame), the keyboard's top \(keyboardTop(keyboard))")
+        XCTAssertGreaterThan(box.frame.minY - strip.maxY, atRest.1.height * 0.6, "#swift grew: \(box.frame), the strip \(strip)")
+        shot("folded, typing in the lower tile")
+
+        // Tapped, the folded header switches; the keyboard stays.
+        foldedHeader.tap()
+        waitForSelected(first, "#vela's tile is the active one")
+        waitUntil(foldedHeader.exists && foldedHeader.label == "#swift, folded", "#swift folded now")
+        XCTAssertTrue(keyboard.exists && keyboard.frame.height > 150, "the keyboard stayed up")
+        let lower = foldedHeader.frame
+        waitUntil(foldedHeader.frame == lower && abs(foldedHeader.frame.maxY - keyboardTop(keyboard)) <= 1,
+                  "#swift's strip just above the keyboard: \(foldedHeader.frame), the keyboard's top \(keyboardTop(keyboard))")
+        let upperBox = first.textViews["composer"]
+        waitUntil(upperBox.frame.maxY <= foldedHeader.frame.minY + 0.5 && upperBox.isHittable,
+                  "#vela's message box above #swift's strip: \(upperBox.frame), \(foldedHeader.frame)")
+        app.typeText("k")
+        waitUntil((upperBox.value as? String)?.lowercased() == "k", "typed in #vela's: \(upperBox.value ?? "")")
+        XCTAssertEqual((box.value as? String)?.lowercased(), "o", "#swift's kept what it had")
+        shot("folded, typing in the upper tile")
+
+        // The keyboard away: both as they were.
+        swipeTheKeyboardAway()
+        XCTAssertTrue(foldedHeader.waitForNonExistence(timeout: 5), "nothing folded")
+        waitUntil(abs(first.frame.height - atRest.0.height) <= 1 && abs(second.frame.height - atRest.1.height) <= 1,
+                  "both as they were: \(first.frame), \(second.frame); at rest \(atRest)")
+        XCTAssertTrue(stacked(first.frame, second.frame))
+    }
+
+    /// An empty tile hides while you type in the other, which has the
+    /// whole height, and comes back when the keyboard goes down.
+    func testWithTheOnScreenKeyboardAnEmptyTileHides() {
+        launch(["--tile", "#vela", "--tile", "empty", "--active-tile", "1"])
+        let first = tile(1)
+        let choose = app.staticTexts["Choose a Conversation"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10), "the empty tile")
+        let keyboard = typeOnScreen("o", inTile: 1)
+        let box = first.textViews["composer"]
+        waitUntil(box.frame.maxY <= keyboardTop(keyboard) + 0.5 && box.isHittable, "#vela's message box above the keyboard")
+        waitUntil(!choose.isHittable, "the empty tile hidden")
+        XCTAssertFalse(foldedHeader.exists, "no header to fold to")
+        XCTAssertEqual(first.frame.maxY, keyboardTop(keyboard), accuracy: 1, "#vela down to the keyboard: \(first.frame)")
+        shot("empty tile hidden")
+        swipeTheKeyboardAway()
+        waitUntil(choose.isHittable, "the empty tile back")
+    }
+
+    /// In landscape, the keyboard leaves the two side by side.
+    func testWithTheOnScreenKeyboardLandscapeKeepsBoth() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        waitUntil(window.frame.width > window.frame.height, "landscape")
+        let first = tile(1), second = tile(2)
+        waitUntil(besideEachOther(first.frame, second.frame), "side by side")
+        let keyboard = typeOnScreen("o", inTile: 2)
+        let box = second.textViews["composer"]
+        waitUntil(box.frame.maxY <= keyboardTop(keyboard) + 0.5, "#swift's message box above the keyboard: \(box.frame), \(keyboard.frame)")
+        XCTAssertTrue(besideEachOther(first.frame, second.frame), "still side by side: \(first.frame), \(second.frame)")
+        XCTAssertEqual(tilesShown(), 2, "both")
+        XCTAssertFalse(foldedHeader.exists, "nothing folded")
+        shot("landscape, keyboard up")
     }
 }

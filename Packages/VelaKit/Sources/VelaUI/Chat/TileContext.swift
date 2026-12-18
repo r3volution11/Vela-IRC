@@ -32,6 +32,11 @@ struct TileContext: Equatable {
     /// The tiles don't fit, so the window shows this one, the active one,
     /// alone (`TileFit`), with a way to the others in its header.
     var isFolded = false
+    /// On iPhone, with the on-screen keyboard up for the other tile: this
+    /// one is folded to its header (or hidden, when it's empty), a button
+    /// that switches to it (`TileFit.keyboardFold`). What's under the
+    /// header is out of sight, and out of VoiceOver's reach.
+    var isFoldedToHeader = false
     /// Room the header leaves before its title, for the window's buttons
     /// when they sit over it; nil for the usual margin.
     var leadingInset: CGFloat?

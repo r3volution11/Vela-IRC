@@ -126,10 +126,14 @@ struct TileAccessibility: ViewModifier {
     func body(content: Content) -> some View {
         if tileContext.isTiled {
             content
-                .accessibilityElement(children: .contain)
+                // Folded to its header with the keyboard up, the tile is
+                // its header's one button (`FoldedTileButton`), beside it:
+                // nothing in it is reached, nor left where it was.
+                .accessibilityElement(children: tileContext.isFoldedToHeader ? .ignore : .contain)
                 .accessibilityLabel(Self.label(name: name, place: place, isActive: tileContext.isActive))
                 .accessibilityValue(place)
                 .accessibilityAddTraits(tileContext.isActive ? .isSelected : [])
+                .accessibilityHidden(true, isEnabled: tileContext.isFoldedToHeader)
                 .tileDragAccessibilityFrame()
         } else {
             content

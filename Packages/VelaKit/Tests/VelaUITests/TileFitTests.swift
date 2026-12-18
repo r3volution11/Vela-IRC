@@ -207,6 +207,80 @@ import Testing
         #expect(TileFit.minimum(textScale: phoneScale(body: 17)) == CGSize(width: 369, height: 271))
     }
 
+    // MARK: The keyboard fold
+
+    /// With the keyboard up, the iPhone's tile you aren't typing in folds
+    /// to its header, whichever of the two you're typing in; an empty one
+    /// hides. Side by side (landscape), or with more than two, nothing
+    /// folds.
+    @Test func theTileYouArentTypingInFoldsToItsHeader() {
+        let stacked = TileFit.followingShape(layout([a, b], .stacked).root, in: CGSize(width: 402, height: 778))
+        let header: (Tile) -> CGFloat = { $0.id == a.id ? 51.6 : 0 }
+        #expect(TileFit.keyboardFold(of: stacked, active: b.id, strip: header) == TileFold(tile: a.id, length: 52))
+        #expect(TileFit.keyboardFold(of: stacked, active: a.id, strip: header) == TileFold(tile: b.id, length: 0))
+        #expect(TileFold(tile: b.id, length: 0).hides)
+        #expect(TileFit.keyboardFold(of: stacked, active: c.id, strip: header) == nil, "not one of the two")
+        let turned = TileFit.followingShape(layout([a, b], .stacked).root, in: CGSize(width: 750, height: 381))
+        #expect(TileFit.keyboardFold(of: turned, active: b.id, strip: header) == nil, "side by side")
+        #expect(TileFit.keyboardFold(of: layout([a, b, c], .stacked).root, active: b.id, strip: header) == nil)
+        #expect(TileFit.keyboardFold(of: .tile(a), active: a.id, strip: header) == nil)
+    }
+
+    /// The folded tile is its strip, at the top or the bottom, and the
+    /// other takes the rest; hidden, it takes the line between them too.
+    @Test func aFoldedTileKeepsItsStrip() {
+        let stacked = layout([a, b], .stacked).root
+        let room = CGRect(x: 0, y: 0, width: 402, height: 484)
+        let top = TileFold(tile: a.id, length: 52).geometry(of: stacked, in: room, spacing: 1)
+        #expect(top.tiles[a.id] == CGRect(x: 0, y: 0, width: 402, height: 52))
+        #expect(top.tiles[b.id] == CGRect(x: 0, y: 53, width: 402, height: 431))
+        #expect(top.dividers.first?.frame == CGRect(x: 0, y: 52, width: 402, height: 1))
+        let bottom = TileFold(tile: b.id, length: 52).geometry(of: stacked, in: room, spacing: 1)
+        #expect(bottom.tiles[a.id] == CGRect(x: 0, y: 0, width: 402, height: 431))
+        #expect(bottom.tiles[b.id] == CGRect(x: 0, y: 432, width: 402, height: 52))
+        let hidden = TileFold(tile: b.id, length: 0).geometry(of: stacked, in: room, spacing: 1)
+        #expect(hidden.tiles[a.id] == room)
+        #expect(hidden.tiles[b.id]?.height == 0)
+        // Not the fold's split: as it is.
+        let row = layout([a, b], .sideBySide).root
+        #expect(TileFold(tile: a.id, length: 52).geometry(of: row, in: room, spacing: 1).tiles == TileGeometry(row, in: room, spacing: 1).tiles)
+    }
+
+    /// The fold follows the keyboard: as far folded as the tiles have
+    /// shrunk of its reach, even before its notification comes (the first
+    /// layout as it comes up), and with Reduce Motion all at once, as the
+    /// notification says it's up. A hardware keyboard's bar folds nothing.
+    @Test func theFoldFollowsTheKeyboard() {
+        let fold = TileFold(tile: a.id, length: 52)
+        func amount(height: CGFloat, overlap: CGFloat, follows: Bool = true, folds: TileFold? = fold) -> CGFloat {
+            TileTreeLayout.Folding(fold: folds, box: TileFoldBox(), keyboardOverlap: overlap, followsTheKeyboard: follows)
+                .amount(height: height, resting: 778)
+        }
+        #expect(amount(height: 778, overlap: 0) == 0)
+        #expect(amount(height: 484, overlap: 0) == 1, "laid out before the notification")
+        #expect(amount(height: 484, overlap: 294) == 1)
+        #expect(amount(height: 631, overlap: 294) == 0.5, "halfway, as a finger swipes it away")
+        #expect(amount(height: 723, overlap: 55) == 0, "a hardware keyboard's bar")
+        #expect(amount(height: 484, overlap: 294, folds: nil) == 0)
+        #expect(amount(height: 778, overlap: 294, follows: false) == 1, "with Reduce Motion")
+        #expect(amount(height: 484, overlap: 0, follows: false) == 0)
+    }
+
+    /// The tiles' height at rest stays as the on-screen keyboard takes its
+    /// room, until it's gone; a new width, a taller room or a hardware
+    /// keyboard's bar is a new rest.
+    @Test func theRestIsKeptWhileTheKeyboardIsUp() {
+        let box = TileFoldBox()
+        #expect(box.restingHeight(width: 402) == nil)
+        #expect(box.rest(CGSize(width: 402, height: 778), keyboardIsUp: false) == 778)
+        #expect(box.rest(CGSize(width: 402, height: 484), keyboardIsUp: false) == 778, "before the notification")
+        #expect(box.rest(CGSize(width: 402, height: 600), keyboardIsUp: true) == 778, "swiped partway")
+        #expect(box.restingHeight(width: 402) == 778)
+        #expect(box.rest(CGSize(width: 402, height: 723), keyboardIsUp: false) == 723, "a hardware keyboard's bar")
+        #expect(box.rest(CGSize(width: 750, height: 381), keyboardIsUp: false) == 381, "turned")
+        #expect(box.restingHeight(width: 402) == nil)
+    }
+
     // MARK: The empty tile
 
     /// Choose a Conversation lists as many of your recent conversations as

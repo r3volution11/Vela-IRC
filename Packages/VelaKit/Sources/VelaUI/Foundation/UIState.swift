@@ -208,6 +208,9 @@ public final class UIState {
     let tileDrag = TileDrag()
     /// A divider being dragged: its split's shares, as they go.
     let tileFractions = TileLiveFractions()
+    /// On iPhone, each tile header's height: the strip the tile folds to
+    /// while the keyboard is up for the other (`TileKeyboardFold`).
+    var tileHeaderHeights: [TileID: CGFloat] = [:]
     /// Where a message list was reading, for the list made in its place
     /// as tiling starts or ends.
     let listHandover = ListHandover()

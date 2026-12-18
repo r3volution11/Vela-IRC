@@ -130,6 +130,7 @@ struct TileView: View {
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
                     .tileDragShift(.header)
+                    .modifier(TileHeaderHeight(tile: tile.id))
             } else if tileRole.isTiled {
                 // An empty tile has no header: Choose a Conversation fills it.
             } else {

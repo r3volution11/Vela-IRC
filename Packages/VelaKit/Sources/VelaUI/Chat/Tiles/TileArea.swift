@@ -29,7 +29,10 @@ import VelaTheme
 /// On iPhone (`TilingFeature.tilesFollowShape`) its two tiles follow the
 /// shape of their room, stacked upright and side by side in landscape,
 /// whatever arrangement was saved, with a smallest tile of its own, so
-/// they fold to one at the accessibility text sizes.
+/// they fold to one at the accessibility text sizes. Stacked, with the
+/// on-screen keyboard up, the tile you're typing in grows and the other
+/// folds to its header (`TileKeyboardFold`); the keyboard never folds them
+/// to one or turns them side by side.
 struct TileArea: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -39,11 +42,31 @@ struct TileArea: View {
     /// In a compact layout (a narrow iPad window), the tiles fold; not in
     /// the iPhone's, which is the layout it always has.
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.reducesMotion) private var reducesMotion
 
     /// The tiles' area, for folding.
     @State private var size: CGSize = .zero
+    /// On iPhone: how far the on-screen keyboard reaches into the tiles'
+    /// area (`PhoneKeyboard`), 0 while it's down.
+    @State private var keyboardOverlap: CGFloat = 0
+    /// On iPhone: the tiles' height with the keyboard down, and the folded
+    /// tile's, as the layout last had them (`TileFoldBox`).
+    @State private var foldBox = TileFoldBox()
 
     private var followsShape: Bool { TilingFeature.tilesFollowShape }
+
+    /// The room the tiles are shaped and fitted in: on iPhone with a
+    /// keyboard up, as it was without it, so the keyboard never folds them
+    /// to one, nor turns them side by side.
+    private var fitSize: CGSize {
+        guard followsShape else { return size }
+        return CGSize(width: size.width, height: foldBox.restingHeight(width: size.width) ?? size.height)
+    }
+
+    /// The on-screen keyboard is up (more than a hardware keyboard's bar).
+    private var keyboardIsUp: Bool {
+        keyboardOverlap > PhoneKeyboard.foldingOverlap
+    }
 
     var body: some View {
         // One structure for one tile and several (and folded): the window's
@@ -54,15 +77,20 @@ struct TileArea: View {
         let foldsAlways = compactShell != nil && !followsShape
         // The tree saved, as this window arranges it: on iPhone, by the
         // shape of its room.
-        let saved = layout.map { followsShape ? TileFit.followingShape($0.root, in: size) : $0.root }
+        let fitSize = self.fitSize
+        let saved = layout.map { followsShape ? TileFit.followingShape($0.root, in: fitSize) : $0.root }
         // The tree as laid out: its shares moved to give every tile room,
         // or nil when they can't all have it (folded).
         let fitted = saved.flatMap { root in
             size == .zero && !foldsAlways
                 ? root
-                : TileFit.fitted(root, in: size, minimum: minimum, spacing: spacing, isCompact: foldsAlways)
+                : TileFit.fitted(root, in: fitSize, minimum: minimum, spacing: spacing, isCompact: foldsAlways)
         }
         let fits = layout == nil || fitted != nil
+        // iPhone, stacked: the tile that folds to its header while the
+        // keyboard is up, and whether it is now.
+        let fold = keyboardFold(fitted, layout: layout)
+        let keyboardFolds = fold != nil && keyboardIsUp
         let placement = placement
         let gap = layout == nil ? 0 : self.gap
         VStack(spacing: 0) {
@@ -74,7 +102,7 @@ struct TileArea: View {
                 TileDragOfferView()
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            tiles(layout, saved: saved, fitted: fitted, minimum: minimum, gap: gap)
+            tiles(layout, saved: saved, fitted: fitted, minimum: minimum, gap: gap, fold: fold, keyboardFolds: keyboardFolds)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(gap)
                 .background { if gap > 0 { theme[ThemeKey.tileGap] } }
@@ -85,10 +113,30 @@ struct TileArea: View {
                 TabStackView(placement: .bottom)
             }
         }
-        .onChange(of: layout == nil || fits, initial: true) { _, fits in app.setTilesFolded(!fits) }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            keyboardMoved(PhoneKeyboard.overlap(for: note))
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardMoved(0)
+        }
+        // VoiceOver finds the folded tile's button, and the other tile
+        // where it is now.
+        .onChange(of: keyboardFolds) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+        #endif
+        // Folded to one, or (iPhone) to a header while the keyboard is up:
+        // only the active tile's conversation is on screen.
+        .onChange(of: layout != nil && (!fits || keyboardFolds), initial: true) { _, folded in app.setTilesFolded(folded) }
         .onDisappear { app.setTilesFolded(false) }
-        // Switching tiles is said, with where the tile is.
-        .onChange(of: layout?.activeTileID) { _, id in if let id { announceActiveTile(id) } }
+        // Switching tiles is said, with where the tile is. On iPhone with
+        // the keyboard folding a tile, the keys go with the active one,
+        // however it was switched to: the tile you type in is the one
+        // that's open.
+        .onChange(of: layout?.activeTileID) { _, id in
+            guard let id else { return }
+            announceActiveTile(id)
+            if keyboardFolds { uiState.focusInput(tile: id) }
+        }
     }
 
     // MARK: Tiles
@@ -104,16 +152,37 @@ struct TileArea: View {
         TileChromePlacement(style: style)
     }
 
+    /// On iPhone, two tiles stacked: the one you aren't typing in, which
+    /// folds to its header while the keyboard is up (an empty one hides).
+    /// Not while something covers the tiles (the palette, a panel, a
+    /// sheet), whose field the keyboard is for.
+    private func keyboardFold(_ fitted: TileNode?, layout: TileLayout?) -> TileFold? {
+        guard followsShape, let fitted, let layout, !Self.isCovered(uiState), uiState.compactPanel == nil else { return nil }
+        return TileFit.keyboardFold(of: fitted, active: layout.activeTileID) { [uiState] tile in
+            tile.bufferID == nil ? 0 : uiState.tileHeaderHeights[tile.id] ?? 52
+        }
+    }
+
+    #if os(iOS)
+    private func keyboardMoved(_ overlap: CGFloat) {
+        guard followsShape, abs(overlap - keyboardOverlap) > 0.5 else { return }
+        keyboardOverlap = overlap
+    }
+    #endif
+
     /// The tiles on screen: the window's one (no `layout`); every tile; or,
     /// when they don't fit, the active one alone.
-    private func tiles(_ layout: TileLayout?, saved: TileNode?, fitted: TileNode?, minimum: CGSize, gap: CGFloat) -> some View {
+    private func tiles(
+        _ layout: TileLayout?, saved: TileNode?, fitted: TileNode?, minimum: CGSize, gap: CGFloat, fold: TileFold?, keyboardFolds: Bool
+    ) -> some View {
         let solo = Tile(id: app.activeTileID, bufferID: app.selectedBufferID)
         let isTree = layout != nil && fitted != nil
         let fits = layout == nil || fitted != nil
         let root: TileNode = fitted ?? .tile(layout?.activeTile ?? solo)
         let shown: [Tile] = isTree ? layout!.tiles : [layout?.activeTile ?? solo]
         let spacing = isTree ? spacing : 0
-        let geometry = TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: spacing)
+        let bounds = CGRect(origin: .zero, size: size)
+        let geometry = keyboardFolds ? fold!.geometry(of: root, in: bounds, spacing: spacing) : TileGeometry(root, in: bounds, spacing: spacing)
         let edges = TileTreeEdges.edges(of: root)
         let capacity = MessageTextCache.capacity(forTiles: shown.count)
         let animatesOthers = app.settings[.navigationAnimateOtherTiles]
@@ -124,9 +193,19 @@ struct TileArea: View {
         let resize: TileResizeStyle = app.settings[.navigationTileDividerDrag] == .moveTiles ? .transform : .line
         // Laid out with the saved shares only: a drag moves the tiles as
         // they're drawn (`TileDragTransform`).
-        return TileTreeLayout(root: root, spacing: spacing, fractions: [:]) {
+        // The fold follows the keyboard: laid out from the tiles' height as
+        // it comes up and goes down, it moves with the keyboard's own
+        // animation, and with a finger swiping it away. With Reduce Motion,
+        // it's there at once, as the keyboard says it's up.
+        let folding = TileTreeLayout.Folding(
+            fold: fold, box: foldBox, keyboardOverlap: keyboardOverlap, followsTheKeyboard: !reducesMotion
+        )
+        return TileTreeLayout(root: root, spacing: spacing, fractions: [:], folding: followsShape ? folding : nil) {
             ForEach(shown) { tile in
-                let context = context(for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits)
+                let isFoldedToHeader = keyboardFolds && fold?.tile == tile.id
+                let context = context(
+                    for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits, isFoldedToHeader: isFoldedToHeader
+                )
                 TileView(tile: tile)
                     .environment(\.tileID, tile.id)
                     .environment(\.tileContext, context)
@@ -137,9 +216,15 @@ struct TileArea: View {
                     ))
                     .environment(\.textCacheCapacity, capacity)
                     .environment(\.tileMotion, TileMotion(
-                        animates: context.isActive || animatesOthers,
-                        playsMedia: context.isActive || playsInOthers,
+                        animates: context.isActive || (animatesOthers && !isFoldedToHeader),
+                        playsMedia: context.isActive || (playsInOthers && !isFoldedToHeader),
                         holdsForDrag: dragging
+                    ))
+                    .modifier(TileKeyboardFold(
+                        tile: tile,
+                        box: foldBox,
+                        mayFold: fold?.tile == tile.id,
+                        isFolded: isFoldedToHeader
                     ))
                     // Where the layout puts it: a drag's effects move from
                     // here, so a save at a rest moves both together.
@@ -159,6 +244,10 @@ struct TileArea: View {
                     ) { fractions, minimumShare in
                         app.setTileFractions(fractions, at: divider.path, minimum: minimumShare)
                     }
+                    // With a tile folded to its header, the line between
+                    // them is only drawn.
+                    .allowsHitTesting(!keyboardFolds)
+                    .accessibilityHidden(true, isEnabled: keyboardFolds)
                     .layoutValue(key: TileSlotKey.self, value: .divider(divider.id))
                 }
             }
@@ -174,11 +263,13 @@ struct TileArea: View {
                     if app.activeTileID != id { app.activateTile(id) }
                 }
                 #else
-                // So does a touch, as it lands.
+                // So does a touch, as it lands; not a folded tile's, whose
+                // header's button switches to it as the tiles move.
+                let foldedTile = keyboardFolds ? fold?.tile : nil
                 TileTouchMonitor(geometry: geometry) { [uiState] in
                     Self.isCovered(uiState)
                 } onTile: { [app] id in
-                    if app.activeTileID != id { app.activateTile(id) }
+                    if id != foldedTile, app.activeTileID != id { app.activateTile(id) }
                 }
                 #endif
                 // The display's frames, for a divider dragged.
@@ -223,7 +314,7 @@ struct TileArea: View {
 
     /// What tile `tile`'s views know about it: with no `layout`, the
     /// window's one tile.
-    private func context(for tile: Tile, in layout: TileLayout?, edges: TileEdges, isFolded: Bool) -> TileContext {
+    private func context(for tile: Tile, in layout: TileLayout?, edges: TileEdges, isFolded: Bool, isFoldedToHeader: Bool) -> TileContext {
         guard let layout else {
             return TileContext(id: tile.id, isActive: true, index: 0, count: 1, edges: .all, hostsAccessories: true)
         }
@@ -249,6 +340,7 @@ struct TileArea: View {
             hostsAccessories: isTop && edges.contains(.trailing) && !placement.stripHostsAccessories,
             isTiled: true,
             isFolded: isFolded,
+            isFoldedToHeader: isFoldedToHeader,
             leadingInset: underWindowButtons ? trafficLightInset(style: style, sidebarCollapsed: false) : 16,
             dragsWindow: isTop && !placement.tabsAbove
         )
@@ -632,18 +724,68 @@ nonisolated struct TileSlotKey: LayoutValueKey {
 }
 
 /// Places tiles and dividers where `TileGeometry` says, from the tree and
-/// (while a divider is dragged) its live fractions.
+/// (while a divider is dragged) its live fractions; on iPhone, with the
+/// tile you aren't typing in folded to its header while the keyboard is up
+/// (`folding`).
 nonisolated struct TileTreeLayout: Layout {
     var root: TileNode
     var spacing: CGFloat
     var fractions: [[Int]: [Double]]
+    var folding: Folding?
+
+    /// An iPhone's keyboard fold, worked out at the height the tiles are
+    /// given, as they're laid out: as the keyboard comes up, SwiftUI lays
+    /// them out at their new height before the keyboard's notification
+    /// arrives, and lays them out frame by frame as a finger swipes it
+    /// away, so the fold moves with the keyboard, its animation or the
+    /// finger, rather than after it.
+    struct Folding {
+        /// The tile that folds, and its strip.
+        var fold: TileFold?
+        var box: TileFoldBox
+        /// How far the keyboard reaches, as its notification said.
+        var keyboardOverlap: CGFloat
+        /// Folded as far as the keyboard has come; with Reduce Motion,
+        /// all at once when its notification says it's up.
+        var followsTheKeyboard: Bool
+
+        /// How folded the tile is in an area `height` tall, from 0 (as
+        /// laid out at rest) to 1 (down to its strip), with the area's
+        /// height at rest.
+        func amount(height: CGFloat, resting: CGFloat) -> CGFloat {
+            guard fold != nil else { return 0 }
+            guard followsTheKeyboard else { return keyboardOverlap > PhoneKeyboard.foldingOverlap ? 1 : 0 }
+            let shrink = resting - height
+            // The keyboard's whole reach: what its notification said, or
+            // before that (the first layout as it comes up) all it took.
+            let reach = max(keyboardOverlap, shrink)
+            guard reach > PhoneKeyboard.foldingOverlap, shrink > 0 else { return 0 }
+            return min(1, shrink / reach)
+        }
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let geometry = TileGeometry(root, in: bounds, spacing: spacing, fractions: fractions)
+        var folded: TileGeometry?
+        if let folding {
+            let resting = folding.box.rest(bounds.size, keyboardIsUp: folding.keyboardOverlap > PhoneKeyboard.foldingOverlap)
+            let amount = folding.amount(height: bounds.height, resting: resting)
+            if let fold = folding.fold, amount > 0 {
+                // The tile keeps the height it had at rest, its strip
+                // shrinking from that to its header's.
+                let atRest = TileGeometry(root, in: CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: resting), spacing: spacing)
+                let full = atRest.tiles[fold.tile]?.height ?? 0
+                let strip = (fold.length + (full - fold.length) * (1 - amount)).rounded()
+                folded = TileFold(tile: fold.tile, length: amount >= 1 ? fold.length : strip).geometry(of: root, in: bounds, spacing: spacing)
+                folding.box.folded = [fold.tile: full]
+            } else {
+                folding.box.folded = [:]
+            }
+        }
+        let geometry = folded ?? TileGeometry(root, in: bounds, spacing: spacing, fractions: fractions)
         let dividers = Dictionary(geometry.dividers.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
         for subview in subviews {
             let frame: CGRect? = switch subview[TileSlotKey.self] {

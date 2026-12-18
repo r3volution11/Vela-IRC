@@ -156,6 +156,20 @@ nonisolated enum TileFit {
         return .split(split)
     }
 
+    /// An iPhone's two stacked tiles with the on-screen keyboard up: the
+    /// one you aren't typing in (not `active`) folds to its header,
+    /// `strip(tile)` points tall, or hides when that's 0 (an empty tile).
+    /// Nil when `root` isn't two tiles stacked: in landscape they stay side
+    /// by side.
+    static func keyboardFold(of root: TileNode, active: TileID, strip: (Tile) -> CGFloat) -> TileFold? {
+        guard case .split(let split) = root, split.axis == .vertical, split.children.count == 2,
+              case .tile(let first) = split.children[0], case .tile(let second) = split.children[1],
+              first.id == active || second.id == active
+        else { return nil }
+        let other = first.id == active ? second : first
+        return TileFold(tile: other.id, length: max(0, strip(other).rounded(.up)))
+    }
+
     /// Whether every tile of `root` can be at least `minimum` in `size`:
     /// as its shares say, or with them moved enough to make room
     /// (``fitted(_:in:minimum:spacing:)``).
@@ -325,6 +339,31 @@ nonisolated enum TileFit {
         if fractions[index] - minimums.before > slack { directions.insert(.towardStart) }
         if fractions[index + 1] - minimums.after > slack { directions.insert(.towardEnd) }
         return directions
+    }
+}
+
+/// One of two stacked tiles kept to a strip `length` points tall, the other
+/// taking the rest (`TileFit.keyboardFold(of:active:strip:)`). A strip of
+/// 0 hides the tile, and the line between them with it.
+nonisolated struct TileFold: Equatable, Sendable {
+    var tile: TileID
+    var length: CGFloat
+
+    var hides: Bool { length <= 0 }
+
+    /// Where `root`'s tiles and divider go in `rect` with the fold: as
+    /// `TileGeometry` lays them out, the split's shares set so the folded
+    /// tile is `length` tall (`root` as it is when it isn't the fold's
+    /// split).
+    func geometry(of root: TileNode, in rect: CGRect, spacing: CGFloat) -> TileGeometry {
+        guard case .split(var split) = root, split.axis == .vertical, split.children.count == 2,
+              let index = split.children.firstIndex(where: { $0.tiles.first?.id == tile })
+        else { return TileGeometry(root, in: rect, spacing: spacing) }
+        let spacing = hides ? 0 : spacing
+        let room = max(1, rect.height - spacing)
+        let share = Double(min(1, length / room))
+        split.fractions = index == 0 ? [share, 1 - share] : [1 - share, share]
+        return TileGeometry(.split(split), in: rect, spacing: spacing)
     }
 }
 
