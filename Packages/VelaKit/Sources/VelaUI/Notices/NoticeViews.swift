@@ -123,8 +123,8 @@ struct NoticeBody<Actions: View>: View {
     @ViewBuilder let actions: Actions
     @AccessibilityFocusState private var titleFocused: Bool
 
-    /// iPhone landscape: a card leaves out where to change it later
-    /// (Settings says so too).
+    /// iPhone landscape: a sheet puts its symbol above the title, as on
+    /// the Mac and iPad.
     private var shortScreen: Bool {
         #if os(iOS)
         verticalSizeClass == .compact
@@ -155,7 +155,10 @@ struct NoticeBody<Actions: View>: View {
                         .foregroundStyle(theme[shape == .sheet ? ThemeKey.popoverForeground : secondaryKey])
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let footnote = words.footnote, !inSettings, !(shortScreen && shape != .sheet) {
+                // Where the choice lives, as an offer's last line: on every
+                // device and in landscape too, but not in Settings, where
+                // it already is.
+                if let footnote = words.footnote, !inSettings {
                     Text(footnote)
                         .font(.ui(size: 12))
                         .foregroundStyle(theme[secondaryKey])

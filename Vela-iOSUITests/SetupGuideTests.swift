@@ -240,4 +240,18 @@ final class SetupGuideTests: XCTestCase {
         app.buttons["Choose…"].tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5), "asked again")
     }
+
+    // MARK: The offer to Vela 1's people
+
+    /// Set Up Vela's offer, a card above the message box: on an iPhone
+    /// turned on its side too, its last line says where to find it later.
+    func testTheOfferCardSaysWhereItLivesInLandscape() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch(["--setup-guide-offer", "--select", "Libera.Chat/#vela"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(element("Make Vela 2 Yours", in: app).waitForExistence(timeout: 20), "the card")
+        XCTAssertTrue(element("You can find it later in Settings → Presets.", in: app).exists, "its last line")
+        XCTAssertTrue(app.buttons["Not Now"].isHittable, "Not Now")
+        XCTAssertTrue(app.buttons["Customize Appearance"].isHittable, "Customize Appearance")
+    }
 }
