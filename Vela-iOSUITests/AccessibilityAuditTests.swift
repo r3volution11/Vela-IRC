@@ -834,8 +834,8 @@ struct AuditExemption {
         ) { isPad && ["customize layout", "customize text"].contains($0.screen) && $0.element == nil },
         AuditExemption(
             type: .textClipped,
-            reason: "Text the audit can't name an element for on Choose a Layout on iPad: the same pictures, their bars read as text, which keep their size"
-        ) { isPad && $0.screen == "customize layout" && $0.element == nil },
+            reason: "Text the audit can't name an element for on Customize Appearance's pages on iPad: on Choose a Layout the same pictures, their bars read as text, which keep their size; on every page, now and then, the subtitle and the preview's lines excused above, which the audit reports again without naming them"
+        ) { isPad && $0.screen.hasPrefix("customize") && $0.element == nil },
         AuditExemption(
             type: .elementDetection,
             reason: "On iPad a sheet (Settings, a Recap, Find Channels, Quick Connect, Choose Another Nickname) is a card in the middle of the screen, with the window around it in view, as iPadOS draws it; while it's up the window is out of VoiceOver's reach, as a modal sheet's is, and the audit's text recognition reads the window's text there (the sidebar, the conversation's lines, its title) and finds no element for it. The window's own audits check it uncovered, and on iPhone, where these sheets cover the screen, the same audits check their text with nothing behind it"
