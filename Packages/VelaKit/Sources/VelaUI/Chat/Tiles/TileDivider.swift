@@ -26,6 +26,10 @@ import VelaTheme
 /// side is as small as it may be, a one-way arrow pointing the way it can
 /// still go, as a split view's is (`TileDividerPointer`).
 ///
+/// On iPad it looks the same, a line, and takes a finger 20 points across
+/// it rather than the pointer's 8; the handle shows as soon as a finger is
+/// on it, before it moves.
+///
 /// VoiceOver hears a slider, "Divider between #vela and #swift", at the
 /// percentage of the split before it; a swipe up or down moves it 5%.
 /// With keyboard navigation on, Tab reaches it and the arrow keys along
@@ -48,6 +52,8 @@ struct TileDivider: View {
 
     @State private var dragStart: [Double]?
     @State private var hovering = false
+    /// A finger (or the pointer's button) is down on it, moved or not.
+    @State private var pressed = false
     @FocusState private var isFocused: Bool
     #if os(macOS)
     @State private var pointer = TileDividerPointer()
@@ -57,8 +63,33 @@ struct TileDivider: View {
     nonisolated static let step: Double = 0.05
 
     private var isHorizontal: Bool { divider.axis == .horizontal }
-    /// How wide the pointer's target is across the line.
-    private var target: CGFloat { max(8, gap + 4) }
+    /// How wide its target is across the line: a pointer's on the Mac, a
+    /// finger's on iPad.
+    private var target: CGFloat {
+        #if os(macOS)
+        max(8, gap + 4)
+        #else
+        max(20, gap + 8)
+        #endif
+    }
+    /// Where its drag starts: on iPad at the touch, so the handle shows
+    /// while the finger rests.
+    #if os(macOS)
+    private static let minimumDistance: CGFloat = 1
+    #else
+    private static let minimumDistance: CGFloat = 0
+    #endif
+
+    /// On iPad, the divider across the whole of the tiles is over those
+    /// inside them, where their fingers' targets cross its own.
+    private var zIndex: Double {
+        #if os(macOS)
+        1
+        #else
+        divider.path.isEmpty ? 2 : 1
+        #endif
+    }
+
     /// The smallest share saved with new shares: both sides already have
     /// theirs, so it moves neither.
     private var minimumShare: Double { min(minimumFractions.before, minimumFractions.after) }
@@ -75,7 +106,7 @@ struct TileDivider: View {
     }
 
     var body: some View {
-        let showsHandle = hovering || dragStart != nil || isFocused
+        let showsHandle = hovering || pressed || dragStart != nil || isFocused
         ZStack {
             if gap == 0 {
                 Rectangle().fill(theme[ThemeKey.paneDivider])
@@ -105,8 +136,12 @@ struct TileDivider: View {
                 #endif
                 .onHover { hovering = $0 }
                 .gesture(
-                    DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    DragGesture(minimumDistance: Self.minimumDistance, coordinateSpace: .global)
                         .onChanged { value in
+                            if !pressed { pressed = true }
+                            // On iPad it starts at the touch, for the handle;
+                            // it moves from a point.
+                            guard dragStart != nil || abs(value.translation.width) + abs(value.translation.height) >= 1 else { return }
                             let start = dragStart ?? divider.fractions
                             if dragStart == nil {
                                 dragStart = start
@@ -124,6 +159,7 @@ struct TileDivider: View {
                             #endif
                         }
                         .onEnded { _ in
+                            pressed = false
                             if let fractions = liveFractions[divider.path] { onCommit(fractions, minimumShare) }
                             liveFractions[divider.path] = nil
                             dragStart = nil
@@ -133,7 +169,7 @@ struct TileDivider: View {
                         }
                 )
         }
-        .zIndex(1)
+        .zIndex(zIndex)
         .focusable(interactions: .activate)
         .focusEffectDisabled()
         .focused($isFocused)

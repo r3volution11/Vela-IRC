@@ -6,10 +6,10 @@ import XCTest
 
 /// Tiles on iPad: splitting from the keyboard (⌘D, ⇧⌘D, ⌃⌘W, as on the
 /// Mac) and by touch (a row's Open in New Tile, a tile's header menu), a
-/// sidebar row dragged onto the tiles, a touch making a tile the active
-/// one, the keys going to the active tile's message box, the tiles
-/// folding in a narrow window, and Find in Conversation finding in the
-/// active tile.
+/// divider taking a finger beside its line, a sidebar row dragged onto the
+/// tiles, a touch making a tile the active one, the keys going to the
+/// active tile's message box, the tiles folding in a narrow window, and
+/// Find in Conversation finding in the active tile.
 ///
 /// Each tile is a group VoiceOver reads as its conversation, with "Tile 2
 /// of 3" for its value and the active one selected (`TileAccessibility`).
@@ -198,6 +198,28 @@ final class PadTileTests: XCTestCase {
         waitUntil(one.exists && two.exists && one.frame.maxY <= two.frame.minY + 1 && abs(one.frame.minX - two.frame.minX) < 1,
                   "stacked: tile 2 under tile 1")
         shot("stacked")
+    }
+
+    // MARK: Dividers
+
+    /// The divider between tiles takes a finger 20 points across it, not
+    /// only on its line: a drag starting 8 points beside the line moves it.
+    func testTheDividerTakesAFingerBesideItsLine() throws {
+        try launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        let divider = app.sliders.matching(NSPredicate(format: "label BEGINSWITH 'Divider between'")).firstMatch
+        XCTAssertTrue(divider.waitForExistence(timeout: 10), "the divider")
+        let frame = divider.frame
+        XCTAssertGreaterThanOrEqual(frame.width, 19.5, "a finger's width across: \(frame)")
+        let before = percent(divider)
+        let start = divider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).withOffset(CGVector(dx: 8, dy: 0))
+        start.press(forDuration: 0.4, thenDragTo: start.withOffset(CGVector(dx: -120, dy: 0)))
+        waitUntil(percent(divider) < before - 3, "moved left: \(divider.value ?? "") from \(before)%")
+        shot("divider moved")
+    }
+
+    /// A divider's place, from VoiceOver's "48 percent".
+    private func percent(_ divider: XCUIElement) -> Int {
+        (divider.value as? String).flatMap { Int($0.prefix { $0.isNumber }) } ?? -1
     }
 
     // MARK: Dragging
