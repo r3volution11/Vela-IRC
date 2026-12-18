@@ -213,11 +213,15 @@ struct FoldedTilesButton: View {
                 Button("Untile") { app.untile() }
             }
         } label: {
+            // Capped as the header's buttons are (`IconButton`), so at the
+            // accessibility sizes the conversation's name beside it keeps
+            // its room (on iPhone, where the tiles fold at those sizes, it
+            // was down to "#"); a touch and hold shows it large instead.
             HStack(spacing: 4) {
                 Image(systemName: "square.split.2x2")
-                    .font(.ui(size: 11, weight: .medium))
+                    .font(.ui(size: 11, upTo: 20, weight: .medium))
                 Text("\(tileContext.index + 1) of \(tileContext.count)")
-                    .font(.ui(size: 11, weight: .medium).monospacedDigit())
+                    .font(.ui(size: 11, upTo: 20, weight: .medium).monospacedDigit())
             }
             .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
             .padding(.horizontal, 7)
@@ -229,6 +233,11 @@ struct FoldedTilesButton: View {
         .buttonStyle(.plain)
         .fixedSize()
         .help("The tiles don't fit the window: this is \(tileContext.index + 1) of \(tileContext.count). ⌘[ and ⌘] go to the others.")
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label("Tiles, \(tileContext.index + 1) of \(tileContext.count)", systemImage: "square.split.2x2")
+        }
+        #endif
         .accessibilityLabel("Tiles, \(tileContext.index + 1) of \(tileContext.count)")
         .accessibilityHint("The tiles don't fit the window, so one shows at a time. Opens a menu of the others.")
     }
