@@ -62,6 +62,10 @@ struct MobileRootView: View {
         }
         // ⌘1–⌘9, with a keyboard.
         .background { TabShortcutButtons() }
+        // A conversation dragged onto the tiles: where it would go.
+        .overlay {
+            TileDropOverlay()
+        }
         // An expanded video fills the window, below the command palette.
         .overlay {
             ExpandedVideoOverlay()

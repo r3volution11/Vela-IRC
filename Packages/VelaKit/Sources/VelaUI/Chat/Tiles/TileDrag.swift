@@ -4,19 +4,23 @@
 
 #if os(macOS)
 import AppKit
+#else
+import UniformTypeIdentifiers
 #endif
 import SwiftUI
 import VelaCore
 import VelaStore
 import VelaTheme
 
-// Dragging a conversation onto the tiles (the Mac): a tab or a sidebar row
-// dragged out of its row tears off (`tileTearOff`), the tiles show where
-// it would go under the pointer (`TileDropOverlay`: the half a split would
-// give it, or the whole tile, with a label saying what letting go does),
-// and letting go there splits, swaps or replaces (`AppModel.drop`). Esc
-// lets go of it without dropping. Every drag has a menu way too: Open in
-// New Tile, a tile's Split Right and Split Down, Swap With and Move Beside.
+// Dragging a conversation onto the tiles. On the Mac, a tab or a sidebar
+// row dragged out of its row tears off (`tileTearOff`); on an iPad, it's
+// the system's drag and drop (`TileDragItem`, `TileDropTarget`). The tiles
+// show where it would go under the pointer or finger (`TileDropOverlay`:
+// the half a split would give it, or the whole tile, with a label saying
+// what letting go does), and letting go there splits, swaps or replaces
+// (`AppModel.drop`). Esc lets go of it on the Mac without dropping. Every
+// drag has a menu way too: Open in New Tile, a tile's Split Right and
+// Split Down, Swap With and Move Beside.
 
 /// A conversation being dragged onto the tiles, and where the tiles are.
 @MainActor
@@ -95,8 +99,9 @@ final class TileDrag {
 extension View {
     /// Lets this tab or sidebar row tear off onto the tiles when dragged
     /// out of its row: across it (`axis` is the row's), past a few points.
-    /// `onTearOff` stops the row's own reordering. Only while tiling is on,
-    /// on the Mac (an iPad drags with the system's drag and drop).
+    /// `onTearOff` stops the row's own reordering. Only while tiling is on.
+    /// On an iPad, the row is dragged with the system's drag and drop
+    /// instead: touched, held and moved.
     func tileTearOff(_ buffer: BufferModel, along axis: Axis, onTearOff: @escaping () -> Void = {}) -> some View {
         modifier(TileTearOffModifier(buffer: buffer, axis: axis, onTearOff: onTearOff))
     }
@@ -113,6 +118,9 @@ private struct TileTearOffModifier: ViewModifier {
     static let threshold: CGFloat = 28
 
     @State private var isTornOff = false
+    #if os(iOS)
+    @Environment(\.theme) private var theme
+    #endif
 
     func body(content: Content) -> some View {
         #if os(macOS)
@@ -140,10 +148,103 @@ private struct TileTearOffModifier: ViewModifier {
             content
         }
         #else
-        content
+        if TilingFeature.isEnabled, app.tileLimit > 1 {
+            // Its name, as the Mac shows it at the pointer.
+            content.draggable(TileDragItem.lifting(buffer.id)) {
+                DragGhost(bufferID: buffer.id)
+                    .environment(app)
+                    .environment(\.theme, theme)
+            }
+        } else {
+            content
+        }
         #endif
     }
 }
+
+#if os(iOS)
+/// A conversation dragged with the system's drag and drop (iPad), from a
+/// sidebar row or a tab onto the tiles. Only within Vela: no other app
+/// sees it, and it's no text for a message box.
+nonisolated struct TileDragItem: Codable, Transferable {
+    let bufferID: BufferID
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .velaConversation)
+            .visibility(.ownProcess)
+    }
+
+    /// The conversation lifted last, for the drop zones while it's dragged
+    /// over the tiles of any of Vela's windows: what's dragged can only be
+    /// read once it's let go.
+    @MainActor static var lifted: BufferID?
+
+    /// The item for `id`, as it's lifted (called as the drag starts).
+    @MainActor static func lifting(_ id: BufferID) -> TileDragItem {
+        lifted = id
+        return TileDragItem(bufferID: id)
+    }
+}
+
+extension UTType {
+    /// A conversation dragged onto the tiles (`TileDragItem`), declared in
+    /// the app's Info.plist.
+    nonisolated static let velaConversation = UTType(exportedAs: "io.github.r3volution11.vela.conversation")
+}
+
+/// The tiles as the system's drop target (iPad): the drop zones follow
+/// the finger (`TileDrag`, `TileDropOverlay`), and letting go splits,
+/// swaps or replaces, as the Mac's tear-off does.
+struct TileDropTarget: DropDelegate {
+    let app: AppModel
+    let uiState: UIState
+
+    func validateDrop(info: DropInfo) -> Bool {
+        info.hasItemsConforming(to: [.velaConversation])
+    }
+
+    func dropEntered(info: DropInfo) {
+        guard let id = TileDragItem.lifted else { return }
+        uiState.tileDrag.begin(id, at: global(info.location))
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let drag = uiState.tileDrag
+        if !drag.isDragging, let id = TileDragItem.lifted { drag.begin(id, at: global(info.location)) }
+        drag.move(to: global(info.location))
+        return DropProposal(operation: drag.target(at: global(info.location)) == nil ? .forbidden : .move)
+    }
+
+    func dropExited(info: DropInfo) {
+        uiState.tileDrag.cancel()
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let drag = uiState.tileDrag
+        let target = drag.target(at: global(info.location))
+        drag.cancel()
+        TileDragItem.lifted = nil
+        guard let target, let provider = info.itemProviders(for: [.velaConversation]).first else { return false }
+        // What was dragged, read now it's let go: the conversation itself,
+        // whichever window it came from.
+        _ = provider.loadTransferable(type: TileDragItem.self) { [app, uiState] result in
+            guard case .success(let item) = result else { return }
+            Task { @MainActor in
+                guard let buffer = app.session(for: item.bufferID.networkID)?.buffer(id: item.bufferID) else { return }
+                app.drop(buffer, on: target.tile, at: target.drop)
+                uiState.focusInput(tile: app.activeTileID)
+            }
+        }
+        return true
+    }
+
+    /// `location` is in the tiles' area; the drag's is in the window.
+    private func global(_ location: CGPoint) -> CGPoint {
+        let area = uiState.tileDrag.areaFrame
+        return CGPoint(x: location.x + area.minX, y: location.y + area.minY)
+    }
+}
+#endif
 
 /// Over the window while a conversation is dragged onto the tiles: the
 /// part of the tile under the pointer it would take (a half for a split,
@@ -178,8 +279,11 @@ struct TileDropOverlay: View {
                             .offset(x: zone.minX, y: zone.minY)
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: zone)
                     }
+                    #if os(macOS)
+                    // On an iPad, the system shows it under the finger.
                     DragGhost(bufferID: id)
                         .offset(x: drag.location.x - origin.x - 12, y: drag.location.y - origin.y - 10)
+                    #endif
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             }

@@ -181,6 +181,11 @@ struct TileArea: View {
             }
         }
         .publishesTileDropTargets(root, spacing: spacing, drag: uiState.tileDrag)
+        #if os(iOS)
+        // A conversation dragged from the sidebar or the tabs (the Mac's
+        // tear off with a gesture of their own).
+        .onDrop(of: [.velaConversation], delegate: TileDropTarget(app: app, uiState: uiState))
+        #endif
     }
 
     /// Something is over the tiles in their own window: a click or a tap
