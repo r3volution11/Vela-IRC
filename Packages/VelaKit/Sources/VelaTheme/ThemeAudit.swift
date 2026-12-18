@@ -127,9 +127,9 @@ public enum ThemeAudit {
     /// the reason, instead of a failure.
     ///
     /// Whoever needs more contrast gets it from Increase Contrast (a
-    /// high-contrast theme stands in) or the theme's high-contrast partner,
-    /// not from recoloring the theme. A future notice can read this list to
-    /// suggest that.
+    /// high-contrast theme stands in) or another theme, not from
+    /// recoloring the theme. The contrast offer (Settings → Appearance,
+    /// and once in the main window) reads this list to suggest that.
     public struct AsDesigned: Sendable, Hashable {
         /// The built-in theme's id: its file name, such as `dracula`.
         public let theme: String
@@ -137,12 +137,17 @@ public enum ThemeAudit {
         public let background: String
         /// Why, in words a person can read: "Dracula as designed: …".
         public let reason: String
+        /// What's fainter, in plain words for the contrast offer's "Some of
+        /// Dracula's text, like …, is fainter than Vela recommends":
+        /// "offline networks' names on the tabs".
+        public let inPlainWords: String
 
-        public init(theme: String, foreground: String, background: String, reason: String) {
+        public init(theme: String, foreground: String, background: String, reason: String, inPlainWords: String = "") {
             self.theme = theme
             self.foreground = foreground
             self.background = background
             self.reason = reason
+            self.inPlainWords = inPlainWords
         }
     }
 
@@ -343,17 +348,44 @@ public enum ThemeAudit {
         // takes #6A739C, 0.074 lighter.
         .init(
             theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabServerBackground,
-            reason: "Dracula as designed: an offline network keeps the sidebar's dim color on the lighter network row."
+            reason: "Dracula as designed: an offline network keeps the sidebar's dim color on the lighter network row.",
+            inPlainWords: "offline networks' names on the tabs"
         ),
         .init(
             theme: "dracula", foreground: ThemeKey.tabInactiveForeground, background: ThemeKey.tabGroupBackground,
-            reason: "Dracula as designed: an offline network keeps the sidebar's dim color in the title bar's network group."
+            reason: "Dracula as designed: an offline network keeps the sidebar's dim color in the title bar's network group.",
+            inPlainWords: "offline networks' names on the tabs"
         ),
     ]
 
     /// The as-designed entries for the theme with this id.
     public static func asDesigned(forTheme id: String) -> [AsDesigned] {
         asDesigned.filter { $0.theme == id }
+    }
+
+    /// The as-designed entries of the built-in theme `builtInID`, carried
+    /// over to `theme` (a copy of it, such as the theme editor's working
+    /// copy, with an id of its own) for the pairs whose two colors are
+    /// still the built-in's: those are short as its authors made them, not
+    /// by a change. A pair with either color changed isn't carried.
+    public static func asDesigned(carriedFrom builtInID: String, to theme: ResolvedTheme) -> [AsDesigned] {
+        let entries = asDesigned(forTheme: builtInID)
+        guard !entries.isEmpty, let definition = ThemeLoader.builtInDefinitions[builtInID],
+              let original = try? ThemeResolver.resolve(definition, id: builtInID, includeLoader: { try ThemeLoader.builtInDefinition(named: $0) }, overrides: [:])
+        else { return [] }
+        return entries.compactMap { entry in
+            guard theme.color(entry.foreground).hex == original.color(entry.foreground).hex,
+                  theme.color(entry.background).hex == original.color(entry.background).hex else { return nil }
+            return AsDesigned(theme: theme.id, foreground: entry.foreground, background: entry.background, reason: entry.reason, inPlainWords: entry.inPlainWords)
+        }
+    }
+
+    /// What's fainter in the theme with this id, in plain words, each once
+    /// and in the list's order: "offline networks' names on the tabs". Empty
+    /// for a theme with nothing kept as designed.
+    public static func fainterInPlainWords(forTheme id: String) -> [String] {
+        var seen: Set<String> = []
+        return asDesigned(forTheme: id).map(\.inPlainWords).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// What's wrong with an as-designed list, as messages; empty when
@@ -386,6 +418,9 @@ public enum ThemeAudit {
             let theme = try? ThemeResolver.resolve(definition, id: entry.theme, includeLoader: { try ThemeLoader.builtInDefinition(named: $0) }, overrides: [:])
             if let theme, let finding = audit(theme, asDesigned: []).first(where: { $0.foreground == entry.foreground && $0.background == entry.background }), finding.passes {
                 problems.append("\(definition.name): \(pair) passes now (\(String(format: "%.2f:1", finding.ratio))), so it no longer needs to be kept as designed.")
+            }
+            if entry.inPlainWords.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                problems.append("\(definition.name): \(pair) needs plain words for the contrast offer (what's fainter).")
             }
         }
         return problems

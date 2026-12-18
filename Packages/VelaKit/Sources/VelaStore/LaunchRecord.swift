@@ -15,6 +15,8 @@ import VelaFoundation
 /// - Messages hidden one at a time with Hide This Message
 ///   (``hiddenMessages``): on this device only, like the history they're in.
 /// - The setup guide's progress (``setupGuide``): each device's own.
+/// - The main window's notices answered here (``isNoticeAnswered(_:)``):
+///   an offer turned down or taken, app status read.
 ///
 /// Tests and demo mode use ``inMemory()``.
 @MainActor
@@ -82,6 +84,20 @@ public final class LaunchRecord {
         write(Keys.event(name), version)
     }
 
+    // MARK: Notices
+
+    /// Whether the window notice `id` was answered on this device: an offer
+    /// turned down or taken, or app status read (see `WindowNotices` in
+    /// VelaCore). Device-local, never synced.
+    public func isNoticeAnswered(_ id: String) -> Bool {
+        read(Keys.notice(id)) != nil
+    }
+
+    /// Records that the window notice `id` was answered, in `version`.
+    public func recordNoticeAnswered(_ id: String, version: String) {
+        write(Keys.notice(id), version)
+    }
+
     // MARK: Hidden messages
 
     /// The messages hidden one at a time (Hide This Message), oldest first:
@@ -113,6 +129,7 @@ public final class LaunchRecord {
         static let lastWhatsNewVersion = "Vela.whatsNew.lastVersion"
         static func migration(_ id: String) -> String { "Vela.migrations.\(id)" }
         static func event(_ name: String) -> String { "Vela.events.\(name)" }
+        static func notice(_ id: String) -> String { "Vela.notices.\(id)" }
     }
 }
 
@@ -128,7 +145,8 @@ public enum HistorySaveMigration {
     /// The ``LaunchRecord`` migration id.
     public static let id = "historySave"
     /// The ``LaunchRecord`` event recorded when history was kept, which
-    /// the What's New notice about it looks for.
+    /// the main window's card about it looks for (`WindowNotice.historyKept`
+    /// in VelaCore).
     public static let keptHistoryEvent = "history.keptOnUpgrade"
 
     /// Runs the migration unless it has run before. `savedHistory` is nil
