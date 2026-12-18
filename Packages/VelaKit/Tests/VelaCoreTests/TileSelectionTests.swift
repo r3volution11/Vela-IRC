@@ -252,43 +252,10 @@ struct TileSelectionTests {
     /// `readMarkerInterval` (left as it is: it's shared, and
     /// `ReadMarkerTests` change it).
     @Test func readMarkersAreSentForATileThatIsntActive() async throws {
-        let factory = MockTransportFactory { transport, _ in
-            transport.setResponder { line in
-                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time message-tags draft/read-marker"] }
-                if line.hasPrefix("CAP REQ :") { return [":irc.test CAP * ACK :\(line.dropFirst("CAP REQ :".count))"] }
-                if line == "CAP END" { return [":irc.test 001 doug :Welcome", ":irc.test 005 doug CHANTYPES=# :are supported"] }
-                if line.hasPrefix("JOIN ") {
-                    return line.dropFirst("JOIN ".count).split(separator: " ")[0].split(separator: ",").flatMap { channel in
-                        [":doug!d@host JOIN \(channel)", ":irc.test MARKREAD \(channel) timestamp=*"]
-                    }
-                }
-                return []
-            }
-        }
-        let folder = TemporaryFolder()
-        let app = AppModel(
-            settings: SettingsStore(fileURL: folder.url.appending(path: "settings.json"), watchForChanges: false),
-            networkStore: NetworkConfigStore(fileURL: folder.url.appending(path: "networks.json")),
-            database: nil,
-            keychain: .inMemory(),
-            notifier: SilentNotifier(),
-            isDemo: true
-        )
-        app.tileLimit = 6
-        var config = NetworkConfig(name: "Test", host: "irc.test", nick: "doug")
-        config.autoJoin = [AutoJoinChannel(name: "#vela"), AutoJoinChannel(name: "#swift")]
-        let session = NetworkSession(config: config, database: nil, transportFactory: factory.makeTransport)
-        app.installDemoSessions([session], selectsChannel: false)
-        session.connect()
+        let (app, session, transport, _) = try await connectedTiles()
         defer { session.shutdown() }
-        try await waitUntil(timeout: .seconds(30)) {
-            factory.latest != nil && session.buffer(named: "#swift") != nil && session.buffer(named: "#vela") != nil
-        }
-        let transport = try #require(factory.latest)
         let vela = try #require(session.buffer(named: "#vela"))
         let swift = try #require(session.buffer(named: "#swift"))
-        app.select(vela)
-        app.openInNewTile(swift)
         #expect(app.selectedBufferID == swift.id)
 
         // A line in #vela, on screen but not active: read as it arrives,
@@ -643,6 +610,113 @@ struct TileSelectionTests {
         #expect(vela.unreadCount == 0)
         app.setTilesFolded(false)
         #expect(app.shownBufferIDs == [vela.id, swift.id])
+    }
+
+    /// An app connected through a mock server with read markers, in #vela
+    /// and #swift side by side (#swift active), its window and the app
+    /// active. Notifications are recorded.
+    private func connectedTiles() async throws -> (app: AppModel, session: NetworkSession, transport: MockTransport, notifier: RecordingNotifier) {
+        let factory = MockTransportFactory { transport, _ in
+            transport.setResponder { line in
+                if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time message-tags draft/read-marker"] }
+                if line.hasPrefix("CAP REQ :") { return [":irc.test CAP * ACK :\(line.dropFirst("CAP REQ :".count))"] }
+                if line == "CAP END" { return [":irc.test 001 doug :Welcome", ":irc.test 005 doug CHANTYPES=# :are supported"] }
+                if line.hasPrefix("JOIN ") {
+                    return line.dropFirst("JOIN ".count).split(separator: " ")[0].split(separator: ",").flatMap { channel in
+                        [":doug!d@host JOIN \(channel)", ":irc.test MARKREAD \(channel) timestamp=*"]
+                    }
+                }
+                return []
+            }
+        }
+        let folder = TemporaryFolder()
+        let notifier = RecordingNotifier()
+        let app = AppModel(
+            settings: SettingsStore(fileURL: folder.url.appending(path: "settings.json"), watchForChanges: false),
+            networkStore: NetworkConfigStore(fileURL: folder.url.appending(path: "networks.json")),
+            database: nil,
+            keychain: .inMemory(),
+            notifier: notifier,
+            isDemo: true
+        )
+        app.tileLimit = 6
+        app.isWindowActive = true
+        app.isAppActive = { true }
+        var config = NetworkConfig(name: "Test", host: "irc.test", nick: "doug")
+        config.autoJoin = [AutoJoinChannel(name: "#vela"), AutoJoinChannel(name: "#swift")]
+        let session = NetworkSession(config: config, database: nil, transportFactory: factory.makeTransport)
+        app.installDemoSessions([session], selectsChannel: false)
+        session.connect()
+        try await waitUntil(timeout: .seconds(30)) {
+            factory.latest != nil && session.buffer(named: "#swift") != nil && session.buffer(named: "#vela") != nil
+        }
+        let transport = try #require(factory.latest)
+        app.select(try #require(session.buffer(named: "#vela")))
+        app.openInNewTile(try #require(session.buffer(named: "#swift")))
+        return (app, session, transport, notifier)
+    }
+
+    /// A tile folded away (to its header while the iPhone's keyboard is
+    /// up, or behind the active one in a window too small for both) isn't
+    /// on screen: a line there is unread, a mention goes to Activity and
+    /// notifies, and the server isn't told it's read, as for any
+    /// conversation you aren't looking at.
+    @Test func aLineInAFoldedTileIsUnread() async throws {
+        let (app, session, transport, notifier) = try await connectedTiles()
+        defer { session.shutdown() }
+        let vela = try #require(session.buffer(named: "#vela"))
+        let swift = try #require(session.buffer(named: "#swift"))
+        app.setTilesFolded(true)
+        #expect(!app.isBufferVisible(vela.id))
+        #expect(app.isBufferVisible(swift.id), "the tile you're typing in")
+
+        let stamp = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 5).rounded(.down))
+        transport.receive(lines: ["@time=\(IRCTime.format(stamp)) :ada!a@host PRIVMSG #vela :doug: are you there?"])
+        try await waitUntil(timeout: .seconds(30)) { vela.lines.last?.text == "doug: are you there?" }
+        #expect(vela.unreadCount == 1)
+        #expect(vela.highlightCount == 1)
+        #expect(app.activity.entries.map(\.bufferID) == [vela.id])
+        #expect(notifier.titles == ["ada in #vela"])
+        #expect(!transport.sentLines.contains("MARKREAD #vela timestamp=\(IRCTime.format(stamp))"))
+
+        // The tile you're typing in is read as ever.
+        transport.receive(lines: [":ada!a@host PRIVMSG #swift :doug: and here?"])
+        try await waitUntil(timeout: .seconds(30)) { swift.lines.last?.text == "doug: and here?" }
+        #expect(swift.unreadCount == 0)
+        #expect(notifier.titles == ["ada in #vela"])
+    }
+
+    /// Unfolded (the keyboard going down), the tile is back on screen
+    /// through the same path as switching to it: its New marker goes above
+    /// what arrived while it was folded, and it's read, here and on the
+    /// server.
+    @Test func unfoldingMarksWhatsNewAndReadsIt() async throws {
+        let (app, session, transport, _) = try await connectedTiles()
+        defer { session.shutdown() }
+        let vela = try #require(session.buffer(named: "#vela"))
+        let seen = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 5).rounded(.down))
+        transport.receive(lines: ["@time=\(IRCTime.format(seen)) :ada!a@host PRIVMSG #vela :seen on screen"])
+        try await waitUntil(timeout: .seconds(30)) { vela.lines.last?.text == "seen on screen" }
+        #expect(vela.unreadCount == 0)
+
+        // Folding reads it to its newest line: it was on screen till now.
+        app.setTilesFolded(true)
+        #expect(vela.lastReadAt == seen)
+        let missed = seen.addingTimeInterval(10)
+        transport.receive(lines: ["@time=\(IRCTime.format(missed)) :ada!a@host PRIVMSG #vela :while it was folded"])
+        try await waitUntil(timeout: .seconds(30)) { vela.lines.last?.text == "while it was folded" }
+        #expect(vela.unreadCount == 1)
+
+        app.setTilesFolded(false)
+        #expect(app.isBufferVisible(vela.id))
+        #expect(vela.unreadCount == 0)
+        #expect(vela.unreadMarkerAfter == seen, "the New marker, above the line it missed")
+        #expect(vela.lastReadAt == missed)
+        let marker = "MARKREAD #vela timestamp=\(IRCTime.format(missed))"
+        let sent = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(20)) {
+            transport.sentLines.contains(marker)
+        }
+        #expect(sent, "sent \(transport.sentLines)")
     }
 
     @Test func aDropOnAnEdgeSplitsAndOnTheMiddleSwapsOrReplaces() throws {
