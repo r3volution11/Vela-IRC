@@ -9,8 +9,9 @@ import XCTest
 /// Activity, Discover, the tab overview, a Recap, message search, the
 /// rail's channels, the emoji picker and What's New, each with a
 /// screenshot to look over for text
-/// that's cut off or overlapping. iPhone; run them with an iPhone
-/// Simulator:
+/// that's cut off or overlapping. Written for iPhone, and they pass on an
+/// iPad too, where the member list (with its own field) is beside the
+/// conversation. Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
@@ -152,7 +153,8 @@ final class LargeTextTests: XCTestCase {
     func testMessageSearch() {
         launch()
         tapHeaderButton("Search")
-        let field = app.textFields.firstMatch
+        // By name: on iPad the member list's filter is a field too.
+        let field = app.textFields["Search or Commands"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "the search panel")
         field.tap()
         field.typeText("the")
@@ -179,7 +181,7 @@ final class LargeTextTests: XCTestCase {
     func testWhatsNew() {
         launch(["--palette", "commands"])
         XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
-        let field = app.textFields.firstMatch
+        let field = app.textFields["Search or Commands"].firstMatch
         field.tap()
         field.typeText("What's New")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "What's New")).firstMatch
