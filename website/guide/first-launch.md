@@ -161,7 +161,7 @@ Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for
 - <Device mac>**At the top of Settings → Presets,** with **Customize Appearance…** under it. Each opens in the main window.</Device><Device touch>**At the top of Settings' list,** with **Customize Appearance…** under it. Settings closes as it opens.</Device>
 - **In the [command palette](/guide/command-palette):** **Help: Set Up Vela…**, **Help: Customize Appearance…** and **Help: Choose a Nickname…**.
 
-If you used Vela 1 on this device, Vela 2 offers it once, in a notice at the top of the window: "Make Vela 2 yours, a step at a time.", with **Customize Appearance**. Its **×** closes it for good.
+If you used Vela 1 on this device, Vela 2 offers it once, in a card in the corner of the main window (above the message box in a narrow window): **Make Vela 2 Yours**, with **Customize Appearance** and **Not Now**. Either one answers it for good.
 
 Or change things in Settings yourself:
 

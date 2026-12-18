@@ -36,6 +36,23 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
 - **The message list mustn't freeze.** On macOS 26, SwiftUI's lazy stack could lock up the main thread for good when the list kept its bottom in place through size changes (see `sizeChangeAnchor` in `MessageListView.swift`). If you change how the list scrolls (its scroll position, anchors or stack), run `scripts/fuzz-message-list.sh --stress --hours 2` on macOS 26, in a VM: it drives the real list as fast as it goes, a few runs at a time, and samples any run that stops. Before the fix it froze about once every dozen runs of 45 seconds. The test behind it, `MessageListFuzzTests`, runs only with `VELA_LIST_FUZZ=1`.
 - Keep pull requests focused. One feature or fix per PR is easiest to review.
 
+### Notices
+
+Anything Vela brings up on its own follows one formula: **a sheet asks, a card offers, a capsule tells.** The pieces are in `VelaUI/Notices/`.
+
+| Tier | Surface | Today |
+| --- | --- | --- |
+| Decide, one conversation | A pane sheet (`NoticePaneSheet`): drops from the top of that conversation's pane and dims only it. The sidebar, other networks and other panes keep working. | A taken nickname |
+| Decide, the whole app | A window sheet (`noticeWindowSheet`) | — |
+| Offer, or lasting app status | A card (`NoticeCard`, `WindowNotices`): 340 pt in the bottom-trailing corner just above the message box, the list making room for it | Message history kept, Set Up Vela for upgraders, the contrast offer |
+| Status that passes | A capsule (`NoticeCapsule`, `ConnectionBubble`, `NickRequestTop`) | Connection, links, Undo |
+
+- **One breakpoint.** Where the conversation is narrower than 560 pt, a card docks above the message box instead of floating in the corner.
+- **Cards wait their turn.** Status cards come first. At most one offer shows a launch, never in the first seconds, while you type, or over a sheet, the palette or another question. A card that no longer applies goes by itself.
+- **Dismissal.** A question always has a safe choice (Not Now, Cancel) that Esc, ⌘. and the VoiceOver escape gesture pick. An answered card stays answered on that device (`LaunchRecord`, never synced); an offer shows once ever, and a per-theme offer once per theme.
+- **Never stop the whole window for one conversation's question.** A pane sheet keeps the rest of the app working.
+- **Accessibility.** A sheet takes the VoiceOver focus and keeps the keyboard inside it; a card is announced and reachable in the window's order. At the largest text on iPhone and iPad, anything that asks becomes a real sheet whose words scroll above buttons pinned at its foot, and capsules stack and wrap by word. Notice text uses the theme's foreground colors, never a shadow behind text (a shadow goes on the background shape only), and nothing is told by color alone.
+
 ## Tests
 
 `swift test --package-path Packages/VelaKit` runs every test target.
@@ -85,8 +102,9 @@ Demo mode never opens the setup guide by itself, so the welcome screen's shots s
 
 - `--setup-guide nick|theme|layout|text|sidebar` opens the guide on that page: `nick` is Choose a Nickname as the first launch shows it, with its ways past it, and the others are Customize Appearance's pages. Add `--no-networks` for a first launch's empty sidebar.
 - `--nick-filled` fills Choose a Nickname in (doug, with the backups dougie and dg), `--nick-advanced` opens its **Advanced**, and `--nick-focus` puts the keyboard up in its nickname field.
-- `--nick-taken` has Libera.Chat ask for another nickname, with its console open (or `--select` another conversation for the bubble, such as `--select "Libera.Chat/#vela"`).
-- `--welcome-search rust` starts the welcome screen's search typed, and `--setup-guide-offer` shows the notice Vela 1 upgraders see.
+- `--nick-taken` has Libera.Chat ask for another nickname: the sheet over its console (or `--select` another conversation for the bubble, such as `--select "Libera.Chat/#vela"`).
+- `--welcome-search rust` starts the welcome screen's search typed, and `--setup-guide-offer` shows the card Vela 1 upgraders see.
+- `--history-kept` shows the card saying chat history is still saved, and `--contrast-offer` the contrast offer's card, with a theme kept as designed (`--theme Dracula`). The window's cards come a few seconds after launch, once it settles.
 
 To run on your own iPhone or iPad:
 

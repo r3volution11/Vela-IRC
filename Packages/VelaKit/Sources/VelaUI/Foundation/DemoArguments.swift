@@ -55,7 +55,10 @@ import VelaTheme
 /// the keyboard up); `--nick-taken` has Libera.Chat ask for another
 /// nickname; `--welcome-search rust` starts the welcome screen's search
 /// typed (the field focused, the keyboard up); and `--setup-guide-offer`
-/// shows the offer to Vela 1 upgraders (`SetupGuideDemo`).
+/// shows the offer to Vela 1 upgraders (`SetupGuideDemo`). The main
+/// window's other cards (`NoticeDemo`): `--history-kept` the message
+/// history's, as after an upgrade that kept it, and `--contrast-offer` the
+/// contrast offer, with a theme kept as designed (`--theme Dracula`).
 ///
 /// Demo mode skips the Community Terms of App Store builds;
 /// `--community-terms` shows them (Agree isn't remembered). On the Mac,

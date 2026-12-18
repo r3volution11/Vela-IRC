@@ -83,7 +83,7 @@ shot quick-connect-login 480x760 1240 --theme "Vela Night" --preset modern --qui
 # Choose a Nickname, as the first launch shows it (the welcome shots above
 # have its two buttons, and the sidebar's card); Customize Appearance at
 # its first page; and Libera.Chat asking for another nickname, with its
-# console's card.
+# console's sheet.
 shot choose-a-nickname    1280x800 1400 --theme "Vela Night" --preset modern --no-networks --setup-guide nick
 shot customize-appearance 1280x800 1400 --theme "Vela Night" --preset modern --setup-guide theme
 shot nick-taken           1280x800 1400 --theme "Vela Night" --preset modern --nick-taken --select "Libera.Chat/*"
