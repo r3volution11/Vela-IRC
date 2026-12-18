@@ -7,8 +7,8 @@ import XCTest
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
 /// up): the conversation, the nickname card, the palette, Settings,
 /// Activity, Discover, the tab overview, a Recap, message search, the
-/// rail's channels, the emoji picker and What's New, each with a
-/// screenshot to look over for text
+/// rail's channels, the emoji picker and What's New (and tiles, on
+/// iPad), each with a screenshot to look over for text
 /// that's cut off or overlapping. iPhone; run them with an iPhone
 /// Simulator:
 ///
@@ -66,6 +66,23 @@ final class LargeTextTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5), "the channel's name in the header")
         XCTAssertTrue(title.isHittable)
         shot("conversation")
+    }
+
+    /// Tiles on iPad: at the largest size two don't fit side by side, so
+    /// the active one shows alone, its header saying which of how many it
+    /// is, with a menu of the others.
+    func testTiles() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "tiles are on iPad")
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        let folded = element(beginningWith: "Tiles, 2 of 2")
+        XCTAssertTrue(folded.waitForExistence(timeout: 10), "folded, saying which tile this is")
+        XCTAssertTrue(folded.isHittable)
+        XCTAssertTrue(element(beginningWith: "#swift").isHittable, "the active tile's conversation")
+        shot("tiles folded")
+        folded.tap()
+        let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela'")).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 5), "the other tile in the menu")
+        shot("tiles menu")
     }
 
     /// A network asking for another nickname: the card in its console,

@@ -295,6 +295,24 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("conversation, largest text")
     }
 
+    // MARK: Tiles (iPad)
+
+    /// Three tiles side by side, the middle one active and one empty: each
+    /// tile a group named for its conversation, the dividers adjustable.
+    func testTiles() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "tiles are on iPad")
+        launch(["--tile", "#vela", "--tile", "#swift", "--tile", "empty", "--active-tile", "2"])
+        audit("tiles")
+    }
+
+    /// At the largest text size the tiles don't fit side by side: they
+    /// fold to the active one, with "1 of 2" in its header.
+    func testTilesAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "tiles are on iPad")
+        launch(["--tile", "#vela", "--tile", "#swift"], largestText: true)
+        audit("tiles, largest text")
+    }
+
     // MARK: Tabs and Focus
 
     /// The conversation without a sidebar: tabs at the top, tabs in the
@@ -764,8 +782,11 @@ struct AuditExemption {
         ) { $0.isEmoji },
         AuditExemption(
             type: .contrast,
-            reason: "A direct message's avatar in the sidebar: the nick's initial on the nick's color, decoration hidden from VoiceOver beside the nick, which the row reads"
-        ) { $0.screen.hasPrefix("sidebar panel") && $0.elementType == .staticText && $0.label.count == 1 && $0.frame.width <= 20 && $0.frame.height <= 20 },
+            reason: "A direct message's avatar in the sidebar (iPhone's panel, iPad's sidebar by every screen): the nick's initial on the nick's color, decoration hidden from VoiceOver beside the nick, which the row reads"
+        ) { finding in
+            let inTheSidebar = finding.screen.hasPrefix("sidebar panel") || (UIDevice.current.userInterfaceIdiom == .pad && finding.frame.minX < 40)
+            return inTheSidebar && finding.elementType == .staticText && finding.label.count == 1 && finding.frame.width <= 20 && finding.frame.height <= 20
+        },
         AuditExemption(
             type: .contrast,
             reason: "A network's header in the sidebar: the audit takes the whole row (its status dot, its empty space) for the text, and fails a header that's 7.2:1 (sidebar.headerForeground) or 4.7:1 offline (sidebar.disconnectedForeground) on sidebar.background in Vela Night High Contrast, as ThemeAudit checks"
