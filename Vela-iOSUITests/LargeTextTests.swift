@@ -71,14 +71,27 @@ final class LargeTextTests: XCTestCase {
 
     /// A network asking for another nickname: at this size a sheet, its
     /// words scrolling above the form and the links pinned at its foot,
-    /// all of them in reach without scrolling.
-    func testTheNicknameSheet() {
+    /// all of them in reach without scrolling. On iPad the sheet is tall
+    /// enough for its words: all of them show above the form. (Fitted to
+    /// its content it was about 635 points tall, the words a sliver.)
+    func testTheNicknameSheet() throws {
         launch(["--nick-taken"])
         let title = app.staticTexts["Choose Another Nickname"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the sheet")
         shot("nickname sheet")
         for name in ["Connect", "Edit Network…", "Disconnect", "Not Now"] {
             XCTAssertTrue(app.buttons[name].isHittable, "\(name), in reach")
+        }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let field = app.textFields["Nickname to try on Libera.Chat"]
+            XCTAssertTrue(field.exists, "the nickname's field")
+            // The sheet's words, in its column: the console's line behind
+            // it says so too.
+            let column = field.frame.insetBy(dx: -24, dy: 0)
+            let words = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "taken on Libera.Chat")).allElementsBoundByIndex
+                .first { $0.frame.minX >= column.minX && $0.frame.maxX <= column.maxX }
+            let frame = try XCTUnwrap(words?.frame, "the sheet's words")
+            XCTAssertLessThanOrEqual(frame.maxY, field.frame.minY, "the words whole above the form: \(frame), the field at \(field.frame)")
         }
     }
 

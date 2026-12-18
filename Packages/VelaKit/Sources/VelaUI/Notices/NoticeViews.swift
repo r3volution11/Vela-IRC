@@ -368,7 +368,8 @@ struct NoticeReveal: ViewModifier {
 /// A notice as a real sheet on iPhone and iPad: a bottom sheet sized to its
 /// content on iPhone (and in a narrow iPad window); at the accessibility
 /// text sizes a tall one, whose words scroll under a hairline while its
-/// buttons stay at its foot.
+/// buttons stay at its foot. On iPad, there, as tall as a page sheet and as
+/// wide as its content.
 struct NoticeTouchSheet<Actions: View>: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -435,8 +436,24 @@ struct NoticeTouchSheet<Actions: View>: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(NoticeDevice.isPhone ? .visible : .hidden)
-        .presentationSizing(.fitted)
+        .modifier(TallNoticeSheetSizing())
         .presentationBackground(theme[ThemeKey.popoverBackground])
+    }
+}
+
+/// How big the accessibility text sizes' sheet is. On iPhone (and in a
+/// narrow iPad window) the `.large` detent makes it tall. A regular-width
+/// iPad window has no detents, and fitted to its content the sheet was only
+/// as tall as the scroll view's ideal height, about 635 points, which left
+/// the words a sliver above the pinned form: there it's as tall as a page
+/// sheet, and as wide as its content still.
+private struct TallNoticeSheetSizing: ViewModifier {
+    func body(content: Content) -> some View {
+        if NoticeDevice.isPhone {
+            content.presentationSizing(.fitted)
+        } else {
+            content.presentationSizing(.page.fitted(horizontal: true, vertical: false))
+        }
     }
 }
 #endif
