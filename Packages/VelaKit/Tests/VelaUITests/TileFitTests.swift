@@ -431,12 +431,19 @@ import Testing
     }
 
     @Test func labelsSayWhatTheDropDoes() {
-        #expect(TileDropZone.label(for: .edge(.trailing), swaps: false) == "Split Right")
-        #expect(TileDropZone.label(for: .edge(.leading), swaps: true) == "Split Left")
-        #expect(TileDropZone.label(for: .edge(.top), swaps: false) == "Split Up")
-        #expect(TileDropZone.label(for: .edge(.bottom), swaps: false) == "Split Down")
-        #expect(TileDropZone.label(for: .middle, swaps: true) == "Swap")
-        #expect(TileDropZone.label(for: .middle, swaps: false) == "Replace")
+        #expect(TileDropZone.label(for: .edge(.trailing), swaps: false, oneSplit: false) == "Split Right")
+        #expect(TileDropZone.label(for: .edge(.leading), swaps: true, oneSplit: false) == "Split Left")
+        #expect(TileDropZone.label(for: .edge(.top), swaps: false, oneSplit: false) == "Split Up")
+        #expect(TileDropZone.label(for: .edge(.bottom), swaps: false, oneSplit: false) == "Split Down")
+        #expect(TileDropZone.label(for: .middle, swaps: true, oneSplit: false) == "Swap")
+        #expect(TileDropZone.label(for: .middle, swaps: false, oneSplit: false) == "Replace")
+    }
+
+    @Test func anIPhonesEdgesSayJustSplit() {
+        #expect(TileDropZone.label(for: .edge(.bottom), swaps: false, oneSplit: true) == "Split")
+        #expect(TileDropZone.label(for: .edge(.trailing), swaps: true, oneSplit: true) == "Split")
+        #expect(TileDropZone.label(for: .middle, swaps: true, oneSplit: true) == "Swap")
+        #expect(TileDropZone.label(for: .middle, swaps: false, oneSplit: true) == "Replace")
     }
 }
 

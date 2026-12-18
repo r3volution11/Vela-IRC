@@ -293,7 +293,8 @@ struct TileDropOverlay: View {
     }
 }
 
-/// "Split Right", with a glyph of the split, on the drop zone.
+/// "Split Right" (on iPhone, "Split"), with a glyph of the split, on the
+/// drop zone.
 private struct DropChip: View {
     @Environment(\.theme) private var theme
     let text: String

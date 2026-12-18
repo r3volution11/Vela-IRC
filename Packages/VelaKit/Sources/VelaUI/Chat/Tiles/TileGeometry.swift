@@ -5,6 +5,7 @@
 import CoreGraphics
 import Foundation
 import VelaCore
+import VelaStore
 
 /// Where tiles and their dividers go, worked out from the tree alone: what
 /// `TileTreeLayout` places, what `TileFit` checks, where a click lands and
@@ -408,10 +409,13 @@ nonisolated enum TileDropZone {
     }
 
     /// The label on the highlight: "Split Right", "Split Down"…, or for the
-    /// middle "Swap" (the conversation is in a tile) or "Replace".
-    static func label(for drop: TileDrop, swaps: Bool) -> String {
+    /// middle "Swap" (the conversation is in a tile) or "Replace". On
+    /// iPhone (`oneSplit`), whose one command is Split, every edge says
+    /// "Split", the chip's glyph showing which half.
+    static func label(for drop: TileDrop, swaps: Bool, oneSplit: Bool = TilingFeature.tilesFollowShape) -> String {
         switch drop {
         case .middle: swaps ? "Swap" : "Replace"
+        case .edge where oneSplit: "Split"
         case .edge(.leading): "Split Left"
         case .edge(.trailing): "Split Right"
         case .edge(.top): "Split Up"
