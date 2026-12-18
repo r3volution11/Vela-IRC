@@ -589,7 +589,7 @@ private struct FoldedForVoiceOver: ViewModifier {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     func body(content: Content) -> some View {
-        content.accessibilityHidden(voiceOver)
+        content.accessibilityHidden(true, isEnabled: voiceOver)
     }
 }
 

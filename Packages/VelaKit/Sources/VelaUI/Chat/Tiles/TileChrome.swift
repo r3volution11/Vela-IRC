@@ -99,11 +99,10 @@ private struct ActiveTileMessageBoxHighlight: View {
 }
 
 private extension View {
-    /// Drawn only, never an accessibility element. Not
-    /// `.accessibilityHidden(true)`: on iOS an ancestor's
-    /// `.accessibilityHidden(false)` (the window's and the conversation's,
-    /// while no panel or sheet covers them) wins over it, and the active
-    /// tile's message box highlight was an element with no description.
+    /// Drawn only, never an accessibility element, in any tree: with
+    /// `.accessibilityHidden(true)`, the iOS UI tests (and their audit)
+    /// still listed the active tile's message box highlight, as an element
+    /// with no description.
     func tileDecoration() -> some View {
         accessibilityRepresentation { EmptyView() }
     }

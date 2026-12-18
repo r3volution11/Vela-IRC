@@ -143,6 +143,25 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["What are you into?"].waitForExistence(timeout: 5), "Discover")
     }
 
+    /// Under a panel, VoiceOver reaches the panel and the dimmed Close
+    /// button, not the messages it covers. (The window's own
+    /// `.accessibilityHidden(false)`, with no palette open, undid the
+    /// conversation's hiding, and every message under the sidebar could be
+    /// read.)
+    func testTheMessagesUnderAPanelAreHidden() throws {
+        try launch([])
+        let message = app.staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH 'wren, doug: can you review'")).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 10), "a message, with no panel open")
+        app.buttons["Show Networks and Channels"].tap()
+        XCTAssertTrue(app.buttons["Hide Networks and Channels"].waitForExistence(timeout: 5), "the sidebar's panel")
+        XCTAssertTrue(closeButton.exists, "the dimmed conversation's Close button")
+        XCTAssertTrue(message.waitForNonExistence(timeout: 5), "the messages under the panel are hidden")
+        // The dimmed conversation beside the panel.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5), "and back with the panel put away")
+    }
+
     /// A panel shown by a swipe, with the message box keeping the keyboard:
     /// Esc puts it away too.
     func testEscPutsAwayAPanelShownByASwipe() throws {

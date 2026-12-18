@@ -77,7 +77,7 @@ struct MobileRootView: View {
         // beside them. VoiceOver's Esc gesture closes them (`.escape`).
         // (Search or Commands draws the field you type in itself, in front
         // of the title bar's, so it isn't hidden with the window.)
-        .accessibilityHidden(uiState.commandPalette != nil || uiState.commandField != nil)
+        .accessibilityHidden(true, isEnabled: uiState.commandPalette != nil || uiState.commandField != nil)
         .commandFieldOverlay()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
@@ -382,7 +382,7 @@ private struct CompactMobileLayout: View {
                 ChatColumnView()
                     // Under a panel, VoiceOver reads the panel and the
                     // dimmed Close button, not the conversation it covers.
-                    .accessibilityHidden(panel != nil)
+                    .accessibilityHidden(true, isEnabled: panel != nil)
                     .overlay {
                         if panel != nil || panelDrag != nil {
                             Color.black.opacity(0.35 * openness(width: panelWidth))

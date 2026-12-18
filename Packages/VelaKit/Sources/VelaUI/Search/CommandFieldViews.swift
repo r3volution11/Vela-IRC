@@ -215,7 +215,7 @@ struct CommandFieldBar: View {
         .accessibilityAddTraits(.isSearchField)
         .accessibilityRemoveTraits(.isButton)
         // The open field in front of it is the one to type in.
-        .accessibilityHidden(model != nil)
+        .accessibilityHidden(true, isEnabled: model != nil)
         .padding(.trailing, CommandFieldMetrics.trailingGap)
     }
 }

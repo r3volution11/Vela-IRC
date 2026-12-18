@@ -257,7 +257,7 @@ struct TileView: View {
         // pointer and VoiceOver, while the sidebar, the other tiles and
         // other networks go on.
         .allowsHitTesting(asking == nil)
-        .accessibilityHidden(asking != nil)
+        .accessibilityHidden(true, isEnabled: asking != nil)
         .overlay {
             if let asking, let request = asking.nickRequest {
                 NickRequestPaneSheet(session: asking, request: request)

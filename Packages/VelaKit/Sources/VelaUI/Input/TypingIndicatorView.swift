@@ -41,11 +41,7 @@ struct TypingIndicatorView: View {
             //
             // Text to read, not a control (without a text role the Mac
             // gives the line none at all, Apple's audit: "Unknown role"),
-            // and nothing while nobody's typing. Not
-            // `.accessibilityHidden(nicks.isEmpty)`: on iOS an ancestor's
-            // `.accessibilityHidden(false)` (the window's and the
-            // conversation's, while no panel or sheet covers them) wins over
-            // it, and the empty line was an element with no description.
+            // and nothing at all while nobody's typing.
             .accessibilityRepresentation {
                 if let message = Self.plainMessage(for: nicks) { Text(message) }
             }
