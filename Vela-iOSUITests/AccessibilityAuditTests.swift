@@ -25,6 +25,10 @@ import XCTest
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
 ///       -only-testing:Vela-iOSUITests/AccessibilityAuditTests
+///
+/// They pass on an iPad Simulator too (an iPad Pro 13-inch, in portrait),
+/// where the sidebar and the member list are beside every screen and the
+/// sheets are cards in the middle of it; CI runs only the iPhone's.
 @MainActor
 final class AccessibilityAuditTests: XCTestCase {
     private var app: XCUIApplication!
@@ -76,8 +80,10 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Screens with so much to check (the palette over a conversation,
     /// the longest Settings panes) that CI's runner runs out of the audit's
-    /// time with more than one check a pass.
-    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced"]
+    /// time with more than one check a pass. Recap too: its spinner keeps
+    /// the app busy, so its first pass is the slowest (about 5 s), and a
+    /// stalled runner once took it past 15 s three times over.
+    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced", "recap"]
 
     /// Screens whose Dynamic Type pass is left out: Customize Appearance's
     /// pages, which Vela builds again for each text size. The audit changes
@@ -763,6 +769,17 @@ struct AuditExemption {
     /// The demo's networks, as the sidebar's headers write them.
     private static let networkHeaders: Set<String> = ["LIBERA.CHAT", "OFTC", "ERGO TESTNET"]
 
+    /// An iPad: the sidebar and the member list beside every screen, and
+    /// sheets as cards in the middle of it.
+    private static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+
+    /// The screens audited over a sheet, which on iPad is a card with the
+    /// window around it in view.
+    private static func isSheet(_ screen: String) -> Bool {
+        screen.hasPrefix("settings ") || screen.hasPrefix("quick connect") || screen.hasPrefix("nickname sheet")
+            || ["recap", "find channels"].contains(screen)
+    }
+
     static let all: [AuditExemption] = [
         AuditExemption(
             type: .contrast,
@@ -778,19 +795,35 @@ struct AuditExemption {
         ) { $0.isEmoji },
         AuditExemption(
             type: .contrast,
-            reason: "A direct message's avatar in the sidebar (iPhone's panel, iPad's sidebar by every screen): the nick's initial on the nick's color, decoration hidden from VoiceOver beside the nick, which the row reads"
+            reason: "A direct message's avatar in the sidebar (its panel on iPhone; on iPad the sidebar beside every screen): the nick's initial on the nick's color, decoration hidden from VoiceOver beside the nick, which the row reads"
         ) { finding in
-            let inTheSidebar = finding.screen.hasPrefix("sidebar panel") || (UIDevice.current.userInterfaceIdiom == .pad && finding.frame.minX < 40)
-            return inTheSidebar && finding.elementType == .staticText && finding.label.count == 1 && finding.frame.width <= 20 && finding.frame.height <= 20
+            (finding.screen.hasPrefix("sidebar panel") || (isPad && finding.frame.minX < 40))
+                && finding.elementType == .staticText && finding.label.count == 1 && finding.label.first?.isLetter == true
+                && finding.frame.width <= 20 && finding.frame.height <= 20
         },
+        AuditExemption(
+            type: .contrast,
+            reason: "A channel's tile in Find Channels' rows (ChannelTile): its initials on its color, about 5:1, decoration hidden from VoiceOver beside the channel's name, which the row reads; the audit measures the initials' thin edges"
+        ) { finding in
+            finding.screen == "find channels" && finding.elementType == .staticText
+                && (1...2).contains(finding.label.count) && finding.label.allSatisfy(\.isLetter)
+                && finding.frame.width <= 50 && abs(finding.frame.width - finding.frame.height) < 1
+        },
+        AuditExemption(
+            type: .contrast,
+            reason: "The sidebar's and the member list's width dividers (sliders to VoiceOver): a 2-point line (pane.divider, 5.3:1 or more against both panes in Vela Night High Contrast, past WCAG's 3:1 for a control) between two near-black panes; the audit takes the panes on either side, about 1.1:1 to each other, for the element's colors"
+        ) { $0.elementType == .slider && ["Sidebar width", "Member list width"].contains($0.label) },
         AuditExemption(
             type: .contrast,
             reason: "A network's header in the sidebar: the audit takes the whole row (its status dot, its empty space) for the text, and fails a header that's 7.2:1 (sidebar.headerForeground) or 4.7:1 offline (sidebar.disconnectedForeground) on sidebar.background in Vela Night High Contrast, as ThemeAudit checks"
         ) { $0.screen.hasPrefix("sidebar panel") && networkHeaders.contains($0.label) && $0.frame.height >= 40 },
         AuditExemption(
             type: .contrast,
-            reason: "A preset's card in Appearance, its picture and name one element: the audit measures the picture's pale bars on its dark ground as the name's colors"
-        ) { $0.screen.hasPrefix("settings appearance") && presetNames.contains($0.label) && $0.frame.height >= 40 },
+            reason: "A preset's card in Appearance or on Customize Appearance's pages, its picture and name one element: the audit measures the picture's pale bars on its dark ground as the name's colors"
+        ) { finding in
+            (finding.screen.hasPrefix("settings appearance") || finding.screen.hasPrefix("customize"))
+                && presetNames.contains(finding.label) && finding.frame.height >= 40
+        },
         AuditExemption(
             type: .dynamicType,
             reason: "Customize Appearance's pages, which take their sizes from the text size as Vela lays the guide out again for a new one (it's built again for each size); the audit, changing the size in place, calls their text unsupported, yet at the largest size (each page's largest-text audit here) every text is grown and whole"
@@ -799,6 +832,10 @@ struct AuditExemption {
             type: .textClipped,
             reason: "A preset's name in its card on Choose a Layout, sized for the text size as the page is laid out: the audit predicts it clipped at a size it isn't laid out for; at the largest size (the page's own largest-text audit) the cards are laid out again, and the names are whole"
         ) { $0.screen == "customize layout" && $0.elementType == .staticText },
+        AuditExemption(
+            type: .textClipped,
+            reason: "Customize Appearance's text on iPad (a page's subtitle, the preview's lines), in the window Vela lays out again for a new text size: the audit, changing the size in place, predicts it clipped at a size it isn't laid out for; laid out at the largest size (each page's largest-text audit and its screenshot) it wraps, whole"
+        ) { isPad && $0.screen.hasPrefix("customize") && $0.elementType == .staticText },
         // After the ones above, which name what they excuse more closely.
         AuditExemption(
             type: .contrast,
@@ -833,6 +870,10 @@ struct AuditExemption {
             reason: "Text the audit can't name an element for, where text is drawn inside elements that read it: each palette row is one element whose label reads its name, summary, state and spoken shortcut (the keycaps are hidden)"
         ) { $0.screen.hasPrefix("palette") && $0.element == nil },
         AuditExemption(
+            type: .textClipped,
+            reason: "Text the audit can't name an element for in the palette's rows on iPad (each row is one element, as above), sized for the text size as Vela lays the window out again for a new one: the audit predicts it clipped at a size it isn't laid out for; at the accessibility sizes the rows put their state and keycaps under the summary, and the largest-text palette audit here finds nothing"
+        ) { isPad && $0.screen.hasPrefix("palette") && $0.element == nil },
+        AuditExemption(
             type: .elementDetection,
             reason: "Text the audit can't name an element for in the emoji picker: the emoji in its grid, drawn as text, are buttons named for what they show (\"thumbs up\"), not for the glyph"
         ) { $0.screen.hasPrefix("emoji picker") && $0.element == nil },
@@ -846,11 +887,19 @@ struct AuditExemption {
         ) { $0.screen.hasPrefix("welcome") && $0.element == nil },
         AuditExemption(
             type: .elementDetection,
-            reason: "Text the audit can't name an element for in Appearance, and on Set Up Vela's Choose a Layout and Text and Spacing, which have the same rows: the presets' pictures, which draw a window's text as bars, hidden from VoiceOver inside cards named for the preset"
+            reason: "Text the audit can't name an element for in Appearance, and on Customize Appearance's Layout and Text pages (Set Up Vela), which have the same rows: the presets' pictures, which draw a window's text as bars, hidden from VoiceOver inside cards named for the preset, and on iPad the preview's picture of the window, inside the element named \"Preview of Vela with your choices\""
         ) { finding in
             finding.element == nil
                 && ["settings appearance", "customize layout", "customize text"].contains(where: { finding.screen.hasPrefix($0) })
         },
+        AuditExemption(
+            type: .textClipped,
+            reason: "Text the audit can't name an element for on Customize Appearance's pages on iPad: on Choose a Layout the same pictures, their bars read as text, which keep their size; on every page, now and then, the subtitle and the preview's lines excused above, which the audit reports again without naming them"
+        ) { isPad && $0.screen.hasPrefix("customize") && $0.element == nil },
+        AuditExemption(
+            type: .elementDetection,
+            reason: "On iPad a sheet (Settings, a Recap, Find Channels, Quick Connect, Choose Another Nickname) is a card in the middle of the screen, with the window around it in view, as iPadOS draws it; while it's up the window is out of VoiceOver's reach, as a modal sheet's is, and the audit's text recognition reads the window's text there (the sidebar, the conversation's lines, its title) and finds no element for it. The window's own audits check it uncovered, and on iPhone, where these sheets cover the screen, the same audits check their text with nothing behind it"
+        ) { isPad && isSheet($0.screen) && $0.element == nil },
         AuditExemption(
             type: .hitRegion,
             reason: "Text you can select (iOS 26 counts a long press to select as a control): a line of text, as tall as its text, which WCAG's target size leaves out; here Settings → Accessibility's \"In place of …\" and a Recap's place and span"
@@ -859,6 +908,10 @@ struct AuditExemption {
                 && ((finding.screen.hasPrefix("settings accessibility") && finding.label.hasPrefix("In place of "))
                     || (finding.screen == "recap" && finding.label.contains(" · ")))
         },
+        AuditExemption(
+            type: .hitRegion,
+            reason: "A link in a sentence, \"erkstats.info\" in Discover's line under its search (on the welcome screen too), which makes the sentence a control: WCAG's target size leaves out a link in a sentence, its height set by the line's; on iPad the sentence is one line, 18 points tall (on iPhone it wraps to three)"
+        ) { $0.elementType == .staticText && $0.label.hasPrefix("Channels across IRC, counted by erkstats.info") },
         AuditExemption(
             type: .sufficientElementDescription,
             reason: "A network's name as its people write it; the audit takes \"Libera.Chat\" for a file name"

@@ -173,3 +173,76 @@ private struct TextSizeRebuild: ViewModifier {
         #endif
     }
 }
+
+/// Text that wraps only between its words. At the largest text sizes on
+/// iPhone and iPad, in a column as narrow as the sidebar, one word can be
+/// wider than the line, and SwiftUI then breaks it inside ("netwo / rks").
+/// Here the text is drawn smaller instead, a step at a time until its widest
+/// word fits, down to half its size: the rule Vela's one-line labels keep
+/// (smaller rather than broken mid-word, `minimumScaleFactor(0.5)`), for
+/// text of more than one line. It wraps as before, and grows as tall as it
+/// needs. Where its words fit, and on the Mac, it's the text as it was.
+///
+/// `size`, `maximum` and `weight` are `Font.ui`'s.
+struct WholeWordsText: View {
+    let text: String
+    let size: CGFloat
+    /// `Font.ui(size:upTo:weight:)`'s cap, for a button's label.
+    var maximum: CGFloat?
+    var weight: Font.Weight?
+
+    init(_ text: String, size: CGFloat, upTo maximum: CGFloat? = nil, weight: Font.Weight? = nil) {
+        self.text = text
+        self.size = size
+        self.maximum = maximum
+        self.weight = weight
+    }
+
+    /// The sizes tried, largest first. The last is used even if a word is
+    /// still wider than its line.
+    static let scales: [CGFloat] = [1, 0.9, 0.8, 0.7, 0.6, 0.5]
+
+    var body: some View {
+        #if os(iOS)
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.scales, id: \.self) { scale in
+                candidate(font(scale))
+            }
+        }
+        #else
+        Text(text)
+            .font(font(1))
+            .fixedSize(horizontal: false, vertical: true)
+        #endif
+    }
+
+    private func font(_ scale: CGFloat) -> Font {
+        if let maximum {
+            .ui(size: size * scale, upTo: maximum * scale, weight: weight)
+        } else {
+            .ui(size: size * scale, weight: weight)
+        }
+    }
+
+    #if os(iOS)
+    /// The text at one size. To the choice it's as wide as its widest word
+    /// (each word on a line of its own, measured and not drawn); in place,
+    /// it's the text, wrapped in the width it's given.
+    private func candidate(_ font: Font) -> some View {
+        ZStack {
+            Text(text.split(whereSeparator: \.isWhitespace).joined(separator: "\n"))
+                .font(font)
+                .fixedSize()
+                .frame(height: 0)
+                .hidden()
+                .accessibilityHidden(true)
+            Text(text)
+                .font(font)
+                .fixedSize(horizontal: false, vertical: true)
+                // No width of its own to the choice; the width it's
+                // given, in place.
+                .frame(idealWidth: 0)
+        }
+    }
+    #endif
+}

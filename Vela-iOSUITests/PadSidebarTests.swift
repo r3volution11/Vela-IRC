@@ -4,8 +4,9 @@
 
 import XCTest
 
-/// The sidebar on iPad: Rail and Channels (`sidebar.wideStyle`), and the
-/// collapsed rail floating its tree for a swipe, with no pointer to hover.
+/// The sidebar on iPad: Rail and Channels (`sidebar.wideStyle`), the
+/// collapsed rail floating its tree for a swipe, with no pointer to hover,
+/// and the width dividers taking a finger beside their lines.
 ///
 /// iPad only; on iPhone they're skipped. Run them with an iPad Simulator:
 ///
@@ -158,5 +159,34 @@ final class PadSidebarTests: XCTestCase {
         XCTAssertGreaterThan(swift.frame.maxX, 150)
         swift.tap()
         XCTAssertTrue(app.staticTexts["#swift"].waitForExistence(timeout: 3), "#swift open")
+    }
+
+    // MARK: Width dividers
+
+    /// The sidebar's and the member list's dividers take a finger 20
+    /// points across their line, not only the pointer's 8: a drag starting
+    /// 8 points beside the line, over the conversation, moves each one.
+    func testTheWidthDividersTakeAFingerBesideTheirLines() throws {
+        try launch([])
+        for (name, toward) in [("Sidebar width", 1.0), ("Member list width", -1.0)] {
+            let divider = app.sliders[name]
+            XCTAssertTrue(divider.waitForExistence(timeout: 5), name)
+            XCTAssertGreaterThanOrEqual(divider.frame.width, 19.5, "a finger's width across: \(divider.frame)")
+            let before = points(divider)
+            // Beside the line, on the conversation's side of it.
+            let start = divider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 8 * toward, dy: 0))
+            start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: 60 * toward, dy: 0)))
+            let deadline = Date().addingTimeInterval(10)
+            while points(divider) < before + 30 && Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            }
+            XCTAssertGreaterThanOrEqual(points(divider), before + 30, "\(name) wider: \(divider.value ?? "") from \(before) points")
+        }
+        shot("dividers moved")
+    }
+
+    /// A divider's width, from VoiceOver's "240 points".
+    private func points(_ divider: XCUIElement) -> Int {
+        (divider.value as? String).flatMap { Int($0.prefix { $0.isNumber }) } ?? -1
     }
 }

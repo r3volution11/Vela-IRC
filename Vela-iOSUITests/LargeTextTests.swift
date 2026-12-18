@@ -7,10 +7,11 @@ import XCTest
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
 /// up): the conversation, the nickname sheet, the palette, Settings,
 /// Activity, Discover, the tab overview, a Recap, message search, the
-/// rail's channels, the emoji picker, What's New and tiles, each with a
-/// screenshot to look over for text
-/// that's cut off or overlapping. iPhone; run them with an iPhone
-/// Simulator:
+/// rail's channels, the emoji picker, What's New, tiles and the sidebar's
+/// card with no networks, each with a screenshot to look over for text
+/// that's cut off or overlapping. Written for iPhone, and they pass on an
+/// iPad too, where the member list (with its own field) is beside the
+/// conversation. Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
@@ -86,8 +87,10 @@ final class LargeTextTests: XCTestCase {
 
     /// A network asking for another nickname: at this size a sheet, its
     /// words scrolling above the form and the links pinned at its foot,
-    /// all of them in reach without scrolling.
-    func testTheNicknameSheet() {
+    /// all of them in reach without scrolling. On iPad the sheet is tall
+    /// enough for its words: all of them show above the form. (Fitted to
+    /// its content it was about 635 points tall, the words a sliver.)
+    func testTheNicknameSheet() throws {
         launch(["--nick-taken"])
         let title = app.staticTexts["Choose Another Nickname"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the sheet")
@@ -95,6 +98,29 @@ final class LargeTextTests: XCTestCase {
         for name in ["Connect", "Edit Network…", "Disconnect", "Not Now"] {
             XCTAssertTrue(app.buttons[name].isHittable, "\(name), in reach")
         }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let field = app.textFields["Nickname to try on Libera.Chat"]
+            XCTAssertTrue(field.exists, "the nickname's field")
+            // The sheet's words, in its column: the console's line behind
+            // it says so too.
+            let column = field.frame.insetBy(dx: -24, dy: 0)
+            let words = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "taken on Libera.Chat")).allElementsBoundByIndex
+                .first { $0.frame.minX >= column.minX && $0.frame.maxX <= column.maxX }
+            let frame = try XCTUnwrap(words?.frame, "the sheet's words")
+            XCTAssertLessThanOrEqual(frame.maxY, field.frame.minY, "the words whole above the form: \(frame), the field at \(field.frame)")
+        }
+    }
+
+    /// No networks yet: the sidebar's card (in its panel on iPhone, beside
+    /// the welcome screen on iPad), its words wrapped whole, smaller where
+    /// a word needs it, never broken inside.
+    func testTheEmptySidebarCard() {
+        launch(["--no-networks", "--panel", "sidebar"], waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["No networks yet"].waitForExistence(timeout: 20), "the card")
+        for id in ["setUp", "findChannels", "addNetwork"] {
+            XCTAssertTrue(app.buttons["emptySidebarCard.\(id)"].exists, id)
+        }
+        shot("empty sidebar card")
     }
 
     func testTheCommandPalette() {
@@ -168,7 +194,8 @@ final class LargeTextTests: XCTestCase {
     func testMessageSearch() {
         launch()
         tapHeaderButton("Search")
-        let field = app.textFields.firstMatch
+        // By name: on iPad the member list's filter is a field too.
+        let field = app.textFields["Search or Commands"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "the search panel")
         field.tap()
         field.typeText("the")
@@ -195,7 +222,7 @@ final class LargeTextTests: XCTestCase {
     func testWhatsNew() {
         launch(["--palette", "commands"])
         XCTAssertTrue(element(beginningWith: "Search or Commands").waitForExistence(timeout: 5), "the palette")
-        let field = app.textFields.firstMatch
+        let field = app.textFields["Search or Commands"].firstMatch
         field.tap()
         field.typeText("What's New")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "What's New")).firstMatch

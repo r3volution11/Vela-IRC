@@ -123,6 +123,11 @@ private struct EmptySidebarActions {
 /// with Set Up Vela (or Customize Appearance) and links to find channels, add a
 /// network or bouncer, or turn on iCloud sync where it's available. Unlike
 /// a populated sidebar on purpose, so it reads as a starting point.
+///
+/// At the largest text sizes, in a sidebar as narrow as an iPad's, its
+/// words would be wider than the card and break inside ("netwo / rks"):
+/// its text wraps only between words (`WholeWordsText`), a little smaller
+/// where a word needs it, and the card grows taller (the sidebar scrolls).
 struct EmptySidebarCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -136,22 +141,23 @@ struct EmptySidebarCard: View {
                 .foregroundStyle(theme[ThemeKey.accentText])
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
-                Text("No networks yet")
-                    .font(.ui(size: 14, weight: .semibold))
+                WholeWordsText("No networks yet", size: 14, weight: .semibold)
                     .foregroundStyle(theme[ThemeKey.sidebarForeground])
                     .accessibilityAddTraits(.isHeader)
-                Text("Set up Vela, find a channel, or add your own network.")
-                    .font(.ui(size: 12))
+                WholeWordsText("Set up Vela, find a channel, or add your own network.", size: 12)
                     .foregroundStyle(theme[ThemeKey.sidebarSecondaryForeground])
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            Button(actions.setUpTitle, action: actions.setUp)
-                .accessibilityIdentifier("emptySidebarCard.setUp")
-                .buttonStyle(GuideProminentButtonStyle(fillsWidth: true))
-                .accessibilityHint(SetupGuideLaunch.preferredFlow(app: app) == .look
-                    ? "Theme, layout, text size and sidebar, a page at a time."
-                    : "Your nickname, then theme, layout, text size and sidebar, a page at a time.")
+            Button(action: actions.setUp) {
+                // `GuideProminentButtonStyle`'s font, set here so the
+                // words can shrink.
+                WholeWordsText(actions.setUpTitle, size: 14, upTo: 28, weight: .semibold)
+            }
+            .accessibilityIdentifier("emptySidebarCard.setUp")
+            .buttonStyle(GuideProminentButtonStyle(fillsWidth: true))
+            .accessibilityHint(SetupGuideLaunch.preferredFlow(app: app) == .look
+                ? "Theme, layout, text size and sidebar, a page at a time."
+                : "Your nickname, then theme, layout, text size and sidebar, a page at a time.")
             VStack(spacing: Platform.isMac ? 6 : 0) {
                 link("Find Channels", id: "findChannels", action: actions.findChannels)
                 link("Add a Network or Bouncer…", id: "addNetwork", action: actions.addNetwork)
@@ -170,8 +176,7 @@ struct EmptySidebarCard: View {
 
     private func link(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.ui(size: 13, weight: .medium))
+            WholeWordsText(title, size: 13, weight: .medium)
                 .multilineTextAlignment(.center)
                 .frame(minHeight: Platform.isMac ? nil : 44)
                 .contentShape(Rectangle())
