@@ -76,8 +76,10 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Screens with so much to check (the palette over a conversation,
     /// the longest Settings panes) that CI's runner runs out of the audit's
-    /// time with more than one check a pass.
-    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced"]
+    /// time with more than one check a pass. Recap too: its spinner keeps
+    /// the app busy, so its first pass is the slowest (about 5 s), and a
+    /// stalled runner once took it past 15 s three times over.
+    private static let heavyScreens: Set<String> = ["palette", "palette, largest text", "settings messages", "settings advanced", "recap"]
 
     /// Screens whose Dynamic Type pass is left out: Customize Appearance's
     /// pages, which Vela builds again for each text size. The audit changes
