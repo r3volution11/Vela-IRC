@@ -10,8 +10,9 @@ import XCTest
 /// rail's channels, the emoji picker, What's New and the sidebar's card
 /// with no networks, each with a screenshot to look over for text that's
 /// cut off or overlapping. Written for iPhone, and they pass on an iPad
-/// too, where the member list (with its own field) is beside the
-/// conversation. Run them with an iPhone Simulator:
+/// too, where the sidebar is beside the conversation, wider by the member
+/// list's room: at this size the list starts hidden (`PadSidebarTests`).
+/// Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \

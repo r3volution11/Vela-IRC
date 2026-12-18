@@ -6,7 +6,8 @@ import XCTest
 
 /// The sidebar on iPad: Rail and Channels (`sidebar.wideStyle`), the
 /// collapsed rail floating its tree for a swipe, with no pointer to hover,
-/// and the width dividers taking a finger beside their lines.
+/// the width dividers taking a finger beside their lines, and the member
+/// list's room going to the sidebar at the largest text sizes.
 ///
 /// iPad only; on iPhone they're skipped. Run them with an iPad Simulator:
 ///
@@ -17,11 +18,14 @@ import XCTest
 final class PadSidebarTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(_ settings: [String]) throws {
+    /// The largest of the text sizes, for this launch only.
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    private func launch(_ settings: [String], largestText: Bool = false) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] } + (largestText ? Self.largestText : [])
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
@@ -188,5 +192,86 @@ final class PadSidebarTests: XCTestCase {
     /// A divider's width, from VoiceOver's "240 points".
     private func points(_ divider: XCUIElement) -> Int {
         (divider.value as? String).flatMap { Int($0.prefix { $0.isNumber }) } ?? -1
+    }
+
+    /// Waits for a divider's width to pass `condition`.
+    private func waitForPoints(
+        _ divider: XCUIElement, _ description: String,
+        file: StaticString = #filePath, line: UInt = #line, _ condition: (Int) -> Bool
+    ) {
+        let deadline = Date().addingTimeInterval(10)
+        while !condition(points(divider)) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertTrue(condition(points(divider)), "\(description): \(divider.value ?? "")", file: file, line: line)
+    }
+
+    // MARK: The largest text sizes
+
+    /// The title bar's Member List button: a toggle to VoiceOver, so not
+    /// always a button to the query.
+    private var memberListButton: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Member List'")).firstMatch
+    }
+
+    /// Whether a toggle says it's on: selected, or with a value of 1.
+    private func isOn(_ toggle: XCUIElement) -> Bool {
+        toggle.isSelected || (toggle.value as? String) == "1"
+    }
+
+    /// At the largest text sizes the member list starts hidden and the
+    /// sidebar takes its room, so names show whole rather than a few
+    /// letters. The title bar's Member List button says so; a tap shows
+    /// the list (the sidebar gives the room back), which stays as it was
+    /// left from conversation to conversation, and another hides it.
+    func testAtTheLargestTextSizeTheMemberListStartsHidden() throws {
+        try launch([], largestText: true)
+        let sidebar = app.sliders["Sidebar width"]
+        let members = app.sliders["Member list width"]
+        let button = memberListButton
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5), "the sidebar")
+        XCTAssertFalse(members.exists, "no member list")
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the title bar's Member List button")
+        XCTAssertFalse(isOn(button), "which says the list is hidden: \(button.debugDescription)")
+        let wide = points(sidebar)
+        XCTAssertGreaterThan(wide, 270, "the sidebar takes the member list's room")
+        shot("largest text, member list hidden")
+
+        button.tap()
+        XCTAssertTrue(members.waitForExistence(timeout: 5), "shown for a tap")
+        XCTAssertTrue(isOn(button), "the button says so: \(button.debugDescription)")
+        waitForPoints(sidebar, "the room given back") { $0 == 200 }
+        shot("largest text, member list shown")
+
+        // In other channels: as it was left.
+        for channel in ["#swift", "#macdev"] {
+            try XCTUnwrap(treeRow(channel), channel).tap()
+            XCTAssertTrue(app.staticTexts[channel].waitForExistence(timeout: 5), "\(channel) open")
+            XCTAssertTrue(members.waitForExistence(timeout: 5), "still shown in \(channel)")
+        }
+
+        button.tap()
+        XCTAssertTrue(members.waitForNonExistence(timeout: 5), "hidden for another tap")
+        XCTAssertFalse(isOn(button), "the button says so")
+        waitForPoints(sidebar, "the room taken again") { $0 == wide }
+    }
+
+    /// What someone chose wins at the largest text sizes too: a member
+    /// list they showed, and a width they dragged. At the default size the
+    /// member list shows, as ever.
+    func testAtTheLargestTextSizeAChoiceAndADraggedWidthWin() throws {
+        try launch([])
+        XCTAssertTrue(app.sliders["Member list width"].waitForExistence(timeout: 5), "the member list, at the default size")
+        XCTAssertEqual(points(app.sliders["Sidebar width"]), 200, "the sidebar's own width")
+
+        try launch(["memberList.visible=true"], largestText: true)
+        XCTAssertTrue(app.sliders["Member list width"].waitForExistence(timeout: 5), "shown, as chosen")
+        XCTAssertEqual(points(app.sliders["Sidebar width"]), 200, "no room to take")
+
+        try launch(["sidebar.width=150"], largestText: true)
+        let sidebar = app.sliders["Sidebar width"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sliders["Member list width"].exists, "hidden, with no choice made")
+        XCTAssertEqual(points(sidebar), 150, "the dragged width")
     }
 }

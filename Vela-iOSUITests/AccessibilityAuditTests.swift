@@ -28,7 +28,9 @@ import XCTest
 ///
 /// They pass on an iPad Simulator too (an iPad Pro 13-inch, in portrait),
 /// where the sidebar and the member list are beside every screen and the
-/// sheets are cards in the middle of it; CI runs only the iPhone's.
+/// sheets are cards in the middle of it; CI runs only the iPhone's. (At
+/// the largest text size the member list starts hidden there, and the
+/// sidebar takes its room: one audit shows it, as someone may.)
 @MainActor
 final class AccessibilityAuditTests: XCTestCase {
     private var app: XCUIApplication!
@@ -269,6 +271,15 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTheConversationAtTheLargestTextSize() {
         launch(largestText: true)
         audit("conversation, largest text")
+    }
+
+    /// On iPad the member list starts hidden at the largest text size
+    /// (`PaneDefaults`), so it's audited there shown, as someone may have
+    /// it. On iPhone it's a panel, audited on its own (`testTheMemberPanel`).
+    func testTheMemberListAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
+        launch(["--set", "memberList.visible=true"], largestText: true)
+        audit("conversation, member list, largest text")
     }
 
     // MARK: Tabs and Focus
