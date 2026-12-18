@@ -568,13 +568,15 @@ extension SettingKey where Value == Bool {
         .init("sidebar.showUnreadCounts", default: true, summary: "Show unread message counts in the sidebar.")
     }
     public static var memberListVisible: SettingKey<Bool> {
-        .init("memberList.visible", default: true, summary: "Show the channel member list.")
+        .init("memberList.visible", default: true,
+              summary: "Show the channel member list. Until you show or hide it, it starts hidden on iPad at the accessibility text sizes, so the sidebar has room for names.")
     }
 }
 
 extension SettingKey where Value == Double {
     public static var sidebarWidth: SettingKey<Double> {
-        .init("sidebar.width", default: 200, summary: "Sidebar width in points.")
+        .init("sidebar.width", default: 200,
+              summary: "Sidebar width in points. Until you drag it, the sidebar on iPad at the accessibility text sizes takes the room of a hidden member list too, up to 40% of the window and 360 points.")
     }
     public static var sidebarRowHeight: SettingKey<Double> {
         .init("sidebar.rowHeight", default: 22, summary: "Sidebar row height in points.")

@@ -45,7 +45,7 @@ struct MainWindowView: View {
     var body: some View {
         let settings = app.settings
         let selectedBuffer = app.selectedBuffer
-        let showMembers = settings[.memberListVisible] && selectedBuffer?.kind == .channel
+        let showMembers = settings.memberListShown && selectedBuffer?.kind == .channel
 
         HStack(spacing: 0) {
             if style.navigationStyle == .sidebar {

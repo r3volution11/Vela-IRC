@@ -269,7 +269,8 @@ struct VelaCommandCatalog {
                 isEnabled: uiState.compactPanel == .members || app.selectedBuffer?.kind == .channel
             )
         }
-        let visible = settings[.memberListVisible]
+        // As the layout has it (`PaneDefaults`).
+        let visible = settings.memberListShown
         let settings = settings
         return VelaCommand(
             id: "view.toggleMemberList", category: .view, title: "Toggle Member List",
@@ -278,7 +279,7 @@ struct VelaCommandCatalog {
             shortcut: Shortcuts.toggleMemberList,
             keywords: ["nick list", "user list", "people", "members"]
         ) {
-            settings[.memberListVisible].toggle()
+            settings.memberListShown.toggle()
         }
     }
 
@@ -945,7 +946,7 @@ struct VelaCommandCatalog {
             // In a compact layout the members are a panel, which shows for
             // the request (`MobileRootView`); the setting is the wide
             // layouts'.
-            if !uiState.isCompactLayout, !settings[.memberListVisible] { settings[.memberListVisible] = true }
+            if !uiState.isCompactLayout, !settings.memberListShown { settings.memberListShown = true }
             uiState.focus(.members)
         }
     }
@@ -982,7 +983,7 @@ struct VelaCommandCatalog {
         let available = FocusAreas.available(
             hasBuffer: buffer != nil,
             // A compact layout's members panel shows for F6, as ⌥⌘4.
-            showsMembers: (uiState.isCompactLayout || settings[.memberListVisible]) && buffer?.kind == .channel,
+            showsMembers: (uiState.isCompactLayout || settings.memberListShown) && buffer?.kind == .channel,
             hasNavigation: settings[.navigationStyle] != .focus
         )
         guard let area = FocusAreas.adjacent(to: uiState.focusedArea, forward: forward, in: available) else { return }

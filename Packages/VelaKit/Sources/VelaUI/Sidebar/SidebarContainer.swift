@@ -21,6 +21,9 @@ struct SidebarContainer: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.roundsSidebarPanel) private var roundsPanel
+    /// The iPad's wide layout's width, for the sidebar's default there
+    /// (`PaneDefaults`).
+    @Environment(\.wideLayoutWidth) private var layoutWidth
 
     @State private var railHovering = false
     @State private var overlayHovering = false
@@ -37,7 +40,7 @@ struct SidebarContainer: View {
     var body: some View {
         let settings = app.settings
         let collapsed = settings[.sidebarCollapsed]
-        let width = SidebarMetrics.clampedWidth(dragWidth?.rounded() ?? settings[.sidebarWidth])
+        let width = SidebarMetrics.clampedWidth(dragWidth?.rounded() ?? settings.sidebarWidth(inWindow: layoutWidth))
 
         ZStack(alignment: .topLeading) {
             if collapsed {

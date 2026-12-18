@@ -157,7 +157,9 @@ struct LayoutPane: View {
             .opacity(usesSidebar ? 1 : 0.6)
 
             SettingsSection("Member List") {
-                SettingsToggle("Show member list", detail: "The list of people in the current channel, on the right.", isOn: $settings[.memberListVisible])
+                // As the layout has it: hidden at first on iPad at the
+                // accessibility text sizes (`PaneDefaults`).
+                SettingsToggle("Show member list", detail: "The list of people in the current channel, on the right.", isOn: $settings.memberListShown)
                 SettingsSliderRow(
                     title: "Width",
                     value: $settings[.memberListWidth],

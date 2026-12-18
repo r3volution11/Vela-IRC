@@ -39,6 +39,11 @@ struct MobileRootView: View {
         // A new text size lays the window out again: the interface's text
         // reads its size when drawn (`Font.ui`), not from the environment.
         .id(dynamicTypeSize)
+        // For what reads the text size outside a view: the menus and the
+        // member list's default on iPad (`PaneDefaults`).
+        .onChange(of: dynamicTypeSize, initial: true) { _, size in
+            SystemTextSize.shared.isAccessibilitySize = size.isAccessibilitySize
+        }
         // Set Up Vela over the whole screen on iPhone, or in a sheet.
         // Outside what a new text size builds again, and inside the
         // window's Quick Connect, which its channels use.
@@ -161,6 +166,11 @@ struct MobileRootView: View {
 }
 
 /// The Mac's window on an iPad with room: sidebar | conversation | members.
+///
+/// At the accessibility text sizes the member list starts hidden and the
+/// sidebar takes its room (`PaneDefaults`), as wide as the window it's in
+/// allows: read here as it's laid out, and handed to the sidebar
+/// (`wideLayoutWidth`).
 private struct RegularMobileLayout: View {
     @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
@@ -174,46 +184,52 @@ private struct RegularMobileLayout: View {
     var body: some View {
         let settings = app.settings
         let selectedBuffer = app.selectedBuffer
-        let showMembers = settings[.memberListVisible] && selectedBuffer?.kind == .channel
+        let showMembers = settings.memberListShown && selectedBuffer?.kind == .channel
 
         let panes = settings[.navigationPanes]
-        HStack(spacing: 0) {
-            if style.navigationStyle == .sidebar {
-                if settings[.sidebarWideStyle] == .railAndChannels {
-                    RailAndChannelsSidebar()
-                        .modifier(WidePane(style: panes, edge: .leading, colors: [
-                            (NetworkRail.width(for: .beside), theme[ThemeKey.railBackground]),
-                            (nil, theme[ThemeKey.sidebarBackground]),
-                        ]))
-                } else {
-                    // Rounds its own corners when floating, so the tree the
-                    // collapsed rail floats over the conversation isn't cut.
-                    SidebarContainer()
-                        .environment(\.roundsSidebarPanel, panes == .floating)
-                        .modifier(WidePane(
-                            style: panes, edge: .leading,
-                            colors: [(nil, theme[settings[.sidebarCollapsed] ? ThemeKey.railBackground : ThemeKey.sidebarBackground])],
-                            shapesItself: true
-                        ))
+        // The window's width as it's laid out, from the first layout on: a
+        // sidebar that widened a moment later, measured after it, left a
+        // conversation still loading blank.
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
+                if style.navigationStyle == .sidebar {
+                    if settings[.sidebarWideStyle] == .railAndChannels {
+                        RailAndChannelsSidebar()
+                            .modifier(WidePane(style: panes, edge: .leading, colors: [
+                                (NetworkRail.width(for: .beside), theme[ThemeKey.railBackground]),
+                                (nil, theme[ThemeKey.sidebarBackground]),
+                            ]))
+                    } else {
+                        // Rounds its own corners when floating, so the tree the
+                        // collapsed rail floats over the conversation isn't cut.
+                        SidebarContainer()
+                            .environment(\.roundsSidebarPanel, panes == .floating)
+                            .modifier(WidePane(
+                                style: panes, edge: .leading,
+                                colors: [(nil, theme[settings[.sidebarCollapsed] ? ThemeKey.railBackground : ThemeKey.sidebarBackground])],
+                                shapesItself: true
+                            ))
+                    }
+                }
+                ChatColumnView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showMembers, let buffer = selectedBuffer, let session = app.selectedSession {
+                    PaneDivider(
+                        width: settings[.memberListWidth],
+                        range: 120...320,
+                        edge: .trailing,
+                        colorKey: ThemeKey.memberListBorder,
+                        liveWidth: $memberListDragWidth
+                    ) { settings[.memberListWidth] = $0 }
+                    MemberListView(buffer: buffer, session: session)
+                        .frame(width: memberListDragWidth ?? settings[.memberListWidth])
+                        .modifier(WidePane(style: panes, edge: .trailing, colors: [(nil, theme[ThemeKey.memberListBackground])]))
+                        .transition(reduceMotion ? .identity : .move(edge: .trailing))
                 }
             }
-            ChatColumnView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if showMembers, let buffer = selectedBuffer, let session = app.selectedSession {
-                PaneDivider(
-                    width: settings[.memberListWidth],
-                    range: 120...320,
-                    edge: .trailing,
-                    colorKey: ThemeKey.memberListBorder,
-                    liveWidth: $memberListDragWidth
-                ) { settings[.memberListWidth] = $0 }
-                MemberListView(buffer: buffer, session: session)
-                    .frame(width: memberListDragWidth ?? settings[.memberListWidth])
-                    .modifier(WidePane(style: panes, edge: .trailing, colors: [(nil, theme[ThemeKey.memberListBackground])]))
-                    .transition(reduceMotion ? .identity : .move(edge: .trailing))
-            }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: showMembers)
+            .environment(\.wideLayoutWidth, Double(proxy.size.width))
         }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: showMembers)
         .background {
             // Behind floating panels, to the screen's edges.
             if panes == .floating {
@@ -280,11 +296,13 @@ private struct WidePane: ViewModifier {
 }
 
 /// `sidebar.wideStyle`'s `railAndChannels`: your networks in a rail, and
-/// one network's channels beside it, `sidebar.width` wide (drag its edge).
+/// one network's channels beside it, `sidebar.width` wide (drag its edge),
+/// or wider at the accessibility text sizes (`PaneDefaults`).
 private struct RailAndChannelsSidebar: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    @Environment(\.wideLayoutWidth) private var layoutWidth
     /// The channels' width while their edge is dragged.
     @State private var dragWidth: Double?
     /// ⌥⌘1 or F6, with a keyboard: the keys go through the channels as in
@@ -296,7 +314,8 @@ private struct RailAndChannelsSidebar: View {
 
     var body: some View {
         let settings = app.settings
-        let width = min(Self.widthRange.upperBound, max(Self.widthRange.lowerBound, dragWidth?.rounded() ?? settings[.sidebarWidth]))
+        let standard = settings.sidebarWidth(inWindow: layoutWidth, beside: NetworkRail.width(for: .beside))
+        let width = min(Self.widthRange.upperBound, max(Self.widthRange.lowerBound, dragWidth?.rounded() ?? standard))
         HStack(spacing: 0) {
             NetworkRail(placement: .beside)
             if let id = RailChannelPanel.shownNetwork(app: app, uiState: uiState), let session = app.session(for: id) {
