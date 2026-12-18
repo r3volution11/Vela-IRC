@@ -29,9 +29,9 @@ nonisolated public enum TilingFeature {
         #endif
     }()
 
-    /// Whether this device tiles yet: tiling is built for the Mac first, the
-    /// iPad and iPhone in later steps.
-    public static let isOnThisDevice: Bool = isEnabled && DeviceWords.device == "Mac"
+    /// Whether this device tiles yet: the Mac and the iPad; the iPhone in a
+    /// later step.
+    public static let isOnThisDevice: Bool = isEnabled && DeviceWords.device != "iPhone"
 
     /// The most tiles a window holds on this device: 6 on a Mac, 4 on an
     /// iPad, 2 on an iPhone.

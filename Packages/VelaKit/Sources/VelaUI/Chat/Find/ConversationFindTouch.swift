@@ -17,18 +17,27 @@ import VelaCore
 /// messages, a list: `ConversationFindRouting`); the conversation's menu
 /// ("Find in Conversation…"), VoiceOver's actions on its title and the
 /// palette open it by touch (`UIState.showConversationFind`).
+///
+/// With tiles, each tile's conversation has one, and Find in Conversation
+/// finds in the active tile's: ⌘F, the menus and the palette reach that
+/// one only, and activating another tile closes the bar (as going to
+/// another conversation does).
 struct ConversationFindTouch: UIViewRepresentable {
     @Environment(UIState.self) private var uiState
+    /// The active tile's conversation (or the window's one), which finds.
+    @Environment(\.tileContext.isActive) private var isActive
     let bufferID: BufferID
 
     func makeUIView(context: Context) -> ConversationFindHostView {
         let view = ConversationFindHostView()
+        view.isActive = isActive
         view.uiState = uiState
         view.bufferID = bufferID
         return view
     }
 
     func updateUIView(_ view: ConversationFindHostView, context: Context) {
+        view.isActive = isActive
         view.uiState = uiState
         view.bufferID = bufferID
     }
@@ -38,11 +47,20 @@ struct ConversationFindTouch: UIViewRepresentable {
     }
 }
 
-/// Holds the find interaction for a window's conversation. Draws nothing
-/// and lets every touch through.
+/// Holds the find interaction for a window's conversation (or a tile's).
+/// Draws nothing and lets every touch through.
 final class ConversationFindHostView: UIView, UIFindInteractionDelegate {
     weak var uiState: UIState? {
         didSet { register() }
+    }
+    /// In the active tile, or the window's one conversation: the host that
+    /// finds (`host(among:)`). Another tile made active closes its bar.
+    var isActive = true {
+        didSet {
+            if oldValue, !isActive, findInteraction.isFindNavigatorVisible {
+                findInteraction.dismissFindNavigator()
+            }
+        }
     }
     var bufferID: BufferID? {
         didSet {
@@ -94,13 +112,34 @@ final class ConversationFindHostView: UIView, UIFindInteractionDelegate {
     /// The match a demo render asked for, until its session starts.
     private var pendingDemo: DemoConversationFind?
 
+    /// Every host in a window sets the same two: they look for the active
+    /// tile's host when they're called, so which tile's host came last
+    /// doesn't matter.
     private func register() {
         guard window != nil, let uiState else { return }
-        uiState.conversationFindPresenter = { [weak self] in self?.present() }
-        uiState.conversationFindDismisser = { [weak self] in
-            guard let self, self.findInteraction.isFindNavigatorVisible else { return }
-            self.findInteraction.dismissFindNavigator()
+        uiState.conversationFindPresenter = { [weak uiState] in
+            guard let uiState else { return }
+            Self.host(among: Self.hosts(of: uiState))?.present()
         }
+        // Wherever it's open: by the time it closes, another tile may
+        // already be the active one.
+        uiState.conversationFindDismisser = { [weak uiState] in
+            guard let uiState else { return }
+            for host in Self.hosts(of: uiState) where host.findInteraction.isFindNavigatorVisible {
+                host.findInteraction.dismissFindNavigator()
+            }
+        }
+    }
+
+    /// The hosts in `uiState`'s window.
+    @MainActor private static func hosts(of uiState: UIState) -> [ConversationFindHostView] {
+        hosts.allObjects.filter { $0.window != nil && $0.uiState === uiState }
+    }
+
+    /// The one that finds among a window's hosts: the active tile's. None
+    /// when the active tile is empty.
+    @MainActor private static func host(among hosts: [ConversationFindHostView]) -> ConversationFindHostView? {
+        hosts.first { $0.isActive }
     }
 
     /// Gone with the conversation: the find bar goes too.
@@ -114,10 +153,11 @@ final class ConversationFindHostView: UIView, UIFindInteractionDelegate {
         findInteraction.presentFindNavigator(showingReplace: false)
     }
 
-    /// The host in `responder`'s window, if it has one.
+    /// The host that finds in `responder`'s window, if it has one: the
+    /// active tile's.
     @MainActor static func host(for responder: UIResponder) -> ConversationFindHostView? {
         let window = (responder as? UIView)?.window
-        return hosts.allObjects.first { $0.window != nil && $0.window === window }
+        return host(among: hosts.allObjects.filter { $0.window != nil && $0.window === window })
     }
 
     // MARK: UIFindInteractionDelegate

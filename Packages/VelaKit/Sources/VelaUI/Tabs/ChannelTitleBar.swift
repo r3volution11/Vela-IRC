@@ -132,7 +132,9 @@ private struct ChannelTitleBarMenu: ViewModifier {
             // One of several tiles: its own items first, and its own
             // channel's link (not the active tile's).
             if tileContext.isTiled, let id = tileContext.id {
-                TileMenuItems(tile: id)
+                // On iPad, with Side by Side, Stacked and Grid: there's
+                // often no menu bar at hand there.
+                TileMenuItems(tile: id, arrangements: !Platform.isMac)
                 Divider()
                 TileChannelLinkMenuItems(tile: id)
             } else {

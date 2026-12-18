@@ -711,6 +711,7 @@ private struct CompactMoreMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    @Environment(\.tileContext) private var tileContext
     let buffer: BufferModel
     let shell: CompactShell
 
@@ -766,6 +767,15 @@ private struct CompactMoreMenu: View {
                     app.setMediaEnabled(!enabled, for: buffer.id)
                 } label: {
                     Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
+                }
+            }
+            // One of several tiles: its own menu, as its header's touch
+            // and hold has it.
+            if tileContext.isTiled, let id = tileContext.id {
+                Menu {
+                    TileMenuItems(tile: id, arrangements: true)
+                } label: {
+                    Label("Tile", systemImage: "square.split.2x2")
                 }
             }
         } label: {

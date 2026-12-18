@@ -150,6 +150,14 @@ nonisolated enum TileFit {
         fit(root, length: size, minimum: minimum, spacing: spacing)
     }
 
+    /// What the window lays out: ``fitted(_:in:minimum:spacing:)``, or in a
+    /// compact layout nil, always (folded). An iPad window that narrow (Split
+    /// View, Slide Over, a small Stage Manager window) shows one
+    /// conversation at a time, with the others a tap away in its header.
+    static func fitted(_ root: TileNode, in size: CGSize, minimum: CGSize, spacing: CGFloat, isCompact: Bool) -> TileNode? {
+        isCompact ? nil : fitted(root, in: size, minimum: minimum, spacing: spacing)
+    }
+
     private static func fit(_ node: TileNode, length size: CGSize, minimum: CGSize, spacing: CGFloat) -> TileNode? {
         switch node {
         case .tile:

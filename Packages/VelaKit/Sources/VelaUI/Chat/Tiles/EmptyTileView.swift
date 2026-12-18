@@ -23,12 +23,38 @@ struct EmptyTileView: View {
     @State private var selection = 0
     @State private var hovered: String?
     @FocusState private var isFieldFocused: Bool
+    /// The tile's height, its content's, the rows' and one row's: how many
+    /// rows fit (``rowsThatFit(tile:chrome:row:)``).
+    @State private var tileHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    @State private var rowsHeight: CGFloat = 0
+    @State private var rowHeight: CGFloat = 0
 
     /// The most conversations listed.
-    static let rowLimit = 8
+    nonisolated static let rowLimit = 8
+    /// Room left above the title for Close Tile's ×, and as much below:
+    /// its padding and its button (44 points on iPhone and iPad).
+    nonisolated static let closeRoom: CGFloat = {
+        #if os(macOS)
+        40
+        #else
+        56
+        #endif
+    }()
+
+    /// How many rows fit in a tile `tile` points tall, with `chrome` points
+    /// of title, field and hint around them, rows `row` points tall (2
+    /// apart), and ``closeRoom`` above and below: up to ``rowLimit``, at
+    /// least one. Before anything's measured, all of them.
+    nonisolated static func rowsThatFit(tile: CGFloat, chrome: CGFloat, row: CGFloat) -> Int {
+        guard tile > 0, row > 0 else { return rowLimit }
+        let room = tile - closeRoom * 2 - chrome
+        return max(1, min(rowLimit, Int(((room + 2) / (row + 2)).rounded(.down))))
+    }
 
     var body: some View {
-        let rows = self.rows
+        let chrome = max(0, contentHeight - rowsHeight)
+        let rows = Array(self.rows.prefix(Self.rowsThatFit(tile: tileHeight, chrome: chrome, row: rowHeight)))
         VStack(spacing: 0) {
             Text("Choose a Conversation")
                 .font(.ui(size: 15, weight: .semibold))
@@ -39,6 +65,9 @@ struct EmptyTileView: View {
             VStack(spacing: 2) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     PaletteRowView(row: row, isSelected: index == selection, isHovered: hovered == row.id)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            if index == 0 { rowHeight = height }
+                        }
                         .onHover { hovered = $0 ? row.id : (hovered == row.id ? nil : hovered) }
                         .onTapGesture { open(row) }
                         .accessibilityElement(children: .combine)
@@ -47,6 +76,7 @@ struct EmptyTileView: View {
                 }
             }
             .padding(.top, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
             if rows.isEmpty {
                 Text(query.isEmpty ? "Every conversation is in a tile already." : "No conversation matches.")
                     .font(.ui(size: 12))
@@ -60,8 +90,12 @@ struct EmptyTileView: View {
             }
         }
         .frame(maxWidth: 380)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A short tile lists fewer conversations, so its title stays clear
+        // of the ×: on iPad, whose rows are taller, and at big text sizes.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tileHeight = $0 }
         .overlay(alignment: .topTrailing) {
             IconButton(systemImage: "xmark", help: "Close Tile") { app.closeTile(tile.id) }
                 .padding(12)

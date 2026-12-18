@@ -4,6 +4,8 @@
 
 #if os(macOS)
 import AppKit
+#else
+import UIKit
 #endif
 import SwiftUI
 import VelaCore
@@ -29,6 +31,8 @@ struct TileArea: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
+    /// In a compact layout (a narrow iPad window), the tiles fold.
+    @Environment(\.compactShell) private var compactShell
 
     /// The tiles' area, for folding.
     @State private var size: CGSize = .zero
@@ -41,7 +45,11 @@ struct TileArea: View {
         let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13))
         // The tree as laid out: its shares moved to give every tile room,
         // or nil when they can't all have it (folded).
-        let fitted = layout.flatMap { size == .zero ? $0.root : TileFit.fitted($0.root, in: size, minimum: minimum, spacing: spacing) }
+        let fitted = layout.flatMap { layout in
+            size == .zero && compactShell == nil
+                ? layout.root
+                : TileFit.fitted(layout.root, in: size, minimum: minimum, spacing: spacing, isCompact: compactShell != nil)
+        }
         let fits = layout == nil || fitted != nil
         let placement = placement
         let gap = layout == nil ? 0 : self.gap
@@ -139,14 +147,24 @@ struct TileArea: View {
                 }
             }
         }
-        #if os(macOS)
-        // A click anywhere in a tile makes it the active one, and lets the
-        // click go on to what's under it.
         .background {
             if isTree {
-                TileClickMonitor(geometry: geometry) { [app] id in
+                #if os(macOS)
+                // A click anywhere in a tile makes it the active one, and
+                // lets the click go on to what's under it.
+                TileClickMonitor(geometry: geometry) { [uiState] in
+                    Self.isCovered(uiState)
+                } onTile: { [app] id in
                     if app.activeTileID != id { app.activateTile(id) }
                 }
+                #else
+                // So does a touch, as it lands.
+                TileTouchMonitor(geometry: geometry) { [uiState] in
+                    Self.isCovered(uiState)
+                } onTile: { [app] id in
+                    if app.activeTileID != id { app.activateTile(id) }
+                }
+                #endif
                 // The display's frames, for a divider dragged.
                 TileFramesProbe(
                     fractions: uiState.tileFractions, style: resize, root: root, saved: layout?.root ?? root,
@@ -154,7 +172,6 @@ struct TileArea: View {
                 )
             }
         }
-        #endif
         // "Show a line": where the divider would go, until it's let go.
         .overlay { if isTree, resize == .line { TileResizePreview(root: root, spacing: spacing) } }
         // The tiles moving: their backgrounds and dividers where they'd go.
@@ -164,6 +181,23 @@ struct TileArea: View {
             }
         }
         .publishesTileDropTargets(root, spacing: spacing, drag: uiState.tileDrag)
+    }
+
+    /// Something is over the tiles in their own window: a click or a tap
+    /// there is its, not the tiles'. (Clicking the palette's row for a
+    /// conversation made the tile under it the active one, and the
+    /// conversation opened there.)
+    static func isCovered(_ uiState: UIState) -> Bool {
+        if uiState.commandPalette != nil || uiState.commandField != nil || EmbedPlayerStore.shared.expandedKey != nil {
+            return true
+        }
+        #if os(macOS)
+        return false
+        #else
+        // Activity's panel; a sheet, which UIKit puts beside the tiles'
+        // view anyway (`TileTouchMonitor`).
+        return uiState.isActivityShown || uiState.coversConversation
+        #endif
     }
 
     /// What tile `tile`'s views know about it: with no `layout`, the
@@ -288,25 +322,22 @@ final class TileLiveFractions {
     @ObservationIgnored private var dragLongFrames = 0
     @ObservationIgnored private var lastDragFrame: CFTimeInterval?
 
-    #if os(macOS)
     /// A view in the tiles' window, for its display's frames.
+    #if os(macOS)
     @ObservationIgnored weak var view: NSView?
+    /// The window held unmovable for the drag (`TitleBarDragGuard`).
+    @ObservationIgnored private var heldWindow: NSWindow?
+    #else
+    @ObservationIgnored weak var view: UIView?
+    #endif
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var lastFrame: CFTimeInterval?
     @ObservationIgnored private var skipped = false
     @ObservationIgnored private var idleFrames = 0
-    /// The window held unmovable for the drag (`TitleBarDragGuard`).
-    @ObservationIgnored private var heldWindow: NSWindow?
-    #endif
 
-    /// The tiles' area, for a drag's transforms: the Mac's for now (the
-    /// iPad's come with Phase 3).
+    /// The tiles' area, for a drag's transforms.
     var dragArea: CGRect? {
-        #if os(macOS)
         view.map { CGRect(origin: .zero, size: $0.bounds.size) }
-        #else
-        nil
-        #endif
     }
 
     /// The tiles as the drag has them: the saved tree with the drag's
@@ -367,8 +398,10 @@ final class TileLiveFractions {
             TitleBarDragGuard.enter(window)
             heldWindow = window
         }
-        // Saved when the pointer rests (`frame(_:)`): counted in frames as
-        // well as time, so a slow frame never passes for a rest.
+        #endif
+        // Saved when the pointer (or finger) rests (`frame(_:)`): counted
+        // in frames as well as time, so a slow frame never passes for a
+        // rest.
         lastChange = CACurrentMediaTime()
         stillFrames = 0
         // The first frame of a drag (or the first after a rest) goes at
@@ -377,28 +410,29 @@ final class TileLiveFractions {
             laidOut = fractions
             start()
         }
-        #else
-        laidOut = fractions
-        #endif
     }
 
     private func start() {
-        #if os(macOS)
         guard link == nil, let view else { return }
-        let link = view.displayLink(target: DisplayLinkTarget { [weak self] link in self?.frame(link) }, selector: #selector(DisplayLinkTarget.fire(_:)))
+        let target = DisplayLinkTarget { [weak self] link in self?.frame(link) }
+        #if os(macOS)
+        let link = view.displayLink(target: target, selector: #selector(DisplayLinkTarget.fire(_:)))
+        #else
+        // The screen's own rate: 120 a second on an iPad with ProMotion.
+        let link = CADisplayLink(target: target, selector: #selector(DisplayLinkTarget.fire(_:)))
+        let fastest = Float(view.window?.screen.maximumFramesPerSecond ?? 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: min(60, fastest), maximum: fastest, preferred: fastest)
+        #endif
         link.add(to: .main, forMode: .common)
         self.link = link
         lastFrame = nil
         skipped = false
         idleFrames = 0
-        #endif
     }
 
     private func stop() {
-        #if os(macOS)
         link?.invalidate()
         link = nil
-        #endif
     }
 
     /// A drag ended: offers the line once if drags have run slowly
@@ -414,17 +448,23 @@ final class TileLiveFractions {
         }
     }
 
-    #if os(macOS)
-    /// The pointer rested: the shares are saved, and the tiles laid out
-    /// where the drag has drawn them, at once.
+    /// The pointer (or finger) rested: the shares are saved, and the tiles
+    /// laid out where the drag has drawn them, at once.
     private func rested() {
         guard !fractions.isEmpty else { return }
         let started = CACurrentMediaTime()
         commit(fractions)
+        #if os(macOS)
         if let content = view?.window?.contentView {
             content.needsLayout = true
             content.layoutSubtreeIfNeeded()
         }
+        #else
+        if let content = view?.window?.rootViewController?.view {
+            content.setNeedsLayout()
+            content.layoutIfNeeded()
+        }
+        #endif
         restSaveTimes.append((CACurrentMediaTime() - started) * 1000)
     }
 
@@ -465,10 +505,8 @@ final class TileLiveFractions {
         skipped = false
         laidOut = fractions
     }
-    #endif
 }
 
-#if os(macOS)
 /// A display link's target that doesn't keep its owner alive.
 private final class DisplayLinkTarget: NSObject {
     let action: (CADisplayLink) -> Void
@@ -478,7 +516,7 @@ private final class DisplayLinkTarget: NSObject {
 
 /// Hands the live fractions a view in the tiles' window (for its display's
 /// frames), the setting's style, the tiles as laid out, and how to save.
-private struct TileFramesProbe: NSViewRepresentable {
+private struct TileFramesProbe {
     let fractions: TileLiveFractions
     /// How a drag shows, as the setting says: with "Show a line", nothing
     /// is saved until it's let go.
@@ -490,13 +528,7 @@ private struct TileFramesProbe: NSViewRepresentable {
     let spacing: CGFloat
     let app: AppModel
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        updateNSView(view, context: context)
-        return view
-    }
-
-    func updateNSView(_ view: NSView, context: Context) {
+    fileprivate func configure(_ view: PlatformView) {
         fractions.view = view
         fractions.style = style
         fractions.layoutRoot = root
@@ -506,6 +538,32 @@ private struct TileFramesProbe: NSViewRepresentable {
         fractions.commit = { [app] live in
             for (path, shares) in live { app.setTileFractions(shares, at: path) }
         }
+    }
+}
+
+#if os(macOS)
+extension TileFramesProbe: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        configure(view)
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        configure(view)
+    }
+}
+#else
+extension TileFramesProbe: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        configure(view)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        configure(view)
     }
 }
 #endif
@@ -686,7 +744,7 @@ extension View {
     }
 }
 
-// MARK: - Clicks
+// MARK: - Clicks and taps
 
 #if os(macOS)
 /// Watches the window's mouse-downs and says which tile each lands in,
@@ -694,10 +752,13 @@ extension View {
 /// or the button under it.
 private struct TileClickMonitor: NSViewRepresentable {
     let geometry: TileGeometry
+    /// Something is over the tiles in their window (`TileArea.isCovered`).
+    let isCovered: () -> Bool
     let onTile: (TileID) -> Void
 
     final class MonitorView: NSView {
         var geometry: TileGeometry?
+        var isCovered: (() -> Bool)?
         var onTile: ((TileID) -> Void)?
         private var monitor: Any?
 
@@ -716,7 +777,7 @@ private struct TileClickMonitor: NSViewRepresentable {
         }
 
         private func handle(_ event: NSEvent) {
-            guard let window, event.window === window, let geometry, let onTile else { return }
+            guard let window, event.window === window, let geometry, let onTile, isCovered?() != true else { return }
             let point = convert(event.locationInWindow, from: nil)
             guard bounds.contains(point), let id = geometry.tile(at: point) else { return }
             onTile(id)
@@ -729,14 +790,115 @@ private struct TileClickMonitor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> MonitorView {
         let view = MonitorView()
-        view.geometry = geometry
-        view.onTile = onTile
+        updateNSView(view, context: context)
         return view
     }
 
     func updateNSView(_ view: MonitorView, context: Context) {
         view.geometry = geometry
+        view.isCovered = isCovered
         view.onTile = onTile
+    }
+}
+#else
+/// Watches the window's touches and says which tile each lands in, as it
+/// lands, without taking it: the touch still goes to the list, the message
+/// box or the button under it. As on the Mac, where a click makes its tile
+/// active as it goes down, and as iPadOS makes a window active: before the
+/// button under the finger acts, so what it opens (Search or Commands, a
+/// menu) is the tile's, and a scroll makes its tile active too. A
+/// pointer's click on an iPad counts as a touch.
+private struct TileTouchMonitor: UIViewRepresentable {
+    let geometry: TileGeometry
+    /// Something is over the tiles in their own view (the palette,
+    /// Activity, an expanded video, a sheet): a touch there isn't the
+    /// tiles'.
+    let isCovered: () -> Bool
+    let onTile: (TileID) -> Void
+
+    final class MonitorView: UIView {
+        var geometry: TileGeometry?
+        var isCovered: (() -> Bool)?
+        var onTile: ((TileID) -> Void)?
+        private var watcher: TileTouchWatcher?
+
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let watcher { watcher.view?.removeGestureRecognizer(watcher) }
+            watcher = nil
+            guard let window else { return }
+            let watcher = TileTouchWatcher { [weak self] point, touched in self?.touched(at: point, on: touched) }
+            window.addGestureRecognizer(watcher)
+            self.watcher = watcher
+        }
+
+        /// `point` is in the window.
+        private func touched(at point: CGPoint, on touched: UIView?) {
+            guard window != nil, let geometry, let onTile, isCovered?() != true else { return }
+            // Only touches in the view the tiles are in: not a sheet's, a
+            // popover's or a menu's, which UIKit puts beside it.
+            guard let touched, let root = rootView, touched.isDescendant(of: root) else { return }
+            let local = convert(point, from: nil)
+            guard bounds.contains(local), let id = geometry.tile(at: local) else { return }
+            onTile(id)
+        }
+
+        /// The window's view the tiles are in, under the window: sheets,
+        /// popovers and menus are beside it.
+        private var rootView: UIView? {
+            var view: UIView = self
+            while let parent = view.superview, !(parent is UIWindow) { view = parent }
+            return view.superview is UIWindow ? view : nil
+        }
+
+        isolated deinit {
+            if let watcher { watcher.view?.removeGestureRecognizer(watcher) }
+        }
+    }
+
+    func makeUIView(context: Context) -> MonitorView {
+        let view = MonitorView()
+        view.isUserInteractionEnabled = false
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: MonitorView, context: Context) {
+        view.geometry = geometry
+        view.isCovered = isCovered
+        view.onTile = onTile
+    }
+}
+
+/// A gesture recognizer that never recognizes, and so never gets in the
+/// way: it reports where the first finger of each touch goes down, and
+/// what's there, then lets the rest of the touch go.
+private final class TileTouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    private let onTouch: (CGPoint, UIView?) -> Void
+
+    init(onTouch: @escaping (CGPoint, UIView?) -> Void) {
+        self.onTouch = onTouch
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first, event.allTouches?.count ?? touches.count == touches.count {
+            onTouch(touch.location(in: nil), touch.view)
+        }
+        state = .failed
+    }
+
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
     }
 }
 #endif

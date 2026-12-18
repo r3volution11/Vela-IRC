@@ -122,6 +122,45 @@ import Testing
         #expect(TileFit.minimum(textScale: 0.8) == TileFit.baseMinimum, "smaller text never shrinks a tile below the base")
     }
 
+    /// A narrow iPad window (Split View, Slide Over, a small Stage Manager
+    /// window) lays the conversation out compactly: its tiles fold, even
+    /// stacked ones a tall window would have room for.
+    @Test func aCompactLayoutFoldsTheTiles() {
+        let stacked = layout([a, b], .stacked).root
+        let tall = CGSize(width: 375, height: 1100)
+        let minimum = TileFit.minimum(textScale: 16.0 / 13.0)
+        #expect(TileFit.fits(stacked, in: tall, minimum: minimum, spacing: 1), "room for two, one above the other")
+        #expect(TileFit.fitted(stacked, in: tall, minimum: minimum, spacing: 1, isCompact: true) == nil)
+        #expect(TileFit.fitted(stacked, in: tall, minimum: minimum, spacing: 1, isCompact: false) != nil)
+    }
+
+    /// An iPad's text is 16/13 of the Mac's at the standard size, and its
+    /// tiles' smallest size grows with it: 369 by 271 points.
+    @Test func anIPadsTilesAreAsBigAsItsText() {
+        #expect(TileFit.minimum(textScale: 16.0 / 13.0) == CGSize(width: 369, height: 271))
+        let row = layout([a, b, c], .sideBySide).root
+        // A 13-inch iPad in landscape, beside the sidebar: three fit.
+        #expect(TileFit.fits(row, in: CGSize(width: 1116, height: 960), minimum: TileFit.minimum(textScale: 16.0 / 13.0), spacing: 1))
+        // An 11-inch iPad upright, beside the sidebar: not even two.
+        let two = layout([a, b], .sideBySide).root
+        #expect(!TileFit.fits(two, in: CGSize(width: 574, height: 1100), minimum: TileFit.minimum(textScale: 16.0 / 13.0), spacing: 1))
+    }
+
+    // MARK: The empty tile
+
+    /// Choose a Conversation lists as many of your recent conversations as
+    /// fit below the tile's ×, so a short tile (an iPad's rows are taller)
+    /// never puts its title under it.
+    @Test func theEmptyTileListsWhatFits() {
+        let room = EmptyTileView.closeRoom
+        #expect(EmptyTileView.rowsThatFit(tile: 0, chrome: 0, row: 0) == EmptyTileView.rowLimit, "before it's measured")
+        #expect(EmptyTileView.rowsThatFit(tile: 2000, chrome: 100, row: 44) == EmptyTileView.rowLimit)
+        // 100 points of title, field and hint, and three 44-point rows 2 apart.
+        #expect(EmptyTileView.rowsThatFit(tile: room * 2 + 100 + 44 * 3 + 4, chrome: 100, row: 44) == 3)
+        #expect(EmptyTileView.rowsThatFit(tile: room * 2 + 100 + 44 * 3 + 3, chrome: 100, row: 44) == 2)
+        #expect(EmptyTileView.rowsThatFit(tile: 150, chrome: 100, row: 44) == 1, "always one")
+    }
+
     // MARK: Dragging
 
     @Test func draggingMovesOnlyTheTwoBesideTheDivider() {

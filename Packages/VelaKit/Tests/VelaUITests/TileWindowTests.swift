@@ -205,27 +205,53 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(hosted.app.selectedBufferID == second.id || hosted.app.tilesOnScreen, "the tab, or its tile")
     }
 
-    @Test func aClickMakesItsTileActive() async throws {
-        let hosted = try await hostTiles(["#macdev", "#swift"])
-        defer { hosted.close() }
-        // In #swift's list, below its header and above its few lines:
-        // nothing there takes the click itself.
-        let frame = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+    /// Clicks in #swift's list, below its header and above its few lines:
+    /// nothing there takes the click itself. `frame` is its tile's, when
+    /// something over the tiles hides them from accessibility.
+    private func clickInSwiftsTile(_ hosted: KeyboardHostedWindow, frame: CGRect? = nil, eventNumber: Int) throws {
+        let frame = try frame ?? #require(tileFrames(hosted)["#swift, Libera.Chat"])
         let point = CGPoint(x: frame.midX, y: frame.maxY - 90)
         let accept: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
         class_addMethod(type(of: hosted.host), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(accept), "c@:@")
         for (number, type) in [NSEvent.EventType.leftMouseDown, .leftMouseUp].enumerated() {
             let event = NSEvent.mouseEvent(
                 with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: hosted.window.windowNumber, context: nil, eventNumber: 62000 + number, clickCount: 1,
+                windowNumber: hosted.window.windowNumber, context: nil, eventNumber: eventNumber + number, clickCount: 1,
                 pressure: type == .leftMouseUp ? 0 : 1
             )!
             NSApp.sendEvent(event)
         }
+    }
+
+    @Test func aClickMakesItsTileActive() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"])
+        defer { hosted.close() }
+        try clickInSwiftsTile(hosted, eventNumber: 62000)
         let activated = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
             hosted.app.selectedBuffer?.name == "#swift"
         }
         #expect(activated)
+    }
+
+    /// The palette is over the tiles: a click in it is the palette's, so
+    /// the tile under it stays as it was, and the conversation chosen
+    /// there opens in the tile that was active when it opened.
+    @Test func aClickInThePaletteLeavesTheTileUnderIt() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"])
+        defer { hosted.close() }
+        #expect(TileArea.isCovered(hosted.uiState) == false)
+        // Read before the palette opens: it hides the tiles from VoiceOver.
+        let swift = try #require(tileFrames(hosted)["#swift, Libera.Chat"])
+        hosted.uiState.commandPalette = .buffers
+        #expect(TileArea.isCovered(hosted.uiState))
+        try await hosted.settle()
+        try clickInSwiftsTile(hosted, frame: swift, eventNumber: 62100)
+        // Long enough for the click to have made #swift's tile active.
+        _ = await RunningDeadline.wait(timeout: .seconds(1), every: .milliseconds(30)) {
+            hosted.app.selectedBuffer?.name == "#swift"
+        }
+        #expect(hosted.app.selectedBuffer?.name == "#macdev")
+        hosted.uiState.commandPalette = nil
     }
 
     // MARK: The layout

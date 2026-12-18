@@ -157,10 +157,7 @@ struct LayoutPane: View {
             .opacity(usesSidebar ? 1 : 0.6)
 
             if TilingFeature.isEnabled, app.tileLimit > 1 {
-                SettingsSection(
-                    "Tiles",
-                    footer: "Split Right (⌘D) and Split Down (⇧⌘D) show conversations side by side. Tile layouts stay on this device and never sync."
-                ) {
+                SettingsSection("Tiles", footer: Self.tilesFooter) {
                     SettingsSegmentedRow(
                         title: "Active tile",
                         detail: "How the tile you're typing into stands out from the others.",
@@ -183,7 +180,7 @@ struct LayoutPane: View {
                     )
                     SettingsSegmentedRow(
                         title: "While dragging a divider",
-                        detail: "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for a slower Mac.",
+                        detail: Self.dividerDragDetail,
                         selection: $settings[.navigationTileDividerDrag],
                         options: [(.moveTiles, "Move the tiles"), (.showLine, "Show a line")]
                     )
@@ -211,6 +208,24 @@ struct LayoutPane: View {
                 )
             }
         }
+    }
+
+    /// How tiles are made: with the keyboard on the Mac, and on iPad by
+    /// touch too.
+    private static var tilesFooter: String {
+        #if os(macOS)
+        "Split Right (⌘D) and Split Down (⇧⌘D) show conversations side by side. Tile layouts stay on this device and never sync."
+        #else
+        "Touch and hold a conversation and choose Open in New Tile, or drag it onto a tile, to show conversations side by side; with a keyboard, Split Right is ⌘D and Split Down ⇧⌘D. Tile layouts stay on this device and never sync."
+        #endif
+    }
+
+    private static var dividerDragDetail: String {
+        #if os(macOS)
+        "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for a slower Mac."
+        #else
+        "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for an older iPad."
+        #endif
     }
 
     /// How you switch conversations in Focus: with the keyboard on the

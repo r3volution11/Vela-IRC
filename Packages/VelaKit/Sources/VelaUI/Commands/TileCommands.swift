@@ -202,11 +202,13 @@ struct OpenInNewTileMenuItem: View {
 
 /// A tile's own menu (its header's, its tab's): close it, split it, and
 /// move it among the others: what dragging it would do, from the
-/// keyboard and VoiceOver too.
+/// keyboard and VoiceOver too. With `arrangements` (an iPad's header,
+/// where there's no menu bar at hand), Side by Side, Stacked and Grid too.
 struct TileMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     let tile: TileID
+    var arrangements = false
 
     var body: some View {
         if TilingFeature.isEnabled, let group = app.tileGroup, group.isShown, let index = group.layout.tiles.firstIndex(where: { $0.id == tile }) {
@@ -239,6 +241,12 @@ struct TileMenuItems: View {
                         }
                     }
                 }
+            }
+            if arrangements, tiles.count > 1 {
+                Divider()
+                Button("Side by Side") { app.arrangeTiles(.sideBySide) }
+                Button("Stacked") { app.arrangeTiles(.stacked) }
+                Button("Grid") { app.arrangeTiles(.grid) }
             }
             Divider()
             Button("Untile") { app.untile() }

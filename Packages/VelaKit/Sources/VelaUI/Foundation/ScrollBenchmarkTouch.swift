@@ -103,8 +103,9 @@ final class ScrollBenchmarkRunner: NSObject {
                 notes.append("sweep-a11y skipped: it's Mac-only")
                 continue
             case .resize, .resizePauses:
-                // Tiles come to iPhone and iPad later.
-                notes.append("resize skipped: tiles are Mac-only for now")
+                // The scenario moves the divider as the Mac's pointer
+                // does; --bench-tiles works here as there.
+                notes.append("resize skipped: it's Mac-only")
                 continue
             }
             if !results.isEmpty {
