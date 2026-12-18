@@ -64,7 +64,7 @@ struct ChatColumnView: View {
             }
             // Here, not on the header: the header isn't there with tabs in
             // the title bar.
-            .announcesConnectionChanges(of: session)
+            .announcesConnectionChanges(of: buffer == nil ? nil : session)
             .onAppear { uiState.followActiveTile(of: app) }
             // Find in Conversation finds in one conversation, the active
             // tile's: another conversation, or another tile, closes it.
@@ -85,6 +85,7 @@ struct ChatColumnView: View {
 /// group: "#vela, Libera.Chat, Tile 2 of 4", selected when it's active.
 struct TileView: View {
     @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
@@ -95,6 +96,13 @@ struct TileView: View {
     let tile: Tile
     /// For the message box to scroll the message list (Page Up, Home…).
     @State private var messageListLink = MessageListLink()
+    /// The tile is narrower than a corner card leaves room for: the main
+    /// window's card docks above the message box (`WindowNoticePlacement`).
+    @State private var isNarrow = false
+    /// The corner card's height, with its gap: the room the messages leave
+    /// after their last row while it shows.
+    @State private var cornerCardHeight: CGFloat = 0
+    @LargeText private var largeText
 
     var body: some View {
         let buffer = tile.bufferID.flatMap { app.session(for: $0.networkID)?.buffer(id: $0) }
@@ -106,8 +114,16 @@ struct TileView: View {
         // goes under the conversation only, not under the header and input
         // too (which would tint those twice).
         let onMaterial = vibrancy.material(for: .content) != nil
-        // The network asks for a nickname, and this is its console.
-        let showsNickCard = session?.nickRequest != nil && buffer?.kind == .server
+        // The network asks for a nickname, and this tile shows its console:
+        // a sheet over this tile alone, where it isn't a real sheet (iPhone,
+        // a narrow iPad window, the largest text: `windowNotices()`).
+        let asking = compactShell == nil && !largeText ? NickQuestion.asking(buffer: buffer, session: session, uiState: uiState) : nil
+        // The main window's card, once: in the tile at the window's
+        // bottom-trailing corner, in its corner, or docked where it's narrow.
+        let notice = tileRole.holdsWindowCard ? WindowNoticePlacement.notice(app: app, largeText: largeText) : nil
+        let placement = WindowNoticePlacement.placement(isNarrow: isNarrow, isCompactLayout: compactShell != nil)
+        let cornerNotice = placement == .corner && buffer != nil ? notice : nil
+        let dockedNotice = placement == .docked && buffer != nil ? notice : nil
         VStack(spacing: 0) {
             if usesTabs && style.tabPlacement == .titleBar {
                 TabStackView(placement: .titleBar)
@@ -175,12 +191,29 @@ struct TileView: View {
                     // that goes to its console.
                     .overlay(alignment: .top) {
                         if let request = session.nickRequest {
-                            NickRequestTop(session: session, request: request, isConsole: buffer.kind == .server)
+                            NickRequestTop(
+                                session: session,
+                                request: request,
+                                isShown: buffer.kind != .server || NickQuestion.isPutOff(session: session, request: request, uiState: uiState)
+                            )
                         } else {
                             ConnectionBubble(session: session)
                                 .id(session.id)
                         }
                     }
+                    // The main window's card, in the tile's bottom-trailing
+                    // corner just above the message box. The messages leave
+                    // room after their last row, so the newest can be read
+                    // above it.
+                    .overlay(alignment: .bottomTrailing) {
+                        if let cornerNotice {
+                            WindowNoticeCard(notice: cornerNotice)
+                                .padding(.trailing, 16)
+                                .padding(.bottom, 10)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cornerCardHeight = $0 }
+                        }
+                    }
+                    .environment(\.noticeRoom, cornerNotice == nil ? 0 : cornerCardHeight + ListEndSpacing.resting)
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)
                     .translationContext(buffer: buffer)
@@ -188,20 +221,16 @@ struct TileView: View {
                     // Find in Conversation: the system's find bar.
                     .background { ConversationFindTouch(bufferID: buffer.id) }
                     #endif
-                    // Under the nickname card, the messages give way first:
-                    // the header, the card and the message box get their
-                    // room, and the messages what's left.
-                    .layoutPriority(showsNickCard ? -1 : 0)
-                // Asking for a nickname: the question in the console, above
-                // its message box, with the console's last lines above it.
-                // It gets all the room between the header and the message
-                // box it needs, and there scrolls when it's taller
-                // (`ScrollsWhenShort`), rather than covering the header and
-                // pushing the message box off the screen.
-                if showsNickCard, let request = session.nickRequest {
-                    NickRequestCard(session: session, request: request)
+                // The main window's card, docked above the message box where
+                // the tile is narrow: the messages make room, at once, and
+                // only the card moves.
+                if let dockedNotice {
+                    WindowNoticeCard(notice: dockedNotice, docked: true)
+                        .padding(.horizontal, compactShell != nil ? 12 : 16)
+                        .padding(.top, 6)
+                        .padding(.bottom, 10)
+                        .frame(maxWidth: .infinity)
                         .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
-                        .transition(.opacity)
                 }
                 if usesTabs && style.tabPlacement == .bottom {
                     TabStackView(placement: .bottom)
@@ -223,6 +252,18 @@ struct TileView: View {
         }
         .environment(\.messageListLink, messageListLink)
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
+        .onGeometryChange(for: Bool.self) { $0.size.width < NoticeDevice.dockBelow } action: { isNarrow = $0 }
+        // Under the nickname's sheet the console waits: out of reach of the
+        // pointer and VoiceOver, while the sidebar, the other tiles and
+        // other networks go on.
+        .allowsHitTesting(asking == nil)
+        .accessibilityHidden(asking != nil)
+        .overlay {
+            if let asking, let request = asking.nickRequest {
+                NickRequestPaneSheet(session: asking, request: request)
+                    .id(asking.id)
+            }
+        }
         .modifier(TileAccessibility(buffer: buffer, session: session))
         .activeTileFrame()
     }

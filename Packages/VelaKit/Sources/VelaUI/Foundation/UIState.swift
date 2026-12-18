@@ -7,6 +7,7 @@ import SwiftUI
 import VelaCore
 import VelaIntelligence
 import VelaIntents
+import VelaIRC
 import VelaStore
 
 /// Window-level UI state that isn't persisted in settings.json.
@@ -155,6 +156,18 @@ public final class UIState {
     var activityWantsKeyboard = false
     /// A short notice at the top of the main window (a link Vela couldn't follow).
     var automationNotice: AutomationNotice?
+    /// A network's question for another nickname, put off with Not Now (or
+    /// Esc): its sheet stays away until you go back to its console, or pick
+    /// Choose… in the capsule there (`NickQuestion`).
+    var nickQuestionPutOff: NickQuestionPutOff?
+    /// When something was last typed in a message box: no card arrives
+    /// within a few seconds of it (`WindowNoticeCandidates.isCalm`). Set
+    /// per keystroke, read about once a second, so not observed.
+    @ObservationIgnored var lastTypedAt: Date?
+    /// The window's card that has already arrived (risen in and been
+    /// announced): moving between the corner and the dock as the window
+    /// narrows, it's simply there, not arriving again.
+    @ObservationIgnored var arrivedNotice: WindowNotice?
     /// Network awaiting removal confirmation.
     public var networkPendingRemoval: UUID?
     /// The settings editor in Settings → Advanced: UI or JSON view, search
@@ -519,6 +532,20 @@ public final class UIState {
 
 /// Mention someone in a buffer's message box, once per request.
 /// A section of a Settings pane to show: the section's view has `.id(section)`.
+/// A nickname question put off: which network, and which question (a new
+/// one, after reconnecting, asks again).
+struct NickQuestionPutOff: Equatable {
+    var sessionID: UUID
+    var request: IRCNickRequest
+}
+
+extension UIState {
+    /// Puts off `session`'s question for another nickname (Not Now).
+    func putOffNickQuestion(session: UUID, request: IRCNickRequest) {
+        nickQuestionPutOff = NickQuestionPutOff(sessionID: session, request: request)
+    }
+}
+
 struct SettingsReveal: Equatable {
     var pane: SettingsPane
     var section: String

@@ -548,6 +548,8 @@ struct InputBar: View {
 
     private func saveDraft(_ value: String) {
         guard didRestoreDraft else { return }
+        // No card arrives while you're typing.
+        uiState.lastTypedAt = Date()
         if value.isEmpty {
             if uiState.drafts[buffer.id] != nil { uiState.drafts[buffer.id] = nil }
         } else if uiState.drafts[buffer.id] != value {

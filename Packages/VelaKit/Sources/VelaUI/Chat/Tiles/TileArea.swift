@@ -118,7 +118,11 @@ struct TileArea: View {
                 TileView(tile: tile)
                     .environment(\.tileID, tile.id)
                     .environment(\.tileContext, context)
-                    .environment(\.tileRole, TileRole(isTiled: context.isTiled, hostsAccessories: context.hostsAccessories))
+                    .environment(\.tileRole, TileRole(
+                        isTiled: context.isTiled,
+                        hostsAccessories: context.hostsAccessories,
+                        holdsWindowCard: context.edges.contains(.bottom) && context.edges.contains(.trailing)
+                    ))
                     .environment(\.textCacheCapacity, capacity)
                     .environment(\.tileMotion, TileMotion(
                         animates: context.isActive || animatesOthers,

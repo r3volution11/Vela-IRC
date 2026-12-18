@@ -5,7 +5,7 @@
 import XCTest
 
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
-/// up): the conversation, the nickname card, the palette, Settings,
+/// up): the conversation, the nickname sheet, the palette, Settings,
 /// Activity, Discover, the tab overview, a Recap, message search, the
 /// rail's channels, the emoji picker and What's New (and tiles, on
 /// iPad), each with a screenshot to look over for text
@@ -85,20 +85,17 @@ final class LargeTextTests: XCTestCase {
         shot("tiles menu")
     }
 
-    /// A network asking for another nickname: the card in its console,
-    /// and scrolled to its links.
-    func testTheNicknameCard() {
+    /// A network asking for another nickname: at this size a sheet, its
+    /// words scrolling above the form and the links pinned at its foot,
+    /// all of them in reach without scrolling.
+    func testTheNicknameSheet() {
         launch(["--nick-taken"])
         let title = app.staticTexts["Choose Another Nickname"]
-        XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
-        shot("nickname card")
-        let card = app.scrollViews.containing(NSPredicate(format: "label == %@", "Choose Another Nickname")).firstMatch
-        let disconnect = app.buttons["Disconnect"]
-        for _ in 1...4 where !card.frame.contains(disconnect.frame) {
-            card.swipeUp()
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the sheet")
+        shot("nickname sheet")
+        for name in ["Connect", "Edit Network…", "Disconnect", "Not Now"] {
+            XCTAssertTrue(app.buttons[name].isHittable, "\(name), in reach")
         }
-        XCTAssertTrue(card.frame.contains(disconnect.frame), "the links, scrolled to")
-        shot("nickname card, scrolled")
     }
 
     func testTheCommandPalette() {

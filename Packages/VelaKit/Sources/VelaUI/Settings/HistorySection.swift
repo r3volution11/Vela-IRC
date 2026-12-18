@@ -49,10 +49,15 @@ struct HistorySection: View {
                     .accessibilityHint("Asks before deleting the messages, reactions and link previews saved on this \(DeviceWords.device).")
             }
         }
+        // The main window's card about kept history opens here.
+        .id(Self.revealID)
         .historyDialogs($dialog)
         // Pick up what was saved since launch (it isn't tracked line by line).
         .task { await app.refreshSavedHistory() }
     }
+
+    /// For `SettingsReveal`: Settings → Messages scrolled to this section.
+    static let revealID = "history"
 
     static func footer(saves: Bool) -> String {
         if saves {

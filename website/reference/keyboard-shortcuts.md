@@ -224,7 +224,8 @@ On the welcome screen, and when a network [asks for another nickname](/help/trou
 | Action | Shortcut |
 | --- | --- |
 | Clear the welcome screen's search and topic, and bring the welcome back (**Cancel**) | <kbd>Esc</kbd> |
-| Connect with the nickname in the console's card | <kbd>Return</kbd> |
+| Connect with the nickname in the console's sheet | <kbd>Return</kbd> |
+| Put the question off (**Not Now**) | <kbd>Esc</kbd> or <kbd>⌘.</kbd> |
 
 ## In the Palette
 

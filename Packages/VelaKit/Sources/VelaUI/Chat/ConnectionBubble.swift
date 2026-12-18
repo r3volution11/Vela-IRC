@@ -70,6 +70,7 @@ nonisolated struct ConnectionBubbleModel: Equatable {
 struct ConnectionBubble: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(UIState.self) private var uiState
     let session: NetworkSession
 
@@ -97,66 +98,96 @@ struct ConnectionBubble: View {
         }
     }
 
+    /// The symbol and words, then the action and the close button: in a
+    /// row, or at the accessibility text sizes (where the words take more
+    /// than a line) the words first, wrapping a word at a time, and the
+    /// buttons under them.
     private func bubble(_ kind: ConnectionBubbleModel.Kind) -> some View {
-        HStack(spacing: 8) {
-            switch kind {
-            case .connecting:
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(theme[ThemeKey.popoverForeground])
-                    .accessibilityHidden(true)
-                message("Connecting to \(session.displayName)…")
-            case .offline:
-                if let refusal = session.stoppedAtLogin {
-                    Image(systemName: refusal.isPasswordMissing ? "key.fill" : "person.crop.circle.badge.exclamationmark")
-                        .font(.ui(size: 12, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.statusError])
-                        .accessibilityHidden(true)
-                    message(refusal.summary(network: session.displayName))
-                    action("Edit Network…", hint: refusal.isPasswordMissing
-                        ? "Opens \(session.displayName)'s settings, to enter the password"
-                        : "Opens \(session.displayName)'s settings, to correct the login") {
-                        uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
-                    }
-                } else {
-                    Image(systemName: "bolt.horizontal.circle")
-                        .font(.ui(size: 12, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.statusError])
-                        .accessibilityHidden(true)
-                    message("\(session.displayName) is offline")
-                    action("Reconnect", hint: "Connects to \(session.displayName) again") {
-                        session.reconnect()
-                    }
+        let stacks = typeSize.isAccessibilitySize
+        let layout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let shape = CapsuleOrRounded(isRounded: stacks)
+        return layout {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                lead(kind)
+            }
+            if kind == .offline {
+                HStack(spacing: 8) {
+                    offlineActions
                 }
-                Button {
-                    model.close()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.ui(size: 10, weight: .bold))
-                        .foregroundStyle(theme[ThemeKey.popoverForeground])
-                        .frame(width: 16, height: 16)
-                        .touchTargetInset(14, edges: .all)
-                }
-                .buttonStyle(.plain)
-                .touchTargetOutset(14, edges: .all)
-                .help("Close")
-                .accessibilityLabel("Close")
-            case .connected:
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.ui(size: 12, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.statusSuccess])
-                    .accessibilityHidden(true)
-                message("Connected to \(session.displayName)")
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Capsule().fill(theme[ThemeKey.popoverBackground]))
-        .overlay(Capsule().strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: 1))
+        .padding(.vertical, stacks ? 10 : 8)
+        .background(shape.fill(theme[ThemeKey.popoverBackground]))
+        .overlay(shape.strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: 1))
         .devTag("Connection bubble", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder])
         .padding(.top, 10)
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private func lead(_ kind: ConnectionBubbleModel.Kind) -> some View {
+        switch kind {
+        case .connecting:
+            ProgressView()
+                .controlSize(.small)
+                .tint(theme[ThemeKey.popoverForeground])
+                .accessibilityHidden(true)
+            message("Connecting to \(session.displayName)…")
+        case .offline:
+            if let refusal = session.stoppedAtLogin {
+                Image(systemName: refusal.isPasswordMissing ? "key.fill" : "person.crop.circle.badge.exclamationmark")
+                    .font(.ui(size: 12, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.statusError])
+                    .accessibilityHidden(true)
+                message(refusal.summary(network: session.displayName))
+            } else {
+                Image(systemName: "bolt.horizontal.circle")
+                    .font(.ui(size: 12, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.statusError])
+                    .accessibilityHidden(true)
+                message("\(session.displayName) is offline")
+            }
+        case .connected:
+            Image(systemName: "checkmark.circle.fill")
+                .font(.ui(size: 12, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.statusSuccess])
+                .accessibilityHidden(true)
+            message("Connected to \(session.displayName)")
+        }
+    }
+
+    /// Offline: Reconnect (or Edit Network… after a refused login), and ×.
+    @ViewBuilder
+    private var offlineActions: some View {
+        if let refusal = session.stoppedAtLogin {
+            action("Edit Network…", hint: refusal.isPasswordMissing
+                ? "Opens \(session.displayName)'s settings, to enter the password"
+                : "Opens \(session.displayName)'s settings, to correct the login") {
+                uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
+            }
+        } else {
+            action("Reconnect", hint: "Connects to \(session.displayName) again") {
+                session.reconnect()
+            }
+        }
+        if typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+        Button {
+            model.close()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.ui(size: 10, weight: .bold))
+                .foregroundStyle(theme[ThemeKey.popoverForeground])
+                .frame(width: 16, height: 16)
+                .touchTargetInset(14, edges: .all)
+        }
+        .buttonStyle(.plain)
+        .touchTargetOutset(14, edges: .all)
+        .help("Close")
+        .accessibilityLabel("Close")
     }
 
     /// The bubble's one action, as a link-like button in the accent color.
@@ -165,6 +196,7 @@ struct ConnectionBubble: View {
             Text(title)
                 .font(.ui(size: 12, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accentText])
+                .fixedSize()
                 .touchTargetInset(10)
         }
         .buttonStyle(.plain)
@@ -176,7 +208,7 @@ struct ConnectionBubble: View {
         Text(text)
             .font(.ui(size: 12))
             .foregroundStyle(theme[ThemeKey.popoverForeground])
-            .lineLimit(2)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

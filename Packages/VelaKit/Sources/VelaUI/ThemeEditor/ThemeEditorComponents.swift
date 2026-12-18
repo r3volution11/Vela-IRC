@@ -67,7 +67,7 @@ struct TokenListView: View {
         case .modified:
             return ThemeRegistry.tokens.filter { draft.colors[$0.key] != nil }
         case .issues:
-            let keys = Set(findings.flatMap { [$0.foreground, $0.background] })
+            let keys = Set(findings.filter(\.fails).flatMap { [$0.foreground, $0.background] })
             return ThemeRegistry.tokens.filter { keys.contains($0.key) }
         }
     }
@@ -94,7 +94,10 @@ struct TokenListView: View {
 
     private var emptyMessage: String {
         switch filter {
-        case .issues where query.isEmpty: "No contrast problems. Everything meets its target."
+        case .issues where query.isEmpty:
+            findings.contains { $0.asDesigned != nil }
+                ? "No contrast problems. A few pairs are short as the theme's authors designed them: their tokens say so."
+                : "No contrast problems. Everything meets its target."
         case .modified where query.isEmpty: "This theme doesn't set any colors yet; every token uses its default."
         default: "No tokens match."
         }
@@ -168,10 +171,19 @@ private struct ThemeTokenRow: View {
                         .textSelection(.enabled)
                 }
                 ForEach(issues, id: \.self) { finding in
-                    Label(issueText(finding), systemImage: "exclamationmark.triangle.fill")
-                        .font(.ui(size: 11))
-                        .foregroundStyle(theme[ThemeKey.statusWarning])
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let designed = finding.asDesigned {
+                        // Short as the theme's authors made it: said, not
+                        // flagged.
+                        Label(issueText(finding) + ". " + designed.reason, systemImage: "info.circle")
+                            .font(.ui(size: 11))
+                            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Label(issueText(finding), systemImage: "exclamationmark.triangle.fill")
+                            .font(.ui(size: 11))
+                            .foregroundStyle(theme[ThemeKey.statusWarning])
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

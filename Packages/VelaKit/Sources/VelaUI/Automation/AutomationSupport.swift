@@ -289,20 +289,13 @@ enum MessageJump {
 /// Shows ``UIState/automationNotice`` at the top of the main window. On
 /// iPhone and iPad it's one of the window's notices (`MobileNotices`).
 struct AutomationNoticeOverlay: View {
-    @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.reducesMotion) private var reduceMotion
 
     var body: some View {
-        let offersGuide = app.setupGuide.showsUpgradeOffer
         VStack(spacing: 8) {
             if let notice = uiState.automationNotice {
                 AutomationNoticeCapsule(notice: notice)
-                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-            }
-            // Vela 1's people, once: Set Up Vela.
-            if offersGuide {
-                SetupGuideOfferNotice()
                     .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
         }
@@ -311,7 +304,6 @@ struct AutomationNoticeOverlay: View {
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity, alignment: .top)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: uiState.automationNotice)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: offersGuide)
     }
 }
 

@@ -65,6 +65,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 ## Rules That Always Apply
 
 - **Ask before changing how anything looks.** Colors, layout, spacing, icons, components and artwork are the maintainer's call. Propose options with screenshots in a dark and a light theme, in an issue or a draft pull request, and let the maintainer pick. Fixes that restore an approved look, like an alignment or a contrast nudge, are fine; say what you changed. Artwork follows the welcome scene: flat backgrounds with realistic, shaded characters and props, and stars drawn as round, glowing points. Never outline or line-art styles.
+- **Notices follow one formula:** a sheet asks, a card offers, a capsule tells ([Notices](CONTRIBUTING.md#notices)).
 - **Theme tokens only.** Views never hard-code colors. A new surface gets a new token with dark and light defaults ([Code guidelines](CONTRIBUTING.md#code-guidelines)).
 - **Themes look as their authors made them.** Contrast fixes are subtle (at most 3.5% lightness, hue and chroma kept); bigger gaps are marked as designed, never recolored, and high-contrast themes always pass ([Contrast and Themes as Designed](docs/THEMES.md#contrast-and-themes-as-designed)).
 - **Capital Case** for headings, buttons, menu items and section titles, as Apple writes them: "Catch Me Up", "Find Channels…". Short prepositions at the end stay lowercase ("Invite to"). Running text, toggle labels, alert questions and menu choices like "Last 4 hours" use sentence case.

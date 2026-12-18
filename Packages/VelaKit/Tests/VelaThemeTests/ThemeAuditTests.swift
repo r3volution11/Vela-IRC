@@ -247,4 +247,26 @@ struct ThemeAuditTests {
         ]))
         #expect(ThemeAudit.linkFinding(blue).passes)
     }
+
+    // MARK: The theme editor
+
+    /// The theme editor's copy of Dracula keeps its pairs as designed while
+    /// their colors are Dracula's; a pair with a color changed is the
+    /// editor's to fix.
+    @Test func asDesignedCarriesToACopyWhileItsColorsAreTheSame() throws {
+        let definition = try #require(ThemeLoader.builtInDefinitions["dracula"])
+        let copy = try ThemeResolver.resolve(definition, id: "draft-dracula-custom", includeLoader: { try ThemeLoader.builtInDefinition(named: $0) }, overrides: [:])
+        let carried = ThemeAudit.asDesigned(carriedFrom: "dracula", to: copy)
+        #expect(carried.count == 2)
+        #expect(carried.allSatisfy { $0.theme == "draft-dracula-custom" })
+        #expect(ThemeAudit.audit(copy, asDesigned: carried).filter(\.fails).isEmpty, "\(ThemeAudit.audit(copy, asDesigned: carried).filter(\.fails))")
+
+        let changed = try ThemeResolver.resolve(
+            definition, id: "draft-dracula-custom", includeLoader: { try ThemeLoader.builtInDefinition(named: $0) },
+            overrides: [ThemeKey.tabServerBackground: "#4A4D60"]
+        )
+        let kept = ThemeAudit.asDesigned(carriedFrom: "dracula", to: changed)
+        #expect(kept.map(\.background) == [ThemeKey.tabGroupBackground])
+        #expect(ThemeAudit.asDesigned(carriedFrom: "vela-night", to: copy).isEmpty)
+    }
 }

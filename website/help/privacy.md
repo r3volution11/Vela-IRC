@@ -155,7 +155,7 @@ Vela asks for a permission only when you use something that needs it, and everyt
 Everything stays on your Mac, iPhone or iPad, inside Vela's own container, apart from what you share with [iCloud sync](#icloud-sync):
 
 - **Message history, only if you turn it on.** **Save message history** in **Settings → Messages → History** is off by default: messages, reactions and link previews are kept in memory while Vela is open, and gone when it quits. A bouncer or server that keeps history fills them in again when you connect. Turned on, they're saved in a local database, kept forever unless you set **Keep messages**. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
-  - If you used Vela before this setting existed, your history is still being saved, as before. Turn it off whenever you like.
+  - If you used Vela before this setting existed, your history is still being saved, as before, and a card in the main window says so after the update. Turn it off whenever you like.
   - Turning it off asks whether to delete what's already saved. **Delete Saved History…**, under the setting, deletes it any time.
   - [Activity](/guide/activity), the list of your mentions behind the bell, follows the same setting: saved with your history while it's on, kept only in memory while it's off, and deleted with your saved history.
 - **Your channels and where you stopped reading,** saved either way: each channel and conversation you have open, its read position, whether it's muted, its place in the sidebar and whether to rejoin it, and which channels you've left (on a [bouncer](/guide/bouncers), detached or hidden). That's how unread counts, the **New** line and Catch Me Up work after a restart. No messages are part of it.

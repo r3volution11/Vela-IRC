@@ -345,40 +345,23 @@ final class AccessibilityAuditTests: XCTestCase {
 
     // MARK: A network asking for another nickname
 
-    /// The card in Libera.Chat's console, above the message box
-    /// (`--nick-taken`), at the largest text size: its title wraps, whole,
-    /// and the card scrolls in the room between the header and the message
-    /// box, covering neither, with Connect a scroll away. (It once covered
-    /// the header and pushed the message box off the screen, its title cut
-    /// to "Choose An…" and its links cut off.)
-    ///
-    /// Checked by where things are, not audited yet: the audit fails the
-    /// card's text on contrast at every size, as the card's shadow draws a
-    /// halo behind each text, and fixing that changes how the card looks,
-    /// which is the maintainer's call.
-    func testTheNicknameCardAtTheLargestTextSize() {
+    /// The sheet over Libera.Chat's console (`--nick-taken`), at the
+    /// largest text size: its words scroll above the form and links, which
+    /// stay pinned at its foot. (The card it replaced was checked only by
+    /// where things were, as its shadow's halo failed the contrast check.)
+    func testTheNicknameSheetAtTheLargestTextSize() {
         launch(["--nick-taken"], largestText: true)
-        let title = app.staticTexts["Choose Another Nickname"]
-        XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
-        settle()
-        let screen = app.windows.firstMatch.frame
-        let composer = app.textViews["composer"]
-        let server = element(beginningWith: "irc.libera.chat")
-        XCTAssertTrue(server.exists, "the header's second line, the server")
-        XCTAssertLessThanOrEqual(server.frame.maxY, title.frame.minY, "the header whole, above the card: \(server.frame), \(title.frame)")
-        XCTAssertTrue(screen.contains(composer.frame), "the message box on the screen: \(composer.frame)")
-        XCTAssertLessThanOrEqual(title.frame.maxY, composer.frame.minY, "the card above the message box")
+        XCTAssertTrue(app.staticTexts["Choose Another Nickname"].waitForExistence(timeout: 20), "the sheet")
+        XCTAssertTrue(app.buttons["Connect"].isHittable, "Connect, in reach")
+        audit("nickname sheet, largest text")
+    }
 
-        let card = app.scrollViews.containing(NSPredicate(format: "label == %@", "Choose Another Nickname")).firstMatch
-        XCTAssertTrue(card.exists, "the card, scrolling")
-        let connect = app.buttons["Connect"]
-        for _ in 1...4 where !card.frame.contains(connect.frame) {
-            card.swipeUp()
-        }
-        XCTAssertTrue(card.frame.contains(connect.frame), "Connect, scrolled to: \(connect.frame) in \(card.frame)")
-        XCTAssertLessThanOrEqual(connect.frame.maxY, composer.frame.minY, "Connect above the message box")
-        connect.tap()
-        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "answered")
+    /// The message-history card, in the corner above the message box once
+    /// the launch settles (`--history-kept`).
+    func testTheHistoryCard() {
+        launch(["--history-kept", "--select", "Libera.Chat/#vela"])
+        XCTAssertTrue(app.staticTexts["Your Chat History Is Still Saved"].waitForExistence(timeout: 20), "the card")
+        audit("history card")
     }
 
     // MARK: Community Terms

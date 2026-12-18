@@ -118,6 +118,8 @@ final class KeyboardHostedWindow {
     enum Key {
         case up, down, left, right, home, end, pageUp, pageDown
         case `return`, escape, space, tab
+        /// ⌘., which cancels as Esc does.
+        case commandPeriod
         case shiftF10
         case text(String)
     }
@@ -157,6 +159,7 @@ final class KeyboardHostedWindow {
             case .escape: (0x1B, 53, [])
             case .space: (0x20, 49, [])
             case .tab: (0x09, 48, [])
+            case .commandPeriod: (0x2E, 47, .command)
             case .shiftF10: (0xF70D, 109, [.shift, .function])
             case .text: (0, 0, [])
             }

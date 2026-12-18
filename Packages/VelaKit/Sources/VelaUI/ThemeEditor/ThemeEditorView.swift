@@ -30,6 +30,11 @@ struct ThemeEditorView: View {
     @State private var baseName = ""
     /// The theme the working copy was loaded from, for its file's problems.
     @State private var baseInfo: ThemeInfo?
+    /// The built-in theme the working copy started from, kept through
+    /// saves: pairs short as its authors designed them, and still its
+    /// colors, show as designed rather than as issues
+    /// (`ThemeAudit.asDesigned(carriedFrom:to:)`).
+    @State private var designedBase: String?
     @State private var filter: TokenFilter = .group("window")
     @State private var query = ""
     @State private var status: Status?
@@ -57,7 +62,8 @@ struct ThemeEditorView: View {
 
     var body: some View {
         let draft = themeStore.draft ?? Self.untitled
-        let findings = ThemeAudit.audit(theme).filter { !$0.passes }
+        let asDesigned = designedBase.map { ThemeAudit.asDesigned(carriedFrom: $0, to: theme) } ?? []
+        let findings = ThemeAudit.audit(theme, asDesigned: asDesigned).filter { !$0.passes }
 
         let problems = editorProblems(draft)
 
@@ -377,7 +383,9 @@ struct ThemeEditorView: View {
                     }
                     Spacer().frame(height: 6)
                     filterItem(.modified, title: "Set in This Theme", systemImage: "paintbrush", count: draft.colors.keys.filter { ThemeRegistry.token($0) != nil }.count)
-                    filterItem(.issues, title: "Contrast Issues", systemImage: "exclamationmark.triangle", count: Set(findings.map(\.foreground)).count, warns: !findings.isEmpty)
+                    // Pairs kept as designed show on their tokens, not here.
+                    let issues = findings.filter(\.fails)
+                    filterItem(.issues, title: "Contrast Issues", systemImage: "exclamationmark.triangle", count: Set(issues.map(\.foreground)).count, warns: !issues.isEmpty)
                 }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
@@ -565,6 +573,7 @@ struct ThemeEditorView: View {
             baseline = definition
             baseName = info.name
             baseInfo = info
+            designedBase = info.source == .builtIn ? info.id : nil
             status = nil
             pendingAction = nil
         } catch {

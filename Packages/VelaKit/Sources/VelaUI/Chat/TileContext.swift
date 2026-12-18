@@ -54,6 +54,10 @@ struct TileContext: Equatable {
 struct TileRole: Equatable {
     var isTiled: Bool
     var hostsAccessories: Bool
+    /// The tile in the window's bottom-trailing corner: the main window's
+    /// card shows there, once, where it would beside one conversation
+    /// (`WindowNoticeCard`).
+    var holdsWindowCard = true
 
     static let standalone = TileRole(isTiled: false, hostsAccessories: true)
 }

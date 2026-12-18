@@ -496,8 +496,10 @@ the look:
   one. Vela's answer for someone who needs more is Increase Contrast, which
   by default puts a high-contrast theme in place of theirs and strengthens
   dimmed text and borders ([`appearance.increaseContrast`](https://velairc.app/reference/settings#appearance.increaseContrast)),
-  or a theme's high-contrast partner. The list is public, so a notice can
-  read it to say which themes fall short, why, and what to use instead.
+  or a theme's high-contrast partner. Vela doesn't bring up a notice about
+  a theme's contrast: themes show as designed, as in VS Code. The theme
+  editor reads the list to mark those pairs **as designed** in a theme
+  started from a built-in one, while their colors are still the built-in's.
 
 To spot a change that moves a built-in theme more than a subtle fix may,
 compare the themes with the last release. `changes` takes a git ref or a

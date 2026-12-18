@@ -452,7 +452,7 @@ The theme editor checks your theme's text against its backgrounds as you edit, u
 
 In the [theme editor](/customize/theme-editor):
 
-- **Contrast Issues** in the left column, with a count, lists every token involved in a failing check.
+- **Contrast Issues** in the left column, with a count, lists every token involved in a failing check. In a theme started from a built-in one, the gaps that theme keeps as designed show as **as designed** instead, while both colors are still the built-in's.
 - **Each failing token says what's wrong.** On a text color: "3.9:1 on chat.background, needs 4.5:1". On a background: "chat.foreground on this is 3.9:1, needs 4.5:1". Fix either color.
 - **A nick color under 3:1** gets a dot under its well; hover it for the ratio.
 
