@@ -166,8 +166,8 @@ struct TileAccessibility: ViewModifier {
 // MARK: - The tile's menu (iPad)
 
 #if os(iOS)
-/// In each tile's header on iPad, beside its other buttons: the tile's
-/// menu (close it, split it, move it, arrange the tiles), the one its
+/// In each tile's header on iPad and iPhone, beside its other buttons: the
+/// tile's menu (close it, split it, move it, arrange the tiles), the one its
 /// header's touch and hold opens, for a finger that doesn't know to hold.
 /// The Mac has the menu bar and a right-click for it.
 struct TileMenuButton: View {
@@ -197,7 +197,9 @@ struct TileMenuButton: View {
             Label("Tile", systemImage: "square.split.2x2")
         }
         .accessibilityLabel("Tile")
-        .accessibilityHint("Closes, splits or moves this tile, or arranges the tiles.")
+        // An iPhone's tiles follow the screen's shape: no arrangements.
+        .accessibilityHint(TilingFeature.tilesFollowShape
+            ? "Closes, splits or moves this tile." : "Closes, splits or moves this tile, or arranges the tiles.")
         .accessibilityIdentifier("tile-menu")
         .onHover { hovering = $0 }
     }
