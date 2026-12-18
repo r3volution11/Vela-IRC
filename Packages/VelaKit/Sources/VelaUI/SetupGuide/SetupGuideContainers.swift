@@ -442,6 +442,12 @@ struct GuidePagesContainer: View {
                             .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                            // On the page's own color, not on the title's
+                            // glow, which reaches its top: under the glow's
+                            // faint gradient Apple's audit couldn't find the
+                            // text's background on iPad, and failed text
+                            // that's 8.5:1 in Vela Night High Contrast.
+                            .background(theme[ThemeKey.chatBackground])
                             .frame(maxWidth: 520)
                         GuideStepContent(step: step)
                     }
