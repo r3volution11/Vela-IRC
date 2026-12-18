@@ -490,6 +490,7 @@ private struct NoticeWindowSheet: ViewModifier {
                 NoticeTouchSheet(words: words) {
                     NoticeButtons(primary: primary, secondary: secondary, shape: .sheet)
                 }
+                .sheetCorners()
                 #endif
             }
     }

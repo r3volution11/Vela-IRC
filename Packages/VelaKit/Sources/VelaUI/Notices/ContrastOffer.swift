@@ -99,6 +99,7 @@ struct ContrastOfferInline: View {
                             NoticeTouchSheet(words: words, inSettings: true) {
                                 NoticeButtons(primary: primary(info, notice), secondary: secondary(notice), shape: .sheet)
                             }
+                            .sheetCorners()
                         }
                     #endif
                 } else {
