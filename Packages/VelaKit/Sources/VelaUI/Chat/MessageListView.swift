@@ -515,6 +515,12 @@ struct MessageListView: View {
     /// its current one does that: `.bottom`, or when that's the current one,
     /// a hair above it, then back.
     private func scrollToBottom(animated: Bool = false, anew: Bool = false) {
+        #if os(iOS)
+        if isShortList {
+            holdShortListAtTop()
+            return
+        }
+        #endif
         if scrollBackFromPastTheEnd() {
             controller.bottomCheck?.cancel()
             controller.bottomCheck = Task { await settleAtBottom(firstAnchor: 1) }
@@ -753,10 +759,44 @@ struct MessageListView: View {
             for nudge in [0.2001, 0.2] {
                 try? await Task.sleep(for: .milliseconds(60))
                 guard stillHolds(target) else { return }
+                #if os(iOS)
+                // Measured, the whole conversation fits: it shows whole,
+                // the New line with it.
+                if isShortList {
+                    holdShortListAtTop()
+                    return
+                }
+                #endif
                 position.scrollTo(id: target, anchor: UnitPoint(x: 0.5, y: nudge))
             }
         }
     }
+
+    #if os(iOS)
+    /// The rows, laid out to the space after the last one, fit in the
+    /// list: not the stack's estimate before they're laid out, which can be
+    /// far shorter than a long conversation.
+    private var isShortList: Bool {
+        guard let metrics = controller.metrics else { return false }
+        return metrics.fitsWithoutScrolling && metrics.contentEnd != nil
+    }
+
+    /// A conversation shorter than its list (iOS): its top edge as the
+    /// position, which the bottom alignment shows at the bottom, the newest
+    /// line just above the message box. A row held as the position (the
+    /// space after the last row at the bottom, or the New line a fifth of
+    /// the way down) came on top of the room that alignment leaves above
+    /// the rows, as often as not: they sat that much lower, the newest
+    /// under the message box or off the screen (a short channel opened
+    /// with lines unread, or with the keyboard coming up). Once the rows
+    /// outgrow the list, following the newest line holds the space after
+    /// the last row again (`scrollToBottom`).
+    private func holdShortListAtTop() {
+        controller.bottomCheck?.cancel()
+        guard position.edge != .top else { return }
+        position.scrollTo(edge: .top)
+    }
+    #endif
 
     /// Brings the Catch Me Up card into view: the New marker above it (or
     /// the card, once the marker has moved on or when it's hidden) near the
