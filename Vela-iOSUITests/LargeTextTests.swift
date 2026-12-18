@@ -7,10 +7,10 @@ import XCTest
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
 /// up): the conversation, the nickname sheet, the palette, Settings,
 /// Activity, Discover, the tab overview, a Recap, message search, the
-/// rail's channels, the emoji picker and What's New, each with a
-/// screenshot to look over for text
-/// that's cut off or overlapping. Written for iPhone, and they pass on an
-/// iPad too, where the member list (with its own field) is beside the
+/// rail's channels, the emoji picker, What's New and the sidebar's card
+/// with no networks, each with a screenshot to look over for text that's
+/// cut off or overlapping. Written for iPhone, and they pass on an iPad
+/// too, where the member list (with its own field) is beside the
 /// conversation. Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
@@ -80,6 +80,18 @@ final class LargeTextTests: XCTestCase {
         for name in ["Connect", "Edit Network…", "Disconnect", "Not Now"] {
             XCTAssertTrue(app.buttons[name].isHittable, "\(name), in reach")
         }
+    }
+
+    /// No networks yet: the sidebar's card (in its panel on iPhone, beside
+    /// the welcome screen on iPad), its words wrapped whole, smaller where
+    /// a word needs it, never broken inside.
+    func testTheEmptySidebarCard() {
+        launch(["--no-networks", "--panel", "sidebar"], waitForComposer: false)
+        XCTAssertTrue(app.staticTexts["No networks yet"].waitForExistence(timeout: 20), "the card")
+        for id in ["setUp", "findChannels", "addNetwork"] {
+            XCTAssertTrue(app.buttons["emptySidebarCard.\(id)"].exists, id)
+        }
+        shot("empty sidebar card")
     }
 
     func testTheCommandPalette() {
