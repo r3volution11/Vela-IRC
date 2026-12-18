@@ -29,9 +29,15 @@ nonisolated public enum TilingFeature {
         #endif
     }()
 
-    /// Whether this device tiles yet: the Mac and the iPad; the iPhone in a
-    /// later step.
-    public static let isOnThisDevice: Bool = isEnabled && DeviceWords.device != "iPhone"
+    /// Whether this device tiles: the Mac, the iPad and the iPhone, while
+    /// tiling is on.
+    public static let isOnThisDevice: Bool = isEnabled
+
+    /// The iPhone's tiles follow the shape of the room they have, stacked
+    /// upright and side by side in landscape, rather than the arrangement
+    /// saved: decided by the device, not the size class, since a Plus or
+    /// Pro Max is regular width in landscape.
+    public static let tilesFollowShape: Bool = DeviceWords.device == "iPhone"
 
     /// The most tiles a window holds on this device: 6 on a Mac, 4 on an
     /// iPad, 2 on an iPhone.

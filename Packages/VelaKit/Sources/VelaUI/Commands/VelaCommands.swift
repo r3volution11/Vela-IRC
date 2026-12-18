@@ -273,10 +273,13 @@ private struct ViewMenuItems: View {
                 CommandMenuButton(commands.previousTile)
                 CommandMenuButton(commands.nextTile)
                 Divider()
-                CommandMenuButton(commands.arrangeTiles(.sideBySide))
-                CommandMenuButton(commands.arrangeTiles(.stacked))
-                CommandMenuButton(commands.arrangeTiles(.grid))
-                Divider()
+                // An iPhone's tiles follow the screen's shape.
+                if !TilingFeature.tilesFollowShape {
+                    CommandMenuButton(commands.arrangeTiles(.sideBySide))
+                    CommandMenuButton(commands.arrangeTiles(.stacked))
+                    CommandMenuButton(commands.arrangeTiles(.grid))
+                    Divider()
+                }
                 CommandMenuButton(commands.tileTabStack)
                 CommandMenuButton(commands.untile)
                 CommandMenuButton(commands.showTiles)

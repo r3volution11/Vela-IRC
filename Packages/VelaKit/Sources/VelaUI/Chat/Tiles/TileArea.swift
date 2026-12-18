@@ -25,30 +25,42 @@ import VelaTheme
 /// When the tiles don't fit (`TileFit`), the window shows the active tile
 /// alone ("folded"), its header saying which of how many it is, with a
 /// menu of the others; ⌘[ and ⌘] still go round them.
+///
+/// On iPhone (`TilingFeature.tilesFollowShape`) its two tiles follow the
+/// shape of their room, stacked upright and side by side in landscape,
+/// whatever arrangement was saved, with a smallest tile of its own, so
+/// they fold to one at the accessibility text sizes.
 struct TileArea: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
-    /// In a compact layout (a narrow iPad window), the tiles fold.
+    /// In a compact layout (a narrow iPad window), the tiles fold; not in
+    /// the iPhone's, which is the layout it always has.
     @Environment(\.compactShell) private var compactShell
 
     /// The tiles' area, for folding.
     @State private var size: CGSize = .zero
+
+    private var followsShape: Bool { TilingFeature.tilesFollowShape }
 
     var body: some View {
         // One structure for one tile and several (and folded): the window's
         // one tile is the first tile when it's split, and the active tile
         // the one left when it untiles, so its list keeps its place.
         let layout = app.tileGroup.flatMap { $0.isShown && $0.layout.count > 1 ? $0.layout : nil }
-        let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13))
+        let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13), isPhone: followsShape)
+        let foldsAlways = compactShell != nil && !followsShape
+        // The tree saved, as this window arranges it: on iPhone, by the
+        // shape of its room.
+        let saved = layout.map { followsShape ? TileFit.followingShape($0.root, in: size) : $0.root }
         // The tree as laid out: its shares moved to give every tile room,
         // or nil when they can't all have it (folded).
-        let fitted = layout.flatMap { layout in
-            size == .zero && compactShell == nil
-                ? layout.root
-                : TileFit.fitted(layout.root, in: size, minimum: minimum, spacing: spacing, isCompact: compactShell != nil)
+        let fitted = saved.flatMap { root in
+            size == .zero && !foldsAlways
+                ? root
+                : TileFit.fitted(root, in: size, minimum: minimum, spacing: spacing, isCompact: foldsAlways)
         }
         let fits = layout == nil || fitted != nil
         let placement = placement
@@ -62,7 +74,7 @@ struct TileArea: View {
                 TileDragOfferView()
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            tiles(layout, fitted: fitted, minimum: minimum, gap: gap)
+            tiles(layout, saved: saved, fitted: fitted, minimum: minimum, gap: gap)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(gap)
                 .background { if gap > 0 { theme[ThemeKey.tileGap] } }
@@ -94,7 +106,7 @@ struct TileArea: View {
 
     /// The tiles on screen: the window's one (no `layout`); every tile; or,
     /// when they don't fit, the active one alone.
-    private func tiles(_ layout: TileLayout?, fitted: TileNode?, minimum: CGSize, gap: CGFloat) -> some View {
+    private func tiles(_ layout: TileLayout?, saved: TileNode?, fitted: TileNode?, minimum: CGSize, gap: CGFloat) -> some View {
         let solo = Tile(id: app.activeTileID, bufferID: app.selectedBufferID)
         let isTree = layout != nil && fitted != nil
         let fits = layout == nil || fitted != nil
@@ -171,7 +183,7 @@ struct TileArea: View {
                 #endif
                 // The display's frames, for a divider dragged.
                 TileFramesProbe(
-                    fractions: uiState.tileFractions, style: resize, root: root, saved: layout?.root ?? root,
+                    fractions: uiState.tileFractions, style: resize, root: root, saved: saved ?? root,
                     minimum: minimum, spacing: spacing, app: app
                 )
             }

@@ -126,11 +126,34 @@ nonisolated enum TileFit {
     /// header, a few lines and the message box.
     static let baseMinimum = CGSize(width: 300, height: 220)
 
+    /// The smallest a tile may be on iPhone at the standard text size, in
+    /// the Mac's points. Narrower than elsewhere: two tiles side by side
+    /// fit an iPhone SE in landscape (271 points each at its text size),
+    /// and the header's buttons fold into its More menu where they must.
+    /// It grows with the text, so the tiles fold to one at the
+    /// accessibility sizes on every iPhone (446 points at the first of
+    /// them, more than either of two tiles has on a Pro Max held either
+    /// way), and from the second-largest standard size on an SE, whose
+    /// screen is the smallest.
+    static let phoneBaseMinimum = CGSize(width: 220, height: 220)
+
     /// The smallest tile, for text `scale` times the standard size (bigger
-    /// text needs bigger tiles).
-    static func minimum(textScale scale: CGFloat) -> CGSize {
+    /// text needs bigger tiles), on an iPhone (`isPhone`) or elsewhere.
+    static func minimum(textScale scale: CGFloat, isPhone: Bool = false) -> CGSize {
         let scale = max(1, scale)
-        return CGSize(width: (baseMinimum.width * scale).rounded(), height: (baseMinimum.height * scale).rounded())
+        let base = isPhone ? phoneBaseMinimum : baseMinimum
+        return CGSize(width: (base.width * scale).rounded(), height: (base.height * scale).rounded())
+    }
+
+    /// The tiles as an iPhone lays them out (`TilingFeature.tilesFollowShape`):
+    /// following the shape of their area, stacked when it's taller than
+    /// wide (an iPhone upright) and side by side when it's wider (in
+    /// landscape). Its two tiles are one split, whose axis this sets; the
+    /// tree saved keeps its own, so turning the iPhone back puts them back.
+    static func followingShape(_ root: TileNode, in size: CGSize) -> TileNode {
+        guard case .split(var split) = root, size.width > 0, size.height > 0 else { return root }
+        split.axis = size.height > size.width ? .vertical : .horizontal
+        return .split(split)
     }
 
     /// Whether every tile of `root` can be at least `minimum` in `size`:
@@ -154,6 +177,8 @@ nonisolated enum TileFit {
     /// compact layout nil, always (folded). An iPad window that narrow (Split
     /// View, Slide Over, a small Stage Manager window) shows one
     /// conversation at a time, with the others a tap away in its header.
+    /// (An iPhone's compact layout is its own, and fits its tiles as a
+    /// window does: `TileArea` doesn't call it compact here.)
     static func fitted(_ root: TileNode, in size: CGSize, minimum: CGSize, spacing: CGFloat, isCompact: Bool) -> TileNode? {
         isCompact ? nil : fitted(root, in: size, minimum: minimum, spacing: spacing)
     }

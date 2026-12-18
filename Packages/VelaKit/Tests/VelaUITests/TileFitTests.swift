@@ -146,6 +146,67 @@ import Testing
         #expect(!TileFit.fits(two, in: CGSize(width: 574, height: 1100), minimum: TileFit.minimum(textScale: 16.0 / 13.0), spacing: 1))
     }
 
+    // MARK: iPhone
+
+    /// An iPhone's text scale (`ChatStyle.touchTextScale`) for Dynamic
+    /// Type's body size `body`: 16/13 of the Mac's at the standard size
+    /// (17), xxLarge 21, xxxLarge 23, the first accessibility size 28.
+    private func phoneScale(body: CGFloat) -> CGFloat { 16.0 / 13.0 * body / 17 }
+
+    /// An iPhone's two tiles follow the shape of their room, one above the
+    /// other upright and side by side in landscape, whatever was saved,
+    /// keeping their order and shares.
+    @Test func anIPhonesTilesFollowTheScreensShape() {
+        for arrangement in [TileArrangement.sideBySide, .stacked] {
+            let saved = layout([a, b], arrangement).root
+            guard case .split(let original) = saved,
+                  case .split(let upright) = TileFit.followingShape(saved, in: CGSize(width: 402, height: 778)),
+                  case .split(let turned) = TileFit.followingShape(saved, in: CGSize(width: 750, height: 381)) else {
+                Issue.record("no split")
+                return
+            }
+            #expect(upright.axis == .vertical, "upright, from \(arrangement)")
+            #expect(turned.axis == .horizontal, "turned, from \(arrangement)")
+            #expect(upright.children == original.children && turned.children == original.children)
+            #expect(upright.fractions == original.fractions && turned.fractions == original.fractions)
+        }
+        // Nothing measured yet, or one tile: as it is.
+        let saved = layout([a, b], .sideBySide).root
+        #expect(TileFit.followingShape(saved, in: .zero) == saved)
+        #expect(TileFit.followingShape(.tile(a), in: CGSize(width: 402, height: 778)) == .tile(a))
+    }
+
+    /// An iPhone's smallest tile grows with its text. Two tiles fit every
+    /// iPhone at the standard size and one larger, upright and turned, and
+    /// fold to one at the accessibility sizes, even on a Pro Max; an SE,
+    /// the smallest screen, folds from the second-largest standard size.
+    /// The rooms are the screens' less the status bar, the home indicator
+    /// and, turned, the camera's side.
+    @Test func anIPhonesTilesFoldAtTheAccessibilitySizes() {
+        let saved = layout([a, b], .stacked).root
+        let phones: [(name: String, upright: CGSize, turned: CGSize)] = [
+            ("SE", CGSize(width: 375, height: 647), CGSize(width: 667, height: 375)),
+            ("17", CGSize(width: 402, height: 778), CGSize(width: 750, height: 381)),
+            ("Pro Max", CGSize(width: 440, height: 860), CGSize(width: 832, height: 419)),
+        ]
+        func fits(_ size: CGSize, body: CGFloat) -> Bool {
+            let minimum = TileFit.minimum(textScale: phoneScale(body: body), isPhone: true)
+            return TileFit.fitted(TileFit.followingShape(saved, in: size), in: size, minimum: minimum, spacing: 1) != nil
+        }
+        #expect(TileFit.minimum(textScale: phoneScale(body: 17), isPhone: true) == CGSize(width: 271, height: 271))
+        for phone in phones {
+            for size in [phone.upright, phone.turned] {
+                #expect(fits(size, body: 17), "the standard size, iPhone \(phone.name) at \(size)")
+                #expect(fits(size, body: 19), "a size larger, iPhone \(phone.name) at \(size)")
+                #expect(!fits(size, body: 28), "the first accessibility size, iPhone \(phone.name) at \(size)")
+            }
+        }
+        #expect(fits(phones[1].upright, body: 23) && fits(phones[1].turned, body: 23), "an iPhone 17 at the largest standard size")
+        #expect(!fits(phones[0].upright, body: 21), "an SE folds sooner")
+        // Elsewhere, the smallest tile is as it was.
+        #expect(TileFit.minimum(textScale: phoneScale(body: 17)) == CGSize(width: 369, height: 271))
+    }
+
     // MARK: The empty tile
 
     /// Choose a Conversation lists as many of your recent conversations as

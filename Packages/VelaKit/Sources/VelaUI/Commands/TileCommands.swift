@@ -21,14 +21,14 @@ extension VelaCommandCatalog {
         static let nextTile = KeyboardShortcut("]", modifiers: .command)
     }
 
-    /// Every tiling command, for the palette and the menu.
+    /// Every tiling command, for the palette and the menu. An iPhone's
+    /// tiles follow the shape of the screen, so it has no arrangements.
     var tileCommands: [VelaCommand] {
         guard TilingFeature.isEnabled, context.app.tileLimit > 1 else { return [] }
-        return [
-            splitRight, splitDown, closeTile, previousTile, nextTile,
-            arrangeTiles(.sideBySide), arrangeTiles(.stacked), arrangeTiles(.grid),
-            tileTabStack, untile, showTiles,
-        ]
+        let arrangements = TilingFeature.tilesFollowShape
+            ? [] : [arrangeTiles(.sideBySide), arrangeTiles(.stacked), arrangeTiles(.grid)]
+        return [splitRight, splitDown, closeTile, previousTile, nextTile]
+            + arrangements + [tileTabStack, untile, showTiles]
     }
 
     /// Why a split can't be made: "Up to 6 tiles fit in a window."
@@ -204,6 +204,8 @@ struct OpenInNewTileMenuItem: View {
 /// move it among the others: what dragging it would do, from the
 /// keyboard and VoiceOver too. With `arrangements` (an iPad's header,
 /// where there's no menu bar at hand), Side by Side, Stacked and Grid too.
+/// On iPhone, where the screen's shape places the two tiles, Swap With
+/// is the only move, and there are no arrangements.
 struct TileMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -228,21 +230,23 @@ struct TileMenuItems: View {
                         }
                     }
                 }
-                Menu("Move Beside") {
-                    ForEach(Array(tiles.enumerated()), id: \.element.id) { other, target in
-                        if other != index {
-                            let name = TileNames.name(of: target, in: app)
-                            Section(name) {
-                                Button("Left of \(name)") { app.moveTile(tile, to: .leading, of: target.id) }
-                                Button("Right of \(name)") { app.moveTile(tile, to: .trailing, of: target.id) }
-                                Button("Above \(name)") { app.moveTile(tile, to: .top, of: target.id) }
-                                Button("Below \(name)") { app.moveTile(tile, to: .bottom, of: target.id) }
+                if !TilingFeature.tilesFollowShape {
+                    Menu("Move Beside") {
+                        ForEach(Array(tiles.enumerated()), id: \.element.id) { other, target in
+                            if other != index {
+                                let name = TileNames.name(of: target, in: app)
+                                Section(name) {
+                                    Button("Left of \(name)") { app.moveTile(tile, to: .leading, of: target.id) }
+                                    Button("Right of \(name)") { app.moveTile(tile, to: .trailing, of: target.id) }
+                                    Button("Above \(name)") { app.moveTile(tile, to: .top, of: target.id) }
+                                    Button("Below \(name)") { app.moveTile(tile, to: .bottom, of: target.id) }
+                                }
                             }
                         }
                     }
                 }
             }
-            if arrangements, tiles.count > 1 {
+            if arrangements, tiles.count > 1, !TilingFeature.tilesFollowShape {
                 Divider()
                 Button("Side by Side") { app.arrangeTiles(.sideBySide) }
                 Button("Stacked") { app.arrangeTiles(.stacked) }

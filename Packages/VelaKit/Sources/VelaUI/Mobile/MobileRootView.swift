@@ -531,7 +531,8 @@ private struct CompactMobileLayout: View {
     /// in the members (or puts the sidebar away). The panel follows the
     /// finger, and on lifting it goes the rest of the way, or back, by how
     /// far and how fast the finger was going: a flick is enough. Mostly
-    /// vertical drags are the messages'.
+    /// vertical drags are the messages', and a divider's between tiles
+    /// are the tiles'.
     private func panelGesture(width: CGFloat, usesSidebar: Bool, hasMembers: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -543,7 +544,9 @@ private struct CompactMobileLayout: View {
                     return
                 }
                 guard !dragIgnored else { return }
-                guard abs(dx) > abs(dy) * 1.5 else {
+                // A divider between tiles side by side, dragged across:
+                // the tiles', not the panels'.
+                guard abs(dx) > abs(dy) * 1.5, !uiState.tileFractions.isDragging else {
                     dragIgnored = true
                     return
                 }

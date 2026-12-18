@@ -365,7 +365,9 @@ struct ChatHeaderView: View {
     /// Whether, at `width`, the title would get less than its minimum next
     /// to the buttons: search, the bell, members and (without a sidebar)
     /// the Settings gear, 44 points each, and with the tiles folded, their
-    /// "2 of 4" (about two buttons wide).
+    /// "2 of 4" (about two buttons wide). With tiles side by side, each
+    /// header has its Tile button, and search, the bell and the gear are
+    /// in one of them (iPhone).
     private func shouldFoldExtras(width: CGFloat) -> Bool {
         guard let compactShell else { return false }
         #if os(macOS)
@@ -373,8 +375,10 @@ struct ChatHeaderView: View {
         #else
         let scale = Platform.textScale
         #endif
-        let count = (compactShell.showsMembersButton ? 3 : 2) + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
-            + (tileContext.isFolded ? 2 : 0)
+        let windowButtons = tileContext.isTiled && !tileContext.hostsAccessories
+            ? 0 : 2 + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+        let count = windowButtons + (compactShell.showsMembersButton ? 1 : 0)
+            + (tileContext.isFolded ? 2 : 0) + (showsTileMenuButton ? 1 : 0)
         let buttons = 44 * CGFloat(count)
         let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
         let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
@@ -697,7 +701,10 @@ struct HeaderAccessoryButtons: View {
             if let compactShell, foldsExtras {
                 CompactMoreMenu(buffer: buffer, shell: compactShell)
             } else if compactShell != nil {
-                CommandFieldMagnifier()
+                // Once per window, as the bell is (iPhone's tiles).
+                if hostsWindowAccessories {
+                    CommandFieldMagnifier()
+                }
             } else if buffer.kind != .server {
                 let enabled = app.isMediaEnabled(for: buffer.id)
                 IconButton(
@@ -713,7 +720,9 @@ struct HeaderAccessoryButtons: View {
             if foldsExtras {
                 // In the More menu.
             } else if let compactShell {
-                ActivityButton()
+                if hostsWindowAccessories {
+                    ActivityButton()
+                }
                 if buffer.kind == .channel, compactShell.showsMembersButton {
                     IconButton(systemImage: "person.2", help: "Members") {
                         compactShell.toggleMembers()
