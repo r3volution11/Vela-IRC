@@ -84,26 +84,8 @@ private struct SetupGuidePresentation: ViewModifier {
     }
 }
 
-// MARK: - The offer to Vela 1 upgraders
-
-/// Someone's first launch of Vela 2 after Vela 1: one offer of the guide,
-/// in the window's notice, until it's taken or closed. A placeholder: its
-/// final look comes later.
-struct SetupGuideOfferNotice: View {
-    @Environment(AppModel.self) private var app
-    @Environment(UIState.self) private var uiState
-
-    var body: some View {
-        let guide = app.setupGuide
-        NoticeCapsule(systemImage: "sparkles", message: "Make Vela 2 yours, a step at a time.", devName: "Setup guide offer") {
-            NoticeActionButton(title: "Customize Appearance", hint: "Opens the theme, layout, text size and sidebar, a page at a time.") {
-                SetupGuideLaunch.open(.look, app: app, uiState: uiState)
-            }
-            NoticeCloseButton(label: "Not Now") { guide.dismissUpgradeOffer() }
-        }
-        .accessibilityElement(children: .contain)
-    }
-}
+// The offer to Vela 1 upgraders is a card in the main window
+// (`WindowNotice.setupOffer`, WindowNoticeViews.swift).
 
 // MARK: - The empty sidebar
 

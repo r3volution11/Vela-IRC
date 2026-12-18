@@ -47,6 +47,10 @@ struct MessageListView: View {
     @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     @Environment(\.messageListLink) private var messageListLink
+    /// Room a card in the conversation's corner takes over the newest
+    /// lines: left after the last row while it shows. Changes as a card
+    /// comes and goes, never per row.
+    @Environment(\.noticeRoom) private var noticeRoom
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -136,7 +140,7 @@ struct MessageListView: View {
                 // estimated space. Where it ends is where the list ends
                 // (`ListEnd`).
                 Color.clear
-                    .frame(height: ListEndSpacing.height(typingLine: shownTypingLineHeight))
+                    .frame(height: ListEndSpacing.height(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
                     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.contentSpace)) }) { frame in
                         controller.end.laidOut(at: frame)
                         endChanged()
@@ -253,7 +257,7 @@ struct MessageListView: View {
             ZStack {
                 if controller.showsJumpToPresent {
                     JumpToPresentPill(count: controller.unseenCount) { jumpToPresent() }
-                        .padding(.bottom, ListEndSpacing.pillBottomPadding(typingLine: shownTypingLineHeight))
+                        .padding(.bottom, ListEndSpacing.pillBottomPadding(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }

@@ -128,8 +128,8 @@ public enum ThemeAudit {
     ///
     /// Whoever needs more contrast gets it from Increase Contrast (a
     /// high-contrast theme stands in) or the theme's high-contrast partner,
-    /// not from recoloring the theme. A future notice can read this list to
-    /// suggest that.
+    /// not from recoloring the theme. Vela shows themes as designed and
+    /// says nothing about it outside the theme check and the theme editor.
     public struct AsDesigned: Sendable, Hashable {
         /// The built-in theme's id: its file name, such as `dracula`.
         public let theme: String
@@ -354,6 +354,23 @@ public enum ThemeAudit {
     /// The as-designed entries for the theme with this id.
     public static func asDesigned(forTheme id: String) -> [AsDesigned] {
         asDesigned.filter { $0.theme == id }
+    }
+
+    /// The as-designed entries of the built-in theme `builtInID`, carried
+    /// over to `theme` (a copy of it, such as the theme editor's working
+    /// copy, with an id of its own) for the pairs whose two colors are
+    /// still the built-in's: those are short as its authors made them, not
+    /// by a change. A pair with either color changed isn't carried.
+    public static func asDesigned(carriedFrom builtInID: String, to theme: ResolvedTheme) -> [AsDesigned] {
+        let entries = asDesigned(forTheme: builtInID)
+        guard !entries.isEmpty, let definition = ThemeLoader.builtInDefinitions[builtInID],
+              let original = try? ThemeResolver.resolve(definition, id: builtInID, includeLoader: { try ThemeLoader.builtInDefinition(named: $0) }, overrides: [:])
+        else { return [] }
+        return entries.compactMap { entry in
+            guard theme.color(entry.foreground).hex == original.color(entry.foreground).hex,
+                  theme.color(entry.background).hex == original.color(entry.background).hex else { return nil }
+            return AsDesigned(theme: theme.id, foreground: entry.foreground, background: entry.background, reason: entry.reason)
+        }
     }
 
     /// What's wrong with an as-designed list, as messages; empty when

@@ -35,7 +35,7 @@ Each token shows:
 
 - a **color well** and a **hex field** (`#RRGGBB`, or `#RRGGBBAA` with transparency);
 - what it colors and its **default**, which is often a formula over other tokens, such as `mix(window.background, #000000, 16%)`;
-- a **contrast warning** when text in that color would be hard to read on its background;
+- a **contrast warning** when text in that color would be hard to read on its background. In a theme started from a built-in one, a gap that theme keeps as its authors designed it (Dracula's dim offline networks on its tabs) shows as **as designed**, with why, and isn't counted among the **Contrast Issues** until you change one of its two colors;
 - a **reset** button that goes back to the default.
 
 You only need to set a few colors. Leave a token alone and it's derived from the others: set `window.background`, `window.foreground` and `accent`, and the sidebar, member list, badges and links follow. See [How defaults and fallbacks work](/customize/creating-themes#how-defaults-work).

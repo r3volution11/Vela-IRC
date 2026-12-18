@@ -51,6 +51,9 @@ private struct MainWindowSupport: ViewModifier {
                 EmbedPlayerStore.shared.stopAll()
             }
             .background { ChannelConfirmationDialog() }
+            // Offers and lasting app status, as cards; on iPhone and iPad
+            // the questions and cards that come as sheets.
+            .windowNotices()
             // Links come in at the scene's root (`receivesLinks()`), outside
             // the Community Terms.
             // A message chosen in Spotlight, or "Search in Vela".

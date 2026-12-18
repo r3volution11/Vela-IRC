@@ -150,6 +150,9 @@ public final class AppModel: SessionHost {
     public let launchRecord: LaunchRecord
     /// Set Up Vela: the setup guide's place and progress on this device.
     public let setupGuide: SetupGuide
+    /// The main window's cards about Vela as a whole: offers, and app
+    /// status that lasts until it's read (``WindowNotices``).
+    public let notices: WindowNotices
     /// What Siri and Shortcuts actions wait with while networks connect.
     /// Tests swap in a clock they move themselves.
     @ObservationIgnored var actionClock = ActionClock.continuous
@@ -205,6 +208,7 @@ public final class AppModel: SessionHost {
         self.isDemo = isDemo
         self.launchRecord = launchRecord ?? .inMemory()
         self.setupGuide = SetupGuide(record: self.launchRecord)
+        self.notices = WindowNotices(record: self.launchRecord, version: Self.appVersion)
         self.savedHistory = (try? database?.savedHistoryNow()) ?? SavedHistory()
         let previewDiskCache = PreviewDiskCacheSwitch(isOn: settings[.historySave])
         self.previewDiskCache = previewDiskCache

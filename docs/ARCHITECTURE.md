@@ -126,7 +126,7 @@ The `identity.*` keys (`identity.nick`, `identity.alternateNicks`, `identity.use
 2. **Out of them, it asks and waits.** It emits `.nickNeeded(IRCNickRequest)` (the nickname turned down, the numeric, the server's words, the ones tried, and a suggestion from `IRCNickRequest.suggestion(after:preferred:chosen:nickLength:)`: the nickname with `_`, within the server's `NICKLEN`), pauses the connect timeout, and starts `nickAnswerTimeout` (10 minutes), after which it disconnects.
 3. **The session keeps the question.** `NetworkSession` sets `nickRequest` (the UI's) and `registrationNickRefusal` (Quick Connect's, which asks in its own sheet), writes the console's line (`NickPrompt`), and doesn't reconnect by itself while a question is open. A disconnect while waiting keeps the question.
 4. **The answer.** `answerNickRequest(_:)` checks it with `Nickname.problem`, then sends it with `IRCClient.chooseNick(_:)` while the client is still registering, or connects again with it tried after the others (`chosenNicks`).
-5. **The UI** is [`Packages/VelaKit/Sources/VelaUI/Chat/NickRequestPrompt.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/NickRequestPrompt.swift): `NickRequestCard` above the console's message box, `NickRequestTop`'s bubble in the network's other conversations, and a badge on the network's sidebar row (`SidebarNetworkHeader`).
+5. **The UI** is [`Packages/VelaKit/Sources/VelaUI/Chat/NickRequestPrompt.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/NickRequestPrompt.swift): `NoticePaneSheet`, a sheet that drops over the console's pane alone and dims only it (the rest of the window keeps working; Esc, ⌘. and Not Now put the question off until you come back to the console), `NickRequestTouchSheet` instead on iPhone, in a narrow iPad window and at the accessibility text sizes, `NickRequestTop`'s bubble in the network's other conversations, and a badge on the network's sidebar row (`SidebarNetworkHeader`). It never stops the whole window: it's one network's question. The other notices follow the same formula ([Notices](../CONTRIBUTING.md#notices)).
 
 ## Where State Lives
 
@@ -141,7 +141,7 @@ The `identity.*` keys (`identity.nick`, `identity.alternateNicks`, `identity.use
 | Plain-text chat logs | `Logs/`, or a folder you choose | `ChatLogService` |
 | The copies from the last iCloud sync | `Sync/` | `CloudSync` |
 | Passwords, channel keys, client certificates, AI provider keys | The Keychain | `Keychain` |
-| What's New version, migrations already run, where the setup guide got to | User defaults | `LaunchRecord` |
+| What's New version, migrations already run, where the setup guide got to, the window's notices answered (per device, never synced) | User defaults | `LaunchRecord` |
 | Drafts, reply targets, open sheets | Memory only | `UIState` |
 
 Secrets never go in the JSON files. A `NetworkConfig` only records that a password exists, and `AppModel.clientConfig(for:)` reads it from the Keychain.
