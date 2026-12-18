@@ -6,9 +6,6 @@ import SwiftUI
 import VelaCore
 import VelaIRC
 import VelaTheme
-#if os(macOS)
-import AppKit
-#endif
 
 // A network asking for another nickname (`NetworkSession.nickRequest`):
 // every one it had was taken as it connected. A decision about one
@@ -18,7 +15,7 @@ import AppKit
 //
 // - In the network's console, a sheet: on the Mac and a full-screen iPad
 //   it drops from the top of the console and dims only it
-//   (`NoticePaneSheet`); the sidebar and the other networks keep working.
+//   (`NickRequestPaneSheet`); the sidebar and the other networks keep working.
 //   On iPhone, in a narrow iPad window and at the accessibility text sizes,
 //   it's a real sheet (`NickRequestTouchSheet`, from `windowNotices()`).
 // - Not Now (or Esc, ⌘., VoiceOver's escape gesture) puts it off until you
@@ -222,72 +219,23 @@ struct NickRequestActions: View {
 }
 
 /// The question as a sheet over the console alone, on the Mac and a
-/// full-screen iPad: the console dims and leaves VoiceOver's reach (its
-/// view hides it), the sheet drops from the top of it, as Safari's dialogs
-/// drop over one tab. The sidebar and the rest of the window go on.
-///
-/// The keyboard stays in the sheet: Tab goes round its field (and, with
-/// keyboard navigation, its buttons); Return in the field connects; Esc
-/// and ⌘. put it off (Not Now, the safe choice), as VoiceOver's escape
-/// gesture does.
-struct NoticePaneSheet: View {
+/// full-screen iPad (`NoticePaneSheet`): the console dims, the sheet drops
+/// from the top of it, and the sidebar and the rest of the window go on.
+/// Its field takes the focus; Return in it connects; Esc, ⌘. and the
+/// VoiceOver escape put the question off (Not Now, the safe choice).
+struct NickRequestPaneSheet: View {
     @Environment(UIState.self) private var uiState
-    @Environment(\.theme) private var theme
-    @Environment(\.reducesMotion) private var reducesMotion
-    @Environment(\.increasesContrast) private var increasesContrast
     let session: NetworkSession
     let request: IRCNickRequest
-    @State private var arrived = false
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .top) {
-                // Clicks on the dimmed console stop here.
-                theme[ThemeKey.chatBackground].opacity(increasesContrast ? 0.8 : 0.62)
-                    .contentShape(Rectangle())
-                    .onTapGesture {}
-                    .accessibilityHidden(true)
-                NoticeSheetPanel(words: NickQuestion.words(session: session, request: request), width: max(0, min(440, proxy.size.width - 32))) {
-                    NickRequestActions(session: session, request: request, focusesField: Platform.isMac, putOff: putOff)
-                }
-                .padding(.top, 60)
-                .offset(y: arrived || reducesMotion ? 0 : -40)
-                .opacity(arrived ? 1 : 0)
-                .accessibilityElement(children: .contain)
-                .accessibilityAction(.escape) { putOff() }
-                #if os(macOS)
-                .onExitCommand { putOff() }
-                #endif
-                .onKeyPress(.escape) {
-                    putOff()
-                    return .handled
-                }
-                .onKeyPress(.tab) {
-                    // Tab stays in the sheet: round its field, or with
-                    // keyboard navigation on, its controls (SwiftUI moves
-                    // the focus between those, and this keeps it from
-                    // leaving at the ends).
-                    Self.keepsTabInside() ? .handled : .ignored
-                }
-            }
+        NoticePaneSheet(words: NickQuestion.words(session: session, request: request), safeChoice: putOff) {
+            NickRequestActions(session: session, request: request, focusesField: Platform.isMac, putOff: putOff)
         }
-        .onAppear {
-            withAnimation(.spring(duration: 0.45, bounce: 0.1)) { arrived = true }
-        }
-        .devTag("Nickname sheet scrim", tokens: [ThemeKey.chatBackground])
     }
 
     private func putOff() {
         uiState.putOffNickQuestion(session: session.id, request: request)
-    }
-
-    /// Without keyboard navigation, the field is the sheet's only stop.
-    static func keepsTabInside() -> Bool {
-        #if os(macOS)
-        !NSApp.isFullKeyboardAccessEnabled
-        #else
-        false
-        #endif
     }
 }
 

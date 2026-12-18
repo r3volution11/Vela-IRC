@@ -200,7 +200,7 @@ struct ChatColumnView: View {
         .accessibilityHidden(asking != nil)
         .overlay {
             if let asking, let request = asking.nickRequest {
-                NoticePaneSheet(session: asking, request: request)
+                NickRequestPaneSheet(session: asking, request: request)
                     .id(asking.id)
             }
         }

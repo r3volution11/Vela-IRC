@@ -232,7 +232,7 @@ struct WindowNoticeActions {
             NoticeWords(
                 symbol: "sparkles",
                 title: "Make Vela 2 Yours",
-                message: "Customize Appearance takes you through the theme, the layout, the text size and the sidebar, a page at a time.",
+                message: "Choose the theme, the layout, the text size and the sidebar, a page at a time.",
                 footnote: "You can find it later in Settings → Presets.",
                 spokenKind: "An offer"
             )

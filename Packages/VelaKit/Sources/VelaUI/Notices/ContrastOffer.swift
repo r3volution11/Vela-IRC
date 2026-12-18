@@ -103,7 +103,9 @@ struct ContrastOfferInline: View {
                     #endif
                 } else {
                     NoticeCard(words: words, docked: true, inSettings: true) {
-                        NoticeButtons(primary: primary(info, notice), secondary: secondary(notice), shape: .dock)
+                        // On iPhone one above the other, as wide as the
+                        // section, as Settings' own buttons are.
+                        NoticeButtons(primary: primary(info, notice), secondary: secondary(notice), shape: NoticeDevice.isPhone ? .card : .dock)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     // Inside the section's box, clear of its edges.

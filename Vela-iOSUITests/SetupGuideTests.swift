@@ -206,11 +206,11 @@ final class SetupGuideTests: XCTestCase {
 
     // MARK: A network asking for another nickname
 
-    /// The card in Libera.Chat's console, the suggestion ready: Connect
+    /// The sheet over Libera.Chat's console, the suggestion ready: Connect
     /// answers it.
-    func testTheNicknameCardAnswers() {
+    func testTheNicknameSheetAnswers() {
         let app = launch(["--nick-taken"])
-        XCTAssertTrue(app.staticTexts["Choose Another Nickname"].waitForExistence(timeout: 20), "the card")
+        XCTAssertTrue(app.staticTexts["Choose Another Nickname"].waitForExistence(timeout: 20), "the sheet")
         let field = app.textFields["Nickname to try on Libera.Chat"]
         XCTAssertEqual(field.value as? String, "doug_", "the suggestion")
         app.buttons["Connect"].tap()
@@ -223,6 +223,21 @@ final class SetupGuideTests: XCTestCase {
         let app = launch(["--nick-taken", "--select", "Libera.Chat/#vela"])
         XCTAssertTrue(element("Libera.Chat needs another nickname", in: app).waitForExistence(timeout: 20), "the bubble")
         app.buttons["Choose…"].tap()
-        XCTAssertTrue(app.staticTexts["Choose Another Nickname"].waitForExistence(timeout: 5), "the console's card")
+        XCTAssertTrue(app.staticTexts["Choose Another Nickname"].waitForExistence(timeout: 5), "the console's sheet")
+    }
+
+    /// Swiping the sheet away is Not Now: the bubble says the network is
+    /// still waiting, and Choose… asks again.
+    func testSwipingTheSheetAwayPutsItOff() {
+        let app = launch(["--nick-taken"])
+        let title = app.staticTexts["Choose Another Nickname"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the sheet")
+        // Dragged down by its top, above the title (the grabber's row).
+        let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.2))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 500)), withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "put off")
+        XCTAssertTrue(element("Libera.Chat needs another nickname", in: app).waitForExistence(timeout: 5), "the bubble")
+        app.buttons["Choose…"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "asked again")
     }
 }

@@ -139,8 +139,10 @@ struct NoticeBody<Actions: View>: View {
         increasesContrast || words.writesInForeground ? ThemeKey.popoverForeground : ThemeKey.chatSecondaryForeground
     }
 
-    /// An iPhone sheet: the symbol beside the title, as on a card.
-    private var phoneSheet: Bool { shape == .sheet && NoticeDevice.isPhone }
+    /// An upright iPhone's sheet: the symbol beside the title, as on a
+    /// card. (In landscape it's wide enough for the Mac's and iPad's, the
+    /// symbol above.)
+    private var phoneSheet: Bool { shape == .sheet && NoticeDevice.isPhone && !shortScreen }
 
     var body: some View {
         VStack(alignment: .leading, spacing: shape == .sheet ? 10 : 7) {
