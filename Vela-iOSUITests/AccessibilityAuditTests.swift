@@ -295,20 +295,33 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("conversation, largest text")
     }
 
-    // MARK: Tiles (iPad)
+    // MARK: Tiles
 
-    /// Three tiles side by side, the middle one active and one empty: each
-    /// tile a group named for its conversation, the dividers adjustable.
+    /// On iPad, three tiles side by side, the middle one active and one
+    /// empty; on iPhone, two, #swift active below #vela: each tile a group
+    /// named for its conversation, the dividers adjustable.
     func testTiles() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "tiles are on iPad")
-        launch(["--tile", "#vela", "--tile", "#swift", "--tile", "empty", "--active-tile", "2"])
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            launch(["--tile", "#vela", "--tile", "#swift", "--tile", "empty", "--active-tile", "2"])
+        } else {
+            launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        }
         audit("tiles")
     }
 
-    /// At the largest text size the tiles don't fit side by side: they
-    /// fold to the active one, with "1 of 2" in its header.
+    /// iPhone: an empty tile, Choose a Conversation, below #vela (the
+    /// iPad's is in `testTiles`).
+    func testAnEmptyTile() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the iPad's is in testTiles")
+        launch(["--tile", "#vela", "--tile", "empty", "--active-tile", "1"])
+        XCTAssertTrue(app.staticTexts["Choose a Conversation"].waitForExistence(timeout: 10), "the empty tile")
+        audit("empty tile")
+    }
+
+    /// At the largest text size the tiles don't fit side by side, nor on
+    /// iPhone one above the other: they fold to the active one, with "1 of
+    /// 2" in its header.
     func testTilesAtTheLargestTextSize() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "tiles are on iPad")
         launch(["--tile", "#vela", "--tile", "#swift"], largestText: true)
         audit("tiles, largest text")
     }
