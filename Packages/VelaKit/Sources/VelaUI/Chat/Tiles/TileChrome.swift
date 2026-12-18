@@ -75,7 +75,7 @@ private struct ActiveTileFrame: View {
             TileFrameOutline(cornerRadius: radius, frames: frames)
                 .strokeBorder(theme[ThemeKey.accent], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
                 .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                .tileDecoration()
         }
     }
 }
@@ -93,8 +93,19 @@ private struct ActiveTileMessageBoxHighlight: View {
                 .strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: ContrastStrength.lineWidth(2, increasesContrast: increasesContrast))
                 .tileDragStretched()
                 .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                .tileDecoration()
         }
+    }
+}
+
+private extension View {
+    /// Drawn only, never an accessibility element. Not
+    /// `.accessibilityHidden(true)`: on iOS an ancestor's
+    /// `.accessibilityHidden(false)` (the window's and the conversation's,
+    /// while no panel or sheet covers them) wins over it, and the active
+    /// tile's message box highlight was an element with no description.
+    func tileDecoration() -> some View {
+        accessibilityRepresentation { EmptyView() }
     }
 }
 
