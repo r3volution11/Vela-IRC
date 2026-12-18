@@ -26,10 +26,13 @@ nonisolated enum ListEndSpacing {
     static let pillInset: CGFloat = 12
 
     /// Space after the last row. `typingLine` is the typing line's measured
-    /// height while it shows, nil while nobody is typing.
-    static func height(typingLine: CGFloat?) -> CGFloat {
-        guard let typingLine, typingLine > 0 else { return resting }
-        return max(resting, typingLine.rounded(.up))
+    /// height while it shows, nil while nobody is typing. `noticeRoom` is
+    /// what a card in the conversation's corner takes over the newest lines
+    /// while it shows (`\.noticeRoom`), 0 otherwise.
+    static func height(typingLine: CGFloat?, noticeRoom: CGFloat = 0) -> CGFloat {
+        let room = max(resting, noticeRoom.rounded(.up))
+        guard let typingLine, typingLine > 0 else { return room }
+        return max(room, typingLine.rounded(.up))
     }
 
     /// How much further the typing line takes than the resting space: how
@@ -39,9 +42,10 @@ nonisolated enum ListEndSpacing {
         height(typingLine: typingLine) - resting
     }
 
-    /// The Jump to Present pill's distance from the list's bottom edge.
-    static func pillBottomPadding(typingLine: CGFloat?) -> CGFloat {
-        pillInset + max(0, typingLine ?? 0)
+    /// The Jump to Present pill's distance from the list's bottom edge:
+    /// above the typing line, and above a card in the corner.
+    static func pillBottomPadding(typingLine: CGFloat?, noticeRoom: CGFloat = 0) -> CGFloat {
+        pillInset + max(0, typingLine ?? 0, noticeRoom)
     }
 
     /// How the typing line, and the room for it, come and go.

@@ -91,27 +91,16 @@ public struct WhatsNewNotice: Identifiable {
     }
 
     /// Every notice Vela knows, in the order they're shown.
+    /// (That Vela kept saving someone's chat history as it updated is a
+    /// card in the main window, `WindowNotice.historyKept`, not one of
+    /// these: it lasts until it's read.)
     public static let all: [WhatsNewNotice] = [
-        .historyKeptOnUpgrade,
         .modernChatSpacingMoved,
     ]
 
     /// The notices that apply in `context`.
     public static func current(in context: WhatsNewContext, from notices: [WhatsNewNotice] = all) -> [WhatsNewNotice] {
         notices.filter { $0.applies(context) }
-    }
-
-    /// For a Mac that saved history before `history.save` existed: it still
-    /// does (``HistorySaveMigration``), unless it's been turned off since.
-    public static let historyKeptOnUpgrade = WhatsNewNotice(
-        id: "history.keptOnUpgrade",
-        title: "Your Chat History Is Still Saved",
-        message: "Vela now asks before saving your chat history. Yours is still being saved, as before. You can turn it off in Settings → Messages → History.",
-        settingsPane: "messages",
-        settingsButtonTitle: "Open History Settings"
-    ) { context in
-        context.record.event(HistorySaveMigration.keptHistoryEvent) == context.version
-            && context.settings[.historySave]
     }
 
     /// For a Mac that still had Vela 1.0's Modern Chat spacing: it moved

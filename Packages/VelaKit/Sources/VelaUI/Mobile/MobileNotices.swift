@@ -30,14 +30,12 @@ struct MobileNotices: View {
         var notice: UUID?
         var undo: UUID?
         var recap: UUID?
-        var offersGuide = false
     }
 
     var body: some View {
         let covered = uiState.coversConversation
         let undo = covered || uiState.isActivityShown ? nil : app.undoOffer
         let recap = covered ? nil : uiState.parkedRecap
-        let offersGuide = !covered && app.setupGuide.showsUpgradeOffer
         VStack(spacing: 8) {
             if let notice = uiState.automationNotice {
                 AutomationNoticeCapsule(notice: notice)
@@ -51,18 +49,13 @@ struct MobileNotices: View {
                 RecapReturnNotice(presentation: recap)
                     .transition(transition)
             }
-            // Vela 1's people, once: Set Up Vela.
-            if offersGuide {
-                SetupGuideOfferNotice()
-                    .transition(transition)
-            }
         }
         .padding(.top, PaletteMetrics.topInset)
         .padding(.horizontal, 24)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity, alignment: .top)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: Shown(
-            notice: uiState.automationNotice?.id, undo: undo?.id, recap: recap?.id, offersGuide: offersGuide
+            notice: uiState.automationNotice?.id, undo: undo?.id, recap: recap?.id
         ))
     }
 

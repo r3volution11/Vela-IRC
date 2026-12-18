@@ -81,30 +81,12 @@ struct WhatsNewTests {
         return (WhatsNewContext(version: version, settings: settings, record: record), directory)
     }
 
-    @Test func historyNoticeForAnUpgraderWhoseHistoryWasKept() throws {
+    /// Kept history is the main window's card now (`WindowNoticesTests`),
+    /// not a notice in What's New: it would be said twice at one launch.
+    @Test func historyKeptIsNotAWhatsNewNotice() throws {
         let (context, directory) = try context(version: "1.1.0", save: true, keptIn: "1.1.0")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let notices = WhatsNewNotice.current(in: context)
-        #expect(notices.map(\.id) == ["history.keptOnUpgrade"])
-        #expect(notices.first?.message == "Vela now asks before saving your chat history. Yours is still being saved, as before. You can turn it off in Settings → Messages → History.")
-        #expect(notices.first?.settingsPane == "messages")
-    }
-
-    @Test func historyNoticeOnlyWhileItApplies() throws {
-        // A new install: nothing was kept.
-        let (fresh, freshDirectory) = try context(version: "1.1.0", save: nil, keptIn: nil)
-        defer { try? FileManager.default.removeItem(at: freshDirectory) }
-        #expect(WhatsNewNotice.current(in: fresh).isEmpty)
-
-        // Kept, then turned off since: "Yours is still being saved" isn't true.
-        let (off, offDirectory) = try context(version: "1.1.0", save: false, keptIn: "1.1.0")
-        defer { try? FileManager.default.removeItem(at: offDirectory) }
-        #expect(WhatsNewNotice.current(in: off).isEmpty)
-
-        // A later release's What's New doesn't repeat it.
-        let (later, laterDirectory) = try context(version: "1.2.0", save: true, keptIn: "1.1.0")
-        defer { try? FileManager.default.removeItem(at: laterDirectory) }
-        #expect(WhatsNewNotice.current(in: later).isEmpty)
+        #expect(WhatsNewNotice.current(in: context).isEmpty)
     }
 
     /// The Modern Chat spacing notice, for a Mac whose 1.0 spacing moved.

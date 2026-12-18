@@ -6,177 +6,53 @@ import SwiftUI
 import VelaCore
 import VelaIRC
 import VelaTheme
+#if os(macOS)
+import AppKit
+#endif
 
 // A network asking for another nickname (`NetworkSession.nickRequest`):
-// every one it had was taken as it connected. Asked in the conversation,
-// never in a window that stops everything else: the connection waits, and
-// the rest of Vela goes on.
+// every one it had was taken as it connected. A decision about one
+// conversation, so a sheet over that conversation alone, never in a window
+// that stops everything else: the connection waits, and the rest of Vela
+// goes on (CONTRIBUTING.md, Notices).
 //
-// - In the network's console, a card above its message box
-//   (`NickRequestCard`).
-// - Elsewhere on the network, the connection bubble says it needs a
-//   nickname, with Choose… to go there (`NickRequestTop`).
+// - In the network's console, a sheet: on the Mac and a full-screen iPad
+//   it drops from the top of the console and dims only it
+//   (`NoticePaneSheet`); the sidebar and the other networks keep working.
+//   On iPhone, in a narrow iPad window and at the accessibility text sizes,
+//   it's a real sheet (`NickRequestTouchSheet`, from `windowNotices()`).
+// - Not Now (or Esc, ⌘., VoiceOver's escape gesture) puts it off until you
+//   come back to the console (`UIState.nickQuestionPutOff`).
+// - Elsewhere on the network, and in the console while it's put off, the
+//   capsule at the top says it needs a nickname, with Choose… to answer
+//   (`NickRequestTop`).
 //
 // The sidebar's network row says so too (`SidebarNetworkHeader`).
 
-/// The question at the top of a conversation on `session`'s network, away
-/// from its console: a bubble that goes there.
-struct NickRequestTop: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.theme) private var theme
-    @Environment(\.reducesMotion) private var reduceMotion
-    let session: NetworkSession
-    let request: IRCNickRequest
-    let isConsole: Bool
-
-    var body: some View {
-        Group {
-            if !isConsole { bubble }
-        }
-        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+/// Whose question for another nickname is being asked now.
+@MainActor
+enum NickQuestion {
+    /// The network whose console is open and is asking for a nickname,
+    /// unless its question was put off.
+    static func asking(app: AppModel, uiState: UIState) -> NetworkSession? {
+        guard let buffer = app.selectedBuffer, buffer.kind == .server, let session = app.selectedSession,
+              let request = session.nickRequest, !isPutOff(session: session, request: request, uiState: uiState) else { return nil }
+        return session
     }
 
-    /// The connection bubble's look, saying the network needs a nickname,
-    /// with Choose… to its console.
-    private var bubble: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "person.crop.circle.badge.questionmark")
-                .font(.ui(size: 12, weight: .semibold))
-                .foregroundStyle(theme[ThemeKey.statusWarning])
-                .accessibilityHidden(true)
-            Text("\(session.displayName) needs another nickname")
-                .font(.ui(size: 12))
-                .foregroundStyle(theme[ThemeKey.popoverForeground])
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                app.select(session.serverBuffer)
-            } label: {
-                Text("Choose…")
-                    .font(.ui(size: 12, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.accentText])
-                    .touchTargetInset(10)
-            }
-            .buttonStyle(.plain)
-            .touchTargetOutset(10)
-            .accessibilityHint("Opens \(session.displayName)'s console, to choose a nickname")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Capsule().fill(theme[ThemeKey.popoverBackground]))
-        .overlay(Capsule().strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: 1))
-        .devTag("Nickname bubble", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.statusWarning])
-        .padding(.top, 10)
-        .padding(.horizontal, 16)
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// The card in the console, above the message box: what happened, the
-/// nickname to try (the suggestion, ready for Return), Connect, and Edit
-/// Network… for a lasting change.
-///
-/// At the accessibility text sizes on iPhone and iPad (`LargeText`) the
-/// title and the explanation take the card's whole width, without the
-/// icon, and the links stack. There the card scrolls when it's taller
-/// than the room it's given (`ScrollsWhenShort`), which is all the room
-/// between the header and the message box (`ChatColumnView` has the
-/// messages give way first): it never covers the header or pushes the
-/// message box away.
-struct NickRequestCard: View {
-    @Environment(\.theme) private var theme
-    @Environment(UIState.self) private var uiState
-    @CompactWidth private var isCompactWidth
-    @LargeText private var largeText
-    let session: NetworkSession
-    let request: IRCNickRequest
-
-    var body: some View {
-        scrollsWhenShort(content)
-            .frame(maxWidth: 560, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme[ThemeKey.popoverBackground]))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme[ThemeKey.popoverBorder]))
-            .shadow(color: .black.opacity(theme.kind == .dark ? 0.35 : 0.12), radius: 14, y: 4)
-            .padding(.horizontal, isCompactWidth ? 12 : 20)
-            .padding(.bottom, 12)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .contain)
-            .devTag("Nickname card", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, ThemeKey.statusWarning])
+    static func isPutOff(session: NetworkSession, request: IRCNickRequest, uiState: UIState) -> Bool {
+        uiState.nickQuestionPutOff == NickQuestionPutOff(sessionID: session.id, request: request)
     }
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                // At the largest text sizes the words need the room.
-                if !largeText {
-                    Image(systemName: "person.crop.circle.badge.questionmark")
-                        .font(.ui(size: 15, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.statusWarning])
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Choose Another Nickname")
-                        .font(.ui(size: 14, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.popoverForeground])
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(NickPrompt.headline(request, network: session.displayName) + " " + Self.detail(session))
-                        .font(.ui(size: 12.5))
-                        .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            NickRequestForm(session: session, request: request, isCompact: false)
-            let links = largeText ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
-            links {
-                // The room above and below each takes a finger too, as
-                // tall as the row (`touchTargetInset`).
-                Button {
-                    uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
-                } label: {
-                    Text("Edit Network…").touchTargetInset(13)
-                }
-                .buttonStyle(GuideLinkButtonStyle())
-                .font(.ui(size: 12.5, weight: .medium))
-                .touchTargetOutset(13)
-                .accessibilityHint("To change \(session.displayName)'s nicknames for good")
-                Button { session.disconnect() } label: {
-                    Text("Disconnect").touchTargetInset(13)
-                }
-                .buttonStyle(GuideLinkButtonStyle())
-                .font(.ui(size: 12.5, weight: .medium))
-                .touchTargetOutset(13)
-            }
-            .frame(minHeight: Platform.isMac ? nil : 44)
-        }
-        .padding(14)
-    }
-
-    /// At the accessibility text sizes, `content` in a scroll view as tall
-    /// as it is, or as the room it's offered when that's less. At the
-    /// other sizes the card fits, and is drawn as it always was (the Mac's
-    /// text doesn't grow).
-    @ViewBuilder
-    private func scrollsWhenShort(_ content: some View) -> some View {
-        #if os(iOS)
-        if largeText {
-            ScrollsWhenShort {
-                ScrollView {
-                    content
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                // There's more of the card to scroll to.
-                .scrollIndicatorsFlash(onAppear: true)
-                // Scrolling to Connect leaves the keyboard up.
-                .scrollDismissesKeyboard(.never)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        } else {
-            content
-        }
-        #else
-        content
-        #endif
+    /// The question's title, why, and its symbol (a warning's own).
+    static func words(session: NetworkSession, request: IRCNickRequest) -> NoticeWords {
+        NoticeWords(
+            symbol: "person.crop.circle.badge.questionmark",
+            symbolKey: ThemeKey.statusWarning,
+            title: "Choose Another Nickname",
+            message: NickPrompt.headline(request, network: session.displayName) + " " + detail(session),
+            spokenKind: "A question"
+        )
     }
 
     /// Whether the connection is still waiting, or will connect again.
@@ -187,20 +63,285 @@ struct NickRequestCard: View {
     }
 }
 
+/// The question at the top of a conversation on `session`'s network, away
+/// from its question: a capsule with Choose…, which goes to its console and
+/// asks again. At the accessibility text sizes its words wrap, a word at a
+/// time, with Choose… under them.
+struct NickRequestTop: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    @Environment(\.reducesMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let session: NetworkSession
+    let request: IRCNickRequest
+    /// Shown: elsewhere on the network, or in its console with the
+    /// question put off.
+    let isShown: Bool
+
+    var body: some View {
+        Group {
+            if isShown { bubble }
+        }
+        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+    }
+
+    /// The connection bubble's look, saying the network needs a nickname,
+    /// with Choose… to its console.
+    private var bubble: some View {
+        let stacks = typeSize.isAccessibilitySize
+        let layout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let shape = CapsuleOrRounded(isRounded: stacks)
+        return layout {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "person.crop.circle.badge.questionmark")
+                    .font(.ui(size: 12, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.statusWarning])
+                    .accessibilityHidden(true)
+                Text("\(session.displayName) needs another nickname")
+                    .font(.ui(size: 12))
+                    .foregroundStyle(theme[ThemeKey.popoverForeground])
+                    .lineLimit(stacks ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button {
+                uiState.nickQuestionPutOff = nil
+                app.select(session.serverBuffer)
+            } label: {
+                Text("Choose…")
+                    .font(.ui(size: 12, weight: .semibold))
+                    .foregroundStyle(theme[ThemeKey.accentText])
+                    .fixedSize()
+                    .touchTargetInset(10)
+            }
+            .buttonStyle(.plain)
+            .touchTargetOutset(10)
+            .accessibilityHint("Asks again for \(session.displayName)'s nickname")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, stacks ? 10 : 8)
+        .background(shape.fill(theme[ThemeKey.popoverBackground]))
+        .overlay(shape.strokeBorder(theme[ThemeKey.popoverBorder], lineWidth: 1))
+        .devTag("Nickname bubble", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.statusWarning])
+        .padding(.top, 10)
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// A capsule, or at the accessibility text sizes (where its words take
+/// more than one line) a rounded rectangle, so they don't run past its
+/// curve.
+nonisolated struct CapsuleOrRounded: InsettableShape {
+    var isRounded: Bool
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let rect = rect.insetBy(dx: inset, dy: inset)
+        return isRounded
+            ? RoundedRectangle(cornerRadius: 18, style: .continuous).path(in: rect)
+            : Capsule().path(in: rect)
+    }
+
+    func inset(by amount: CGFloat) -> CapsuleOrRounded {
+        var shape = self
+        shape.inset += amount
+        return shape
+    }
+}
+
+/// The question's actions: the nickname to try (the suggestion, ready for
+/// Return) and Connect; Edit Network… for a lasting change; Disconnect;
+/// and Not Now, which puts it off. The links go one per line at the
+/// accessibility text sizes.
+struct NickRequestActions: View {
+    @Environment(UIState.self) private var uiState
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let session: NetworkSession
+    let request: IRCNickRequest
+    /// Takes the keyboard as it appears (the Mac's sheet).
+    var focusesField = false
+    /// Edit Network… on iPhone and iPad: the sheet goes first.
+    var editNetwork: (() -> Void)?
+    let putOff: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            NickRequestForm(session: session, request: request, isCompact: false, focusesField: focusesField)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    editLink
+                    disconnectLink
+                    notNowLink
+                }
+            } else {
+                HStack(spacing: 16) {
+                    editLink
+                    disconnectLink
+                    Spacer(minLength: 0)
+                    notNowLink
+                }
+            }
+        }
+    }
+
+    private var editLink: some View {
+        link("Edit Network…", hint: "To change \(session.displayName)'s nicknames for good") {
+            if let editNetwork {
+                editNetwork()
+            } else {
+                uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
+            }
+        }
+    }
+
+    private var disconnectLink: some View {
+        link("Disconnect", hint: nil) { session.disconnect() }
+    }
+
+    private var notNowLink: some View {
+        link("Not Now", hint: "Leaves \(session.displayName) waiting; the sidebar keeps saying it needs a nickname", action: putOff)
+    }
+
+    /// A link-like button: the room above and below takes a finger too, as
+    /// tall as the row (`touchTargetInset`).
+    private func link(_ title: String, hint: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .fixedSize()
+                .touchTargetInset(13)
+        }
+        .buttonStyle(GuideLinkButtonStyle())
+        .font(.ui(size: 12.5, weight: .medium))
+        .touchTargetOutset(13)
+        .frame(minHeight: Platform.isMac ? nil : 44)
+        .accessibilityHint(hint ?? "")
+    }
+}
+
+/// The question as a sheet over the console alone, on the Mac and a
+/// full-screen iPad: the console dims and leaves VoiceOver's reach (its
+/// view hides it), the sheet drops from the top of it, as Safari's dialogs
+/// drop over one tab. The sidebar and the rest of the window go on.
+///
+/// The keyboard stays in the sheet: Tab goes round its field (and, with
+/// keyboard navigation, its buttons); Return in the field connects; Esc
+/// and ⌘. put it off (Not Now, the safe choice), as VoiceOver's escape
+/// gesture does.
+struct NoticePaneSheet: View {
+    @Environment(UIState.self) private var uiState
+    @Environment(\.theme) private var theme
+    @Environment(\.reducesMotion) private var reducesMotion
+    @Environment(\.increasesContrast) private var increasesContrast
+    let session: NetworkSession
+    let request: IRCNickRequest
+    @State private var arrived = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                // Clicks on the dimmed console stop here.
+                theme[ThemeKey.chatBackground].opacity(increasesContrast ? 0.8 : 0.62)
+                    .contentShape(Rectangle())
+                    .onTapGesture {}
+                    .accessibilityHidden(true)
+                NoticeSheetPanel(words: NickQuestion.words(session: session, request: request), width: max(0, min(440, proxy.size.width - 32))) {
+                    NickRequestActions(session: session, request: request, focusesField: Platform.isMac, putOff: putOff)
+                }
+                .padding(.top, 60)
+                .offset(y: arrived || reducesMotion ? 0 : -40)
+                .opacity(arrived ? 1 : 0)
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(.escape) { putOff() }
+                #if os(macOS)
+                .onExitCommand { putOff() }
+                #endif
+                .onKeyPress(.escape) {
+                    putOff()
+                    return .handled
+                }
+                .onKeyPress(.tab) {
+                    // Tab stays in the sheet: round its field, or with
+                    // keyboard navigation on, its controls (SwiftUI moves
+                    // the focus between those, and this keeps it from
+                    // leaving at the ends).
+                    Self.keepsTabInside() ? .handled : .ignored
+                }
+            }
+        }
+        .onAppear {
+            withAnimation(.spring(duration: 0.45, bounce: 0.1)) { arrived = true }
+        }
+        .devTag("Nickname sheet scrim", tokens: [ThemeKey.chatBackground])
+    }
+
+    private func putOff() {
+        uiState.putOffNickQuestion(session: session.id, request: request)
+    }
+
+    /// Without keyboard navigation, the field is the sheet's only stop.
+    static func keepsTabInside() -> Bool {
+        #if os(macOS)
+        !NSApp.isFullKeyboardAccessEnabled
+        #else
+        false
+        #endif
+    }
+}
+
+#if os(iOS)
+/// The question as a real sheet: on iPhone and in a narrow iPad window
+/// (where the conversation is the screen), and at the accessibility text
+/// sizes (a tall sheet, its words scrolling and its field, Connect and
+/// links at its foot). A swipe down puts it off, as Not Now does.
+struct NickRequestTouchSheet: View {
+    @Environment(UIState.self) private var uiState
+    let session: NetworkSession
+    let request: IRCNickRequest
+
+    var body: some View {
+        NoticeTouchSheet(words: NickQuestion.words(session: session, request: request)) {
+            NickRequestActions(session: session, request: request, editNetwork: editNetwork, putOff: putOff)
+        }
+    }
+
+    private func putOff() {
+        uiState.putOffNickQuestion(session: session.id, request: request)
+    }
+
+    /// The sheet goes, then the network's settings come.
+    private func editNetwork() {
+        putOff()
+        let target = NetworkEditorTarget.existing(session.config.parentNetworkID ?? session.id)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            uiState.networkEditor = target
+        }
+    }
+}
+#endif
+
 /// The nickname to try, with the suggestion ready, and Connect: Return in
-/// the field does the same. A nickname that can't be one says why.
+/// the field does the same. A nickname that can't be one says why. At the
+/// accessibility text sizes the field goes above a full-width Connect.
 struct NickRequestForm: View {
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: NetworkSession
     let request: IRCNickRequest
     var isCompact: Bool
+    var focusesField = false
     @State private var text = ""
     @State private var problem: String?
     @FocusState private var focused: Bool
 
     var body: some View {
+        let stacks = typeSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 8) {
+            layout {
                 TextField("Nickname", text: $text, prompt: Text(request.suggestion).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
                     .textFieldStyle(.plain)
                     .font(.ui(size: isCompact ? 13 : 14))
@@ -221,7 +362,7 @@ struct NickRequestForm: View {
                     .accessibilityLabel("Nickname to try on \(session.displayName)")
                     .accessibilityHint(problem ?? "Return connects with it.")
                 Button("Connect", action: answer)
-                    .buttonStyle(GuideProminentButtonStyle())
+                    .buttonStyle(GuideProminentButtonStyle(fillsWidth: stacks))
             }
             if let problem {
                 NickProblem(text: problem)
@@ -233,6 +374,14 @@ struct NickRequestForm: View {
             if NickRequestAnnouncements.announced != request {
                 NickRequestAnnouncements.announced = request
                 StatusAnnouncement.post("\(NickPrompt.headline(request, network: session.displayName)) Choose another nickname.")
+            }
+            if focusesField {
+                // After the conversation's own focus request, which comes
+                // as it's selected.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(150))
+                    focused = true
+                }
             }
         }
         .onChange(of: request) { _, new in
@@ -251,21 +400,4 @@ struct NickRequestForm: View {
 @MainActor
 enum NickRequestAnnouncements {
     static var announced: IRCNickRequest?
-}
-
-/// A vertical scroll view as tall as its content, or as the height it's
-/// offered when that's less, where it scrolls. (A scroll view on its own
-/// takes all the height it's offered.) Its content is measured as the
-/// scroll view lays it out, with no height given; nothing is measured
-/// twice or after the fact.
-nonisolated struct ScrollsWhenShort: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let scrollView = subviews.first else { return .zero }
-        let content = scrollView.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: content.width, height: min(content.height, proposal.height ?? .infinity))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
-    }
 }

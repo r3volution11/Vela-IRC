@@ -39,6 +39,7 @@ final class KeyboardHostedWindow {
         configure: (AppModel) -> Void = { _ in },
         reduceMotion: Bool? = nil,
         reduceTransparency: Bool? = nil,
+        loadsThemes: Bool = false,
         content: (() -> AnyView)? = nil
     ) async throws -> KeyboardHostedWindow {
         let defaults = UserDefaults.standard
@@ -53,6 +54,9 @@ final class KeyboardHostedWindow {
             userThemesDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("VelaKeyboard-\(UUID().uuidString)"),
             settings: ThemeSettings(settings: app.settings)
         )
+        // The themes themselves, for what depends on which one is in use
+        // (otherwise the fallback theme draws it all).
+        if loadsThemes { themeStore.reload() }
         let root = content?() ?? AnyView(MainWindowView())
         var view = AnyView(root
             .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: SceneServices(intelligence: .demo()), isPrimary: false)
@@ -118,6 +122,8 @@ final class KeyboardHostedWindow {
     enum Key {
         case up, down, left, right, home, end, pageUp, pageDown
         case `return`, escape, space, tab
+        /// ⌘., which cancels as Esc does.
+        case commandPeriod
         case shiftF10
         case text(String)
     }
@@ -157,6 +163,7 @@ final class KeyboardHostedWindow {
             case .escape: (0x1B, 53, [])
             case .space: (0x20, 49, [])
             case .tab: (0x09, 48, [])
+            case .commandPeriod: (0x2E, 47, .command)
             case .shiftF10: (0xF70D, 109, [.shift, .function])
             case .text: (0, 0, [])
             }
