@@ -33,11 +33,10 @@
 # Simulator's appearance to match. A Settings pane scrolled down is a
 # launch argument (--settings-scroll, in points, as on the Mac); shots that
 # need a touch (a message's menu, Activity under the bell, an accent or
-# icon picked, a scrolled conversation, an iPhone turned to landscape) are
+# icon picked, a scrolled conversation) are
 # Vela-iOSUITests/WebsiteScreenshotTests', taken after the others, on both
 # Simulators at once. Each shot is scaled
-# to 1170 pixels wide (iPhone; 1170 high when it's turned) or 1640 (iPad)
-# and encoded as WebP.
+# to 1170 pixels wide (iPhone) or 1640 (iPad) and encoded as WebP.
 #
 # Needs cwebp (`brew install webp`), an iOS Simulator runtime (Xcode →
 # Settings → Components) and network access: the demo's #vela shows a GIF,
@@ -105,14 +104,15 @@ shots=(
   # Tiles (guide/tiles.md), as the Mac's (screenshots.sh): --tile names
   # each tile's conversation in reading order, and the first is the active
   # one. The Debug build has tiling on; a Release one needs --tiles. An iPad
-  # holds four tiles and an iPhone two, one above the other upright: its
-  # side by side is turned, so it's WebsiteScreenshotTests' (touch_shots),
-  # and its Tiles tab has two tiles where the iPad's has three.
-  'tiles-side-by-side         ipad   night  --tiles --tile "#vela" --tile "#vela-offtopic" --active-tile 1'
+  # holds four tiles and an iPhone two, upright and so one above the other:
+  # iPhone's tiles-side-by-side is stacked (the guide's iPhone caption says
+  # so), and its Tiles tab has two tiles where the iPad's has three, opened
+  # at the newest so no Jump to Present covers a message.
+  'tiles-side-by-side         both   night  --tiles --tile "#vela" --tile "#vela-offtopic" --active-tile 1'
   'tiles-grid                 ipad   night  --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
   'tiles-grid-day             ipad   day    --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
   'tiles-tabs                 ipad   night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --active-tile 1'
-  'tiles-tabs                 iphone night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --active-tile 1'
+  'tiles-tabs                 iphone night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --active-tile 1 --set chat.openAt=newest'
   # First launch: Find Your People by night and by day, and Quick Connect
   # over it, with its login open too. Adding a network or a bouncer.
   'welcome-night          both   night  --no-networks'
@@ -204,9 +204,6 @@ touch_shots=(
   'settings-editor-modified   both'
   'welcome-topic              both'
   'recap-day              both'
-  # iPhone's two tiles side by side, turned to landscape (the iPad's is
-  # in `shots`).
-  'tiles-side-by-side         iphone'
   # TODO(tiles): iPhone's two tiles with the keyboard up: the tile being
   # typed in grows, the other folds to its header with its unread count
   # (guide/tiles.md#iphone). Needs a take(_:) case that taps the message
@@ -404,9 +401,9 @@ sys.exit(0 if max(previous[x * bpp:x * bpp + 3]) <= 4 else 1)
 ' "$1"
 }
 
-# upright <png>: a UI test's screenshot of a landscape iPad (or a turned
-# iPhone) is stored portrait, with an EXIF orientation saying how to turn
-# it; cwebp ignores that, so the pixels are turned instead.
+# upright <png>: a UI test's screenshot of a landscape iPad is stored
+# portrait, with an EXIF orientation saying how to turn it; cwebp ignores
+# that, so the pixels are turned instead.
 upright() {
   local angle
   angle=$(python3 -I -c '
@@ -541,11 +538,6 @@ test_shot() {
     else
       for take in "${takes[@]}"; do island "$take" || break; done
       island "$take" && take=${takes[1]}
-      # A turned iPhone's take keeps the iPhone's scale: $width pixels
-      # across its short side.
-      upright "$take"
-      local size=($(sips -g pixelWidth -g pixelHeight "$take" | awk '/pixel/ { print $2 }'))
-      (( size[1] > size[2] )) && width=$(( (width * size[1] + size[2] / 2) / size[2] ))
     fi
     save "$take" "$name" "$width"
   else

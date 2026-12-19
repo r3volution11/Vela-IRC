@@ -8,8 +8,7 @@ import XCTest
 /// a launch argument can't give: a message's menu, the image viewer,
 /// Activity under the bell, an accent or icon picked, the settings
 /// editor's Modified filter, a page scrolled to something, a Recap topic's
-/// More Detail, an iPhone's tiles turned side by side; and an iPad turned
-/// to landscape. (A Settings pane scrolled
+/// More Detail; and an iPad turned to landscape. (A Settings pane scrolled
 /// down is a launch argument, `--settings-scroll`.)
 /// `website/scripts/screenshots-ios.sh` runs this class on Simulators of
 /// its own and saves the screenshots it attaches (each named after its
@@ -233,31 +232,6 @@ final class WebsiteScreenshotTests: XCTestCase {
             more.tap()
             settle(4)
             try scroll(topics, to: top)
-
-        case "tiles-side-by-side":
-            // iPhone's two tiles turned side by side (upright, they're one
-            // above the other): #vela, the active one, and #vela-offtopic.
-            // The iPad's is a launch, in the script's `shots`. Upright
-            // again afterwards, for the shots after it.
-            guard !isPad else { throw ShotError(description: "the iPad's tiles-side-by-side is the script's") }
-            launch(["--tiles", "--tile", "#vela", "--tile", "#vela-offtopic", "--active-tile", "1"])
-            defer { XCUIDevice.shared.orientation = .portrait }
-            XCUIDevice.shared.orientation = .landscapeLeft
-            let tiles = app.descendants(matching: .any).matching(NSPredicate(format: "value BEGINSWITH 'Tile '"))
-            let first = tiles.matching(NSPredicate(format: "value BEGINSWITH 'Tile 1 of 2'")).firstMatch
-            let second = tiles.matching(NSPredicate(format: "value BEGINSWITH 'Tile 2 of 2'")).firstMatch
-            try need(second, "two tiles")
-            let deadline = Date().addingTimeInterval(15)
-            func beside() -> Bool {
-                let window = app.windows.firstMatch.frame, leading = first.frame, trailing = second.frame
-                return window.width > window.height && leading.maxX <= trailing.minX + 1 && abs(leading.minY - trailing.minY) < 1
-            }
-            while !beside(), Date() < deadline { settle(0.2) }
-            guard beside() else { throw ShotError(description: "no tiles side by side: \(first.frame), \(second.frame)") }
-            // #vela's GIF and link card, and #vela-offtopic's picture.
-            settle(6)
-            shot(shotName)
-            return
 
         default:
             throw ShotError(description: "no shot called \(name)")
