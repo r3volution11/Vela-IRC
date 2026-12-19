@@ -69,3 +69,8 @@ export type ReducedSnow = 'still' | 'off'
 export function reducedSnow(search = ''): ReducedSnow {
   return new URLSearchParams(search).get('reduced') === 'off' ? 'off' : 'still'
 }
+
+/** `?flow=on`: flakes flow around the pictures under the hero and rest on their tops (a possible extra, off by default). */
+export function snowFlow(search = ''): boolean {
+  return new URLSearchParams(search).get('flow') === 'on'
+}

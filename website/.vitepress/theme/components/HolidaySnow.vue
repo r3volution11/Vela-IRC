@@ -11,13 +11,13 @@ let stop: (() => void) | undefined
 let gone = false
 
 onMounted(async () => {
-  const { holiday, look, reduced } = holidayVisit()
+  const { holiday, look, reduced, flow } = holidayVisit()
   if (holiday !== 'snow') return
   if (reduced === 'off' && matchMedia('(prefers-reduced-motion: reduce)').matches) return
   on.value = true
   const [{ startSnow }] = await Promise.all([import('../snow'), nextTick()])
   if (gone || !canvas.value) return
-  stop = startSnow(canvas.value, { style: look === 'a' ? 'flurry' : 'depth', whenReduced: reduced })
+  stop = startSnow(canvas.value, { style: look === 'a' ? 'flurry' : 'depth', whenReduced: reduced, flow })
 })
 
 onBeforeUnmount(() => {

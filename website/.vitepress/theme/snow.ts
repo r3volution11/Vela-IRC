@@ -11,6 +11,10 @@
 // - quieter behind the hero's text and buttons, so they stay easy to read;
 // - it stops while the hero is off screen or the tab is hidden;
 // - with Reduce Motion, one still frame or nothing (`whenReduced`).
+//
+// With `flow`, flakes at the devices' depth flow around the pictures under
+// the hero, and a few rest on their top edges a moment before melting. The
+// pictures' places are read with the rest of the layout, never per frame.
 
 export type SnowStyle = 'flurry' | 'depth'
 
@@ -29,20 +33,22 @@ type Layer = {
   alpha: Range
   /** Out of focus: larger and softer, with no crisp edge. */
   soft: boolean
+  /** At the devices' depth: with `flow`, it goes around them. */
+  flows?: boolean
 }
 
 const STYLES: Record<SnowStyle, { count: number; layers: readonly Layer[] }> = {
   // A: a light flurry, all at one depth.
   flurry: {
     count: 50,
-    layers: [{ share: 1, radius: [1.2, 2.6], speed: [16, 30], sway: [6, 16], alpha: [0.65, 1], soft: false }],
+    layers: [{ share: 1, radius: [1.2, 2.6], speed: [16, 30], sway: [6, 16], alpha: [0.65, 1], soft: false, flows: true }],
   },
   // B and C: far, middle and near.
   depth: {
     count: 88,
     layers: [
       { share: 0.45, radius: [0.8, 1.3], speed: [10, 18], sway: [3, 8], alpha: [0.45, 0.75], soft: false },
-      { share: 0.4, radius: [1.7, 3], speed: [22, 36], sway: [8, 16], alpha: [0.75, 1], soft: false },
+      { share: 0.4, radius: [1.7, 3], speed: [22, 36], sway: [8, 16], alpha: [0.75, 1], soft: false, flows: true },
       { share: 0.15, radius: [4.5, 8], speed: [42, 60], sway: [14, 26], alpha: [0.6, 0.85], soft: true },
     ],
   },
@@ -56,6 +62,12 @@ const GLOW = 3.2
 const SOFT = 1.5
 /** Behind the hero's text and buttons, flakes dim to this much (near ones more), and back over this many pixels. */
 const CALM = { point: 0.7, soft: 0.3, edge: 36 }
+/**
+ * Flowing around the pictures: flakes this close to a side ease outward over
+ * the last `approach` pixels above its top; the rest land on the top edge,
+ * up to `resting` at once, for `rest` seconds, melting over the last `melt`.
+ */
+const FLOW = { approach: 110, side: 90, resting: 10, rest: [3, 7] as Range, melt: 1.2 }
 /** The same snow on every visit, so pictures of it can be compared. */
 const SEED = 20261225
 
@@ -71,14 +83,22 @@ type Flake = {
   phase: number
   alpha: number
   soft: boolean
+  flows: boolean
+  /** Seconds left resting on an edge; 0 while falling. */
+  rest: number
+  /** The picture it's going around, and on which side (-1 left, 1 right). */
+  around?: Box
+  side: number
   sprite?: HTMLCanvasElement
 }
+
+type Box = { left: number; top: number; right: number; bottom: number }
 
 type Colors = { core: number[]; edge: number[]; glow: number[]; opacity: number }
 
 export function startSnow(
   canvas: HTMLCanvasElement,
-  { style, whenReduced }: { style: SnowStyle; whenReduced: 'still' | 'off' },
+  { style, whenReduced, flow = false }: { style: SnowStyle; whenReduced: 'still' | 'off'; flow?: boolean },
 ): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
@@ -89,7 +109,10 @@ export function startSnow(
   let width = 0
   let height = 0
   let fadeFrom = 0
-  let calm = { left: 0, top: 0, right: 0, bottom: 0 }
+  let calm: Box = { left: 0, top: 0, right: 0, bottom: 0 }
+  let devices: Box[] = []
+  let places = ''
+  let resting = 0
   let scale = 1
   let flakes: Flake[] = []
   let colors = readColors(canvas)
@@ -125,6 +148,20 @@ export function startSnow(
     calm = text
       ? { left: text.left - placed.left, top: text.top - placed.top, right: text.right - placed.left, bottom: text.bottom - placed.top }
       : { left: 0, top: 0, right: 0, bottom: 0 }
+    // The pictures under the hero that flakes flow around (only those showing).
+    devices = flow
+      ? [...document.querySelectorAll('.home-hero-shot__mac, .home-hero-shot__device')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((box) => box.width > 0)
+          .map((box) => ({ left: box.left - placed.left, top: box.top - placed.top, right: box.right - placed.left, bottom: box.bottom - placed.top }))
+          .sort((a, b) => a.top - b.top)
+      : []
+    const placesNow = devices.map((d) => [d.left, d.top, d.right, d.bottom].map(Math.round).join()).join(';')
+    if (placesNow !== places) {
+      places = placesNow
+      for (const flake of flakes) Object.assign(flake, { rest: 0, around: undefined })
+      resting = 0
+    }
 
     const newScale = Math.min(window.devicePixelRatio || 1, 2)
     if (newWidth === width && newHeight === height && newScale === scale) {
@@ -170,6 +207,9 @@ export function startSnow(
       phase: random() * Math.PI * 2,
       alpha: lerp(layer.alpha, random()),
       soft: layer.soft,
+      flows: !!layer.flows,
+      rest: 0,
+      side: 0,
     }
   }
 
@@ -210,13 +250,50 @@ export function startSnow(
   function step(seconds: number) {
     time += seconds
     for (const flake of flakes) {
+      if (flake.rest > 0) {
+        flake.rest -= seconds
+        if (flake.rest > 0) continue
+        flake.rest = 0
+        resting--
+        flake.y = height + flake.reach + 1
+      }
       flake.y += flake.speed * seconds
       flake.x += flake.drift * seconds
+      if (flake.flows && devices.length) flowAround(flake, seconds)
       if (flake.y - flake.reach > height) {
         flake.y = -flake.reach - random() * 30
         flake.x = random() * width
+        flake.around = undefined
       }
       if (flake.x > width + 40) flake.x -= width + 80
+    }
+  }
+
+  const swayOf = (flake: Flake) => (flake.rest > 0 ? 0 : Math.sin(flake.phase + time * flake.swayRate) * flake.sway)
+
+  // Near a side, a flake eases outward so it clears the picture by its top,
+  // then stays clear beside it. Elsewhere it lands on the top edge if there's
+  // room, or passes behind the picture.
+  function flowAround(flake: Flake, seconds: number) {
+    const core = flake.reach / GLOW
+    const x = flake.x + swayOf(flake)
+    const box = flake.around ?? devices.find((d) => x > d.left - core * 2 && x < d.right + core * 2 && flake.y < d.bottom)
+    if (!box) return
+    const gap = box.top - core - flake.y
+    if (flake.y > box.bottom) {
+      flake.around = undefined
+    } else if (flake.around) {
+      const clear = flake.side < 0 ? box.left - core * 2 : box.right + core * 2
+      if (gap > 0) flake.x += (clear - x) * Math.min(1, (flake.speed * seconds) / gap)
+      else if (flake.side * (x - clear) < 0) flake.x += clear - x
+    } else if (gap <= FLOW.approach && gap > 0 && Math.min(x - box.left, box.right - x) < FLOW.side) {
+      flake.around = box
+      flake.side = x - box.left < box.right - x ? -1 : 1
+    } else if (gap <= 0 && gap > -flake.speed * seconds - 1 && resting < FLOW.resting) {
+      flake.x = x
+      flake.y = box.top - core
+      flake.rest = lerp(FLOW.rest, random())
+      resting++
     }
   }
 
@@ -228,12 +305,13 @@ export function startSnow(
     for (const flake of flakes) {
       const fade = flake.y > fadeFrom ? 1 - (flake.y - fadeFrom) / fadeSpan : 1
       if (fade <= 0 || !flake.sprite) continue
-      const x = flake.x + Math.sin(flake.phase + time * flake.swayRate) * flake.sway
+      const x = flake.x + swayOf(flake)
       // Behind the text: dimmer, easing back to full over CALM.edge pixels.
       const outside = Math.max(calm.left - x, x - calm.right, calm.top - flake.y, flake.y - calm.bottom, 0)
       const quiet = flake.soft ? CALM.soft : CALM.point
       const calmed = outside >= CALM.edge ? 1 : quiet + (1 - quiet) * (outside / CALM.edge)
-      ctx!.globalAlpha = flake.alpha * fade * calmed * colors.opacity
+      const melt = flake.rest > 0 ? Math.min(1, flake.rest / FLOW.melt) : 1
+      ctx!.globalAlpha = flake.alpha * fade * calmed * melt * colors.opacity
       ctx!.drawImage(flake.sprite, x - flake.reach, flake.y - flake.reach, flake.reach * 2, flake.reach * 2)
     }
     ctx!.globalAlpha = 1

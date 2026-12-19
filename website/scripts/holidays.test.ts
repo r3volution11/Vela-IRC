@@ -9,6 +9,7 @@ import {
   inSeason,
   reducedSnow,
   seasonalHoliday,
+  snowFlow,
   snowLook,
   type Season,
 } from '../.vitepress/theme/holidays.ts'
@@ -78,4 +79,7 @@ test('the preview looks: A, B or C, and B without one', () => {
   assert.equal(reducedSnow('?reduced=off'), 'off')
   assert.equal(reducedSnow('?reduced=still'), 'still')
   assert.equal(reducedSnow(''), 'still')
+  assert.equal(snowFlow('?holiday=snow&flow=on'), true)
+  assert.equal(snowFlow('?flow=off'), false)
+  assert.equal(snowFlow(''), false)
 })
