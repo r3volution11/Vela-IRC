@@ -1,7 +1,8 @@
 // Seasonal touches on velairc.app, by the visitor's own calendar: snow on the
-// home page's hero through December (HolidaySnow.vue). Each season is a span
-// of days in the visitor's local date, so it turns itself off on time with no
-// deploy. A later holiday is another row in SEASONS.
+// home page's hero and a Santa hat on the nav bar's icon through December
+// (HolidaySnow.vue, HolidayHat.vue). Each season is a span of days in the
+// visitor's local date, so it turns itself off on time with no deploy. A
+// later holiday is another row in SEASONS.
 //
 // `?holiday=snow` shows a season on any date, for previews and checks, and
 // `?holiday=off` hides whatever the date would show.
@@ -52,22 +53,13 @@ export function holidayFor(date: Date, search = ''): Holiday | null {
   return seasonalHoliday(date)
 }
 
-// ─── While the maintainer chooses (removed once a look is picked) ────────
+// ─── While the maintainer chooses (removed once picked) ────────────────
 
-/** The three looks on offer: a light flurry, snowfall with depth, and depth with a Santa hat in the nav. */
-export type SnowLook = 'a' | 'b' | 'c'
+/** How far the Santa hat's tip flops back behind the icon: `?hat=deep`, or gently without one. */
+export type HatFlop = 'gentle' | 'deep'
 
-/** `?look=a|b|c`; B without one. */
-export function snowLook(search = ''): SnowLook {
-  const look = new URLSearchParams(search).get('look')?.toLowerCase()
-  return look === 'a' || look === 'b' || look === 'c' ? look : 'b'
-}
-
-/** With Reduce Motion: `?reduced=off` shows no snow, and otherwise a still frame. */
-export type ReducedSnow = 'still' | 'off'
-
-export function reducedSnow(search = ''): ReducedSnow {
-  return new URLSearchParams(search).get('reduced') === 'off' ? 'off' : 'still'
+export function hatFlop(search = ''): HatFlop {
+  return new URLSearchParams(search).get('hat') === 'deep' ? 'deep' : 'gentle'
 }
 
 /** `?flow=on`: flakes flow around the pictures under the hero and rest on their tops (a possible extra, off by default). */

@@ -1,8 +1,10 @@
 // Snow on the home page's hero, in December only: HolidaySnow.vue loads this
 // file then, and never otherwise. Flakes are drawn the way the app's welcome
 // scene draws its stars: a round, bright core in a soft glow, here of varying
-// size and depth. Near flakes are out of focus, so larger and softer. Their
-// colors are CSS custom properties per site theme (vela.css, Holidays).
+// size and depth. On a light page, where a white glow would vanish, each is a
+// soft white disc over a faint shadow instead. Near flakes are out of focus,
+// so larger and softer. Their colors and size are CSS custom properties per
+// site theme (vela.css, Holidays).
 //
 // Light by design, for the slowest supported Macs:
 // - one canvas behind the hero, drawn at most 30 times a second, with each
@@ -10,13 +12,11 @@
 // - about 50 to 90 flakes, fewer on smaller screens;
 // - quieter behind the hero's text and buttons, so they stay easy to read;
 // - it stops while the hero is off screen or the tab is hidden;
-// - with Reduce Motion, one still frame or nothing (`whenReduced`).
+// - with Reduce Motion, one still frame.
 //
 // With `flow`, flakes at the devices' depth flow around the pictures under
 // the hero, and a few rest on their top edges a moment before melting. The
 // pictures' places are read with the rest of the layout, never per frame.
-
-export type SnowStyle = 'flurry' | 'depth'
 
 type Range = readonly [number, number]
 
@@ -24,7 +24,7 @@ type Range = readonly [number, number]
 type Layer = {
   /** Its share of the flakes. */
   share: number
-  /** The core's radius, in CSS pixels. */
+  /** The core's radius, in CSS pixels, before the theme's --vela-snow-size. */
   radius: Range
   /** How fast it falls, in CSS pixels a second. */
   speed: Range
@@ -37,22 +37,13 @@ type Layer = {
   flows?: boolean
 }
 
-const STYLES: Record<SnowStyle, { count: number; layers: readonly Layer[] }> = {
-  // A: a light flurry, all at one depth.
-  flurry: {
-    count: 50,
-    layers: [{ share: 1, radius: [1.2, 2.6], speed: [16, 30], sway: [6, 16], alpha: [0.65, 1], soft: false, flows: true }],
-  },
-  // B and C: far, middle and near.
-  depth: {
-    count: 88,
-    layers: [
-      { share: 0.45, radius: [0.8, 1.3], speed: [10, 18], sway: [3, 8], alpha: [0.45, 0.75], soft: false },
-      { share: 0.4, radius: [1.7, 3], speed: [22, 36], sway: [8, 16], alpha: [0.75, 1], soft: false, flows: true },
-      { share: 0.15, radius: [4.5, 8], speed: [42, 60], sway: [14, 26], alpha: [0.6, 0.85], soft: true },
-    ],
-  },
-}
+/** Far, middle and near flakes, out of this many on a full-size hero. */
+const COUNT = 88
+const LAYERS: readonly Layer[] = [
+  { share: 0.45, radius: [0.8, 1.3], speed: [10, 18], sway: [3, 8], alpha: [0.45, 0.75], soft: false },
+  { share: 0.4, radius: [1.7, 3], speed: [22, 36], sway: [8, 16], alpha: [0.75, 1], soft: false, flows: true },
+  { share: 0.15, radius: [4.5, 8], speed: [42, 60], sway: [14, 26], alpha: [0.6, 0.85], soft: true },
+]
 
 const FRAME_MS = 1000 / 30
 /** The screen area the full count is for (a 1440-wide hero); smaller ones get fewer flakes, down to 40%. */
@@ -74,6 +65,8 @@ const SEED = 20261225
 type Flake = {
   x: number
   y: number
+  /** Its core's radius, in CSS pixels, before the theme's size. */
+  radius: number
   /** Its sprite's radius, in CSS pixels. */
   reach: number
   speed: number
@@ -94,15 +87,11 @@ type Flake = {
 
 type Box = { left: number; top: number; right: number; bottom: number }
 
-type Colors = { core: number[]; edge: number[]; glow: number[]; opacity: number }
+type Colors = { core: number[]; edge: number[]; glow: number[]; shade?: number[]; opacity: number; size: number }
 
-export function startSnow(
-  canvas: HTMLCanvasElement,
-  { style, whenReduced, flow = false }: { style: SnowStyle; whenReduced: 'still' | 'off'; flow?: boolean },
-): () => void {
+export function startSnow(canvas: HTMLCanvasElement, { flow = false }: { flow?: boolean } = {}): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
-  const spec = STYLES[style]
   const random = mulberry32(SEED)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -178,28 +167,28 @@ export function startSnow(
     if (newScale !== scale) sprites = new Map()
     scale = newScale
 
-    const count = Math.round(spec.count * clamp((width * height) / FULL_AREA, 0.4, 1))
+    const count = Math.round(COUNT * clamp((width * height) / FULL_AREA, 0.4, 1))
     if (flakes.length !== count) {
       flakes = []
-      for (const layer of spec.layers) {
+      for (const layer of LAYERS) {
         const n = Math.round(count * layer.share)
         for (let i = 0; i < n; i++) flakes.push(newFlake(layer))
       }
     } else if (oldWidth) {
       for (const flake of flakes) flake.x *= width / oldWidth
     }
-    for (const flake of flakes) flake.sprite = spriteFor(flake)
+    for (const flake of flakes) dress(flake)
     draw()
   }
 
   function newFlake(layer: Layer): Flake {
     const depth = random()
-    const core = lerp(layer.radius, depth)
     const speed = lerp(layer.speed, depth)
     return {
       x: random() * width,
       y: random() * height,
-      reach: core * (layer.soft ? SOFT : GLOW),
+      radius: lerp(layer.radius, depth),
+      reach: 0,
       speed,
       drift: speed * 0.12,
       sway: lerp(layer.sway, random()),
@@ -213,6 +202,12 @@ export function startSnow(
     }
   }
 
+  // A flake's size and look in the site's theme.
+  function dress(flake: Flake) {
+    flake.reach = flake.radius * colors.size * (flake.soft ? SOFT : GLOW)
+    flake.sprite = spriteFor(flake)
+  }
+
   // A flake's look, drawn once for its size and the site's theme.
   function spriteFor(flake: Flake): HTMLCanvasElement {
     const size = Math.ceil(flake.reach * 2 * scale) + 2
@@ -224,25 +219,27 @@ export function startSnow(
     const g = sprite.getContext('2d')!
     const c = size / 2
     const r = c - 1
-    const fill = g.createRadialGradient(c, c, 0, c, c, r)
-    const { core, edge, glow } = colors
-    if (flake.soft) {
-      fill.addColorStop(0, rgba(core, 1))
-      fill.addColorStop(0.3, rgba(core, 0.92))
-      fill.addColorStop(0.55, rgba(edge, 0.6))
-      fill.addColorStop(0.8, rgba(glow, 0.18))
-      fill.addColorStop(1, rgba(glow, 0))
+    const { core, edge, glow, shade } = colors
+    const fill = (x: number, y: number, radius: number, stops: [number, number[], number][]) => {
+      const gradient = g.createRadialGradient(x, y, 0, x, y, radius)
+      for (const [at, color, alpha] of stops) gradient.addColorStop(at, rgba(color, alpha))
+      g.fillStyle = gradient
+      g.fillRect(0, 0, size, size)
+    }
+    if (shade) {
+      // On a light page: a soft disc of the core color with a faint rim of the
+      // edge color, over a faint shadow just below it, the way the site draws
+      // white things on light ground.
+      const body = flake.soft ? r / SOFT : r / GLOW
+      fill(c, c + body * 0.3, body * (flake.soft ? 1.4 : 1.8), [[0, shade, flake.soft ? 0.45 : 0.85], [0.5, shade, flake.soft ? 0.2 : 0.4], [1, shade, 0]])
+      fill(c, c, body * 1.08, flake.soft ? [[0, core, 1], [0.45, core, 0.92], [0.8, edge, 0.5], [1, edge, 0]] : [[0, core, 1], [0.62, core, 1], [0.88, edge, 0.85], [1, edge, 0]])
+    } else if (flake.soft) {
+      fill(c, c, r, [[0, core, 1], [0.3, core, 0.92], [0.55, edge, 0.6], [0.8, glow, 0.18], [1, glow, 0]])
     } else {
       // The core, white to its edge color, then a soft glow (WelcomeSky.drawStar).
       const k = 1 / GLOW
-      fill.addColorStop(0, rgba(core, 1))
-      fill.addColorStop(k * 0.9, rgba(edge, 1))
-      fill.addColorStop(k * 1.15, rgba(glow, 0.45))
-      fill.addColorStop(k * 1.9, rgba(glow, 0.14))
-      fill.addColorStop(1, rgba(glow, 0))
+      fill(c, c, r, [[0, core, 1], [k * 0.9, edge, 1], [k * 1.15, glow, 0.45], [k * 1.9, glow, 0.14], [1, glow, 0]])
     }
-    g.fillStyle = fill
-    g.fillRect(0, 0, size, size)
     sprites.set(key, sprite)
     return sprite
   }
@@ -300,7 +297,6 @@ export function startSnow(
   function draw() {
     ctx!.setTransform(scale, 0, 0, scale, 0, 0)
     ctx!.clearRect(0, 0, width, height)
-    if (motion.matches && whenReduced === 'off') return
     const fadeSpan = Math.max(1, height - fadeFrom)
     for (const flake of flakes) {
       const fade = flake.y > fadeFrom ? 1 - (flake.y - fadeFrom) / fadeSpan : 1
@@ -349,7 +345,7 @@ export function startSnow(
   function onTheme() {
     colors = readColors(canvas)
     sprites = new Map()
-    for (const flake of flakes) flake.sprite = spriteFor(flake)
+    for (const flake of flakes) dress(flake)
     draw()
   }
 
@@ -385,11 +381,15 @@ function readColors(el: HTMLElement): Colors {
   const style = getComputedStyle(el)
   const value = (name: string) => style.getPropertyValue(name).trim()
   const opacity = Number.parseFloat(value('--vela-snow-opacity'))
+  const size = Number.parseFloat(value('--vela-snow-size'))
+  const shade = value('--vela-snow-shade')
   return {
     core: parseColor(value('--vela-snow-core') || '#fff'),
     edge: parseColor(value('--vela-snow-edge') || '#fff'),
     glow: parseColor(value('--vela-snow-glow') || '#fff'),
+    shade: shade && shade !== 'none' ? parseColor(shade) : undefined,
     opacity: Number.isFinite(opacity) ? opacity : 1,
+    size: size > 0 ? size : 1,
   }
 }
 

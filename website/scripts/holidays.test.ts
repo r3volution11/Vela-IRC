@@ -5,12 +5,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   SEASONS,
+  hatFlop,
   holidayFor,
   inSeason,
-  reducedSnow,
   seasonalHoliday,
   snowFlow,
-  snowLook,
   type Season,
 } from '../.vitepress/theme/holidays.ts'
 
@@ -71,14 +70,11 @@ test('?holiday=snow shows snow on any date, and ?holiday=off hides it', () => {
   assert.equal(holidayFor(day(2026, 12, 24), '?holiday=fireworks'), 'snow')
 })
 
-test('the preview looks: A, B or C, and B without one', () => {
-  assert.equal(snowLook('?holiday=snow&look=a'), 'a')
-  assert.equal(snowLook('?look=C'), 'c')
-  assert.equal(snowLook('?look=z'), 'b')
-  assert.equal(snowLook(''), 'b')
-  assert.equal(reducedSnow('?reduced=off'), 'off')
-  assert.equal(reducedSnow('?reduced=still'), 'still')
-  assert.equal(reducedSnow(''), 'still')
+test('the previews: the hat flops gently without ?hat=deep, and flow is off without ?flow=on', () => {
+  assert.equal(hatFlop('?holiday=snow&hat=deep'), 'deep')
+  assert.equal(hatFlop('?hat=gentle'), 'gentle')
+  assert.equal(hatFlop('?hat=z'), 'gentle')
+  assert.equal(hatFlop(''), 'gentle')
   assert.equal(snowFlow('?holiday=snow&flow=on'), true)
   assert.equal(snowFlow('?flow=off'), false)
   assert.equal(snowFlow(''), false)
