@@ -75,6 +75,38 @@ nonisolated enum WhatsNewHeadlines {
                 pixelSize: CGSize(width: 1280, height: 800)
             ),
         ],
+        // Recorded with the input shown (`--show-touches`): the marks at
+        // the pointer and under the finger, and the keys at the bottom left.
+        "2.5": [
+            WhatsNewHeadline(
+                id: "tiles",
+                title: "Tiles",
+                line: "Up to six conversations at once on the Mac, each with its own message box: Split Right with ⌘D, or drag a conversation onto a tile.",
+                clip: "mac-tiles",
+                pixelSize: CGSize(width: 1280, height: 800)
+            ),
+            WhatsNewHeadline(
+                id: "tiles-iphone-ipad",
+                title: "Tiles on iPhone and iPad",
+                line: "Up to four tiles on iPad and two on iPhone: touch and hold a conversation and choose Open in New Tile.",
+                clip: "ipad-tiles",
+                pixelSize: CGSize(width: 1280, height: 960)
+            ),
+            WhatsNewHeadline(
+                id: "find-in-conversation",
+                title: "Find in Conversation",
+                line: "Press ⌘F to find words in the conversation you're reading and step through every match.",
+                clip: "mac-find-in-conversation",
+                pixelSize: CGSize(width: 1280, height: 800)
+            ),
+            WhatsNewHeadline(
+                id: "search-or-commands",
+                title: "Search or Commands",
+                line: "The field in the title bar searches your messages, and with > in front, runs any command.",
+                clip: "mac-search-or-commands",
+                pixelSize: CGSize(width: 1280, height: 800)
+            ),
+        ],
     ]
 
     /// `version`'s headlines: "2.0" and "2.0.0" are the same version.
