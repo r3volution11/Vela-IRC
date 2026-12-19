@@ -216,6 +216,8 @@ open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-ac
 xcrun simctl launch <udid> io.github.r3volution11.Vela.dev --demo --show-touches
 ```
 
+Add `--touch-look a`, `b` or `c` to choose how touches and clicks are drawn while a look is being picked: a (the default) is a white disc with a thin dark ring, b a fainter white disc with a darker ring, and c a dark disc with a bold white ring, a dark halo and a dot at the point.
+
 `Vela-iOSUITests/ShowTouchesTests` taps, drags and types with it on, and checks that each still reaches Vela: record the Simulator (`xcrun simctl io <udid> recordVideo`) while it runs to see it. On the Mac, turn off "Show inline predictive text" (System Settings → Keyboard → Text Input) before recording: the letters that match a gray prediction go to the prediction and never reach Vela, so the caption would miss them. The code is `ShowTouches` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, in Debug builds only, and draws in fixed colors like the other tools.
 
 ### Tagging views
@@ -247,8 +249,8 @@ To check that a release build has none of it, build Release and look for the too
 xcodebuild -project Vela.xcodeproj -scheme Vela -configuration Release -destination 'platform=macOS' \
   -derivedDataPath build/DerivedData-release build
 VELA=build/DerivedData-release/Build/Products/Release/Vela.app/Contents/MacOS/Vela
-nm -a "$VELA" | grep -c 'DevTag\|DevTools\|DevSimulator\|devToolsHost\|ShowTouches\|KeyCaption'
-strings -a "$VELA" | grep -c 'Inspect Element\|simulator.invalid\|Message row\|show-touches'
+nm -a "$VELA" | grep -c 'DevTag\|DevTools\|DevSimulator\|devToolsHost\|ShowTouches\|KeyCaption\|TouchLook'
+strings -a "$VELA" | grep -c 'Inspect Element\|simulator.invalid\|Message row\|show-touches\|touch-look'
 ```
 
 ## Working across Vela and the extensions

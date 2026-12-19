@@ -141,6 +141,34 @@ struct ShowTouchesTests {
         #expect(canvas.captionShown.isEmpty)
     }
 
+    @Test func theLookComesFromTheArguments() {
+        #expect(TouchLook.argument == "--touch-look")
+        #expect(TouchLook(arguments: ["Vela", "--show-touches"]) == .a)
+        #expect(TouchLook(arguments: ["Vela", "--show-touches", "--touch-look", "b"]) == .b)
+        #expect(TouchLook(arguments: ["Vela", "--touch-look", "C", "--demo"]) == .c)
+        #expect(TouchLook(arguments: ["Vela", "--touch-look", "z"]) == .a)
+        #expect(TouchLook(arguments: ["Vela", "--touch-look"]) == .a)
+    }
+
+    /// a is the look the overlay first had; b is as it was asked for.
+    @Test func eachLookDrawsItsMark() throws {
+        let a = TouchLook.a.style
+        #expect(a.fill.alpha == 0.72 && a.ring.alpha == 0.55 && a.ringWidth == 2.5 && a.dot == nil)
+        let b = TouchLook.b.style
+        #expect(b.fill.components?.first == 1 && b.fill.alpha == 0.45)
+        #expect(b.ring.components?.first == 0 && b.ring.alpha == 0.6 && b.ringWidth == 2 && b.shadow == 0)
+        for look in TouchLook.allCases {
+            let canvas = ShowTouchesCanvas(scale: 2, look: look)
+            canvas.beginMark(1, at: CGPoint(x: 10, y: 20), diameter: 44)
+            let mark = try #require(canvas.layer.sublayers?.first { $0.cornerRadius == 22 })
+            #expect(mark.borderWidth == look.style.ringWidth)
+            #expect(mark.backgroundColor?.alpha == look.style.fill.alpha)
+            #expect((mark.sublayers ?? []).count == (look.style.dot == nil ? 0 : 1))
+            canvas.endMark(1)
+            #expect(canvas.markCount == 0)
+        }
+    }
+
     /// Release builds have none of it, and Debug builds only with the
     /// argument.
     @Test func onlyWithTheArgument() {
