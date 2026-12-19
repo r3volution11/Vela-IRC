@@ -293,6 +293,9 @@ struct InputBar: View {
                         uiState.focusedArea.map { $0 != .messageBox } ?? false
                             || tileID.map { $0 != app.activeTileID } ?? false
                     },
+                    // And while another tile is the active one, what's
+                    // typed isn't this box's (a split's empty tile).
+                    typingGate: TypingGate(tile: tileID, app: app, uiState: uiState),
                     insertion: insertion,
                     suggestionPick: suggestionPick,
                     actions: actions

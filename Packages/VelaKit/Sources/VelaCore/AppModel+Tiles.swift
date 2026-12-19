@@ -375,6 +375,8 @@ extension AppModel {
     /// its tile stays on as the window's one tile. `arriving` is the buffer
     /// being selected, for its New marker and reading.
     func setScreen(selection: BufferID?, group: TileGroup?, arriving: BufferModel? = nil) {
+        let wasActive = activeTileID
+        defer { if activeTileID != wasActive { tileActivations &+= 1 } }
         var selection = selection
         var group = group
         if let current = group, current.layout.count < 2 {
