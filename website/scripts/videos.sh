@@ -46,6 +46,12 @@
 # While working on a flow: VELA_VIDEO_IPHONE=<udid> or VELA_VIDEO_IPAD=<udid>
 # reuses a booted Simulator of yours (left as it is), and
 # VELA_VIDEO_WORK=<folder> keeps the raw recordings, markers and test logs.
+#
+# Each recording goes through video-tools/cadence.zsh before it's encoded:
+# one that came out choppy (frames late or bunched, as when this Mac is
+# busy with a build) isn't made into a clip, and the script says so. Run
+# it again when the Mac is quieter. VELA_VIDEO_CADENCE=report prints the
+# numbers and encodes it anyway.
 set -euo pipefail
 zmodload zsh/parameter zsh/datetime
 
@@ -54,6 +60,8 @@ export VELA_VIDEOS_DIR="$root/website/public/videos"
 derived="$root/build/ios-videos"
 theme=${VELA_VIDEO_THEME:-Vela Night}
 source "$root/website/scripts/video-encode.zsh"
+gate=()                                 # cadence.zsh's options
+[[ ${VELA_VIDEO_CADENCE:-} == report ]] && gate=(--report)
 
 flows=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
   tiles find-in-conversation search-or-commands)
@@ -273,6 +281,10 @@ print(runtime or "-", iphone or "-", ipad or "-")
     shift 2
     local dir="$work/$device" only_testing=() flow
     mkdir -p "$dir"
+    # A kept folder's last run: its results bundle would stop xcodebuild,
+    # and its recordings would be encoded again as if they were new.
+    rm -rf "$dir/tests.xcresult"
+    for flow in "$@"; do rm -f "$dir/$flow".{mp4,times,log}; done
     : >"$dir/markers.txt"
     for flow in "$@"; do only_testing+=("-only-testing:Vela-iOSUITests/WebsiteVideoTests/${tests[$flow]}"); done
     record "$udid" "$dir" &
@@ -315,6 +327,11 @@ print(runtime or "-", iphone or "-", ipad or "-")
         filters+="r='if($in,r($beside),r(X,Y))':g='if($in,g($beside),g(X,Y))':b='if($in,b($beside),b(X,Y))'[island];"
         filters+="[screen][island]overlay=0:0"
         poster_at=${iphone_poster[$flow]}
+      fi
+      if ! zsh "$root/website/scripts/video-tools/cadence.zsh" "${gate[@]}" "$dir/$flow.mp4"; then
+        echo "$device-$flow: too choppy to use; record it again when this Mac is quieter" >&2
+        echo "$device-$flow" >>"$work/failed"
+        continue
       fi
       encode_clip "$dir/$flow.mp4" "$device-$flow" $width 0.3 $(( length - 0.1 )) $poster_at "$filters" ||
         echo "$device-$flow" >>"$work/failed"

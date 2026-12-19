@@ -29,7 +29,7 @@ These scripts are in `website/scripts/`; run them from the repository root.
 
 - **Mac screenshots:** `website/scripts/screenshots.sh <app> <names…>`, in Vela Night and Vela Day. With no arguments it builds Release and takes every shot; to take some, the first argument is always the app. A plain local Release build can't be signed with 2.0's entitlements, so pass a Debug product built into `build/DerivedData` (`build/DerivedData/Build/Products/Debug/Vela.app`). Release-build retakes are part of release prep.
 - **iPhone and iPad:** `website/scripts/screenshots-ios.sh`, on simulators of its own, with the status bar at 9:41 (demo mode's `--demo-clock 9:41` matches the messages' times).
-- **Clips:** `website/scripts/videos.sh`. They're short, silent, looping H.264 MP4s with a poster each. The Mac's clips are recorded in a VM, so nothing takes the focus.
+- **Clips:** `website/scripts/videos.sh`. They're short, silent, looping H.264 MP4s at 60 fps with a poster each. The Mac's clips are recorded in a VM, so nothing takes the focus. A recording that came out choppy (`video-tools/cadence.zsh`) isn't made into a clip: record it again while the Mac is quiet.
 - **Retake what the UI changed,** and run `npm run docs:check -- --strict-media` to see what's missing for each device.
 - **The social card** is drawn by `social-card.swift` beside a demo screenshot; `website/scripts/screenshots.sh <app> og-image` makes `public/og-image.jpg` from it.
 
