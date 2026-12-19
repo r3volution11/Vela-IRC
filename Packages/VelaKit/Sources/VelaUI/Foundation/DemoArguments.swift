@@ -71,6 +71,9 @@ import VelaTheme
 /// (`WhatsNewHeadlineStill`). `--settings-scroll <points>` scrolls it
 /// down, as it does a Settings pane.
 ///
+/// While the look of December's Santa is picked, `--santa-look a|b|c`
+/// chooses one (Debug builds, demo or not; `WelcomeSanta.look(from:)`).
+///
 /// `--demo-clock 9:41` dates the demo as if it's 9:41 today (24-hour,
 /// `21:05` for 9:05 PM), whatever the real time: its messages, and the
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
@@ -88,6 +91,12 @@ import VelaTheme
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
+///
+/// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
+/// only, demo or not) draws touches, clicks and the keys pressed over the
+/// windows, for recordings (`ShowTouches`). It takes no value, so
+/// `apply(_:to:)` passes over it with the other flags; it isn't named here
+/// in code, which would put it in release builds.
 enum DemoArguments {
     /// A new, isolated themes folder for a demo run: a temporary folder
     /// holding a copy of the theme files in `--themes-dir`, if given and
@@ -136,13 +145,14 @@ enum DemoArguments {
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
-                 "--santa", "--lightspeed", "--santa-still":
+                 "--santa", "--lightspeed", "--santa-still", "--santa-look":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
                 // `AppEdition.current`, by `SetupGuideDemo`, by What's
-                // New's headlines and by the holidays (`HolidayController`,
-                // `SnowOptions`, `SnapshotSupport`).
+                // New's headlines, by the holidays (`HolidayController`,
+                // `SnowOptions`, `SantaOptions`, `SnapshotSupport`) and by
+                // `WelcomeSanta.look(from:)`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

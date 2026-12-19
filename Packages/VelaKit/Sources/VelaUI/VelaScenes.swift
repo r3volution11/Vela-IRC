@@ -401,6 +401,11 @@ final class AppInstances {
         // Vela Dev, demo mode: --automation-self-test and --link-self-test (DevTools).
         AutomationSelfTest.scheduleIfAsked(app: app, uiState: uiState)
         #endif
+        #if DEBUG
+        // Vela Dev: --show-touches draws touches, clicks and the keys
+        // pressed over the windows, for recordings (DevTools).
+        ShowTouches.installIfAsked(arguments: arguments)
+        #endif
         // Applies updates.checkAutomatically and updates.installAutomatically,
         // then starts the updater (nothing for Vela Dev or a stand-in).
         if !automated {
