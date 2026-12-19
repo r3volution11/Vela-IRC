@@ -48,7 +48,7 @@
 # VELA_VIDEO_WORK=<folder> keeps the raw recordings, markers and test logs.
 #
 # Each recording goes through video-tools/cadence.zsh before it's encoded:
-# one that came out choppy (frames late or bunched, as when this Mac is
+# one that came out choppy (frames missed in steady motion, as when a Mac is
 # busy with a build) isn't made into a clip, and the script says so. Run
 # it again when the Mac is quieter. VELA_VIDEO_CADENCE=report prints the
 # numbers and encodes it anyway.
