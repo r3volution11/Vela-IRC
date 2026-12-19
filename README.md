@@ -89,6 +89,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 
 - **Every pixel is themable.** You can import [VS Code](https://code.visualstudio.com) themes, edit themes live on the Mac and override any color from `settings.json`.
 - **Navigation is your choice.** Use a sidebar (or a thin rail) if you're on many networks, [Vivaldi](https://vivaldi.com)-style tab stacks if you're on a few, or Focus for nothing but the conversation.
+- **Several conversations at once.** Tiles show up to six conversations side by side in one window on the Mac, four on iPad and two on iPhone, each with its own message box.
 - **Three message styles.** Pick Modern (grouped under each name), Classic IRC one-liners, or Columns.
 - **Presets get you started.** Pick a window layout, a message style and a density, in any combination, without getting into the weeds.
 - **The same Vela on every device.** iCloud sync can bring your networks, passwords, themes and settings to your Macs, iPhones and iPads, and through soju or Ergo, what you read on one is read on the others.
@@ -120,6 +121,11 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - Place them **at the top**, **in the title bar** or **above the input**.
   - Corners range from square to pill.
   - The network row hides automatically when you're on a single network.
+- **Tiles:** split the window with ⌘D (right) or ⇧⌘D (down), choose **Open in New Tile** from a conversation's menu, or drag a conversation onto a tile's edge. Up to six tiles on the Mac, four on iPad and two on iPhone.
+  - Arrange them side by side, stacked or in a grid, and drag the dividers between them.
+  - ⌘[ and ⌘] go from tile to tile, ⌘1–⌘6 straight to one, and ⌃⌘W closes a tile but keeps its conversation.
+  - With tabs, a **Tiles** tab leads the network row, and **Tile Tab Stack** puts a network's conversations in tiles.
+  - Tiles reopen at launch on the device where you made them, and never sync.
 - **Leave, remove and reopen:** **Leave Channel** keeps a channel in the list, dimmed; a tab's × and **Remove Channel…** take it out, and off the network's auto-join list. Through ZNC or soju, leaving detaches the channel instead, so the bouncer stays in it and keeps its history, and a detached channel can be hidden. ⌘Z undoes each, and ⇧⌘T or **File → Recently Closed** reopens removed and hidden channels and closed conversations where they were.
 - **Message layouts:**
   - **Modern** — one name header per run of messages
