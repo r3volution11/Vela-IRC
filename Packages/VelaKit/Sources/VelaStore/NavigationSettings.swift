@@ -151,6 +151,10 @@ extension SettingKey where Value == Bool {
     public static var tabsShowCloseButtons: SettingKey<Bool> {
         .init("tabs.showCloseButtons", default: true, summary: "Turn the # or avatar at the start of a channel or query tab into a close button while the pointer is on it.")
     }
+    public static var navigationHidePrefixWhenCut: SettingKey<Bool> {
+        .init("navigation.hidePrefixWhenCut", default: true,
+              summary: "Hide a channel's # (or the picture before a private chat) in the sidebar and on tabs when its name wouldn't fit otherwise, so more of the name shows. Channels on one network whose names differ only in their #s, like #linux and ##linux, always keep them.")
+    }
     public static var navigationPanelButtons: SettingKey<Bool> {
         .init("navigation.panelButtons", default: true,
               summary: "On iPhone, and in a narrow iPad window: show the buttons that open the sidebar and the member list. Off, swipe right for the sidebar and left for the members. The Mac ignores it.")
@@ -170,6 +174,7 @@ enum NavigationSettingsCatalog {
             SettingKey.sidebarWideStyle.descriptor,
             SettingKey.navigationPanes.descriptor,
             SettingKey.navigationPanelButtons.descriptor,
+            SettingKey.navigationHidePrefixWhenCut.descriptor,
             SettingKey.tabsPlacement.descriptor,
             SettingKey.tabsTitleBarFallback.descriptor,
             SettingKey.tabsServerRow.descriptor,

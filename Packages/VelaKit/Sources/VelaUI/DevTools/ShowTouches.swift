@@ -28,18 +28,81 @@ import UIKit
 /// It draws in a window of its own above Vela's, which takes no touch,
 /// click or key and never the focus. Like the rest of DevTools, none of it
 /// is in release builds. See CONTRIBUTING.md, "Developer tools".
+///
+/// `--touch-look a|b|c` picks how touches and clicks are drawn
+/// (`TouchLook`), while one is being chosen; a is the default.
 @MainActor
 enum ShowTouches {
     static let argument = "--show-touches"
 
+    /// The look given at launch.
+    private(set) static var look = TouchLook.a
+
     /// Starts it when Vela was launched with `--show-touches`.
     static func installIfAsked(arguments: [String] = ProcessInfo.processInfo.arguments) {
         guard arguments.contains(argument) else { return }
+        look = TouchLook(arguments: arguments)
         #if os(macOS)
         ShowTouchesAppKit.install()
         #else
         ShowTouchesUIKit.install()
         #endif
+    }
+}
+
+/// How a touch or a click is drawn: `--touch-look a`, `b` or `c`, three
+/// looks to choose from. Each is in fixed colors, to read over every theme.
+enum TouchLook: String, CaseIterable {
+    /// A white disc at 72% with a 2.5-point dark ring at 55%, and a soft
+    /// shadow. The default.
+    case a
+    /// A white disc at 45% with a 2-point dark ring at 60%, no shadow.
+    case b
+    /// A dark disc at 28% with a bold white ring, a dark halo around it,
+    /// and a white dot where the finger or the pointer is.
+    case c
+
+    static let argument = "--touch-look"
+
+    /// The look after `--touch-look`, or a when none or another is given.
+    init(arguments: [String]) {
+        guard let index = arguments.firstIndex(of: Self.argument), arguments.indices.contains(index + 1),
+              let look = TouchLook(rawValue: arguments[index + 1].lowercased())
+        else {
+            self = .a
+            return
+        }
+        self = look
+    }
+
+    struct Style {
+        var fill: CGColor
+        var ring: CGColor
+        var ringWidth: CGFloat
+        /// The shadow's darkness, 0 for none.
+        var shadow: CGFloat
+        var shadowRadius: CGFloat
+        /// Core Animation's own offset for a, which falls a little; none
+        /// for c, whose shadow is a halo all the way round.
+        var shadowOffset = CGSize(width: 0, height: -3)
+        /// A dot at the center, its diameter, or nil for none.
+        var dot: CGFloat?
+    }
+
+    var style: Style {
+        switch self {
+        case .a:
+            Style(fill: CGColor(gray: 1, alpha: 0.72), ring: CGColor(gray: 0, alpha: 0.55), ringWidth: 2.5,
+                  shadow: 0.35, shadowRadius: 4, dot: nil)
+        case .b:
+            Style(fill: CGColor(gray: 1, alpha: 0.45), ring: CGColor(gray: 0, alpha: 0.6), ringWidth: 2,
+                  shadow: 0, shadowRadius: 0, dot: nil)
+        case .c:
+            // The shadow follows the opaque ring, so it rings it in dark on
+            // a light theme; the white ring carries it on a dark one.
+            Style(fill: CGColor(gray: 0, alpha: 0.28), ring: CGColor(gray: 1, alpha: 1), ringWidth: 3.5,
+                  shadow: 0.7, shadowRadius: 3, shadowOffset: .zero, dot: 8)
+        }
     }
 }
 
@@ -319,15 +382,13 @@ final class KeyCaptionTimer {
 /// Its coordinates start at the top left on both.
 ///
 /// It draws in fixed colors, not theme tokens, so it reads the same over
-/// every theme, dark or light: a white circle with a dark ring for a
+/// every theme, dark or light: a circle in one of the `TouchLook`s for a
 /// touch or a click, white text on a dark capsule for the keys. Like the
 /// other developer tools, it's the one exception to theme tokens only.
 @MainActor
 final class ShowTouchesCanvas {
     private enum Style {
-        static let markFill = CGColor(gray: 1, alpha: 0.72)
-        static let markRing = CGColor(gray: 0, alpha: 0.55)
-        static let markShadow = CGColor(gray: 0, alpha: 0.35)
+        static let shadow = CGColor(gray: 0, alpha: 0.35)
         static let capsuleFill = CGColor(gray: 0.07, alpha: 0.86)
         static let capsuleBorder = CGColor(gray: 1, alpha: 0.28)
         static let text = CGColor(gray: 1, alpha: 1)
@@ -345,8 +406,11 @@ final class ShowTouchesCanvas {
     private let capsule = CALayer()
     private let captionText = CATextLayer()
     private let font: CTFont
+    /// How touches and clicks are drawn.
+    let look: TouchLook
 
-    init(scale: CGFloat) {
+    init(scale: CGFloat, look: TouchLook = ShowTouches.look) {
+        self.look = look
         #if os(macOS)
         font = NSFont.systemFont(ofSize: Style.fontSize, weight: .semibold)
         #else
@@ -356,7 +420,7 @@ final class ShowTouchesCanvas {
         capsule.backgroundColor = Style.capsuleFill
         capsule.borderColor = Style.capsuleBorder
         capsule.borderWidth = 1
-        capsule.shadowColor = Style.markShadow
+        capsule.shadowColor = Style.shadow
         capsule.shadowOpacity = 1
         capsule.shadowRadius = 6
         capsule.shadowOffset = CGSize(width: 0, height: 2)
@@ -387,14 +451,26 @@ final class ShowTouchesCanvas {
         let mark = CALayer()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        let style = look.style
         mark.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
         mark.cornerRadius = diameter / 2
-        mark.backgroundColor = Style.markFill
-        mark.borderColor = Style.markRing
-        mark.borderWidth = 2.5
-        mark.shadowColor = Style.markShadow
-        mark.shadowOpacity = 1
-        mark.shadowRadius = 4
+        mark.backgroundColor = style.fill
+        mark.borderColor = style.ring
+        mark.borderWidth = style.ringWidth
+        if style.shadow > 0 {
+            mark.shadowColor = CGColor(gray: 0, alpha: style.shadow)
+            mark.shadowOpacity = 1
+            mark.shadowRadius = style.shadowRadius
+            mark.shadowOffset = style.shadowOffset
+        }
+        if let size = style.dot {
+            let dot = CALayer()
+            dot.bounds = CGRect(x: 0, y: 0, width: size, height: size)
+            dot.cornerRadius = size / 2
+            dot.backgroundColor = style.ring
+            dot.position = CGPoint(x: diameter / 2, y: diameter / 2)
+            mark.addSublayer(dot)
+        }
         mark.position = point
         layer.insertSublayer(mark, below: capsule)
         CATransaction.commit()

@@ -32,7 +32,7 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
   ```
 - **Tag new surfaces for the inspector.** A new kind of row, bar or panel gets a `.devTag("Name", tokens: […])` after its padding and background, naming the tokens it draws with (see [Developer tools](#developer-tools-vela-dev)). It costs nothing in release builds.
 - **Tests use Swift Testing** (`import Testing`), and they make no sound (see [Tests](#tests)). Protocol code should be covered by `MockTransport`-driven tests.
-- **Scrolling has a budget.** Vela must scroll smoothly on the slowest Macs it supports (2019–2020 Intel Macs, an 8 GB M1). If you change the message list, its rows or inline media, run `scripts/benchmark-scroll.sh` before and after: it scrolls a big, fixed channel in a Release build and compares the numbers with `benchmarks/scroll-baseline.json`. Its window is invisible and never takes the focus or the pointer, so you can keep working while it runs (about 12 minutes). On iPhone and iPad, `scripts/benchmark-scroll-ios.sh --device <name>` does the same on your own device, against `benchmarks/scroll-baseline-ios.json`. See [docs/RELEASING.md](docs/RELEASING.md#scroll-benchmark).
+- **Scrolling has a budget.** Vela must scroll smoothly on the slowest Macs it supports (2019–2020 Intel Macs, an 8 GB M1). If you change the message list, its rows or inline media, run `scripts/benchmark-scroll.sh` before and after: it scrolls a big, fixed channel in a Release build and compares the numbers with `benchmarks/scroll-baseline.json`. Its window is invisible and never takes the focus or the pointer, so you can keep working while it runs (about 12 minutes). On iPhone and iPad, `scripts/benchmark-scroll-ios.sh --device <name>` does the same on your own device, against `benchmarks/scroll-baseline-ios.json`. See [docs/RELEASING.md](docs/RELEASING.md#scroll-benchmark). A change to the sidebar's or the tabs' rows gets `SidebarAndTabsBenchmark` before and after, in an optimized test build (the command is in the suite's comment): it resizes and scrolls a sidebar of 300 conversations and a row of 40 tabs offscreen, and reports each step's wall time, main-thread CPU, instructions retired and how many rows were built and laid out.
 - **The message list mustn't freeze.** On macOS 26, SwiftUI's lazy stack could lock up the main thread for good when the list kept its bottom in place through size changes (see `sizeChangeAnchor` in `MessageListView.swift`). If you change how the list scrolls (its scroll position, anchors or stack), run `scripts/fuzz-message-list.sh --stress --hours 2` on macOS 26, in a VM: it drives the real list as fast as it goes, a few runs at a time, and samples any run that stops. Before the fix it froze about once every dozen runs of 45 seconds. The test behind it, `MessageListFuzzTests`, runs only with `VELA_LIST_FUZZ=1`.
 - Keep pull requests focused. One feature or fix per PR is easiest to review.
 
@@ -216,6 +216,8 @@ open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-ac
 xcrun simctl launch <udid> io.github.r3volution11.Vela.dev --demo --show-touches
 ```
 
+Add `--touch-look a`, `b` or `c` to choose how touches and clicks are drawn while a look is being picked: a (the default) is a white disc with a thin dark ring, b a fainter white disc with a darker ring, and c a dark disc with a bold white ring, a dark halo and a dot at the point.
+
 `Vela-iOSUITests/ShowTouchesTests` taps, drags and types with it on, and checks that each still reaches Vela: record the Simulator (`xcrun simctl io <udid> recordVideo`) while it runs to see it. On the Mac, turn off "Show inline predictive text" (System Settings → Keyboard → Text Input) before recording: the letters that match a gray prediction go to the prediction and never reach Vela, so the caption would miss them. The code is `ShowTouches` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, in Debug builds only, and draws in fixed colors like the other tools.
 
 ### Tagging views
@@ -247,8 +249,8 @@ To check that a release build has none of it, build Release and look for the too
 xcodebuild -project Vela.xcodeproj -scheme Vela -configuration Release -destination 'platform=macOS' \
   -derivedDataPath build/DerivedData-release build
 VELA=build/DerivedData-release/Build/Products/Release/Vela.app/Contents/MacOS/Vela
-nm -a "$VELA" | grep -c 'DevTag\|DevTools\|DevSimulator\|devToolsHost\|ShowTouches\|KeyCaption'
-strings -a "$VELA" | grep -c 'Inspect Element\|simulator.invalid\|Message row\|show-touches'
+nm -a "$VELA" | grep -c 'DevTag\|DevTools\|DevSimulator\|devToolsHost\|ShowTouches\|KeyCaption\|TouchLook'
+strings -a "$VELA" | grep -c 'Inspect Element\|simulator.invalid\|Message row\|show-touches\|touch-look'
 ```
 
 ## Working across Vela and the extensions
