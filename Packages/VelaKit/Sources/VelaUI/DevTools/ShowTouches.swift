@@ -30,18 +30,22 @@ import UIKit
 /// is in release builds. See CONTRIBUTING.md, "Developer tools".
 ///
 /// `--touch-look a|b|c` picks how touches and clicks are drawn
-/// (`TouchLook`), while one is being chosen; a is the default.
+/// (`TouchLook`), while one is being chosen; a is the default. With c,
+/// `--touch-color rim|dot|ripple` adds a little color (`TouchColor`).
 @MainActor
 enum ShowTouches {
     static let argument = "--show-touches"
 
     /// The look given at launch.
     private(set) static var look = TouchLook.a
+    /// The color given at launch, if any.
+    private(set) static var color = TouchColor.plain
 
     /// Starts it when Vela was launched with `--show-touches`.
     static func installIfAsked(arguments: [String] = ProcessInfo.processInfo.arguments) {
         guard arguments.contains(argument) else { return }
         look = TouchLook(arguments: arguments)
+        color = TouchColor(arguments: arguments)
         #if os(macOS)
         ShowTouchesAppKit.install()
         #else
@@ -104,6 +108,70 @@ enum TouchLook: String, CaseIterable {
                   shadow: 0.7, shadowRadius: 3, shadowOffset: .zero, dot: 8)
         }
     }
+}
+
+/// A little color in a look's white ring: `--touch-color rim`, `dot` or
+/// `ripple`, three ways to choose from, for look c. Plain white is the
+/// default.
+///
+/// The colors are fixed, like the rest of the overlay: a yellow, a red, a
+/// purple, a green and an orange, saturated enough to read on Vela's dark
+/// and light themes and the high-contrast ones without glowing. The white
+/// ring stays, so a mark still reads on every theme; the color is extra.
+enum TouchColor: String, CaseIterable {
+    /// No color: the look as it is.
+    case plain
+    /// A thin rainbow band just inside the white ring, the same on every
+    /// mark.
+    case rim
+    /// The dot takes the next color on each touch or click, so a run of
+    /// them reads as a sequence. It keeps a thin white edge.
+    case dot
+    /// As a touch lifts or a click ends, a ring in the next color spreads
+    /// out from the mark and fades (in place, with Reduce Motion on).
+    case ripple
+
+    static let argument = "--touch-color"
+
+    /// The color after `--touch-color`, or plain when none or another is
+    /// given.
+    init(arguments: [String]) {
+        guard let index = arguments.firstIndex(of: Self.argument), arguments.indices.contains(index + 1),
+              let color = TouchColor(rawValue: arguments[index + 1].lowercased())
+        else {
+            self = .plain
+            return
+        }
+        self = color
+    }
+
+    /// The colors a run of touches takes in turn.
+    static let sequence: [CGColor] = [yellow, red, purple, green, orange]
+
+    static let yellow = CGColor(srgbRed: 0xF8 / 255, green: 0xCC / 255, blue: 0x2F / 255, alpha: 1)   // #F8CC2F
+    static let red = CGColor(srgbRed: 0xF1 / 255, green: 0x49 / 255, blue: 0x49 / 255, alpha: 1)      // #F14949
+    static let purple = CGColor(srgbRed: 0xA7 / 255, green: 0x68 / 255, blue: 0xE4 / 255, alpha: 1)   // #A768E4
+    static let green = CGColor(srgbRed: 0x3F / 255, green: 0xC1 / 255, blue: 0x68 / 255, alpha: 1)    // #3FC168
+    static let orange = CGColor(srgbRed: 0xF8 / 255, green: 0x8A / 255, blue: 0x2F / 255, alpha: 1)   // #F88A2F
+    /// Only a sliver, between the purple and the green of the rim.
+    static let blue = CGColor(srgbRed: 0x4F / 255, green: 0x8D / 255, blue: 0xEC / 255, alpha: 1)     // #4F8DEC
+
+    /// The rim's colors, clockwise from the top, as a rainbow goes: each
+    /// of the five holds for a stretch and runs quickly into the next.
+    static let rimColors: [(color: CGColor, at: Double)] = [
+        (yellow, 0), (yellow, 0.11), (orange, 0.2), (orange, 0.31), (red, 0.4), (red, 0.51),
+        (purple, 0.6), (purple, 0.7), (blue, 0.755), (green, 0.81), (green, 0.91), (yellow, 1),
+    ]
+
+    /// The rim's width, inside the white ring.
+    static let rimWidth: CGFloat = 2.5
+    /// The colored dot's size, and its white edge.
+    static let dotDiameter: CGFloat = 10
+    static let dotEdge: CGFloat = 1.5
+    /// The ripple's ring, how far it spreads, and how long it takes.
+    static let rippleWidth: CGFloat = 3
+    static let rippleScale: CGFloat = 1.75
+    static let rippleDuration: CFTimeInterval = 0.55
 }
 
 // MARK: - The keys
@@ -401,16 +469,26 @@ final class ShowTouchesCanvas {
         static let padding = CGSize(width: 14, height: 7)
     }
 
+    /// A touch or a click being drawn, and the color it took.
+    private struct Mark {
+        let layer: CALayer
+        let color: CGColor
+    }
+
     let layer = CALayer()
-    private var marks: [AnyHashable: CALayer] = [:]
+    private var marks: [AnyHashable: Mark] = [:]
     private let capsule = CALayer()
     private let captionText = CATextLayer()
     private let font: CTFont
-    /// How touches and clicks are drawn.
+    /// How touches and clicks are drawn, and with what color.
     let look: TouchLook
+    let color: TouchColor
+    /// How many marks have begun: the next takes the color after.
+    private(set) var turn = 0
 
-    init(scale: CGFloat, look: TouchLook = ShowTouches.look) {
+    init(scale: CGFloat, look: TouchLook = ShowTouches.look, color: TouchColor = ShowTouches.color) {
         self.look = look
+        self.color = color
         #if os(macOS)
         font = NSFont.systemFont(ofSize: Style.fontSize, weight: .semibold)
         #else
@@ -447,7 +525,9 @@ final class ShowTouchesCanvas {
 
     /// A touch or a click starts at `point`.
     func beginMark(_ id: AnyHashable, at point: CGPoint, diameter: CGFloat) {
-        marks[id]?.removeFromSuperlayer()
+        marks[id]?.layer.removeFromSuperlayer()
+        let tint = TouchColor.sequence[turn % TouchColor.sequence.count]
+        turn += 1
         let mark = CALayer()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -463,12 +543,21 @@ final class ShowTouchesCanvas {
             mark.shadowRadius = style.shadowRadius
             mark.shadowOffset = style.shadowOffset
         }
+        if color == .rim {
+            mark.addSublayer(Self.rim(diameter: diameter, inside: style.ringWidth))
+        }
         if let size = style.dot {
             let dot = CALayer()
-            dot.bounds = CGRect(x: 0, y: 0, width: size, height: size)
-            dot.cornerRadius = size / 2
-            dot.backgroundColor = style.ring
-            dot.position = CGPoint(x: diameter / 2, y: diameter / 2)
+            let colored = color == .dot
+            let diameter = colored ? TouchColor.dotDiameter : size
+            dot.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+            dot.cornerRadius = diameter / 2
+            dot.backgroundColor = colored ? tint : style.ring
+            if colored {
+                dot.borderColor = style.ring
+                dot.borderWidth = TouchColor.dotEdge
+            }
+            dot.position = CGPoint(x: mark.bounds.midX, y: mark.bounds.midY)
             mark.addSublayer(dot)
         }
         mark.position = point
@@ -481,21 +570,24 @@ final class ShowTouchesCanvas {
             grow.duration = 0.12
             mark.add(grow, forKey: "grow")
         }
-        marks[id] = mark
+        marks[id] = Mark(layer: mark, color: tint)
     }
 
     /// The touch or the pointer moved.
     func moveMark(_ id: AnyHashable, to point: CGPoint) {
-        guard let mark = marks[id] else { return }
+        guard let mark = marks[id]?.layer else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         mark.position = point
         CATransaction.commit()
     }
 
-    /// The finger lifted or the button came up: the mark fades.
+    /// The finger lifted or the button came up: the mark fades (and with
+    /// `TouchColor.ripple`, a ring in its color spreads out).
     func endMark(_ id: AnyHashable) {
-        guard let mark = marks.removeValue(forKey: id) else { return }
+        guard let ended = marks.removeValue(forKey: id) else { return }
+        let mark = ended.layer
+        if color == .ripple { ripple(from: mark, color: ended.color) }
         CATransaction.begin()
         CATransaction.setAnimationDuration(Style.fade)
         mark.opacity = 0
@@ -504,6 +596,68 @@ final class ShowTouchesCanvas {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(Style.fade + 0.05))
             mark.removeFromSuperlayer()
+        }
+    }
+
+    /// `TouchColor.rim`: a band of the rainbow just inside the ring.
+    private static func rim(diameter: CGFloat, inside ringWidth: CGFloat) -> CALayer {
+        let gradient = CAGradientLayer()
+        gradient.type = .conic
+        gradient.frame = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+        gradient.endPoint = CGPoint(x: 0.5, y: 0)
+        gradient.colors = TouchColor.rimColors.map(\.color)
+        gradient.locations = TouchColor.rimColors.map { NSNumber(value: $0.at) }
+        let band = CAShapeLayer()
+        let inset = ringWidth + TouchColor.rimWidth / 2
+        band.path = CGPath(ellipseIn: gradient.bounds.insetBy(dx: inset, dy: inset), transform: nil)
+        band.fillColor = nil
+        band.strokeColor = CGColor(gray: 0, alpha: 1)
+        band.lineWidth = TouchColor.rimWidth
+        gradient.mask = band
+        return gradient
+    }
+
+    /// `TouchColor.ripple`: a ring in the mark's color, from the mark's
+    /// edge outward, fading as it goes. With Reduce Motion it stays the
+    /// mark's size and fades over it, as if the ring had turned that color.
+    private func ripple(from mark: CALayer, color: CGColor) {
+        let ring = CALayer()
+        let still = Platform.reducesMotion
+        let spread = still ? 1 : TouchColor.rippleScale
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ring.bounds = mark.bounds
+        ring.cornerRadius = mark.cornerRadius
+        ring.borderColor = color
+        ring.borderWidth = TouchColor.rippleWidth
+        // The same dark halo as the mark's, so a yellow reads on white.
+        ring.shadowColor = CGColor(gray: 0, alpha: 0.5)
+        ring.shadowOpacity = 1
+        ring.shadowRadius = 2
+        ring.shadowOffset = .zero
+        ring.position = mark.position
+        ring.opacity = 0
+        ring.transform = CATransform3DMakeScale(spread, spread, 1)
+        // Under the mark as it spreads, so it comes out from behind the
+        // white ring; over it when it stays put.
+        if still { layer.insertSublayer(ring, above: mark) } else { layer.insertSublayer(ring, below: mark) }
+        CATransaction.commit()
+        // Full color while it clears the white ring, then fading.
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [1, 1, 0]
+        fade.keyTimes = [0, 0.4, 1]
+        let grow = CABasicAnimation(keyPath: "transform.scale")
+        grow.fromValue = 1
+        grow.toValue = spread
+        grow.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        let group = CAAnimationGroup()
+        group.animations = still ? [fade] : [fade, grow]
+        group.duration = TouchColor.rippleDuration
+        ring.add(group, forKey: "ripple")
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(TouchColor.rippleDuration + 0.05))
+            ring.removeFromSuperlayer()
         }
     }
 

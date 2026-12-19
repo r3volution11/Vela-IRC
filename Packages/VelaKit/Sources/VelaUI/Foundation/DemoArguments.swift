@@ -82,10 +82,11 @@ import VelaTheme
 ///
 /// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
 /// only, demo or not) draws touches, clicks and the keys pressed over the
-/// windows, for recordings (`ShowTouches`), and `--touch-look a|b|c` picks
-/// how. `apply(_:to:)` passes over both with the other flags, and over the
-/// look's letter, which names nothing it reads; they aren't named here in
-/// code, which would put them in release builds.
+/// windows, for recordings (`ShowTouches`), and `--touch-look a|b|c` and
+/// `--touch-color rim|dot|ripple` pick how. `apply(_:to:)` passes over
+/// them with the other flags, and over the look's letter and the color's
+/// name, which name nothing it reads; they aren't named here in code, which
+/// would put them in release builds.
 enum DemoArguments {
     /// A new, isolated themes folder for a demo run: a temporary folder
     /// holding a copy of the theme files in `--themes-dir`, if given and

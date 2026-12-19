@@ -158,7 +158,7 @@ struct ShowTouchesTests {
         #expect(b.fill.components?.first == 1 && b.fill.alpha == 0.45)
         #expect(b.ring.components?.first == 0 && b.ring.alpha == 0.6 && b.ringWidth == 2 && b.shadow == 0)
         for look in TouchLook.allCases {
-            let canvas = ShowTouchesCanvas(scale: 2, look: look)
+            let canvas = ShowTouchesCanvas(scale: 2, look: look, color: .plain)
             canvas.beginMark(1, at: CGPoint(x: 10, y: 20), diameter: 44)
             let mark = try #require(canvas.layer.sublayers?.first { $0.cornerRadius == 22 })
             #expect(mark.borderWidth == look.style.ringWidth)
@@ -167,6 +167,78 @@ struct ShowTouchesTests {
             canvas.endMark(1)
             #expect(canvas.markCount == 0)
         }
+    }
+
+    @Test func theColorComesFromTheArguments() {
+        #expect(TouchColor.argument == "--touch-color")
+        #expect(TouchColor(arguments: ["Vela", "--show-touches", "--touch-look", "c"]) == .plain)
+        #expect(TouchColor(arguments: ["Vela", "--touch-look", "c", "--touch-color", "rim"]) == .rim)
+        #expect(TouchColor(arguments: ["Vela", "--touch-color", "Dot", "--demo"]) == .dot)
+        #expect(TouchColor(arguments: ["Vela", "--touch-color", "ripple"]) == .ripple)
+        #expect(TouchColor(arguments: ["Vela", "--touch-color", "blue"]) == .plain)
+        #expect(TouchColor(arguments: ["Vela", "--touch-color"]) == .plain)
+    }
+
+    /// Yellow, red, purple, green and orange, in turn, and round again.
+    @Test func touchesTakeTheColorsInTurn() throws {
+        #expect(TouchColor.sequence == [TouchColor.yellow, TouchColor.red, TouchColor.purple, TouchColor.green, TouchColor.orange])
+        let canvas = ShowTouchesCanvas(scale: 2, look: .c, color: .dot)
+        var dots: [CGColor] = []
+        for id in 1...6 {
+            canvas.beginMark(id, at: CGPoint(x: 40, y: 40), diameter: 44)
+            let mark = try #require(canvas.layer.sublayers?.last { $0.cornerRadius == 22 })
+            let dot = try #require(mark.sublayers?.first)
+            #expect(dot.bounds.width == TouchColor.dotDiameter && dot.borderWidth == TouchColor.dotEdge)
+            #expect(dot.borderColor == TouchLook.c.style.ring)
+            dots.append(try #require(dot.backgroundColor))
+            canvas.endMark(id)
+        }
+        #expect(dots == TouchColor.sequence + [TouchColor.yellow])
+        #expect(canvas.turn == 6)
+    }
+
+    @Test func theRimIsARainbowInsideTheRing() throws {
+        let canvas = ShowTouchesCanvas(scale: 2, look: .c, color: .rim)
+        canvas.beginMark(1, at: CGPoint(x: 40, y: 40), diameter: 44)
+        let mark = try #require(canvas.layer.sublayers?.first { $0.cornerRadius == 22 })
+        let rim = try #require(mark.sublayers?.compactMap { $0 as? CAGradientLayer }.first)
+        #expect(rim.type == .conic)
+        #expect(rim.colors?.count == TouchColor.rimColors.count)
+        #expect(rim.locations?.first?.doubleValue == 0 && rim.locations?.last?.doubleValue == 1)
+        let band = try #require(rim.mask as? CAShapeLayer)
+        #expect(band.lineWidth == TouchColor.rimWidth)
+        // The white dot stays as it is.
+        let dot = try #require(mark.sublayers?.first { !($0 is CAGradientLayer) })
+        #expect(dot.backgroundColor == TouchLook.c.style.ring && dot.bounds.width == 8)
+        canvas.endMark(1)
+    }
+
+    @Test func aRippleSpreadsInTheMarksColor() throws {
+        let canvas = ShowTouchesCanvas(scale: 2, look: .c, color: .ripple)
+        canvas.beginMark(1, at: CGPoint(x: 40, y: 40), diameter: 44)
+        canvas.beginMark(2, at: CGPoint(x: 90, y: 40), diameter: 44)
+        // Nothing colored while the finger is down.
+        #expect(canvas.layer.sublayers?.contains { $0.borderColor == TouchColor.red } == false)
+        canvas.endMark(2)
+        let ring = try #require(canvas.layer.sublayers?.first { $0.borderColor == TouchColor.red })
+        #expect(ring.position == CGPoint(x: 90, y: 40))
+        #expect(ring.borderWidth == TouchColor.rippleWidth)
+        #expect(ring.animation(forKey: "ripple") != nil)
+        canvas.endMark(1)
+        #expect(canvas.layer.sublayers?.contains { $0.borderColor == TouchColor.yellow } == true)
+        #expect(canvas.markCount == 0)
+    }
+
+    /// Plain, the look is as it was: a white dot, no rim, no ripple.
+    @Test func plainAddsNoColor() throws {
+        let canvas = ShowTouchesCanvas(scale: 2, look: .c, color: .plain)
+        canvas.beginMark(1, at: CGPoint(x: 40, y: 40), diameter: 44)
+        let mark = try #require(canvas.layer.sublayers?.first { $0.cornerRadius == 22 })
+        #expect(mark.sublayers?.count == 1)
+        #expect(mark.sublayers?.first?.backgroundColor == TouchLook.c.style.ring)
+        let before = canvas.layer.sublayers?.count
+        canvas.endMark(1)
+        #expect(canvas.layer.sublayers?.count == before)
     }
 
     /// Release builds have none of it, and Debug builds only with the
