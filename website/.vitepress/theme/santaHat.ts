@@ -25,6 +25,25 @@ const TOP: Curve = [[9, 20], [64, 35.5], [119, 17]]
 const BOTTOM: Curve = [[119, 36], [64, 56.5], [9, 39]]
 const BRIM = 'M9 20Q64 35.5 119 17C124.5 17.5 126 34.5 119 36Q64 56.5 9 39C3.5 38.5 3 21 9 20Z'
 
+/**
+ * The icon's star, moved onto the front of the brim, over the place on the
+ * icon where the brim covers it: the four-point star of the site's own mark
+ * (public/favicon.svg, the icon's star made fuller to hold its shape when
+ * small), centered on the V's axis and on the band of fur, nearly twice the
+ * size of the icon's own so it still reads as a star at the nav bar's size.
+ * It takes the deep blues the icon gives its star on a light ground (the
+ * Paper Dock icon, and the favicon on light tabs), since white would vanish
+ * on the fur, lit like the fur, from the top left.
+ */
+const STAR = { x: 64, y: 37, r: 10, waist: 0.28, stretch: 1.15, lit: '#1A6FB8', deep: '#0A3E7A' }
+
+function starPath({ x, y, r, waist, stretch }: typeof STAR) {
+  const q = r * waist
+  const v = r * stretch
+  const n = (value: number) => +value.toFixed(2)
+  return `M${n(x)} ${n(y - v)}Q${n(x + q)} ${n(y - q)} ${n(x + r)} ${n(y)}Q${n(x + q)} ${n(y + q)} ${n(x)} ${n(y + v)}Q${n(x - q)} ${n(y + q)} ${n(x - r)} ${n(y)}Q${n(x - q)} ${n(y - q)} ${n(x)} ${n(y - v)}Z`
+}
+
 /** The icon's rounded square, so the brim's shadow falls only on the icon. */
 const ICON = '<rect x="13" y="11" width="102" height="102" rx="32"/>'
 
@@ -62,11 +81,15 @@ function pompom([x, y]: Point, r = 10.5) {
  * The hat in its two layers: `back` goes under the icon and `front` over it,
  * using the gradients `back` defines. The tip is shaded round: darker where
  * it folds and where it turns away to the right, with a soft sheen down it,
- * and the icon's own shadow on it beside the icon's edge.
+ * and the icon's own shadow on it beside the icon's edge. The star on the
+ * brim is lit from the top left, as the fur is, and sits in a soft shadow of
+ * its own on the fur.
  */
 export function santaHat(): { back: string; front: string } {
   const tip = TIP
   const [px, py] = POM
+  const star = starPath(STAR)
+  const { x: sx, y: sy, r: sr, stretch } = STAR
   const back = `<svg class="holiday-hat__back" ${VIEW}>
 <defs>
 <linearGradient id="vela-hat-red" x1="18" y1="-16" x2="112" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f45d61"/><stop offset=".42" stop-color="#d72d36"/><stop offset=".8" stop-color="#a3141e"/><stop offset="1" stop-color="#7e0b14"/></linearGradient>
@@ -85,6 +108,8 @@ export function santaHat(): { back: string; front: string } {
 <clipPath id="vela-hat-tip-clip"><path d="${tip}"/></clipPath>
 <filter id="vela-hat-lift" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#0b1020" flood-opacity=".35"/></filter>
 <filter id="vela-hat-blur" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3"/></filter>
+<radialGradient id="vela-hat-star" cx="${+(sx - sr * 0.4).toFixed(2)}" cy="${+(sy - sr * stretch * 0.5).toFixed(2)}" r="${+(sr * stretch * 1.7).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${STAR.lit}"/><stop offset=".45" stop-color="${STAR.lit}"/><stop offset="1" stop-color="${STAR.deep}"/></radialGradient>
+<filter id="vela-hat-star-soft" x="${sx - 20}" y="${sy - 20}" width="40" height="40" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation=".8"/></filter>
 </defs>
 <g filter="url(#vela-hat-lift)">
 <path d="${tip}" fill="url(#vela-hat-tip)"/>
@@ -107,6 +132,8 @@ export function santaHat(): { back: string; front: string } {
 <rect x="0" y="0" width="130" height="40" fill="url(#vela-hat-base)"/>
 </g>
 <g fill="url(#vela-hat-fur)"><path d="${BRIM}"/>${FUR}</g>
+<path d="${star}" transform="translate(.5 1.2)" fill="#4f6178" fill-opacity=".5" filter="url(#vela-hat-star-soft)"/>
+<path d="${star}" fill="url(#vela-hat-star)"/>
 <rect x="0" y="10" width="130" height="60" fill="url(#vela-hat-wrap)" clip-path="url(#vela-hat-brim)"/>
 </g>
 </svg>`
