@@ -893,6 +893,10 @@ struct AuditExemption {
             reason: "Text the audit can't name an element for on Customize Appearance's Layout and Text pages on iPad: the presets' pictures and the preview's picture of the window, which draw a window's text as bars, inside elements named for them (the preset; \"Preview of Vela with your choices\")"
         ) { isPad && ["customize layout", "customize text"].contains($0.screen) && $0.element == nil },
         AuditExemption(
+            type: .elementDetection,
+            reason: "Text the audit can't name an element for on Customize Appearance's Layout page on iPhone: under Window Layout's pictures, \"Tabs on Top\" and \"Tabs in Title Bar\", a few points apart on one line, which the audit reads as one line across two buttons, each named for its own (hiding either name clears it). Until the guide hid the welcome screen beneath it from VoiceOver, the welcome screen's search field, behind that line, took the finding"
+        ) { !isPad && $0.screen == "customize layout" && $0.element == nil },
+        AuditExemption(
             type: .textClipped,
             reason: "Text the audit can't name an element for on Customize Appearance's pages on iPad: on Choose a Layout the same pictures, their bars read as text, which keep their size; on every page, now and then, the subtitle and the preview's lines excused above, which the audit reports again without naming them"
         ) { isPad && $0.screen.hasPrefix("customize") && $0.element == nil },
