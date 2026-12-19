@@ -419,6 +419,13 @@ extension SettingKey where Value == MessageBoxBorder {
     }
 }
 
+extension SettingKey where Value == Bool {
+    public static var appearanceCelebrateHolidays: SettingKey<Bool> {
+        .init("appearance.celebrateHolidays", default: true,
+              summary: "Snow and Santa on the welcome scene in December, and other small touches on holidays. Vela works them out on this device, from its own date and region.")
+    }
+}
+
 extension SettingKey where Value == AppIcon {
     public static var appearanceAppIcon: SettingKey<AppIcon> {
         .init("appearance.appIcon", default: .vela,
@@ -568,13 +575,15 @@ extension SettingKey where Value == Bool {
         .init("sidebar.showUnreadCounts", default: true, summary: "Show unread message counts in the sidebar.")
     }
     public static var memberListVisible: SettingKey<Bool> {
-        .init("memberList.visible", default: true, summary: "Show the channel member list.")
+        .init("memberList.visible", default: true,
+              summary: "Show the channel member list. Until you show or hide it, it starts hidden where navigation.whenNoRoom is makeRoom and the window has no room for it beside the sidebar and a readable conversation.")
     }
 }
 
 extension SettingKey where Value == Double {
     public static var sidebarWidth: SettingKey<Double> {
-        .init("sidebar.width", default: 200, summary: "Sidebar width in points.")
+        .init("sidebar.width", default: 200,
+              summary: "Sidebar width in points. Until you drag it, the sidebar on iPad at the accessibility text sizes, with navigation.whenNoRoom set to makeRoom, takes the room of a hidden member list too, up to 40% of the window and 360 points.")
     }
     public static var sidebarRowHeight: SettingKey<Double> {
         .init("sidebar.rowHeight", default: 22, summary: "The height of the sidebar's and member list's rows on the Mac, in points. iPad uses sidebar.touchRowHeight, and iPhone's rows are at least 44 points tall.")
@@ -1041,6 +1050,7 @@ public enum SettingsCatalog {
             SettingKey.appearanceColorCustomizations.descriptor,
             SettingKey.appearanceMessageBoxBorder.descriptor,
             SettingKey.appearanceAppIcon.descriptor,
+            SettingKey.appearanceCelebrateHolidays.descriptor,
 
             SettingKey.accessibilityReduceMotion.descriptor,
             SettingKey.accessibilityDifferentiateWithoutColor.descriptor,

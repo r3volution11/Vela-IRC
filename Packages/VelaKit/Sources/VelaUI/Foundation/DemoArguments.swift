@@ -76,16 +76,25 @@ import VelaTheme
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
 /// screenshots and videos whose status bar is fixed at 9:41.
 ///
+/// `--holiday-date 2026-12-20` shows that day's holiday touches (December's
+/// snow, and Santa until the 25th), whatever the date (in Debug builds
+/// without `--demo` too). `--snow-time <seconds>` sets where the snowfall
+/// starts and the still a snapshot shows (`SnowOptions`); a Debug snapshot
+/// with `--snow-frames <folder>` draws a clip's frames into it. `--santa
+/// now` flies Santa a second after the scene appears, on any date (`--santa
+/// loop`, again and again). `--santa-still small|none` is what Reduce
+/// Motion shows, and `--santa-canvas` draws his whole flight frame by
+/// frame, to compare its cost (`SantaOptions`).
+///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
 ///
 /// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
 /// only, demo or not) draws touches, clicks and the keys pressed over the
-/// windows, for recordings (`ShowTouches`), and `--touch-look a|b|c` picks
-/// how. `apply(_:to:)` passes over both with the other flags, and over the
-/// look's letter, which names nothing it reads; they aren't named here in
-/// code, which would put them in release builds.
+/// windows, for recordings (`ShowTouches`). It takes no value, so
+/// `apply(_:to:)` passes over it with the other flags; it isn't named here
+/// in code, which would put it in release builds.
 enum DemoArguments {
     /// A new, isolated themes folder for a demo run: a temporary folder
     /// holding a copy of the theme files in `--themes-dir`, if given and
@@ -132,12 +141,16 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--tile", "--tile-arrangement", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join",
+                 "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
+                 "--santa", "--santa-still":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
                 // `AppEdition.current`, by `SetupGuideDemo`, by What's
-                // New's headlines and (Debug builds) by `TileDemoArrivals`.
+                // New's headlines, (Debug builds) by `TileDemoArrivals`, and by
+                // the holidays (`HolidayController`, `SnowOptions`,
+                // `SantaOptions`, `SnapshotSupport`).
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

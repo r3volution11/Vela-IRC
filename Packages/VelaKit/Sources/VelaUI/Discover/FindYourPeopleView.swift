@@ -146,8 +146,7 @@ struct FindYourPeopleView<Accessory: View, Below: View, Footer: View>: View {
             let titleHeight = (titleSize * 1.3).rounded()
             let restHeight = sceneSize.height + titleHeight - lift + 6
             ZStack(alignment: .top) {
-                WelcomeSceneView(scene: scene)
-                    .equatable()
+                WelcomeSceneArt(scene: scene, isShown: !searching)
                     .frame(width: sceneSize.width, height: sceneSize.height)
                     .frame(width: min(sceneSize.width, size.width))
                     .clipped()

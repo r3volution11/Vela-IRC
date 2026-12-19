@@ -85,7 +85,7 @@ In [Search or Commands](#search-or-commands), <kbd>></kbd> first (<kbd>⇧⌘P</
 | **Text** | Bigger, Smaller, Actual Size |
 | **Typing** | Check Spelling While Typing, Check Grammar, Correct Spelling Automatically, Use Text Replacements, Use Smart Quotes and Dashes, Use Writing Tools (Check Grammar and Use Text Replacements on a Mac only), Message Box Border: None / Subtle / Accent When Typing |
 | **Message Box** | Emoji & GIFs… (Emoji… with [GIF search](/guide/emoji-and-gifs#turning-off) off) |
-| **Theme** | Select Theme…, Switch Themes (Never, With Light and Dark Mode, At Sunrise and Sunset, At Set Times), High Contrast Theme (With Increase Contrast, Always, Never), Next Accent Color, Reset Accent Color, Open Theme Editor, Import Theme…, Reveal Themes Folder |
+| **Theme** | Select Theme…, Switch Themes (Never, With Light and Dark Mode, At Sunrise and Sunset, At Set Times), High Contrast Theme (With Increase Contrast, Always, Never), Toggle Holiday Touches, Next Accent Color, Reset Accent Color, Open Theme Editor, Import Theme…, Reveal Themes Folder |
 | **Appearance** | Next App Icon, and App Icon: _name_ for each [Dock icon](/customize/app-icon) |
 | **Notifications** | Show Dock Badge |
 | **Settings** | Open Settings, Search…, Open settings.json, Intelligence, AI Providers, AI Privacy, Integrations |

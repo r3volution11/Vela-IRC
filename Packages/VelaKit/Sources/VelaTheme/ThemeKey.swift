@@ -37,6 +37,7 @@ public enum ThemeKey {
     public static let sidebarHighlightBadgeForeground = "sidebar.highlightBadgeForeground"
     public static let sidebarDisconnectedForeground = "sidebar.disconnectedForeground"
     public static let sidebarBorder = "sidebar.border"
+    public static let sidebarStepBackShadow = "sidebar.stepBackShadow"
 
     // Rail (collapsed sidebar)
     public static let railBackground = "rail.background"
@@ -180,4 +181,8 @@ public enum ThemeKey {
 
     // Tiles: several conversations side by side in one window
     public static let tileGap = "tile.gap"
+
+    // The welcome scene's holiday touches
+    public static let welcomeSnow = "welcome.snow"
+    public static let welcomeSnowShade = "welcome.snowShade"
 }

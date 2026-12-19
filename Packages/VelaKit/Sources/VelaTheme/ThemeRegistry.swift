@@ -27,10 +27,11 @@ public enum ThemeRegistry {
         .init(id: "settings", title: "Settings Window", description: "The Settings window."),
         .init(id: "whatsNew", title: "What's New", description: "The headline clips at the top of a release's notes in What's New."),
         .init(id: "tile", title: "Tiles", description: "Several conversations side by side in one window."),
+        .init(id: "welcome", title: "Welcome Scene", description: "Holiday touches on the welcome scene's picture, the valley behind Pick a Conversation and Find Your People."),
     ]
 
     public static let tokens: [ThemeToken] = window + titleBar + sidebar + rail + tabs + chat + input + memberList
-        + embed + reactions + controls + status + settings + whatsNew + tile
+        + embed + reactions + controls + status + settings + whatsNew + tile + welcome
 
     public static func token(_ key: String) -> ThemeToken? {
         index[key].map { tokens[$0] }
@@ -158,6 +159,10 @@ public enum ThemeRegistry {
         t(ThemeKey.sidebarBorder, "sidebar",
           "Edge between the sidebar and the conversation.",
           .ref(ThemeKey.paneDivider)),
+        t(ThemeKey.sidebarStepBackShadow, "sidebar",
+          "Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list: soft and light, as from just above the strip. Increase Contrast draws it half again as strong.",
+          dark: .transparent("#000000", 0.36),
+          light: .transparent("#0F1726", 0.14)),
     ]
 
     private static let rail: [ThemeToken] = [
@@ -548,5 +553,16 @@ public enum ThemeRegistry {
           "Between tiles when there's space between them, and around them.",
           dark: .mix(ThemeKey.chatBackground, "#000000", 0.18),
           light: .mix(ThemeKey.chatBackground, ThemeKey.windowForeground, 0.07)),
+    ]
+
+    private static let welcome: [ThemeToken] = [
+        t(ThemeKey.welcomeSnow, "welcome",
+          "Snowflakes falling on the welcome scene in December, and the snow settled on its hills.",
+          dark: .mix("#FFFFFF", ThemeKey.accent, 0.06),
+          light: .hex("#FFFFFF")),
+        t(ThemeKey.welcomeSnowShade, "welcome",
+          "The soft edge of each snowflake: a glow at night, a cool shade by day, so flakes show against a pale sky.",
+          dark: .mix(ThemeKey.welcomeSnow, ThemeKey.accent, 0.30),
+          light: .mix(ThemeKey.chatSecondaryForeground, ThemeKey.accent, 0.25)),
     ]
 }
