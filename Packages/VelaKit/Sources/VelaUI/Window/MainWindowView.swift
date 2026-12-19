@@ -169,11 +169,13 @@ struct WindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         let positioner = context.coordinator
-        let layout = trafficLights
+        // The layout now, kept current by `updateNSView` until the window is
+        // there. (Set later, it would undo a layout decided after the first
+        // pass, as a sidebar stepping back for the member list is.)
+        positioner.update(trafficLights)
         DispatchQueue.main.async {
             configure(view.window)
             if let window = view.window {
-                positioner.update(layout)
                 positioner.attach(to: window)
             }
         }
