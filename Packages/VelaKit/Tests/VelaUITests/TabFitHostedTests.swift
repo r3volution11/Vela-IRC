@@ -184,10 +184,22 @@ extension LinkSelectionTests {
                     #expect(abs(frame.width - natural) < 0.5, "\(buffer.name): \(frame.width) vs \(natural)")
                     #expect(isFaded == false, "\(buffer.name)")
                     if buffer.id != selected { whole += 1 }
+                    #expect(hosted.probe.hiddenGlyphs[title] != true, "\(buffer.name)")
                 } else {
-                    // Longer ones are cut to the cap, all alike, and fade.
+                    // Longer ones are cut to the cap, all alike. Their #s
+                    // or pictures give their names the room (`navigation.
+                    // hidePrefixWhenCut`), and those still cut fade.
                     #expect(frame.width == cap, "\(buffer.name): \(frame.width) vs \(cap)")
-                    #expect(isFaded == true, "\(buffer.name)")
+                    #expect(hosted.probe.hiddenGlyphs[title] == true, "\(buffer.name)")
+                    // (A tab is as wide as its name in semibold, so an
+                    // unread-less name a little longer than the room it
+                    // gets can still show whole.)
+                    let reclaim = reclaimed(by: buffer, metrics: hosted.metrics)
+                    if Self.longNames.contains(buffer.name) {
+                        #expect(isFaded == true, "\(buffer.name)")
+                    } else if natural - cap < reclaim - 1 {
+                        #expect(isFaded == false, "\(buffer.name)")
+                    }
                 }
             }
             #expect(whole >= 2, "no short names left whole")
@@ -201,6 +213,33 @@ extension LinkSelectionTests {
             }
             // VoiceOver reads the whole name of a trimmed tab.
             #expect(accessibilityElements(in: hosted)[Self.longNames[0]] != nil)
+        }
+
+        /// The room a tab's glyph and its slot leave the name when they
+        /// give way: from the slot's start to the tab's padding.
+        private func reclaimed(by buffer: BufferModel, metrics: TabMetrics) -> CGFloat {
+            let glyph = buffer.kind == .query ? metrics.iconSize + 1 : metrics.channelGlyphWidth(channelPrefix(buffer.name))
+            let insets = metrics.closeSlotInsets(glyphWidth: glyph)
+            return insets.leading + metrics.closeSlot + insets.trailing - metrics.horizontalPadding
+        }
+
+        private func channelPrefix(_ name: String) -> String {
+            String(name.prefix { $0 == "#" }.prefix(2))
+        }
+
+        @Test func withTheSettingOffTrimmedTabsKeepTheirGlyphs() async throws {
+            let hosted = try await host(.top, width: 1000, roundness: 0.35) { app in
+                app.settings[.navigationHidePrefixWhenCut] = false
+                self.addLongChannels(app.sessions[0])
+            }
+            defer { hosted.close() }
+            let row = try #require(hosted.channels)
+            let cap = try #require(row.plan.cap)
+            for (index, (buffer, _)) in try channelFrames(hosted).enumerated() where buffer.kind != .server && row.plan.naturals[index] > cap {
+                let title = buffer.kind == .channel ? String(buffer.name.drop { $0 == "#" }) : buffer.name
+                #expect(hosted.probe.hiddenGlyphs[title] != true, "\(buffer.name)")
+                #expect(hosted.probe.fadedTitles[title] == true, "\(buffer.name)")
+            }
         }
 
         @Test func selectingATrimmedTabShowsItWhole() async throws {

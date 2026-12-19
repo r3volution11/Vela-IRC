@@ -59,6 +59,9 @@ public struct ChatStyle: Equatable {
     public var serverTabRow: ServerTabRowMode = .auto
     public var tabsShowUnreadBadges = true
     public var tabsShowCloseButtons = true
+    /// Sidebar rows and tabs drop a channel's # or a private chat's
+    /// picture when the name doesn't fit (`navigation.hidePrefixWhenCut`).
+    public var hidesPrefixWhenCut = true
 
     /// How much of a row's padding goes under its text rather than over it
     /// for the two to look the same: a font has more room over its lowercase
@@ -126,6 +129,7 @@ public struct ChatStyle: Equatable {
         serverTabRow = settings[.tabsServerRow]
         tabsShowUnreadBadges = settings[.tabsShowUnreadBadges]
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
+        hidesPrefixWhenCut = settings[.navigationHidePrefixWhenCut]
         #if !os(macOS)
         let padRows = UIDevice.current.userInterfaceIdiom == .pad ? settings[.sidebarTouchRowHeight] : nil
         applyTouchSizes(textScale: textScale, padRowHeight: padRows)
