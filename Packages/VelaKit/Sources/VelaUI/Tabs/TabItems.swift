@@ -30,11 +30,18 @@ struct TabContext {
 /// the glyph into a ×, and only the slot closes the tab: a click anywhere
 /// else on it selects it. Middle-click, the context menu and VoiceOver's
 /// Close action close it too.
+///
+/// When the strip trims the tab so its name would be cut, the glyph gives
+/// way and the name starts in its place (`navigation.hidePrefixWhenCut`,
+/// `TabLabelLayout`). The slot still closes the tab, its × drawn over the
+/// name; a tap without a pointer there selects it instead.
 struct ChannelTab: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     @Environment(\.increasesContrast) private var increasesContrast
+    /// Only in tests (`TabFitHostedTests`).
+    @Environment(\.tabStripProbe) private var probe
     let buffer: BufferModel
     let session: NetworkSession
     let context: TabContext
@@ -51,6 +58,15 @@ struct ChannelTab: View {
     /// What the × does, for VoiceOver and its tooltip ("Remove Channel",
     /// "Leave Channel", "Hide Channel"…; see `TabDescriptions.closeAction`).
     var closeTitle = "Close"
+    /// A channel whose name differs from another's only in its prefix
+    /// (`#linux`, `##linux`): its glyph stays even when the name is cut.
+    var keepsGlyph = false
+
+    /// The pointer is on the close slot: the glyph gives way to its ×.
+    @State private var isSlotHovered = false
+    /// The glyph gave way to the name (`TabLabelLayout`), so the slot is
+    /// over the name's first letters.
+    @State private var isGlyphHidden = false
 
     private var metrics: TabMetrics { context.metrics }
     private var palette: TabPalette { context.palette }
@@ -121,8 +137,8 @@ struct ChannelTab: View {
             // The label starts drags; the close slot over it doesn't.
             .tabDragHandle(reorder)
             .overlay(alignment: .leading) {
-                if let slotInsets {
-                    closeSlot(glyph: name.glyph)
+                if let slotInsets, style.tabsShowCloseButtons {
+                    closeSlot
                         .padding(.leading, slotInsets.leading)
                 }
             }
@@ -157,15 +173,33 @@ struct ChannelTab: View {
     /// room), only the title gives way: it fades out where it's cut.
     private func label(_ name: (glyph: String, title: String), slotInsets: (leading: CGFloat, trailing: CGFloat)?) -> some View {
         let padding = isIconOnly ? metrics.horizontalPadding * 0.8 : metrics.horizontalPadding
+        let leading = slotInsets.map { $0.leading + metrics.closeSlot + $0.trailing } ?? padding
+        let dropsGlyph = style.hidesPrefixWhenCut && !keepsGlyph
         return TabLabelLayout(
-            leading: slotInsets.map { $0.leading + metrics.closeSlot + $0.trailing } ?? padding,
+            leading: leading,
             trailing: padding,
             spacing: metrics.spacing,
             // Short names leave the extra width after the title, keeping the
             // close slot at the leading edge and the middle of the tab for selecting.
             minWidth: isIconOnly ? metrics.height * 1.25 : metrics.minWidth,
-            centers: isIconOnly
+            centers: isIconOnly,
+            glyph: slotInsets.map {
+                // Given way, the name starts at the tab's padding.
+                TabLabelLayout.GlyphSlot(inset: $0.leading, size: metrics.closeSlot, reclaim: dropsGlyph ? max(0, leading - padding) : 0)
+            }
         ) {
+            if slotInsets != nil {
+                TabGlyphBox { glyph(name.glyph) }
+                    .opacity(glyphOpacity)
+                    .animation(.easeOut(duration: 0.1), value: isSlotHovered)
+                    .animation(.easeOut(duration: 0.12), value: context.isHovered)
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: Bool.self) { $0.size.width < 1 } action: { hidden in
+                        isGlyphHidden = hidden
+                        probe?.hiddenGlyphs[name.title] = hidden
+                    }
+                    .tabLabelGlyph()
+            }
             if isServer {
                 Image(systemName: "server.rack")
                     .font(.system(size: max(9, metrics.fontSize - 1), weight: .medium))
@@ -208,25 +242,42 @@ struct ChannelTab: View {
         buffer.kind == .query ? metrics.iconSize + 1 : metrics.channelGlyphWidth(glyph)
     }
 
-    private func closeSlot(glyph: String) -> some View {
+    /// The glyph in the slot: dimmed a little while the pointer is on the
+    /// tab, and gone while it's on the slot, for the ×. With close buttons
+    /// off it never changes.
+    private var glyphOpacity: Double {
+        guard style.tabsShowCloseButtons else { return 1 }
+        if isSlotHovered { return 0 }
+        return context.isHovered ? 0.55 : 1
+    }
+
+    @ViewBuilder
+    private func glyph(_ glyph: String) -> some View {
+        if buffer.kind == .query {
+            AvatarView(nick: buffer.name, size: metrics.iconSize + 1)
+                .opacity(isDimmed && !context.isSelected ? ContrastStrength.secondaryOpacity(0.55, increasesContrast: increasesContrast) : 1)
+        } else {
+            Text(glyph)
+                .font(.system(size: metrics.fontSize, weight: titleWeight))
+                .foregroundStyle(theme[textKey])
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
+    private var closeSlot: some View {
         TabCloseSlot(
             size: metrics.closeSlot,
-            isEnabled: style.tabsShowCloseButtons,
-            isTabHovered: context.isHovered,
+            isHovering: $isSlotHovered,
             foreground: context.isSelected ? palette.selectedText : palette.unreadText,
-            help: closeTitle,
-            action: onClose
+            // Over the name when the glyph gave way: the × hides the
+            // letters under it. Only an unselected tab is ever trimmed.
+            backing: context.isSelected ? nil : palette.liftBacking + [palette.hoverFill],
+            help: closeTitle
         ) {
-            if buffer.kind == .query {
-                AvatarView(nick: buffer.name, size: metrics.iconSize + 1)
-                    .opacity(isDimmed && !context.isSelected ? ContrastStrength.secondaryOpacity(0.55, increasesContrast: increasesContrast) : 1)
-            } else {
-                Text(glyph)
-                    .font(.system(size: metrics.fontSize, weight: titleWeight))
-                    .foregroundStyle(theme[textKey])
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
+            // A tap where the glyph was, with no pointer to show the ×
+            // first, is on the name: it selects.
+            if isGlyphHidden && !isSlotHovered { onSelect() } else { onClose() }
         }
         .accessibilityHidden(true)
     }
@@ -449,68 +500,66 @@ struct ConnectionDot: View {
 
 // MARK: Row controls
 
-/// The slot at the start of a channel or query tab: the tab's glyph, and
-/// its close button. With the pointer over the slot (and only the slot)
-/// the glyph gives way to a ×; anywhere else on the tab just dims the glyph
-/// a little, so passing over tabs never puts a × under the pointer.
+/// The close button at the start of a channel or query tab, over the slot
+/// that holds its glyph (`TabLabelLayout`). With the pointer over the slot
+/// (and only the slot) the tab hides its glyph and this draws a ×; anywhere
+/// else on the tab just dims the glyph a little, so passing over tabs
+/// never puts a × under the pointer.
 ///
-/// Its hover state is its own: pointing at it redraws this slot, not the
-/// row. With close buttons off (`tabs.showCloseButtons`) it's only the
-/// glyph, and clicks on it select the tab.
-struct TabCloseSlot<Glyph: View>: View {
+/// Its hover state is the tab's (`isHovering`): pointing at it redraws the
+/// one tab, not the row. With close buttons off (`tabs.showCloseButtons`)
+/// the tab has none, and clicks on its glyph select it.
+struct TabCloseSlot: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     let size: CGFloat
-    let isEnabled: Bool
-    /// The pointer is somewhere on the tab.
-    let isTabHovered: Bool
+    @Binding var isHovering: Bool
     /// Token for the ×: the tab's strongest text color, so it reads on the
     /// tab's fill in every theme.
     let foreground: String
+    /// What the tab draws under the slot while it's pointed at, bottom
+    /// layer first, to draw the × on: it hides a name that has taken the
+    /// glyph's place. Nil draws the × on whatever is there.
+    var backing: [String]?
     /// The ×'s tooltip: what it does.
     var help = "Close Tab"
     let action: () -> Void
-    @ViewBuilder let glyph: Glyph
-
-    @State private var isHovering = false
 
     var body: some View {
-        if isEnabled {
-            Button(action: action) {
-                ZStack {
-                    glyph
-                        .opacity(isHovering ? 0 : (isTabHovered ? 0.55 : 1))
-                    if isHovering {
-                        closeMark
-                    }
+        Button(action: action) {
+            ZStack {
+                if isHovering {
+                    closeMark
                 }
-                .frame(width: size, height: size)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(TabButtonStyle())
-            // One keyboard stop per tab: the tab, whose menu and actions close it.
-            .focusable(false)
-            .onHover { isHovering = $0 }
-            .animation(.easeOut(duration: 0.1), value: isHovering)
-            .animation(.easeOut(duration: 0.12), value: isTabHovered)
-            .help(help)
-        } else {
-            glyph
-                .frame(width: size, height: size)
-                .allowsHitTesting(false)
+            .frame(width: size, height: size)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(TabButtonStyle())
+        // One keyboard stop per tab: the tab, whose menu and actions close it.
+        .focusable(false)
+        .onHover { isHovering = $0 }
+        .animation(.easeOut(duration: 0.1), value: isHovering)
+        .help(help)
     }
 
     private var closeMark: some View {
         let color = theme[foreground]
+        let shape = RoundedRectangle(cornerRadius: max(3, TabMetrics.radius(style, forHeight: size)), style: .continuous)
         return Image(systemName: "xmark")
             .font(.system(size: (size * 0.46).rounded(), weight: .bold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
-            .background(
-                RoundedRectangle(cornerRadius: max(3, TabMetrics.radius(style, forHeight: size)), style: .continuous)
-                    .fill(color.opacity(theme.kind == .dark ? 0.18 : 0.12))
-            )
+            .background {
+                ZStack {
+                    if let backing {
+                        ForEach(Array(backing.enumerated()), id: \.offset) { _, key in
+                            shape.fill(theme[key])
+                        }
+                    }
+                    shape.fill(color.opacity(theme.kind == .dark ? 0.18 : 0.12))
+                }
+            }
             .transition(.opacity)
     }
 }

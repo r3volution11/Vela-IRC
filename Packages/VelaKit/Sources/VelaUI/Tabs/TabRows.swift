@@ -45,6 +45,8 @@ struct ChannelTabRow: View {
             id != selectedID && id != hoveredID && !reorder.isMoving(id)
         }
         let shortcutTargets = TabActions.shortcutTargets(in: session).map(\.id)
+        // Channels named alike but for their #s keep them (`ConversationGlyph`).
+        let twins = style.hidesPrefixWhenCut ? session.prefixTwins(among: buffers) : []
         // With the keyboard on this row, its selected tab has the ring.
         let keyboardRow = interaction.keyboardRow
 
@@ -91,7 +93,8 @@ struct ChannelTabRow: View {
                                 TabActions.close(buffer, app: app, uiState: uiState)
                             },
                             onHover: { interaction.setHovering($0, .buffer(buffer.id)) },
-                            closeTitle: TabDescriptions.closeAction(buffer, in: session, app: app)
+                            closeTitle: TabDescriptions.closeAction(buffer, in: session, app: app),
+                            keepsGlyph: twins.contains(buffer.id)
                         )
                         // In the title bar, a drag on a tab is the tab's, never the window's.
                         .excludedFromWindowDragRegion()

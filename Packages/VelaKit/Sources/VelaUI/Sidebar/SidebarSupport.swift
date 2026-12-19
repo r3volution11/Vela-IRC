@@ -192,6 +192,50 @@ extension NetworkSession {
         let rest = name.dropFirst(prefix.count)
         return (String(prefix), rest.isEmpty ? name : String(rest))
     }
+
+    /// The channels among `buffers` that keep their # wherever a name
+    /// doesn't fit (`ConversationGlyph.prefixTwins`). One pass over the
+    /// names, for a whole list of rows or tabs.
+    func prefixTwins(among buffers: [BufferModel]) -> Set<BufferID> {
+        let channels = buffers.filter { $0.kind == .channel }
+        guard channels.count > 1 else { return [] }
+        let twins = ConversationGlyph.prefixTwins(channels.map(\.name), channelTypes: isupport.channelTypes)
+        guard !twins.isEmpty else { return [] }
+        return Set(channels.filter { twins.contains($0.name) }.map(\.id))
+    }
+}
+
+/// When a sidebar row or a tab drops its glyph, a channel's `#` or a
+/// private chat's picture, to give its name that room
+/// (`navigation.hidePrefixWhenCut`): only when the whole name wouldn't
+/// fit with it. Whether it fits is decided where the row is laid out
+/// (`SidebarGlyphAndName`, `TabLabelLayout`), from widths it has anyway.
+/// VoiceOver reads the same either way: channels by name, private chats
+/// as "Conversation with …".
+nonisolated enum ConversationGlyph {
+    /// Whether the glyph gives way: the setting is on, the name doesn't
+    /// fit with it, and it isn't a channel with a prefix twin.
+    static func drops(nameFits: Bool, isEnabled: Bool, keepsGlyph: Bool) -> Bool {
+        isEnabled && !keepsGlyph && !nameFits
+    }
+
+    /// A channel's name without its type prefix, for comparing:
+    /// `##Linux` → `linux`.
+    static func bareName(_ name: String, channelTypes: Set<Character>) -> String {
+        String(name.drop { channelTypes.contains($0) || $0 == "#" }).lowercased()
+    }
+
+    /// The names among a network's `channels` that differ from another's
+    /// only in their type prefixes, like `#linux` and `##linux` on
+    /// Libera.Chat. Without their #s a tab would show both as `linux`, so
+    /// they keep them. Private chats have no prefix and are never twins.
+    static func prefixTwins(_ channels: [String], channelTypes: Set<Character>) -> Set<String> {
+        var byBareName: [String: [String]] = [:]
+        for name in channels {
+            byBareName[bareName(name, channelTypes: channelTypes), default: []].append(name)
+        }
+        return Set(byBareName.values.filter { $0.count > 1 }.joined())
+    }
 }
 
 /// Short labels for rail tiles.

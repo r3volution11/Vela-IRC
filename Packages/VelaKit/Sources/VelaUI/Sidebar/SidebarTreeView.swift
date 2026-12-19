@@ -163,28 +163,30 @@ struct SidebarTreeView: View {
         let queries = buffers.filter { $0.kind == .query }
         let channelIDs = channels.map(\.id)
         let queryIDs = queries.map(\.id)
+        let twins = style.hidesPrefixWhenCut ? session.prefixTwins(among: channels) : []
 
         return VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(channels.enumerated()), id: \.element.id) { index, buffer in
-                bufferRow(buffer, in: session, index: index, siblings: channelIDs, cursor: cursor)
+                bufferRow(buffer, in: session, index: index, siblings: channelIDs, twins: twins, cursor: cursor)
             }
             if !channels.isEmpty && !queries.isEmpty {
                 // Sets conversations a little apart from channels.
                 Color.clear.frame(height: 4)
             }
             ForEach(Array(queries.enumerated()), id: \.element.id) { index, buffer in
-                bufferRow(buffer, in: session, index: index, siblings: queryIDs, cursor: cursor)
+                bufferRow(buffer, in: session, index: index, siblings: queryIDs, twins: [], cursor: cursor)
             }
         }
     }
 
-    private func bufferRow(_ buffer: BufferModel, in session: NetworkSession, index: Int, siblings: [BufferID], cursor: BufferID?) -> some View {
+    private func bufferRow(_ buffer: BufferModel, in session: NetworkSession, index: Int, siblings: [BufferID], twins: Set<BufferID>, cursor: BufferID?) -> some View {
         let isLifted = bufferReorder.isDragging(buffer.id)
         return SidebarBufferRow(
             buffer: buffer,
             session: session,
             isSelected: app.selectedBufferID == buffer.id,
-            showsKeyboardFocus: cursor == buffer.id
+            showsKeyboardFocus: cursor == buffer.id,
+            keepsGlyph: twins.contains(buffer.id)
         )
             .background {
                 if isLifted {
@@ -414,6 +416,9 @@ struct SidebarBufferRow: View {
     let isSelected: Bool
     /// The keyboard is on this row (the sidebar has the focus).
     var showsKeyboardFocus = false
+    /// A channel whose name differs from another's only in its prefix
+    /// (`#linux`, `##linux`): its # stays even when the name doesn't fit.
+    var keepsGlyph = false
 
     @State private var hovering = false
 
@@ -421,16 +426,31 @@ struct SidebarBufferRow: View {
         let activity = BufferActivity(buffer: buffer, session: session)
         let foreground = theme[activity.foregroundKey(isSelected: isSelected)]
         let split = buffer.kind == .channel ? session.splitChannelPrefix(buffer.name) : ("", buffer.name)
+        let glyph = icon(prefix: split.0, foreground: foreground, isInactive: activity.isInactive)
+            .frame(width: SidebarMetrics.iconColumn)
+        let name = Text(split.1)
+            .font(.system(size: style.sidebarFontSize, weight: activity.isEmphasized && !isSelected ? .semibold : (isSelected ? .medium : .regular)))
+            .italic(activity.isInactive)
+            .foregroundStyle(foreground)
+            .lineLimit(1)
+            .truncationMode(.tail)
 
         HStack(spacing: SidebarMetrics.iconGap) {
-            icon(prefix: split.0, foreground: foreground, isInactive: activity.isInactive)
-                .frame(width: SidebarMetrics.iconColumn)
-            Text(split.1)
-                .font(.system(size: style.sidebarFontSize, weight: activity.isEmphasized && !isSelected ? .semibold : (isSelected ? .medium : .regular)))
-                .italic(activity.isInactive)
-                .foregroundStyle(foreground)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if style.hidesPrefixWhenCut && !keepsGlyph {
+                // The glyph only while the whole name fits beside it
+                // (`ConversationGlyph`): measured in this layout pass,
+                // from the name's own width.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: SidebarMetrics.iconGap) {
+                        glyph
+                        name
+                    }
+                    name
+                }
+            } else {
+                glyph
+                name
+            }
             Spacer(minLength: 4)
             if !isSelected {
                 SidebarActivityIndicator(activity: activity)

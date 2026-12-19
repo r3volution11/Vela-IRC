@@ -117,10 +117,16 @@ A row shows every tab before it scrolls, like Vivaldi:
 
 - **Tabs shrink to fit.** When a row's tabs are too wide for the window, the tabs you're not on get narrower, longest names first: short names like **#dn** stay whole, and the longer ones are all cut to the same width.
 - **The selected tab is always whole.** Its neighbors make room for it, and they grow and shrink smoothly as you switch tabs.
-- **Cut names fade out** on the right instead of ending in "…". The **#**, avatar or **×** and any unread or mention badge stay in full, and the tab's tooltip and VoiceOver always give the whole name.
+- **Cut names fade out** on the right instead of ending in "…", and take the room of their **#** or avatar first ([Long Names](#long-names)). Any unread or mention badge stays in full, and the tab's tooltip and VoiceOver always give the whole name.
 - **No tab gets narrower than about 58 points** at the default tab height (it grows with **Tab height** and rounder corners). When the tabs wouldn't fit even at that width, the row **scrolls** instead: every tab shows its whole name, the row fades at its edges, and a **»** menu lists every tab. Selecting a tab scrolls it into view.
 - Going back from scrolling to shrinking takes a little more room than going the other way, so a row doesn't flick between the two as you resize the window.
 
 The network row in the strip works the same way. In the title bar, networks keep their whole names in their compact group, and it scrolls when there are too many.
 
-The settings on this page are also keys in [settings.json](/reference/settings#tabs): `tabs.placement`, `tabs.roundness`, `tabs.serverRow`, `tabs.height`, `tabs.showUnreadBadges` and `tabs.showCloseButtons`.
+### Long Names
+
+A tab cut to fit drops its **#**, or the picture before a private conversation, and its name starts in its place, so more of it shows. <Device mac>The **×** is still there when you point at the start of the tab. </Device>Once there's room again, the tab is whole and its **#** comes back. Channels on one network whose names differ only in their **#**s, like **#linux** and **##linux** on Libera.Chat, keep theirs, so you can tell them apart.
+
+To keep every **#**, turn off **Hide the # when a name doesn't fit** in **Settings → Layout → Sidebar and Tabs**. It applies to the [sidebar](/guide/the-window#the-sidebar) too.
+
+The settings on this page are also keys in [settings.json](/reference/settings#tabs): `tabs.placement`, `tabs.roundness`, `tabs.serverRow`, `tabs.height`, `tabs.showUnreadBadges` and `tabs.showCloseButtons`, and for long names, [`navigation.hidePrefixWhenCut`](/reference/settings#navigation.hidePrefixWhenCut).
