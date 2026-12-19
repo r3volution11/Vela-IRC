@@ -190,7 +190,7 @@ struct WelcomeSantaRenders {
                     team.rotate(by: .radians(SantaFilm.turn(pose)))
                     team.draw(Image(decorative: picture, scale: scale), in: CGRect(x: -frame.width / 2, y: -frame.height / 2, width: frame.width, height: frame.height))
                 } else {
-                    SantaArt.draw(&context, size: size, scene: scene, flight: SantaFlight(exit: .starfield), time: nil)
+                    SantaArt.draw(&context, size: size, scene: scene, flight: SantaFlight(), time: nil, glints: false)
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -224,7 +224,7 @@ struct WelcomeSantaRenders {
         let devices: [(name: String, width: CGFloat, scale: CGFloat)] = [("mac-720", 720, 2), ("mac-welcome-440", 440, 2), ("iphone-402", 402, 3)]
         // Coming toward the moon (or the sun), in front of it, and past it.
         let moments = [("1-toward", 26), ("2-across", 44), ("3-past", 63)]
-        let flight = SantaFlight(exit: .starfield)
+        let flight = SantaFlight()
         for (time, id) in [("night", "vela-night"), ("day", "vela-day")] {
             var scene = WelcomeScene(theme: try builtInTheme(id))
             scene.snowCover = true
@@ -363,7 +363,7 @@ struct WelcomeSantaCost {
         scene.snowCover = true
         let santa = Self.santa
         for (device, size, scale) in [("Mac 720 pt @2x", CGSize(width: 720, height: 456), 2.0), ("iPhone 402 pt @3x", CGSize(width: 402, height: 255), 3.0)] {
-            let flight = SantaFlight(exit: .starfield)
+            let flight = SantaFlight()
             let length = SantaFlight.length * size.width
             let box = santa.bounds(length: length)
             let frame = CGSize(width: ceil(box.width + 6), height: ceil(box.height + 6))
