@@ -35,7 +35,7 @@
 # encoded by video-encode.zsh, H.264 with no audio, its end faded back to
 # its first frame so it loops. First it goes through
 # video-tools/cadence.zsh: a recording that came out choppy (frames missed
-# in steady motion) isn't made into a clip, and the script says so;
+# in steady motion, or a freeze and then a jump) isn't made into a clip, and the script says so;
 # VELA_VIDEO_CADENCE=report prints the numbers and encodes it anyway.
 # Needs Tart, ffmpeg and cwebp, the VM's SSH
 # key in ~/.tart/vela-ssh, and network access in the VM (the demo's images
