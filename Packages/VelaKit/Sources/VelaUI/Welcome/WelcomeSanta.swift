@@ -70,8 +70,7 @@ nonisolated struct WelcomeSanta: Equatable, Sendable {
     }
 
     /// Santa's middle in the team's own units: through
-    /// `transform(at:length:heading:)`, where he is on screen (where the
-    /// lightspeed streaks might start).
+    /// `transform(at:length:heading:)`, where he is on screen.
     var santaPoint: CGPoint { CGPoint(x: -0.3, y: -1.0) }
 
     // MARK: Layout
