@@ -9,20 +9,21 @@
 // Light by design, for the slowest supported Macs:
 // - one canvas behind the hero, drawn at most 30 times a second, with each
 //   flake a small sprite drawn ahead of time (no gradients per frame);
-// - the line of snow on the pictures' edges, a hundred or more pieces that
-//   change slowly, kept in a small canvas of its own that's copied onto the
-//   snow each frame, while the next one is drawn a third at a time, so that
-//   every three frames it's new and no one frame draws it all;
+// - the snowbanks on the pictures' edges, kept in a small canvas of their
+//   own that's drawn again 10 times a second and copied onto the snow each
+//   frame;
 // - about 50 to 90 flakes, fewer on smaller screens;
 // - quieter behind the hero's text and buttons, so they stay easy to read;
 // - it stops while the hero is off screen or the tab is hidden;
 // - with Reduce Motion, one still frame.
 //
 // Flakes at the devices' depth flow around the pictures under the hero, and
-// the snow that lands on their top edges builds a thin line there, one flake
-// deep, that keeps melting, so it never piles up. With Reduce Motion, the
-// still frame shows the line as it is once it has built. The pictures'
-// places are read with the rest of the layout, never per frame.
+// the snow that lands on their top edges builds a snowbank along each: one
+// uneven drift, higher in some places than others, that each flake that
+// lands on it adds a clump to, where it lands. The bank keeps melting and
+// settling, slowly, so it never piles up past a low height. With Reduce
+// Motion, the still frame shows the bank as it is once it has built. The
+// pictures' places are read with the rest of the layout, never per frame.
 
 type Range = readonly [number, number]
 
@@ -60,12 +61,8 @@ const FULL_AREA = 1440 * 1000
  */
 const GLOW = 3.2
 const SOFT = 1.5
-/**
- * On a light page, how dark a flake's shadow is under its middle: point and
- * soft (near) flakes, and snow settled on an edge, lighter, since its pieces
- * lie side by side and their shadows add up.
- */
-const SHADE = { point: 0.4, soft: 0.26, settled: 0.22 }
+/** On a light page, how dark a flake's shadow is under its middle: point and soft (near) flakes. */
+const SHADE = { point: 0.4, soft: 0.26 }
 /** Behind the hero's text and buttons, flakes dim to this much (near ones more), and back over this many pixels. */
 const CALM = { point: 0.7, soft: 0.3, edge: 36 }
 /**
@@ -74,33 +71,47 @@ const CALM = { point: 0.7, soft: 0.3, edge: 36 }
  */
 const FLOW = { approach: 110, side: 90 }
 /**
- * The line of snow on the pictures' top edges, one flake deep, along the
- * flat part of each edge and clear of the pictures in front of it by
- * `clear` pixels. A flake that lands where there's room stays `rest`
- * seconds; where there isn't, it passes behind the picture. Finer snow, too
- * small to see falling, settles at `dust` flakes a second for every 1,000
- * pixels of edge, of `dustRadius`, again only where there's room, and
- * appears over `settle` seconds. Each piece melts over its last `melt`
- * seconds, shrinking as it fades. Settled snow spreads to `widen` times its
- * width as it settles, `sink` of its core below the edge, where the picture
- * hides it, so it sits flat on the edge. It holds `room` of its width.
+ * The snowbank on each picture's top edge, a height in CSS pixels for every
+ * `slot` pixels across, along the flat part of the edge and partway down its
+ * rounded corners, and clear of the pictures in front of it by `clear`
+ * pixels.
+ * - It's at most `height` pixels high: from the first value on a small
+ *   picture to the second on a wide one. On a corner, less, down to nothing
+ *   where the corner has curved `ends` of the way down.
+ * - It builds to about `full` of that, from fine snow, too small to see
+ *   falling, that settles in bumps `dust` (half-width and height, in pixels)
+ *   all along it, more thickly in some places (`drift`), so it's higher
+ *   there, and never less than `dip` as thickly as on average; and from
+ *   the flakes that land on it, each a clump `clump` times its core's
+ *   radius wide and high, where it lands, that sinks into the bank over
+ *   `settle` seconds.
+ * - It melts by `melt` of its height a second, plus `thaw` pixels, settles
+ *   by spreading `smooth` square pixels a second, and is never steeper than
+ *   `slope`, so its clumps round off and slump over time.
+ * - Its ends overhang a little, by up to `lip` pixels.
+ * - It's drawn rounded: its surface is evened out over about `round`
+ *   pixels, so every clump is a soft mound.
  */
-const LINE = {
-  rest: [14, 26] as Range,
-  dust: 34,
-  dustRadius: [1.1, 2.5] as Range,
-  dustLife: [12, 26] as Range,
-  settle: 0.5,
-  melt: 3,
-  widen: 1.9,
-  sink: 0.3,
-  room: 0.32,
+const BANK = {
+  slot: 2,
+  height: [4, 9] as Range,
+  ends: 0.5,
+  full: 0.6,
+  dust: [[3, 7], [0.4, 1.2]] as readonly [Range, Range],
+  drift: 0.85,
+  dip: 0.55,
+  clump: [2, 1] as Range,
+  settle: 0.6,
+  melt: 0.08,
+  thaw: 0.02,
+  smooth: 1.2,
+  slope: 0.55,
+  lip: 1.6,
+  round: 10,
   clear: 6,
-  /** The line's next canvas is drawn over this many frames, a share of its pieces in each. */
-  steps: 3,
+  /** How often the banks' own canvas is drawn again, in seconds. */
+  redraw: 0.1,
 }
-/** The width of a slot on an edge, in CSS pixels, for keeping track of where snow lies. */
-const SLOT = 2
 /** The same snow on every visit, so pictures of it can be compared. */
 const SEED = 20261225
 
@@ -127,40 +138,54 @@ type Flake = {
 
 type Box = { left: number; top: number; right: number; bottom: number }
 
-/** A picture under the hero: flakes flow around it, and snow settles on its top edge. */
+/** A picture under the hero: flakes flow around it, and snow builds up on its top edge. */
 type Picture = Box & {
-  /** Where snow can lie on its top edge: the flat part, clear of the pictures in front of it. */
-  spans: Range[]
-  /** Their total length, in CSS pixels. */
-  length: number
-  /** Which slots of its top edge hold snow, counted from its left. */
-  taken: Uint8Array
-  /** Fine snow it's owed, in flakes. */
-  due: number
+  /** The snowbanks on its top edge: one, or more where pictures in front of it break the edge up. */
+  banks: Bank[]
 }
 
-/** A piece of snow settled on a picture's top edge. */
+/** A snowbank along part of a picture's top edge. */
+type Bank = {
+  top: number
+  /** Where its first slot is, and how far apart its slots are, in CSS pixels. */
+  from: number
+  step: number
+  /** The snow's height above the edge at each slot, and the most it can be there. */
+  height: Float32Array
+  most: Float32Array
+  /** How far the edge has curved down at each slot, on a rounded corner. */
+  drop: Float32Array
+  /** The most snow it can hold anywhere, and how far down its ends are. */
+  highest: number
+  lowest: number
+  /** Fixed small unevenness of its surface at each slot, so it isn't smooth. */
+  grain: Float32Array
+  /** Where fine snow falls: the running total of each slot's share, so drifts build where it falls most. */
+  shares: Float32Array
+  /** Whether each end is on a rounded corner (and overhangs it), rather than against a picture in front. */
+  corners: readonly [boolean, boolean]
+  /** Fine snow it's owed, in bumps, and how many a second it gets. */
+  due: number
+  rate: number
+  /** Its surface as drawn, rounded (BANK.round), and room to work in, a slot each. */
+  view: Float32Array
+  scratch: Float32Array
+}
+
+/** A flake that has just landed on a bank, sinking into it. */
 type Grain = {
-  picture: Picture
+  bank: Bank
   x: number
-  /** Its core's radius, in CSS pixels, before the theme's size. */
   radius: number
-  /** Its sprite's radius, in CSS pixels. */
   reach: number
   soft: false
-  settled: true
   sprite?: HTMLCanvasElement
   alpha: number
-  /** Seconds since it settled, and seconds it has left. */
   age: number
-  life: number
-  /** Fine snow appears as it settles; a flake that lands is already there. */
-  appears: boolean
-  /** The slots it holds on its picture's edge. */
-  from: number
-  to: number
-  /** In the line's canvas that's showing; until it is (a flake that has just landed), it's drawn on its own each frame. */
-  cached: boolean
+  /** The clump it leaves: its half-width, the snow it brings (square pixels), and how much it has given so far. */
+  half: number
+  snow: number
+  given: number
 }
 
 type Colors = { core: number[]; edge: number[]; glow: number[]; shade?: number[]; opacity: number; size: number }
@@ -178,18 +203,14 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
   let devices: Picture[] = []
   let places = ''
   let grains: Grain[] = []
-  // The line's own canvases: bands across the snow's canvas, around the
-  // pictures' top edges, from lineTop down lineHeight CSS pixels. One is
-  // shown while the next is drawn, from the pieces queued when it began.
-  let line = document.createElement('canvas')
-  let next = document.createElement('canvas')
-  let lineTop = 0
-  let lineHeight = 0
-  let lineDirty = true
-  let lineDrawn = 0
-  let lineStep = 0
-  const queued: Grain[] = []
-  let queuedIn = 0
+  // The banks' own canvas: a band across the snow's canvas, around the
+  // pictures' top edges, from bandTop down bandHeight CSS pixels.
+  const band = document.createElement('canvas')
+  let bandTop = 0
+  let bandHeight = 0
+  let bandAt = 0
+  let bandDirty = true
+  let bandShows = false
   let scale = 1
   let flakes: Flake[] = []
   let colors = readColors(canvas)
@@ -235,28 +256,23 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
         top: box.top - placed.top,
         right: box.right - placed.left,
         bottom: box.bottom - placed.top,
-        corner: cornerOf(el, box.width),
+        corner: cornerOf(el, box),
       }))
       .sort((a, b) => a.top - b.top)
-    const placesNow = pictures.map((d) => [d.left, d.top, d.right, d.bottom, d.corner].map(Math.round).join()).join(';')
+    const placesNow = pictures.map((d) => [d.left, d.top, d.right, d.bottom, ...d.corner].map(Math.round).join()).join(';')
     const moved = placesNow !== places
     if (moved) {
       places = placesNow
-      // Snow lies on a top edge only inside the canvas, along its flat part,
-      // and not where another picture covers the space just above it.
-      devices = pictures.map((d) => {
+      // Snow lies on a top edge only inside the canvas, along its flat part
+      // and partway down its corners, and not where another picture covers
+      // the space just above it. Snow that was there already moves with it.
+      const before = devices
+      devices = pictures.map((d, i) => {
         const covers = pictures.filter((o) => o !== d && o.top < d.top && o.bottom > d.top)
-        const spans = d.top < newHeight - 2 ? spansOf([[d.left + d.corner, d.right - d.corner]], covers) : []
-        return {
-          left: d.left,
-          top: d.top,
-          right: d.right,
-          bottom: d.bottom,
-          spans,
-          length: spans.reduce((sum, [from, to]) => sum + to - from, 0),
-          taken: new Uint8Array(Math.ceil((d.right - d.left) / SLOT) + 1),
-          due: 0,
-        }
+        const flat: Range = [d.left + d.corner[0], d.right - d.corner[0]]
+        const spans = d.top < newHeight - 2 ? spansOf([flat], covers) : []
+        const banks = spans.map((span, j) => newBank(d, span, flat, before[i]?.banks[j]))
+        return { left: d.left, top: d.top, right: d.right, bottom: d.bottom, banks }
       })
       for (const flake of flakes) flake.around = undefined
       grains = []
@@ -286,28 +302,99 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
         for (const flake of flakes) flake.x *= width / oldWidth
       }
       for (const flake of flakes) dress(flake)
-      for (const grain of grains) dress(grain)
     }
-    if (moved || resized) sizeLine()
-    // With Reduce Motion, the still frame has the line as it is once built.
-    if (moved && motion.matches && !grains.length) settleAll()
+    if (moved || resized) sizeBand()
+    // With Reduce Motion, the still frame has the banks as they are once built.
+    if (moved && motion.matches) settleAll()
     if (resized || !raf) draw()
   }
 
-  // The line's canvas: as wide as the snow's, and as tall as the pictures'
-  // top edges and the largest settled piece need.
-  function sizeLine() {
-    const tops = devices.filter((d) => d.length).map((d) => d.top)
-    const biggest = Math.max(LINE.dustRadius[1], ...LAYERS.filter((layer) => layer.flows).map((layer) => layer.radius[1]))
-    const band = Math.ceil(biggest * colors.size * GLOW * 1.25)
-    lineTop = tops.length ? Math.floor(Math.min(...tops)) - band : 0
-    lineHeight = tops.length ? Math.ceil(Math.max(...tops)) + band - lineTop : 0
-    for (const band of [line, next]) {
-      band.width = Math.max(1, Math.round(width * scale))
-      band.height = Math.max(1, Math.round(lineHeight * scale))
+  // A snowbank along a span of a picture's top edge. Where the span reaches
+  // the end of the edge's flat part, the bank goes on down the rounded
+  // corner, thinning, until the corner has curved BANK.ends of the way down.
+  // The snow on the edge before it moved, if any, is carried over.
+  function newBank(d: Box & { corner: readonly [number, number] }, [from, to]: Range, flat: Range, old?: Bank): Bank {
+    const [rx, ry] = d.corner
+    const reach = rx * Math.sqrt(1 - (1 - BANK.ends) ** 2)
+    const corners = [from <= flat[0] + 0.5 && rx > 0, to >= flat[1] - 0.5 && rx > 0] as const
+    const start = corners[0] ? flat[0] - reach : from
+    const end = corners[1] ? flat[1] + reach : to
+    const n = Math.max(2, Math.round((end - start) / BANK.slot) + 1)
+    const step = (end - start) / (n - 1)
+    const most = Math.min(BANK.height[1], Math.max(BANK.height[0], 3.5 + (d.right - d.left) * 0.0055))
+    const bank: Bank = {
+      top: d.top,
+      from: start,
+      step,
+      height: new Float32Array(n),
+      most: new Float32Array(n),
+      drop: new Float32Array(n),
+      highest: most,
+      lowest: 0,
+      grain: new Float32Array(n),
+      shares: new Float32Array(n),
+      corners,
+      due: 0,
+      rate: 0,
+      view: new Float32Array(n),
+      scratch: new Float32Array(n),
     }
-    lineDrawn = 0
-    lineDirty = true
+    // Drifts: fine snow falls more thickly in some places, a few wide swells
+    // along the bank, so it's higher there.
+    const waves = [0, 1, 2].map(() => [lerp([80, 400], random()), random() * Math.PI * 2, lerp([0.5, 1], random())])
+    let total = 0
+    for (let i = 0; i < n; i++) {
+      const x = start + i * step
+      const past = Math.max(flat[0] - x, x - flat[1], 0)
+      const drop = rx > 0 && past > 0 ? ry * (1 - Math.sqrt(Math.max(0, 1 - (past / rx) ** 2))) : 0
+      bank.drop[i] = drop
+      bank.lowest = Math.max(bank.lowest, drop)
+      bank.most[i] = most * Math.max(0, 1 - drop / (1.3 * BANK.ends * ry || 1)) ** 0.6
+      bank.grain[i] = random()
+      let swell = 0
+      let sum = 0
+      for (const [length, phase, weight] of waves) {
+        swell += Math.sin((x / length) * Math.PI * 2 + phase) * weight
+        sum += weight
+      }
+      total += Math.max(BANK.dip, 1 + BANK.drift * (swell / sum)) * (bank.most[i] / most)
+      bank.shares[i] = total
+    }
+    for (let i = 0; i < n; i++) bank.shares[i] /= total
+    // Its surface's unevenness: soft lumps several pixels wide, up to about a pixel high.
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 1; i < n - 1; i++) bank.scratch[i] = (bank.grain[i - 1] + bank.grain[i] + bank.grain[i + 1]) / 3
+      for (let i = 1; i < n - 1; i++) bank.grain[i] = bank.scratch[i]
+    }
+    for (let i = 0; i < n; i++) bank.grain[i] = Math.max(0, bank.grain[i] - 0.35) * 1.4
+    // Enough fine snow to hold the bank near BANK.full of its height as it melts.
+    const [[w0, w1], [h0, h1]] = BANK.dust
+    const bump = ((w0 + w1) / 2) * ((h0 + h1) / 2)
+    bank.rate = ((BANK.melt * BANK.full * most + BANK.thaw) * (end - start)) / bump
+    if (old) {
+      const k = most / Math.max(0.01, old.highest)
+      for (let i = 0; i < n; i++) {
+        const at = (i / (n - 1)) * (old.height.length - 1)
+        const j = Math.floor(at)
+        const t = at - j
+        const value = old.height[j] * (1 - t) + (old.height[Math.min(j + 1, old.height.length - 1)] ?? 0) * t
+        bank.height[i] = Math.min(bank.most[i], value * k)
+      }
+    }
+    return bank
+  }
+
+  // The banks' canvas: as wide as the snow's, and as tall as the banks, their
+  // soft edges and their overhangs need.
+  function sizeBand() {
+    const banks = devices.flatMap((d) => d.banks)
+    const above = Math.ceil(BANK.height[1] + 8)
+    const below = Math.ceil(Math.max(4, ...banks.map((bank) => bank.lowest + 4)))
+    bandTop = banks.length ? Math.floor(Math.min(...banks.map((bank) => bank.top))) - above : 0
+    bandHeight = banks.length ? Math.ceil(Math.max(...banks.map((bank) => bank.top))) + below - bandTop : 0
+    band.width = Math.max(1, Math.round(width * scale))
+    band.height = Math.max(1, Math.round(bandHeight * scale))
+    bandDirty = true
   }
 
   function newFlake(layer: Layer): Flake {
@@ -330,7 +417,7 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
     }
   }
 
-  // A flake's (or settled snow's) size and look in the site's theme.
+  // A flake's size and look in the site's theme.
   function dress(flake: Flake | Grain) {
     flake.reach = flake.radius * colors.size * (flake.soft && !colors.shade ? SOFT : GLOW)
     flake.sprite = spriteFor(flake)
@@ -339,8 +426,7 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
   // A flake's look, drawn once for its size and the site's theme.
   function spriteFor(flake: Flake | Grain): HTMLCanvasElement {
     const size = Math.ceil(flake.reach * 2 * scale) + 2
-    const settled = 'settled' in flake && !!colors.shade
-    const key = `${flake.soft ? 's' : settled ? 'g' : 'p'}${size}`
+    const key = `${flake.soft ? 's' : 'p'}${size}`
     let sprite = sprites.get(key)
     if (sprite) return sprite
     sprite = document.createElement('canvas')
@@ -360,7 +446,7 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
       // from the page by a faint, wide shadow all round it, a little below,
       // so it reads as snow catching the light. Near flakes are softer still.
       const body = r / GLOW
-      const dark = flake.soft ? SHADE.soft : settled ? SHADE.settled : SHADE.point
+      const dark = flake.soft ? SHADE.soft : SHADE.point
       fill(c, c + body * 0.2, r - body * 0.2, [[0, shade, dark], [0.3, shade, dark * 0.8], [0.55, shade, dark * 0.42], [0.78, shade, dark * 0.14], [1, shade, 0]])
       fill(c, c, body * 1.15, flake.soft ? [[0, core, 0.95], [0.35, core, 0.85], [1, core, 0]] : [[0, core, 1], [0.55, core, 1], [1, core, 0]])
     } else if (flake.soft) {
@@ -390,84 +476,181 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
     settleFor(seconds)
   }
 
-  // The line on the pictures' edges: what's melted goes, and fine snow
-  // settles where there's room.
+  // The banks over `seconds`: what has just landed sinks in, fine snow
+  // settles, and the snow melts and settles.
   function settleFor(seconds: number) {
     for (let i = grains.length - 1; i >= 0; i--) {
       const grain = grains[i]
       grain.age += seconds
-      grain.life -= seconds
-      if (grain.life > 0) continue
-      free(grain)
+      const given = Math.min(1, grain.age / BANK.settle)
+      heap(grain.bank, grain.x, grain.half, grain.snow * (given - grain.given))
+      grain.given = given
+      if (given < 1) continue
       grains[i] = grains[grains.length - 1]
       grains.pop()
     }
+    const [widths, heights] = BANK.dust
     for (const picture of devices) {
-      if (!picture.length) continue
-      picture.due += (LINE.dust * picture.length * seconds) / 1000
-      for (; picture.due >= 1; picture.due--) dust(picture, 0, lerp(LINE.dustLife, random()))
+      for (const bank of picture.banks) {
+        bank.due += bank.rate * seconds
+        for (; bank.due >= 1; bank.due--) {
+          const half = lerp(widths, random())
+          heap(bank, bank.from + slotFor(bank, random()) * bank.step, half, half * lerp(heights, random()))
+        }
+        weather(bank, seconds)
+      }
     }
+  }
+
+  // Where a share `at` of a bank's fine snow has fallen: the slot it lands in.
+  function slotFor(bank: Bank, at: number): number {
+    let lo = 0
+    let hi = bank.shares.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (bank.shares[mid] < at) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+
+  // Snow added to a bank at x: a rounded heap `half` pixels either side,
+  // holding `snow` square pixels in all.
+  function heap(bank: Bank, x: number, half: number, snow: number) {
+    if (snow <= 0) return
+    const n = bank.height.length
+    const from = Math.max(0, Math.ceil((x - half - bank.from) / bank.step))
+    const to = Math.min(n - 1, Math.floor((x + half - bank.from) / bank.step))
+    let sum = 0
+    for (let i = from; i <= to; i++) sum += 1 + Math.cos((Math.PI * (bank.from + i * bank.step - x)) / half)
+    if (sum <= 0) return
+    const k = snow / (sum * bank.step)
+    for (let i = from; i <= to; i++) {
+      bank.height[i] = Math.min(bank.most[i] * 1.15, bank.height[i] + k * (1 + Math.cos((Math.PI * (bank.from + i * bank.step - x)) / half)))
+    }
+  }
+
+  // A bank melts, a share of its height and a little more, and settles: it
+  // spreads out a little and slumps wherever it's steeper than BANK.slope,
+  // so its clumps round off. It's never higher than it can be.
+  function weather(bank: Bank, seconds: number) {
+    const h = bank.height
+    const s = bank.scratch
+    const n = h.length
+    const spread = Math.min(0.45, (BANK.smooth * seconds) / (bank.step * bank.step))
+    for (let i = 0; i < n; i++) {
+      const left = i > 0 ? h[i - 1] : h[i]
+      const right = i < n - 1 ? h[i + 1] : h[i]
+      s[i] = h[i] + spread * (left - 2 * h[i] + right)
+    }
+    const melt = 1 - BANK.melt * seconds
+    const thaw = BANK.thaw * seconds
+    const steep = BANK.slope * bank.step
+    for (let i = 0; i < n; i++) h[i] = Math.max(0, s[i] * melt - thaw)
+    for (let i = 0; i < n - 1; i++) {
+      const d = h[i + 1] - h[i]
+      if (d > steep) {
+        const move = (d - steep) / 2
+        h[i + 1] -= move
+        h[i] += move
+      } else if (d < -steep) {
+        const move = (-d - steep) / 2
+        h[i] -= move
+        h[i + 1] += move
+      }
+    }
+    for (let i = 0; i < n; i++) if (h[i] > bank.most[i]) h[i] = bank.most[i]
+  }
+
+  // How far above the picture's top edge a bank's surface is at x, if the
+  // bank reaches x (on a corner, the edge is lower, so it can be less than 0).
+  function riseOf(bank: Bank, x: number): number | undefined {
+    const at = (x - bank.from) / bank.step
+    if (at < 0 || at > bank.height.length - 1) return undefined
+    const i = Math.floor(at)
+    const j = Math.min(i + 1, bank.height.length - 1)
+    const t = at - i
+    return (bank.view[i] - bank.drop[i]) * (1 - t) + (bank.view[j] - bank.drop[j]) * t
+  }
+
+  // A bank's surface as drawn: its heights evened out over about
+  // BANK.round pixels (three passes of a running average), so its clumps
+  // are rounded.
+  function round(bank: Bank) {
+    const n = bank.height.length
+    const reach = Math.max(1, Math.round(BANK.round / bank.step / 2))
+    let from = bank.height
+    for (let pass = 0; pass < 3; pass++) {
+      const to = pass % 2 ? bank.scratch : bank.view
+      let sum = 0
+      for (let k = -reach; k <= reach; k++) sum += from[clamp(k, 0, n - 1)]
+      for (let i = 0; i < n; i++) {
+        to[i] = sum / (2 * reach + 1)
+        sum += from[Math.min(n - 1, i + reach + 1)] - from[Math.max(0, i - reach)]
+      }
+      from = to
+    }
+    if (from !== bank.view) bank.view.set(from)
+    for (let i = 0; i < n; i++) bank.view[i] = Math.min(bank.view[i], bank.most[i])
+  }
+
+  // The bank under x on a picture, and how far above the edge its surface is there.
+  function bankAt(picture: Picture, x: number): [Bank, number] | undefined {
+    for (const bank of picture.banks) {
+      const rise = riseOf(bank, x)
+      if (rise !== undefined) return [bank, rise]
+    }
+    return undefined
   }
 
   const swayOf = (flake: Flake) => Math.sin(flake.phase + time * flake.swayRate) * flake.sway
 
-  // A piece of snow settles on a picture's top edge at x, if it's on the
-  // flat part and there's room: the slots its core covers are free.
-  function settle(picture: Picture, x: number, piece: Pick<Grain, 'radius' | 'soft' | 'alpha' | 'age' | 'life' | 'appears'>): boolean {
-    if (!picture.spans.some(([from, to]) => x >= from && x <= to)) return false
-    const half = piece.radius * colors.size * LINE.widen * LINE.room
-    const from = Math.max(0, Math.floor((x - half - picture.left) / SLOT))
-    const to = Math.min(picture.taken.length - 1, Math.floor((x + half - picture.left) / SLOT))
-    for (let i = from; i <= to; i++) if (picture.taken[i]) return false
-    for (let i = from; i <= to; i++) picture.taken[i] = 1
-    const grain: Grain = { ...piece, picture, x, from, to, reach: 0, settled: true, cached: false }
-    dress(grain)
-    grains.push(grain)
-    return true
-  }
-
-  function free(grain: Grain) {
-    grain.picture.taken.fill(0, grain.from, grain.to + 1)
-  }
-
-  // Fine snow, too small to see falling, settling somewhere on a picture's
-  // edge: `age` seconds ago, with `life` seconds left.
-  function dust(picture: Picture, age: number, life: number) {
-    let at = random() * picture.length
-    const span = picture.spans.find(([from, to]) => (at -= to - from) <= 0) ?? picture.spans[0]
-    const x = span[1] + at
-    settle(picture, x, { radius: lerp(LINE.dustRadius, random()), soft: false, alpha: lerp([0.75, 1], random()), age, life, appears: true })
-  }
-
-  // The line as it is once built, for the still frame with Reduce Motion:
-  // as it would be after half a minute of snow.
+  // The banks as they are once built, for the still frame with Reduce Motion:
+  // as they would be after 45 seconds of fine snow.
   function settleAll() {
-    for (let i = 0; i < 300; i++) settleFor(0.1)
-    lineDirty = true
+    for (let i = 0; i < 450; i++) settleFor(0.1)
+    bandDirty = true
   }
 
   // Near a side, a flake eases outward so it clears the picture by its top,
-  // then stays clear beside it. Elsewhere it lands on the top edge if there's
-  // room, or passes behind the picture.
+  // then stays clear beside it. Elsewhere it lands on the snowbank there, or
+  // where there's none, passes behind the picture.
   function flowAround(flake: Flake, seconds: number) {
     const core = flake.radius * colors.size
     const x = flake.x + swayOf(flake)
     const box = flake.around ?? devices.find((d) => x > d.left - core * 2 && x < d.right + core * 2 && flake.y < d.bottom)
     if (!box) return
-    const gap = box.top - core - flake.y
+    const under = flake.around ? undefined : bankAt(box, x)
+    const gap = box.top - (under ? under[1] : 0) - core * 0.6 - flake.y
     if (flake.y > box.bottom) {
       flake.around = undefined
     } else if (flake.around) {
       const clear = flake.side < 0 ? box.left - core * 2 : box.right + core * 2
-      if (gap > 0) flake.x += (clear - x) * Math.min(1, (flake.speed * seconds) / gap)
+      const top = box.top - core - flake.y
+      if (top > 0) flake.x += (clear - x) * Math.min(1, (flake.speed * seconds) / top)
       else if (flake.side * (x - clear) < 0) flake.x += clear - x
     } else if (gap <= FLOW.approach && gap > 0 && Math.min(x - box.left, box.right - x) < FLOW.side) {
       flake.around = box
       flake.side = x - box.left < box.right - x ? -1 : 1
-    } else if (gap <= 0 && gap > -flake.speed * seconds - 1) {
-      // It lands and stays, and a new flake starts at the top in its place.
-      const piece = { radius: flake.radius, soft: false as const, alpha: flake.alpha, age: 0, life: lerp(LINE.rest, random()), appears: false }
-      if (!settle(box, x, piece)) return
+    } else if (under && gap <= 0 && gap > -flake.speed * seconds - 1) {
+      // It lands on the bank and sinks into it, leaving a clump, and a new
+      // flake starts at the top in its place.
+      const [wide, high] = BANK.clump
+      const grain: Grain = {
+        bank: under[0],
+        x,
+        radius: flake.radius,
+        reach: 0,
+        soft: false,
+        alpha: flake.alpha,
+        age: 0,
+        half: core * wide * lerp([0.8, 1.3], random()),
+        snow: 0,
+        given: 0,
+      }
+      grain.snow = grain.half * core * high * lerp([0.7, 1.3], random())
+      dress(grain)
+      grains.push(grain)
       flake.y = -flake.reach - random() * 30
       flake.x = random() * width
     }
@@ -476,13 +659,13 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
   function draw() {
     ctx!.setTransform(scale, 0, 0, scale, 0, 0)
     ctx!.clearRect(0, 0, width, height)
-    // The snow on the edges, behind the falling flakes: the line's canvas,
-    // then what has just landed.
-    if (grains.length || lineDrawn) {
-      drawLine()
+    // The banks, behind the falling flakes: their canvas, drawn again if it's
+    // due, then the flakes that have just landed, sinking in.
+    if (bandHeight) {
+      if (bandDirty || time - bandAt >= BANK.redraw || time < bandAt) drawBanks()
       ctx!.globalAlpha = 1
-      if (lineDrawn) ctx!.drawImage(line, 0, lineTop, width, lineHeight)
-      for (const grain of grains) if (!grain.cached) drawGrain(ctx!, grain)
+      if (bandShows) ctx!.drawImage(band, 0, bandTop, width, bandHeight)
+      for (const grain of grains) drawGrain(grain)
     }
     for (const flake of flakes) {
       const fade = fadeAt(flake.y)
@@ -502,51 +685,94 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
     }
   }
 
-  // The line on the edges, in its own canvas, but for a flake that has just
-  // landed and is still settling. The next canvas takes LINE.steps frames:
-  // it starts with the pieces settled then, draws a share of them each
-  // frame, and then is shown in place of the last. After a change of layout
-  // or theme, it's drawn all at once.
-  function drawLine() {
-    const g = next.getContext('2d')!
-    if (lineDirty) lineStep = 0
-    if (lineStep === 0) {
-      g.setTransform(1, 0, 0, 1, 0, 0)
-      g.clearRect(0, 0, next.width, next.height)
-      queued.length = 0
-      for (const grain of grains) if (grain.appears || grain.age >= LINE.settle) queued.push(grain)
-      queuedIn = 0
+  // The banks, in their own canvas. Each is one shape: its surface, with
+  // rounded ends that overhang the corners a little, and its foot behind the
+  // picture, which hides it, so it sits on the edge. It's lit from above
+  // and shaded cool toward the edge, in a soft glow (on a dark page) or
+  // shadow (on a light one) that sets it apart.
+  function drawBanks() {
+    const g = band.getContext('2d')!
+    g.setTransform(scale, 0, 0, scale, 0, -bandTop * scale)
+    g.clearRect(0, bandTop, width, bandHeight)
+    bandShows = false
+    const { core, edge, glow, shade } = colors
+    const halo = shade ?? glow
+    const soft = shade ? [0.03, 0.04, 0.05, 0.06] : [0.04, 0.06, 0.08, 0.1]
+    for (const picture of devices) {
+      for (const bank of picture.banks) {
+        round(bank)
+        if (!bank.view.some((h) => h > 0.05)) continue
+        bandShows = true
+        g.globalAlpha = colors.opacity * fadeAt(bank.top)
+        // The glow or shadow: the shape a little larger, four times, nearer and darker each time.
+        for (let k = 0; k < soft.length; k++) {
+          g.fillStyle = rgba(halo, soft[k])
+          g.fill(bankShape(bank, (soft.length - k) * 1.2))
+        }
+        const fill = g.createLinearGradient(0, bank.top - bank.highest, 0, bank.top + Math.max(2, bank.lowest * 0.6))
+        if (shade) {
+          fill.addColorStop(0, rgba(core, 1))
+          fill.addColorStop(0.55, rgba(core, 1))
+          fill.addColorStop(1, rgba(mix(core, shade, 0.3), 1))
+        } else {
+          fill.addColorStop(0, rgba(core, 1))
+          fill.addColorStop(0.4, rgba(mix(core, edge, 0.5), 1))
+          fill.addColorStop(0.75, rgba(edge, 1))
+          fill.addColorStop(1, rgba(mix(edge, glow, 0.4), 1))
+        }
+        g.fillStyle = fill
+        g.fill(bankShape(bank, 0))
+      }
     }
-    lineStep = lineDirty ? LINE.steps : lineStep + 1
-    const upTo = Math.ceil((queued.length * lineStep) / LINE.steps)
-    g.setTransform(scale, 0, 0, scale, 0, -lineTop * scale)
-    for (; queuedIn < upTo; queuedIn++) drawGrain(g, queued[queuedIn])
     g.globalAlpha = 1
-    if (lineStep < LINE.steps) return
-    // It's done: show it. Pieces that landed since it began are drawn on
-    // their own until the next one has them.
-    ;[line, next] = [next, line]
-    for (const grain of grains) grain.cached = false
-    for (const grain of queued) grain.cached = true
-    lineDrawn = queued.length
-    lineStep = 0
-    lineDirty = false
+    bandAt = time
+    bandDirty = false
   }
 
-  // A piece of snow on an edge. As it settles it spreads and sinks a little
-  // below the edge, where the picture hides it, so it sits flat there; fine
-  // snow fades in as it does. As it melts, it fades and shrinks onto the edge.
-  function drawGrain(g: CanvasRenderingContext2D, grain: Grain) {
+  // A bank's outline, grown by `grow` pixels where there's snow (for its
+  // glow or shadow): along its surface, round its ends, and back along its
+  // foot, below the edge, where the picture hides it.
+  function bankShape(bank: Bank, grow: number): Path2D {
+    const path = new Path2D()
+    const h = bank.view
+    const n = h.length
+    const foot = bank.top + bank.lowest + 2
+    const y = (i: number) => {
+      const depth = h[i] > 0.05 ? h[i] + bank.grain[i] * Math.min(1, h[i] / 1.5) : 0
+      return bank.top + bank.drop[i] - depth - grow * Math.min(1, depth / 0.8)
+    }
+    const x = (i: number) => bank.from + i * bank.step
+    // Each end: a rounded nose, sticking out past the last slot by more the
+    // deeper the snow is there, over the corner, or less against a picture.
+    const nose = (i: number, side: number, corner: boolean) => {
+      const depth = Math.max(0, bank.top + bank.drop[i] - y(i))
+      const out = depth > 0.1 ? Math.min(BANK.lip, (corner ? 0.3 : 0.2) + depth * (corner ? 0.35 : 0.25)) + grow * 0.6 : 0
+      return [x(i) + side * out, bank.top + bank.drop[i]] as const
+    }
+    const [sx, sy] = nose(0, -1, bank.corners[0])
+    path.moveTo(x(0), foot)
+    path.lineTo(x(0), bank.top + bank.drop[0])
+    path.quadraticCurveTo(sx, sy, sx, (sy + y(0)) / 2)
+    path.quadraticCurveTo(sx, y(0), x(0), y(0))
+    for (let i = 1; i < n - 1; i++) path.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2)
+    path.lineTo(x(n - 1), y(n - 1))
+    const [ex, ey] = nose(n - 1, 1, bank.corners[1])
+    path.quadraticCurveTo(ex, y(n - 1), ex, (ey + y(n - 1)) / 2)
+    path.quadraticCurveTo(ex, ey, x(n - 1), ey)
+    path.lineTo(x(n - 1), foot)
+    path.closePath()
+    return path
+  }
+
+  // A flake that has just landed, sinking into the bank as its clump builds.
+  function drawGrain(grain: Grain) {
     if (!grain.sprite) return
-    const settled = Math.min(1, grain.age / LINE.settle)
-    const left = Math.min(1, grain.life / LINE.melt)
-    const size = (grain.appears ? 0.6 + 0.4 * settled : 1) * (0.55 + 0.45 * left)
-    const top = grain.picture.top
-    g.globalAlpha = grain.alpha * (grain.appears ? settled : 1) * left * fadeAt(top) * colors.opacity
-    const h = grain.reach * size
-    const w = h * (1 + (LINE.widen - 1) * settled)
-    const y = top - grain.radius * colors.size * size * (1 - LINE.sink * settled)
-    g.drawImage(grain.sprite, grain.x - w, y - h, w * 2, h * 2)
+    const top = grain.bank.top - (riseOf(grain.bank, grain.x) ?? 0)
+    const sunk = Math.min(1, grain.age / BANK.settle)
+    const size = 1 - 0.35 * sunk
+    const r = grain.reach * size
+    ctx!.globalAlpha = grain.alpha * (1 - sunk) ** 0.8 * fadeAt(grain.bank.top) * colors.opacity
+    ctx!.drawImage(grain.sprite, grain.x - r * (1 + 0.4 * sunk), top - grain.radius * colors.size * 0.6 * size - r, r * 2 * (1 + 0.4 * sunk), r * 2)
   }
 
   // Flakes fade out from the pictures' top edge to the canvas's foot.
@@ -574,7 +800,7 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
 
   function onMotionChange() {
     update()
-    if (motion.matches && !grains.length) settleAll()
+    if (motion.matches) settleAll()
     draw()
   }
 
@@ -583,7 +809,7 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
     sprites = new Map()
     for (const flake of flakes) dress(flake)
     for (const grain of grains) dress(grain)
-    sizeLine()
+    bandDirty = true
     draw()
   }
 
@@ -615,21 +841,24 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
   }
 }
 
-// How wide a picture's top corners are rounded, in CSS pixels.
-function cornerOf(el: Element, width: number): number {
-  const [across = '0'] = getComputedStyle(el).borderTopLeftRadius.split(' ')
-  const value = Number.parseFloat(across) || 0
-  return across.endsWith('%') ? (value / 100) * width : value
+// How far a picture's top corners are rounded, across and down, in CSS pixels.
+function cornerOf(el: Element, box: { width: number; height: number }): [number, number] {
+  const [across = '0', down = across] = getComputedStyle(el).borderTopLeftRadius.split(' ')
+  const size = (value: string, length: number) => {
+    const n = Number.parseFloat(value) || 0
+    return value.endsWith('%') ? (n / 100) * length : n
+  }
+  return [size(across, box.width), size(down, box.height)]
 }
 
-// Stretches of an edge, less what the pictures above it cover (and LINE.clear
-// either side, so a line never runs into another picture's side).
+// Stretches of an edge, less what the pictures above it cover (and BANK.clear
+// either side, so a bank never runs into another picture's side).
 function spansOf(spans: Range[], covers: Box[]): Range[] {
   for (const cover of covers) {
-    const [a, b] = [cover.left - LINE.clear, cover.right + LINE.clear]
+    const [a, b] = [cover.left - BANK.clear, cover.right + BANK.clear]
     spans = spans.flatMap(([from, to]): Range[] => [[from, Math.min(to, a)], [Math.max(from, b), to]])
   }
-  return spans.filter(([from, to]) => to - from >= SLOT * 4)
+  return spans.filter(([from, to]) => to - from >= BANK.slot * 4)
 }
 
 function readColors(el: HTMLElement): Colors {
@@ -662,6 +891,7 @@ function parseColor(color: string): number[] {
 }
 
 const rgba = ([r, g, b]: number[], a: number) => `rgba(${r}, ${g}, ${b}, ${a})`
+const mix = (a: number[], b: number[], t: number) => a.map((value, i) => Math.round(value + (b[i] - value) * t))
 const lerp = ([from, to]: Range, t: number) => from + (to - from) * t
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
