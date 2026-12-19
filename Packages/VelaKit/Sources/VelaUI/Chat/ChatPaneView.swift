@@ -545,30 +545,24 @@ struct ChatHeaderView: View {
         }
     }
 
-    /// The name (and a channel's count) at their full size, measured and
-    /// not drawn: the room the topic's second line waits for.
-    private var nameAtFullSize: some View {
-        let words = BufferTitle.title(for: buffer, in: session).split(whereSeparator: \.isWhitespace).joined(separator: "\n")
-        return HStack(spacing: 6) {
-            Text(words).font(nameFont(1))
-            if buffer.kind == .channel, !titleOpensSwitcher {
-                Text("\(buffer.memberCount)").font(Self.countFont(1))
-            }
-        }
-        .lineLimit(nil)
-        .fixedSize()
-        .frame(height: 0)
-        .hidden()
-        .accessibilityHidden(true)
+    /// A line's worth of `text` measured and not drawn, for the topic's
+    /// choice of lines: as wide as `text`, with no height.
+    private func measured(_ text: String) -> some View {
+        Text(text)
+            .font(.ui(size: 11))
+            .lineLimit(1)
+            .fixedSize()
+            .frame(height: 0)
+            .hidden()
+            .accessibilityHidden(true)
     }
     #endif
 
     /// The topic (or a conversation's address) under the name, on one
-    /// line. At the accessibility text sizes on iPhone and iPad it gives up
-    /// its room before the name does: two lines while the name has its full
-    /// size, one cut short where the name is smaller ("Vela — a…"), and
-    /// none where not even three of its letters fit. (The name and topic
-    /// share their column's width; what the topic gives up is height.)
+    /// line. At the accessibility text sizes on iPhone and iPad, two lines
+    /// where its first word fits on one (up to eight letters of it, so a
+    /// long link doesn't cost the second line), one cut short where it
+    /// doesn't ("Vel…"), and none where not even three of its letters fit.
     @ViewBuilder private func topic(_ subtitle: String) -> some View {
         let text = Text(subtitle)
             .font(.ui(size: 11))
@@ -578,18 +572,11 @@ struct ChatHeaderView: View {
         if isLargeText {
             ViewThatFits(in: .horizontal) {
                 ZStack(alignment: .leading) {
-                    nameAtFullSize
+                    measured(String((subtitle.split(whereSeparator: \.isWhitespace).first ?? "").prefix(8)))
                     text.lineLimit(2).frame(idealWidth: 0)
                 }
                 ZStack(alignment: .leading) {
-                    // Room for three of its letters, at least.
-                    Text(subtitle.count > 3 ? subtitle.prefix(3) + "…" : subtitle)
-                        .font(.ui(size: 11))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .frame(height: 0)
-                        .hidden()
-                        .accessibilityHidden(true)
+                    measured(subtitle.count > 3 ? subtitle.prefix(3) + "…" : subtitle)
                     text.lineLimit(1).frame(idealWidth: 0)
                 }
                 Color.clear.frame(width: 0, height: 0)
