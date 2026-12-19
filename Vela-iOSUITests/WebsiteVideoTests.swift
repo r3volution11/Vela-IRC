@@ -372,11 +372,13 @@ final class WebsiteVideoTests: XCTestCase {
         let second = tile(2, of: 2)
         wait(for: second)
 
-        // The system's drag and drop: touch, hold until it lifts, move.
+        // The system's drag and drop: touch, hold until it lifts, move at
+        // a hand's pace (400 points a second, about 370 pixels in the
+        // clip), and hold over the drop target before letting go.
         let marisol = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conversation with marisol'")).firstMatch
         let target = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
         marisol.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.9, thenDragTo: target, withVelocity: XCUIGestureVelocity(rawValue: 500), thenHoldForDuration: 0.7)
+            .press(forDuration: 0.9, thenDragTo: target, withVelocity: XCUIGestureVelocity(rawValue: 400), thenHoldForDuration: 0.7)
         wait(for: tile(3, of: 3))
         pause(1.0)
 

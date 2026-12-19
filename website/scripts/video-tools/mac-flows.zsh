@@ -472,9 +472,9 @@ flow_tiles() {
   hold 0.2
   $V key return
   hold 0.7
-  $V drag $row $(( tile[1] + tile[3] / 2 )) $(( tile[2] + tile[4] - 80 )) 0.65
+  $V drag $row $(( tile[1] + tile[3] / 2 )) $(( tile[2] + tile[4] - 80 ))
   hold 0.7
-  $V drag $dx $dy $(( dx - 160 )) $dy 0.45
+  $V drag $dx $dy $(( dx - 160 )) $dy
   hold 0.6
   $V key cmd+shift+p
   hold 0.3
