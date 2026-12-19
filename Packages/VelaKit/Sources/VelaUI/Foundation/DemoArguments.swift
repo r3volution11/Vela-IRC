@@ -71,9 +71,6 @@ import VelaTheme
 /// (`WhatsNewHeadlineStill`). `--settings-scroll <points>` scrolls it
 /// down, as it does a Settings pane.
 ///
-/// While the look of December's Santa is picked, `--santa-look a|b|c`
-/// chooses one (Debug builds, demo or not; `WelcomeSanta.look(from:)`).
-///
 /// `--demo-clock 9:41` dates the demo as if it's 9:41 today (24-hour,
 /// `21:05` for 9:05 PM), whatever the real time: its messages, and the
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
@@ -146,14 +143,13 @@ enum DemoArguments {
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
-                 "--santa", "--santa-still", "--santa-look":
+                 "--santa", "--santa-still":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
                 // `AppEdition.current`, by `SetupGuideDemo`, by What's
-                // New's headlines, by the holidays (`HolidayController`,
-                // `SnowOptions`, `SantaOptions`, `SnapshotSupport`) and by
-                // `WelcomeSanta.look(from:)`.
+                // New's headlines and by the holidays (`HolidayController`,
+                // `SnowOptions`, `SantaOptions`, `SnapshotSupport`).
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

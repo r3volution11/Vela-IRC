@@ -74,19 +74,6 @@ nonisolated struct WelcomeSanta: Equatable, Sendable {
     /// lightspeed streaks might start).
     var santaPoint: CGPoint { CGPoint(x: -0.3, y: -1.0) }
 
-    // MARK: Until the flight stops naming a look
-
-    /// What the flight (`SantaOptions.look`) still passes while
-    /// HolidaySanta.swift catches up: there's one team now, and every look
-    /// draws it. Goes once nothing names a look.
-    struct Look: Equatable, Sendable {
-        static let a = Look(), b = Look(), c = Look()
-    }
-
-    init(look _: Look) {}
-
-    static func look(from _: [String]) -> Look? { nil }
-
     // MARK: Layout
 
     /// How the team is arranged, in Santa's units (about a metre).

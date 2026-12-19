@@ -18,14 +18,12 @@ enum SantaStill: String, CaseIterable, Sendable {
 /// builds: `--santa now` (flies a second after the scene appears, on any
 /// date), `--santa loop` (again and again, to measure it), `--santa-still
 /// small|none` (with Reduce Motion), `--santa-canvas` (draws the whole
-/// flight frame by frame, to compare), `--santa-delay <seconds>` and
-/// `--santa-look a|b|c` (the team; Debug builds).
+/// flight frame by frame, to compare) and `--santa-delay <seconds>`.
 enum SantaOptions {
     static let drawsEveryFrame = SnowOptions.has("--santa-canvas")
     /// `--santa-delay <seconds>`: how long after the scene appears he
     /// comes, in place of the usual wait (for measuring).
     static let delay = SnowOptions.argument("--santa-delay").flatMap(Double.init)
-    nonisolated static let look = WelcomeSanta.look(from: ProcessInfo.processInfo.arguments) ?? .b
     static let fliesNow = ["now", "loop"].contains(SnowOptions.argument("--santa"))
     static let loops = SnowOptions.argument("--santa") == "loop"
     static let still: SantaStill = SnowOptions.argument("--santa-still").flatMap(SantaStill.init(rawValue:)) ?? .small
@@ -374,7 +372,7 @@ struct SantaFilm {
     static func make(scene: WelcomeScene, flight: SantaFlight, size: CGSize, scale: CGFloat) async -> SantaFilm? {
         guard size.width > 0, size.height > 0, scale > 0 else { return nil }
         let length = SantaFlight.length * size.width
-        let box = WelcomeSanta(look: SantaOptions.look).bounds(length: length)
+        let box = WelcomeSanta().bounds(length: length)
         let frame = CGSize(width: ceil(box.width + 6), height: ceil(box.height + 6))
         let width = Int((frame.width * scale).rounded(.up)), height = Int((frame.height * scale).rounded(.up))
         var renderer: ImageRenderer<SantaPicture>?
@@ -463,7 +461,7 @@ struct SantaPicture: View {
             let away = CGPoint(x: light.x - pose.center.x, y: light.y - pose.center.y)
             // Turned level, the team sees the light turned the other way.
             let level = CGPoint(x: away.x * cos(a) + away.y * sin(a), y: -away.x * sin(a) + away.y * cos(a))
-            WelcomeSanta(look: SantaOptions.look).draw(
+            WelcomeSanta().draw(
                 &painter, theme: scene, at: middle, length: length,
                 heading: CGPoint(x: cos(pose.heading) < 0 ? -1 : 1, y: 0),
                 light: CGPoint(x: middle.x + level.x, y: middle.y + level.y), gallopPhase: pose.gallop
@@ -925,7 +923,7 @@ nonisolated enum SantaArt {
                 g.translateBy(x: -pose.center.x, y: -pose.center.y)
             }
             var painter = CanvasPainter(context: g)
-            WelcomeSanta(look: SantaOptions.look).draw(
+            WelcomeSanta().draw(
                 &painter, theme: scene, at: pose.center, length: length,
                 heading: CGPoint(x: cos(pose.heading), y: sin(pose.heading)),
                 light: WelcomeArt.lightCenter(in: size), gallopPhase: pose.gallop

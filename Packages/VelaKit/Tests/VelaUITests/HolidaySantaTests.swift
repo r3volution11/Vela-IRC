@@ -298,7 +298,7 @@ struct HolidaySantaTests {
         let scene = WelcomeScene(theme: .fallbackDark)
         let pose = try #require(SantaFlight().pose(at: 2, size: size))
         let length = SantaFlight.length * size.width
-        let box = WelcomeSanta(look: SantaOptions.look).bounds(length: length)
+        let box = WelcomeSanta().bounds(length: length)
         let frame = CGSize(width: ceil(box.width + 6), height: ceil(box.height + 6))
         let renderer = ImageRenderer(content: SantaPicture(scene: scene, size: size, pose: pose, length: length, frame: frame))
         renderer.scale = 2
