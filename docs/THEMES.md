@@ -618,6 +618,7 @@ The network and channel list.
 | `sidebar.highlightBadgeForeground` | Text of the mention badge. | `accentForeground` | `accentForeground` |
 | `sidebar.disconnectedForeground` | Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too). | `mix(sidebar.foreground, sidebar.background, 40%)` | `mix(sidebar.foreground, sidebar.background, 35%)` |
 | `sidebar.border` | Edge between the sidebar and the conversation. | `pane.divider` | `pane.divider` |
+| `sidebar.stepBackShadow` | Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list: soft and light, as from just above the strip. Increase Contrast draws it half again as strong. | `transparent(#000000, 36%)` | `transparent(#0F1726, 14.0%)` |
 
 ### Rail
 
@@ -821,6 +822,15 @@ Several conversations side by side in one window.
 | Token | Description | Dark default | Light default |
 | --- | --- | --- | --- |
 | `tile.gap` | Between tiles when there's space between them, and around them. | `mix(chat.background, #000000, 18%)` | `mix(chat.background, window.foreground, 7.0%)` |
+
+### Welcome Scene
+
+Holiday touches on the welcome scene's picture, the valley behind Pick a Conversation and Find Your People.
+
+| Token | Description | Dark default | Light default |
+| --- | --- | --- | --- |
+| `welcome.snow` | Snowflakes falling on the welcome scene in December, and the snow settled on its hills. | `mix(#FFFFFF, accent, 6%)` | `#FFFFFF` |
+| `welcome.snowShade` | The soft edge of each snowflake: a glow at night, a cool shade by day, so flakes show against a pale sky. | `mix(welcome.snow, accent, 30%)` | `mix(chat.secondaryForeground, accent, 25%)` |
 
 ### Nick Colors
 

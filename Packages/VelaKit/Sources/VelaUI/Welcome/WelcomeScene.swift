@@ -19,16 +19,23 @@ nonisolated struct WelcomeScene: Equatable {
     var bg, fg, secondary, accent: PaintColor
     /// Night, for a dark theme.
     var dark: Bool
+    /// Snow, for December (`welcome.snow` and `welcome.snowShade`).
+    var snow, snowShade: PaintColor
+    /// Snow settled on the hills, the banks and the trees.
+    var snowCover = false
 
     /// The scene's width over its height.
     static let aspectRatio: CGFloat = 600.0 / 380.0
 
-    init(bg: PaintColor, fg: PaintColor, secondary: PaintColor, accent: PaintColor, dark: Bool) {
+    init(bg: PaintColor, fg: PaintColor, secondary: PaintColor, accent: PaintColor, dark: Bool,
+         snow: PaintColor = .white, snowShade: PaintColor? = nil) {
         self.bg = bg
         self.fg = fg
         self.secondary = secondary
         self.accent = accent
         self.dark = dark
+        self.snow = snow
+        self.snowShade = snowShade ?? (dark ? snow.mix(with: accent, by: 0.30) : secondary.mix(with: accent, by: 0.25))
     }
 
     /// The scene for `theme`, with the user's color customizations (they're
@@ -43,7 +50,9 @@ nonisolated struct WelcomeScene: Equatable {
             fg: opaque(ThemeKey.chatForeground),
             secondary: opaque(ThemeKey.chatSecondaryForeground),
             accent: opaque(ThemeKey.accent),
-            dark: dark
+            dark: dark,
+            snow: opaque(ThemeKey.welcomeSnow),
+            snowShade: opaque(ThemeKey.welcomeSnowShade)
         )
     }
 
@@ -63,6 +72,15 @@ nonisolated struct WelcomeScene: Equatable {
 /// The welcome scene's drawing code.
 nonisolated enum WelcomeArt {
     static func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+    /// The moon's (by day, the sun's) middle, as a fraction of the scene.
+    static let lightSpot = P(0.74, 0.24)
+
+    /// The moon's (by day, the sun's) middle in a scene of `size`: what
+    /// lights the figures that cross the sky.
+    static func lightCenter(in size: CGSize) -> CGPoint {
+        CGPoint(x: lightSpot.x * size.width, y: lightSpot.y * size.height)
+    }
 }
 
 nonisolated extension WelcomeArt {
@@ -75,6 +93,9 @@ nonisolated extension WelcomeArt {
         let night: Bool
         let skyTop, skyLow, far, farLow, mass, massLow, spur, spurLow, front, lit: PaintColor
         let waterFar, waterNear, waterEdge, light, glow, star, mare: PaintColor
+        /// Settled snow (`WelcomeScene.snowCover`): its top, its shaded
+        /// foot, and where the light catches it.
+        let snowTop, snowLow, snowLit: PaintColor
         init(_ t: WelcomeScene) {
             night = t.dark
             if t.dark {
@@ -110,7 +131,69 @@ nonisolated extension WelcomeArt {
                 waterNear = t.bg.mix(with: t.accent, by: 0.42).mix(with: t.fg, by: 0.10)
                 waterEdge = t.bg.mix(with: t.fg, by: 0.35).mix(with: t.accent, by: 0.15)
             }
+            if t.dark {
+                // Moonlit: blue-white, darker in the shade.
+                snowTop = t.snow.mix(with: skyLow, by: 0.38)
+                snowLow = t.snow.mix(with: massLow, by: 0.66)
+                snowLit = t.snow.mix(with: skyLow, by: 0.12)
+            } else {
+                snowTop = t.snow
+                snowLow = t.snow.mix(with: t.snowShade, by: 0.22)
+                snowLit = PaintColor.white
+            }
         }
+    }
+
+    /// The night sky's stars, where the scene draws them in `size`: the
+    /// scattered ones, and Vela's. Seeded, so always the same.
+    struct NightStars {
+        struct Star {
+            var point: CGPoint
+            var radius: CGFloat
+            var brightness: Double
+            /// Warm (above 0) or cool (below).
+            var tint: Double
+        }
+        struct VelaStar {
+            var point: CGPoint
+            var radius: CGFloat
+            var turn: Double
+        }
+        var scattered: [Star]
+        var vela: [VelaStar]
+    }
+
+    static func nightStars(size: CGSize) -> NightStars {
+        let W = size.width, H = size.height
+        let lightC = lightCenter(in: size)
+        let xs = vela.map(\.x), ys = vela.map(\.y)
+        let box = CGRect(x: 0.07 * W, y: 0.05 * H, width: 0.46 * W, height: 0.19 * H)
+        let sc = min(box.width / (xs.max()! - xs.min()!), box.height / (ys.max()! - ys.min()!))
+        func sp(_ x: Double, _ y: Double) -> CGPoint {
+            let fw = (xs.max()! - xs.min()!) * sc
+            return CGPoint(x: box.minX + (box.width - fw) / 2 + (xs.max()! - x) * sc, y: box.minY + (ys.max()! - y) * sc)
+        }
+        let velaPts = vela.map { sp($0.x, $0.y) }
+        // Sizes and turns, picked at random once: very very large,
+        // very large, large.
+        var pick = SceneRandom(state: 0x5EE5)
+        let classes: [CGFloat] = [2.7, 2.0, 1.5]
+        let velaSize: [CGFloat] = velaPts.indices.map { _ in classes[Int(pick.range(0, 2.999))] * W / 300 }
+        let velaTurn: [Double] = velaPts.indices.map { _ in pick.range(0, .pi / 2) }
+        var rng = SceneRandom(state: 0xA11CE)
+        var stars: [NightStars.Star] = []
+        while stars.count < 140 {
+            let q = CGPoint(x: CGFloat(rng.unit()) * W, y: CGFloat(pow(rng.unit(), 1.3)) * 0.56 * H)
+            if hypot(q.x - lightC.x, q.y - lightC.y) < W * 0.12 { continue }
+            if velaPts.indices.contains(where: { hypot(velaPts[$0].x - q.x, velaPts[$0].y - q.y) < velaSize[$0] * 7 }) { continue }
+            // Most are faint; few are bright (as magnitudes go).
+            let bright = pow(rng.unit(), 2.4)
+            stars.append(NightStars.Star(point: q, radius: CGFloat(0.35 + bright * 0.9) * W / 300, brightness: 0.35 + bright * 0.6, tint: rng.range(-1, 1)))
+        }
+        return NightStars(
+            scattered: stars,
+            vela: velaPts.indices.map { NightStars.VelaStar(point: velaPts[$0], radius: velaSize[$0], turn: velaTurn[$0]) }
+        )
     }
 
     // MARK: The scene
@@ -119,7 +202,7 @@ nonisolated extension WelcomeArt {
         let W = size.width, H = size.height
         let p = Palette(theme)
         func s(_ q: CGPoint) -> CGPoint { CGPoint(x: q.x * W, y: q.y * H) }
-        let lightC = s(P(0.74, 0.24))
+        let lightC = s(lightSpot)
         let frame = CGRect(x: 0, y: 0, width: W, height: H)
         let full = Path(frame)
         ctx.clip(to: full)
@@ -141,36 +224,12 @@ nonisolated extension WelcomeArt {
             g.fill(full, with: .linearGradient(PaintGradient(colors: [p.skyTop, p.skyLow]), startPoint: s(P(0.5, 0)), endPoint: s(P(0.5, 0.62))))
 
             // Vela and the stars (night), clouds and birds (day).
-            let xs = vela.map(\.x), ys = vela.map(\.y)
-            let box = CGRect(x: 0.07 * W, y: 0.05 * H, width: 0.46 * W, height: 0.19 * H)
-            let sc = min(box.width / (xs.max()! - xs.min()!), box.height / (ys.max()! - ys.min()!))
-            func sp(_ x: Double, _ y: Double) -> CGPoint {
-                let fw = (xs.max()! - xs.min()!) * sc
-                return CGPoint(x: box.minX + (box.width - fw) / 2 + (xs.max()! - x) * sc, y: box.minY + (ys.max()! - y) * sc)
-            }
-            let velaPts = vela.map { sp($0.x, $0.y) }
-            // Sizes and turns, picked at random once: very very large,
-            // very large, large.
-            var pick = SceneRandom(state: 0x5EE5)
-            let classes: [CGFloat] = [2.7, 2.0, 1.5]
-            let velaSize: [CGFloat] = velaPts.indices.map { _ in classes[Int(pick.range(0, 2.999))] * W / 300 }
-            let velaTurn: [Double] = velaPts.indices.map { _ in pick.range(0, .pi / 2) }
             if p.night {
-                var rng = SceneRandom(state: 0xA11CE)
-                var placed = 0
-                var stars: [(CGPoint, CGFloat, Double, Double)] = []   // point, radius, brightness, tint
-                while placed < 140 {
-                    let q = CGPoint(x: CGFloat(rng.unit()) * W, y: CGFloat(pow(rng.unit(), 1.3)) * 0.56 * H)
-                    if hypot(q.x - lightC.x, q.y - lightC.y) < W * 0.12 { continue }
-                    if velaPts.indices.contains(where: { hypot(velaPts[$0].x - q.x, velaPts[$0].y - q.y) < velaSize[$0] * 7 }) { continue }
-                    placed += 1
-                    // Most are faint; few are bright (as magnitudes go).
-                    let bright = pow(rng.unit(), 2.4)
-                    stars.append((q, CGFloat(0.35 + bright * 0.9) * W / 300, 0.35 + bright * 0.6, rng.range(-1, 1)))
-                }
+                let sky = nightStars(size: size)
                 g.group("stars") { g in
                     let warm = PaintColor(red: 1, green: 0.86, blue: 0.70), cool = PaintColor(red: 0.78, green: 0.86, blue: 1)
-                    for (q, r, b, tint) in stars {
+                    for star in sky.scattered {
+                        let (q, r, b, tint) = (star.point, star.radius, star.brightness, star.tint)
                         let color = p.star.mix(with: tint > 0 ? warm : cool, by: abs(tint) * 0.35)
                         if b > 0.7 {
                             drawStar(&g, q, core: r, color: color, glow: 4.5, spikes: b > 0.88 ? 4.5 : 0, angle: 0.12, opacity: b)
@@ -178,10 +237,10 @@ nonisolated extension WelcomeArt {
                             g.fill(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2)), with: .color(color.opacity(b)))
                         }
                     }
-                    for (i, q) in velaPts.enumerated() {
-                        let r = velaSize[i]
+                    for star in sky.vela {
+                        let r = star.radius
                         let biggest = r > 2.5 * W / 300
-                        drawStar(&g, q, core: r, color: p.star, glow: 5.5, spikes: biggest ? 5.5 : (r > 1.8 * W / 300 ? 3.8 : 0), angle: 0.12 + velaTurn[i] * 0.12)
+                        drawStar(&g, star.point, core: r, color: p.star, glow: 5.5, spikes: biggest ? 5.5 : (r > 1.8 * W / 300 ? 3.8 : 0), angle: 0.12 + star.turn * 0.12)
                     }
                 }
                 g.group("moon") { g in drawMoon(&g, lightC, 0.068 * W, p) }
@@ -218,6 +277,56 @@ nonisolated extension WelcomeArt {
             let farPath = SceneShapes.mass(farTop, W: W, H: H, bottom: 0.80)
             g.fill(farPath, with: .linearGradient(PaintGradient(colors: [p.far, p.farLow]), startPoint: s(P(0.5, 0.47)), endPoint: s(P(0.5, 0.64))))
 
+            // December's settled snow (look C): caps on the peaks, deepest
+            // at the top and ragged at their foot, inside each mountain.
+            func snowCap(_ g: inout Surface, on line: [CGPoint], inside shape: Path, snowLine: CGFloat, depth: CGFloat, seed: UInt64, opacity: Double) {
+                guard theme.snowCover else { return }
+                let jitter = SceneShapes.drift(count: line.count, every: 5, range: 0.6...1.3, seed: seed)
+                var cap = Path()
+                cap.move(to: s(line[0]))
+                for q in line.dropFirst() { cap.addLine(to: s(q)) }
+                for (i, q) in line.enumerated().reversed() {
+                    // Only above the snow line, thinning to nothing at it.
+                    let above = max(0, snowLine - q.y)
+                    let d = (above * depth + 0.004 * min(1, above / 0.02)) * jitter[i]
+                    cap.addLine(to: s(P(q.x, q.y + d)))
+                }
+                cap.closeSubpath()
+                let top = line.map(\.y).min() ?? snowLine
+                var c = g
+                c.clip(to: shape)
+                c.fill(cap, with: .linearGradient(PaintGradient(colors: [p.snowTop.opacity(opacity), p.snowLow.opacity(opacity * 0.9)]),
+                                                  startPoint: s(P(0.5, top)), endPoint: s(P(0.5, snowLine + 0.02))))
+                // Faces toward the light catch it.
+                for i in 1..<line.count - 1 where line[i].y < line[i - 1].y && line[i].y < line[i + 1].y && line[i].y < snowLine {
+                    let peak = line[i], next = line[min(line.count - 1, i + 6)]
+                    var face = Path()
+                    face.move(to: s(peak))
+                    face.addLine(to: s(next))
+                    face.addLine(to: s(P(peak.x + (next.x - peak.x) * 0.2, max(peak.y, next.y) + 0.05)))
+                    face.closeSubpath()
+                    var lit = c
+                    lit.clip(to: cap)
+                    lit.fill(face, with: .color(p.snowLit.opacity(opacity * (p.night ? 0.30 : 0.55))))
+                }
+            }
+            /// A thin layer along the top of a hill, a bank or the knoll.
+            func snowLayer(_ g: inout Surface, on line: [CGPoint], inside shape: Path, thickness: CGFloat, seed: UInt64, opacity: Double) {
+                guard theme.snowCover else { return }
+                let jitter = SceneShapes.drift(count: line.count, every: 4, range: 0.55...1.35, seed: seed)
+                var layer = Path()
+                layer.move(to: s(line[0]))
+                for q in line.dropFirst() { layer.addLine(to: s(q)) }
+                for (i, q) in line.enumerated().reversed() { layer.addLine(to: s(P(q.x, q.y + thickness * jitter[i]))) }
+                layer.closeSubpath()
+                let top = line.map(\.y).min() ?? 0, bottom = line.map(\.y).max() ?? 1
+                var c = g
+                c.clip(to: shape)
+                c.fill(layer, with: .linearGradient(PaintGradient(colors: [p.snowTop.opacity(opacity), p.snowLow.opacity(opacity)]),
+                                                    startPoint: s(P(0.5, top)), endPoint: s(P(0.5, bottom + thickness))))
+            }
+            snowCap(&g, on: farTop, inside: farPath, snowLine: 0.535, depth: 0.55, seed: 41, opacity: p.night ? 0.55 : 0.80)
+
             // The valley's walls: big masses either side, then nearer spurs
             // that cross in front of the river.
             func mountain(_ pts: [CGPoint], seed: UInt64, top: PaintColor, low: PaintColor, from: CGFloat, to: CGFloat, litFaces: Bool) -> [CGPoint] {
@@ -239,6 +348,7 @@ nonisolated extension WelcomeArt {
                                                                  startPoint: s(peak), endPoint: s(P(peak.x, valley.y + 0.04))))
                     }
                 }
+                snowCap(&g, on: line, inside: path, snowLine: 0.47, depth: 0.42, seed: seed &+ 100, opacity: p.night ? 0.78 : 0.95)
                 return line
             }
             // Left and right masses.
@@ -333,6 +443,7 @@ nonisolated extension WelcomeArt {
                 for q in SceneShapes.spline(under, per: 6) { path.addLine(to: s(q)) }
                 path.closeSubpath()
                 g.fill(path, with: .linearGradient(PaintGradient(colors: [p.spur, p.spurLow]), startPoint: s(P(0.5, 0.57)), endPoint: s(P(0.5, 0.86))))
+                snowLayer(&g, on: line, inside: path, thickness: 0.016, seed: seed &+ 200, opacity: p.night ? 0.62 : 0.90)
                 return line
             }
             let rightSpur = spur([P(1.02, 0.58), P(0.95, 0.575), P(0.88, 0.60), P(0.80, 0.65), P(0.72, 0.695), P(0.655, 0.735)],
@@ -342,14 +453,24 @@ nonisolated extension WelcomeArt {
 
             // Trees along the spurs' ridges.
             var rng = SceneRandom(state: 909)
-            var trees = Path()
+            var trees = Path(), treeSnow = Path()
             for line in [rightSpur, leftSpur] {
                 for q in line where q.y > 0.56 && q.y < 0.86 && rng.unit() < 0.30 {
                     let h = (0.035 + (q.y - 0.56) * 0.07) * H * CGFloat(rng.range(0.8, 1.2))
-                    trees.addPath(SceneShapes.tree(CGPoint(x: q.x * W + CGFloat(rng.range(-2, 2)), y: q.y * H + h * 0.25), h))
+                    let base = CGPoint(x: q.x * W + CGFloat(rng.range(-2, 2)), y: q.y * H + h * 0.25)
+                    trees.addPath(SceneShapes.tree(base, h))
+                    if theme.snowCover { treeSnow.addPath(SceneShapes.treeSnow(base, h)) }
                 }
             }
             g.fill(trees, with: .color(p.spurLow.mix(with: p.night ? PaintColor.black : theme.fg, by: p.night ? 0.30 : 0.25)))
+            /// Snow on the firs' boughs: shaded on the left, lit on the right.
+            func snowOnTrees(_ path: Path, opacity: Double) {
+                guard theme.snowCover else { return }
+                let box = path.boundingRect
+                g.fill(path, with: .linearGradient(PaintGradient(colors: [p.snowLow.opacity(opacity), p.snowTop.opacity(opacity)]),
+                                                   startPoint: CGPoint(x: box.minX, y: box.midY), endPoint: CGPoint(x: box.maxX, y: box.midY)))
+            }
+            snowOnTrees(treeSnow, opacity: p.night ? 0.55 : 0.85)
 
             // Near banks: dark, with tall trees and grass, framing the view.
             let leftBank = SceneShapes.roughen([P(-0.02, 0.84), P(0.08, 0.86), P(0.16, 0.92), P(0.22, 1.05)], levels: 3, rough: 0.2, seed: 31)
@@ -360,6 +481,7 @@ nonisolated extension WelcomeArt {
                 for q in bank { path.addLine(to: s(q)) }
                 path.addLine(to: s(P(bank.last!.x, 1.05))); path.closeSubpath()
                 g.fill(path, with: .linearGradient(PaintGradient(colors: [p.front.mix(with: p.spurLow, by: 0.4), p.front]), startPoint: s(P(0.5, 0.83)), endPoint: s(P(0.5, 1))))
+                snowLayer(&g, on: bank, inside: path, thickness: 0.014, seed: 300, opacity: p.night ? 0.45 : 0.80)
             }
             // Night: a stargazer on a knoll at the lower left, at a
             // telescope aimed at the moon.
@@ -382,6 +504,11 @@ nonisolated extension WelcomeArt {
                         for _ in 0..<24 { let t = (lo + hi) / 2; if bez(t, k0.x, k1.x, k2.x, k3.x) < x { lo = t } else { hi = t } }
                         return bez(lo, k0.y, k1.y, k2.y, k3.y)
                     }
+                    if theme.snowCover {
+                        let top = SceneShapes.spline([P(0.10, 0.92), P(0.16, 0.835), P(0.215, 0.826), P(0.29, 0.835), P(0.36, 0.90)], per: 8)
+                        let line = top.map { P($0.x, knollTop($0.x * W) / H) }
+                        snowLayer(&g, on: line, inside: knoll, thickness: 0.016, seed: 400, opacity: 0.50)
+                    }
                     drawStargazer(&g, theme: theme, p: p, foot: s(P(0.215, 0.826)), u: H * 0.0027, moon: lightC, ground: knollTop)
                 }
             }
@@ -392,9 +519,10 @@ nonisolated extension WelcomeArt {
                 g.group("kayaker") { g in drawKayaker(&g, theme: theme, p: p, at: s(P(0.505, 0.818)), heading: to - from, k: W / 300, sun: lightC) }
             }
 
-            var big = Path()
+            var big = Path(), bigSnow = Path()
             for (x, y, h) in [(0.04, 0.88, 0.22), (0.09, 0.90, 0.16), (0.90, 0.88, 0.20), (0.96, 0.87, 0.25), (0.84, 0.90, 0.13)] as [(CGFloat, CGFloat, CGFloat)] {
                 big.addPath(SceneShapes.tree(s(P(x, y)), h * H))
+                if theme.snowCover { bigSnow.addPath(SceneShapes.treeSnow(s(P(x, y)), h * H)) }
             }
             var grass = Path()
             for bank in [leftBank, rightBank] {
@@ -409,6 +537,7 @@ nonisolated extension WelcomeArt {
             }
             g.fill(big, with: .color(p.front))
             g.fill(grass, with: .color(p.front))
+            snowOnTrees(bigSnow, opacity: p.night ? 0.42 : 0.80)
         }
     }
 }

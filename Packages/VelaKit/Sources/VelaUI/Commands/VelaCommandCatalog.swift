@@ -247,16 +247,23 @@ struct VelaCommandCatalog {
             )
         }
         let collapsed = settings[.sidebarCollapsed]
+        // Stepped back for the member list (`PaneDefaults`), it comes
+        // forward, as the rail's sidebar button brings it.
+        let steppedBack = PaneRoom.shared.sidebarSteppedBack && settings[.navigationStyle] == .sidebar
         let settings = settings
         return VelaCommand(
             id: "view.toggleSidebar", category: .view, title: "Toggle Sidebar",
             summary: "Shrinks the sidebar to a strip of icons, or widens it again",
-            menuTitle: collapsed ? "Expand Sidebar" : "Collapse Sidebar",
+            menuTitle: steppedBack ? SidebarStepBack.showTitle : collapsed ? "Expand Sidebar" : "Collapse Sidebar",
             shortcut: Shortcuts.toggleSidebar,
             keywords: ["rail", "collapse", "expand"],
             isEnabled: settings[.navigationStyle] == .sidebar
         ) {
-            settings[.sidebarCollapsed].toggle()
+            if steppedBack {
+                SidebarStepBack.bringForward(settings)
+            } else {
+                settings[.sidebarCollapsed].toggle()
+            }
         }
     }
 
@@ -269,7 +276,8 @@ struct VelaCommandCatalog {
                 isEnabled: uiState.compactPanel == .members || app.selectedBuffer?.kind == .channel
             )
         }
-        let visible = settings[.memberListVisible]
+        // As the layout has it (`PaneDefaults`).
+        let visible = settings.memberListShown
         let settings = settings
         return VelaCommand(
             id: "view.toggleMemberList", category: .view, title: "Toggle Member List",
@@ -278,7 +286,7 @@ struct VelaCommandCatalog {
             shortcut: Shortcuts.toggleMemberList,
             keywords: ["nick list", "user list", "people", "members"]
         ) {
-            settings[.memberListVisible].toggle()
+            settings.memberListShown.toggle()
         }
     }
 
@@ -640,6 +648,18 @@ struct VelaCommandCatalog {
         ]
     }
 
+    /// December's snow and Santa, and other holiday touches
+    /// (`appearance.celebrateHolidays`).
+    var celebrateHolidays: VelaCommand {
+        let settings = settings
+        return VelaCommand(
+            id: "theme.celebrateHolidays", category: .theme, title: "Toggle Holiday Touches",
+            summary: "Shows or hides December's snow and Santa, and other holiday touches",
+            keywords: ["holidays", "snow", "santa", "sleigh", "december", "christmas", "winter", "seasonal"],
+            isChecked: settings[.appearanceCelebrateHolidays]
+        ) { settings[.appearanceCelebrateHolidays].toggle() }
+    }
+
     /// When a high-contrast theme stands in (`appearance.increaseContrast`).
     var highContrastCommands: [VelaCommand] { Self.highContrastCommands(settings) }
 
@@ -945,7 +965,7 @@ struct VelaCommandCatalog {
             // In a compact layout the members are a panel, which shows for
             // the request (`MobileRootView`); the setting is the wide
             // layouts'.
-            if !uiState.isCompactLayout, !settings[.memberListVisible] { settings[.memberListVisible] = true }
+            if !uiState.isCompactLayout, !settings.memberListShown { settings.memberListShown = true }
             uiState.focus(.members)
         }
     }
@@ -979,7 +999,7 @@ struct VelaCommandCatalog {
     /// Worked out when the key is pressed, from where the focus is then.
     static func focusAdjacentArea(forward: Bool, app: AppModel, uiState: UIState, settings: SettingsStore) {
         let buffer = app.selectedBuffer
-        let showsMembers = (uiState.isCompactLayout || settings[.memberListVisible]) && buffer?.kind == .channel
+        let showsMembers = (uiState.isCompactLayout || settings.memberListShown) && buffer?.kind == .channel
         let hasNavigation = settings[.navigationStyle] != .focus
         // Several tiles on screen: each tile's messages and message box in
         // reading order, between the navigation and the members. Moving
@@ -1454,7 +1474,7 @@ struct VelaCommandCatalog {
         commands += unreadCommands
         commands += mediaCommands
         commands += [textBigger, textSmaller, textActualSize]
-        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands
+        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands + [celebrateHolidays]
         // The theme editor and theme files are the Mac's for 2.0.
         #if os(macOS)
         commands += [themeEditor, importTheme, revealThemesFolder]

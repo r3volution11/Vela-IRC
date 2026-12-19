@@ -214,7 +214,9 @@ struct CommandFieldBar: View {
         .accessibilityHint(CommandField.accessibilityHint)
         .accessibilityAddTraits(.isSearchField)
         .accessibilityRemoveTraits(.isButton)
-        // The open field in front of it is the one to type in.
+        // The open field in front of it is the one to type in. (With
+        // `isEnabled`: an `.accessibilityHidden(false)` would put it back
+        // in the tree UI tests and Apple's audit read, behind the palette.)
         .accessibilityHidden(true, isEnabled: model != nil)
         .padding(.trailing, CommandFieldMetrics.trailingGap)
     }

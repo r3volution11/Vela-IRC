@@ -16,7 +16,10 @@ import VelaTheme
 ///   tapping it again puts them away.
 /// - `.beside`, with room (`sidebar.wideStyle` is `railAndChannels`): the
 ///   channels are always beside the rail, and tapping a network shows its
-///   own. They follow the conversation you're in until you do.
+///   own. They follow the conversation you're in until you do. Where they
+///   step back under the conversation for the member list's room
+///   (`sidebarStepsBack`), tapping a network brings them forward, which
+///   hides the member list.
 struct NetworkRail: View {
     enum Placement {
         case overlay
@@ -26,6 +29,8 @@ struct NetworkRail: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    /// Beside the channels, stepped back under the conversation.
+    @Environment(\.sidebarStepsBack) private var stepsBack
     var placement = Placement.overlay
 
     static func width(for placement: Placement) -> CGFloat {
@@ -81,7 +86,7 @@ struct NetworkRail: View {
         case .beside:
             isOpen = RailChannelPanel.shownNetwork(app: app, uiState: uiState) == session.id
         }
-        return CompactNetworkTile(session: session, isCurrent: isCurrent, isOpen: isOpen) {
+        return CompactNetworkTile(session: session, isCurrent: isCurrent, isOpen: isOpen, stepsBack: stepsBack) {
             switch placement {
             case .overlay:
                 if isOpen {
@@ -93,6 +98,7 @@ struct NetworkRail: View {
             case .beside:
                 // Back to following the conversation when it's this one's.
                 uiState.railNetwork = isCurrent ? nil : session.id
+                if stepsBack { SidebarStepBack.bringForward(app.settings) }
             }
         }
     }
@@ -101,12 +107,16 @@ struct NetworkRail: View {
 /// A network's icon in the rail: its initial, a bar beside the network
 /// you're in, and a dot or a count for what's unread there.
 private struct CompactNetworkTile: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     let session: NetworkSession
     /// The selected conversation is on this network.
     let isCurrent: Bool
     /// Its channels are showing beside the rail.
     let isOpen: Bool
+    /// The channels beside the rail have stepped back under the
+    /// conversation: a tap brings them forward.
+    var stepsBack = false
     let action: () -> Void
     /// With Reduce Motion the tile changes shape in place, without morphing.
     @Environment(\.reducesMotion) private var reduceMotion
@@ -147,7 +157,10 @@ private struct CompactNetworkTile: View {
         }
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: highlighted)
-        .contextMenu { ServerContextMenuItems(session: session) }
+        .contextMenu {
+            StepBackMenuItems(settings: app.settings, isShown: stepsBack)
+            ServerContextMenuItems(session: session)
+        }
         // The tile keeps its size in a rail of fixed width, whatever the
         // text size: at the accessibility sizes, a touch and hold shows the
         // network's name large, as tab bar items do.
@@ -155,6 +168,14 @@ private struct CompactNetworkTile: View {
             Label(session.displayName, systemImage: "network")
         }
         .accessibilityLabel(accessibilityLabel(activity, isOffline: isOffline))
+        .accessibilityHint(SidebarStepBack.networkHint, isEnabled: stepsBack)
+        // At the largest text sizes a touch and hold shows the name large,
+        // not the menu: VoiceOver has it as an action.
+        .accessibilityActions {
+            if stepsBack {
+                Button(SidebarStepBack.keepBothTitle) { SidebarStepBack.keepBoth(app.settings) }
+            }
+        }
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
