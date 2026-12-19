@@ -11,6 +11,14 @@ import VelaStore
 import VelaTheme
 @testable import VelaUI
 
+/// A window that answers as the key window does, without being made key
+/// (which would take the focus from whatever you're working in), so the
+/// keyboard focus behaves as in the window someone is typing in.
+final class KeyLikeWindow: NSWindow {
+    override var isKeyWindow: Bool { true }
+    override var canBecomeKey: Bool { true }
+}
+
 /// The main window (or a part of it) in an offscreen window that's never
 /// shown or made key, with keys sent to it as AppKit delivers them, for the
 /// keyboard focus areas: the sidebar, the tabs and the member list.
@@ -39,6 +47,7 @@ final class KeyboardHostedWindow {
         configure: (AppModel) -> Void = { _ in },
         reduceMotion: Bool? = nil,
         reduceTransparency: Bool? = nil,
+        actsAsKey: Bool = false,
         content: (() -> AnyView)? = nil
     ) async throws -> KeyboardHostedWindow {
         let defaults = UserDefaults.standard
@@ -64,7 +73,10 @@ final class KeyboardHostedWindow {
         if let reduceTransparency { view = AnyView(view.environment(\._accessibilityReduceTransparency, reduceTransparency)) }
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
-        let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -9000, y: -9000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        let frame = CGRect(origin: CGPoint(x: -9000, y: -9000), size: size)
+        let window = actsAsKey
+            ? KeyLikeWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            : NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFrontRegardless()
@@ -166,6 +178,21 @@ final class KeyboardHostedWindow {
             send(String(Character(Unicode.Scalar(scalar)!)), code: code, modifiers: modifiers)
         }
         try await settle()
+    }
+
+    /// Types `text` (letters, and "\r" for Return) without letting the
+    /// window catch up: keys that come in the same turn as what came
+    /// before them, as a fast typist's can.
+    func typeAtOnce(_ text: String) {
+        for character in text {
+            if character == "\r" {
+                send("\r", code: 36, modifiers: [])
+            } else {
+                let code = Self.letterCodes[Character(character.lowercased())] ?? 0
+                send(String(character), code: code, modifiers: character.isUppercase ? .shift : [])
+            }
+            time += 0.05
+        }
     }
 
     private func send(_ characters: String, code: UInt16, modifiers: NSEvent.ModifierFlags) {

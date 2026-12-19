@@ -11,6 +11,13 @@ import VelaTheme
 /// field with the keyboard in it, and your recent conversations below (the
 /// ones not already in a tile). ↑ and ↓ pick one, Return opens it in this
 /// tile, and × (or Esc in the field with nothing typed) closes the tile.
+///
+/// The field is the palette's (`PaletteSearchField`), which puts the
+/// keyboard in itself once it's in the window: as it appears in the active
+/// tile (a split), and for the tile's requests (⌘L, F6). Set through
+/// `@FocusState` as the tile appeared, the request was settled before the
+/// field existed, and the keyboard went to a stand-in or stayed in the
+/// message box it came from.
 struct EmptyTileView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -22,7 +29,8 @@ struct EmptyTileView: View {
     @State private var query = ""
     @State private var selection = 0
     @State private var hovered: String?
-    @FocusState private var isFieldFocused: Bool
+    /// The field has the keyboard, as it reports it.
+    @State private var isFieldFocused = false
     /// The tile's height, its content's, the rows' and one row's: how many
     /// rows fit (``rowsThatFit(tile:chrome:row:)``).
     @State private var tileHeight: CGFloat = 0
@@ -101,14 +109,7 @@ struct EmptyTileView: View {
                 .padding(12)
         }
         .devTag("Empty tile", tokens: [ThemeKey.chatBackground, ThemeKey.titleBarForeground, ThemeKey.inputBackground, ThemeKey.inputFocusBorder])
-        // The tile's own requests (Split, ⌘L, F6) put the keyboard in its field.
-        .onChange(of: uiState.requests(for: tile.id).focus, initial: false) { _, _ in isFieldFocused = true }
-        .onAppear { if tileContext.isActive { isFieldFocused = true } }
         .onChange(of: query) { _, _ in selection = 0 }
-        .onChange(of: isFieldFocused) { _, focused in
-            uiState.setFocused(.messageBox, focused, tile: tile.id)
-            if focused, app.activeTileID != tile.id { app.activateTile(tile.id) }
-        }
     }
 
     private func field(_ rows: [PaletteRow]) -> some View {
@@ -117,34 +118,29 @@ struct EmptyTileView: View {
                 .font(.ui(size: 13))
                 .foregroundStyle(theme[ThemeKey.inputPlaceholder])
                 .accessibilityHidden(true)
-            TextField(
-                "Search conversations by name",
+            PaletteSearchField(
                 text: $query,
-                prompt: Text("Search conversations by name").foregroundStyle(theme[ThemeKey.inputPlaceholder])
+                placeholder: "Search conversations by name",
+                accessibilityLabel: "Choose a conversation for this tile",
+                font: .ui(size: 13),
+                textColor: theme.color(ThemeKey.inputForeground).platformColor,
+                placeholderColor: theme.color(ThemeKey.inputPlaceholder).platformColor,
+                caretColor: theme.color(ThemeKey.accent).platformColor,
+                selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
+                onTextChange: { _ in },
+                onKey: { key in handle(key, rows: rows) },
+                // As the tile appears (a split, the tiles restored), only
+                // the active tile's field takes the keyboard; the tile's
+                // own requests (Split, ⌘L, F6) put it there whenever.
+                takesFocusOnAttach: tileContext.isActive,
+                focusRequest: uiState.requests(for: tile.id).focus,
+                onFocusChange: focusChanged,
+                letsGoOnSubmit: { [app, id = tile.id] in app.tileGroup?.layout.tile(id)?.bufferID != nil },
+                keyboardTile: tile.id,
+                tabLeavesField: true
             )
-            .textFieldStyle(.plain)
-            .font(.ui(size: 13))
-            .foregroundStyle(theme[ThemeKey.inputForeground])
-            .focused($isFieldFocused)
-            .onSubmit {
-                if rows.indices.contains(selection) { open(rows[selection]) }
-            }
-            .onKeyPress(keys: [.upArrow, .downArrow, .escape]) { press in
-                switch press.key {
-                case .upArrow:
-                    selection = max(0, selection - 1)
-                case .downArrow:
-                    selection = min(max(0, rows.count - 1), selection + 1)
-                default:
-                    guard query.isEmpty else {
-                        query = ""
-                        return .handled
-                    }
-                    app.closeTile(tile.id)
-                }
-                return .handled
-            }
-            .accessibilityLabel("Choose a conversation for this tile")
+            // The field's line, as tall as its text (`PlatformFont.ui`).
+            .frame(height: Platform.uiSize(18))
         }
         .padding(.horizontal, 11)
         .frame(height: 34)
@@ -168,11 +164,44 @@ struct EmptyTileView: View {
         return Array(PaletteRanker.rows(for: items, query: query, list: .buffers).prefix(Self.rowLimit))
     }
 
+    /// ↑ and ↓ pick, Return opens, and Esc clears what's typed, or with
+    /// nothing typed, closes the tile.
+    private func handle(_ key: PaletteKey, rows: [PaletteRow]) -> Bool {
+        switch key {
+        case .up:
+            selection = max(0, selection - 1)
+        case .down:
+            selection = min(max(0, rows.count - 1), selection + 1)
+        case .submit:
+            // What matches what's typed now, not as the view last drew: a
+            // quick Return after the last letter. With nothing that
+            // matches, Return does nothing.
+            let current = self.rows
+            if current.indices.contains(selection) { open(current[selection]) }
+        case .cancel:
+            if query.isEmpty {
+                app.closeTile(tile.id)
+            } else {
+                query = ""
+            }
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// For F6, which goes on from the area with the keyboard; and the
+    /// field taking it (a click) makes its tile the active one.
+    private func focusChanged(_ focused: Bool) {
+        isFieldFocused = focused
+        uiState.setFocused(.messageBox, focused, tile: tile.id)
+        if focused, app.activeTileID != tile.id { app.activateTile(tile.id) }
+    }
+
     private func open(_ row: PaletteRow) {
         guard case .buffer(let buffer, _) = row.item.payload else { return }
-        // The field lets go of the keyboard first: a message box appearing
-        // doesn't take it from another text field.
-        isFieldFocused = false
+        // The field lets go of the keyboard (`letsGoOnSubmit`): a message
+        // box appearing doesn't take it from another text field.
         app.show(buffer, inTile: tile.id)
         let id = tile.id
         // Once its message box is there.
