@@ -362,10 +362,32 @@ final class WebsiteVideoTests: XCTestCase {
         // the active tile's conversation, and the tiles would jump.
         launch(["--show-touches", "--set", "memberList.visible=false"])
         wait(for: composer, 30)
+        let swift = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
+
+        // Once before the camera rolls: a Debug build in the Simulator
+        // takes 150-400 ms over the first context menu and the first
+        // split, building their views for the first time, and a fraction
+        // of that ever after. The clip shows the app as it is once used.
+        swift.press(forDuration: 1.0)
+        pause(0.9)
+        tap(menuItem("Open in New Tile"), then: 1.2)
+        wait(for: tile(2, of: 2))
+        let menus = app.buttons.matching(identifier: "tile-menu").allElementsBoundByIndex.filter(\.isHittable)
+        try XCTUnwrap(menus.max { $0.frame.minX < $1.frame.minX }, "no tile menu").tap()
+        tap(menuItem("Close Tile"), then: 1.0)
+        XCTAssertTrue(tile(2, of: 2).waitForNonExistence(timeout: 10), "the warm-up's tile didn't close")
+        // And marisol's menu, whose preview is her conversation: shown,
+        // then put away with a tap beside it.
+        let marisol = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conversation with marisol'")).firstMatch
+        marisol.press(forDuration: 1.0)
+        pause(0.9)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap()
+        pause(1.0)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == 'Open in New Tile'")).allElementsBoundByIndex.contains { $0.isHittable },
+                       "marisol's menu didn't go away")
         pause(3)
         record("tiles")
 
-        let swift = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
         swift.press(forDuration: 1.0)
         pause(0.9)
         tap(menuItem("Open in New Tile"), then: 1.2)
@@ -375,7 +397,6 @@ final class WebsiteVideoTests: XCTestCase {
         // The system's drag and drop: touch, hold until it lifts, move at
         // a hand's pace (400 points a second, about 370 pixels in the
         // clip), and hold over the drop target before letting go.
-        let marisol = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conversation with marisol'")).firstMatch
         let target = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
         marisol.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.9, thenDragTo: target, withVelocity: XCUIGestureVelocity(rawValue: 400), thenHoldForDuration: 0.7)
