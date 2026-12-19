@@ -96,6 +96,8 @@ On iPad, the sidebar, the conversation and the member list sit side by side, as 
 
 In settings.json these are [`sidebar.wideStyle`](/reference/settings#sidebar.wideStyle) (`"tree"` or `"railAndChannels"`) and [`navigation.panes`](/reference/settings#navigation.panes) (`"edgeToEdge"` or `"floating"`).
 
+**Row height**, under **Sidebar** in **Settings → Layout**, sets how tall the rows of the sidebar and the member list are, from 32 to 60 points. They're 44 points by default, Apple's guideline for something you tap. Shorter rows fit more on the screen and suit a trackpad or mouse, as the note under the setting says. At the larger text sizes, rows still grow with the text. In settings.json it's [`sidebar.touchRowHeight`](/reference/settings#sidebar.touchRowHeight), kept apart from the Mac's [`sidebar.rowHeight`](/reference/settings#sidebar.rowHeight), so a Mac and an iPad that [sync their layout](/guide/icloud-sync) each keep their own. iPhone's rows stay 44 points.
+
 ### The Rail {#rail}
 
 Tap the sidebar button at the top of the sidebar and it collapses to [the rail](/guide/the-window#the-rail): a circle for each network and a tile for each channel, with **+** and the gear at the bottom. **Swipe right on the rail** and the whole sidebar floats over the conversation without changing the layout. Pick a conversation, tap outside it or swipe it back to the left, and it tucks away again. With a trackpad or mouse, resting the pointer on the rail floats it too, as on a Mac.

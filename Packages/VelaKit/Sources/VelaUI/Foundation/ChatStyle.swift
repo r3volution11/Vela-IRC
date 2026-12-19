@@ -127,14 +127,29 @@ public struct ChatStyle: Equatable {
         tabsShowUnreadBadges = settings[.tabsShowUnreadBadges]
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
         #if !os(macOS)
-        applyTouchSizes(textScale: textScale)
+        let padRows = UIDevice.current.userInterfaceIdiom == .pad ? settings[.sidebarTouchRowHeight] : nil
+        applyTouchSizes(textScale: textScale, padRowHeight: padRows)
         #endif
         rowOpticalShift = Self.opticalShift(for: bodyPlatformFont)
     }
 
-    #if !os(macOS)
-    /// The smallest a row a finger taps can be (Apple's guideline).
+    /// The smallest a row a finger taps can be (Apple's guideline), and
+    /// the iPad's rows unless `sidebar.touchRowHeight` says otherwise.
     static let touchRowHeight: Double = 44
+    /// What `sidebar.touchRowHeight` can be: down to 32 points, under the
+    /// guideline, for a trackpad or mouse.
+    static let padRowHeightRange: ClosedRange<Double> = 32...60
+
+    /// The sidebar's and member list's rows on iPhone and iPad: at least
+    /// the iPad's `padRowHeight` (`sidebar.touchRowHeight`, kept in its
+    /// range) or, on iPhone (nil), 44 points, and taller when the Mac's
+    /// `rowHeight` grown by `textScale` is, at the larger text sizes.
+    static func touchSidebarRowHeight(rowHeight: Double, padRowHeight: Double?, textScale: Double) -> Double {
+        let least = padRowHeight.map { min(padRowHeightRange.upperBound, max(padRowHeightRange.lowerBound, $0)) } ?? touchRowHeight
+        return max(least, rowHeight * textScale)
+    }
+
+    #if !os(macOS)
     /// The smallest tab: tabs sit in a strip, close to the 44-point guideline.
     static let touchTabHeight: Double = 36
 
@@ -150,14 +165,14 @@ public struct ChatStyle: Equatable {
     }
 
     /// Text and spacing grow by `textScale`; rows and tabs also stay big
-    /// enough to tap.
-    private mutating func applyTouchSizes(textScale: Double) {
+    /// enough to tap, or on iPad as tall as `padRowHeight`.
+    private mutating func applyTouchSizes(textScale: Double, padRowHeight: Double?) {
         fontSize *= textScale
         sidebarFontSize *= textScale
         lineSpacing *= textScale
         messageSpacing *= textScale
         columnsNickWidth *= textScale
-        sidebarRowHeight = max(Self.touchRowHeight, sidebarRowHeight * textScale)
+        sidebarRowHeight = Self.touchSidebarRowHeight(rowHeight: sidebarRowHeight, padRowHeight: padRowHeight, textScale: textScale)
         tabHeight = max(Self.touchTabHeight, tabHeight * textScale)
     }
     #endif
