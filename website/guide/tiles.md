@@ -218,7 +218,7 @@ For theme authors, the space between tiles is the `tile.gap` token. See [Theme T
 - **Each tile is a group,** named for its conversation and network, with where it is: "#vela, Libera.Chat, Tile 2 of 4". The active tile is selected.
 - **A divider is a slider,** "Divider between #vela and #swift", at how much of the room the tile before it has, in percent. With VoiceOver, swipe up or down to move it 5%.<Device mac> With keyboard navigation on (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> reaches it, and <kbd>←</kbd> and <kbd>→</kbd> (<kbd>↑</kbd> and <kbd>↓</kbd> between stacked tiles) move it 5%.</Device>
 - **Every drag has a command:** **Open in New Tile** for a conversation, and in a [tile's menu](#tile-menu), **Split**, **Swap With** and **Move Beside**<Device mac ipad>, and the arrangements in **View → Tiles**</Device>.
-- **[Speak new mentions](/guide/accessibility#voiceover-messages)** speaks new mentions in every tile on screen, not only the active one.
+- **[Speak new mentions](/guide/accessibility#voiceover-messages)** speaks new mentions in every tile on screen, not only the active one. A mention in a tile you aren't in starts with its conversation's name: "#swift: alice: hey doug". A [folded](#folding) tile says nothing.
 - **Bigger text needs bigger tiles,** so at large text sizes the tiles [fold](#folding) sooner, rather than squeezing each conversation.
 
 All of the shortcuts are in [Keyboard Shortcuts](/reference/keyboard-shortcuts#tiles).

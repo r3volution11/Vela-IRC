@@ -41,7 +41,7 @@ This page is organized by need. The settings it names are also in the [command p
 
 **Rotors.** The **Messages** and **Mentions** rotors go from one message, or one mention of you, to the next, and VoiceOver's own **Links** rotor goes to messages with links. They work while you read the conversation, and with the keyboard in the messages (<kbd>⌥⌘2</kbd>), where they move the selection.
 
-**Hear new mentions.** Turn on **Speak new mentions** in **Settings → Accessibility → VoiceOver**, and while VoiceOver runs it says each new message that mentions you in the conversation you're reading, as it arrives: "alice: hey doug, the build is green". Only new messages from other people are spoken, not history a bouncer plays back, and not mentions in other conversations. With [tiles](/guide/tiles), every tile on screen counts as the conversation you're reading. It's off by default. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions))
+**Hear new mentions.** Turn on **Speak new mentions** in **Settings → Accessibility → VoiceOver**, and while VoiceOver runs it says each new message that mentions you in the conversation you're reading, as it arrives: "alice: hey doug, the build is green". Only new messages from other people are spoken, not history a bouncer plays back, and not mentions in other conversations. With [tiles](/guide/tiles), it speaks for every tile on screen: the active tile's mentions as they are, and another tile's with its conversation first, "#swift: alice: hey doug". A tile folded out of sight says nothing. It's off by default. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions))
 
 ### Around the Window {#voiceover-window}
 
