@@ -93,6 +93,37 @@ final class LargeTextTests: XCTestCase {
         shot("tiles, the other")
     }
 
+    /// A channel's member count beside its name in a tile's header, with
+    /// the "1 of 2" control wider for a mention in the hidden tile: on one
+    /// line, and smaller than the name, the two shrinking together where
+    /// they need to. (It was a big "10" beside a shrunken "#vela" on
+    /// iPhone, and "1 / 0" on iPad.)
+    func testTheHeadersMemberCount() throws {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1", "--demo-arrivals", "0"])
+        let folded = app.buttons["Tiles, 1 of 2"]
+        XCTAssertTrue(folded.waitForExistence(timeout: 10), "folded to one")
+        let deadline = Date().addingTimeInterval(30)
+        while (folded.value as? String)?.contains("mention") != true, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertTrue((folded.value as? String)?.contains("mention") == true, "#swift's mention, an @: \(folded.value ?? "")")
+        let header = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '#vela, ' AND label ENDSWITH ' members'")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "#vela's header")
+        let name = header.staticTexts["#vela"]
+        let count = header.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' members'")).firstMatch
+        XCTAssertTrue(name.exists, "the name")
+        XCTAssertTrue(count.exists, "the member count, beside it")
+        // One line: under one and a half of its lines at its full size
+        // (`Font.ui(size: 11)`).
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        let countLine = UIFont.systemFont(ofSize: (11 * 16 / 13 * body.pointSize / 17).rounded(), weight: .medium).lineHeight
+        XCTAssertLessThan(count.frame.height, countLine * 1.5, "the count on one line: \(count.frame), a line \(countLine)")
+        // Smaller than the name: 11 points to its 14, at whatever step they
+        // take together.
+        XCTAssertLessThan(count.frame.height, name.frame.height * 0.9, "the count smaller than the name: \(count.frame), \(name.frame)")
+        shot("tiles, the header's member count")
+    }
+
     /// The active tile's header's name ("#vela, 10 members") on one line:
     /// under one and a half of its lines at this size (`Font.ui(size:
     /// 14)`), where it was two, its word broken.
