@@ -57,7 +57,7 @@ With VoiceOver, the channel's name in the title bar has a **Hide Channel Title B
 
 ## The Network Row
 
-The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it<Device mac>, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row)</Device>.
+The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it<Device mac>, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row)</Device>. While you have [tiles](#tiles), it always shows, with the **Tiles** tab first.
 
 ## More Options
 
@@ -86,7 +86,7 @@ With tabs there's no sidebar for Settings' gear, so the gear is at the end of th
 :::
 - **Closed a tab by mistake?** <Device mac><kbd>⌘Z</kbd> puts it back right away, and **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) reopens removed and hidden channels and closed conversations, newest first. **File → Recently Closed** lists the last 20.</Device><Device touch>Tap **Undo** in the notice that shows for a few seconds (or press <kbd>⌘Z</kbd> with a keyboard) to put it back right away. **Reopen Closed Channel**, in the [command palette](/guide/command-palette), reopens removed and hidden channels and closed conversations, newest first, and the palette has **Reopen #channel (network)** for each of the last 20. On iPad, the menu bar's **File** menu has them too (<kbd>⇧⌘T</kbd>).</Device> A reopened tab goes back where it was.
 - **Move a tab** among its own kind: networks among networks, channels among the network's channels, and private conversations among its conversations.<Device mac> Drag it along its row: it passes a neighbor once its edge crosses that tab's middle, as in a browser, and <kbd>Esc</kbd> cancels.</Device><Device touch> Touch and hold it and choose **Move Left** or **Move Right** (**Move Network Left** or **Move Network Right** on a network): a drag scrolls the row instead.</Device> From the keyboard, <kbd>⌥⇧⌘[</kbd> and <kbd>⌥⇧⌘]</kbd> move the selected tab one place, and <kbd>⌃⌥⌘[</kbd> and <kbd>⌃⌥⌘]</kbd> move its network (also in the **Network** menu). The sidebar uses the same order. See [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
-- <kbd>⌘1</kbd> to <kbd>⌘9</kbd> jump to the selected network's first nine channels and conversations, in the order their tabs are in. The console tab has no number.
+- <kbd>⌘1</kbd> to <kbd>⌘9</kbd> jump to the selected network's first nine channels and conversations, in the order their tabs are in. The console tab has no number. While [tiles](#tiles) are on screen, <kbd>⌘1</kbd> to <kbd>⌘6</kbd> go to the tiles instead.
 - <kbd>⇧⌘[</kbd> and <kbd>⇧⌘]</kbd> (or, on a Mac, <kbd>⌃⇧Tab</kbd> and <kbd>⌃Tab</kbd>) go to the previous and next tab, wrapping around at the ends. <kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> go to the previous and next network, on the tab you were last on there.
 - **With the keyboard alone**, <kbd>⌥⌘1</kbd> (**Go → Focus Tabs**) or <kbd>F6</kbd> puts the keyboard on the selected tab, with a ring in your theme's focus color. <kbd>←</kbd> and <kbd>→</kbd> select the tab beside it, <kbd>Home</kbd> and <kbd>End</kbd> the first and the last, and <kbd>↑</kbd> and <kbd>↓</kbd> go between the network row and the channel row. The keyboard stays on the tabs as you switch. <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box. See [Keyboard shortcuts](/reference/keyboard-shortcuts#tabs).
 - The **+** at the end of a row joins a channel or adds a network.
@@ -102,6 +102,19 @@ With a keyboard, **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected
 ::: device iphone
 With a keyboard, <kbd>⌘W</kbd> does what the selected tab's **×** does, asking first where that asks: it removes, leaves or hides the channel, or closes the conversation.
 :::
+
+## Tiles {#tiles}
+
+With [tiles](/guide/tiles), several conversations on screen at once, the tiles are a tab stack of their own. A **Tiles** tab (**Tiles · 3**) comes first in the network row, and while it's selected, the row below has a tab for each tile, in reading order, instead of the network's channels:
+
+- <Device mac>Click</Device><Device touch>Tap</Device> a tile's tab to make that tile the active one, the one you type in. <kbd>⌘1</kbd> to <kbd>⌘6</kbd> go to them too.
+- A tile's **×** is **Close Tile**: the tile goes, and its conversation stays open. Its tooltip says so.
+- <Device mac>Right-click</Device><Device touch>Touch and hold</Device> a tile's tab for the tile's menu (**Close Tile**, **Split**, **Swap With**, **Untile**…) and the conversation's.
+- <Device mac>Clicking</Device><Device touch>Tapping</Device> a network's tab **parks** the tiles and shows that network's tabs, on the conversation you were last on there that isn't in a tile. The **Tiles** tab brings them back as they were.
+
+**Tile Tab Stack**<Device mac ipad> (**View → Tiles**)</Device><Device iphone> (among the commands)</Device> shows the network you're on in tiles, as many of its conversations as fit, and **Untile** goes back to one conversation. See [Tiles and Tabs](/guide/tiles#tabs).
+
+<Device mac>Drag a tab out of its row to drop it onto the tiles, or onto the conversation to make the first split.</Device><Device touch>Touch and hold a tab until it lifts, then drag it onto the tiles, or onto the conversation to make the first split.</Device> See [Drag a Conversation onto the Tiles](/guide/tiles#drag).
 
 ## Tabs on iPhone <Badge text="iPhone" /> {#iphone}
 
