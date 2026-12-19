@@ -337,7 +337,7 @@ struct SantaFilm {
         return atan2(h.y * facing, h.x * facing)
     }
 
-    /// Draws the pictures, a few at a time so the app stays responsive;
+    /// Draws the pictures, two at a time so the app stays responsive;
     /// nil if they can't be drawn (Vela then draws the crossing as it goes).
     static func make(scene: WelcomeScene, flight: SantaFlight, size: CGSize, scale: CGFloat) async -> SantaFilm? {
         guard size.width > 0, size.height > 0 else { return nil }
@@ -352,7 +352,7 @@ struct SantaFilm {
             renderer.scale = scale
             guard let picture = renderer.cgImage else { return nil }
             pictures.append(picture)
-            if k % 6 == 5 {
+            if k % 2 == 1 {
                 try? await Task.sleep(for: .milliseconds(4))
                 if Task.isCancelled { return nil }
             }
