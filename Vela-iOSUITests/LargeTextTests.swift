@@ -83,9 +83,17 @@ final class LargeTextTests: XCTestCase {
         XCTAssertTrue(element(beginningWith: "#swift").isHittable, "the active tile's conversation")
         assertHeaderNameOnOneLine("#swift")
         shot("tiles folded")
+        // The menu's item for #vela's tile: on iPad, after the sidebar's
+        // row of the same name.
+        let named = app.buttons.matching(NSPredicate(format: "label == '#vela'"))
+        let rows = named.count
         folded.tap()
-        let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela'")).firstMatch
-        XCTAssertTrue(other.waitForExistence(timeout: 5), "the other tile in the menu")
+        let deadline = Date().addingTimeInterval(5)
+        while named.count <= rows, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertGreaterThan(named.count, rows, "the other tile in the menu")
+        let other = named.element(boundBy: named.count - 1)
         shot("tiles menu")
         other.tap()
         XCTAssertTrue(element(beginningWith: "Tiles, 1 of 2").waitForExistence(timeout: 10), "#vela's tile, shown instead")
