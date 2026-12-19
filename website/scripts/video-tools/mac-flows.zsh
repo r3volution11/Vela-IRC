@@ -424,23 +424,18 @@ flow_activity() {
 # Finding elements takes a moment in a window of tiles, so a run first
 # goes through the splits unrecorded and notes where everything is; the
 # demo starts again (with no tiles: it doesn't keep them), and the
-# recorded run goes by those places. The new tiles' fields are clicked:
-# they don't take the keys by themselves yet.
+# recorded run goes by those places. A new tile's field has the keys as
+# it opens, so the conversations are typed straight in.
 flow_tiles() {
-  local field=("Choose a conversation for this tile" --role AXTextField)
   launch_shown --set memberList.visible=false
   local row=($(center "Conversation with marisol" --role AXButton))
   $V key cmd+d
   hold 1
-  local first=($(center "${field[@]}"))
-  $V click $first
   $V type swift 0.05
   $V key return
   hold 1
   $V key cmd+shift+d
   hold 1
-  local second=($(center "${field[@]}"))
-  $V click $second
   $V type off 0.05
   $V key return
   hold 1.5
@@ -450,7 +445,7 @@ flow_tiles() {
     box=($($V find "Divider between" --contains --role AXSlider --nth $n))
     (( ${#box} == 4 && box[4] > box[3] * 4 )) && { divider=($box); break }
   done
-  (( ${#row} == 2 && ${#first} == 2 && ${#second} == 2 && ${#tile} == 4 && ${#divider} == 4 )) || {
+  (( ${#row} == 2 && ${#tile} == 4 && ${#divider} == 4 )) || {
     echo "$flow: couldn't find where everything is" >&2
     return 1
   }
@@ -459,15 +454,13 @@ flow_tiles() {
   launch_shown --set memberList.visible=false
   record
   $V key cmd+d
-  hold 0.35
-  $V click $first 0.4
+  hold 0.6
   $V type swift 0.1
   hold 0.2
   $V key return
   hold 0.7
   $V key cmd+shift+d
-  hold 0.35
-  $V click $second 0.4
+  hold 0.6
   $V type off 0.11
   hold 0.2
   $V key return

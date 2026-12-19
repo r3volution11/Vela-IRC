@@ -37,7 +37,7 @@
 # video-tools/cadence.zsh: a recording that came out choppy (frames missed
 # in steady motion, or a freeze and then a jump) isn't made into a clip, and the script says so;
 # VELA_VIDEO_CADENCE=report prints the numbers and encodes it anyway.
-# Needs Tart, ffmpeg and cwebp, the VM's SSH
+# VELA_VIDEO_WORK=<folder> keeps the raw recordings. Needs Tart, ffmpeg and cwebp, the VM's SSH
 # key in ~/.tart/vela-ssh, and network access in the VM (the demo's images
 # load from the web).
 set -euo pipefail
@@ -61,7 +61,7 @@ all=(quick-connect discover navigation tabs image-viewer catch-up recap command-
 typeset -A poster=(
   quick-connect 6.8 discover 6.0 navigation 4.6 tabs 0.5 image-viewer 3.2
   catch-up 7.0 recap 4.5 command-palette 5.0 themes 2.6 activity 3.0
-  tiles 15.4 find-in-conversation 4.0 search-or-commands 4.0
+  tiles 13.5 find-in-conversation 4.0 search-or-commands 4.0
 )
 
 app=""
@@ -93,7 +93,10 @@ app="${app:A}"
 [[ -x $app/Contents/MacOS/Vela ]] || { echo "No Vela app at $app" >&2; exit 1 }
 mkdir -p "$VELA_VIDEOS_DIR"
 
-work="$(mktemp -d -t vela-videos-mac)"
+# VELA_VIDEO_WORK=<folder> keeps the raw recordings there, as videos.sh does.
+work=${VELA_VIDEO_WORK:-}
+if [[ -n $work ]]; then mkdir -p "$work"; else work="$(mktemp -d -t vela-videos-mac)"; fi
+work=${work:A}
 ip="" started=0 old_display="" old_cpus="" set_up=0
 cpus=${VELA_VIDEO_VM_CPUS:-10}
 gate=()                                 # cadence.zsh's options
@@ -113,7 +116,7 @@ cleanup() {
     [[ -n $old_display ]] && tart set "$vm" --display "$old_display" || true
     [[ -n $old_cpus ]] && tart set "$vm" --cpu "$old_cpus" || true
   fi
-  rm -rf "$work"
+  [[ -n ${VELA_VIDEO_WORK:-} ]] || rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
