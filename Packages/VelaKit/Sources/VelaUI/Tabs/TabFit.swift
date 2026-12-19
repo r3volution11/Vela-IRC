@@ -329,7 +329,7 @@ extension View {
 
     /// Marks the glyph of a `TabLabelLayout` (a channel's `#`, a private
     /// chat's picture), drawn in the slot in its leading padding. Wrap it
-    /// in `TabGlyphBox`, which draws nothing when it's given no room.
+    /// in `ConversationGlyphBox`, which draws nothing when it's given no room.
     func tabLabelGlyph() -> some View {
         layoutValue(key: TabLabelGlyphKey.self, value: true)
     }
@@ -441,7 +441,7 @@ nonisolated struct TabLabelLayout: Layout {
         }
         for (index, subview) in subviews.enumerated() {
             if subview[TabLabelGlyphKey.self] {
-                // Its slot; or nothing (so it draws nothing, `TabGlyphBox`)
+                // Its slot; or nothing (so it draws nothing, `ConversationGlyphBox`)
                 // when the title takes the room.
                 let slot = glyph ?? GlyphSlot(inset: 0, size: 0)
                 let center = CGPoint(x: bounds.minX + slot.inset + slot.size / 2, y: bounds.midY)
@@ -476,28 +476,6 @@ nonisolated struct TabLabelLayout: Layout {
             }
         }
         return (span(parts: parts, title: title), sizes, height)
-    }
-}
-
-/// Holds a tab's glyph (`tabLabelGlyph()`): the glyph, centered in the
-/// slot `TabLabelLayout` gives it, and nothing at all when it's given no
-/// room. Only an empty box clips: a glyph a little bigger than its slot
-/// (a picture at the largest tabs) is drawn whole.
-struct TabGlyphBox<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        content
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-            .clipShape(TabGlyphClip())
-    }
-}
-
-/// `TabGlyphBox`'s clip: everything when the box is empty, nothing otherwise.
-nonisolated private struct TabGlyphClip: Shape {
-    func path(in rect: CGRect) -> Path {
-        guard rect.width >= 1, rect.height >= 1 else { return Path() }
-        return Path(rect.insetBy(dx: -rect.width, dy: -rect.height))
     }
 }
 

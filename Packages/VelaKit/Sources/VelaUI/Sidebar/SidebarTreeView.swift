@@ -441,23 +441,12 @@ struct SidebarBufferRow: View {
         let name = nameText
         #endif
 
-        HStack(spacing: SidebarMetrics.iconGap) {
-            if style.hidesPrefixWhenCut && !keepsGlyph {
-                // The glyph only while the whole name fits beside it
-                // (`ConversationGlyph`): measured in this layout pass,
-                // from the name's own width.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: SidebarMetrics.iconGap) {
-                        glyph
-                        name
-                    }
-                    name
-                }
-            } else {
-                glyph
-                name
-            }
-            Spacer(minLength: 4)
+        // The glyph gives way when the whole name doesn't fit beside it
+        // (`navigation.hidePrefixWhenCut`), decided in the row's layout
+        // from widths measured once.
+        SidebarRowLayout(spacing: SidebarMetrics.iconGap, minGap: 4, dropsGlyphWhenCut: style.hidesPrefixWhenCut && !keepsGlyph) {
+            ConversationGlyphBox { glyph }
+            name
             if !isSelected {
                 SidebarActivityIndicator(activity: activity)
             }

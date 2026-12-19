@@ -192,7 +192,7 @@ struct ChannelTab: View {
             }
         ) {
             if slotInsets != nil {
-                TabGlyphBox { glyph(name.glyph) }
+                ConversationGlyphBox { glyph(name.glyph) }
                     .opacity(glyphOpacity)
                     .animation(.easeOut(duration: 0.1), value: isSlotHovered)
                     .animation(.easeOut(duration: 0.12), value: context.isHovered)

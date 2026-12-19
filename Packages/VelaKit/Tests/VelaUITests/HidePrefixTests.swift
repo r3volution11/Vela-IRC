@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreGraphics
 import Testing
 import VelaCore
 import VelaStore
@@ -9,8 +10,8 @@ import VelaStore
 
 /// Hide the # when a name doesn't fit (`navigation.hidePrefixWhenCut`):
 /// when a sidebar row or tab drops a channel's # or a private chat's
-/// picture (`ConversationGlyph`), and how a tab's title takes its room
-/// (`TabLabelLayout`).
+/// picture (`ConversationGlyph`), and how a row's name and a tab's title
+/// take its room (`SidebarRowLayout`, `TabLabelLayout`).
 @MainActor
 @Suite("Hide the # when a name doesn't fit")
 struct HidePrefixTests {
@@ -28,6 +29,48 @@ struct HidePrefixTests {
         #expect(SettingKey.navigationHidePrefixWhenCut.defaultValue)
         #expect(ChatStyle().hidesPrefixWhenCut)
         #expect(SyncGroup.group(forKey: SettingKey.navigationHidePrefixWhenCut.key) == .layout)
+    }
+
+    // MARK: A sidebar row's name takes the room
+
+    /// A row at the default size: a 16-point glyph column, 5 between the
+    /// parts, and at least 4 between the name and a badge 18 wide.
+    private func row(dropsGlyph: Bool = true) -> SidebarRowLayout {
+        SidebarRowLayout(spacing: 5, minGap: 4, dropsGlyphWhenCut: dropsGlyph)
+    }
+
+    private let parts = SidebarRowLayout.Cache(
+        glyph: CGSize(width: 16, height: 15),
+        name: CGSize(width: 120, height: 15),
+        mark: CGSize(width: 18, height: 14)
+    )
+
+    @Test func aRowThatFitsKeepsItsGlyph() {
+        // 16 + 5 before the name, 5 + 4 + 5 + 18 after it: 173 in all.
+        #expect(row().placement(in: 173, parts) == .init(showsGlyph: true, nameX: 21, nameWidth: 120))
+        #expect(row().placement(in: 240, parts) == .init(showsGlyph: true, nameX: 21, nameWidth: 120))
+    }
+
+    @Test func aCutRowGivesItsNameTheGlyphsRoom() {
+        // A point short: the glyph goes, and the whole name fits.
+        #expect(row().placement(in: 172, parts) == .init(showsGlyph: false, nameX: 0, nameWidth: 120))
+        // Narrower: from the glyph's place, cut before the badge.
+        #expect(row().placement(in: 100, parts) == .init(showsGlyph: false, nameX: 0, nameWidth: 68))
+    }
+
+    @Test func aRowWhoseGlyphCantGiveWayIsCutAsBefore() {
+        // The setting off, or a prefix twin: the stack's layout.
+        #expect(row(dropsGlyph: false).placement(in: 100, parts) == .init(showsGlyph: true, nameX: 21, nameWidth: 47))
+        #expect(row(dropsGlyph: false).placement(in: 173, parts) == .init(showsGlyph: true, nameX: 21, nameWidth: 120))
+    }
+
+    @Test func aRowWithoutAMarkGivesTheNameItsRoom() {
+        // Selected, or nothing unread: 16 + 5, the name, 5 + 4.
+        var quiet = parts
+        quiet.mark = nil
+        #expect(row().placement(in: 150, quiet).showsGlyph)
+        #expect(row().placement(in: 149, quiet) == .init(showsGlyph: false, nameX: 0, nameWidth: 120))
+        #expect(row().placement(in: 100, quiet).nameWidth == 91)
     }
 
     // MARK: Prefix twins
