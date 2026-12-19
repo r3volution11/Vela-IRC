@@ -1,0 +1,477 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#if DEBUG
+
+import CoreText
+import Foundation
+import QuartzCore
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+
+/// `--show-touches`, for Vela Dev only: draws what a screen recording
+/// doesn't show by itself, for clips of a feature at work.
+///
+/// - On iPhone and iPad, a circle under each finger, following it as it
+///   drags and fading as it lifts: real touches and XCUITest's alike
+///   (`ShowTouchesUIKit`).
+/// - On the Mac, a ring at the pointer while a mouse button is down
+///   (`ShowTouchesAppKit`).
+/// - On both, a caption at the bottom left with the keys as they're
+///   pressed, and for a moment after: "⌘D", "⌥⌘1", "Return", and typed
+///   text as it reads (`KeyCaption`).
+///
+/// It draws in a window of its own above Vela's, which takes no touch,
+/// click or key and never the focus. Like the rest of DevTools, none of it
+/// is in release builds. See CONTRIBUTING.md, "Developer tools".
+@MainActor
+enum ShowTouches {
+    static let argument = "--show-touches"
+
+    /// Starts it when Vela was launched with `--show-touches`.
+    static func installIfAsked(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        guard arguments.contains(argument) else { return }
+        #if os(macOS)
+        ShowTouchesAppKit.install()
+        #else
+        ShowTouchesUIKit.install()
+        #endif
+    }
+}
+
+// MARK: - The keys
+
+/// What the caption says: each shortcut as Apple writes it ("⌥⌘1",
+/// "⇧⌘P"), keys with names by their name ("Return", "Esc", "←"), and
+/// typed characters run together as the text they type. The oldest go
+/// first when it gets long. Platform-free, so the tests can drive it.
+struct KeyCaption: Equatable {
+    struct Modifiers: OptionSet, Hashable {
+        let rawValue: Int
+        static let control = Modifiers(rawValue: 1 << 0)
+        static let option = Modifiers(rawValue: 1 << 1)
+        static let shift = Modifiers(rawValue: 1 << 2)
+        static let command = Modifiers(rawValue: 1 << 3)
+
+        /// Apple's order: ⌃⌥⇧⌘.
+        var glyphs: String {
+            var text = ""
+            if contains(.control) { text += "⌃" }
+            if contains(.option) { text += "⌥" }
+            if contains(.shift) { text += "⇧" }
+            if contains(.command) { text += "⌘" }
+            return text
+        }
+
+        /// ⌘, ⌥ or ⌃: the key is a shortcut, not typing.
+        var makesShortcut: Bool { !subtracting(.shift).isEmpty }
+    }
+
+    enum Key: Equatable {
+        /// A key that types: "d", "1", "/"; "D" with Shift.
+        case character(String)
+        /// A key with a name: "Return", "Space", "Tab", "Esc", "Delete", "←".
+        case named(String)
+    }
+
+    /// The most characters it shows; past that, what came first goes.
+    static let maxLength = 32
+    static let separator = "  "
+
+    private(set) var chunks: [String] = []
+    /// The last chunk is typed text, which the next character joins.
+    private var isTyping = false
+    /// The modifier keys down now.
+    private(set) var modifiersDown: Modifiers = []
+    /// Modifier keys went down and no key with them yet: they show on
+    /// their own ("⌘") until one comes.
+    private var showsModifiersAlone = false
+
+    var text: String {
+        var shown = chunks
+        if holdsModifiersAlone { shown.append(modifiersDown.glyphs) }
+        return Self.fitted(shown).joined(separator: Self.separator)
+    }
+
+    /// ⌘, ⌥ or ⌃ held with no other key yet. The caption stays up while
+    /// they're held. (Shift alone isn't shown: it's how capitals are typed.)
+    var holdsModifiersAlone: Bool { showsModifiersAlone && modifiersDown.makesShortcut }
+
+    mutating func press(_ key: Key, modifiers: Modifiers) {
+        showsModifiersAlone = false
+        switch key {
+        case .character(let character) where !modifiers.makesShortcut:
+            type(character)
+        case .named("Space") where modifiers.isEmpty && isTyping:
+            type(" ")
+        default:
+            isTyping = false
+            chunks.append(Self.label(for: key, modifiers: modifiers))
+        }
+        chunks = Self.fitted(chunks)
+    }
+
+    mutating func modifiersChanged(to modifiers: Modifiers) {
+        if !modifiers.subtracting(modifiersDown).isEmpty { showsModifiersAlone = true }
+        if modifiers.isEmpty { showsModifiersAlone = false }
+        modifiersDown = modifiers
+    }
+
+    /// Empties it once it has been shown, keeping which modifiers are down.
+    mutating func clear() {
+        chunks = []
+        isTyping = false
+        showsModifiersAlone = false
+    }
+
+    static func label(for key: Key, modifiers: Modifiers) -> String {
+        switch key {
+        case .character(let character): modifiers.glyphs + character.uppercased()
+        case .named(let name): modifiers.glyphs + name
+        }
+    }
+
+    private mutating func type(_ text: String) {
+        if isTyping, let last = chunks.popLast() {
+            chunks.append(last + text)
+        } else {
+            chunks.append(text)
+            isTyping = true
+        }
+    }
+
+    /// The newest chunks that fit in `maxLength`, the oldest of them cut
+    /// short ("…llo world") if it alone is too long.
+    private static func fitted(_ chunks: [String]) -> [String] {
+        var kept: [String] = []
+        var length = 0
+        for chunk in chunks.reversed() {
+            let added = chunk.count + (kept.isEmpty ? 0 : separator.count)
+            if length + added <= maxLength {
+                kept.insert(chunk, at: 0)
+                length += added
+            } else {
+                if kept.isEmpty { kept = ["…" + chunk.suffix(maxLength - 1)] }
+                break
+            }
+        }
+        return kept
+    }
+
+    // MARK: From the platforms' key events
+
+    /// A key event as the caption takes it, or nil for a key it skips (a
+    /// modifier key alone, Caps Lock, a key that types nothing).
+    /// `characters` is what the key types with every modifier;
+    /// `baseCharacters`, with none.
+    static func key(named name: String?, characters: String?, baseCharacters: String?, modifiers: Modifiers) -> (key: Key, modifiers: Modifiers)? {
+        if let name { return (.named(name), modifiers) }
+        // Typing takes the character Shift makes ("A", "?"); a shortcut is
+        // written with its key's own ("⇧⌘/", "⌥⌘1").
+        let text = modifiers.makesShortcut ? baseCharacters : characters
+        guard let text, !text.isEmpty,
+              text.unicodeScalars.allSatisfy({ !$0.properties.isNoncharacterCodePoint && $0.properties.generalCategory != .control && $0.properties.generalCategory != .privateUse })
+        else { return nil }
+        return (.character(text), modifiers)
+    }
+
+    /// Names for the keys that type nothing you'd read, by their USB HID
+    /// usage (UIKit's `UIKeyboardHIDUsage`).
+    static func name(hidUsage usage: Int) -> String? {
+        switch usage {
+        case 0x28: "Return"
+        case 0x29: "Esc"
+        case 0x2A: "Delete"
+        case 0x2B: "Tab"
+        case 0x2C: "Space"
+        case 0x3A...0x45: "F\(usage - 0x3A + 1)"
+        case 0x4A: "Home"
+        case 0x4B: "Page Up"
+        case 0x4C: "Forward Delete"
+        case 0x4D: "End"
+        case 0x4E: "Page Down"
+        case 0x4F: "→"
+        case 0x50: "←"
+        case 0x51: "↓"
+        case 0x52: "↑"
+        case 0x58: "Enter"
+        default: nil
+        }
+    }
+
+    /// What a key types with no modifiers, by its HID usage, on a US
+    /// keyboard: for a key whose characters UIKit has replaced with a name.
+    static func character(hidUsage usage: Int) -> String? {
+        switch usage {
+        case 0x04...0x1D: String(UnicodeScalar(UInt8(0x61 + usage - 0x04)))
+        case 0x1E...0x26: String(usage - 0x1E + 1)
+        case 0x27: "0"
+        case 0x2D: "-"
+        case 0x2E: "="
+        case 0x2F: "["
+        case 0x30: "]"
+        case 0x31: "\\"
+        case 0x33: ";"
+        case 0x34: "'"
+        case 0x35: "`"
+        case 0x36: ","
+        case 0x37: "."
+        case 0x38: "/"
+        default: nil
+        }
+    }
+
+    /// The modifier a key is, by its HID usage (the left and right
+    /// Control, Shift, Option and Command keys).
+    static func modifier(hidUsage usage: Int) -> Modifiers? {
+        switch usage {
+        case 0xE0, 0xE4: .control
+        case 0xE1, 0xE5: .shift
+        case 0xE2, 0xE6: .option
+        case 0xE3, 0xE7: .command
+        default: nil
+        }
+    }
+
+    /// The same names by the Mac's virtual key codes (`kVK_…`).
+    static func name(macKeyCode code: UInt16) -> String? {
+        switch code {
+        case 36: "Return"
+        case 76: "Enter"
+        case 48: "Tab"
+        case 49: "Space"
+        case 51: "Delete"
+        case 53: "Esc"
+        case 117: "Forward Delete"
+        case 115: "Home"
+        case 119: "End"
+        case 116: "Page Up"
+        case 121: "Page Down"
+        case 123: "←"
+        case 124: "→"
+        case 125: "↓"
+        case 126: "↑"
+        case 122: "F1"
+        case 120: "F2"
+        case 99: "F3"
+        case 118: "F4"
+        case 96: "F5"
+        case 97: "F6"
+        case 98: "F7"
+        case 100: "F8"
+        case 101: "F9"
+        case 109: "F10"
+        case 103: "F11"
+        case 111: "F12"
+        default: nil
+        }
+    }
+}
+
+/// The caption over time: up as keys are pressed, gone a moment after the
+/// last, kept while ⌘, ⌥ or ⌃ is held on its own.
+@MainActor
+final class KeyCaptionTimer {
+    static let holdTime: Duration = .milliseconds(1600)
+
+    private(set) var caption = KeyCaption()
+    private var hideTask: Task<Void, Never>?
+    /// Shows the caption's text; "" hides it.
+    private let show: (String) -> Void
+
+    init(show: @escaping (String) -> Void) {
+        self.show = show
+    }
+
+    func press(_ key: KeyCaption.Key, modifiers: KeyCaption.Modifiers) {
+        caption.press(key, modifiers: modifiers)
+        changed()
+    }
+
+    func modifiersChanged(to modifiers: KeyCaption.Modifiers) {
+        let before = caption.text
+        caption.modifiersChanged(to: modifiers)
+        // Shift going down or up while typing changes nothing on screen.
+        if caption.text != before || caption.holdsModifiersAlone { changed() }
+    }
+
+    private func changed() {
+        show(caption.text)
+        hideTask?.cancel()
+        guard !caption.holdsModifiersAlone else { return }
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.holdTime)
+            guard !Task.isCancelled, let self else { return }
+            self.caption.clear()
+            self.show("")
+        }
+    }
+}
+
+// MARK: - Drawing
+
+/// Draws the marks and the caption in a layer, for a window of its own
+/// over Vela's (an `NSPanel` on the Mac, a `UIWindow` on iPhone and iPad).
+/// Its coordinates start at the top left on both.
+///
+/// It draws in fixed colors, not theme tokens, so it reads the same over
+/// every theme, dark or light: a white circle with a dark ring for a
+/// touch or a click, white text on a dark capsule for the keys. Like the
+/// other developer tools, it's the one exception to theme tokens only.
+@MainActor
+final class ShowTouchesCanvas {
+    private enum Style {
+        static let markFill = CGColor(gray: 1, alpha: 0.72)
+        static let markRing = CGColor(gray: 0, alpha: 0.55)
+        static let markShadow = CGColor(gray: 0, alpha: 0.35)
+        static let capsuleFill = CGColor(gray: 0.07, alpha: 0.86)
+        static let capsuleBorder = CGColor(gray: 1, alpha: 0.28)
+        static let text = CGColor(gray: 1, alpha: 1)
+        static let fade: CFTimeInterval = 0.3
+        #if os(macOS)
+        static let fontSize: CGFloat = 16
+        #else
+        static let fontSize: CGFloat = 18
+        #endif
+        static let padding = CGSize(width: 14, height: 7)
+    }
+
+    let layer = CALayer()
+    private var marks: [AnyHashable: CALayer] = [:]
+    private let capsule = CALayer()
+    private let captionText = CATextLayer()
+    private let font: CTFont
+
+    init(scale: CGFloat) {
+        #if os(macOS)
+        font = NSFont.systemFont(ofSize: Style.fontSize, weight: .semibold)
+        #else
+        font = UIFont.systemFont(ofSize: Style.fontSize, weight: .semibold)
+        #endif
+        layer.masksToBounds = false
+        capsule.backgroundColor = Style.capsuleFill
+        capsule.borderColor = Style.capsuleBorder
+        capsule.borderWidth = 1
+        capsule.shadowColor = Style.markShadow
+        capsule.shadowOpacity = 1
+        capsule.shadowRadius = 6
+        capsule.shadowOffset = CGSize(width: 0, height: 2)
+        capsule.opacity = 0
+        captionText.font = font
+        captionText.fontSize = Style.fontSize
+        captionText.foregroundColor = Style.text
+        captionText.alignmentMode = .left
+        capsule.addSublayer(captionText)
+        layer.addSublayer(capsule)
+        self.scale = scale
+        applyScale()
+    }
+
+    /// The screen's scale, for sharp text.
+    var scale: CGFloat {
+        didSet { if scale != oldValue { applyScale() } }
+    }
+
+    var markCount: Int { marks.count }
+    private(set) var captionShown = ""
+
+    // MARK: Marks
+
+    /// A touch or a click starts at `point`.
+    func beginMark(_ id: AnyHashable, at point: CGPoint, diameter: CGFloat) {
+        marks[id]?.removeFromSuperlayer()
+        let mark = CALayer()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        mark.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        mark.cornerRadius = diameter / 2
+        mark.backgroundColor = Style.markFill
+        mark.borderColor = Style.markRing
+        mark.borderWidth = 2.5
+        mark.shadowColor = Style.markShadow
+        mark.shadowOpacity = 1
+        mark.shadowRadius = 4
+        mark.position = point
+        layer.insertSublayer(mark, below: capsule)
+        CATransaction.commit()
+        if !Platform.reducesMotion {
+            let grow = CABasicAnimation(keyPath: "transform.scale")
+            grow.fromValue = 0.6
+            grow.toValue = 1
+            grow.duration = 0.12
+            mark.add(grow, forKey: "grow")
+        }
+        marks[id] = mark
+    }
+
+    /// The touch or the pointer moved.
+    func moveMark(_ id: AnyHashable, to point: CGPoint) {
+        guard let mark = marks[id] else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        mark.position = point
+        CATransaction.commit()
+    }
+
+    /// The finger lifted or the button came up: the mark fades.
+    func endMark(_ id: AnyHashable) {
+        guard let mark = marks.removeValue(forKey: id) else { return }
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(Style.fade)
+        mark.opacity = 0
+        if !Platform.reducesMotion { mark.transform = CATransform3DMakeScale(1.3, 1.3, 1) }
+        CATransaction.commit()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Style.fade + 0.05))
+            mark.removeFromSuperlayer()
+        }
+    }
+
+    // MARK: Caption
+
+    /// Shows `text` in the capsule, its bottom-left corner at `corner`;
+    /// "" fades it out.
+    func setCaption(_ text: String, corner: CGPoint) {
+        captionShown = text
+        guard !text.isEmpty else {
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(Style.fade)
+            capsule.opacity = 0
+            CATransaction.commit()
+            return
+        }
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+        ]))
+        var ascent: CGFloat = 0
+        var descent: CGFloat = 0
+        var leading: CGFloat = 0
+        let width = ceil(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+        let textHeight = ceil(ascent + descent)
+        let size = CGSize(width: width + Style.padding.width * 2, height: textHeight + Style.padding.height * 2)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        captionText.string = text
+        captionText.frame = CGRect(x: Style.padding.width, y: Style.padding.height, width: width + 2, height: textHeight + 2)
+        capsule.frame = CGRect(x: corner.x, y: corner.y - size.height, width: size.width, height: size.height)
+        capsule.cornerRadius = size.height / 2
+        capsule.opacity = 1
+        CATransaction.commit()
+    }
+
+    func hideCaption() {
+        setCaption("", corner: .zero)
+    }
+
+    private func applyScale() {
+        layer.contentsScale = scale
+        captionText.contentsScale = scale
+        capsule.contentsScale = scale
+    }
+}
+
+#endif

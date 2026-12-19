@@ -207,6 +207,17 @@ cat ~/Library/Containers/io.github.r3volution11.Vela.dev/Data/tmp/LinkSelfTest.t
 
 To see what a link opens, start Vela with `--open-url <link>`: it goes the way every link goes, as Vela starts.
 
+### Showing touches and keys in recordings
+
+Screen recordings don't show touches, and neither shows the keys pressed. Start Vela Dev with `--show-touches` (on the Mac, an iPhone or an iPad, in demo mode or not) and it draws them over its windows: a circle under each finger that follows a drag and fades as it lifts (XCUITest's taps and swipes too), a ring at the pointer while a mouse button is down on the Mac, and a caption at the bottom left with the keys as they're pressed ("⌥⌘1", "⇧⌘P", "Return", and typed text as it reads). It takes no touch, click or key and never the focus, so tests and recordings run as they would without it:
+
+```sh
+open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-activate --show-touches
+xcrun simctl launch <udid> io.github.r3volution11.Vela.dev --demo --show-touches
+```
+
+`Vela-iOSUITests/ShowTouchesTests` taps, drags and types with it on, and checks that each still reaches Vela: record the Simulator (`xcrun simctl io <udid> recordVideo`) while it runs to see it. On the Mac, turn off "Show inline predictive text" (System Settings → Keyboard → Text Input) before recording: the letters that match a gray prediction go to the prediction and never reach Vela, so the caption would miss them. The code is `ShowTouches` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, in Debug builds only, and draws in fixed colors like the other tools.
+
 ### Tagging views
 
 Inspect Element and Layout Outlines see the views tagged with `devTag`:
@@ -236,8 +247,8 @@ To check that a release build has none of it, build Release and look for the too
 xcodebuild -project Vela.xcodeproj -scheme Vela -configuration Release -destination 'platform=macOS' \
   -derivedDataPath build/DerivedData-release build
 VELA=build/DerivedData-release/Build/Products/Release/Vela.app/Contents/MacOS/Vela
-nm -a "$VELA" | grep -c 'DevTag\|DevTools\|DevSimulator\|devToolsHost'
-strings -a "$VELA" | grep -c 'Inspect Element\|simulator.invalid\|Message row'
+nm -a "$VELA" | grep -c 'DevTag\|DevTools\|DevSimulator\|devToolsHost\|ShowTouches\|KeyCaption'
+strings -a "$VELA" | grep -c 'Inspect Element\|simulator.invalid\|Message row\|show-touches'
 ```
 
 ## Working across Vela and the extensions
