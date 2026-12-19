@@ -467,11 +467,13 @@ struct MessageListView: View {
         let mentions = change.mentions.filter { !hiding.excludes($0) }
         if !mentions.isEmpty {
             // Read in this conversation: shown in the front window of the
-            // active app, where a mention gets no notification.
+            // active app, where a mention gets no notification. In a tile
+            // that isn't the active one, its name is said first.
             MentionAnnouncer.announce(
                 mentions,
                 isOn: app.settings[.accessibilityAnnounceMentions],
-                isReading: app.isBufferVisible(buffer.id) && AppLifecycle.isActive
+                isReading: app.isBufferVisible(buffer.id) && AppLifecycle.isActive,
+                conversation: MentionAnnouncer.conversationName(for: buffer, in: session, app: app)
             )
         }
         if change.sentMessage {

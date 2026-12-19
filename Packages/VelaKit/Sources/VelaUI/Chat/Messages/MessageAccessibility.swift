@@ -599,7 +599,9 @@ private struct FoldedForVoiceOver: ViewModifier {
 /// in the conversation being read is said as it arrives ("alice: hey doug,
 /// the build is green"). Only live lines from others: not history, not a
 /// bouncer's playback, not your own. Several at once are said together, up
-/// to `maxSpoken`.
+/// to `maxSpoken`. With tiles, a mention in a tile on screen that isn't the
+/// active one names its conversation first ("#swift: alice: hey doug"); the
+/// active tile's is said as it always was.
 nonisolated enum MentionAnnouncement {
     static let maxSpoken = 3
 
@@ -611,8 +613,10 @@ nonisolated enum MentionAnnouncement {
     /// What to say for `mentions`, just arrived; nil when nothing is said:
     /// the setting is off, VoiceOver isn't running, or the conversation
     /// isn't the one being read (`isReading`: shown in the front window of
-    /// the active app).
-    static func text(for mentions: [ChatLine], isOn: Bool, isVoiceOverRunning: Bool, isReading: Bool) -> String? {
+    /// the active app). `conversation`, when given, is said first.
+    static func text(
+        for mentions: [ChatLine], isOn: Bool, isVoiceOverRunning: Bool, isReading: Bool, conversation: String? = nil
+    ) -> String? {
         guard isOn, isVoiceOverRunning, isReading else { return nil }
         let spoken = mentions.filter(isAnnounceable)
         guard !spoken.isEmpty else { return nil }
@@ -627,6 +631,7 @@ nonisolated enum MentionAnnouncement {
         }
         let more = spoken.count - maxSpoken
         if more > 0 { text += ". And \(more) more \(more == 1 ? "mention" : "mentions")" }
+        if let conversation { text = "\(conversation): " + text }
         return text
     }
 
@@ -646,15 +651,26 @@ enum MentionAnnouncer {
     private static var spoken: [UUID] = []
 
     /// Says `mentions` (just arrived in a list) when `MentionAnnouncement`
-    /// says to, leaving out any another list said already.
-    static func announce(_ mentions: [ChatLine], isOn: Bool, isReading: Bool) {
+    /// says to, leaving out any another list said already; `conversation`
+    /// first, if given (`conversationName(for:in:app:)`).
+    static func announce(_ mentions: [ChatLine], isOn: Bool, isReading: Bool, conversation: String? = nil) {
         guard isOn, !mentions.isEmpty else { return }
         let unsaid = mentions.filter { !spoken.contains($0.id) }
         guard let text = MentionAnnouncement.text(
-            for: unsaid, isOn: isOn, isVoiceOverRunning: Platform.isVoiceOverRunning, isReading: isReading
+            for: unsaid, isOn: isOn, isVoiceOverRunning: Platform.isVoiceOverRunning, isReading: isReading,
+            conversation: conversation
         ) else { return }
         spoken.append(contentsOf: unsaid.map(\.id))
         if spoken.count > 64 { spoken.removeFirst(spoken.count - 64) }
         KeyboardAnnouncement.post(text)
+    }
+
+    /// The conversation to name before its mentions: with several tiles on
+    /// screen, one that isn't the active tile's ("#swift"), since what's
+    /// said isn't from the conversation you're in. Nil for the active
+    /// tile's, or with one conversation on screen.
+    static func conversationName(for buffer: BufferModel, in session: NetworkSession, app: AppModel) -> String? {
+        guard app.shownBufferIDs.count > 1, app.selectedBufferID != buffer.id else { return nil }
+        return BufferTitle.title(for: buffer, in: session)
     }
 }
