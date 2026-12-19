@@ -206,6 +206,7 @@ private struct CompactNetworkTile: View {
 struct RailChannelPanel: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @Environment(\.chatStyle) private var style
     let session: NetworkSession
     /// The keyboard is on the selected row (⌥⌘1, F6): it gets the ring,
     /// and the list keeps it in view as the arrows move it.
@@ -215,6 +216,7 @@ struct RailChannelPanel: View {
         let buffers = session.sidebarBuffers
         let channels = buffers.filter { $0.kind == .channel }
         let queries = buffers.filter { $0.kind == .query }
+        let twins = style.hidesPrefixWhenCut ? session.prefixTwins(among: channels) : []
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -243,7 +245,7 @@ struct RailChannelPanel: View {
                         row(session.serverBuffer)
                         if !channels.isEmpty {
                             sectionTitle("Channels")
-                            ForEach(channels) { row($0) }
+                            ForEach(channels) { row($0, twins: twins) }
                         }
                         if !queries.isEmpty {
                             sectionTitle("Private Conversations")
@@ -269,12 +271,13 @@ struct RailChannelPanel: View {
         return id.flatMap { app.session(for: $0)?.id } ?? app.sessions.first?.id
     }
 
-    private func row(_ buffer: BufferModel) -> some View {
+    private func row(_ buffer: BufferModel, twins: Set<BufferID> = []) -> some View {
         SidebarBufferRow(
             buffer: buffer,
             session: session,
             isSelected: app.selectedBufferID == buffer.id,
-            showsKeyboardFocus: hasKeyboardFocus && app.selectedBufferID == buffer.id
+            showsKeyboardFocus: hasKeyboardFocus && app.selectedBufferID == buffer.id,
+            keepsGlyph: twins.contains(buffer.id)
         )
         .contextMenu { BufferContextMenuItems(buffer: buffer, session: session) }
         .id(buffer.id)

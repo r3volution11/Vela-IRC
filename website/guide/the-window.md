@@ -32,6 +32,8 @@ Under each network are its channels (`#`) and private conversations. A channel's
 - A **bell with a slash** means the channel is muted.
 - **Dimmed** names are channels you've left (or left on a [bouncer](/guide/bouncers), detached) and networks that are offline.
 
+When a name is too long for the sidebar, its **#**, or the picture before a private conversation, gives it the room, so more of the name shows. Widen the sidebar and it comes back. Channels on one network whose names differ only in their **#**s, like **#linux** and **##linux** on Libera.Chat, keep theirs, so you can tell them apart. To keep every **#**, turn off **Hide the # when a name doesn't fit** in **Settings → Layout → Sidebar and Tabs** ([`navigation.hidePrefixWhenCut`](/reference/settings#navigation.hidePrefixWhenCut)). It works the same on [tabs](/guide/tab-stacks#long-names).
+
 Drag the sidebar's edge to resize it, and drag networks and channels to [rearrange them](#arranging-networks-and-channels). At the top, the compass beside the button that collapses the sidebar opens [Discover](/guide/finding-channels#discover). The **+** at the bottom adds a network or joins a channel, and **Vela → Settings…** (<kbd>⌘,</kbd>) opens Settings. Right-click anything for more: mark as read, mute, inline media, [automatic translation](/guide/apple-intelligence#automatic), [Catch Me Up](/guide/apple-intelligence#catch-me-up), leave, hide or remove a channel (see [Leave or remove](/guide/joining-channels#leave-or-remove)), close a conversation, and network actions. <kbd>⌘W</kbd> closes the selected channel or conversation as a tab's **×** would, and the **File** menu item says what it will do (**Remove Channel…**, for example). <kbd>⇧⌘W</kbd> closes the window.
 
 ## The Rail

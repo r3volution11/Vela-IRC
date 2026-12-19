@@ -192,6 +192,165 @@ extension NetworkSession {
         let rest = name.dropFirst(prefix.count)
         return (String(prefix), rest.isEmpty ? name : String(rest))
     }
+
+    /// The channels among `buffers` that keep their # wherever a name
+    /// doesn't fit (`ConversationGlyph.prefixTwins`). One pass over the
+    /// names, for a whole list of rows or tabs.
+    func prefixTwins(among buffers: [BufferModel]) -> Set<BufferID> {
+        let channels = buffers.filter { $0.kind == .channel }
+        guard channels.count > 1 else { return [] }
+        let twins = ConversationGlyph.prefixTwins(channels.map(\.name), channelTypes: isupport.channelTypes)
+        guard !twins.isEmpty else { return [] }
+        return Set(channels.filter { twins.contains($0.name) }.map(\.id))
+    }
+}
+
+/// When a sidebar row or a tab drops its glyph, a channel's `#` or a
+/// private chat's picture, to give its name that room
+/// (`navigation.hidePrefixWhenCut`): only when the whole name wouldn't
+/// fit with it. Whether it fits is decided where the row is laid out
+/// (`SidebarRowLayout`, `TabLabelLayout`), from widths it has anyway.
+/// VoiceOver reads the same either way: channels by name, private chats
+/// as "Conversation with …".
+nonisolated enum ConversationGlyph {
+    /// Whether the glyph gives way: the setting is on, the name doesn't
+    /// fit with it, and it isn't a channel with a prefix twin.
+    static func drops(nameFits: Bool, isEnabled: Bool, keepsGlyph: Bool) -> Bool {
+        isEnabled && !keepsGlyph && !nameFits
+    }
+
+    /// A channel's name without its type prefix, for comparing:
+    /// `##Linux` → `linux`.
+    static func bareName(_ name: String, channelTypes: Set<Character>) -> String {
+        String(name.drop { channelTypes.contains($0) || $0 == "#" }).lowercased()
+    }
+
+    /// The names among a network's `channels` that differ from another's
+    /// only in their type prefixes, like `#linux` and `##linux` on
+    /// Libera.Chat. Without their #s a tab would show both as `linux`, so
+    /// they keep them. Private chats have no prefix and are never twins.
+    static func prefixTwins(_ channels: [String], channelTypes: Set<Character>) -> Set<String> {
+        var byBareName: [String: [String]] = [:]
+        for name in channels {
+            byBareName[bareName(name, channelTypes: channelTypes), default: []].append(name)
+        }
+        return Set(byBareName.values.filter { $0.count > 1 }.joined())
+    }
+}
+
+/// A sidebar row: its glyph, its name and its activity mark, laid out as
+/// `HStack(spacing:) { glyph; name; Spacer(minLength:); mark }` would. With
+/// `navigation.hidePrefixWhenCut` on (`dropsGlyphWhenCut`), the glyph
+/// gives way, and the name starts in its place, when the whole name
+/// wouldn't fit beside it (`ConversationGlyph.drops`). The glyph goes in a
+/// `ConversationGlyphBox`, which draws nothing when it's given no room;
+/// the mark is optional.
+///
+/// It's decided in the row's own layout, from the width the row is given
+/// and its parts' natural widths. The cache keeps those until the parts
+/// change (another name, weight, size or mark), so dragging the sidebar
+/// measures nothing again: the name is only placed. One layout, with no
+/// spacer, in place of the stack, so a row costs what it did before.
+nonisolated struct SidebarRowLayout: Layout {
+    /// Between the glyph, the name, the gap and the mark.
+    var spacing: CGFloat
+    /// The least room between the name and the mark (the spacer's).
+    var minGap: CGFloat
+    var dropsGlyphWhenCut: Bool
+
+    struct Cache: Equatable {
+        var glyph: CGSize
+        var name: CGSize
+        /// Nil without a mark (a selected row, or nothing to show).
+        var mark: CGSize?
+    }
+
+    /// Where a row `width` wide puts its name, and whether the glyph is
+    /// drawn before it.
+    struct Placement: Equatable {
+        var showsGlyph: Bool
+        var nameX: CGFloat
+        var nameWidth: CGFloat
+    }
+
+    func makeCache(subviews: Subviews) -> Cache {
+        let mark = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : nil
+        return Cache(
+            glyph: subviews.first?.sizeThatFits(.unspecified) ?? .zero,
+            name: subviews.count > 1 ? subviews[1].sizeThatFits(.unspecified) : .zero,
+            mark: mark.flatMap { $0.width > 0 ? $0 : nil }
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        let height = max(cache.glyph.height, cache.name.height, cache.mark?.height ?? 0)
+        // Like the stack's spacer, it takes any width it's offered.
+        guard let width = proposal.width, width.isFinite else {
+            return CGSize(width: leading(cache) + cache.name.width + trailing(cache), height: height)
+        }
+        return CGSize(width: max(width, trailing(cache)), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        guard subviews.count >= 2 else { return }
+        let placement = placement(in: bounds.width, cache)
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY),
+            anchor: .leading,
+            proposal: placement.showsGlyph ? ProposedViewSize(cache.glyph) : .zero
+        )
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + placement.nameX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(width: placement.nameWidth, height: nil)
+        )
+        if subviews.count > 2 {
+            let mark = cache.mark ?? .zero
+            subviews[2].place(at: CGPoint(x: bounds.maxX - mark.width, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(mark))
+        }
+    }
+
+    func placement(in width: CGFloat, _ cache: Cache) -> Placement {
+        let fits = leading(cache) + cache.name.width + trailing(cache) <= width
+        let showsGlyph = !ConversationGlyph.drops(nameFits: fits, isEnabled: dropsGlyphWhenCut, keepsGlyph: false)
+        let x = showsGlyph ? leading(cache) : 0
+        return Placement(showsGlyph: showsGlyph, nameX: x, nameWidth: max(0, min(cache.name.width, width - trailing(cache) - x)))
+    }
+
+    /// The glyph and the gap after it.
+    private func leading(_ cache: Cache) -> CGFloat {
+        cache.glyph.width + spacing
+    }
+
+    /// Everything after the name: the gap, and the mark with the gaps
+    /// around it.
+    private func trailing(_ cache: Cache) -> CGFloat {
+        spacing + minGap + (cache.mark.map { spacing + $0.width } ?? 0)
+    }
+}
+
+/// Holds a conversation's glyph where it can give way to the name
+/// (`SidebarRowLayout`, `TabLabelLayout`): the glyph, centered in the
+/// room it's given, and nothing at all when it's given none. Only an empty
+/// box clips: a glyph a little bigger than its slot (a picture at the
+/// largest tabs) is drawn whole.
+struct ConversationGlyphBox<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .clipShape(ConversationGlyphClip())
+    }
+}
+
+/// `ConversationGlyphBox`'s clip: everything when the box is empty,
+/// nothing otherwise.
+nonisolated private struct ConversationGlyphClip: Shape {
+    func path(in rect: CGRect) -> Path {
+        guard rect.width >= 1, rect.height >= 1 else { return Path() }
+        return Path(rect.insetBy(dx: -rect.width, dy: -rect.height))
+    }
 }
 
 /// Short labels for rail tiles.

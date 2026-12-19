@@ -215,6 +215,7 @@ public enum SettingsMetadata {
         "sidebar.touchRowHeight": "Row Height on iPad",
         "navigation.panes": "Panes on iPad",
         "navigation.panelButtons": "Sidebar and Member Buttons",
+        "navigation.hidePrefixWhenCut": "Hide the # When a Name Doesn't Fit",
         "tabs.titleBarFallback": "When Tabs Don't Fit",
         "navigation.whenNoRoom": "When There's No Room for Both Lists",
         "media.maxImageSizeMB": "Max Image Size (MB)",

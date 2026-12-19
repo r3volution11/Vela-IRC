@@ -23,6 +23,21 @@ import WebKit
         BrowserMetadataFetcher(options: .init(timeout: timeout, idleTeardown: .milliseconds(200)))
     }
 
+    /// Loads a page the test expects to load. One that times out gets a
+    /// second try with a fresh web view: on CI's busy iOS Simulator a web
+    /// content process has stalled for over a minute before drawing a thing
+    /// (popUpsDoNothing, run 50428104723). A page that really hangs times
+    /// out twice and still fails.
+    private func loaded(_ html: String) async throws -> (page: BrowserPage, fetcher: BrowserMetadataFetcher) {
+        let first = fetcher()
+        do {
+            return (try await first.load(html: html, baseURL: base, policy: policy), first)
+        } catch BrowserFetchError.timedOut {
+            let second = fetcher()
+            return (try await second.load(html: html, baseURL: base, policy: policy), second)
+        }
+    }
+
     // MARK: Rules
 
     @Test func contentRulesCompile() async throws {
@@ -90,8 +105,7 @@ import WebKit
         <link rel="canonical" href="https://page.example/title/tt0000001/">
         </head><body><p>Hello</p></body></html>
         """
-        let fetcher = fetcher()
-        let page = try await fetcher.load(html: html, baseURL: base, policy: policy)
+        let (page, fetcher) = try await loaded(html)
         #expect(page.finalURL == base)
         #expect(page.metadata.title == "The & Real Title")
         #expect(page.metadata.summary == "What it's about.")
@@ -116,14 +130,14 @@ import WebKit
         <meta property="og:image" content="/cat.jpg">
         <p>Hello</p></body></html>
         """
-        let page = try await fetcher().load(html: html, baseURL: base, policy: policy)
+        let page = try await loaded(html).page
         #expect(page.metadata.imageURL == URL(string: "https://page.example/cat.jpg"))
         #expect(page.metadata.imageDescription == "A cat asleep on a keyboard")
     }
 
     @Test func readsAdultRating() async throws {
         let html = #"<html><head><title>Rated</title><meta name="rating" content="adult"></head><body></body></html>"#
-        let page = try await fetcher().load(html: html, baseURL: base, policy: policy)
+        let page = try await loaded(html).page
         #expect(page.metadata.declaresAdult)
     }
 
@@ -143,7 +157,7 @@ import WebKit
         </script>
         </head><body><div id="challenge-container"></div></body></html>
         """
-        let page = try await fetcher().load(html: html, baseURL: base, policy: policy)
+        let page = try await loaded(html).page
         #expect(page.metadata.title == "The Real Page")
         #expect(page.metadata.summary == "Filled in after the check.")
     }
@@ -166,7 +180,7 @@ import WebKit
     /// browser's or a link-preview bot's.
     @Test func userAgentIsWebKitsOwn() async throws {
         let html = "<html><head><script>document.title = navigator.userAgent;</script></head><body></body></html>"
-        let page = try await fetcher().load(html: html, baseURL: base, policy: policy)
+        let page = try await loaded(html).page
         let agent = try #require(page.metadata.title)
         #expect(agent.contains("AppleWebKit/"))
         for other in ["Chrome", "Firefox", "Edg/", "facebookexternalhit", "Slackbot", "Discordbot", "Twitterbot", "Googlebot", "bot"] {
@@ -180,7 +194,7 @@ import WebKit
         <script>window.open('https://page.example/popup'); alert('hi'); confirm('ok?'); prompt('name?');</script>
         </head><body></body></html>
         """
-        let page = try await fetcher().load(html: html, baseURL: base, policy: policy)
+        let page = try await loaded(html).page
         #expect(page.metadata.title == "Pop-ups")
     }
 

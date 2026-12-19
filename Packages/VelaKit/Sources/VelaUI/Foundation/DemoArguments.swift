@@ -82,9 +82,10 @@ import VelaTheme
 ///
 /// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
 /// only, demo or not) draws touches, clicks and the keys pressed over the
-/// windows, for recordings (`ShowTouches`). It takes no value, so
-/// `apply(_:to:)` passes over it with the other flags; it isn't named here
-/// in code, which would put it in release builds.
+/// windows, for recordings (`ShowTouches`), and `--touch-look a|b|c` picks
+/// how. `apply(_:to:)` passes over both with the other flags, and over the
+/// look's letter, which names nothing it reads; they aren't named here in
+/// code, which would put them in release builds.
 enum DemoArguments {
     /// A new, isolated themes folder for a demo run: a temporary folder
     /// holding a copy of the theme files in `--themes-dir`, if given and
@@ -131,7 +132,7 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--join":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
@@ -312,6 +313,25 @@ enum DemoArguments {
         case "buffers": .buffers
         case "commands": .commands
         default: nil
+        }
+    }
+
+    /// `--join "##linux"` or `--join "OFTC/#tor"`, any number of times:
+    /// joins that channel as `/join` would, on the first network or the one
+    /// named, for screenshots of names the demo doesn't have (`#linux` and
+    /// `##linux`, which keep their #s, `ConversationGlyph`). The demo is
+    /// connected from the start, so it's joined in a moment; it isn't
+    /// selected.
+    @MainActor
+    static func joinChannels(from arguments: [String], in app: AppModel) {
+        for index in arguments.indices where arguments[index] == "--join" && arguments.indices.contains(index + 1) {
+            let parts = arguments[index + 1].split(separator: "/", maxSplits: 1).map(String.init)
+            let (networkName, channel) = parts.count == 2 ? (parts[0], parts[1]) : (nil, parts[0])
+            let session = networkName.map { name in
+                app.sessions.first { $0.displayName.caseInsensitiveCompare(name) == .orderedSame }
+            } ?? app.sessions.first
+            guard let session else { continue }
+            Task { try? await app.join(channel, on: session.id, key: nil) }
         }
     }
 
