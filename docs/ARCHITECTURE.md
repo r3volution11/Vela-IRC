@@ -72,12 +72,23 @@ A new or restored buffer loads its newest 200 saved lines. Scrolling near the to
 
 `AppModel`, `NetworkSession` and `BufferModel` are `@Observable` classes. Views read them directly; there is no view-model layer.
 
-1. `MainWindowView` lays out the sidebar, the chat column and the member list. The chat column is `ChatColumnView`, in [`Packages/VelaKit/Sources/VelaUI/Chat/ChatPaneView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/ChatPaneView.swift).
+1. `MainWindowView` lays out the sidebar, the chat column and the member list. The chat column is `ChatColumnView`, in [`Packages/VelaKit/Sources/VelaUI/Chat/ChatPaneView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/ChatPaneView.swift). It hosts tiles (`TileView`), each with its header, list and message box; see [What's Selected and What's on Screen](#whats-selected-and-whats-on-screen).
 2. `MessageListView` in [`Packages/VelaKit/Sources/VelaUI/Chat/MessageListView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/MessageListView.swift) reads `buffer.lines`. `MessageDisplayCache` turns them into `DisplayItem`s: day dividers, the unread marker, collapsed join and part runs, and lines.
 3. Rows sit in a `LazyVStack`. Each is a `DisplayItemRow`, in [`Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageRowView.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageRowView.swift). What people say becomes a `MessageRow` in the classic, grouped or columns layout. Other lines become an `EventRow`.
 4. Row text comes from `MessageTextCache` in [`Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageTextRenderer.swift`](../Packages/VelaKit/Sources/VelaUI/Chat/Messages/MessageTextRenderer.swift). `MessageTextRenderer.render` builds an `AttributedString` with mIRC formatting, links, mentions and nick colors.
 5. Links get inline media from `MessageEmbedsView` in [`Packages/VelaKit/Sources/VelaUI/Embeds/`](../Packages/VelaKit/Sources/VelaUI/Embeds/). `PreviewDecider` says what to show. `LinkPreviewService` fetches metadata, and `ImageLoader` fetches images.
 6. `MessageListController` and `ScrollPinning` keep the list at the bottom until the reader scrolls up. Read the note on scroll anchors in [`CONTRIBUTING.md`](../CONTRIBUTING.md#code-guidelines) before changing them.
+
+### What's Selected and What's on Screen
+
+Tiling (Vela 2.1, behind `TilingFeature` while it's built: Debug builds, or `--tiles`) shows several conversations at once. The model is in [`Packages/VelaKit/Sources/VelaCore/Tiles/`](../Packages/VelaKit/Sources/VelaCore/Tiles/) and [`AppModel+Tiles.swift`](../Packages/VelaKit/Sources/VelaCore/AppModel+Tiles.swift).
+
+- **One selection.** `AppModel.selectedBufferID` is always the active tile's conversation, so everything that acts on "the current conversation" (⌘W, the member list, AppleScript, Siri) acts on it.
+- **One funnel.** `setScreen` changes the selection, the tiles (`tileGroup`) and what's on screen (`shownBufferIDs`) together, and `screenChanged` does what leaving and arriving do: a conversation leaving the screen is read to its newest line, one arriving gets its New marker and is read. Switching tiles changes neither. Nothing else writes the selection.
+- **On screen is read.** `isBufferVisible` is the window being active and the conversation being in `shownBufferIDs`, so a tile that isn't active doesn't count lines as unread, send them to Activity or notify, and its read marker keeps up. `activeBuffer(in:)`, where WHOIS, CTCP and FAIL replies go, falls back to the most recently active tile on the network.
+- **Folded is out of sight.** When the tiles don't fit and the window shows one (`setTilesFolded`), or an iPhone's keyboard folds a tile to its header, the others leave `shownBufferIDs`, so their new lines count as unread. `TileUnread` says so where they are: a folded header shows "3 new · 1 mention" in its topic's place, and the "1 of 2" control a dot, or an "@" for a mention, with VoiceOver hearing which tile has what. As in the sidebar, mentions break through muting and plain lines don't.
+- **The rules** (at least one tile, no conversation twice, no split of one or inside one on the same axis, fractions adding up to 1) are kept by every `TileLayout` operation and checked by `validate(limit:)`; a saved layout that breaks one isn't read.
+- **Per tile in the window.** Each tile's views get a `TileContext` (and a `tileID`, which the message list reads instead, so switching tiles never runs a list's body). Requests that name no tile go to the active one: the message box's focus and picker (`UIState.requests(for:)`), the messages' focus (`FocusRequest.tile`), and jumps to a line (`LineJump`) go to one conversation's list. What the window has once (the translation task, Siri's on-screen conversation, VoiceOver's connection announcements) hangs on the column, for the active tile.
 
 ### Sending from the Composer
 
@@ -141,7 +152,7 @@ The `identity.*` keys (`identity.nick`, `identity.alternateNicks`, `identity.use
 | Plain-text chat logs | `Logs/`, or a folder you choose | `ChatLogService` |
 | The copies from the last iCloud sync | `Sync/` | `CloudSync` |
 | Passwords, channel keys, client certificates, AI provider keys | The Keychain | `Keychain` |
-| What's New version, migrations already run, where the setup guide got to, the window's notices answered (per device, never synced) | User defaults | `LaunchRecord` |
+| What's New version, migrations already run, where the setup guide got to, the window's notices answered and the tiles (per device, never synced) | User defaults | `LaunchRecord` |
 | Drafts, reply targets, open sheets | Memory only | `UIState` |
 
 Secrets never go in the JSON files. A `NetworkConfig` only records that a password exists, and `AppModel.clientConfig(for:)` reads it from the Keychain.

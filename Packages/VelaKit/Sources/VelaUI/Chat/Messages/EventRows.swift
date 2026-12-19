@@ -230,7 +230,7 @@ struct MembershipRunRow: View {
                 // Not while scrolling (see `MessageRow`).
                 controller.hoverChanged(inside, row: run.id) { if hovering != $0 { hovering = $0 } }
             }
-            .help(expanded ? "Hide \(run.lines.count) events" : "Show \(run.lines.count) events")
+            .helpUnlessHeld(expanded ? "Hide \(run.lines.count) events" : "Show \(run.lines.count) events")
             .accessibilityLabel(summary)
             .accessibilityValue(expanded ? "Expanded" : "Collapsed")
             .accessibilityHint(expanded ? "Hides the individual events" : "Shows the \(run.lines.count) individual events")

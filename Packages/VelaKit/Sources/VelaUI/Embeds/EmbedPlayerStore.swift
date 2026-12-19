@@ -11,6 +11,7 @@ import AVFoundation
 import AVKit
 import Observation
 import SwiftUI
+import VelaCore
 import VelaMedia
 import WebKit
 
@@ -102,6 +103,17 @@ protocol EmbedPlaybackSurface: AnyObject {
     func seek(to seconds: Double)
     /// Stops playback and loading for good and removes the view from its superview.
     func stop()
+    /// Holds still while a tile's divider is dragged, remembering whether it
+    /// was playing.
+    func suspendForDrag()
+    /// After the drag: plays on if it was playing and `plays`, else stays
+    /// paused.
+    func resumeAfterDrag(plays: Bool)
+}
+
+extension EmbedPlaybackSurface {
+    func suspendForDrag() { pause() }
+    func resumeAfterDrag(plays: Bool) {}
 }
 
 extension EmbedPlaybackSurface {
@@ -129,7 +141,8 @@ extension EmbedPlaybackSurface {
 ///   current placement, in the same run-loop turn, which WebKit doesn't
 ///   notice (no reload, no pause).
 /// - **Pausing.** A player is paused when its line scrolls out of view,
-///   when the selected conversation changes, or when it is left without a
+///   when its conversation leaves the screen (switching between tiles on
+///   screen pauses nothing), or when it is left without a
 ///   host for `adoptionGrace` (a row rebuilt while visible re-adopts it
 ///   well within that). Paused players stay live, so scrolling back shows
 ///   them paused in place; the user presses play to resume.
@@ -180,6 +193,9 @@ final class EmbedPlayerStore {
     /// Whether each live player's spot in its line was last reported in view
     /// (unknown counts as in view).
     @ObservationIgnored private var inlineSpotVisible: [EmbedPlayerKey: Bool] = [:]
+    /// The conversation each live player's line is in, as it started:
+    /// what decides whether it's on screen.
+    @ObservationIgnored private var buffers: [EmbedPlayerKey: BufferID] = [:]
     @ObservationIgnored private var clock: UInt64 = 0
     @ObservationIgnored private let makeSurface: SurfaceFactory
     @ObservationIgnored private let deferral: Deferral
@@ -212,6 +228,9 @@ final class EmbedPlayerStore {
 
     func surface(for key: EmbedPlayerKey) -> (any EmbedPlaybackSurface)? { entries[key]?.surface }
 
+    /// The conversation `key`'s line is in, as it started.
+    func bufferID(of key: EmbedPlayerKey) -> BufferID? { buffers[key] }
+
     /// Some player is in its own full screen.
     var isAnyInFullscreen: Bool {
         entries.values.contains { $0.surface.isInFullscreen }
@@ -226,8 +245,10 @@ final class EmbedPlayerStore {
     // MARK: Playing
 
     /// Starts `key`'s player (inline) and pauses every other. A player that
-    /// is already live is left as it is.
-    func start(_ key: EmbedPlayerKey, source: EmbedPlayerSource, info: EmbedPlayerInfo) {
+    /// is already live is left as it is. `bufferID` is the conversation its
+    /// line is in (``screenChanged(shown:)``).
+    func start(_ key: EmbedPlayerKey, source: EmbedPlayerSource, info: EmbedPlayerInfo, bufferID: BufferID? = nil) {
+        if let bufferID { buffers[key] = bufferID }
         if entries[key] != nil {
             touch(key)
             return
@@ -262,6 +283,7 @@ final class EmbedPlayerStore {
         if expandedKey == key { expandedKey = nil }
         placements[key] = nil
         inlineSpotVisible[key] = nil
+        buffers[key] = nil
         entry.surface.onEvent = nil
         entry.surface.stop()
         #if os(iOS)
@@ -421,7 +443,7 @@ final class EmbedPlayerStore {
     /// Plays a muted loop again as it comes back into view, as a GIF does:
     /// only one the user started and hasn't paused, never with Reduce Motion.
     private func resumeLoop(_ key: EmbedPlayerKey, reduceMotion: Bool) {
-        guard let entry = entries[key], case .silentLoop = entry.source, !heldLoops.contains(key), !reduceMotion,
+        guard !isHeldForDrag, let entry = entries[key], case .silentLoop = entry.source, !heldLoops.contains(key), !reduceMotion,
               placements[key] == .inline, entry.surface.view.superview != nil
         else { return }
         entry.surface.play()
@@ -435,12 +457,49 @@ final class EmbedPlayerStore {
         inlineSpotVisible[key] = false
     }
 
-    /// The selected conversation changed: the expanded player returns to its
-    /// line and every player pauses. Returns whether a player was expanded.
+    /// A tile's divider is being dragged: every player holds still, and a
+    /// muted loop coming into view meanwhile waits for the drag to end.
+    func suspendForDrag() {
+        isHeldForDrag = true
+        for entry in entries.values where !entry.surface.isInFullscreen { entry.surface.suspendForDrag() }
+    }
+
+    /// The drag ended: what was playing plays on where `plays` says for
+    /// its conversation, and so does a muted loop that came into view
+    /// during the drag.
+    func resumeAfterDrag(plays: (BufferID?) -> Bool) {
+        isHeldForDrag = false
+        for (key, entry) in entries where !entry.surface.isInFullscreen {
+            let allowed = plays(buffers[key])
+            entry.surface.resumeAfterDrag(plays: allowed)
+            if allowed, inlineSpotVisible[key] == true { resumeLoop(key, reduceMotion: false) }
+        }
+    }
+
+    /// Between `suspendForDrag()` and `resumeAfterDrag(plays:)`.
+    @ObservationIgnored private(set) var isHeldForDrag = false
+
+    /// The selected conversation changed, with no tiles to say what's on
+    /// screen: the expanded player returns to its line and every player
+    /// pauses. Returns whether a player was expanded.
     @discardableResult
     func selectedBufferChanged() -> Bool {
+        screenChanged(shown: [])
+    }
+
+    /// What's on screen changed to `shown` (the conversation, or each
+    /// tile's): players whose conversations left pause, and an expanded one
+    /// among them returns to its line. Players in conversations still on
+    /// screen play on, so switching tiles pauses nothing. A player that
+    /// didn't say where it is counts as gone. Returns whether a player was
+    /// expanded.
+    @discardableResult
+    func screenChanged(shown: Set<BufferID>) -> Bool {
+        func isOnScreen(_ key: EmbedPlayerKey) -> Bool {
+            buffers[key].map(shown.contains) ?? false
+        }
         var collapsed = false
-        if let key = expandedKey, !(entries[key]?.surface.isInFullscreen ?? false) {
+        if let key = expandedKey, !isOnScreen(key), !(entries[key]?.surface.isInFullscreen ?? false) {
             expandedKey = nil
             collapsed = true
             if entries[key] != nil {
@@ -448,7 +507,9 @@ final class EmbedPlayerStore {
                 place(key)
             }
         }
-        pauseAll()
+        for (key, entry) in entries where !isOnScreen(key) && !entry.surface.isInFullscreen {
+            entry.surface.pause()
+        }
         return collapsed
     }
 
@@ -662,6 +723,16 @@ final class WebPlayerSurface: NSObject, EmbedPlaybackSurface, WKNavigationDelega
         webView.pauseAllMediaPlayback(completionHandler: nil)
     }
 
+    func suspendForDrag() {
+        // Suspended, WebKit resumes exactly what was playing.
+        webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
+    }
+
+    func resumeAfterDrag(plays: Bool) {
+        if !plays { webView.pauseAllMediaPlayback(completionHandler: nil) }
+        webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
+    }
+
     func stop() {
         fullscreenObservation = nil
         onEvent = nil
@@ -787,6 +858,18 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
         player.pause()
     }
 
+    private var playedBeforeDrag = false
+
+    func suspendForDrag() {
+        playedBeforeDrag = player.rate > 0
+        player.pause()
+    }
+
+    func resumeAfterDrag(plays: Bool) {
+        if plays, playedBeforeDrag { player.play() }
+        playedBeforeDrag = false
+    }
+
     func stop() {
         statusObservation = nil
         if let loopObserver { NotificationCenter.default.removeObserver(loopObserver) }
@@ -867,6 +950,18 @@ final class FilePlayerSurface: NSObject, EmbedPlaybackSurface, @preconcurrency A
 
     func pause() {
         player.pause()
+    }
+
+    private var playedBeforeDrag = false
+
+    func suspendForDrag() {
+        playedBeforeDrag = player.rate > 0
+        player.pause()
+    }
+
+    func resumeAfterDrag(plays: Bool) {
+        if plays, playedBeforeDrag { player.play() }
+        playedBeforeDrag = false
     }
 
     func stop() {

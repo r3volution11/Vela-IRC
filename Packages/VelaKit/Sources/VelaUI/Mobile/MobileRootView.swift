@@ -62,6 +62,10 @@ struct MobileRootView: View {
         }
         // ⌘1–⌘9, with a keyboard.
         .background { TabShortcutButtons() }
+        // A conversation dragged onto the tiles: where it would go.
+        .overlay {
+            TileDropOverlay()
+        }
         // An expanded video fills the window, below the command palette.
         .overlay {
             ExpandedVideoOverlay()
@@ -73,7 +77,7 @@ struct MobileRootView: View {
         // beside them. VoiceOver's Esc gesture closes them (`.escape`).
         // (Search or Commands draws the field you type in itself, in front
         // of the title bar's, so it isn't hidden with the window.)
-        .accessibilityHidden(uiState.commandPalette != nil || uiState.commandField != nil)
+        .accessibilityHidden(true, isEnabled: uiState.commandPalette != nil || uiState.commandField != nil)
         .commandFieldOverlay()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
@@ -378,7 +382,7 @@ private struct CompactMobileLayout: View {
                 ChatColumnView()
                     // Under a panel, VoiceOver reads the panel and the
                     // dimmed Close button, not the conversation it covers.
-                    .accessibilityHidden(panel != nil)
+                    .accessibilityHidden(true, isEnabled: panel != nil)
                     .overlay {
                         if panel != nil || panelDrag != nil {
                             Color.black.opacity(0.35 * openness(width: panelWidth))
@@ -527,7 +531,8 @@ private struct CompactMobileLayout: View {
     /// in the members (or puts the sidebar away). The panel follows the
     /// finger, and on lifting it goes the rest of the way, or back, by how
     /// far and how fast the finger was going: a flick is enough. Mostly
-    /// vertical drags are the messages'.
+    /// vertical drags are the messages', and a divider's between tiles
+    /// are the tiles'.
     private func panelGesture(width: CGFloat, usesSidebar: Bool, hasMembers: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -539,7 +544,9 @@ private struct CompactMobileLayout: View {
                     return
                 }
                 guard !dragIgnored else { return }
-                guard abs(dx) > abs(dy) * 1.5 else {
+                // A divider between tiles side by side, dragged across:
+                // the tiles', not the panels'.
+                guard abs(dx) > abs(dy) * 1.5, !uiState.tileFractions.isDragging else {
                     dragIgnored = true
                     return
                 }

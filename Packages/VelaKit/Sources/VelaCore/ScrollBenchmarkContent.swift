@@ -36,6 +36,28 @@ nonisolated public enum ScrollBenchmarkContent {
         "forum.example.com", "wiki.example.org", "dev.example.net",
     ]
 
+    /// Tiles for `--bench-tiles`: the benchmark channel in the first, active
+    /// tile, and `count - 1` of the demo's other conversations beside it,
+    /// in a grid (side by side for two or three). Needs tiling on.
+    @MainActor
+    public static func tile(_ channel: BufferModel, with count: Int, in app: AppModel) {
+        guard count >= 2, let session = app.sessions.first else { return }
+        let others = session.allBuffers.filter { $0.id != channel.id && $0.kind != .server }
+        app.select(channel)
+        for buffer in others.prefix(count - 1) { app.split(.trailing, showing: buffer) }
+        app.arrangeTiles(count >= 4 ? .grid : .sideBySide)
+        app.activateTile(number: 1)
+    }
+
+    /// `--bench-traffic`: a line from someone else in `buffer`, as if it
+    /// had arrived from the network; a mention of you if `isHighlight`
+    /// (`--demo-arrivals`).
+    @MainActor
+    public static func deliver(_ text: String, from nick: String, to buffer: BufferModel, in session: NetworkSession, isHighlight: Bool = false) {
+        let line = ChatLine(time: Date(), kind: .message, nick: nick, userHost: "\(nick)@user/\(nick)", text: text, isHighlight: isHighlight)
+        session.add(line, to: buffer)
+    }
+
     /// Adds the channel to the first demo network, selects it, and returns it.
     @MainActor @discardableResult
     public static func install(in app: AppModel, mix: Mix, lineCount: Int = defaultLineCount) -> BufferModel? {

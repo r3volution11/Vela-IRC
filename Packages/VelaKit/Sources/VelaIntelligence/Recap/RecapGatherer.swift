@@ -117,11 +117,11 @@ public struct RecapGatherer {
     }
 
     /// Where `buffer`'s unread messages start, if it has any: under its New
-    /// marker, or after the read position. The buffer on screen has read
-    /// everything except what's under its marker.
+    /// marker, or after the read position. A buffer on screen (in any
+    /// tile) has read everything except what's under its marker.
     private func unreadStart(_ buffer: BufferModel) -> UnreadStart? {
         if let marker = buffer.unreadMarkerAfter { return .after(marker) }
-        guard app.selectedBufferID != buffer.id else { return nil }
+        guard !app.isShown(buffer.id) else { return nil }
         if buffer.unreadCount > 0 {
             if let read = buffer.lastReadAt { return .after(read) }
             return .lastLines(buffer.unreadCount)

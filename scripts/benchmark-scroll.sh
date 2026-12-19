@@ -127,6 +127,9 @@ trap cleanup EXIT
 
 if (( build )); then
   step "Building Vela Bench (Release, $(uname -m))"
+  # Its log's folder: --out may have put the runs elsewhere, and a fresh
+  # checkout has no build/ yet.
+  mkdir -p build/benchmark
   if ! xcodebuild \
       -project Vela.xcodeproj \
       -scheme Vela \

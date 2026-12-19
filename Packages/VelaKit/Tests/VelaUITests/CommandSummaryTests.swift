@@ -225,6 +225,12 @@ struct CommandSummaryTests {
             "highContrastCommands": catalog.highContrastCommands, "themeEditor": [catalog.themeEditor],
             "importTheme": [catalog.importTheme], "revealThemesFolder": [catalog.revealThemesFolder],
             "openSettingsJSON": [catalog.openSettingsJSON],
+            "splitRight": [catalog.splitRight], "splitDown": [catalog.splitDown], "closeTile": [catalog.closeTile],
+            // An iPhone's one Split, in place of Split Right and Split Down.
+            "split": TilingFeature.tilesFollowShape ? [catalog.split] : [],
+            "previousTile": [catalog.previousTile], "nextTile": [catalog.nextTile],
+            "arrangeTiles": TileArrangement.allCases.map(catalog.arrangeTiles),
+            "tileTabStack": [catalog.tileTabStack], "untile": [catalog.untile], "showTiles": [catalog.showTiles],
         ]
         #if DEBUG
         menus["developer"] = catalog.developerCommands

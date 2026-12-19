@@ -289,15 +289,15 @@ public enum ThemeAudit {
     ]
 
     /// The tokens no check reads, because they carry nothing a person
-    /// needs to read or find: lines between panes, tabs and days, outlines
-    /// of cards, pills and popovers, the bars beside previews and quotes,
-    /// hover and selection washes, scrollbars (drawn only while
-    /// scrolling), the line under the find bar, and the reserved find-match
-    /// fill (not drawn). Every other
+    /// needs to read or find: lines between panes, tabs and days, the space
+    /// between tiles, outlines of cards, pills and popovers, the bars beside
+    /// previews and quotes, hover and selection washes, scrollbars (drawn only
+    /// while scrolling), the line under the find bar, and the reserved
+    /// find-match fill (not drawn). Every other
     /// token is in `checks`, as text, graphic or surface; a test keeps it
     /// so as tokens are added.
     public static let decorative: Set<String> = [
-        ThemeKey.windowBorder, ThemeKey.paneDivider, ThemeKey.titleBarBorder, ThemeKey.sidebarBorder,
+        ThemeKey.windowBorder, ThemeKey.paneDivider, ThemeKey.tileGap, ThemeKey.titleBarBorder, ThemeKey.sidebarBorder,
         ThemeKey.railBorder, ThemeKey.memberListBorder, ThemeKey.tabBorder, ThemeKey.tabSeparator,
         ThemeKey.chatDayDivider, ThemeKey.embedBorder, ThemeKey.embedAccent, ThemeKey.embedPlaceholderBackground,
         ThemeKey.reactionBorder, ThemeKey.reactionSelfBorder, ThemeKey.replyQuoteBar, ThemeKey.popoverBorder,

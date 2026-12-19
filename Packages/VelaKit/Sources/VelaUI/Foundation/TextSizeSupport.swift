@@ -183,8 +183,16 @@ private struct TextSizeRebuild: ViewModifier {
 /// text of more than one line. It wraps as before, and grows as tall as it
 /// needs. Where its words fit, and on the Mac, it's the text as it was.
 ///
+/// With a line limit around it (`.lineLimit(2)`, a header's name), it keeps
+/// to those lines, and where even half its size leaves a word too wide, it
+/// shows that size on one line cut short ("#vela-off…"), never a word
+/// broken over two.
+///
 /// `size`, `maximum` and `weight` are `Font.ui`'s.
 struct WholeWordsText: View {
+    #if os(iOS)
+    @Environment(\.lineLimit) private var lineLimit
+    #endif
     let text: String
     let size: CGFloat
     /// `Font.ui(size:upTo:weight:)`'s cap, for a button's label.
@@ -199,7 +207,7 @@ struct WholeWordsText: View {
     }
 
     /// The sizes tried, largest first. The last is used even if a word is
-    /// still wider than its line.
+    /// still wider than its line, unless there's a line limit.
     static let scales: [CGFloat] = [1, 0.9, 0.8, 0.7, 0.6, 0.5]
 
     var body: some View {
@@ -207,6 +215,14 @@ struct WholeWordsText: View {
         ViewThatFits(in: .horizontal) {
             ForEach(Self.scales, id: \.self) { scale in
                 candidate(font(scale))
+            }
+            // With a line limit, where no size fits: the smallest, cut
+            // short on one line rather than broken mid-word.
+            if lineLimit != nil {
+                Text(text)
+                    .font(font(Self.scales.last!))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
         }
         #else
@@ -232,6 +248,8 @@ struct WholeWordsText: View {
         ZStack {
             Text(text.split(whereSeparator: \.isWhitespace).joined(separator: "\n"))
                 .font(font)
+                // Every word measured, whatever the text's line limit.
+                .lineLimit(nil)
                 .fixedSize()
                 .frame(height: 0)
                 .hidden()

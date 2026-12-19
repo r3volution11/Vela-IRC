@@ -154,25 +154,55 @@ final class AccessibilityAuditTests: XCTestCase {
             // measure a sheet mid-redraw (Quick Connect's header, on 26.5).
             if types != passes.first { settle() }
             let checks = AuditFinding.names(of: types)
-            for attempt in 1...3 {
+            // Tries that timed out or whose screenshot stalled: three, and
+            // the test fails.
+            var attempt = 0
+            // A try right after one that timed out can start while the
+            // timed-out audit is still changing the text size (run
+            // 49948327840: the clipped-text check, tried again, reported
+            // Customize Appearance's text page, which the same check at the
+            // largest size, and every run before, found whole). What such a
+            // try finds is held, and the pass runs once more on a settled
+            // screen, where only what's found again fails the test.
+            var afterTimeout = false
+            while true {
                 let start = Date()
+                let held = HeldFindings()
                 do {
-                    if try auditPass(types, handler) {
-                        print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
-                        break
+                    let passHandler: (XCUIAccessibilityAuditIssue) -> Bool = afterTimeout ? { issue in
+                        let finding = AuditFinding(issue, screen: name, front: front, in: app)
+                        guard !AuditExemption.all.contains(where: { $0.covers(finding) }) else { return handler(issue) }
+                        held.summaries.append(finding.summary)
+                        return true
+                    } : handler
+                    if try auditPass(types, passHandler) {
+                        if held.summaries.isEmpty {
+                            print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
+                            break
+                        }
+                        print("Accessibility audit, \(name): \(checks), tried again after a timeout, found \(held.summaries.joined(separator: "; ")); checking again on a settled screen")
+                        afterTimeout = false
+                        waitForTheTimedOutAudit(name)
+                        continue
                     }
+                    attempt += 1
                     if attempt < 3 {
                         print("Accessibility audit, \(name): \(checks): Xcode's screenshot timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again")
                     } else {
                         XCTFail("The audit of \(name) didn't run (\(checks)): Xcode's screenshot timed out three times", file: file, line: line)
+                        break
                     }
+                    afterTimeout = true
                     waitForTheTimedOutAudit(name)
                 } catch let error as NSError where error.code == -56 {
+                    attempt += 1
                     if attempt < 3 {
                         print("Accessibility audit, \(name): \(checks) timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again: \(error)")
                     } else {
                         XCTFail("The audit of \(name) didn't run (\(checks), timed out after \(Self.seconds(since: start)), three times): \(error)", file: file, line: line)
+                        break
                     }
+                    afterTimeout = true
                     waitForTheTimedOutAudit(name)
                 } catch {
                     XCTFail("The audit of \(name) didn't run (\(checks), after \(Self.seconds(since: start))): \(error)", file: file, line: line)
@@ -269,6 +299,37 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTheConversationAtTheLargestTextSize() {
         launch(largestText: true)
         audit("conversation, largest text")
+    }
+
+    // MARK: Tiles
+
+    /// On iPad, three tiles side by side, the middle one active and one
+    /// empty; on iPhone, two, #swift active below #vela: each tile a group
+    /// named for its conversation, the dividers adjustable.
+    func testTiles() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            launch(["--tile", "#vela", "--tile", "#swift", "--tile", "empty", "--active-tile", "2"])
+        } else {
+            launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        }
+        audit("tiles")
+    }
+
+    /// iPhone: an empty tile, Choose a Conversation, below #vela (the
+    /// iPad's is in `testTiles`).
+    func testAnEmptyTile() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the iPad's is in testTiles")
+        launch(["--tile", "#vela", "--tile", "empty", "--active-tile", "1"])
+        XCTAssertTrue(app.staticTexts["Choose a Conversation"].waitForExistence(timeout: 10), "the empty tile")
+        audit("empty tile")
+    }
+
+    /// At the largest text size the tiles don't fit side by side, nor on
+    /// iPhone one above the other: they fold to the active one, with "1 of
+    /// 2" in its header.
+    func testTilesAtTheLargestTextSize() throws {
+        launch(["--tile", "#vela", "--tile", "#swift"], largestText: true)
+        audit("tiles, largest text")
     }
 
     // MARK: Tabs and Focus
@@ -826,12 +887,11 @@ struct AuditExemption {
         ) { $0.screen.hasPrefix("welcome") && $0.element == nil },
         AuditExemption(
             type: .elementDetection,
-            reason: "Text the audit can't name an element for in Appearance: the presets' pictures, which draw a window's text as bars, inside cards named for the preset"
-        ) { $0.screen.hasPrefix("settings appearance") && $0.element == nil },
-        AuditExemption(
-            type: .elementDetection,
-            reason: "Text the audit can't name an element for on Customize Appearance's Layout and Text pages on iPad: the presets' pictures and the preview's picture of the window, which draw a window's text as bars, inside elements named for them (the preset; \"Preview of Vela with your choices\")"
-        ) { isPad && ["customize layout", "customize text"].contains($0.screen) && $0.element == nil },
+            reason: "Text the audit can't name an element for in Appearance, and on Customize Appearance's Layout and Text pages (Set Up Vela), which have the same rows: the presets' pictures, which draw a window's text as bars, hidden from VoiceOver inside cards named for the preset, and on iPad the preview's picture of the window, inside the element named \"Preview of Vela with your choices\""
+        ) { finding in
+            finding.element == nil
+                && ["settings appearance", "customize layout", "customize text"].contains(where: { finding.screen.hasPrefix($0) })
+        },
         AuditExemption(
             type: .textClipped,
             reason: "Text the audit can't name an element for on Customize Appearance's pages on iPad: on Choose a Layout the same pictures, their bars read as text, which keep their size; on every page, now and then, the subtitle and the preview's lines excused above, which the audit reports again without naming them"
@@ -862,4 +922,9 @@ struct AuditExemption {
 /// Whether a pass's screenshot timed out, set from XCTest's issue matcher.
 private final class StalledScreenshot: @unchecked Sendable {
     var happened = false
+}
+
+/// What a try right after a timed-out one found, held for a second look.
+private final class HeldFindings: @unchecked Sendable {
+    var summaries: [String] = []
 }

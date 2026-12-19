@@ -394,7 +394,7 @@ extension SettingKey where Value == Bool {
     }
     public static var accessibilityAnnounceMentions: SettingKey<Bool> {
         .init("accessibility.announceMentions", default: false,
-              summary: "While VoiceOver is running, speak each new mention in the conversation you're reading as it arrives.")
+              summary: "While VoiceOver is running, speak each new mention in a conversation on screen as it arrives.")
     }
 }
 
@@ -1165,7 +1165,9 @@ public enum SettingsCatalog {
             SettingKey.updatesCheckAutomatically.descriptor,
             SettingKey.updatesInstallAutomatically.descriptor,
             SettingKey.updatesChannel.descriptor,
-        ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors).filter { descriptor in
+        ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors
+            // Tiling's, only while it's being built (TileSettings.swift).
+            + TileSettingsCatalog.descriptors).filter { descriptor in
             privateCloudComputeBuiltIn || descriptor.key != privateCloudComputeKey
         }
     }

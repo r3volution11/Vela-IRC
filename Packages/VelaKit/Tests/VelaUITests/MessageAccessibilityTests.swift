@@ -370,4 +370,39 @@ struct MessageAccessibilityTests {
         #expect(MentionAnnouncement.text(for: lines, isOn: true, isVoiceOverRunning: true, isReading: true)
             == "alice: doug? bob waves at doug. cy: doug, ping. And 2 more mentions")
     }
+
+    /// With tiles, the mentions in a tile on screen that isn't the active
+    /// one are said with its conversation's name first; the active tile's
+    /// as they always were, and nothing for a tile folded out of sight.
+    @Test func aTileThatIsntActiveNamesItsConversation() throws {
+        let mention = line("alice", "hey doug, the build is green", isHighlight: true)
+        #expect(MentionAnnouncement.text(for: [mention], isOn: true, isVoiceOverRunning: true, isReading: true, conversation: "#swift")
+            == "#swift: alice: hey doug, the build is green")
+        let more = [mention, line("bob", "waves at doug", kind: .action, isHighlight: true)]
+        #expect(MentionAnnouncement.text(for: more, isOn: true, isVoiceOverRunning: true, isReading: true, conversation: "#swift")
+            == "#swift: alice: hey doug, the build is green. bob waves at doug")
+        #expect(MentionAnnouncement.text(for: [mention], isOn: true, isVoiceOverRunning: true, isReading: false, conversation: "#swift") == nil)
+
+        let app = AppModel.demo()
+        let session = try #require(app.sessions.first { $0.displayName == "Libera.Chat" })
+        let vela = try #require(session.buffer(named: "#vela"))
+        let swift = try #require(session.buffer(named: "#swift"))
+        app.isWindowActive = true
+        app.select(vela)
+        // One conversation on screen: no name.
+        #expect(MentionAnnouncer.conversationName(for: vela, in: session, app: app) == nil)
+        #expect(app.split(.trailing, showing: swift) != nil)
+        #expect(app.activateTile(number: 1))
+        // Two tiles, #vela's active: #swift's mentions are named.
+        #expect(MentionAnnouncer.conversationName(for: vela, in: session, app: app) == nil)
+        #expect(MentionAnnouncer.conversationName(for: swift, in: session, app: app) == "#swift")
+        #expect(app.activateTile(number: 2))
+        #expect(MentionAnnouncer.conversationName(for: vela, in: session, app: app) == "#vela")
+        #expect(MentionAnnouncer.conversationName(for: swift, in: session, app: app) == nil)
+        // Folded to one, #vela isn't on screen: it isn't read, so nothing
+        // is said for it (`isReading`), and #swift alone isn't named.
+        app.setTilesFolded(true)
+        #expect(!app.isBufferVisible(vela.id))
+        #expect(MentionAnnouncer.conversationName(for: swift, in: session, app: app) == nil)
+    }
 }

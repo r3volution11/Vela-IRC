@@ -159,7 +159,7 @@ struct InlineGIFView: View {
         .truncationMode(.middle)
         .textSelection(.enabled)
         .linkClickArea(caption.url)
-        .onHover { captionHovering = $0 }
+        .onHoverUnlessHeld { captionHovering = $0 }
         .help(caption.help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(caption.accessibilityLabel)
@@ -233,6 +233,9 @@ struct GIFCaption: Equatable {
 private struct LoopingGIFView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
+    /// In a tile you aren't typing into, it may show a still frame
+    /// (`TileMotion`).
+    @Environment(\.tileMotion) private var tileMotion
     @Environment(\.embedBlur) private var blur
     let linkURL: URL
     let videoURL: URL
@@ -331,11 +334,20 @@ private struct LoopingGIFView: View {
         GIFPlayback.choice(pressed: pressedPlayback, remembered: rememberedPlayback, reduceMotion: reduceMotion)
     }
 
+    /// Whether the player plays: as the badge says, except that a divider
+    /// being dragged holds the frame meanwhile (`TileMotion.holdsForDrag`).
     private var shouldAnimate: Bool {
+        playsAsChosen && !tileMotion.holdsForDrag
+    }
+
+    /// Whether it plays, leaving a divider drag out: what the badge shows,
+    /// so a drag's hold changes nothing on it.
+    private var playsAsChosen: Bool {
         GIFPlayback.shouldPlay(
             isReady: video != nil && failure == nil,
             isBlurred: blur.isBlurred,
             isVisible: isVisible,
+            isHeldStill: !tileMotion.playsMedia,
             userChoice: userPlayback,
             reduceMotion: reduceMotion,
             compact: compact,
@@ -416,11 +428,11 @@ private struct LoopingGIFView: View {
         .overlay(shape.strokeBorder(theme[ThemeKey.embedBorder], lineWidth: 1))
         .overlay(alignment: .bottomLeading) {
             GIFCornerMarks(watermark: gif.provider.showsWatermark && (poster != nil || (hasPlayer && video != nil)), compact: compact) {
-                AnimationBadge(compact: compact, isPlaying: shouldAnimate, hovering: hovering, toggle: togglePlayback)
+                AnimationBadge(compact: compact, isPlaying: playsAsChosen, hovering: hovering, toggle: togglePlayback)
             }
         }
         .overlay {
-            if video != nil, !compact, !shouldAnimate, isVisible, reduceMotion || userPlayback == false {
+            if video != nil, !compact, !playsAsChosen, isVisible, reduceMotion || userPlayback == false {
                 Button {
                     choosePlayback(true)
                 } label: {
@@ -433,12 +445,12 @@ private struct LoopingGIFView: View {
         }
         .contentShape(shape)
         .onTapGesture { openViewer() }
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .help(compact ? EmbedActions.displayHost(linkURL) : "")
         .contextMenu {
             Button("Open Image Viewer") { openViewer() }
             Button("Open in Browser") { EmbedActions.open(linkURL) }
-            Button(shouldAnimate ? "Pause Animation" : "Play Animation") { togglePlayback() }
+            Button(playsAsChosen ? "Pause Animation" : "Play Animation") { togglePlayback() }
             Divider()
             EmbedLinkMenuItems(url: linkURL, onHide: onHide)
         }
@@ -447,11 +459,11 @@ private struct LoopingGIFView: View {
         .accessibilityAddTraits([.isImage, .isButton])
         .accessibilityHint("Opens the image viewer")
         .accessibilityAction { openViewer() }
-        .accessibilityAction(named: shouldAnimate ? "Pause animation" : "Play animation") { togglePlayback() }
+        .accessibilityAction(named: playsAsChosen ? "Pause animation" : "Play animation") { togglePlayback() }
     }
 
     private func togglePlayback() {
-        choosePlayback(!shouldAnimate)
+        choosePlayback(!playsAsChosen)
     }
 
     /// The user pressed play or pause: it holds here, and for this line's
@@ -520,19 +532,21 @@ private struct LoopingGIFView: View {
 
 /// When a GIF plays.
 nonisolated enum GIFPlayback {
-    /// Never while it's loading, failed, blurred or out of view. Otherwise
-    /// as the user chose with play or pause; never by itself with Reduce
-    /// Motion; and a thumbnail only while the pointer is over it.
+    /// Never while it's loading, failed, blurred or out of view, or in a
+    /// tile that holds its media still (`isHeldStill`, `TileMotion`).
+    /// Otherwise as the user chose with play or pause; never by itself with
+    /// Reduce Motion; and a thumbnail only while the pointer is over it.
     static func shouldPlay(
         isReady: Bool,
         isBlurred: Bool,
         isVisible: Bool,
+        isHeldStill: Bool = false,
         userChoice: Bool?,
         reduceMotion: Bool,
         compact: Bool,
         hovering: Bool
     ) -> Bool {
-        guard isReady, !isBlurred, isVisible else { return false }
+        guard isReady, !isBlurred, isVisible, !isHeldStill else { return false }
         if let userChoice { return userChoice }
         if reduceMotion { return false }
         return compact ? hovering : true

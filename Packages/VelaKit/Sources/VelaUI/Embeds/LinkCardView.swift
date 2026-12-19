@@ -387,7 +387,7 @@ private extension View {
     /// `hovering` set while the pointer is over it.
     func opensPage(_ url: URL, hovering: Binding<Bool>) -> some View {
         linkClickArea(url)
-            .onHover { hovering.wrappedValue = $0 }
+            .onHoverUnlessHeld { hovering.wrappedValue = $0 }
     }
 }
 

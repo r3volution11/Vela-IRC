@@ -5,6 +5,7 @@
 import AppKit
 import Foundation
 import Testing
+import VelaCore
 import VelaMedia
 @testable import VelaUI
 
@@ -16,6 +17,7 @@ private final class FakeSurface: EmbedPlaybackSurface {
     var isInFullscreen = false
     var onEvent: ((EmbedPlaybackEvent) -> Void)?
     private(set) var pauseCount = 0
+    private(set) var playCount = 0
     private(set) var isStopped = false
 
     init(source: EmbedPlayerSource) {
@@ -23,6 +25,8 @@ private final class FakeSurface: EmbedPlaybackSurface {
     }
 
     func pause() { pauseCount += 1 }
+
+    func play() { playCount += 1 }
 
     func stop() {
         isStopped = true
@@ -288,6 +292,25 @@ struct EmbedPlayerStoreTests {
         #expect(a.pauseCount == 0)
     }
 
+    /// A divider between tiles dragged: a muted loop (a Reddit "GIF") that
+    /// comes back into view meanwhile waits, and plays once it's let go.
+    @Test func aLoopComingIntoViewDuringADividerDragWaitsForTheRelease() {
+        let harness = Harness()
+        let k = key("loop")
+        harness.store.start(k, source: .silentLoop(URL(string: "https://example.com/loop.mp4")!), info: harness.info(k))
+        let loop = harness.surface(k)
+        harness.store.attach(NSView(), for: k, placement: .inline)
+        harness.store.inlineVisibilityChanged(k, isVisible: false)
+        let plays = loop.playCount
+
+        harness.store.suspendForDrag()
+        harness.store.inlineVisibilityChanged(k, isVisible: true)
+        #expect(loop.playCount == plays, "held during the drag")
+
+        harness.store.resumeAfterDrag { _ in true }
+        #expect(loop.playCount > plays, "plays once it's let go")
+    }
+
     @Test func stopAllStopsEverything() {
         let harness = Harness()
         let ka = key("a")
@@ -405,5 +428,68 @@ struct EmbedPlayerStoreTests {
         let harness = Harness()
         #expect(!harness.store.expand(key("a")))
         #expect(harness.store.collapse() == nil)
+    }
+}
+
+/// With tiles, a player pauses only as its conversation leaves the
+/// screen: switching between tiles on screen pauses nothing.
+@MainActor
+@Suite("Embed player store: what's on screen")
+struct EmbedPlayerScreenTests {
+    private let vela = BufferID(networkID: UUID(), foldedName: "#vela")
+    private let swift = BufferID(networkID: UUID(), foldedName: "#swift")
+
+    private func start(_ harness: Harness, _ key: EmbedPlayerKey, in buffer: BufferID?) -> FakeSurface {
+        harness.store.start(
+            key, source: .file(URL(string: "https://example.com/\(key.linkID).mp4")!), info: harness.info(key), bufferID: buffer
+        )
+        return harness.surface(key)
+    }
+
+    @Test func playersInConversationsStillOnScreenPlayOn() {
+        let harness = Harness()
+        let ka = key("a")
+        let kb = key("b")
+        let a = start(harness, ka, in: vela)
+        let b = start(harness, kb, in: swift)
+        let pausesBefore = (a.pauseCount, b.pauseCount)
+
+        // Both tiles on screen: the tile switched, nothing pauses.
+        #expect(!harness.store.screenChanged(shown: [vela, swift]))
+        #expect(a.pauseCount == pausesBefore.0)
+        #expect(b.pauseCount == pausesBefore.1)
+
+        // #swift left: only its player pauses.
+        harness.store.screenChanged(shown: [vela])
+        #expect(a.pauseCount == pausesBefore.0)
+        #expect(b.pauseCount == pausesBefore.1 + 1)
+        #expect(harness.store.isLive(kb), "paused, not stopped")
+    }
+
+    @Test func anExpandedPlayerReturnsToItsLineOnlyAsItsConversationLeaves() {
+        let harness = Harness()
+        let ka = key("a")
+        _ = start(harness, ka, in: vela)
+        harness.store.expand(ka)
+        #expect(!harness.store.screenChanged(shown: [vela, swift]))
+        #expect(harness.store.expandedKey == ka)
+        #expect(harness.store.bufferID(of: ka) == vela)
+        #expect(harness.store.screenChanged(shown: [swift]))
+        #expect(harness.store.expandedKey == nil)
+        #expect(harness.store.placement(of: ka) == .inline)
+    }
+
+    @Test func aPlayerThatDidntSayWhereItIsPausesAsBefore() {
+        let harness = Harness()
+        let ka = key("a")
+        let a = start(harness, ka, in: nil)
+        let before = a.pauseCount
+        harness.store.screenChanged(shown: [vela])
+        #expect(a.pauseCount == before + 1)
+        // Stopping forgets where it was.
+        let kb = key("b")
+        _ = start(harness, kb, in: swift)
+        harness.store.stop(kb)
+        #expect(harness.store.bufferID(of: kb) == nil)
     }
 }

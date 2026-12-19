@@ -431,7 +431,7 @@ struct CatchUpCardView: View {
 
     private func jump(to topic: CatchUpTopic) {
         guard let lineID = topic.firstLineID else { return }
-        uiState.scrollTarget = lineID
+        uiState.jump(to: lineID, in: controller.buffer.id)
     }
 }
 

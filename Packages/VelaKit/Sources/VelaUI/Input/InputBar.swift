@@ -33,6 +33,9 @@ struct InputBar: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.messageListLink) private var messageListLink
+    /// The tile it's in: it takes only that tile's requests (the focus,
+    /// the picker). Outside a tile, the window's.
+    @Environment(\.tileID) private var tileID
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #else
@@ -211,7 +214,12 @@ struct InputBar: View {
         .onAppear(perform: restoreDraft)
         .onChange(of: text) { _, newValue in saveDraft(newValue) }
         // For F6, which goes on from the area that has the focus.
-        .onChange(of: isFocused) { _, focused in uiState.setFocused(.messageBox, focused) }
+        .onChange(of: isFocused) { _, focused in
+            uiState.setFocused(.messageBox, focused, tile: tileID)
+            // Typing goes where the focus is: a message box taking it (a
+            // click, Tab, F6) makes its tile the active one.
+            if focused, let tileID, app.activeTileID != tileID { app.activateTile(tileID) }
+        }
         // A draft put in from outside (Siri's "draft a message") while this
         // channel is already open.
         .onChange(of: uiState.drafts[buffer.id]) { _, draft in
@@ -222,10 +230,10 @@ struct InputBar: View {
             guard let request, request.bufferID == buffer.id else { return }
             uiState.mentionRequest = nil
             insertion = ComposerInsertion(text: request.nick, isMention: true)
-            uiState.focusInput()
+            uiState.focusInput(tile: tileID)
         }
-        // ⇧⌘E.
-        .onChange(of: uiState.composerPickerToken) { _, _ in
+        // ⇧⌘E, for the active tile.
+        .onChange(of: tileID.map { uiState.requests(for: $0).picker } ?? uiState.composerPickerToken) { _, _ in
             isPickerShown.toggle()
         }
         // Closed, however it closed: GIF previews and searches stop (if
@@ -248,7 +256,6 @@ struct InputBar: View {
     }
 
     private var field: some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         let border = app.settings[.appearanceMessageBoxBorder]
         return VStack(alignment: .leading, spacing: 0) {
             if let replyTarget {
@@ -263,7 +270,7 @@ struct InputBar: View {
             if let composerGIF {
                 ComposerGIFChip(gif: composerGIF) {
                     uiState.composerGIFs[buffer.id] = nil
-                    uiState.focusInput()
+                    uiState.focusInput(tile: tileID)
                 }
                 .transition(barTransition)
                 Rectangle()
@@ -277,9 +284,15 @@ struct InputBar: View {
                     height: $editorHeight,
                     isFocused: $isFocused,
                     appearance: appearance,
-                    focusRequest: uiState.focusInputToken,
-                    typingRequest: uiState.typingFocusToken,
-                    yieldsFocus: { [uiState] in uiState.focusedArea.map { $0 != .messageBox } ?? false },
+                    focusRequest: tileID.map { uiState.requests(for: $0).focus } ?? uiState.focusInputToken,
+                    typingRequest: tileID.map { uiState.requests(for: $0).typing } ?? uiState.typingFocusToken,
+                    // Another area has the keyboard, or (with several
+                    // tiles) this isn't the active tile's message box: only
+                    // the active tile's takes the focus as it appears.
+                    yieldsFocus: { [uiState, app, tileID] in
+                        uiState.focusedArea.map { $0 != .messageBox } ?? false
+                            || tileID.map { $0 != app.activeTileID } ?? false
+                    },
                     insertion: insertion,
                     suggestionPick: suggestionPick,
                     actions: actions
@@ -288,20 +301,23 @@ struct InputBar: View {
                 .frame(maxWidth: .infinity)
                 // Centered on the first line, however tall the text grows.
                 trailingAccessory
+                    .tileDragShift(.footerButtons)
                     .frame(height: Self.singleLineHeight(for: style.bodyPlatformFont))
                     .frame(minHeight: editorHeight, alignment: .top)
             }
             .padding(.leading, 12)
             .padding(.trailing, 8)
         }
-        .background(shape.fill(theme[ThemeKey.inputBackground]))
-        .clipShape(shape)
-        .overlay {
-            // Settings → Appearance → Message box → Border.
-            if let stroke = border.stroke(isFocused: isFocused) {
-                shape.strokeBorder(theme[stroke.token], lineWidth: stroke.width)
-            }
-        }
+        // Settings → Appearance → Message box → Border. At the tile's new
+        // width while a divider is dragged (`messageBoxField`).
+        .messageBoxField(
+            cornerRadius: 10,
+            fill: theme[ThemeKey.inputBackground],
+            stroke: border.stroke(isFocused: isFocused).map { (theme[$0.token], $0.width) }
+        )
+        // With several tiles, the active one's stays highlighted (its own
+        // small view, so switching tiles doesn't run this body).
+        .activeTileMessageBoxHighlight(cornerRadius: 10)
         .devTag(
             "Message box",
             tokens: [
@@ -354,7 +370,7 @@ struct InputBar: View {
                 if app.settings[.inputShowSendButton] {
                     ComposerSendButton(canSend: hasSomethingToSend, isActive: isFocused || isPickerShown) {
                         submit()
-                        uiState.focusInput()
+                        uiState.focusInput(tile: tileID)
                     }
                 }
             }
@@ -385,7 +401,7 @@ struct InputBar: View {
     /// Closes the picker and gives the message box the focus back.
     private func closePicker() {
         isPickerShown = false
-        uiState.focusInput()
+        uiState.focusInput(tile: tileID)
     }
 
     // MARK: Actions
@@ -513,7 +529,7 @@ struct InputBar: View {
         guard let paste = pendingPaste else { return }
         pendingPaste = nil
         insertion = ComposerInsertion(text: paste)
-        uiState.focusInput()
+        uiState.focusInput(tile: tileID)
     }
 
     private func cancelPaste() {

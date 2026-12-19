@@ -1298,10 +1298,12 @@ struct ComposerTextView: UIViewRepresentable {
         }
 
         /// A focus request: honored with a hardware keyboard attached (iPad
-        /// with a keyboard works like the Mac); without one it would bring
-        /// up the on-screen keyboard unasked.
+        /// with a keyboard works like the Mac), or when the keys are in
+        /// another tile's message box, which they leave for this one (⌘],
+        /// ⌘1–⌘6); otherwise it would bring up the on-screen keyboard
+        /// unasked.
         func focusIfKeyboardAttached() {
-            guard GCKeyboard.coalesced != nil, !parent.yieldsFocus() else { return }
+            guard GCKeyboard.coalesced != nil || textView?.anotherInWindowHasKeys == true, !parent.yieldsFocus() else { return }
             focus()
         }
 
@@ -1567,10 +1569,21 @@ final class ComposerUITextView: UITextView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window != nil { Self.inWindows.add(self) } else { Self.inWindows.remove(self) }
         if window != nil, wantsFocusOnAttach {
             wantsFocusOnAttach = false
             becomeFirstResponder()
         }
+    }
+
+    /// The message boxes in windows: with tiles, a window has one in each.
+    @MainActor private static let inWindows = NSHashTable<ComposerUITextView>.weakObjects()
+
+    /// Another message box in this one's window has the keys: another
+    /// tile's.
+    var anotherInWindowHasKeys: Bool {
+        guard let window else { return false }
+        return Self.inWindows.allObjects.contains { $0 !== self && $0.window === window && $0.isFirstResponder }
     }
 
     override func insertText(_ text: String) {

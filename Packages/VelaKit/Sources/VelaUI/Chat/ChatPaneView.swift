@@ -10,44 +10,32 @@ import VelaIntents
 import VelaStore
 import VelaTheme
 
-/// The center column: header (or title-bar tabs), optional tab stacks,
-/// scrollback (with the typing line over its bottom edge) and input. Tab
-/// stacks live here rather than in the per-buffer views so they persist
-/// while switching buffers.
+/// The center column: the conversation on screen, or with tiles, the
+/// active tile's, each tile with its header (or title-bar tabs), optional
+/// tab stacks, scrollback (with the typing line over its bottom edge) and
+/// input. Set Up Vela or Discover take its place when they show.
+///
+/// What the window has once, whatever its tiles, hangs here, for the
+/// active tile's conversation: the language downloads translations ask
+/// for, Siri's on-screen conversation, and VoiceOver hearing that its
+/// network dropped or came back.
 struct ChatColumnView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
-    @Environment(\.effectiveVibrancy) private var vibrancy
     @Environment(\.compactShell) private var compactShell
-    /// For the message box to scroll the message list (Page Up, Home…).
-    @State private var messageListLink = MessageListLink()
-    /// The conversation is narrower than a corner card leaves room for: the
-    /// main window's card docks above the message box (`WindowNoticePlacement`).
-    @State private var isNarrow = false
-    /// The corner card's height, with its gap: the room the messages leave
-    /// after their last row while it shows.
-    @State private var cornerCardHeight: CGFloat = 0
-    @LargeText private var largeText
+    @Environment(\.chatStyle) private var style
 
     var body: some View {
-        let usesTabs = style.navigationStyle == .tabs
-        let buffer = app.selectedBuffer
-        let session = app.selectedSession
-        // On a material, each part tints it once: the conversation's color
-        // goes under the conversation only, not under the header and input
-        // too (which would tint those twice).
-        let onMaterial = vibrancy.material(for: .content) != nil
-
         if app.setupGuide.isShowing, compactShell == nil {
             // Set Up Vela, in the conversation's place beside the sidebar
             // (on iPhone it covers the screen: `setupGuidePresentation()`).
             SetupGuideView(placement: .pane)
-        } else if buffer == nil, uiState.showsDiscover {
+        } else if app.selectedBuffer == nil, uiState.showsDiscover {
             // With tabs, they stay where the layout puts them, around
             // Discover, as the sidebar stays beside it: a tap on one goes
             // back to a conversation.
+            let usesTabs = style.navigationStyle == .tabs
             VStack(spacing: 0) {
                 if usesTabs && style.tabPlacement == .titleBar {
                     TabStackView(placement: .titleBar)
@@ -59,18 +47,80 @@ struct ChatColumnView: View {
             }
             .background { theme[ThemeKey.chatBackground] }
         } else {
-            conversation(buffer: buffer, session: session, usesTabs: usesTabs, onMaterial: onMaterial)
+            tiles
         }
     }
 
-    @ViewBuilder
-    private func conversation(buffer: BufferModel?, session: NetworkSession?, usesTabs: Bool, onMaterial: Bool) -> some View {
-        // The network asks for a nickname, and this is its console: a sheet
-        // over the console alone, where it isn't a real sheet (iPhone, a
-        // narrow iPad window, the largest text: `windowNotices()`).
-        let asking = compactShell == nil && !largeText ? NickQuestion.asking(app: app, uiState: uiState) : nil
-        // The main window's card: in the corner, or docked where it's narrow.
-        let notice = WindowNoticePlacement.notice(app: app, largeText: largeText)
+    /// The tiles on screen (`TileArea`): the window's one conversation, or
+    /// several side by side.
+    private var tiles: some View {
+        let session = app.selectedSession
+        let buffer = app.selectedBuffer
+        return TileArea()
+            .background {
+                if let buffer, let session {
+                    WindowConversationHost(buffer: buffer, session: session)
+                }
+            }
+            // Here, not on the header: the header isn't there with tabs in
+            // the title bar.
+            .announcesConnectionChanges(of: buffer == nil ? nil : session)
+            .onAppear { uiState.followActiveTile(of: app) }
+            // Find in Conversation finds in one conversation, the active
+            // tile's: another conversation, or another tile, closes it.
+            .onChange(of: app.selectedBufferID) { _, _ in
+                uiState.closeConversationFind(focusingMessageBox: false)
+            }
+    }
+}
+
+/// One tile: its header (or, in the tile hosting the window's accessories,
+/// title-bar tabs), the tab stacks there, its conversation's messages and
+/// message box, or the empty state. Tab stacks live here rather than in
+/// the per-buffer views so they persist while switching buffers.
+///
+/// One of several tiles, it has a header of its own and no tab stacks
+/// (they're the window's, `TileArea`); a tile with nothing in it yet is
+/// Choose a Conversation (`EmptyTileView`). VoiceOver hears each tile as a
+/// group: "#vela, Libera.Chat, Tile 2 of 4", selected when it's active.
+struct TileView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.chatStyle) private var style
+    @Environment(\.theme) private var theme
+    @Environment(\.effectiveVibrancy) private var vibrancy
+    @Environment(\.compactShell) private var compactShell
+    /// The tile's role, not its `tileContext`: this body mustn't run as
+    /// the active tile changes.
+    @Environment(\.tileRole) private var tileRole
+    let tile: Tile
+    /// For the message box to scroll the message list (Page Up, Home…).
+    @State private var messageListLink = MessageListLink()
+    /// The tile is narrower than a corner card leaves room for: the main
+    /// window's card docks above the message box (`WindowNoticePlacement`).
+    @State private var isNarrow = false
+    /// The corner card's height, with its gap: the room the messages leave
+    /// after their last row while it shows.
+    @State private var cornerCardHeight: CGFloat = 0
+    @LargeText private var largeText
+
+    var body: some View {
+        let buffer = tile.bufferID.flatMap { app.session(for: $0.networkID)?.buffer(id: $0) }
+        let session = tile.bufferID.flatMap { app.session(for: $0.networkID) }
+        // The tabs are the window's: in the tile that hosts its accessories,
+        // or with several tiles, around them all.
+        let usesTabs = style.navigationStyle == .tabs && tileRole.hostsAccessories && !tileRole.isTiled
+        // On a material, each part tints it once: the conversation's color
+        // goes under the conversation only, not under the header and input
+        // too (which would tint those twice).
+        let onMaterial = vibrancy.material(for: .content) != nil
+        // The network asks for a nickname, and this tile shows its console:
+        // a sheet over this tile alone, where it isn't a real sheet (iPhone,
+        // a narrow iPad window, the largest text: `windowNotices()`).
+        let asking = compactShell == nil && !largeText ? NickQuestion.asking(buffer: buffer, session: session, uiState: uiState) : nil
+        // The main window's card, once: in the tile at the window's
+        // bottom-trailing corner, in its corner, or docked where it's narrow.
+        let notice = tileRole.holdsWindowCard ? WindowNoticePlacement.notice(app: app, largeText: largeText) : nil
         let placement = WindowNoticePlacement.placement(isNarrow: isNarrow, isCompactLayout: compactShell != nil)
         let cornerNotice = placement == .corner && buffer != nil ? notice : nil
         let dockedNotice = placement == .docked && buffer != nil ? notice : nil
@@ -79,6 +129,10 @@ struct ChatColumnView: View {
                 TabStackView(placement: .titleBar)
             } else if let buffer, let session {
                 ChatHeaderView(buffer: buffer, session: session)
+                    .tileDragShift(.header)
+                    .modifier(TileHeaderHeight(tile: tile.id))
+            } else if tileRole.isTiled {
+                // An empty tile has no header: Choose a Conversation fills it.
             } else {
                 // Nothing selected: the bell (and without a sidebar, the
                 // Settings gear) stays where the header has it, and on
@@ -94,15 +148,19 @@ struct ChatColumnView: View {
                         }
                     }
                     .overlay(alignment: .trailing) {
-                        HStack(spacing: 2) {
-                            if !app.sessions.isEmpty {
-                                ActivityButton()
+                        // Once per window: with several tiles, in the one
+                        // hosting the window's accessories.
+                        if tileRole.hostsAccessories {
+                            HStack(spacing: 2) {
+                                if !app.sessions.isEmpty {
+                                    ActivityButton()
+                                }
+                                if HeaderSettingsButton.isShown(for: style) {
+                                    HeaderSettingsButton()
+                                }
                             }
-                            if HeaderSettingsButton.isShown(for: style) {
-                                HeaderSettingsButton()
-                            }
+                            .padding(.trailing, 12)
                         }
-                        .padding(.trailing, 12)
                     }
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .windowTitleBarArea()
@@ -113,18 +171,21 @@ struct ChatColumnView: View {
                 TabStackView(placement: .top)
             }
             #if os(macOS)
-            // Find in Conversation (⌘F): under the title bar and the tabs.
+            // Find in Conversation (⌘F): under the title bar and the tabs,
+            // or with several tiles, under the active tile's header, across
+            // that tile only (it finds in the active tile's conversation).
             // iPhone and iPad have the system's find bar
             // (`ConversationFindTouch`).
-            if let buffer, let find = uiState.conversationFind, find.bufferID == buffer.id {
-                ConversationFindBar(find: find, buffer: buffer)
+            if let buffer {
+                TileFindBar(buffer: buffer)
             }
             #endif
 
             if let buffer, let session {
-                MessageListView(buffer: buffer, session: session)
+                MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tileDragShift(.list(buffer.id))
                     // The network connecting, offline or back, over the
                     // top of the messages (not a badge in the title bar);
                     // or, asking for a nickname, elsewhere on it, a bubble
@@ -141,10 +202,10 @@ struct ChatColumnView: View {
                                 .id(session.id)
                         }
                     }
-                    // The main window's card, in the conversation's
-                    // bottom-trailing corner just above the message box.
-                    // The messages leave room after their last row, so the
-                    // newest can be read above it.
+                    // The main window's card, in the tile's bottom-trailing
+                    // corner just above the message box. The messages leave
+                    // room after their last row, so the newest can be read
+                    // above it.
                     .overlay(alignment: .bottomTrailing) {
                         if let cornerNotice {
                             WindowNoticeCard(notice: cornerNotice)
@@ -156,15 +217,14 @@ struct ChatColumnView: View {
                     .environment(\.noticeRoom, cornerNotice == nil ? 0 : cornerCardHeight + ListEndSpacing.resting)
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
                     .environment(\.nickColorBuffer, buffer)
-                    .translationHost(buffer: buffer)
-                    .onscreenEntity(buffer: buffer, session: session)
+                    .translationContext(buffer: buffer)
                     #if os(iOS)
                     // Find in Conversation: the system's find bar.
                     .background { ConversationFindTouch(bufferID: buffer.id) }
                     #endif
                 // The main window's card, docked above the message box where
-                // the conversation is narrow: the messages make room, at
-                // once, and only the card moves.
+                // the tile is narrow: the messages make room, at once, and
+                // only the card moves.
                 if let dockedNotice {
                     WindowNoticeCard(notice: dockedNotice, docked: true)
                         .padding(.horizontal, compactShell != nil ? 12 : 16)
@@ -177,8 +237,12 @@ struct ChatColumnView: View {
                     TabStackView(placement: .bottom)
                 }
                 InputBar(buffer: buffer, session: session)
+                    .tileDragShift(.footer)
                     .id(buffer.id)
                     .environment(\.nickColorBuffer, buffer)
+            } else if tileRole.isTiled {
+                EmptyTileView(tile: tile)
+                    .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
             } else {
                 EmptyStateView()
                     .background { if onMaterial { SurfaceFill(ThemeKey.chatBackground, on: .content) } }
@@ -188,25 +252,53 @@ struct ChatColumnView: View {
             }
         }
         .environment(\.messageListLink, messageListLink)
-        // Find in Conversation finds in one conversation: another closes it.
-        .onChange(of: buffer?.id) { _, _ in
-            uiState.closeConversationFind(focusingMessageBox: false)
-        }
         .background { if !onMaterial { theme[ThemeKey.chatBackground] } }
         .onGeometryChange(for: Bool.self) { $0.size.width < NoticeDevice.dockBelow } action: { isNarrow = $0 }
         // Under the nickname's sheet the console waits: out of reach of the
-        // pointer and VoiceOver, while the sidebar and other networks go on.
+        // pointer and VoiceOver, while the sidebar, the other tiles and
+        // other networks go on.
         .allowsHitTesting(asking == nil)
-        .accessibilityHidden(asking != nil)
+        .accessibilityHidden(true, isEnabled: asking != nil)
         .overlay {
             if let asking, let request = asking.nickRequest {
                 NickRequestPaneSheet(session: asking, request: request)
                     .id(asking.id)
             }
         }
-        // Here, not on the header: the header isn't there with tabs in the
-        // title bar.
-        .announcesConnectionChanges(of: buffer == nil ? nil : session)
+        .modifier(TileAccessibility(buffer: buffer, session: session))
+        .activeTileFrame()
+    }
+}
+
+#if os(macOS)
+/// Find in Conversation's bar, while it's open on `buffer` (the active
+/// tile's conversation). A view of its own, so the tile's body doesn't run
+/// as it opens and closes.
+private struct TileFindBar: View {
+    @Environment(UIState.self) private var uiState
+    let buffer: BufferModel
+
+    var body: some View {
+        if let find = uiState.conversationFind, find.bufferID == buffer.id {
+            ConversationFindBar(find: find, buffer: buffer)
+                // With the header as a divider is dragged.
+                .tileDragShift(.header)
+        }
+    }
+}
+#endif
+
+/// What the window has once, for the active tile's conversation: the
+/// translation task that asks to download a language, and Siri's on-screen
+/// conversation. Behind the tiles, drawing nothing.
+struct WindowConversationHost: View {
+    let buffer: BufferModel
+    let session: NetworkSession
+
+    var body: some View {
+        Color.clear
+            .translationDownloads()
+            .onscreenEntity(buffer: buffer, session: session)
     }
 }
 
@@ -235,6 +327,7 @@ struct ChatHeaderView: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.tileContext) private var tileContext
     let buffer: BufferModel
     let session: NetworkSession
 
@@ -252,15 +345,30 @@ struct ChatHeaderView: View {
 
     /// The narrowest the title may get before the buttons fold.
     private static let minimumTitleWidth: CGFloat = 110
+    /// The header's width, and how much of it iPadOS's window controls
+    /// take at its leading edge (in a window, at the window's corner): what
+    /// the title and buttons share is the difference.
+    @State private var width: CGFloat = 0
+    @State private var windowControlsRoom: CGFloat = 0
 
     private var leadingPadding: CGFloat {
         if compactShell?.showsSidebarButton == true { return 4 }
+        if tileContext.isTiled { return tileContext.leadingInset ?? 16 }
         return trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed])
+    }
+
+    /// Several tiles, with the active one's header tinted
+    /// (`navigation.activeTile = header`): this header's look.
+    private var headerLook: TileHeaderLook {
+        TileHeaderLook(context: tileContext, style: app.settings[.navigationActiveTile])
     }
 
     /// Whether, at `width`, the title would get less than its minimum next
     /// to the buttons: search, the bell, members and (without a sidebar)
-    /// the Settings gear, 44 points each.
+    /// the Settings gear, 44 points each, and with the tiles folded, their
+    /// "2 of 4" (about two buttons wide). With tiles side by side, each
+    /// header has its Tile button, and search, the bell and the gear are
+    /// in one of them (iPhone).
     private func shouldFoldExtras(width: CGFloat) -> Bool {
         guard let compactShell else { return false }
         #if os(macOS)
@@ -268,7 +376,10 @@ struct ChatHeaderView: View {
         #else
         let scale = Platform.textScale
         #endif
-        let count = (compactShell.showsMembersButton ? 3 : 2) + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+        let windowButtons = tileContext.isTiled && !tileContext.hostsAccessories
+            ? 0 : 2 + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+        let count = windowButtons + (compactShell.showsMembersButton ? 1 : 0)
+            + (tileContext.isFolded ? 2 : 0) + (showsTileMenuButton ? 1 : 0)
         let buttons = 44 * CGFloat(count)
         let sidebarButton: CGFloat = compactShell.showsSidebarButton ? 38 : 0
         let titleRoom = width - leadingPadding - sidebarButton - buttons - 4 - 18
@@ -285,10 +396,33 @@ struct ChatHeaderView: View {
         #else
         let scale = Platform.textScale
         #endif
+        // Inline media, members, the bell, the gear and, with the tiles
+        // folded, their "1 of 4" (about two buttons wide), or on iPad the
+        // tile's menu.
         let buttons = (buffer.kind != .server ? 1 : 0) + (buffer.kind == .channel ? 1 : 0) + 1
-            + (HeaderSettingsButton.isShown(for: style) ? 1 : 0)
+            + (HeaderSettingsButton.isShown(for: style) ? 1 : 0) + (tileContext.isFolded ? 2 : 0)
+            + (showsTileMenuButton ? 1 : 0)
         let reserved = leadingPadding + 12 + CommandFieldMetrics.buttonWidth * CGFloat(buttons)
         return CommandFieldMetrics.hasRoom(width: width, reserved: reserved, scale: scale)
+    }
+
+    /// On iPad, a tile's menu has a button in its header, beside the
+    /// others, while the tiles show side by side (folded, their "2 of 4"
+    /// has the menu of the others instead).
+    private var showsTileMenuButton: Bool {
+        #if os(iOS)
+        tileContext.isTiled && !tileContext.isFolded
+        #else
+        false
+        #endif
+    }
+
+    /// Folds the buttons, or shows the search field, as the title's room
+    /// says: the header's width less the window controls'.
+    private func fitButtons() {
+        let room = width - windowControlsRoom
+        foldsExtras = shouldFoldExtras(width: room)
+        hasRoomForSearchField = fitsSearchField(width: room)
     }
 
     /// The field, or a magnifying glass in its place.
@@ -343,6 +477,126 @@ struct ChatHeaderView: View {
         return session.canSetTopic(in: buffer) ? "Shows the topic, to read or change it" : "Shows the whole topic"
     }
 
+    /// The conversation's name: one line, or two at the accessibility text
+    /// sizes on iPhone and iPad, where its words wrap whole, smaller where
+    /// one needs it (`WholeWordsText`), and it's cut short rather than
+    /// broken mid-word ("#vel / a") where even that's too wide.
+    @ViewBuilder private var title: some View {
+        let title = BufferTitle.title(for: buffer, in: session)
+        if isLargeText {
+            WholeWordsText(title, size: 14, weight: headerLook.titleWeight)
+                .lineLimit(2)
+        } else {
+            Text(title)
+                .font(.ui(size: 14, weight: headerLook.titleWeight))
+                .lineLimit(1)
+        }
+    }
+
+    #if os(iOS)
+    /// The name's and the member count's sizes at the accessibility text
+    /// sizes, a step (`WholeWordsText.scales`) at a time, together.
+    private func nameFont(_ scale: CGFloat) -> Font {
+        .ui(size: 14 * scale, weight: headerLook.titleWeight)
+    }
+
+    private static func countFont(_ scale: CGFloat) -> Font {
+        .ui(size: 11 * scale, weight: .medium).monospacedDigit()
+    }
+
+    /// At the accessibility text sizes, a channel's name and its member
+    /// count on one line, at the largest step where both fit, shrinking
+    /// together: the count is never bigger than the name, nor broken ("1 /
+    /// 0"), and the name, one word (a channel's name has no spaces), is
+    /// never broken either. Short of room for both even at half size, the
+    /// name has it: alone (VoiceOver still hears the members), then cut
+    /// short.
+    private var largeTextNameAndCount: some View {
+        let name = BufferTitle.title(for: buffer, in: session)
+        let members = StatusAnnouncement.count(buffer.memberCount, "member", "members")
+        let smallest = WholeWordsText.scales.last ?? 0.5
+        return ViewThatFits(in: .horizontal) {
+            ForEach(WholeWordsText.scales, id: \.self) { scale in
+                HStack(spacing: 6) {
+                    Text(name)
+                        .font(nameFont(scale))
+                        .foregroundStyle(theme[headerLook.titleKey])
+                    Text("\(buffer.memberCount)")
+                        .font(Self.countFont(scale))
+                        .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                        .help(members)
+                        .accessibilityLabel(members)
+                }
+                .lineLimit(1)
+                .fixedSize()
+            }
+            Text(name)
+                .font(nameFont(smallest))
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(theme[headerLook.titleKey])
+                .accessibilityLabel("\(name), \(members)")
+            Text(name)
+                .font(nameFont(smallest))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(theme[headerLook.titleKey])
+                .accessibilityLabel("\(name), \(members)")
+        }
+    }
+
+    /// A line's worth of `text` measured and not drawn, for the topic's
+    /// choice of lines: as wide as `text`, with no height.
+    private func measured(_ text: String) -> some View {
+        Text(text)
+            .font(.ui(size: 11))
+            .lineLimit(1)
+            .fixedSize()
+            .frame(height: 0)
+            .hidden()
+            .accessibilityHidden(true)
+    }
+    #endif
+
+    /// The topic (or a conversation's address) under the name, on one
+    /// line. At the accessibility text sizes on iPhone and iPad, two lines
+    /// where its first word fits on one (up to eight letters of it, so a
+    /// long link doesn't cost the second line), one cut short where it
+    /// doesn't ("Vel…"), and none where not even three of its letters fit.
+    @ViewBuilder private func topic(_ subtitle: String) -> some View {
+        let text = Text(subtitle)
+            .font(.ui(size: 11))
+            .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+            .truncationMode(.tail)
+        #if os(iOS)
+        if isLargeText {
+            ViewThatFits(in: .horizontal) {
+                ZStack(alignment: .leading) {
+                    measured(String((subtitle.split(whereSeparator: \.isWhitespace).first ?? "").prefix(8)))
+                    text.lineLimit(2).frame(idealWidth: 0)
+                }
+                ZStack(alignment: .leading) {
+                    measured(subtitle.count > 3 ? subtitle.prefix(3) + "…" : subtitle)
+                    text.lineLimit(1).frame(idealWidth: 0)
+                }
+                Color.clear.frame(width: 0, height: 0)
+            }
+        } else {
+            text.lineLimit(1)
+        }
+        #else
+        text.lineLimit(1)
+        #endif
+    }
+
+    /// Folded to its header on iPhone (the keyboard up for the other tile),
+    /// what's arrived in its conversation since, in the topic's place: "3
+    /// new · 1 mention". Nil otherwise, or with nothing new, for the topic.
+    private var foldedSummary: String? {
+        guard tileContext.isFoldedToHeader else { return nil }
+        return TileUnread(buffer: buffer).summary
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if let compactShell, compactShell.showsSidebarButton {
@@ -353,10 +607,19 @@ struct ChatHeaderView: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text(BufferTitle.title(for: buffer, in: session))
-                        .font(.ui(size: 14, weight: .semibold))
-                        .foregroundStyle(theme[ThemeKey.titleBarForeground])
-                        .lineLimit(1, largeText: 2)
+                    #if os(iOS)
+                    let nameAndCount = isLargeText && !titleOpensSwitcher && buffer.kind == .channel
+                    #else
+                    let nameAndCount = false
+                    #endif
+                    if nameAndCount {
+                        #if os(iOS)
+                        largeTextNameAndCount
+                        #endif
+                    } else {
+                        title
+                            .foregroundStyle(theme[headerLook.titleKey])
+                    }
                     if titleOpensSwitcher {
                         Image(systemName: "chevron.down")
                             .font(.ui(size: 11, weight: .bold))
@@ -372,7 +635,7 @@ struct ChatHeaderView: View {
                                 .background(Capsule().fill(theme[ThemeKey.sidebarHighlightBadgeBackground]))
                                 .accessibilityLabel(StatusAnnouncement.count(mentions, "mention", "mentions") + " elsewhere")
                         }
-                    } else if buffer.kind == .channel {
+                    } else if buffer.kind == .channel, !nameAndCount {
                         let members = StatusAnnouncement.count(buffer.memberCount, "member", "members")
                         Text("\(buffer.memberCount)")
                             .font(.ui(size: 11, weight: .medium).monospacedDigit())
@@ -419,12 +682,13 @@ struct ChatHeaderView: View {
                         }
                     }
                 }
-                if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
-                    Text(subtitle)
-                        .font(.ui(size: 11))
-                        .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                if let summary = foldedSummary {
+                    Text(summary)
+                        .font(.ui(size: 11, weight: .semibold))
+                        .foregroundStyle(theme[ThemeKey.titleBarForeground])
                         .lineLimit(1, largeText: 2)
-                        .truncationMode(.tail)
+                } else if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
+                    topic(subtitle)
                         .help(subtitle)
                         // One short line is too short to tap reliably: the
                         // header's room below it takes the touch too (not
@@ -440,16 +704,31 @@ struct ChatHeaderView: View {
                         .touchTargetOutset(opensTopic ? 8 : 0, edges: .bottom)
                 }
             }
+            // At the accessibility text sizes, the name (and the topic under
+            // it) gets the room the buttons leave before the space beside
+            // them does.
+            .layoutPriority(isLargeText ? 1 : 0)
             Spacer(minLength: 8)
+            if tileContext.isFolded {
+                FoldedTilesButton()
+            }
+            #if os(iOS)
+            if showsTileMenuButton, let id = tileContext.id {
+                TileMenuButton(tile: id)
+                    // Spaced as the buttons beside it are.
+                    .padding(.trailing, -10)
+            }
+            #endif
             HeaderAccessoryButtons(
                 buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras, searchStyle: searchStyle
             )
+            .tileDragShift(.headerButtons)
         }
         .padding(.leading, leadingPadding)
         .padding(.trailing, compactShell == nil ? 12 : 4)
         // In an iPad window, its first thing (the name, or the sidebar's
         // button) beside iPadOS's window controls, not under them.
-        .leavesRoomForWindowControls()
+        .leavesRoomForWindowControls(room: $windowControlsRoom)
         #if os(iOS)
         // 52 points, or taller on iPhone and iPad as the title and topic
         // grow with the text size (a second line each at the accessibility
@@ -460,14 +739,20 @@ struct ChatHeaderView: View {
         .frame(height: 52)
         #endif
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            foldsExtras = shouldFoldExtras(width: width)
-            hasRoomForSearchField = fitsSearchField(width: width)
+            self.width = width
+            fitButtons()
         }
+        .onChange(of: windowControlsRoom) { fitButtons() }
+        // The window's bell is in one header: the tile hosting the
+        // window's accessories says whether it folded.
         .onChange(of: foldsExtras, initial: true) { _, folds in
-            uiState.isActivityBellFolded = folds
+            if tileContext.hostsAccessories { uiState.isActivityBellFolded = folds }
         }
-        .onDisappear { uiState.isActivityBellFolded = false }
-        .surfaceBackground(ThemeKey.titleBarBackground, on: .content)
+        .onDisappear { if tileContext.hostsAccessories { uiState.isActivityBellFolded = false } }
+        .surfaceBackground(headerLook.backgroundKey, on: .content)
+        // Its background at the tile's new width while a divider is
+        // dragged.
+        .tileDragBackground(theme[headerLook.backgroundKey])
         .devTag(
             "Chat header",
             tokens: [ThemeKey.titleBarBackground, ThemeKey.titleBarForeground, ThemeKey.titleBarSecondaryForeground, ThemeKey.titleBarBorder],
@@ -475,9 +760,9 @@ struct ChatHeaderView: View {
             padding: EdgeInsets(top: 0, leading: trafficLightInset(style: style, sidebarCollapsed: app.settings[.sidebarCollapsed]), bottom: 0, trailing: 12)
         )
         .overlay(alignment: .bottom) {
-            Rectangle().fill(theme[ThemeKey.titleBarBorder]).frame(height: 1)
+            Rectangle().fill(theme[headerLook.borderKey]).frame(height: 1).tileDragStretched()
         }
-        .windowTitleBarArea()
+        .windowTitleBarArea(if: tileContext.dragsWindow)
         .allowsWindowActivationEvents(true)
         .channelTitleBarMenu()
     }
@@ -506,11 +791,14 @@ enum BufferTitle {
 /// Search or Commands (its field, or a magnifying glass), media toggle,
 /// member-list toggle, the Activity bell and (in title-bar tab mode) a
 /// topic button; on iPhone and iPad without a sidebar, the Settings gear
-/// last (`HeaderSettingsButton`).
+/// last (`HeaderSettingsButton`). With several tiles, Search or Commands,
+/// the bell and the gear are the window's: only the tile hosting its
+/// accessories has them.
 struct HeaderAccessoryButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.compactShell) private var compactShell
+    @Environment(\.tileContext) private var tileContext
     @Environment(\.chatStyle) private var style
     let buffer: BufferModel
     let session: NetworkSession
@@ -528,8 +816,12 @@ struct HeaderAccessoryButtons: View {
 
     var body: some View {
         let settings = app.settings
+        // What the window has once: with several tiles, in the one hosting
+        // the window's accessories (or the title bar's strip, with the tabs
+        // there: `TitleBarTabStack`).
+        let hostsWindowAccessories = !tileContext.isTiled || tileContext.hostsAccessories
         HStack(spacing: 2) {
-            if compactShell == nil {
+            if compactShell == nil, hostsWindowAccessories {
                 switch searchStyle {
                 case .field: CommandFieldBar()
                 case .magnifier: CommandFieldMagnifier()
@@ -544,7 +836,10 @@ struct HeaderAccessoryButtons: View {
             if let compactShell, foldsExtras {
                 CompactMoreMenu(buffer: buffer, shell: compactShell)
             } else if compactShell != nil {
-                CommandFieldMagnifier()
+                // Once per window, as the bell is (iPhone's tiles).
+                if hostsWindowAccessories {
+                    CommandFieldMagnifier()
+                }
             } else if buffer.kind != .server {
                 let enabled = app.isMediaEnabled(for: buffer.id)
                 IconButton(
@@ -560,7 +855,9 @@ struct HeaderAccessoryButtons: View {
             if foldsExtras {
                 // In the More menu.
             } else if let compactShell {
-                ActivityButton()
+                if hostsWindowAccessories {
+                    ActivityButton()
+                }
                 if buffer.kind == .channel, compactShell.showsMembersButton {
                     IconButton(systemImage: "person.2", help: "Members") {
                         compactShell.toggleMembers()
@@ -568,20 +865,33 @@ struct HeaderAccessoryButtons: View {
                 }
             } else {
                 if buffer.kind == .channel {
+                    // The member list is the active tile's: in another
+                    // tile, the button makes that tile active and shows
+                    // its members.
+                    let showsMine = settings[.memberListVisible] && tileContext.isActive
                     IconButton(
                         systemImage: "person.2",
-                        help: settings[.memberListVisible] ? "Hide Member List" : "Show Member List",
-                        isActive: settings[.memberListVisible],
+                        help: showsMine ? "Hide Member List" : "Show Member List",
+                        isActive: showsMine,
                         accessibilityLabel: "Member List",
-                        isSelected: settings[.memberListVisible]
+                        isSelected: showsMine
                     ) {
-                        settings[.memberListVisible].toggle()
+                        if !tileContext.isActive, let id = tileContext.id {
+                            app.activateTile(id)
+                            settings[.memberListVisible] = true
+                        } else {
+                            settings[.memberListVisible].toggle()
+                        }
                     }
                 }
-                ActivityButton()
+                // Once per window, as Search or Commands is.
+                if hostsWindowAccessories {
+                    ActivityButton()
+                }
             }
-            // In the More menu when the buttons fold.
-            if !foldsExtras, HeaderSettingsButton.isShown(for: style) {
+            // In the More menu when the buttons fold; once per window, as
+            // the bell is.
+            if !foldsExtras, HeaderSettingsButton.isShown(for: style), hostsWindowAccessories {
                 HeaderSettingsButton()
             }
         }
@@ -622,6 +932,7 @@ private struct CompactMoreMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    @Environment(\.tileContext) private var tileContext
     let buffer: BufferModel
     let shell: CompactShell
 
@@ -677,6 +988,15 @@ private struct CompactMoreMenu: View {
                     app.setMediaEnabled(!enabled, for: buffer.id)
                 } label: {
                     Label(enabled ? "Turn Off Inline Media" : "Turn On Inline Media", systemImage: "photo.on.rectangle")
+                }
+            }
+            // One of several tiles: its own menu, as its header's touch
+            // and hold has it.
+            if tileContext.isTiled, let id = tileContext.id {
+                Menu {
+                    TileMenuItems(tile: id, arrangements: true)
+                } label: {
+                    Label("Tile", systemImage: "square.split.2x2")
                 }
             }
         } label: {

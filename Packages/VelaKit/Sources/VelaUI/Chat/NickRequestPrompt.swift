@@ -32,7 +32,13 @@ enum NickQuestion {
     /// The network whose console is open and is asking for a nickname,
     /// unless its question was put off.
     static func asking(app: AppModel, uiState: UIState) -> NetworkSession? {
-        guard let buffer = app.selectedBuffer, buffer.kind == .server, let session = app.selectedSession,
+        asking(buffer: app.selectedBuffer, session: app.selectedSession, uiState: uiState)
+    }
+
+    /// The same for one tile: `session`, when `buffer` is its console and
+    /// it's asking for a nickname that wasn't put off.
+    static func asking(buffer: BufferModel?, session: NetworkSession?, uiState: UIState) -> NetworkSession? {
+        guard let buffer, buffer.kind == .server, let session,
               let request = session.nickRequest, !isPutOff(session: session, request: request, uiState: uiState) else { return nil }
         return session
     }

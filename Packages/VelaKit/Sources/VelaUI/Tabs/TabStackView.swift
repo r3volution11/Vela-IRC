@@ -53,7 +53,12 @@ struct TabStackView: View {
                 TitleBarTabStack(session: session, showsServers: showsServers)
             case .top, .bottom:
                 if let session {
-                    StripTabStack(placement: placement, session: session, showsServers: showsServers)
+                    StripTabStack(
+                        placement: placement, session: session, showsServers: showsServers,
+                        // Above several tiles, the network row is the
+                        // window's title strip.
+                        isAtWindowTop: placement == .top && app.tilesOnScreen
+                    )
                 }
             }
         }
@@ -79,8 +84,10 @@ struct TabStackView: View {
         .onDisappear { interaction.removeMiddleClickMonitor() }
     }
 
+    /// The network row: always with more than one network, or with tiles,
+    /// whose stack tab is in it.
     private var showsServers: Bool {
-        style.serverTabRow == .always || app.sessions.count > 1
+        style.serverTabRow == .always || app.sessions.count > 1 || (TilingFeature.isEnabled && app.tileCount > 0)
     }
 
     // MARK: Keyboard
@@ -105,6 +112,13 @@ struct TabStackView: View {
         switch key {
         case .left, .right, .home, .end:
             switch row {
+            case .channels where app.tilesOnScreen:
+                // The tiles' row: ← and → go to the tile beside.
+                let tiles = app.screenTiles
+                let index = tiles.firstIndex { $0.id == app.activeTileID }
+                guard let target = TabActions.keyboardTarget(key, from: index, count: tiles.count), target != index else { return true }
+                app.activateTile(tiles[target].id)
+                KeyboardAnnouncement.post("\(TileNames.name(of: tiles[target], in: app)), tile \(target + 1) of \(tiles.count)")
             case .channels:
                 guard let session = TabActions.shownSession(app: app) else { return true }
                 let tabs = TabActions.tabs(of: session)
@@ -116,7 +130,7 @@ struct TabStackView: View {
                 let sessions = app.sessions
                 let index = sessions.firstIndex { $0.id == app.selectedBufferID?.networkID }
                 guard let target = TabActions.keyboardTarget(key, from: index, count: sessions.count), target != index else { return true }
-                TabActions.select(sessions[target], app: app)
+                TabActions.selectNetwork(sessions[target], app: app)
                 KeyboardAnnouncement.post(sessions[target].displayName)
             }
             return true
@@ -144,7 +158,12 @@ struct TabStackView: View {
     private func rowDescription() -> String {
         switch interaction.activeKeyboardRow {
         case .networks:
-            return ["Networks", app.selectedSession?.displayName].compactMap { $0 }.joined(separator: ", ")
+            return ["Networks", app.tilesOnScreen ? "Tiles" : app.selectedSession?.displayName].compactMap { $0 }.joined(separator: ", ")
+        case .channels where app.tilesOnScreen:
+            let tiles = app.screenTiles
+            let index = tiles.firstIndex { $0.id == app.activeTileID } ?? 0
+            let name = tiles.indices.contains(index) ? TileNames.name(of: tiles[index], in: app) : ""
+            return "Tiles, \(name), tile \(index + 1) of \(tiles.count)"
         case .channels:
             let current = app.selectedBuffer.flatMap { buffer in app.selectedSession.map { TabDescriptions.spoken(buffer, in: $0) } }
             return ["Channels", current].compactMap { $0 }.joined(separator: ", ")
@@ -158,6 +177,7 @@ private struct TitleBarTabStack: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
+    @Environment(\.compactShell) private var compactShell
     let session: NetworkSession?
     let showsServers: Bool
 
@@ -175,7 +195,12 @@ private struct TitleBarTabStack: View {
                     .frame(width: 1, height: (tabHeight * 0.6).rounded())
                     .accessibilityHidden(true)
             }
-            if let session {
+            if app.tilesOnScreen {
+                TileTabRow(surface: .titleBar, appearance: .floating, rowHeight: barHeight, dragsWindow: true, leadingInset: 0)
+                    .accessibilityAction(named: ChannelTitleBar.showTitle) {
+                        ChannelTitleBar.show(settings: app.settings, uiState: uiState)
+                    }
+            } else if let session {
                 ChannelTabRow(
                     session: session,
                     surface: .titleBar,
@@ -193,7 +218,13 @@ private struct TitleBarTabStack: View {
                 Spacer(minLength: 0)
                 TabAddMenu(session: nil, height: tabHeight, palette: palette)
             }
-            if let buffer = app.selectedBuffer, let selected = app.selectedSession {
+            if app.tilesOnScreen {
+                // Each tile's header has its own buttons; Search or Commands
+                // (a magnifying glass, as beside the tabs with one
+                // conversation) and the bell are the window's, here.
+                if compactShell == nil { CommandFieldMagnifier() }
+                ActivityButton()
+            } else if let buffer = app.selectedBuffer, let selected = app.selectedSession {
                 HeaderAccessoryButtons(buffer: buffer, session: selected, showsTopicButton: true)
             } else {
                 // Nothing selected: the bell (and on iPhone and iPad, the
@@ -221,12 +252,20 @@ private struct TitleBarTabStack: View {
 
 /// `tabs.placement = top | bottom`: a strip between the header and the
 /// conversation, or between the conversation and the input.
-private struct StripTabStack: View {
+struct StripTabStack: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     let placement: TabStackPlacement
     let session: NetworkSession
     let showsServers: Bool
+    /// Above several tiles: the network row is the window's title strip,
+    /// beside the window's buttons, and drags the window.
+    var isAtWindowTop = false
+
+    /// The title strip's height above tiles, which the window's buttons
+    /// are centered in (`MainWindowView`).
+    static let windowTopRowHeight: CGFloat = 40
 
     var body: some View {
         let isTop = placement == .top
@@ -246,7 +285,12 @@ private struct StripTabStack: View {
             if !isTop {
                 channelRow(appearance: appearance, height: channelRowHeight)
             }
-            if showsServers {
+            if showsServers, isAtWindowTop {
+                ServerTabRow(surface: .strip, isSegmented: false, tabHeight: serverHeight, rowHeight: Self.windowTopRowHeight)
+                    .padding(.leading, max(0, trafficLightInset(style: style, sidebarCollapsed: false) - TabMetrics.stripInset))
+                    .background { Color.clear.contentShape(Rectangle()).titleBarTabStripArea() }
+                    .surfaceBackground(ThemeKey.tabServerBackground, on: .tabs)
+            } else if showsServers {
                 ServerTabRow(surface: .strip, isSegmented: false, tabHeight: serverHeight, rowHeight: serverRowHeight)
                     .padding(isTop ? .top : .bottom, isPill ? 0 : 2)
                     .surfaceBackground(ThemeKey.tabServerBackground, on: .tabs)
@@ -269,13 +313,18 @@ private struct StripTabStack: View {
         }
     }
 
+    @ViewBuilder
     private func channelRow(appearance: TabAppearance, height: CGFloat) -> some View {
-        ChannelTabRow(
-            session: session,
-            surface: .strip,
-            appearance: appearance,
-            showsNetworkName: !showsServers,
-            rowHeight: height
-        )
+        if app.tilesOnScreen {
+            TileTabRow(surface: .strip, appearance: appearance, rowHeight: height)
+        } else {
+            ChannelTabRow(
+                session: session,
+                surface: .strip,
+                appearance: appearance,
+                showsNetworkName: !showsServers,
+                rowHeight: height
+            )
+        }
     }
 }

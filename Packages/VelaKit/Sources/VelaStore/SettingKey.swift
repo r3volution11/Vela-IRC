@@ -136,7 +136,7 @@ public struct SettingKey<Value: Sendable>: Sendable, Hashable {
         var schema = schema
         // Number ranges live in one table (SettingsMetadata) and reach the
         // JSON schema, the validator and the settings editor from here.
-        if let range = SettingsMetadata.numberRanges[key], case .object(var object) = schema {
+        if let range = SettingsMetadata.numberRanges[key] ?? TileSettingsCatalog.numberRanges[key], case .object(var object) = schema {
             object["minimum"] = .number(range.lowerBound)
             object["maximum"] = .number(range.upperBound)
             schema = .object(object)

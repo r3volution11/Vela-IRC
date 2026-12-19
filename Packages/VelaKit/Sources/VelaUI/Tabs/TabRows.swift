@@ -4,6 +4,7 @@
 
 import SwiftUI
 import VelaCore
+import VelaStore
 import VelaTheme
 
 /// Second level: the selected network's server console, channels and queries.
@@ -93,6 +94,8 @@ struct ChannelTabRow: View {
                             onHover: { interaction.setHovering($0, .buffer(buffer.id)) },
                             closeTitle: TabDescriptions.closeAction(buffer, in: session, app: app)
                         )
+                        // Dragged up or down out of the row, onto the tiles.
+                        .tileTearOff(buffer, along: .horizontal) { [reorder] in reorder.cancel() }
                         // In the title bar, a drag on a tab is the tab's, never the window's.
                         .excludedFromWindowDragRegion()
                         .tabReorderItem(role)
@@ -317,7 +320,9 @@ struct ServerTabRow: View {
         let palette = TabPalette.servers(on: surface)
         let ids = sessions.map(\.id)
         let roles = reorderRoles(sessions)
-        let selectedID = app.selectedBufferID?.networkID
+        // While tiles are on screen, the Tiles tab is the selected one.
+        let selectedID = app.tilesOnScreen ? nil : app.selectedBufferID?.networkID
+        let hasTiles = TilingFeature.isEnabled && app.tileCount > 0
         // Mid-drag, the tabs sliding under the pointer aren't being pointed at.
         let hoveredID = reorder.isDragging ? nil : interaction.hovered?.networkID
         let separated: Set<UUID> = isSegmented ? [] : TabDrawOrder.separated(drawnOrder(ids, roles: roles)) { id in
@@ -346,6 +351,10 @@ struct ServerTabRow: View {
                     name: "networks",
                     probe: probe
                 ) {
+                    if hasTiles {
+                        TilesStackTab(metrics: metrics, palette: palette, selection: selectionNamespace, isSegmented: isSegmented)
+                            .tabStripRole(.tab(id: "tiles", isSelected: app.tilesOnScreen))
+                    }
                     ForEach(sessions) { session in
                         let role = roles[session.id]
                         ServerTab(
@@ -365,7 +374,7 @@ struct ServerTabRow: View {
                             reorder: role,
                             onSelect: {
                                 interaction.yieldToClick(uiState)
-                                TabActions.select(session, app: app)
+                                TabActions.selectNetwork(session, app: app)
                                 uiState.focusInput()
                             },
                             onHover: { interaction.setHovering($0, .network(session.id)) }
@@ -491,7 +500,7 @@ struct ServerTabRow: View {
         default: sessions.count - 1
         }
         guard target != index else { return .handled }
-        TabActions.select(sessions[target], app: app)
+        TabActions.selectNetwork(sessions[target], app: app)
         focusedTab = .network(sessions[target].id)
         return .handled
     }

@@ -912,6 +912,13 @@
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
           "type" : "string"
         },
+        "tile.gap" : {
+          "description" : "Between tiles when there's space between them, and around them.\n\nDefault: mix(chat.background, #000000, 18%) (dark), mix(chat.background, window.foreground, 7.0%) (light)",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
         "titleBar.background" : {
           "description" : "Background of the title bar / toolbar above the conversation.\n\nDefault: chat.background",
           "format" : "color-hex",

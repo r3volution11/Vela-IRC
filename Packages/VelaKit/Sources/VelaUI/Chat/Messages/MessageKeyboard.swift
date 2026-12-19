@@ -500,6 +500,9 @@ struct MessageKeyboard: View {
     @Environment(\.translationContext) private var translationContext
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
+    /// The tile it's in: it takes requests for that tile's messages (or,
+    /// naming none, the active tile's).
+    @Environment(\.tileID) private var tileID
     let controller: MessageListController
     let scrolling: MessageListScrolling
 
@@ -507,6 +510,7 @@ struct MessageKeyboard: View {
         let handler = MessageKeyHandler(
             app: app,
             uiState: uiState,
+            tileID: tileID,
             translations: translations,
             translationContext: translationContext,
             reduceMotion: reduceMotion,
@@ -517,7 +521,9 @@ struct MessageKeyboard: View {
         )
         MessageKeyViewHost(handler: handler, controller: controller)
             .onChange(of: uiState.focusRequest, initial: true) { _, request in
-                guard request?.area == .messages, uiState.takeFocusRequest(for: .messages) else { return }
+                guard let request, request.area == .messages, request.isFor(tile: tileID, active: app.activeTileID),
+                      uiState.takeFocusRequest(for: .messages)
+                else { return }
                 controller.requestKeyFocus()
             }
     }
@@ -676,6 +682,8 @@ final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView
 struct MessageKeyHandler {
     let app: AppModel
     let uiState: UIState
+    /// The tile the list is in; nil outside one.
+    let tileID: TileID?
     let translations: TranslationStore
     let translationContext: TranslationContext?
     let reduceMotion: Bool
@@ -692,7 +700,10 @@ struct MessageKeyHandler {
     /// meanwhile (after switching channels), which then leaves the focus
     /// here. The selection is there before any key can move it.
     func focusChanged(_ focused: Bool) {
-        uiState.setFocused(.messages, focused)
+        uiState.setFocused(.messages, focused, tile: tileID)
+        // With several tiles, the focus going to a tile's messages makes it
+        // the active tile.
+        if focused, let tileID, app.activeTileID != tileID { app.activateTile(tileID) }
         if focused {
             selectInitial()
         } else {
@@ -706,9 +717,10 @@ struct MessageKeyHandler {
     }
 
     /// A list that appears (after switching channels) while the messages
-    /// had the focus takes it, unless something else has it now.
+    /// had the focus takes it, unless something else has it now, or it's
+    /// in a tile that isn't active.
     func inheritsFocus(in window: NSWindow) -> Bool {
-        guard uiState.focusedArea == .messages else { return false }
+        guard uiState.focusedArea == .messages, tileID.map({ $0 == app.activeTileID }) ?? true else { return false }
         let responder = window.firstResponder
         return responder == nil || responder === window || responder is MessageKeyView
     }

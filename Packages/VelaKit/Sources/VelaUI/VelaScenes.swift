@@ -240,6 +240,7 @@ final class AppInstances {
         if demo {
             DemoArguments.apply(arguments, to: app.settings)
             DemoArguments.selectBuffer(from: arguments, in: app)
+            DemoArguments.applyTiles(from: arguments, to: app)
             // --icloud: iCloud sync available, with a temporary folder
             // standing in for iCloud Drive (the welcome screen's offer,
             // Settings → iCloud Sync).
@@ -250,6 +251,8 @@ final class AppInstances {
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
         let uiState = UIState()
+        // A request for "the message box" is for the active tile's.
+        uiState.followActiveTile(of: app)
         if demo {
             // --discover: Discover in place of the conversation;
             // --find-channels: the Find Channels sheet (an iPhone or iPad
@@ -283,6 +286,11 @@ final class AppInstances {
             }
             if let text = DemoArguments.commandFieldText(from: arguments) {
                 CommandField.open(text: text, uiState: uiState)
+            }
+            // --tile-drag "#macdev" --tile-drag-point 900,300: that
+            // conversation dragged onto the tiles, the pointer there.
+            if let (buffer, point) = DemoArguments.tileDrag(from: arguments, in: app) {
+                uiState.tileDrag.begin(buffer.id, at: point)
             }
             // --find <text> [--find-current <n>]: Find in Conversation open
             // with <text> typed, on its nth match.
@@ -400,6 +408,7 @@ final class AppInstances {
         #if DEBUG && os(macOS)
         // Vela Dev, demo mode: --automation-self-test and --link-self-test (DevTools).
         AutomationSelfTest.scheduleIfAsked(app: app, uiState: uiState)
+        WindowLiveCheck.scheduleIfAsked(app: app)
         #endif
         #if DEBUG
         // Vela Dev: --show-touches draws touches, clicks and the keys

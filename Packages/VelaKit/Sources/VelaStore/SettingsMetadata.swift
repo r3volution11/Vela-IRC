@@ -151,7 +151,7 @@ extension SettingDescriptor {
 
     /// The part after the colon in ``title``: `"Font Size"`.
     public var name: String {
-        if let name = SettingsMetadata.nameOverrides[key] { return name }
+        if let name = SettingsMetadata.nameOverrides[key] ?? TileSettingsCatalog.names[key] { return name }
         let rest = key.drop(while: { $0 != "." }).dropFirst()
         return SettingsMetadata.humanize(String(rest))
     }
@@ -362,6 +362,7 @@ public enum SettingsMetadata {
     /// `"grouped"` → `"Grouped"`, `"textOnly"` → `"Text only"`, `"12h"` → `"12-hour"`.
     public static func enumLabel(_ raw: String) -> String {
         if let label = enumLabels[raw] { return label }
+        if TilingFeature.isEnabled, let label = TileSettingsCatalog.choiceLabels[raw] { return label }
         let words = humanize(raw).split(separator: " ")
         guard let first = words.first else { return raw }
         let rest = words.dropFirst().map { word in

@@ -507,7 +507,8 @@ nonisolated enum EmojiDetection {
 ///
 /// When full, the least recently used half goes, so the rows around the
 /// one being read stay rendered. It holds 4,000 lines (2,000 on a Mac with
-/// 8 GB) and gives memory back under memory pressure.
+/// 8 GB), shared out among the tiles on screen (``capacity(forTiles:)``),
+/// and gives memory back under memory pressure.
 @MainActor
 final class MessageTextCache {
     private var palette: MessageTextPalette?
@@ -524,7 +525,7 @@ final class MessageTextCache {
     /// entry (its attributed text and strings) out of `entries`.
     private var nickKeys: [UUID: [Int]] = [:]
     private var tick: UInt64 = 0
-    let capacity: Int
+    private(set) var capacity: Int
 
     private struct Entry {
         var text: String
@@ -535,6 +536,22 @@ final class MessageTextCache {
     init(capacity: Int = MemoryBudget.scaled(4_000)) {
         self.capacity = max(2, capacity)
         MemoryPressureMonitor.shared.register(self) { cache, level in cache.trim(for: level) }
+    }
+
+    /// What each list's cache holds with `tiles` on screen: the window's
+    /// 4,000 lines (scaled to the Mac's memory) divided among them, but
+    /// never fewer than 1,000 (scaled) each.
+    static func capacity(forTiles tiles: Int) -> Int {
+        max(MemoryBudget.scaled(4_000) / max(1, tiles), MemoryBudget.scaled(1_000))
+    }
+
+    /// Changes how much it holds (tiles came or went), letting the least
+    /// recently used go at once when it holds more.
+    func setCapacity(_ capacity: Int) {
+        let capacity = max(2, capacity)
+        guard capacity != self.capacity else { return }
+        self.capacity = capacity
+        if entries.count > capacity { trim(keepingNewest: capacity) }
     }
 
     var count: Int { entries.count }

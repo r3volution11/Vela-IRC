@@ -4,6 +4,7 @@
 
 import AVFoundation
 import SwiftUI
+import VelaCore
 import VelaMedia
 import VelaTheme
 
@@ -23,6 +24,9 @@ struct DirectVideoView: View {
     @Environment(\.embedBlur) private var blur
     /// The line and link this video belongs to.
     let playerKey: EmbedPlayerKey
+    /// The conversation its line is in: the player pauses as it leaves the
+    /// screen (`EmbedPlayerStore.screenChanged(shown:)`).
+    var bufferID: BufferID?
     let linkURL: URL
     /// The file after policy-checked redirects.
     let videoURL: URL
@@ -43,6 +47,7 @@ struct DirectVideoView: View {
 
     init(
         playerKey: EmbedPlayerKey,
+        bufferID: BufferID? = nil,
         linkURL: URL,
         videoURL: URL,
         title: String? = nil,
@@ -52,6 +57,7 @@ struct DirectVideoView: View {
         onHide: @escaping () -> Void
     ) {
         self.playerKey = playerKey
+        self.bufferID = bufferID
         self.linkURL = linkURL
         self.videoURL = videoURL
         self.title = title
@@ -183,7 +189,7 @@ struct DirectVideoView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .animation(.easeOut(duration: 0.12), value: hovering)
         .help("Play \(name)")
         .accessibilityLabel("Play video: \(name)")
@@ -250,7 +256,8 @@ struct DirectVideoView: View {
                 provider: nil,
                 siteName: EmbedActions.displayHost(linkURL),
                 aspectRatio: aspectRatio
-            )
+            ),
+            bufferID: bufferID
         )
     }
 

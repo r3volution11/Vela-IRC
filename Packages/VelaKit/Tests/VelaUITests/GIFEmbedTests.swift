@@ -124,15 +124,20 @@ struct GIFEmbedTests {
 
     @Test func playback() {
         func play(
-            ready: Bool = true, blurred: Bool = false, visible: Bool = true, choice: Bool? = nil,
+            ready: Bool = true, blurred: Bool = false, visible: Bool = true, held: Bool = false, choice: Bool? = nil,
             reduceMotion: Bool = false, compact: Bool = false, hovering: Bool = false
         ) -> Bool {
             GIFPlayback.shouldPlay(
-                isReady: ready, isBlurred: blurred, isVisible: visible, userChoice: choice,
+                isReady: ready, isBlurred: blurred, isVisible: visible, isHeldStill: held, userChoice: choice,
                 reduceMotion: reduceMotion, compact: compact, hovering: hovering
             )
         }
         #expect(play())
+        // In a tile that holds its media still: a still frame, whatever was
+        // chosen while it was active.
+        #expect(!play(held: true))
+        #expect(!play(held: true, choice: true))
+        #expect(!play(held: true, compact: true, hovering: true))
         // Loading, blurred or scrolled away: still.
         #expect(!play(ready: false))
         #expect(!play(blurred: true))

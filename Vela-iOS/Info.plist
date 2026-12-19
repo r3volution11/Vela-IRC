@@ -127,5 +127,22 @@
 	<!-- "Search in Vela" from Spotlight, for the messages Vela indexes. -->
 	<key>CoreSpotlightContinuation</key>
 	<true/>
+	<!--
+	  A conversation dragged onto the tiles on an iPad (TileDragItem in
+	  VelaUI). Only Vela's own windows see it.
+	-->
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>io.github.r3volution11.vela.conversation</string>
+			<key>UTTypeDescription</key>
+			<string>Vela Conversation</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

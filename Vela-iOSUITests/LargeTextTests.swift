@@ -7,10 +7,10 @@ import XCTest
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
 /// up): the conversation, the nickname sheet, the palette, Settings,
 /// Activity, Discover, the tab overview, a Recap, message search, the
-/// rail's channels, the emoji picker, What's New and the sidebar's card
-/// with no networks, each with a screenshot to look over for text that's
-/// cut off or overlapping. Written for iPhone, and they pass on an iPad
-/// too, where the member list (with its own field) is beside the
+/// rail's channels, the emoji picker, What's New, tiles and the sidebar's
+/// card with no networks, each with a screenshot to look over for text
+/// that's cut off or overlapping. Written for iPhone, and they pass on an
+/// iPad too, where the member list (with its own field) is beside the
 /// conversation. Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
@@ -67,6 +67,80 @@ final class LargeTextTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5), "the channel's name in the header")
         XCTAssertTrue(title.isHittable)
         shot("conversation")
+    }
+
+    /// Tiles: at the largest size two don't fit side by side on iPad, nor
+    /// one above the other on iPhone, so the active one shows alone, its
+    /// header saying which of how many it is, with a menu of the others.
+    /// The conversation's name beside it keeps its word whole, a little
+    /// smaller where it needs to, rather than breaking it: #vela's, beside
+    /// "10", was "#vel / a".
+    func testTiles() throws {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        let folded = element(beginningWith: "Tiles, 2 of 2")
+        XCTAssertTrue(folded.waitForExistence(timeout: 10), "folded, saying which tile this is")
+        XCTAssertTrue(folded.isHittable)
+        XCTAssertTrue(element(beginningWith: "#swift").isHittable, "the active tile's conversation")
+        assertHeaderNameOnOneLine("#swift")
+        shot("tiles folded")
+        // The menu's item for #vela's tile: on iPad, after the sidebar's
+        // row of the same name.
+        let named = app.buttons.matching(NSPredicate(format: "label == '#vela'"))
+        let rows = named.count
+        folded.tap()
+        let deadline = Date().addingTimeInterval(5)
+        while named.count <= rows, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertGreaterThan(named.count, rows, "the other tile in the menu")
+        let other = named.element(boundBy: named.count - 1)
+        shot("tiles menu")
+        other.tap()
+        XCTAssertTrue(element(beginningWith: "Tiles, 1 of 2").waitForExistence(timeout: 10), "#vela's tile, shown instead")
+        assertHeaderNameOnOneLine("#vela")
+        shot("tiles, the other")
+    }
+
+    /// A channel's member count beside its name in a tile's header, with
+    /// the "1 of 2" control wider for a mention in the hidden tile: on one
+    /// line, and smaller than the name, the two shrinking together where
+    /// they need to. (It was a big "10" beside a shrunken "#vela" on
+    /// iPhone, and "1 / 0" on iPad.)
+    func testTheHeadersMemberCount() throws {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1", "--demo-arrivals", "0"])
+        let folded = app.buttons["Tiles, 1 of 2"]
+        XCTAssertTrue(folded.waitForExistence(timeout: 10), "folded to one")
+        let deadline = Date().addingTimeInterval(30)
+        while (folded.value as? String)?.contains("mention") != true, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertTrue((folded.value as? String)?.contains("mention") == true, "#swift's mention, an @: \(folded.value ?? "")")
+        let header = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '#vela, ' AND label ENDSWITH ' members'")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "#vela's header")
+        let name = header.staticTexts["#vela"]
+        let count = header.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' members'")).firstMatch
+        XCTAssertTrue(name.exists, "the name")
+        XCTAssertTrue(count.exists, "the member count, beside it")
+        // One line: under one and a half of its lines at its full size
+        // (`Font.ui(size: 11)`).
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        let countLine = UIFont.systemFont(ofSize: (11 * 16 / 13 * body.pointSize / 17).rounded(), weight: .medium).lineHeight
+        XCTAssertLessThan(count.frame.height, countLine * 1.5, "the count on one line: \(count.frame), a line \(countLine)")
+        // Smaller than the name: 11 points to its 14, at whatever step they
+        // take together.
+        XCTAssertLessThan(count.frame.height, name.frame.height * 0.9, "the count smaller than the name: \(count.frame), \(name.frame)")
+        shot("tiles, the header's member count")
+    }
+
+    /// The active tile's header's name ("#vela, 10 members") on one line:
+    /// under one and a half of its lines at this size (`Font.ui(size:
+    /// 14)`), where it was two, its word broken.
+    private func assertHeaderNameOnOneLine(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH ' members'", "\(name), ")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "\(name)'s header", file: file, line: line)
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        let lineHeight = UIFont.systemFont(ofSize: (14 * 16 / 13 * body.pointSize / 17).rounded(), weight: .semibold).lineHeight
+        XCTAssertLessThan(title.frame.height, lineHeight * 1.5, "\(name) on one line: \(title.frame), a line \(lineHeight)", file: file, line: line)
     }
 
     /// A network asking for another nickname: at this size a sheet, its

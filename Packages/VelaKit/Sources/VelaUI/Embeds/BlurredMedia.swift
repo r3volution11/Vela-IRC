@@ -314,7 +314,7 @@ private struct BlurredMediaStandIn: View {
         // In a link preview, whose click would open the page: the first
         // click only reveals.
         .outsideLinkClickArea()
-        .onHover { hovering = $0 }
+        .onHoverUnlessHeld { hovering = $0 }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
         .help("Click to show")
         .contextMenu {

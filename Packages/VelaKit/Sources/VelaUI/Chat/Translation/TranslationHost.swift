@@ -9,50 +9,73 @@ import VelaIntelligence
 import VelaStore
 
 extension View {
-    /// Runs message translations for the buffer on screen (the system's
-    /// translation sessions need a view to attach to).
-    ///
-    /// Tells the rows below where to translate into and whether the buffer
-    /// translates on its own (``TranslationContext``), and hosts the hidden
-    /// `.translationTask` that lets macOS ask to download a language.
-    func translationHost(buffer: BufferModel) -> some View {
-        modifier(TranslationHostModifier(buffer: buffer))
+    /// Tells the rows below where to translate into and whether `buffer`
+    /// translates on its own (``TranslationContext``): each tile's list.
+    /// The system's translation sessions need a view to attach to, which
+    /// ``translationDownloads()`` is, once per window.
+    func translationContext(buffer: BufferModel) -> some View {
+        modifier(TranslationContextModifier(buffer: buffer))
+    }
+
+    /// Hosts the hidden `.translationTask` that lets macOS ask to download a
+    /// language, and keeps the store's target language: once per window,
+    /// however many tiles it shows. Leaving cancels what was asked.
+    func translationDownloads() -> some View {
+        modifier(TranslationDownloadsModifier())
     }
 }
 
 extension EnvironmentValues {
-    /// Set by `translationHost(buffer:)`; nil where messages can't be translated.
+    /// Set by `translationContext(buffer:)`; nil where messages can't be translated.
     @Entry var translationContext: TranslationContext?
 }
 
-private struct TranslationHostModifier: ViewModifier {
+private struct TranslationContextModifier: ViewModifier {
+    @Environment(AppModel.self) private var app
+    let buffer: BufferModel
+
+    func body(content: Content) -> some View {
+        content.environment(\.translationContext, TranslationContext(
+            target: TranslationStore.target(setting: app.settings[.translationLanguage], isDemo: app.isDemo),
+            isAutomatic: buffer.kind != .server && app.isAutoTranslated(buffer.id),
+            isDemo: app.isDemo
+        ))
+    }
+}
+
+struct TranslationDownloadsModifier: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(TranslationStore.self) private var store
-    let buffer: BufferModel
 
     /// The session macOS opens for a pair that needs a download.
     @State private var configuration: TranslationSession.Configuration?
     @State private var openedRequestID: Int?
 
     func body(content: Content) -> some View {
-        let context = TranslationContext(
-            target: TranslationStore.target(setting: app.settings[.translationLanguage], isDemo: app.isDemo),
-            isAutomatic: buffer.kind != .server && app.isAutoTranslated(buffer.id),
-            isDemo: app.isDemo
-        )
+        let target = TranslationStore.target(setting: app.settings[.translationLanguage], isDemo: app.isDemo)
+        let isDemo = app.isDemo
         let downloads = store.downloads
         content
-            .environment(\.translationContext, context)
             .translationTask(configuration, action: Self.runDownloads(downloads))
             .onChange(of: downloads?.request, initial: true) { _, request in
                 open(request)
             }
-            .onChange(of: context.target, initial: true) { _, target in
-                store.retarget(to: target, isDemo: context.isDemo)
+            .onChange(of: target, initial: true) { _, target in
+                store.retarget(to: target, isDemo: isDemo)
             }
-            .onAppear { store.prepare(isDemo: context.isDemo) }
-            .onDisappear { downloads?.cancelAll() }
+            .onAppear {
+                store.prepare(isDemo: isDemo)
+                Self.hostCount += 1
+            }
+            .onDisappear {
+                downloads?.cancelAll()
+                Self.hostCount -= 1
+            }
     }
+
+    /// How many are on screen, for the tests that check there's one per
+    /// window however many tiles it shows.
+    static var hostCount = 0
 
     /// Points the translation task at the requested pair. Asking again for
     /// the pair already configured (a declined download, then Translate

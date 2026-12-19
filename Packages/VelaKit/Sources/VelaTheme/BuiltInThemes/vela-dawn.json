@@ -130,7 +130,10 @@
     "settings.foreground": "#333553",
     "settings.secondaryForeground": "#5A5D91",
     "settings.border": "#E1E1EB",
-    "settings.controlBackground": "#FFFFFF"
+    "settings.controlBackground": "#FFFFFF",
+
+    // Tiles
+    "tile.gap": "#EDEEF3"
   },
   "nickColors": [
     "#D32F2F",

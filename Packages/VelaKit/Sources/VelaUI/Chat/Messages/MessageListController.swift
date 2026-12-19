@@ -75,6 +75,8 @@ final class MessageListController {
         didSet {
             guard scrollView !== oldValue else { return }
             watchClipHeight()
+            // Its scroller stays out of sight during a divider drag.
+            if let scrollView { TileDragScrollers.register(scrollView) }
         }
     }
     @ObservationIgnored private var clipFrameObserver: NSObjectProtocol?
@@ -94,6 +96,12 @@ final class MessageListController {
     /// list on its way out, its space after the last row going with it,
     /// doesn't check that space (`queueEndCheck`).
     @ObservationIgnored var isShown = false
+    /// What the list's tile lets move and play (`TileMotion`): in a tile
+    /// you aren't typing into, with `navigation.animateOtherTiles` off,
+    /// nothing moves. Read as the typing line comes and goes and as the
+    /// Jump to Present pill shows, never by the list's body
+    /// (`MessageListMotionReader`).
+    @ObservationIgnored var tileMotion = TileMotion()
 
     var isPinnedToBottom: Bool { pinning.isPinned }
     var metrics: ScrollMetrics? { pinning.metrics }
@@ -317,6 +325,9 @@ final class MessageListController {
     func scrollPhaseChanged(isUserScrolling scrolling: Bool) -> Bool {
         let ended = isUserScrolling && !scrolling
         isUserScrolling = scrolling
+        #if os(macOS)
+        if scrolling { TileDragScrollers.userScrolls() }
+        #endif
         guard ended else { return false }
         let follow = pinning.gestureEnded()
         if let pending = pendingHover {
@@ -336,7 +347,11 @@ final class MessageListController {
     /// scrolls: rows passing under the pointer would each run again and
     /// fade their toolbar in and out. Only the last row entered then is
     /// remembered, for when the scroll ends; leaving a row always applies.
+    ///
+    /// While a divider between tiles is dragged, and until the pointer
+    /// moves after, nothing shows (`HoverHold`).
     func hoverChanged(_ hovering: Bool, row: UUID, apply: @escaping (Bool) -> Void) {
+        if HoverHold.shared.hovered(hovering, id: row, apply: apply) { return }
         if hovering, isUserScrolling {
             pendingHover = (row, apply)
             return

@@ -26,6 +26,15 @@ extension View {
 }
 
 extension View {
+    /// ``windowTitleBarArea()`` when `isOn`: a tile's header below the top
+    /// row of tiles doesn't drag the window.
+    @ViewBuilder
+    func windowTitleBarArea(if isOn: Bool) -> some View {
+        if isOn { windowTitleBarArea() } else { self }
+    }
+}
+
+extension View {
     /// Keeps drags that start on this view from moving the window.
     ///
     /// macOS moves a window itself, in the window server, when a drag
@@ -90,7 +99,7 @@ private struct WindowDragExclusion: NSViewRepresentable {
 /// adjacent tabs can report the enter before the exit), and keeps the
 /// window unmovable while there's any.
 @MainActor
-private enum TitleBarDragGuard {
+enum TitleBarDragGuard {
     private static var counts: [ObjectIdentifier: Int] = [:]
 
     static func enter(_ window: NSWindow) {

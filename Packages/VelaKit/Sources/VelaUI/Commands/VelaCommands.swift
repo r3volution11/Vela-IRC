@@ -264,6 +264,32 @@ private struct ViewMenuItems: View {
             ForEach(commands.presetCommands(for: .density)) { CommandMenuToggle($0) }
         }
 
+        if TilingFeature.isEnabled, commands.context.app.tileLimit > 1 {
+            Menu("Tiles") {
+                // An iPhone's tiles follow the screen's shape: one Split.
+                if TilingFeature.tilesFollowShape {
+                    CommandMenuButton(commands.split)
+                } else {
+                    CommandMenuButton(commands.splitRight)
+                    CommandMenuButton(commands.splitDown)
+                }
+                CommandMenuButton(commands.closeTile)
+                Divider()
+                CommandMenuButton(commands.previousTile)
+                CommandMenuButton(commands.nextTile)
+                Divider()
+                if !TilingFeature.tilesFollowShape {
+                    CommandMenuButton(commands.arrangeTiles(.sideBySide))
+                    CommandMenuButton(commands.arrangeTiles(.stacked))
+                    CommandMenuButton(commands.arrangeTiles(.grid))
+                    Divider()
+                }
+                CommandMenuButton(commands.tileTabStack)
+                CommandMenuButton(commands.untile)
+                CommandMenuButton(commands.showTiles)
+            }
+        }
+
         Divider()
 
         CommandMenuButton(commands.textBigger)

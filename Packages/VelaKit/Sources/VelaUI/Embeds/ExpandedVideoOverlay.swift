@@ -79,7 +79,11 @@ struct ExpandedVideoOverlay: View {
     static func returnToChat(uiState: UIState, store: EmbedPlayerStore = .shared) {
         guard let result = store.collapse() else { return }
         if !result.inlineSpotVisible {
-            uiState.scrollTarget = result.key.lineID
+            if let bufferID = store.bufferID(of: result.key) {
+                uiState.jump(to: result.key.lineID, in: bufferID)
+            } else {
+                uiState.scrollTarget = result.key.lineID
+            }
         }
         uiState.focusInput()
     }

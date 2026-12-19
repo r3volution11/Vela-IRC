@@ -215,7 +215,9 @@ import VelaFoundation
 @Suite struct SettingsCatalogTests {
     @Test func catalogIsCompleteAndUnique() {
         let keys = SettingKey.allKnownKeys.map(\.key)
-        #expect(keys.count == 147)
+        // Tiling's six are listed only while it's on (Vela Dev, --tiles).
+        #expect(keys.count == 147 + (TilingFeature.isEnabled ? 6 : 0))
+        #expect(keys.contains("navigation.activeTile") == TilingFeature.isEnabled)
         #expect(Set(keys).count == keys.count)
         #expect(keys.allSatisfy { $0.contains(".") })
         #expect(SettingKey.allKnownKeys.allSatisfy { !$0.summary.isEmpty })

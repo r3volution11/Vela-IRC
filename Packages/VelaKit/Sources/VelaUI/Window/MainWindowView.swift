@@ -39,7 +39,13 @@ struct MainWindowView: View {
         let usesRail = style.navigationStyle == .sidebar
             && app.settings[.sidebarCollapsed]
             && !uiState.isRailHoverExpanded
-        return usesRail ? .vertical(columnWidth: SidebarMetrics.railWidth) : .horizontal(stripHeight: 52)
+        if usesRail { return .vertical(columnWidth: SidebarMetrics.railWidth) }
+        // Tabs on top above several tiles: the network row is the title
+        // strip, a little shorter than a header (`StripTabStack`).
+        if app.tilesOnScreen, style.navigationStyle == .tabs, style.tabPlacement == .top {
+            return .horizontal(stripHeight: StripTabStack.windowTopRowHeight)
+        }
+        return .horizontal(stripHeight: 52)
     }
 
     var body: some View {
@@ -71,6 +77,10 @@ struct MainWindowView: View {
         // Tabs in the title bar give way to another layout where they
         // don't fit (`TitleBarFallback`): the window's width, for that.
         .tracksTitleBarFallback()
+        // A conversation dragged onto the tiles: where it would go.
+        .overlay {
+            TileDropOverlay()
+        }
         // An expanded video fills the window, below the command palette.
         .overlay {
             ExpandedVideoOverlay()

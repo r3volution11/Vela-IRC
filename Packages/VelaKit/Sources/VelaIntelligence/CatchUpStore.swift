@@ -261,12 +261,19 @@ public final class CatchUpStore {
         detach(card.key)
     }
 
-    /// The buffer on screen changed to `bufferID`. Cards elsewhere stay,
-    /// and their summaries keep being written, except a "nothing new" card,
-    /// which was an answer for the moment, and cards whose buffers are gone
-    /// (`exists` says which still are).
+    /// The buffer on screen changed to `bufferID`: ``screenChanged(shown:exists:)``
+    /// with that one alone.
     public func selectionChanged(to bufferID: BufferID?, exists: (BufferID) -> Bool) {
-        for (id, card) in cards where id != bufferID && (card.isNothingNew || !exists(id)) {
+        screenChanged(shown: bufferID.map { [$0] } ?? [], exists: exists)
+    }
+
+    /// What's on screen changed to `shown` (the conversation, or with
+    /// tiles each tile's). Cards elsewhere stay, and their summaries keep
+    /// being written, except a "nothing new" card, which was an answer for
+    /// the moment, and cards whose buffers are gone (`exists` says which
+    /// still are). Switching between tiles on screen closes nothing.
+    public func screenChanged(shown: Set<BufferID>, exists: (BufferID) -> Bool) {
+        for (id, card) in cards where !shown.contains(id) && (card.isNothingNew || !exists(id)) {
             dismiss(id)
         }
         for id in stretches.keys where !exists(id) {

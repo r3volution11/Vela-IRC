@@ -102,6 +102,11 @@ final class ScrollBenchmarkRunner: NSObject {
             case .sweepAccessibility:
                 notes.append("sweep-a11y skipped: it's Mac-only")
                 continue
+            case .resize, .resizePauses:
+                // The scenario moves the divider as the Mac's pointer
+                // does; --bench-tiles works here as there.
+                notes.append("resize skipped: it's Mac-only")
+                continue
             }
             if !results.isEmpty {
                 let accessibilityAfter = Self.accessibilityIsActive
@@ -191,14 +196,17 @@ final class ScrollBenchmarkRunner: NSObject {
     private static let sweepDistance = 24_000.0
 
     /// To the top and back to the bottom, as a tap on the status bar and
-    /// the jump-to-latest button do, three times.
+    /// the jump-to-latest button do, three times. Each is the reader's
+    /// doing, like a swipe (the next frame ends it).
     private func jump() async {
         begin("jump")
         for _ in 0..<3 {
             recording?.markActive(for: 1.0)
+            beginDragging()
             scroll(toOffset: 0)
             await sleep(1.3)
             recording?.markActive(for: 1.0)
+            beginDragging()
             scroll(toOffset: maxOffset)
             await sleep(1.3)
         }
@@ -274,13 +282,43 @@ final class ScrollBenchmarkRunner: NSObject {
             delta += next.delta
             recording?.markActive(until: now + 0.1)
         }
-        if delta != 0 { move(by: delta) }
+        if delta != 0 {
+            beginDragging()
+            move(by: delta)
+        } else if plan.isEmpty, sweepMoves.isEmpty {
+            endDragging()
+        }
         if plan.isEmpty, !drained.isEmpty {
             let waiting = drained
             drained.removeAll()
             for continuation in waiting { continuation.resume() }
         }
         recording?.frame(at: link.timestamp, offset: offset)
+    }
+
+    // MARK: The finger
+
+    /// Whether the scroll view has been told a drag is under way.
+    private var dragging = false
+
+    /// Tells the scroll view's delegate a finger started moving it, as
+    /// UIKit does when a touch starts a scroll: SwiftUI then reports the
+    /// scroll phase as interacting, so the list takes the moves as the
+    /// reader's (scrolling up stops following the newest line) rather than
+    /// as drift to undo.
+    private func beginDragging() {
+        guard !dragging, let scrollView else { return }
+        dragging = true
+        scrollView.delegate?.scrollViewWillBeginDragging?(scrollView)
+    }
+
+    /// The finger lifted and the glide ended.
+    private func endDragging() {
+        guard dragging, let scrollView else { return }
+        dragging = false
+        var target = scrollView.contentOffset
+        scrollView.delegate?.scrollViewWillEndDragging?(scrollView, withVelocity: .zero, targetContentOffset: &target)
+        scrollView.delegate?.scrollViewDidEndDragging?(scrollView, willDecelerate: false)
     }
 
     // MARK: Window and list

@@ -168,6 +168,47 @@ struct LayoutPane: View {
             }
             .opacity(usesSidebar ? 1 : 0.6)
 
+            if TilingFeature.isEnabled, app.tileLimit > 1 {
+                SettingsSection("Tiles", footer: Self.tilesFooter) {
+                    SettingsSegmentedRow(
+                        title: "Active tile",
+                        detail: "How the tile you're typing into stands out from the others.",
+                        selection: $settings[.navigationActiveTile],
+                        options: [(.messageBox, "Message box"), (.border, "Border"), (.header, "Header")]
+                    )
+                    SettingsSliderRow(
+                        title: "Space between tiles",
+                        value: $settings[.navigationTileGap],
+                        range: 0...12,
+                        minimumLabel: "Hairline",
+                        maximumLabel: "Wide",
+                        width: 150,
+                        format: { $0 < 0.5 ? "Hairline" : "\(Int($0.rounded())) pt" }
+                    )
+                    SettingsToggle(
+                        "Reopen tiles",
+                        detail: "Open the tiles you had when Vela last quit on this device.",
+                        isOn: $settings[.navigationRestoreTiles]
+                    )
+                    SettingsSegmentedRow(
+                        title: "While dragging a divider",
+                        detail: Self.dividerDragDetail,
+                        selection: $settings[.navigationTileDividerDrag],
+                        options: [(.moveTiles, "Move the tiles"), (.showLine, "Show a line")]
+                    )
+                    SettingsToggle(
+                        "Animate other tiles",
+                        detail: "Motion in the tiles you aren't typing into, like the dots that show someone typing. With Reduce Motion they hold still either way.",
+                        isOn: $settings[.navigationAnimateOtherTiles]
+                    )
+                    SettingsToggle(
+                        "Play GIFs and videos in other tiles",
+                        detail: "Off, GIFs in the tiles you aren't typing into show a still frame, and a video pauses when you go to another tile.",
+                        isOn: $settings[.navigationPlayMediaInOtherTiles]
+                    )
+                }
+            }
+
             SettingsSection("Member List") {
                 SettingsToggle("Show member list", detail: "The list of people in the current channel, on the right.", isOn: $settings[.memberListVisible])
                 SettingsSliderRow(
@@ -179,6 +220,27 @@ struct LayoutPane: View {
                 )
             }
         }
+    }
+
+    /// How tiles are made: with the keyboard on the Mac, and on iPad by
+    /// touch too.
+    private static var tilesFooter: String {
+        #if os(macOS)
+        "Split Right (⌘D) and Split Down (⇧⌘D) show conversations side by side. Tile layouts stay on this device and never sync."
+        #else
+        if TilingFeature.tilesFollowShape {
+            return "Touch and hold a conversation and choose Open in New Tile to show two at once: one above the other with your iPhone upright, side by side when you turn it. With a keyboard, Split is ⌘D. Tile layouts stay on this device and never sync."
+        }
+        return "Touch and hold a conversation and choose Open in New Tile, or drag it onto a tile, to show conversations side by side; with a keyboard, Split Right is ⌘D and Split Down ⇧⌘D. Tile layouts stay on this device and never sync."
+        #endif
+    }
+
+    private static var dividerDragDetail: String {
+        #if os(macOS)
+        "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for a slower Mac."
+        #else
+        "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for an older \(DeviceWords.device)."
+        #endif
     }
 
     private static var isPad: Bool {

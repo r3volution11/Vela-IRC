@@ -47,21 +47,44 @@ struct MessageListView: View {
     @Environment(\.underlinesLinks) private var underlinesLinks
     @Environment(\.differentiatesWithoutColor) private var differentiatesWithoutColor
     @Environment(\.messageListLink) private var messageListLink
+    /// The window's budget for rendered lines, shared by its tiles. (The
+    /// list never reads which tile is active: switching tiles mustn't run
+    /// its body.)
+    @Environment(\.textCacheCapacity) private var textCacheCapacity
     /// Room a card in the conversation's corner takes over the newest
     /// lines: left after the last row while it shows. Changes as a card
     /// comes and goes, never per row.
     @Environment(\.noticeRoom) private var noticeRoom
     let buffer: BufferModel
     let session: NetworkSession
+    /// One of several tiles (`TileRole.isTiled`). Given rather than read
+    /// from the environment, so a tile's other roles changing never runs
+    /// this body; it changes only as tiling starts or ends, which makes
+    /// the list anew (`ListHandover`).
+    let isTiled: Bool
 
     @State private var controller: MessageListController
-    @State private var position = ScrollPosition(idType: DisplayItemID.self)
+    /// Where the list is. It starts at the space after the last row, at the
+    /// bottom, so the first rows the lazy stack lays out are the newest
+    /// (`listOpened` then lands elsewhere when it should).
+    ///
+    /// Not `defaultScrollAnchor(.bottom, for: .initialOffset)`, which
+    /// starts at the bottom of the stack's estimated height: in a small
+    /// list (about 620 × 330 points, a tile or a small window) whose rows
+    /// differ a lot in height (the demo's #vela, with its video's player
+    /// card), the stack then never laid out a row. It showed nothing,
+    /// reported no rows in view, never placed the space after the last row,
+    /// and no scroll brought them back (`MessageListSmallTests`).
+    @State private var position = ScrollPosition(id: DisplayItemID.end, anchor: .bottom)
     /// Someone is typing: the typing line shows and the list makes room for it.
     @State private var typingShown = false
     /// The typing line's measured height.
     @State private var typingLineHeight: CGFloat = 0
     /// This list's place in `messageListLink`, while it's on screen.
     @State private var linkToken: UUID?
+    /// This list's place in the window's `ListHandover`, while it's on
+    /// screen.
+    @State private var handoverToken: UUID?
     /// Ties the rows' VoiceOver elements to the list's rotors
     /// (`MessageListRotors`).
     @Namespace private var rotorNamespace
@@ -69,9 +92,10 @@ struct MessageListView: View {
     /// The rows' own coordinate space: content coordinates.
     private static let contentSpace = "MessageListContent"
 
-    init(buffer: BufferModel, session: NetworkSession) {
+    init(buffer: BufferModel, session: NetworkSession, isTiled: Bool = false) {
         self.buffer = buffer
         self.session = session
+        self.isTiled = isTiled
         _controller = State(initialValue: MessageListController(buffer: buffer, session: session))
     }
 
@@ -180,7 +204,6 @@ struct MessageListView: View {
         // scrolling.
         .background { MessageKeyboard(controller: controller, scrolling: keyboardScrolling) }
         .modifier(ListScrollPosition(position: $position))
-        .defaultScrollAnchor(.bottom, for: .initialOffset)
         .defaultScrollAnchor(.bottom, for: .alignment)
         // Loading history: rows inserted above don't move what's on screen.
         // Otherwise no anchor for size changes, even while following the
@@ -222,8 +245,11 @@ struct MessageListView: View {
         .onChange(of: buffer.catchUps) { _, _ in
             caughtUp()
         }
-        .onChange(of: uiState.scrollTarget, initial: true) { _, target in
-            if let target { scroll(toLine: target) }
+        .onChange(of: uiState.lineJump, initial: true) { _, jump in
+            if let jump, jump.isFor(buffer.id) { scroll(toLine: jump.lineID) }
+        }
+        .onChange(of: textCacheCapacity, initial: true) { _, capacity in
+            controller.textCache.setCapacity(capacity)
         }
         .onChange(of: intelligence.catchUp.reveal) { _, reveal in
             if let reveal, reveal.bufferID == buffer.id {
@@ -234,13 +260,20 @@ struct MessageListView: View {
         .onAppear {
             controller.isShown = true
             controller.trackLines()
-            listOpened(items)
+            let handover = uiState.listHandover.appeared(buffer.id, isTiled: isTiled) { [controller] in
+                Self.readingPlace(of: controller)
+            }
+            handoverToken = handover.token
+            listOpened(items, handedOver: handover.place)
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
         }
         .onDisappear {
             controller.isShown = false
             controller.bottomCheck?.cancel()
             if let linkToken { messageListLink?.unregister(buffer.id, token: linkToken) }
+            if let handoverToken {
+                uiState.listHandover.disappeared(buffer.id, token: handoverToken, place: Self.readingPlace(of: controller))
+            }
         }
         .onChange(of: app.isWindowActive) { _, active in
             if active { windowActivated() }
@@ -252,17 +285,23 @@ struct MessageListView: View {
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { typingLineHeight = $0 }
                 .offset(y: typingShown || reduceMotion ? 0 : ListEndSpacing.typingRise(typingLine: typingLineHeight))
                 .clipped()
+                // At the bottom the tile shows while a divider is dragged.
+                .tileDragShift(.listBottom(buffer.id, centered: false))
         }
         .overlay(alignment: .bottom) {
+            // Read as the pill comes and goes (this body runs then).
+            let still = reduceMotion || !controller.tileMotion.animates
             ZStack {
                 if controller.showsJumpToPresent {
                     JumpToPresentPill(count: controller.unseenCount) { jumpToPresent() }
                         .padding(.bottom, ListEndSpacing.pillBottomPadding(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                        .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: controller.showsJumpToPresent)
+            .animation(still ? nil : .snappy(duration: 0.2), value: controller.showsJumpToPresent)
+            .tileDragShift(.listBottom(buffer.id, centered: true))
         }
+        .background { MessageListMotionReader(controller: controller) }
         #if os(iOS)
         // Select Text, from a message's long-press menu. Inside the
         // environment below, so its links open as the list's do.
@@ -303,7 +342,7 @@ struct MessageListView: View {
     /// mid-animation.
     private func typingChanged(_ active: Bool, animated: Bool) {
         guard typingShown != active else { return }
-        let animation = animated && !reduceMotion ? ListEndSpacing.typingAnimation : nil
+        let animation = animated && !reduceMotion && controller.tileMotion.animates ? ListEndSpacing.typingAnimation : nil
         if animation != nil, controller.isPinnedToBottom, controller.scrollDriver == .idle {
             controller.beginProgrammaticScroll(for: ListEndSpacing.typingAnimationSettle) { follow in
                 if follow { scrollToBottom() } else { checkClipView() }
@@ -428,11 +467,13 @@ struct MessageListView: View {
         let mentions = change.mentions.filter { !hiding.excludes($0) }
         if !mentions.isEmpty {
             // Read in this conversation: shown in the front window of the
-            // active app, where a mention gets no notification.
+            // active app, where a mention gets no notification. In a tile
+            // that isn't the active one, its name is said first.
             MentionAnnouncer.announce(
                 mentions,
                 isOn: app.settings[.accessibilityAnnounceMentions],
-                isReading: app.isBufferVisible(buffer.id) && AppLifecycle.isActive
+                isReading: app.isBufferVisible(buffer.id) && AppLifecycle.isActive,
+                conversation: MentionAnnouncer.conversationName(for: buffer, in: session, app: app)
             )
         }
         if change.sentMessage {
@@ -480,6 +521,12 @@ struct MessageListView: View {
     /// its current one does that: `.bottom`, or when that's the current one,
     /// a hair above it, then back.
     private func scrollToBottom(animated: Bool = false, anew: Bool = false) {
+        #if os(iOS)
+        if isShortList {
+            holdShortListAtTop()
+            return
+        }
+        #endif
         if scrollBackFromPastTheEnd() {
             controller.bottomCheck?.cancel()
             controller.bottomCheck = Task { await settleAtBottom(firstAnchor: 1) }
@@ -629,12 +676,27 @@ struct MessageListView: View {
         }
     }
 
-    /// The list appeared: land where `chat.openAt` says (see `ListLanding`).
-    /// It starts at the bottom, pinned, as far as the estimated row heights
-    /// tell; every landing scrolls for real.
-    private func listOpened(_ items: DisplayItems) {
+    /// The list appeared: land where `chat.openAt` says (see `ListLanding`),
+    /// or, made anew as tiling started or ended, where the list it replaces
+    /// was reading (`handedOver`, `ListHandover`). It starts at the bottom,
+    /// pinned, as far as the estimated row heights tell; every landing
+    /// scrolls for real.
+    private func listOpened(_ items: DisplayItems, handedOver place: ReadingPlace?) {
         // A jump asked for from elsewhere (a search result, a reply) wins.
-        guard uiState.scrollTarget == nil else { return }
+        guard uiState.lineJump?.isFor(buffer.id) != true else { return }
+        switch place {
+        case .bottom:
+            // Following the newest line, it goes on doing so, even with
+            // First unread.
+            scrollToBottom()
+            return
+        case .row(let id) where items.contains(where: { $0.id == id }):
+            // The same row at the top, as a jump goes: at once, no flash.
+            scroll(to: id, at: 0, quietly: true)
+            return
+        case .row, nil:
+            break
+        }
         let reveal = intelligence.catchUp.reveal.flatMap { $0.bufferID == buffer.id ? $0 : nil }
         let landing = ListLanding.onOpen(
             openAt: style.openAt,
@@ -703,10 +765,44 @@ struct MessageListView: View {
             for nudge in [0.2001, 0.2] {
                 try? await Task.sleep(for: .milliseconds(60))
                 guard stillHolds(target) else { return }
+                #if os(iOS)
+                // Measured, the whole conversation fits: it shows whole,
+                // the New line with it.
+                if isShortList {
+                    holdShortListAtTop()
+                    return
+                }
+                #endif
                 position.scrollTo(id: target, anchor: UnitPoint(x: 0.5, y: nudge))
             }
         }
     }
+
+    #if os(iOS)
+    /// The rows, laid out to the space after the last one, fit in the
+    /// list: not the stack's estimate before they're laid out, which can be
+    /// far shorter than a long conversation.
+    private var isShortList: Bool {
+        guard let metrics = controller.metrics else { return false }
+        return metrics.fitsWithoutScrolling && metrics.contentEnd != nil
+    }
+
+    /// A conversation shorter than its list (iOS): its top edge as the
+    /// position, which the bottom alignment shows at the bottom, the newest
+    /// line just above the message box. A row held as the position (the
+    /// space after the last row at the bottom, or the New line a fifth of
+    /// the way down) came on top of the room that alignment leaves above
+    /// the rows, as often as not: they sat that much lower, the newest
+    /// under the message box or off the screen (a short channel opened
+    /// with lines unread, or with the keyboard coming up). Once the rows
+    /// outgrow the list, following the newest line holds the space after
+    /// the last row again (`scrollToBottom`).
+    private func holdShortListAtTop() {
+        controller.bottomCheck?.cancel()
+        guard position.edge != .top else { return }
+        position.scrollTo(edge: .top)
+    }
+    #endif
 
     /// Brings the Catch Me Up card into view: the New marker above it (or
     /// the card, once the marker has moved on or when it's hidden) near the
@@ -781,15 +877,33 @@ struct MessageListView: View {
         return find
     }
 
+    /// Where `controller`'s list is reading, for the list that takes its
+    /// place (`ListHandover`): following the newest line, or the row at
+    /// the top.
+    private static func readingPlace(of controller: MessageListController) -> ReadingPlace? {
+        if controller.isPinnedToBottom { return .bottom }
+        return controller.topVisibleID.map(ReadingPlace.row)
+    }
+
     /// Jumps to a line (a reply's quote, a notification, a search result)
     /// and flashes it. `quietly`: for VoiceOver's rotors, which go to the
     /// row as soon as this returns: no glide, no flash. `flashes`: false
     /// for Find in Conversation, whose highlight already marks the line.
     private func scroll(toLine lineID: UUID, quietly: Bool = false, flashes: Bool = true) {
-        let id = DisplayItemID.line(lineID)
+        guard controller.displayCache.items.contains(where: { $0.id == .line(lineID) }) else { return }
+        // A jump for this list is taken; another tile's waits for its list.
+        if uiState.lineJump?.isFor(buffer.id) == true { uiState.lineJump = nil }
+        scroll(to: .line(lineID), at: 0.5, quietly: quietly)
+        if !quietly && flashes { controller.flash(lineID, reduceMotion: reduceMotion) }
+    }
+
+    /// Jumps to a row, with its anchor `anchorY` of the way down the list
+    /// (0.5 centers it, 0 puts it at the top). `quietly`: at once, never
+    /// gliding.
+    private func scroll(to id: DisplayItemID, at anchorY: CGFloat, quietly: Bool) {
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
-        uiState.scrollTarget = nil
+        let anchor = UnitPoint(x: 0.5, y: anchorY)
         controller.unpin()
         controller.beginProgrammaticScroll { follow in
             if follow { scrollToBottom() }
@@ -799,7 +913,7 @@ struct MessageListView: View {
         let near = anchorIndex.map { abs($0 - targetIndex) <= 40 } ?? false
         if near && !reduceMotion && !quietly {
             withAnimation(.smooth(duration: 0.35)) {
-                position.scrollTo(id: id, anchor: .center)
+                position.scrollTo(id: id, anchor: anchor)
             }
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
@@ -809,9 +923,10 @@ struct MessageListView: View {
             // Far away rows have estimated heights: jump, then correct once
             // the rows around the target have been laid out.
             // (An equal ScrollPosition is ignored, hence the nudged anchors.)
-            position.scrollTo(id: id, anchor: .center)
+            position.scrollTo(id: id, anchor: anchor)
+            let nudged = anchorY >= 0.5 ? anchorY - 0.001 : anchorY + 0.001
             Task {
-                for nudge in [0.499, 0.5, 0.499] {
+                for nudge in [nudged, anchorY, nudged] {
                     try? await Task.sleep(for: .milliseconds(50))
                     guard stillHolds(id) else { return }
                     position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: nudge))
@@ -820,7 +935,6 @@ struct MessageListView: View {
                 releaseJumpTarget(id)
             }
         }
-        if !quietly && flashes { controller.flash(lineID, reduceMotion: reduceMotion) }
     }
 
     /// A landing's corrections go on only while nothing else has moved the
@@ -1001,6 +1115,21 @@ nonisolated enum KeyboardPaging {
 
     static func distance(containerHeight: CGFloat) -> CGFloat {
         max(containerHeight - overlap, containerHeight / 2)
+    }
+}
+
+/// Hands the list's controller what its tile lets move and play
+/// (`TileMotion`), from a body of its own: the list's body never reads it,
+/// so switching tiles doesn't run that body.
+private struct MessageListMotionReader: View {
+    @Environment(\.tileMotion) private var tileMotion
+    let controller: MessageListController
+
+    var body: some View {
+        Color.clear
+            .onChange(of: tileMotion, initial: true) { _, motion in
+                controller.tileMotion = motion
+            }
     }
 }
 

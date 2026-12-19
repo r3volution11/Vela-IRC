@@ -30,7 +30,12 @@ struct ReplyQuoteView: View {
         switch reply {
         case .resolved(let parent):
             Button {
-                uiState.scrollTarget = parent.id
+                // In the list it's in: the reply's own.
+                if let buffer = nickColorBuffer {
+                    uiState.jump(to: parent.id, in: buffer.id)
+                } else {
+                    uiState.scrollTarget = parent.id
+                }
             } label: {
                 quote {
                     Text(parent.nick ?? "")

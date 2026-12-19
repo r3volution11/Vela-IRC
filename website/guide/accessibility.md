@@ -41,13 +41,14 @@ This page is organized by need. The settings it names are also in the [command p
 
 **Rotors.** The **Messages** and **Mentions** rotors go from one message, or one mention of you, to the next, and VoiceOver's own **Links** rotor goes to messages with links. They work while you read the conversation, and with the keyboard in the messages (<kbd>⌥⌘2</kbd>), where they move the selection.
 
-**Hear new mentions.** Turn on **Speak new mentions** in **Settings → Accessibility → VoiceOver**, and while VoiceOver runs it says each new message that mentions you in the conversation you're reading, as it arrives: "alice: hey doug, the build is green". Only new messages from other people are spoken, not history a bouncer plays back, and not mentions in other conversations. It's off by default. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions))
+**Hear new mentions.** Turn on **Speak new mentions** in **Settings → Accessibility → VoiceOver**, and while VoiceOver runs it says each new message that mentions you in the conversation you're reading, as it arrives: "alice: hey doug, the build is green". Only new messages from other people are spoken, not history a bouncer plays back, and not mentions in other conversations. With [tiles](/guide/tiles), it speaks for every tile on screen: the active tile's mentions as they are, and another tile's with its conversation first, "#swift: alice: hey doug". A tile folded out of sight says nothing. It's off by default. ([`accessibility.announceMentions`](/reference/settings#accessibility.announceMentions))
 
 ### Around the Window {#voiceover-window}
 
 - **The conversation's title is one item:** "#vela, 42 members, Offline". On iPhone and iPad, its actions include **Commands…** and **Go to Conversation…**, and on iPhone (or in a narrow iPad window) **Show Networks and Channels** and **Show Members**, for when a swipe is hard to make.
 - **The sidebar's buttons** are at its top and bottom, open or collapsed: **Collapse Sidebar** (**Expand Sidebar** on the rail) with **Discover** beside it, or under it on the rail, and **Add** at the bottom, with **Settings** on iPhone and iPad. **Discover** says it's selected while Discover is showing. With nothing open on iPhone, the title bar still has **Show Networks and Channels**.
 - **The topic is a button** that shows the whole topic, and lets you change it when you may.
+- **Each [tile](/guide/tiles) is a group** named for its conversation and network, with where it is: <Device mac>"#vela, Libera.Chat, Tile 2 of 4, selected" for the active one</Device><Device touch>"#vela, Libera.Chat", then "Tile 2 of 4", and selected for the active one</Device>. Switching tiles says the one you're in: "#swift, tile 2 of 4". The dividers between tiles can be adjusted like a slider ("Divider between #vela and #swift, 50 percent")<Device mac>, and with keyboard navigation on, the arrow keys move one</Device>. <Device touch>Each tile's **Tile** button has its menu. </Device>While the tiles don't fit, the button that lists them reads "Tiles, 2 of 4".<Device iphone> With the keyboard up, the folded tile is one button, "#swift, folded", with its unread count, and it switches to that tile.</Device>
 - **The Inline Media and Member List buttons** say whether they're on.
 - **The edges of the sidebar and the member list can be adjusted** like a slider, to make the pane wider or narrower. With keyboard navigation on, <kbd>←</kbd> and <kbd>→</kbd> do the same.
 - **Search or Commands** is a search field VoiceOver calls **Search or Commands**, with a hint that typing a greater-than sign first shows commands and settings (on iPhone, and wherever the title bar has a magnifying glass for it, the button has the same name). As you type, VoiceOver says which list is showing when it changes ("Commands and settings", "Messages") and, once you pause, how many there are. While it's open, VoiceOver stays in it, its field and its results, and the window behind is out of reach; on iPhone and iPad, a two-finger scrub closes it, and on a Mac, <kbd>Esc</kbd> does.
@@ -72,6 +73,7 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 - how many matches [Find in Conversation](/guide/command-palette#find-in-conversation) found, and at each step, where you are and the line: "Match 3 of 12, nadia: reads the release notes";
 - which nick <kbd>Tab</kbd> put in, and where it is among the matches: "wren, 2 of 5";
 - the suggestions over the message box on iPhone and iPad: "3 suggestions, first wren";
+- which tile you're in when you switch tiles: "#swift, tile 2 of 4";
 - on iPhone and iPad, the **Undo** notice after leaving or closing something, or removing it from Activity: "Left #vela. Undo available." The notice is one button, and it stays while VoiceOver is on it;
 - the suggestions in [settings.json](/customize/settings-json)'s completion list.
 
@@ -92,9 +94,9 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](/reference/keyboard-shortcuts) lists every key.
 
 ::: device mac
-<kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+<kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. With [tiles](/guide/tiles), <kbd>⌥⌘2</kbd> and <kbd>⌥⌘3</kbd> go to the active tile's, <kbd>F6</kbd> stops at each tile's messages and message box in turn, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘6</kbd> switch tiles. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 
-**With keyboard navigation on** (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> also reaches the tabs, the edges of the panes and the rows of lists in Settings. In a list such as highlight words or the ignore list, <kbd>Space</kbd> selects an entry and <kbd>Delete</kbd> removes it.
+**With keyboard navigation on** (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> also reaches the tabs, the edges of the panes, the dividers between tiles and the rows of lists in Settings. In a list such as highlight words or the ignore list, <kbd>Space</kbd> selects an entry and <kbd>Delete</kbd> removes it.
 :::
 
 ::: device ipad
@@ -105,6 +107,7 @@ With a keyboard, the Mac's keys work:
 - In the messages, single keys act on the selected message, as on a Mac: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> lists every action in the palette. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 - In the member list, <kbd>Space</kbd> (or <kbd>⇧F10</kbd>) lists the person's actions in the palette.
 - <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box, and <kbd>⌘.</kbd> works as <kbd>Esc</kbd> everywhere.
+- With [tiles](/guide/tiles), <kbd>F6</kbd> stops at each tile in turn, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘4</kbd> switch tiles.
 
 In a window too narrow for the panes side by side, the sidebar and the members are panels over the conversation, as on iPhone. <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, and <kbd>Esc</kbd> puts them away.
 :::

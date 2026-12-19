@@ -130,14 +130,14 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
+            case "--select", "--tile", "--tile-arrangement", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
-                // `AppEdition.current`, by `SetupGuideDemo` and by What's
-                // New's headlines.
+                // `AppEdition.current`, by `SetupGuideDemo`, by What's
+                // New's headlines and (Debug builds) by `TileDemoArrivals`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }
@@ -332,5 +332,62 @@ enum DemoArguments {
                 }
             }
         }
+    }
+
+    /// The buffer an argument names: "#swift", "OFTC/#debian", or a
+    /// network's console as "Libera.Chat/*".
+    static func buffer(named argument: String, in app: AppModel) -> BufferModel? {
+        let parts = argument.split(separator: "/", maxSplits: 1).map(String.init)
+        let (networkName, bufferName) = parts.count == 2 ? (parts[0], parts[1]) : (nil, parts[0])
+        for session in app.sessions where networkName.map({ session.displayName.caseInsensitiveCompare($0) == .orderedSame }) ?? true {
+            if let buffer = session.buffer(named: bufferName) ?? (bufferName == "*" ? session.serverBuffer : nil) {
+                return buffer
+            }
+        }
+        return nil
+    }
+
+    /// Tiles for screenshots and the benchmark (tiling must be on,
+    /// `TilingFeature`): `--tile <buffer>` once per tile, in reading order
+    /// (`--tile empty` for an empty one), laid out by `--tile-arrangement
+    /// sideBySide|stacked|grid` (grid by default for four or more, side by
+    /// side otherwise), with `--active-tile <n>` (1 is the first) active.
+    /// `--select` before them says what the first tile shows, if no
+    /// `--tile` does.
+    static func applyTiles(from arguments: [String], to app: AppModel) {
+        guard TilingFeature.isEnabled else { return }
+        var entries: [String] = []
+        for index in arguments.indices where arguments[index] == "--tile" && arguments.indices.contains(index + 1) {
+            entries.append(arguments[index + 1])
+        }
+        guard entries.count >= 2 else { return }
+        let first = entries[0] == "empty" ? nil : buffer(named: entries[0], in: app)
+        if let first { app.select(first) }
+        for entry in entries.dropFirst() {
+            let buffer = entry == "empty" ? nil : buffer(named: entry, in: app)
+            app.split(.trailing, showing: buffer)
+        }
+        let arrangement = value(after: "--tile-arrangement", in: arguments).flatMap(TileArrangement.init(rawValue:))
+            ?? (entries.count >= 4 ? .grid : .sideBySide)
+        app.arrangeTiles(arrangement)
+        if let number = value(after: "--active-tile", in: arguments).flatMap(Int.init) {
+            app.activateTile(number: number)
+        }
+    }
+
+    private static func value(after flag: String, in arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    /// `--tile-drag <buffer> --tile-drag-point x,y`: a conversation being
+    /// dragged onto the tiles, with the pointer at x,y in the window (points
+    /// from its top left), for screenshots of the drop zones.
+    static func tileDrag(from arguments: [String], in app: AppModel) -> (BufferModel, CGPoint)? {
+        guard TilingFeature.isEnabled, let name = value(after: "--tile-drag", in: arguments),
+              let buffer = buffer(named: name, in: app),
+              let parts = value(after: "--tile-drag-point", in: arguments)?.split(separator: ",").compactMap({ Double($0) }),
+              parts.count == 2 else { return nil }
+        return (buffer, CGPoint(x: parts[0], y: parts[1]))
     }
 }

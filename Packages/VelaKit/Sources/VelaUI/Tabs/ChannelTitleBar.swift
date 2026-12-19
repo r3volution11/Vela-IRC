@@ -117,6 +117,7 @@ extension View {
 private struct ChannelTitleBarMenu: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    @Environment(\.tileContext) private var tileContext
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -128,7 +129,17 @@ private struct ChannelTitleBarMenu: ViewModifier {
             }
             Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
             #endif
-            SelectedChannelLinkMenuItems()
+            // One of several tiles: its own items first, and its own
+            // channel's link (not the active tile's).
+            if tileContext.isTiled, let id = tileContext.id {
+                // On iPad, with Side by Side, Stacked and Grid: there's
+                // often no menu bar at hand there.
+                TileMenuItems(tile: id, arrangements: !Platform.isMac)
+                Divider()
+                TileChannelLinkMenuItems(tile: id)
+            } else {
+                SelectedChannelLinkMenuItems()
+            }
             if ChannelTitleBar.canHide(app.settings) {
                 Button(ChannelTitleBar.hideTitle) {
                     ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
@@ -145,6 +156,19 @@ private struct SelectedChannelLinkMenuItems: View {
 
     var body: some View {
         if let buffer = app.selectedBuffer, buffer.kind == .channel, let session = app.selectedSession {
+            ChannelLinkMenuItems(buffer: buffer, session: session)
+        }
+    }
+}
+
+/// A tile's channel's Copy Link and Share…, from its header's menu.
+private struct TileChannelLinkMenuItems: View {
+    @Environment(AppModel.self) private var app
+    let tile: TileID
+
+    var body: some View {
+        if let id = app.tileGroup?.layout.tile(tile)?.bufferID, let session = app.session(for: id.networkID),
+           let buffer = session.buffer(id: id), buffer.kind == .channel {
             ChannelLinkMenuItems(buffer: buffer, session: session)
         }
     }

@@ -176,11 +176,21 @@ public final class UIState {
     public let settingsEditor = SettingsEditorState()
     /// The sidebar rail temporarily expanded by hover.
     public var isRailHoverExpanded = false
-    /// Requests the input bar to take focus (incremented to trigger).
+    /// Requests the input bar to take focus (incremented to trigger). Every
+    /// request counts here; each tile's message box goes by its own count
+    /// (``requests(for:)``), which goes up only for requests meant for it.
     public var focusInputToken = 0
     /// The requests that come with something to write
     /// (`focusInput(forTyping:)`).
     public var typingFocusToken = 0
+    /// The tile a request that names none is for: the active one, as the
+    /// window has it at the time (`AppModel.activeTileID`). Set by the
+    /// scene and the chat column. With none, only the counts above go up,
+    /// which a message box outside a tile goes by.
+    @ObservationIgnored var activeTile: @MainActor () -> TileID? = { nil }
+    /// Each tile's requests, made the first time it's asked for. Not
+    /// observed itself: each tile's message box observes its own.
+    @ObservationIgnored private var tileRequests: [TileID: TileRequests] = [:]
     /// The latest request for an area of the window to take the keyboard
     /// focus (⌥⌘1–⌥⌘4, F6). The area it names takes the focus when it sees
     /// it, on change or, for one that wasn't on screen yet (the member
@@ -191,8 +201,27 @@ public final class UIState {
     /// of them, e.g. a field in a sheet, or the palette). Read when F6 is
     /// pressed, so not observed.
     @ObservationIgnored public private(set) var focusedArea: FocusArea?
-    /// Request the message list to scroll to a line id.
-    public var scrollTarget: UUID?
+    /// The tile whose messages or message box has the focus, with several
+    /// tiles (nil otherwise): where F6 goes on from.
+    @ObservationIgnored public private(set) var focusedTile: TileID?
+    /// A conversation being dragged onto the tiles (`TileDropOverlay`).
+    let tileDrag = TileDrag()
+    /// A divider being dragged: its split's shares, as they go.
+    let tileFractions = TileLiveFractions()
+    /// On iPhone, each tile header's height: the strip the tile folds to
+    /// while the keyboard is up for the other (`TileKeyboardFold`).
+    var tileHeaderHeights: [TileID: CGFloat] = [:]
+    /// Where a message list was reading, for the list made in its place
+    /// as tiling starts or ends.
+    let listHandover = ListHandover()
+    /// A jump to a line, for the list showing its conversation.
+    public var lineJump: LineJump?
+    /// The line ``lineJump`` goes to; setting it asks for a jump in
+    /// whichever list has that line.
+    public var scrollTarget: UUID? {
+        get { lineJump?.lineID }
+        set { lineJump = newValue.map { LineJump(bufferID: nil, lineID: $0) } }
+    }
     /// The command palette, when open, and which mode it opened in.
     public var commandPalette: CommandPaletteMode?
     /// A nick to put in a buffer's message box (Mention in a user menu).
@@ -220,7 +249,8 @@ public final class UIState {
     /// A GIF picked for the message box, per buffer: sent with the text.
     var composerGIFs: [BufferID: ComposerGIF] = [:]
     /// Opens or closes the message box's emoji and GIF picker (⇧⌘E);
-    /// incremented to trigger.
+    /// incremented to trigger. Each tile's message box goes by its own
+    /// count, which goes up only while it's the active tile.
     var composerPickerToken = 0
     /// A Settings section to scroll to when its pane shows (Media's GIFs).
     var settingsSectionReveal: SettingsReveal?
@@ -396,20 +426,47 @@ public final class UIState {
     }
     #endif
 
-    /// The message box takes the focus. `forTyping`: you asked to write
-    /// something (Reply, Mention), so on iPhone and iPad the on-screen
-    /// keyboard comes up too; other requests (switching channels) bring it
-    /// up only with a hardware keyboard attached, where it shows nothing.
-    public func focusInput(forTyping: Bool = false) {
+    /// The message box takes the focus: `tile`'s, or the active tile's.
+    /// `forTyping`: you asked to write something (Reply, Mention), so on
+    /// iPhone and iPad the on-screen keyboard comes up too; other requests
+    /// (switching channels) bring it up only with a hardware keyboard
+    /// attached, where it shows nothing.
+    public func focusInput(forTyping: Bool = false, tile: TileID? = nil) {
         if forTyping { typingFocusToken &+= 1 }
         focusInputToken &+= 1
+        guard let target = tile ?? activeTile() else { return }
+        let requests = requests(for: target)
+        if forTyping { requests.typing &+= 1 }
+        requests.focus &+= 1
     }
 
-    /// ⇧⌘E: the selected buffer's message box opens its picker, or closes it.
-    func toggleComposerPicker() { composerPickerToken &+= 1 }
+    /// ⇧⌘E: the active tile's message box opens its picker, or closes it.
+    func toggleComposerPicker() {
+        composerPickerToken &+= 1
+        if let target = activeTile() { requests(for: target).picker &+= 1 }
+    }
 
-    /// Moves the keyboard focus to `area`.
-    public func focus(_ area: FocusArea) {
+    /// Requests that name no tile go to `app`'s active one.
+    func followActiveTile(of app: AppModel) {
+        activeTile = { [weak app] in app?.activeTileID }
+    }
+
+    /// `tile`'s requests, which its message box watches.
+    func requests(for tile: TileID) -> TileRequests {
+        if let requests = tileRequests[tile] { return requests }
+        let requests = TileRequests()
+        tileRequests[tile] = requests
+        return requests
+    }
+
+    /// Jumps to `lineID` in the list showing `bufferID`.
+    func jump(to lineID: UUID, in bufferID: BufferID) {
+        lineJump = LineJump(bufferID: bufferID, lineID: lineID)
+    }
+
+    /// Moves the keyboard focus to `area`: for the messages and the message
+    /// box, `tile`'s, or the active tile's.
+    public func focus(_ area: FocusArea, tile: TileID? = nil) {
         // In a compact layout, a panel over the conversation goes as the
         // keyboard goes elsewhere (F6 to the messages it covers); one for
         // `area` shows for the request (`MobileRootView`).
@@ -418,9 +475,9 @@ public final class UIState {
         }
         if area == .messageBox {
             focusRequest = nil
-            focusInput()
+            focusInput(tile: tile)
         } else {
-            focusRequest = FocusRequest(area: area)
+            focusRequest = FocusRequest(area: area, tile: tile)
         }
     }
 
@@ -433,12 +490,15 @@ public final class UIState {
         return true
     }
 
-    /// An area reports that it has gained (or lost) the keyboard focus.
-    public func setFocused(_ area: FocusArea, _ isFocused: Bool) {
+    /// An area reports that it has gained (or lost) the keyboard focus;
+    /// the messages and the message box say which tile's they are.
+    public func setFocused(_ area: FocusArea, _ isFocused: Bool, tile: TileID? = nil) {
         if isFocused {
             focusedArea = area
-        } else if focusedArea == area {
+            focusedTile = tile
+        } else if focusedArea == area, focusedTile == tile {
             focusedArea = nil
+            focusedTile = nil
         }
     }
 

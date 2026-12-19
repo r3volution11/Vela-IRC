@@ -42,6 +42,11 @@ import VelaTheme
 /// - `VELA_LIST_FUZZ_LONGEST`: the longest message, in sentences (30).
 /// - `VELA_LIST_FUZZ_PRESETS`: only these presets, comma-separated
 ///   (`focus,classic,tabbed,modern`), to run one over and over.
+/// - Tiles (kinds 18–21, while tiling is on: Vela Dev's tests): tiles split
+///   and closed beside the fuzzed channel's, dividers dragged (every frame
+///   for a moment, then let go), the active tile, the arrangement and the
+///   tiles' places changed, and the window made too small for them (they
+///   fold) and big again. `VELA_LIST_FUZZ_TILES=0` leaves them out.
 ///
 /// Each step goes to standard error as `FUZZ <time> op <n> kind <kind>`.
 @MainActor
@@ -58,6 +63,7 @@ struct MessageListFuzzTests {
     private static let longest = max(1, Int(environment["VELA_LIST_FUZZ_LONGEST"] ?? "") ?? 30)
     private static let onScreen = environment["VELA_LIST_FUZZ_ONSCREEN"] == "1"
     private static let presets = environment["VELA_LIST_FUZZ_PRESETS"].map { $0.split(separator: ",").map(String.init) }
+    private static let tiles = TilingFeature.isEnabled && environment["VELA_LIST_FUZZ_TILES"] != "0"
 
     private static var lineNumber = 0
 
@@ -193,7 +199,10 @@ struct MessageListFuzzTests {
         }
         try await Task.sleep(for: .milliseconds(600))
         func composer() -> ComposerNSTextView? { Self.findAll(in: host) { $0 is ComposerNSTextView }.first as? ComposerNSTextView }
-        let kinds = Self.only ?? Array(0..<16) + (Self.scrolls ? [16] : []) + (Self.history ? [17] : [])
+        let kinds = (Self.only ?? Array(0..<16) + (Self.scrolls ? [16] : []) + (Self.history ? [17] : []) + (Self.tiles ? [18, 19, 20, 21] : []))
+            .filter { Self.tiles || $0 < 18 }
+        app.tileLimit = Self.tiles ? 4 : 1
+        let others = ["#vela", "#swift", "marisol", "#vela-offtopic"].compactMap { session.buffer(named: $0) }
         let began = Date()
         var ops = 0
         var index = count
@@ -285,6 +294,45 @@ struct MessageListFuzzTests {
                 })
                 try await Task.sleep(for: .milliseconds(Int.random(in: 0...150, using: &rng)))
                 buffer.isLoadingHistory = false
+            case 18:
+                // A tile split beside one, or one closed (never the fuzzed
+                // channel's).
+                let tiles = app.screenTiles
+                if tiles.count > 1, Bool.random(using: &rng), let victim = tiles.filter({ $0.bufferID != buffer.id }).randomElement(using: &rng) {
+                    app.closeTile(victim.id)
+                } else if let other = others.filter({ !app.isTiled($0.id) }).randomElement(using: &rng) {
+                    app.split(TileEdge.allCases.randomElement(using: &rng)!, showing: other, beside: tiles.randomElement(using: &rng)?.id)
+                }
+            case 19:
+                // A divider dragged for a moment, then let go.
+                if case .split(let split)? = app.tileGroup?.layout.root {
+                    let start = split.fractions
+                    for frame in 0..<Int.random(in: 2...20, using: &rng) {
+                        var fractions = start
+                        let swing = 0.12 * sin(Double(frame) / 3)
+                        fractions[0] += swing
+                        fractions[1] -= swing
+                        uiState.tileFractions.fractions = [[]: fractions]
+                        try await Task.sleep(for: .milliseconds(16))
+                    }
+                    let final = uiState.tileFractions.fractions[[]] ?? start
+                    uiState.tileFractions.fractions = [:]
+                    app.setTileFractions(final, at: [], minimum: 0.15)
+                }
+            case 20:
+                // Another tile active, a new arrangement, or two swapped.
+                let tiles = app.screenTiles
+                switch Int.random(in: 0..<3, using: &rng) {
+                case 0: if let tile = tiles.randomElement(using: &rng) { app.activateTile(tile.id) }
+                case 1: app.arrangeTiles(TileArrangement.allCases.randomElement(using: &rng)!)
+                default: if tiles.count > 1 { app.swapTiles(tiles[0].id, tiles[tiles.count - 1].id) }
+                }
+                if !app.isTiled(buffer.id), app.tileGroup != nil { app.untile() }
+            case 21:
+                // Too small for the tiles (they fold), or big again.
+                var frame = window.frame
+                frame.size = Bool.random(using: &rng) ? CGSize(width: 560, height: 420) : CGSize(width: 900, height: 640)
+                window.setFrame(frame, display: false)
             case 16:
                 // The reader scrolls, mostly up.
                 let distance = Double(Int.random(in: 40...1600, using: &rng)) * (Int.random(in: 0..<3, using: &rng) == 0 ? -1 : 1)

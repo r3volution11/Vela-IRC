@@ -24,7 +24,9 @@
 #   --hours N      How long to keep starting runs (default 1).
 #   --workers N    Runs at a time (default 3).
 #   --stress       VELA_LIST_FUZZ_ONLY=0,1,2,3,4,5,10,11,12,13 and
-#                  VELA_LIST_FUZZ_PAUSE=20: the mix that froze macOS 26 most.
+#                  VELA_LIST_FUZZ_PAUSE=20: the mix that froze macOS 26 most,
+#                  and the tiles' steps (18–21: splits, dividers dragged,
+#                  arrangements, folding) while tiling is on.
 #   --out DIR      Where the summary, logs and samples go (default
 #                  build/list-fuzz).
 #   --no-build     Use the test bundle as last built.
@@ -43,7 +45,7 @@ while (( $# )); do
   case $1 in
     --hours) hours=$2; shift 2 ;;
     --workers) workers=$2; shift 2 ;;
-    --stress) export VELA_LIST_FUZZ_ONLY=0,1,2,3,4,5,10,11,12,13 VELA_LIST_FUZZ_PAUSE=20; shift ;;
+    --stress) export VELA_LIST_FUZZ_ONLY=0,1,2,3,4,5,10,11,12,13,18,19,20,21 VELA_LIST_FUZZ_PAUSE=20; shift ;;
     --out) out=$2; shift 2 ;;
     --no-build) build=0; shift ;;
     *) print -u2 "unknown option: $1"; exit 2 ;;

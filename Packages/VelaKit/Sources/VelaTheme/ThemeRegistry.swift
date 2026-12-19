@@ -26,10 +26,11 @@ public enum ThemeRegistry {
         .init(id: "status", title: "Status", description: "Semantic colors for connection state and feedback."),
         .init(id: "settings", title: "Settings Window", description: "The Settings window."),
         .init(id: "whatsNew", title: "What's New", description: "The headline clips at the top of a release's notes in What's New."),
+        .init(id: "tile", title: "Tiles", description: "Several conversations side by side in one window."),
     ]
 
     public static let tokens: [ThemeToken] = window + titleBar + sidebar + rail + tabs + chat + input + memberList
-        + embed + reactions + controls + status + settings + whatsNew
+        + embed + reactions + controls + status + settings + whatsNew + tile
 
     public static func token(_ key: String) -> ThemeToken? {
         index[key].map { tokens[$0] }
@@ -537,5 +538,15 @@ public enum ThemeRegistry {
           "The outline around a clip, so the Vela in it stands apart from Vela around it.",
           dark: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.22),
           light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.16)),
+    ]
+
+    // With space between tiles (`navigation.tileGap`), each is a panel over
+    // this color. Not the window's own, which in most themes matches the
+    // conversation: a step deeper than the conversation, as the sidebar is.
+    private static let tile: [ThemeToken] = [
+        t(ThemeKey.tileGap, "tile",
+          "Between tiles when there's space between them, and around them.",
+          dark: .mix(ThemeKey.chatBackground, "#000000", 0.18),
+          light: .mix(ThemeKey.chatBackground, ThemeKey.windowForeground, 0.07)),
     ]
 }
