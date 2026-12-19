@@ -53,6 +53,15 @@ enum SnowOptions {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
     }
+
+    /// Whether `flag` was given, in demo mode or a Debug build.
+    static func has(_ flag: String) -> Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        #if !DEBUG
+        guard arguments.contains("--demo") || UserDefaults.standard.bool(forKey: "VelaDemoMode") else { return false }
+        #endif
+        return arguments.contains(flag)
+    }
 }
 
 #if DEBUG

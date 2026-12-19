@@ -72,6 +72,15 @@ nonisolated struct WelcomeScene: Equatable {
 /// The welcome scene's drawing code.
 nonisolated enum WelcomeArt {
     static func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+    /// The moon's (by day, the sun's) middle, as a fraction of the scene.
+    static let lightSpot = P(0.74, 0.24)
+
+    /// The moon's (by day, the sun's) middle in a scene of `size`: what
+    /// lights the figures that cross the sky.
+    static func lightCenter(in size: CGSize) -> CGPoint {
+        CGPoint(x: lightSpot.x * size.width, y: lightSpot.y * size.height)
+    }
 }
 
 nonisolated extension WelcomeArt {
@@ -156,7 +165,7 @@ nonisolated extension WelcomeArt {
 
     static func nightStars(size: CGSize) -> NightStars {
         let W = size.width, H = size.height
-        let lightC = CGPoint(x: 0.74 * W, y: 0.24 * H)
+        let lightC = lightCenter(in: size)
         let xs = vela.map(\.x), ys = vela.map(\.y)
         let box = CGRect(x: 0.07 * W, y: 0.05 * H, width: 0.46 * W, height: 0.19 * H)
         let sc = min(box.width / (xs.max()! - xs.min()!), box.height / (ys.max()! - ys.min()!))
@@ -193,7 +202,7 @@ nonisolated extension WelcomeArt {
         let W = size.width, H = size.height
         let p = Palette(theme)
         func s(_ q: CGPoint) -> CGPoint { CGPoint(x: q.x * W, y: q.y * H) }
-        let lightC = s(P(0.74, 0.24))
+        let lightC = s(lightSpot)
         let frame = CGRect(x: 0, y: 0, width: W, height: H)
         let full = Path(frame)
         ctx.clip(to: full)

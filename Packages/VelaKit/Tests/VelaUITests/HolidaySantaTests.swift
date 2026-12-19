@@ -3,7 +3,10 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import QuartzCore
+import SwiftUI
 import Testing
+import VelaTheme
 @testable import VelaUI
 
 @MainActor
@@ -11,7 +14,7 @@ import Testing
 struct HolidaySantaTests {
     let size = CGSize(width: 600, height: 380)
     /// The moon (by day, the sun) in the welcome scene.
-    var moon: CGPoint { CGPoint(x: 0.74 * size.width, y: 0.24 * size.height) }
+    var moon: CGPoint { WelcomeArt.lightCenter(in: size) }
 
     @Test func heCrossesTheSkyInAFewSecondsThenLeavesInUnderOne() {
         #expect(SantaFlight.crossing >= 4 && SantaFlight.crossing <= 6)
@@ -78,5 +81,70 @@ struct HolidaySantaTests {
             let end = try #require(flight.pose(at: flight.duration, size: size))
             #expect(abs(try #require(end.exit) - 1) < 1e-9)
         }
+    }
+
+    // MARK: The crossing, on Core Animation
+
+    @Test func theCrossingIsDrawnBeforeHeFlies() async throws {
+        let film = try #require(await SantaFilm.make(scene: WelcomeScene(theme: .fallbackDark), flight: SantaFlight(exit: .streaks), size: size, scale: 2))
+        // Eight pictures a stride, for the whole crossing.
+        #expect(film.pictures.count == Int((SantaFlight.crossing * SantaFlight.strides * 8).rounded()))
+        for picture in [film.pictures[0], film.pictures[film.pictures.count / 2]] {
+            #expect(picture.width == Int(film.frame.width * 2) && picture.height == Int(film.frame.height * 2))
+            #expect(Self.paintedShare(of: picture) > 0.05)
+        }
+        // Each step of the gallop is a picture of its own.
+        #expect(film.pictures[0].dataProvider?.data != film.pictures[1].dataProvider?.data)
+    }
+
+    @Test func coreAnimationMovesTheTeamAsTheFlightDoes() async throws {
+        let film = try #require(await SantaFilm.make(scene: WelcomeScene(theme: .fallbackLight), flight: SantaFlight(exit: .streaks), size: size, scale: 1))
+        let animations = SantaLayersPlatformView.animations(for: film)
+        let moving = try #require(animations.first { $0.keyPath == "position" })
+        let turning = try #require(animations.first { $0.keyPath == "transform.rotation.z" })
+        let galloping = try #require(animations.first { $0.keyPath == "contents" })
+        let flight = SantaFlight(exit: .streaks)
+        for animation in animations {
+            #expect(animation.duration == SantaFlight.crossing)
+            #expect(animation.preferredFrameRateRange.maximum <= 30)
+        }
+        // Thirty places a second, each where the flight has the team.
+        let places = try #require(moving.values as? [NSValue])
+        #expect(places.count == Int(SantaFlight.crossing * 30) + 1)
+        for (i, value) in places.enumerated() where i % 25 == 0 {
+            let pose = try #require(flight.pose(at: SantaFlight.crossing * Double(i) / Double(places.count - 1), size: size))
+            let at = value.pointValue
+            #expect(abs(at.x - pose.center.x) < 0.001)
+            // Layers measure up from the bottom on the Mac.
+            #expect(abs(at.y - (size.height - pose.center.y)) < 0.001)
+        }
+        // Turned a little up from level as he climbs, never upside down.
+        let turns = try #require(turning.values as? [Double])
+        #expect(turns.allSatisfy { abs($0) < .pi / 4 })
+        // The pictures in turn, each for its step of the gallop.
+        #expect(galloping.calculationMode == .discrete)
+        #expect(galloping.keyTimes?.count == film.pictures.count + 1)
+        #expect(galloping.keyTimes?.last?.doubleValue == 1)
+    }
+
+    @Test func theTeamFadesAtTheScenesSoftEdges() throws {
+        #expect(SantaEdges.alpha(SantaEdges.across, 0) == 0)
+        #expect(abs(SantaEdges.alpha(SantaEdges.across, 0.05) - 0.4) < 1e-9)
+        #expect(SantaEdges.alpha(SantaEdges.across, 0.5) == 1)
+        #expect(SantaEdges.alpha(SantaEdges.down, 1) == 0)
+        let mask = try #require(SantaEdges.mask())
+        #expect(mask.width == 240 && mask.height == 160)
+    }
+
+    /// The share of a picture's pixels with something drawn.
+    static func paintedShare(of image: CGImage) -> Double {
+        let w = image.width, h = image.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        guard let context = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var painted = 0
+        for i in stride(from: 3, to: pixels.count, by: 4) where pixels[i] > 8 { painted += 1 }
+        return Double(painted) / Double(w * h)
     }
 }
