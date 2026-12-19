@@ -65,7 +65,7 @@ struct SidebarTreeView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             ForEach(groups) { group in
                                 groupView(group, siblings: group.isOrphan ? [] : topLevel, cursor: cursor)
-                                    .padding(.top, 10)
+                                    .padding(.top, SidebarMetrics.groupGap(forRowHeight: style.sidebarRowHeight))
                                     .zIndex(holdsDrag(group) ? 1 : 0)
                             }
                         }
@@ -113,7 +113,7 @@ struct SidebarTreeView: View {
                     ForEach(group.children) { child in
                         section(child, siblings: childIDs, cursor: cursor)
                             .background { networkLift(child.id) }
-                            .padding(.top, 10)
+                            .padding(.top, SidebarMetrics.groupGap(forRowHeight: style.sidebarRowHeight))
                             .zIndex(networkReorder.isMoving(child.id) || holdsDraggedBuffer(child) ? 1 : 0)
                     }
                 }
@@ -356,7 +356,7 @@ struct SidebarNetworkHeader: View {
         }
         .padding(.leading, SidebarMetrics.rowPadding)
         .padding(.trailing, canCollapse ? 2 : SidebarMetrics.rowPadding)
-        .frame(height: CGFloat(style.sidebarRowHeight) + 2)
+        .frame(height: SidebarMetrics.headerHeight(forRowHeight: style.sidebarRowHeight))
         .background { SidebarRowBackground(isSelected: isSelected, isHovering: showsHover) }
         .devTag(
             "Sidebar network header",

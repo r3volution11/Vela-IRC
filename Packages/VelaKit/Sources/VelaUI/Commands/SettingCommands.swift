@@ -197,13 +197,14 @@ enum SettingCommands {
     /// reference marks them "iPhone & iPad".
     static let touchOnly: Set<String> = [
         "sidebar.compactStyle", "sidebar.wideStyle", "navigation.panes", "navigation.panelButtons",
+        "sidebar.touchRowHeight",
     ]
 
     /// Settings that only mean something on iPad. The settings reference
     /// marks them "iPad". They're numbers, which the palette doesn't offer,
-    /// so iPhone never lists them either.
+    /// so iPhone never lists them either. None at the moment:
+    /// `sidebar.touchRowHeight` is iPhone's too since 2.5.
     static let padOnly: Set<String> = [
-        "sidebar.touchRowHeight",
     ]
 
     /// Settings that mean something on the Mac and iPad, not on iPhone,

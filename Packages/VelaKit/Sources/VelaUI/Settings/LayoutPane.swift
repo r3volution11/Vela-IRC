@@ -139,10 +139,10 @@ struct LayoutPane: View {
                     detail: Platform.isMac ? "Show only network icons; hover to expand." : "Show only network icons; swipe right on them, or point at them, to expand.",
                     isOn: $settings[.sidebarCollapsed]
                 )
-                // iPad's rows are touch points of their own
-                // (`sidebar.touchRowHeight`); the Mac's and iPhone's are
-                // `sidebar.rowHeight`, which iPhone keeps at 44 or more.
-                if Self.isPad {
+                // iPhone's and iPad's rows are touch points of their own
+                // (`sidebar.touchRowHeight`); the Mac's are
+                // `sidebar.rowHeight`.
+                if !Platform.isMac {
                     SettingsSliderRow(
                         title: "Row height",
                         value: $settings[.sidebarTouchRowHeight],
@@ -276,8 +276,8 @@ struct LayoutPane: View {
     /// smaller than Apple's guideline for touch.
     private static func sidebarFooter(usesSidebar: Bool) -> String? {
         let elsewhere = usesSidebar ? nil : "These apply when navigation is set to Sidebar."
-        guard isPad else { return elsewhere }
-        let rows = "Rows under 44 points are smaller than Apple's guideline for touch, and fine with a trackpad or mouse."
+        guard !Platform.isMac else { return elsewhere }
+        let rows = "Apple's guideline for something you tap is 44 points. Make the rows taller if they're hard to hit."
         return [elsewhere, rows].compactMap(\.self).joined(separator: " ")
     }
 

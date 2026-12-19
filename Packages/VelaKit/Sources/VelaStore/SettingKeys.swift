@@ -586,12 +586,13 @@ extension SettingKey where Value == Double {
               summary: "Sidebar width in points. Until you drag it, the sidebar on iPad at the accessibility text sizes, with navigation.whenNoRoom set to makeRoom, takes the room of a hidden member list too, up to 40% of the window and 360 points.")
     }
     public static var sidebarRowHeight: SettingKey<Double> {
-        .init("sidebar.rowHeight", default: 22, summary: "The height of the sidebar's and member list's rows on the Mac, in points. iPad uses sidebar.touchRowHeight, and iPhone's rows are at least 44 points tall.")
+        .init("sidebar.rowHeight", default: 22, summary: "The height of the sidebar's and member list's rows on the Mac, in points. iPhone and iPad use sidebar.touchRowHeight.")
     }
-    /// The iPad's rows: touch points, not the Mac's (`sidebar.rowHeight`),
-    /// so a Mac and an iPad that sync their layout each keep their own.
+    /// iPhone's and iPad's rows: touch points, not the Mac's
+    /// (`sidebar.rowHeight`), so a Mac and an iPad that sync their layout
+    /// each keep their own.
     public static var sidebarTouchRowHeight: SettingKey<Double> {
-        .init("sidebar.touchRowHeight", default: 44, summary: "On iPad: the height of the sidebar's and member list's rows, in points, from 32 to 60. 44, the default, is Apple's guideline for something you tap; shorter rows suit a trackpad or mouse. Rows still grow with the larger text sizes. iPhone keeps 44, and the Mac uses sidebar.rowHeight.")
+        .init("sidebar.touchRowHeight", default: 32, summary: "On iPhone and iPad: the height of the sidebar's and member list's rows, in points, from 32 to 60. 32, the default, fits the most on the screen; 44 is Apple's guideline for something you tap, if rows are hard to hit. Rows still grow with the larger text sizes. The Mac uses sidebar.rowHeight.")
     }
     public static var sidebarFontSize: SettingKey<Double> {
         .init("sidebar.fontSize", default: 12, summary: "Sidebar font size in points.")

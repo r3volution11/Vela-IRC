@@ -250,7 +250,8 @@ const macOnlyKeys = deviceList('macOnly')
 const touchOnlyKeys = deviceList('touchOnly')
 const padOnlyKeys = deviceList('padOnly')
 const macAndPadKeys = deviceList('macAndPad')
-if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0 || padOnlyKeys.size === 0 || macAndPadKeys.size === 0) fail('SettingCommands.macOnly, touchOnly, padOnly or macAndPad is empty; has SettingCommands.swift changed shape?')
+// padOnly may be empty (it is since 2.5); the others never are.
+if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0 || macAndPadKeys.size === 0) fail('SettingCommands.macOnly, touchOnly or macAndPad is empty; has SettingCommands.swift changed shape?')
 for (const [a, aKeys, b, bKeys] of [
   ['macOnly', macOnlyKeys, 'touchOnly', touchOnlyKeys],
   ['macOnly', macOnlyKeys, 'padOnly', padOnlyKeys],

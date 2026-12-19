@@ -212,7 +212,7 @@ public enum SettingsMetadata {
         "accessibility.announceMentions": "Speak New Mentions",
         "sidebar.compactStyle": "Sidebar on iPhone",
         "sidebar.wideStyle": "Sidebar on iPad",
-        "sidebar.touchRowHeight": "Row Height on iPad",
+        "sidebar.touchRowHeight": "Row Height on iPhone and iPad",
         "navigation.panes": "Panes on iPad",
         "navigation.panelButtons": "Sidebar and Member Buttons",
         "navigation.hidePrefixWhenCut": "Hide the # When a Name Doesn't Fit",

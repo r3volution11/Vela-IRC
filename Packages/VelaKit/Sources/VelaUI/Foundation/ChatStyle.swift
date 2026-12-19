@@ -131,23 +131,22 @@ public struct ChatStyle: Equatable {
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
         hidesPrefixWhenCut = settings[.navigationHidePrefixWhenCut]
         #if !os(macOS)
-        let padRows = UIDevice.current.userInterfaceIdiom == .pad ? settings[.sidebarTouchRowHeight] : nil
-        applyTouchSizes(textScale: textScale, padRowHeight: padRows)
+        applyTouchSizes(textScale: textScale, padRowHeight: settings[.sidebarTouchRowHeight])
         #endif
         rowOpticalShift = Self.opticalShift(for: bodyPlatformFont)
     }
 
-    /// The smallest a row a finger taps can be (Apple's guideline), and
-    /// the iPad's rows unless `sidebar.touchRowHeight` says otherwise.
+    /// Apple's guideline for something a finger taps: the rows when no
+    /// `sidebar.touchRowHeight` is given (its own default is 32).
     static let touchRowHeight: Double = 44
-    /// What `sidebar.touchRowHeight` can be: down to 32 points, under the
-    /// guideline, for a trackpad or mouse.
+    /// What `sidebar.touchRowHeight` can be: from 32 points, its default
+    /// and under the guideline, to 60.
     static let padRowHeightRange: ClosedRange<Double> = 32...60
 
     /// The sidebar's and member list's rows on iPhone and iPad: at least
-    /// the iPad's `padRowHeight` (`sidebar.touchRowHeight`, kept in its
-    /// range) or, on iPhone (nil), 44 points, and taller when the Mac's
-    /// `rowHeight` grown by `textScale` is, at the larger text sizes.
+    /// `padRowHeight` (`sidebar.touchRowHeight`, kept in its range; 44
+    /// points when nil), and taller when the Mac's `rowHeight` grown by
+    /// `textScale` is, at the larger text sizes.
     static func touchSidebarRowHeight(rowHeight: Double, padRowHeight: Double?, textScale: Double) -> Double {
         let least = padRowHeight.map { min(padRowHeightRange.upperBound, max(padRowHeightRange.lowerBound, $0)) } ?? touchRowHeight
         return max(least, rowHeight * textScale)

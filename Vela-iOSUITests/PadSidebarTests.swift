@@ -453,12 +453,11 @@ final class PadSidebarTests: XCTestCase {
 
     // MARK: Row height
 
-    /// iPad's rows (`sidebar.touchRowHeight`): 44 points, Apple's guideline
-    /// for touch, unless someone picks shorter ones, down to 32, for a
-    /// trackpad or mouse.
-    func testRowsAre44PointsOrTheHeightChosen() throws {
-        for height in [44, 32] {
-            try launch(height == 44 ? [] : ["sidebar.touchRowHeight=\(height)"])
+    /// iPad's rows (`sidebar.touchRowHeight`): 32 points, unless someone
+    /// picks taller ones, such as 44, Apple's guideline for touch.
+    func testRowsAre32PointsOrTheHeightChosen() throws {
+        for height in [32, 44] {
+            try launch(height == 32 ? [] : ["sidebar.touchRowHeight=\(height)"])
             waitForTree(true)
             let row = try XCTUnwrap(treeRow("#swift"), "#swift's row")
             XCTAssertEqual(row.frame.height, CGFloat(height), accuracy: 0.5, "#swift's row: \(row.frame)")

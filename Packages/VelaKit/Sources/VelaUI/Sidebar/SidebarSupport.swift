@@ -69,6 +69,29 @@ enum SidebarMetrics {
     static func cornerRadius(forRowHeight height: Double) -> CGFloat {
         CGFloat(min(6, max(3, height / 3.6)))
     }
+
+    /// A network's name above its channels. On the Mac, a row tall (and 2
+    /// points more). On iPhone and iPad, where rows are touch points, a
+    /// label over its channels rather than a row to aim for: three quarters
+    /// of a row, and never under 24 points, so its name fits at the default
+    /// text size. Both grow with the larger text sizes, as the rows do.
+    static func headerHeight(forRowHeight height: Double) -> CGFloat {
+        #if os(macOS)
+        CGFloat(height) + 2
+        #else
+        CGFloat(max(24, (height * 0.75).rounded()))
+        #endif
+    }
+
+    /// The space above each network. On iPhone and iPad it shrinks with the
+    /// rows: a fifth of one, from 4 points.
+    static func groupGap(forRowHeight height: Double) -> CGFloat {
+        #if os(macOS)
+        10
+        #else
+        CGFloat(max(4, (height * 0.2).rounded()))
+        #endif
+    }
 }
 
 /// Networks folded in the sidebar, stored in `UserDefaults` via `@AppStorage`
