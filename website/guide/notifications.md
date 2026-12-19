@@ -37,7 +37,7 @@ Vela posts a notification for:
 - **Highlights**, when someone mentions you.
 - **Private messages**, every message in a one-to-one conversation.
 
-You don't get notified about the conversation you're looking at while Vela is in front. <Device mac>Click</Device><Device touch>Tap</Device> a notification to jump straight to its message in the conversation.<Device mac> If you closed Vela's window, it opens again.</Device> The first time Vela has something to tell you, <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> asks whether to allow notifications.
+You don't get notified about the conversation you're looking at while Vela is in front, or with [tiles](/guide/tiles), any conversation in a tile on screen. <Device mac>Click</Device><Device touch>Tap</Device> a notification to jump straight to its message in the conversation.<Device mac> If you closed Vela's window, it opens again.</Device> The first time Vela has something to tell you, <Device mac>macOS</Device><Device iphone>iOS</Device><Device ipad>iPadOS</Device> asks whether to allow notifications.
 
 Turn either kind off, or turn off **Play a sound**, in **Settings → Notifications**. Turning off **Highlights** stops the banners only: mentions still count in badges and go in [Activity](/guide/activity).
 

@@ -11,7 +11,7 @@ alternative:
 
 <Screenshot src="/screenshots/preset-modern.webp" devices="mac" alt="Vela's main window: the sidebar on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list, in Vela Night." eager />
 
-Vela's window has up to three panes: **navigation** on the left (or tabs along the top, or none in the Focus layout), the **conversation** in the middle and the **member list** on the right. Every part of it, down to the title bar, is drawn with your [theme](/customize/themes).
+Vela's window has up to three panes: **navigation** on the left (or tabs along the top, or none in the Focus layout), the **conversation** in the middle (or up to six side by side, in [tiles](/guide/tiles)) and the **member list** on the right. Every part of it, down to the title bar, is drawn with your [theme](/customize/themes).
 
 ## Sidebar, Tabs or Focus {#sidebar-or-tabs}
 
@@ -85,6 +85,10 @@ Messages are separated by **day dividers**. A **New** marker shows where you sto
 
 The messages work from the keyboard too. Press <kbd>⌥⌘2</kbd> to select one, move with <kbd>↑</kbd> and <kbd>↓</kbd>, and press <kbd>R</kbd> to reply, <kbd>E</kbd> to react or <kbd>Space</kbd> for all its actions; <kbd>Esc</kbd> goes back to the message field. See [The messages](/reference/keyboard-shortcuts#the-messages).
 
+## Tiles
+
+To see several conversations at once, split the conversation into **tiles**: **View → Tiles → Split Right** (<kbd>⌘D</kbd>) or **Split Down** (<kbd>⇧⌘D</kbd>), or right-click a channel and choose **Open in New Tile**. A window holds up to six, side by side, stacked or in a grid, each with its own header and message box. The one you type in is the active tile: the sidebar, the tabs and <kbd>⌘P</kbd> choose what it shows, and the member list follows it. <kbd>⌘[</kbd> and <kbd>⌘]</kbd> go from tile to tile, and **Close Tile** (<kbd>⌃⌘W</kbd>) closes one, keeping its conversation open. See [Tiles](/guide/tiles).
+
 ## The Member List
 
 The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it.
@@ -101,6 +105,9 @@ The list of people in the channel, grouped by rank. See [Member list](/guide/mem
 | Previous / next conversation, across networks | <kbd>⌥⌘↑</kbd> / <kbd>⌥⌘↓</kbd> |
 | Previous / next with unread messages | <kbd>⌥⇧⌘↑</kbd> / <kbd>⌥⇧⌘↓</kbd> |
 | This network's channels and conversations 1–9 | <kbd>⌘1</kbd> … <kbd>⌘9</kbd> |
+| Split Right / Split Down, into [tiles](/guide/tiles) | <kbd>⌘D</kbd> / <kbd>⇧⌘D</kbd> |
+| Previous / next tile | <kbd>⌘[</kbd> / <kbd>⌘]</kbd> |
+| Tile 1–6, while tiles are on screen | <kbd>⌘1</kbd> … <kbd>⌘6</kbd> |
 | Focus the sidebar or tabs, the messages, the message box or the member list | <kbd>⌥⌘1</kbd>, <kbd>⌥⌘2</kbd>, <kbd>⌥⌘3</kbd> (or <kbd>⌘L</kbd>), <kbd>⌥⌘4</kbd> |
 | Go round those four, forward / back | <kbd>F6</kbd> / <kbd>⇧F6</kbd> |
 | Pick a message, to reply, react, copy… | <kbd>⌥⌘2</kbd>, then <kbd>↑</kbd> <kbd>↓</kbd> |
@@ -110,7 +117,7 @@ All of them are listed in [Keyboard shortcuts](/reference/keyboard-shortcuts).
 
 ### With the Keyboard Alone
 
-Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Focus Tabs**), **Focus Messages**, **Focus Message Box** and **Focus Member List** go straight to one, and <kbd>F6</kbd> goes round them. The row or tab the keyboard is on has a ring in your theme's focus color.
+Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Focus Tabs**), **Focus Messages**, **Focus Message Box** and **Focus Member List** go straight to one, and <kbd>F6</kbd> goes round them. With [tiles](/guide/tiles), <kbd>F6</kbd> goes through each tile's messages and message box in turn, and the others go to the active tile's. The row or tab the keyboard is on has a ring in your theme's focus color.
 
 - **In the sidebar or the rail**, <kbd>↑</kbd> and <kbd>↓</kbd> select as they go, like Mail's mailbox list, and <kbd>Home</kbd> and <kbd>End</kbd> go to the first and the last. <kbd>←</kbd> goes from a channel to its network, and on a network folds its channels away. <kbd>→</kbd> shows them again. Type the first letters of a name to go to it.
 - **In the tabs**, <kbd>←</kbd> and <kbd>→</kbd> select the tab beside, and <kbd>↑</kbd> and <kbd>↓</kbd> go between the network row and the channel row.

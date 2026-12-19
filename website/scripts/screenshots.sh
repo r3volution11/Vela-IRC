@@ -121,6 +121,17 @@ shot search-messages  1280x800 1400 --theme "Vela Night" --preset modern --comma
 # match of "the" from the newest.
 shot find-in-conversation 1280x800 1400 --theme "Vela Night" --preset modern --find the --find-current 4
 
+# Tiles (--tiles turns tiling on in a Release build; Vela Dev has it): two
+# conversations side by side; four in a grid, by night and by day; and with
+# tabs, the Tiles tab in the network row and a tab for each tile below it.
+# --tile names each tile's conversation in reading order, and the first is
+# the active one. A bigger window, so each tile has room for its messages.
+tiles=(--tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1)
+shot tiles-side-by-side 1440x900 1600 --theme "Vela Night" --preset modern --tiles --tile "#vela" --tile "#vela-offtopic" --active-tile 1
+shot tiles-grid         1440x900 1600 --theme "Vela Night" --preset modern "${tiles[@]}"
+shot tiles-grid-day     1440x900 1600 --theme "Vela Day"   --preset modern "${tiles[@]}"
+shot tiles-tabs         1440x900 1600 --theme "Vela Night" --preset tabbed --tiles --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --active-tile 1
+
 # The home page's layout showcase (.vitepress/theme/layoutShowcase.json):
 # every window layout, message style and density in each of its themes
 # (layouts/), then each option of its "Make It Yours" cards (tweaks/). These

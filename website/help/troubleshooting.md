@@ -137,6 +137,10 @@ If the sidebar is a thin rail of icons, it's collapsed: tap the sidebar button a
 
 See [Focus](/guide/presets#focus).
 
+## Only One Tile Shows {#one-tile}
+
+When the window is too small for every [tile](/guide/tiles) to have room for a few lines and its message box, Vela shows the active tile alone, and its header says "2 of 4". Make the window bigger<Device touch>, use a smaller text size</Device>, or <Device mac>click</Device><Device touch>tap</Device> "2 of 4" to go to another tile or **Untile**.<Device ipad> An iPad window too narrow for the sidebar beside the conversation always shows one tile at a time.</Device><Device iphone> With your iPhone upright and the keyboard up, the other tile folds to its header; tap it to switch.</Device> See [When the Tiles Don't Fit](/guide/tiles#folding).
+
 ## Spelling or Autocorrect Doesn't Behave as Expected {#typing}
 
 ::: device mac
@@ -349,7 +353,7 @@ If you used Vela before this setting existed, nothing changed for you: your hist
 
 ### ⌘W Closed a Channel Instead of the Window <Badge text="Mac" /> {#command-w}
 
-<kbd>⌘W</kbd> closes the tab, as in a browser: it does what the selected tab's **×** does, and asks first where that asks. <kbd>⇧⌘W</kbd> closes the window. Closed something by mistake? <kbd>⌘Z</kbd> right away, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>), brings it back. See [Leave or remove](/guide/joining-channels#leave-or-remove).
+<kbd>⌘W</kbd> closes the tab, as in a browser: it does what the selected tab's **×** does, and asks first where that asks. <kbd>⇧⌘W</kbd> closes the window. With [tiles](/guide/tiles), <kbd>⌃⌘W</kbd> closes just the tile and keeps its conversation open. Closed something by mistake? <kbd>⌘Z</kbd> right away, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>), brings it back. See [Leave or remove](/guide/joining-channels#leave-or-remove).
 
 ### Which macOS Versions Does Vela Support? <Badge text="Mac" /> {#which-macos-versions-does-vela-support}
 

@@ -42,12 +42,12 @@ Every command, with or without a shortcut, is also among the commands in [Search
 | Previous conversation with unread messages | <kbd>⌥⇧⌘↑</kbd> |
 | Next conversation with unread messages | <kbd>⌥⇧⌘↓</kbd> |
 | Open or close [Activity](/guide/activity), your mentions in every channel (**Go → Activity**) | <kbd>⇧⌘A</kbd> |
-| Channel or conversation 1–9 of the current network, in tab order (the console has no number) | <kbd>⌘1</kbd> … <kbd>⌘9</kbd> |
+| Channel or conversation 1–9 of the current network, in tab order (the console has no number). While [tiles](#tiles) are on screen, <kbd>⌘1</kbd>–<kbd>⌘6</kbd> go to the tiles instead | <kbd>⌘1</kbd> … <kbd>⌘9</kbd> |
 | Focus the sidebar, or the tabs (**Go → Focus Sidebar** or **Focus Tabs**; the [Focus layout](/guide/presets#focus) has neither) | <kbd>⌥⌘1</kbd> |
 | Focus the messages | <kbd>⌥⌘2</kbd> |
 | Focus the message box | <kbd>⌘L</kbd>, or <kbd>⌥⌘3</kbd> on a Mac |
 | Focus the member list, showing it first if it's hidden | <kbd>⌥⌘4</kbd> |
-| Next / previous area: the sidebar or tabs (unless the layout is Focus), the messages, the message box and the member list, in turn | <kbd>F6</kbd> / <kbd>⇧F6</kbd> |
+| Next / previous area: the sidebar or tabs (unless the layout is Focus), the messages, the message box and the member list, in turn. With [tiles](#tiles), each tile's messages and message box in turn | <kbd>F6</kbd> / <kbd>⇧F6</kbd> |
 
 ## The Sidebar
 
@@ -91,6 +91,30 @@ With the member list focused (<kbd>⌥⌘4</kbd>). The highlighted person has a 
 | Filter the list | type a name |
 | From the filter, back to the list | <kbd>↓</kbd> |
 | Clear the filter, then go back to the message box | <kbd>Esc</kbd> |
+
+## Tiles
+
+With [tiles](/guide/tiles), several conversations at once. The commands are in **View → Tiles**<Device iphone> (on iPhone, among the commands in Search or Commands)</Device>.
+
+| Action | Shortcut |
+| --- | --- |
+| Split Right: a new tile to the right of the active one (on iPhone, **Split**: below it, or beside it in landscape) | <kbd>⌘D</kbd> |
+| Split Down: a new tile below the active one (not on iPhone) | <kbd>⇧⌘D</kbd> |
+| Close Tile, keeping its conversation open | <kbd>⌃⌘W</kbd> |
+| Previous / next tile, in reading order, wrapping around (**Show Previous Tile**, **Show Next Tile**) | <kbd>⌘[</kbd> / <kbd>⌘]</kbd> |
+| Tile 1–6, in reading order, while the tiles are on screen | <kbd>⌘1</kbd> … <kbd>⌘6</kbd> |
+| The active tile's messages / message box | <kbd>⌥⌘2</kbd> / <kbd>⌘L</kbd> |
+| Cancel dragging a conversation onto the tiles <Badge text="Mac" /> | <kbd>Esc</kbd> |
+
+In an empty tile, where you choose a conversation:
+
+| Action | Shortcut |
+| --- | --- |
+| Pick a conversation | <kbd>↑</kbd> <kbd>↓</kbd> |
+| Show it in this tile | <kbd>Return</kbd> |
+| Clear the search, or with nothing typed, close the tile | <kbd>Esc</kbd> |
+
+<Device mac>With **Keyboard navigation** on in **System Settings → Keyboard**, <kbd>Tab</kbd> reaches the dividers between tiles, and <kbd>←</kbd> <kbd>→</kbd> (or <kbd>↑</kbd> <kbd>↓</kbd> between stacked tiles) move one 5%.</Device><Device touch>With VoiceOver, swipe up or down on a divider between tiles to move it 5%.</Device> **Close Tab** (<kbd>⌘W</kbd>) still closes the active tile's conversation, and its tile goes with it.
 
 ## View
 

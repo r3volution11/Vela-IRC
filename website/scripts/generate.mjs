@@ -1,7 +1,7 @@
 // Generates the reference partials the site includes, straight from the
 // app's sources, so the website can't drift from the code:
 //
-//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, SyncSettings.swift), badged for the Mac or iPhone and iPad (SettingCommands.swift)
+//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, TileSettings.swift, SyncSettings.swift), badged for the Mac or iPhone and iPad (SettingCommands.swift)
 //   _generated/presets.md        what each preset choice sets (Presets.swift)
 //   _generated/theme-tokens.md   the token reference (docs/THEMES.md, between its TOKEN TABLE markers)
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
@@ -85,8 +85,11 @@ mkdirSync(out, { recursive: true })
 
 const settingKeysSwift = read('Packages/VelaKit/Sources/VelaStore/SettingKeys.swift')
 const navigationSwift = read('Packages/VelaKit/Sources/VelaStore/NavigationSettings.swift')
+// Tiling's settings, kept in a file of their own while tiling is built
+// (and listed by the app only while it's on): documented with the rest.
+const tileSwift = read('Packages/VelaKit/Sources/VelaStore/TileSettings.swift')
 const syncSwift = read('Packages/VelaKit/Sources/VelaStore/Sync/SyncSettings.swift')
-const settingsSwift = settingKeysSwift + '\n' + navigationSwift + '\n' + syncSwift
+const settingsSwift = settingKeysSwift + '\n' + navigationSwift + '\n' + tileSwift + '\n' + syncSwift
 
 // Enums stored as strings: `public enum ChatLayout: String, … { case classic … }`.
 // `enums` holds each one's values as written in settings.json; `enumCases`
@@ -107,16 +110,25 @@ for (const [, property, type, key, rawDefault, summary] of settingsSwift.matchAl
 }
 
 // Display order: SettingsCatalog.all, then NavigationSettingsCatalog.descriptors,
-// then SyncSettingsCatalog.descriptors.
+// TileSettingsCatalog.descriptors and SyncSettingsCatalog.descriptors.
 const catalogBody = (swift, marker) => {
   const start = swift.indexOf(marker)
   if (start < 0) fail(`couldn't find ${marker}`)
   // The array literal ends at the first `]` after the marker's own `[…]`.
   return swift.slice(start, swift.indexOf(']', start + marker.length))
 }
+function tileCatalogBody() {
+  const start = tileSwift.indexOf('public static var descriptors: [SettingDescriptor]')
+  const end = tileSwift.indexOf('static let numberRanges', start)
+  if (start < 0 || end < 0) fail("couldn't find TileSettingsCatalog.descriptors; has TileSettings.swift changed shape?")
+  return tileSwift.slice(start, end)
+}
 const order = [
   ...catalogBody(settingKeysSwift, 'public static var all: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
   ...catalogBody(navigationSwift, 'static var descriptors: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
+  // Its list starts with `guard TilingFeature.isEnabled else { return [] }`,
+  // whose `]` would end catalogBody's: read up to its number ranges instead.
+  ...tileCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g),
   ...catalogBody(syncSwift, 'static var descriptors: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
 ].map((m) => m[1])
 
@@ -186,8 +198,12 @@ const metadataSwift = read('Packages/VelaKit/Sources/VelaStore/SettingsMetadata.
 const rangesStart = metadataSwift.indexOf('static let numberRanges')
 if (rangesStart < 0) fail("couldn't find SettingsMetadata.numberRanges")
 const rangesBody = metadataSwift.slice(rangesStart, metadataSwift.indexOf(']', metadataSwift.indexOf('= [', rangesStart) + 3))
+// TileSettingsCatalog.numberRanges has tiling's, in the same form.
+const tileRangesStart = tileSwift.indexOf('static let numberRanges')
+if (tileRangesStart < 0) fail("couldn't find TileSettingsCatalog.numberRanges")
+const tileRangesBody = tileSwift.slice(tileRangesStart, tileSwift.indexOf(']', tileSwift.indexOf('= [', tileRangesStart) + 3))
 const numberRanges = new Map(
-  [...rangesBody.matchAll(/"([^"]+)":\s*(-?[\d_.]+)\.\.\.(-?[\d_.]+)/g)].map(([, key, low, high]) => [
+  [...(rangesBody + '\n' + tileRangesBody).matchAll(/"([^"]+)":\s*(-?[\d_.]+)\.\.\.(-?[\d_.]+)/g)].map(([, key, low, high]) => [
     key,
     [low, high].map((n) => Number(n.replace(/_/g, '')).toLocaleString('en-US')),
   ]),
@@ -201,7 +217,7 @@ const settings = order.map((property) => {
   return { ...definition, category: definition.key.split('.')[0], default: settingDefault(definition), typeLabel }
 })
 for (const key of numberRanges.keys()) {
-  if (!settings.some((s) => s.key === key)) fail(`SettingsMetadata.numberRanges has unknown key ${key}`)
+  if (!settings.some((s) => s.key === key)) fail(`SettingsMetadata.numberRanges or TileSettingsCatalog.numberRanges has unknown key ${key}`)
 }
 const settingKeys = new Set(settings.map((s) => s.key))
 
@@ -280,7 +296,7 @@ for (const setting of settings) {
   byCategory.get(setting.category).push(setting)
 }
 
-let settingsMd = `<!-- Generated by website/scripts/generate.mjs from SettingKeys.swift, NavigationSettings.swift and SyncSettings.swift. Don't edit. -->\n`
+let settingsMd = `<!-- Generated by website/scripts/generate.mjs from SettingKeys.swift, NavigationSettings.swift, TileSettings.swift and SyncSettings.swift. Don't edit. -->\n`
 for (const [category, entries] of byCategory) {
   settingsMd += `\n## ${categoryNames[category] ?? category}\n\n| Setting | Description |\n| --- | --- |\n`
   for (const s of entries) {

@@ -104,6 +104,14 @@
 - [x] **Accessibility across Vela:** VoiceOver, the keyboard alone, large text, and the system's motion, contrast and color settings
 - [x] **Read markers** (`draft/read-marker`), so what you read on one device is read on the others
 
+## Milestone 7: tiles (2.5)
+
+- [x] **Tiles:** several conversations at once in one window, up to six on the Mac, four on iPad and two on iPhone, each with its own message box
+- [x] Split, drag onto a tile, arrange side by side, stacked or in a grid, and resize with the dividers
+- [x] Tiles in the tab stacks, with Tile Tab Stack and Untile
+- [x] Folding when the window is too small, and on iPhone while the keyboard is up
+- [x] Tiles reopen at launch on each device, never synced
+
 ## Later
 
 - **Private Cloud Compute for long catch-ups** in releases (opt-in, macOS 27; built, in development builds for now), once Apple grants Vela the entitlement
