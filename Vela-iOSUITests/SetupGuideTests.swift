@@ -232,9 +232,12 @@ final class SetupGuideTests: XCTestCase {
         let app = launch(["--nick-taken"])
         let title = app.staticTexts["Choose Another Nickname"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the sheet")
-        // Dragged down by its top, above the title (the grabber's row).
-        let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.2))
-        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 500)), withVelocity: .fast, thenHoldForDuration: 0)
+        // Dragged down by its grabber, 20 points above the title (which has
+        // 28 of padding over it). 1.2 titles up was just above the sheet's
+        // top edge, on the dimmed conversation: iOS 26 leaves a drag from
+        // there alone, where iOS 27 lets it take the sheet.
+        let grabber = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: -20))
+        grabber.press(forDuration: 0.05, thenDragTo: grabber.withOffset(CGVector(dx: 0, dy: 500)), withVelocity: .fast, thenHoldForDuration: 0)
         XCTAssertTrue(title.waitForNonExistence(timeout: 5), "put off")
         XCTAssertTrue(element("Libera.Chat needs another nickname", in: app).waitForExistence(timeout: 5), "the bubble")
         app.buttons["Choose…"].tap()
