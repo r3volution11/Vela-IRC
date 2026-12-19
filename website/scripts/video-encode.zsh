@@ -11,6 +11,11 @@
 # a jump wherever the flow ends. H.264 (High), no audio, faststart.
 
 : ${VELA_VIDEO_CRF:=26}
+# Clips that ship inside the app too (What's New's), a notch smaller:
+# CRF 28, which keeps their text as sharp to the eye.
+typeset -gA clip_crf=(
+  mac-tiles 28 ipad-tiles 28 mac-find-in-conversation 28 mac-search-or-commands 28
+)
 
 encode_clip() {
   local recording=$1 name=$2 width=$3 start=$4 end=$5 poster=$6 filters=${7:-}
@@ -35,7 +40,7 @@ encode_clip() {
   offset=$(( duration - fade ))
   if ! ffmpeg -nostdin -y -loglevel error -i "$tmp/body.mp4" -loop 1 -framerate 30 -t 0.8 -i "$tmp/first.png" \
       -filter_complex "[0:v]fps=30,settb=AVTB[body];[1:v]scale=out_color_matrix=bt709,format=yuv420p,setsar=1,fps=30,settb=AVTB[still];[body][still]xfade=transition=fade:duration=${fade}:offset=${offset},format=yuv420p" \
-      -c:v libx264 -profile:v high -pix_fmt yuv420p -crf "$VELA_VIDEO_CRF" -preset slow \
+      -c:v libx264 -profile:v high -pix_fmt yuv420p -crf "${clip_crf[$name]:-$VELA_VIDEO_CRF}" -preset slow \
       -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart -an "$videos/$name.mp4"; then
     echo "$name: couldn't encode the video" >&2
     rm -rf "$tmp"; return 1

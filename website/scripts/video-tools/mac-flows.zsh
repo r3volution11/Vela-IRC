@@ -25,6 +25,7 @@ app=~/Applications/"Vela Dev.app"
 saved=$tools/saved-settings
 window=(80 60 1280 800)            # the main window: x y width height
 park=(180 640)                     # where the pointer rests: the sidebar, below its rows
+clicks=-k                          # screencapture draws the clicks, unless Vela does (shown)
 
 # MARK: The VM's settings
 
@@ -92,6 +93,21 @@ launch() {
   sleep 0.5
   $V move $park 0.3
   sleep ${settle:-5}
+}
+
+# launch_shown [demo args…]: as launch, with the input shown: Vela Dev
+# draws each click and drag, and a caption of the keys pressed, at the
+# window's bottom left (--show-touches), in place of screencapture's
+# clicks. The text system's inline predictions, completions and
+# corrections are off for this launch only (the argument domain, never the
+# VM's settings): a prediction would sit in the clip, and the keys that
+# match it never reach Vela, so the caption would miss them.
+launch_shown() {
+  clicks=
+  launch --show-touches -NSAutomaticInlinePredictionEnabled NO -NSAutomaticTextCompletionEnabled NO \
+    -NSAutomaticSpellingCorrectionEnabled NO -NSAutomaticQuoteSubstitutionEnabled NO \
+    -NSAutomaticDashSubstitutionEnabled NO -NSAutomaticCapitalizationEnabled NO \
+    -NSAutomaticPeriodSubstitutionEnabled NO "$@"
 }
 
 quit_vela() {
@@ -180,7 +196,7 @@ record() {
   print -r -- "${(j:,:)rect}" >"$out.rect"
   dismiss_notifications
   rm -f "$out"
-  screencapture -x -v -k -R"${(j:,:)rect}" "$out" &
+  screencapture -x -v ${clicks:+$clicks} -R"${(j:,:)rect}" "$out" &
   recorder=$! started_at=$EPOCHREALTIME
   sleep 1.3                         # still, before anything moves
 }
@@ -200,6 +216,20 @@ finish() {
 
 hold() { sleep $1 }
 rest() { $V move $park }            # the pointer back to its resting place
+
+# center <element args…>: "x y" of the element's center, in screen points.
+center() {
+  local box=($($V wait-el "$@"))
+  (( ${#box} == 4 )) || { echo "$flow: no element $1" >&2; return 1 }
+  print -r -- "$(( box[1] + box[3] / 2 )) $(( box[2] + box[4] / 2 ))"
+}
+
+# frame_of <element args…>: "x y w h" of the element, in screen points.
+frame_of() {
+  local box=($($V wait-el "$@"))
+  (( ${#box} == 4 )) || { echo "$flow: no element $1" >&2; return 1 }
+  print -r -- "${box[*]}"
+}
 
 # MARK: The flows
 
@@ -382,6 +412,118 @@ flow_activity() {
   finish 2.4
 }
 
+# What's New in 2.5 (WhatsNewHeadlines), with the input shown
+# (launch_shown): the touch marks at the pointer and the keys' caption.
+
+# Tiles: Split Right (⌘D) and Split Down (⇧⌘D), each choosing its
+# conversation in the new tile's field; marisol dragged from the sidebar
+# onto the bottom of #vela's tile; the divider between the columns
+# dragged; and Grid, from the title bar's commands, evening them out
+# again. Without the member list, so four tiles have room.
+#
+# Finding elements takes a moment in a window of tiles, so a run first
+# goes through the splits unrecorded and notes where everything is; the
+# demo starts again (with no tiles: it doesn't keep them), and the
+# recorded run goes by those places. The new tiles' fields are clicked:
+# they don't take the keys by themselves yet.
+flow_tiles() {
+  local field=("Choose a conversation for this tile" --role AXTextField)
+  launch_shown --set memberList.visible=false
+  local row=($(center "Conversation with marisol" --role AXButton))
+  $V key cmd+d
+  hold 1
+  local first=($(center "${field[@]}"))
+  $V click $first
+  $V type swift 0.05
+  $V key return
+  hold 1
+  $V key cmd+shift+d
+  hold 1
+  local second=($(center "${field[@]}"))
+  $V click $second
+  $V type off 0.05
+  $V key return
+  hold 1.5
+  local tile=($(frame_of "#vela, Libera.Chat, Tile 1 of 3" --contains))
+  local n box=() divider=()
+  for n in 1 2; do
+    box=($($V find "Divider between" --contains --role AXSlider --nth $n))
+    (( ${#box} == 4 && box[4] > box[3] * 4 )) && { divider=($box); break }
+  done
+  (( ${#row} == 2 && ${#first} == 2 && ${#second} == 2 && ${#tile} == 4 && ${#divider} == 4 )) || {
+    echo "$flow: couldn't find where everything is" >&2
+    return 1
+  }
+  local dx=$(( divider[1] + divider[3] / 2 )) dy=$(( divider[2] + divider[4] / 3 ))
+
+  launch_shown --set memberList.visible=false
+  record
+  $V key cmd+d
+  hold 0.35
+  $V click $first 0.4
+  $V type swift 0.1
+  hold 0.2
+  $V key return
+  hold 0.7
+  $V key cmd+shift+d
+  hold 0.35
+  $V click $second 0.4
+  $V type off 0.11
+  hold 0.2
+  $V key return
+  hold 0.7
+  $V drag $row $(( tile[1] + tile[3] / 2 )) $(( tile[2] + tile[4] - 80 )) 0.65
+  hold 0.7
+  $V drag $dx $dy $(( dx - 160 )) $dy 0.45
+  hold 0.6
+  $V key cmd+shift+p
+  hold 0.3
+  $V type grid 0.1
+  hold 0.3
+  $V key return
+  rest
+  finish 1.3
+}
+
+# Find in Conversation: ⌘F, a word, Return back through older matches
+# (the list scrolling to them) and ⇧Return to a newer one, then Esc.
+flow_find_in_conversation() {
+  launch_shown
+  record
+  $V key cmd+f
+  hold 0.8
+  $V type the 0.16
+  hold 1.3
+  local i
+  for i in {1..4}; do
+    $V key return
+    hold 0.75
+  done
+  hold 0.2
+  $V key shift+return
+  hold 1.1
+  $V key escape
+  finish 1.2
+}
+
+# Search or Commands: the title bar's field, a search of your messages,
+# then > and a command.
+flow_search_or_commands() {
+  launch_shown
+  record
+  $V click-el "Search or Commands" --role AXTextField
+  hold 0.3
+  $V type release 0.13
+  hold 1.6
+  $V key cmd+a
+  hold 0.3
+  $V type "> toggle member" 0.11
+  hold 1.2
+  $V key return
+  rest
+  finish 1.4
+}
+
 flow=$1 out=${2:-}
 case $flow in
   setup) setup; exit ;;
@@ -392,7 +534,7 @@ fn=flow_${flow//-/_}
 [[ -n $out ]] || { echo "usage: mac-flows.zsh <flow> <out.mov>" >&2; exit 2 }
 # A step that fails (an element that never appears) ends the flow, and
 # the recording with it, rather than leaving a clip of the wrong thing.
-trap '[[ -n $recorder ]] && kill -INT $recorder 2>/dev/null; quit_vela' EXIT
+trap '[[ -n $recorder ]] && { kill -INT $recorder; sleep 1; kill -KILL $recorder } 2>/dev/null; quit_vela' EXIT
 setopt err_exit
 $fn
 setopt no_err_exit

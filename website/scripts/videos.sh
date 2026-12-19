@@ -13,7 +13,9 @@
 #
 # The flows, each a guide page's: quick-connect, discover, navigation,
 # tabs, image-viewer, catch-up, recap, command-palette, themes, activity.
-# Every device has all ten.
+# Every device has those ten. What's New in 2.5 has three more, which show
+# the touches and keys (--show-touches): tiles (iPad and Mac), and
+# find-in-conversation and search-or-commands (Mac).
 #
 # iPhone and iPad: it builds Vela for the Simulator (Debug, in
 # build/ios-videos, named "Vela" as the App Store's is), makes
@@ -53,13 +55,16 @@ derived="$root/build/ios-videos"
 theme=${VELA_VIDEO_THEME:-Vela Night}
 source "$root/website/scripts/video-encode.zsh"
 
-flows=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity)
+flows=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
+  tiles find-in-conversation search-or-commands)
 devices=(iphone ipad mac)
+# The flows only some devices have; the rest are on every one.
+typeset -A only_on=(tiles "ipad mac" find-in-conversation mac search-or-commands mac)
 # Each flow's test in WebsiteVideoTests.
 typeset -A tests=(
   quick-connect testQuickConnect discover testDiscover navigation testNavigation tabs testTabs
   image-viewer testImageViewer catch-up testCatchUp recap testRecap command-palette testCommandPalette
-  themes testThemes activity testActivity
+  themes testThemes activity testActivity tiles testTiles
 )
 # The poster: a frame this far into each clip, in seconds.
 typeset -A iphone_poster=(
@@ -68,7 +73,7 @@ typeset -A iphone_poster=(
 )
 typeset -A ipad_poster=(
   quick-connect 5 discover 9.2 navigation 2.5 tabs 3.5 image-viewer 5
-  catch-up 5 recap 11.5 command-palette 6.5 themes 2.5 activity 2.5
+  catch-up 5 recap 11.5 command-palette 6.5 themes 2.5 activity 2.5 tiles 11.5
 )
 
 # The clips asked for, as device-flow: every one with no arguments.
@@ -82,6 +87,10 @@ for arg in "${@:-all}"; do
       if (( ${flows[(Ie)$arg]} )); then
         for d in "${devices[@]}"; do wanted+=("$d-$arg"); done
       elif [[ $arg == (iphone|ipad|mac)-* ]] && (( ${flows[(Ie)${arg#*-}]} )); then
+        [[ -z ${only_on[${arg#*-}]:-} || " ${only_on[${arg#*-}]} " == *" ${arg%%-*} "* ]] || {
+          echo "No $arg: ${arg#*-} is only on ${only_on[${arg#*-}]}." >&2
+          exit 2
+        }
         wanted+=("$arg")
       else
         echo "No flow or clip named $arg. Flows: ${flows[*]}; devices: ${devices[*]}." >&2
@@ -89,7 +98,13 @@ for arg in "${@:-all}"; do
       fi ;;
   esac
 done
-wanted=(${(u)wanted})
+# Only the devices a flow is on.
+kept=()
+for clip in "${wanted[@]}"; do
+  flow=${clip#*-}
+  [[ -z ${only_on[$flow]:-} || " ${only_on[$flow]} " == *" ${clip%%-*} "* ]] && kept+=("$clip")
+done
+wanted=(${(u)kept})
 iphone_flows=() ipad_flows=() mac_flows=()
 for clip in "${wanted[@]}"; do
   case $clip in

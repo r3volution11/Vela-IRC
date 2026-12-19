@@ -350,6 +350,50 @@ final class WebsiteVideoTests: XCTestCase {
         finish("themes")
     }
 
+    /// tiles, for What's New in 2.5 (iPad; the iPhone has no clip of it
+    /// yet), with the touches shown: touch and hold #swift in the sidebar
+    /// and Open in New Tile, then marisol's conversation dragged from the
+    /// sidebar onto the bottom of #swift's tile (text, not #macdev's
+    /// GIFs, which would make the file bigger), and a tap on #vela's tile
+    /// to switch to it.
+    func testTiles() throws {
+        try XCTSkipUnless(isPad, "iPad only")
+        // Without the member list, as on the Mac: it comes and goes with
+        // the active tile's conversation, and the tiles would jump.
+        launch(["--show-touches", "--set", "memberList.visible=false"])
+        wait(for: composer, 30)
+        pause(3)
+        record("tiles")
+
+        let swift = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
+        swift.press(forDuration: 1.0)
+        pause(0.9)
+        tap(menuItem("Open in New Tile"), then: 1.2)
+        let second = tile(2, of: 2)
+        wait(for: second)
+
+        // The system's drag and drop: touch, hold until it lifts, move.
+        let marisol = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Conversation with marisol'")).firstMatch
+        let target = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
+        marisol.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.9, thenDragTo: target, withVelocity: XCUIGestureVelocity(rawValue: 500), thenHoldForDuration: 0.7)
+        wait(for: tile(3, of: 3))
+        pause(1.0)
+
+        // A tap in #vela's messages makes it the active tile: beside
+        // doug's "on it", clear of the GIF, the links and the names.
+        let first = tile(1, of: 3)
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.68)).tap()
+        pause(1.2)
+        finish("tiles")
+    }
+
+    /// Tile `number` of `count`, by what VoiceOver says of where it is.
+    private func tile(_ number: Int, of count: Int) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "value BEGINSWITH %@", "Tile \(number) of \(count)")).firstMatch
+    }
+
     /// activity: the bell, the list of mentions and replies, and one of
     /// them, in its channel.
     func testActivity() {
