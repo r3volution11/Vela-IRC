@@ -195,7 +195,7 @@ struct SantaFlybyView: View {
             if let frameTime {
                 SantaCanvas(scene: scene, flight: flight, time: frameTime - SnowOptions.stillTime - Self.clipLeadIn)
             } else if let flying {
-                if let film = flying.film, !flying.leaving, film.size == size {
+                if let film = flying.film, !flying.leaving, film.isDrawn(for: size) {
                     SantaLayers(film: film, start: flying.start)
                 } else {
                     TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
@@ -351,20 +351,33 @@ struct SantaFilm {
     /// responsive; nil if they can't be drawn (Vela then draws the crossing
     /// as it goes). The flight waits for them, so a slow Mac starts it a
     /// little later rather than dropping frames.
+    ///
+    /// Core Graphics draws each one, into a bitmap of its own
+    /// (``picture(of:width:height:scale:)``), never `ImageRenderer.cgImage`:
+    /// on iOS that kept about 3 MB for every picture it made, after the
+    /// flight too (Vela took over 600 MB on an iPhone 17 with the films
+    /// behind and in Set Up Vela, against about 50 MB this way). One
+    /// renderer draws them all.
     static func make(scene: WelcomeScene, flight: SantaFlight, size: CGSize, scale: CGFloat) async -> SantaFilm? {
-        guard size.width > 0, size.height > 0 else { return nil }
+        guard size.width > 0, size.height > 0, scale > 0 else { return nil }
         let length = SantaFlight.length * size.width
         let box = WelcomeSanta(look: SantaOptions.look).bounds(length: length)
         let frame = CGSize(width: ceil(box.width + 6), height: ceil(box.height + 6))
+        let width = Int((frame.width * scale).rounded(.up)), height = Int((frame.height * scale).rounded(.up))
+        var renderer: ImageRenderer<SantaPicture>?
         var pictures: [CGImage] = []
         pictures.reserveCapacity(count)
         let clock = ContinuousClock()
         var sliceStart = clock.now
         for k in 0..<count {
             guard let pose = flight.pose(at: time(k), size: size) else { return nil }
-            let renderer = ImageRenderer(content: SantaPicture(scene: scene, size: size, pose: pose, length: length).frame(width: frame.width, height: frame.height))
-            renderer.scale = scale
-            guard let picture = renderer.cgImage else { return nil }
+            let content = SantaPicture(scene: scene, size: size, pose: pose, length: length, frame: frame)
+            if let renderer {
+                renderer.content = content
+            } else {
+                renderer = ImageRenderer(content: content)
+            }
+            guard let renderer, let picture = picture(of: renderer, width: width, height: height, scale: scale) else { return nil }
             pictures.append(picture)
             if k < count - 1, clock.now - sliceStart >= slice {
                 try? await Task.sleep(for: .milliseconds(4))
@@ -375,19 +388,43 @@ struct SantaFilm {
         return SantaFilm(scene: scene, size: size, scale: scale, frame: frame, pictures: pictures)
     }
 
+    /// The renderer's picture, drawn by Core Graphics into a bitmap
+    /// `width` by `height` pixels, `scale` of them a point: no GPU, and
+    /// nothing kept but the picture.
+    static func picture(of renderer: ImageRenderer<some View>, width: Int, height: Int, scale: CGFloat) -> CGImage? {
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        renderer.render(rasterizationScale: scale) { _, draw in draw(context) }
+        return context.makeImage()
+    }
+
     /// Whether it's drawn for this scene, size and scale.
     func fits(scene: WelcomeScene, size: CGSize, scale: CGFloat) -> Bool {
         self.scene == scene && self.size == size && self.scale == scale
+    }
+
+    /// Whether it's drawn for a scene `size`, to within a point: the view
+    /// that shows it lays out on whole pixels, so a scene 426.12 points
+    /// wide is 426 there (in Set Up Vela's band, on an iPhone).
+    func isDrawn(for size: CGSize) -> Bool {
+        abs(size.width - self.size.width) < 1 && abs(size.height - self.size.height) < 1
     }
 }
 
 /// One of the film's pictures: the team level in the middle, lit from where
 /// the moon or sun would be if the team were turned as `pose` has it.
-private struct SantaPicture: View {
+struct SantaPicture: View {
     let scene: WelcomeScene
     let size: CGSize
     let pose: SantaFlight.Pose
     let length: CGFloat
+    /// The picture's size, in points.
+    let frame: CGSize
 
     var body: some View {
         Canvas { context, frame in
@@ -404,6 +441,7 @@ private struct SantaPicture: View {
                 light: CGPoint(x: middle.x + level.x, y: middle.y + level.y), gallopPhase: pose.gallop
             )
         }
+        .frame(width: frame.width, height: frame.height)
     }
 }
 
@@ -453,7 +491,9 @@ final class SantaLayersPlatformView: PlatformView {
         #else
         layer.addSublayer(sky)
         isUserInteractionEnabled = false
+        // Decoration: nothing here for VoiceOver or the accessibility tree.
         isAccessibilityElement = false
+        accessibilityElementsHidden = true
         #endif
     }
 
@@ -510,7 +550,7 @@ final class SantaLayersPlatformView: PlatformView {
         team.removeAllAnimations()
         team.isHidden = true
         builtSize = bounds.size
-        guard let film, let start, bounds.size == film.size, let first = film.pictures.first else { return }
+        guard let film, let start, film.isDrawn(for: bounds.size), let first = film.pictures.first else { return }
         team.bounds = CGRect(origin: .zero, size: film.frame)
         team.contentsScale = film.scale
         team.contents = first

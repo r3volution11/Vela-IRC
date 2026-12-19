@@ -84,6 +84,23 @@ struct HolidaySantaTests {
         #expect(view.team.animationKeys() == nil)
     }
 
+    /// The view lays out on whole pixels: a scene 600.33 points wide is
+    /// 600 there, and the team still flies (in Set Up Vela's band, on an
+    /// iPhone, it didn't). A scene of another size waits for its own film.
+    @Test func theTeamFliesInAViewLaidOutOnWholePixels() async throws {
+        let sceneSize = CGSize(width: 600.33, height: 380.25)
+        let film = try #require(await SantaFilm.make(scene: WelcomeScene(theme: .fallbackDark), flight: SantaFlight(exit: .starfield), size: sceneSize, scale: 3))
+        let view = SantaLayersPlatformView(frame: CGRect(origin: .zero, size: size))
+        view.layout()
+        view.update(film: film, start: Date())
+        #expect(!view.team.isHidden)
+        #expect(view.team.animationKeys()?.count == 3)
+        let other = SantaLayersPlatformView(frame: CGRect(x: 0, y: 0, width: 500, height: 300))
+        other.layout()
+        other.update(film: film, start: Date())
+        #expect(other.team.isHidden)
+    }
+
     @Test func theReindeerGallopAsHeFlies() throws {
         let flight = SantaFlight(exit: .starfield)
         let a = try #require(flight.pose(at: 1, size: size)), b = try #require(flight.pose(at: 1.2, size: size))
@@ -151,15 +168,42 @@ struct HolidaySantaTests {
         #expect(mask.width == 240 && mask.height == 160)
     }
 
-    /// The share of a picture's pixels with something drawn.
-    static func paintedShare(of image: CGImage) -> Double {
+    /// Core Graphics draws each picture (on iOS, `ImageRenderer.cgImage`
+    /// kept GPU memory for every one): the same picture, the right way up.
+    @Test func eachPictureIsDrawnAsTheRendererWouldDrawIt() throws {
+        let scene = WelcomeScene(theme: .fallbackDark)
+        let pose = try #require(SantaFlight(exit: .streaks).pose(at: 2, size: size))
+        let length = SantaFlight.length * size.width
+        let box = WelcomeSanta(look: SantaOptions.look).bounds(length: length)
+        let frame = CGSize(width: ceil(box.width + 6), height: ceil(box.height + 6))
+        let renderer = ImageRenderer(content: SantaPicture(scene: scene, size: size, pose: pose, length: length, frame: frame))
+        renderer.scale = 2
+        let expected = try #require(renderer.cgImage)
+        let drawn = try #require(SantaFilm.picture(of: renderer, width: Int(frame.width * 2), height: Int(frame.height * 2), scale: 2))
+        #expect(drawn.width == expected.width && drawn.height == expected.height)
+        #expect(Self.paintedShare(of: drawn) > 0.05)
+        // Pixel for pixel, all but the antialiasing.
+        let a = Self.pixels(of: drawn), b = Self.pixels(of: expected)
+        let difference = zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+        #expect(Double(difference) / Double(a.count * 255) < 0.02)
+    }
+
+    /// A picture's pixels, premultiplied RGBA, top row first.
+    static func pixels(of image: CGImage) -> [UInt8] {
         let w = image.width, h = image.height
         var pixels = [UInt8](repeating: 0, count: w * h * 4)
         guard let context = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
         context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return pixels
+    }
+
+    /// The share of a picture's pixels with something drawn.
+    static func paintedShare(of image: CGImage) -> Double {
+        let pixels = pixels(of: image)
+        guard !pixels.isEmpty else { return 0 }
         var painted = 0
         for i in stride(from: 3, to: pixels.count, by: 4) where pixels[i] > 8 { painted += 1 }
-        return Double(painted) / Double(w * h)
+        return Double(painted) / Double(pixels.count / 4)
     }
 }

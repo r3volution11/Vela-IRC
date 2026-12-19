@@ -16,6 +16,10 @@ extension EnvironmentValues {
     /// When Santa last flew (`AppModel.santaFlights`); nil keeps it in
     /// memory (`SantaFlightLog.unsaved`).
     @Entry var santaFlights: SantaFlightLog? = nil
+    /// True under something that hides the welcome scene while it stays
+    /// laid out (Set Up Vela over the whole screen on an iPhone): its snow
+    /// and Santa stop, as off screen.
+    @Entry var welcomeSceneCovered = false
 }
 
 extension HolidayTouch {
@@ -103,12 +107,15 @@ final class SnowFrameClock {
 struct WelcomeSceneArt: View {
     let scene: WelcomeScene
     /// False while the scene is out of sight but still laid out (Find
-    /// Your People's, slid away while you search): the snow stops.
+    /// Your People's, slid away while you search): the snow stops. So it
+    /// does under Set Up Vela on an iPhone (`welcomeSceneCovered`).
     var isShown = true
     @Environment(\.holidayTouches) private var touches
+    @Environment(\.welcomeSceneCovered) private var isCovered
 
     var body: some View {
         let snows = touches.contains(.snow)
+        let isShown = isShown && !isCovered
         var art = scene
         art.snowCover = snows
         return WelcomeSceneView(scene: art)
@@ -623,7 +630,9 @@ final class SnowLayersPlatformView: PlatformView {
         #else
         layer.addSublayer(flakes)
         isUserInteractionEnabled = false
+        // Decoration: nothing here for VoiceOver or the accessibility tree.
         isAccessibilityElement = false
+        accessibilityElementsHidden = true
         #endif
     }
 
