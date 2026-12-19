@@ -16,10 +16,10 @@ import UIKit
 /// `--show-touches`, for Vela Dev only: draws what a screen recording
 /// doesn't show by itself, for clips of a feature at work.
 ///
-/// - On iPhone and iPad, a circle under each finger, following it as it
-///   drags and fading as it lifts: real touches and XCUITest's alike
-///   (`ShowTouchesUIKit`).
-/// - On the Mac, a ring at the pointer while a mouse button is down
+/// - On iPhone and iPad, a mark under each finger (`TouchMark`), following
+///   it as it drags and fading as it lifts: real touches and XCUITest's
+///   alike (`ShowTouchesUIKit`).
+/// - On the Mac, the same mark at the pointer while a mouse button is down
 ///   (`ShowTouchesAppKit`).
 /// - On both, a caption at the bottom left with the keys as they're
 ///   pressed, and for a moment after: "⌘D", "⌥⌘1", "Return", and typed
@@ -28,20 +28,13 @@ import UIKit
 /// It draws in a window of its own above Vela's, which takes no touch,
 /// click or key and never the focus. Like the rest of DevTools, none of it
 /// is in release builds. See CONTRIBUTING.md, "Developer tools".
-///
-/// `--touch-look a|b|c` picks how touches and clicks are drawn
-/// (`TouchLook`), while one is being chosen; a is the default.
 @MainActor
 enum ShowTouches {
     static let argument = "--show-touches"
 
-    /// The look given at launch.
-    private(set) static var look = TouchLook.a
-
     /// Starts it when Vela was launched with `--show-touches`.
     static func installIfAsked(arguments: [String] = ProcessInfo.processInfo.arguments) {
         guard arguments.contains(argument) else { return }
-        look = TouchLook(arguments: arguments)
         #if os(macOS)
         ShowTouchesAppKit.install()
         #else
@@ -50,60 +43,41 @@ enum ShowTouches {
     }
 }
 
-/// How a touch or a click is drawn: `--touch-look a`, `b` or `c`, three
-/// looks to choose from. Each is in fixed colors, to read over every theme.
-enum TouchLook: String, CaseIterable {
-    /// A white disc at 72% with a 2.5-point dark ring at 55%, and a soft
-    /// shadow. The default.
-    case a
-    /// A white disc at 45% with a 2-point dark ring at 60%, no shadow.
-    case b
-    /// A dark disc at 28% with a bold white ring, a dark halo around it,
-    /// and a white dot where the finger or the pointer is.
-    case c
+/// How a touch or a click is drawn, the whole time the finger or the
+/// button is down: a bold white ring with a thin rainbow band just inside
+/// it, a dark disc within, a dark halo all the way round, and a white dot
+/// where the finger or the pointer is.
+///
+/// The colors are fixed, like the rest of the overlay, so a mark reads the
+/// same over every theme: the white ring carries it on a dark theme and
+/// the halo on a light one. The rainbow is mid-tone, not neon: mostly
+/// yellow, orange, red, purple and green, with a sliver of blue.
+enum TouchMark {
+    static let fill = CGColor(gray: 0, alpha: 0.28)
+    static let ring = CGColor(gray: 1, alpha: 1)
+    static let ringWidth: CGFloat = 3.5
+    /// The halo follows the opaque ring, so it rings it in dark on a light
+    /// theme.
+    static let halo = CGColor(gray: 0, alpha: 0.7)
+    static let haloRadius: CGFloat = 3
+    static let dotDiameter: CGFloat = 8
+    /// The rainbow band's width, inside the white ring.
+    static let rimWidth: CGFloat = 2.5
 
-    static let argument = "--touch-look"
+    static let yellow = CGColor(srgbRed: 0xF8 / 255, green: 0xCC / 255, blue: 0x2F / 255, alpha: 1)   // #F8CC2F
+    static let red = CGColor(srgbRed: 0xF1 / 255, green: 0x49 / 255, blue: 0x49 / 255, alpha: 1)      // #F14949
+    static let purple = CGColor(srgbRed: 0xA7 / 255, green: 0x68 / 255, blue: 0xE4 / 255, alpha: 1)   // #A768E4
+    static let blue = CGColor(srgbRed: 0x4F / 255, green: 0x8D / 255, blue: 0xEC / 255, alpha: 1)     // #4F8DEC
+    static let green = CGColor(srgbRed: 0x3F / 255, green: 0xC1 / 255, blue: 0x68 / 255, alpha: 1)    // #3FC168
+    static let orange = CGColor(srgbRed: 0xF8 / 255, green: 0x8A / 255, blue: 0x2F / 255, alpha: 1)   // #F88A2F
 
-    /// The look after `--touch-look`, or a when none or another is given.
-    init(arguments: [String]) {
-        guard let index = arguments.firstIndex(of: Self.argument), arguments.indices.contains(index + 1),
-              let look = TouchLook(rawValue: arguments[index + 1].lowercased())
-        else {
-            self = .a
-            return
-        }
-        self = look
-    }
-
-    struct Style {
-        var fill: CGColor
-        var ring: CGColor
-        var ringWidth: CGFloat
-        /// The shadow's darkness, 0 for none.
-        var shadow: CGFloat
-        var shadowRadius: CGFloat
-        /// Core Animation's own offset for a, which falls a little; none
-        /// for c, whose shadow is a halo all the way round.
-        var shadowOffset = CGSize(width: 0, height: -3)
-        /// A dot at the center, its diameter, or nil for none.
-        var dot: CGFloat?
-    }
-
-    var style: Style {
-        switch self {
-        case .a:
-            Style(fill: CGColor(gray: 1, alpha: 0.72), ring: CGColor(gray: 0, alpha: 0.55), ringWidth: 2.5,
-                  shadow: 0.35, shadowRadius: 4, dot: nil)
-        case .b:
-            Style(fill: CGColor(gray: 1, alpha: 0.45), ring: CGColor(gray: 0, alpha: 0.6), ringWidth: 2,
-                  shadow: 0, shadowRadius: 0, dot: nil)
-        case .c:
-            // The shadow follows the opaque ring, so it rings it in dark on
-            // a light theme; the white ring carries it on a dark one.
-            Style(fill: CGColor(gray: 0, alpha: 0.28), ring: CGColor(gray: 1, alpha: 1), ringWidth: 3.5,
-                  shadow: 0.7, shadowRadius: 3, shadowOffset: .zero, dot: 8)
-        }
-    }
+    /// The band's colors, clockwise from the top, as a rainbow goes: each
+    /// holds for a stretch and runs quickly into the next, the blue only
+    /// a sliver between the purple and the green.
+    static let rimColors: [(color: CGColor, at: Double)] = [
+        (yellow, 0), (yellow, 0.11), (orange, 0.2), (orange, 0.31), (red, 0.4), (red, 0.51),
+        (purple, 0.6), (purple, 0.7), (blue, 0.755), (green, 0.81), (green, 0.91), (yellow, 1),
+    ]
 }
 
 // MARK: - The keys
@@ -382,9 +356,9 @@ final class KeyCaptionTimer {
 /// Its coordinates start at the top left on both.
 ///
 /// It draws in fixed colors, not theme tokens, so it reads the same over
-/// every theme, dark or light: a circle in one of the `TouchLook`s for a
-/// touch or a click, white text on a dark capsule for the keys. Like the
-/// other developer tools, it's the one exception to theme tokens only.
+/// every theme, dark or light: a `TouchMark` for a touch or a click, white
+/// text on a dark capsule for the keys. Like the other developer tools,
+/// it's the one exception to theme tokens only.
 @MainActor
 final class ShowTouchesCanvas {
     private enum Style {
@@ -406,11 +380,8 @@ final class ShowTouchesCanvas {
     private let capsule = CALayer()
     private let captionText = CATextLayer()
     private let font: CTFont
-    /// How touches and clicks are drawn.
-    let look: TouchLook
 
-    init(scale: CGFloat, look: TouchLook = ShowTouches.look) {
-        self.look = look
+    init(scale: CGFloat) {
         #if os(macOS)
         font = NSFont.systemFont(ofSize: Style.fontSize, weight: .semibold)
         #else
@@ -451,29 +422,26 @@ final class ShowTouchesCanvas {
         let mark = CALayer()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let style = look.style
         mark.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
         mark.cornerRadius = diameter / 2
-        mark.backgroundColor = style.fill
-        mark.borderColor = style.ring
-        mark.borderWidth = style.ringWidth
-        if style.shadow > 0 {
-            mark.shadowColor = CGColor(gray: 0, alpha: style.shadow)
-            mark.shadowOpacity = 1
-            mark.shadowRadius = style.shadowRadius
-            mark.shadowOffset = style.shadowOffset
-        }
-        if let size = style.dot {
-            let dot = CALayer()
-            dot.bounds = CGRect(x: 0, y: 0, width: size, height: size)
-            dot.cornerRadius = size / 2
-            dot.backgroundColor = style.ring
-            dot.position = CGPoint(x: diameter / 2, y: diameter / 2)
-            mark.addSublayer(dot)
-        }
+        mark.backgroundColor = TouchMark.fill
+        mark.borderColor = TouchMark.ring
+        mark.borderWidth = TouchMark.ringWidth
+        mark.shadowColor = TouchMark.halo
+        mark.shadowOpacity = 1
+        mark.shadowRadius = TouchMark.haloRadius
+        mark.shadowOffset = .zero
+        mark.addSublayer(Self.rim(diameter: diameter))
+        let dot = CALayer()
+        dot.bounds = CGRect(x: 0, y: 0, width: TouchMark.dotDiameter, height: TouchMark.dotDiameter)
+        dot.cornerRadius = TouchMark.dotDiameter / 2
+        dot.backgroundColor = TouchMark.ring
+        dot.position = CGPoint(x: mark.bounds.midX, y: mark.bounds.midY)
+        mark.addSublayer(dot)
         mark.position = point
         layer.insertSublayer(mark, below: capsule)
         CATransaction.commit()
+        // It grows in quickly; with Reduce Motion on, it's simply there.
         if !Platform.reducesMotion {
             let grow = CABasicAnimation(keyPath: "transform.scale")
             grow.fromValue = 0.6
@@ -493,7 +461,8 @@ final class ShowTouchesCanvas {
         CATransaction.commit()
     }
 
-    /// The finger lifted or the button came up: the mark fades.
+    /// The finger lifted or the button came up: the mark fades, growing a
+    /// little as it goes (in place, with Reduce Motion on).
     func endMark(_ id: AnyHashable) {
         guard let mark = marks.removeValue(forKey: id) else { return }
         CATransaction.begin()
@@ -505,6 +474,26 @@ final class ShowTouchesCanvas {
             try? await Task.sleep(for: .seconds(Style.fade + 0.05))
             mark.removeFromSuperlayer()
         }
+    }
+
+    /// The rainbow band just inside the white ring: a conic gradient seen
+    /// through a ring-shaped mask.
+    private static func rim(diameter: CGFloat) -> CALayer {
+        let gradient = CAGradientLayer()
+        gradient.type = .conic
+        gradient.frame = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+        gradient.endPoint = CGPoint(x: 0.5, y: 0)
+        gradient.colors = TouchMark.rimColors.map(\.color)
+        gradient.locations = TouchMark.rimColors.map { NSNumber(value: $0.at) }
+        let band = CAShapeLayer()
+        let inset = TouchMark.ringWidth + TouchMark.rimWidth / 2
+        band.path = CGPath(ellipseIn: gradient.bounds.insetBy(dx: inset, dy: inset), transform: nil)
+        band.fillColor = nil
+        band.strokeColor = CGColor(gray: 0, alpha: 1)
+        band.lineWidth = TouchMark.rimWidth
+        gradient.mask = band
+        return gradient
     }
 
     // MARK: Caption
