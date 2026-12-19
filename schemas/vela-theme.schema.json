@@ -773,7 +773,7 @@
           "type" : "string"
         },
         "sidebar.stepBackShadow" : {
-          "description" : "Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list.\n\nDefault: transparent(#000000, 70%) (dark), transparent(#0F1726, 28.0%) (light)",
+          "description" : "Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list: soft and light, as from just above the strip. Increase Contrast draws it half again as strong.\n\nDefault: transparent(#000000, 36%) (dark), transparent(#0F1726, 14.0%) (light)",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",

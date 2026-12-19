@@ -141,9 +141,11 @@ struct OverSteppedBackSidebar: ViewModifier {
 /// The conversation's edge over a sidebar that's stepped back: its own
 /// colors to the screen's edges (the title bar's above, the message box's
 /// below, as `MobileRootView` draws them), casting `sidebar.stepBackShadow`
-/// on the strip. With Increase Contrast or Reduce Transparency a solid
-/// `sidebar.border` line marks the edge, so it never rests on the shadow
-/// alone; with Reduce Transparency there's no shadow.
+/// on the strip: a soft, wide shadow barely offset, so the conversation
+/// reads as just above the strip. With Increase Contrast the shadow is
+/// half again as strong, and with Increase Contrast or Reduce Transparency
+/// a solid `sidebar.border` line marks the edge, so it never rests on the
+/// shadow alone; with Reduce Transparency there's no shadow.
 struct StepBackEdge: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
@@ -155,17 +157,34 @@ struct StepBackEdge: View {
             theme[ThemeKey.titleBarBackground]
             theme[ThemeKey.inputContainerBackground]
         }
-        .shadow(color: isOn && !reduceTransparency ? theme[ThemeKey.sidebarStepBackShadow] : .clear, radius: 18, x: -4)
+        .shadow(color: isOn && !reduceTransparency ? shadow : .clear, radius: Self.shadowRadius, x: Self.shadowOffset)
         .overlay(alignment: .leading) {
             if isOn && (increasesContrast || reduceTransparency) {
+                let width = ContrastStrength.lineWidth(1, increasesContrast: true)
                 Rectangle()
                     .fill(theme[ThemeKey.sidebarBorder])
-                    .frame(width: ContrastStrength.lineWidth(1, increasesContrast: true))
+                    .frame(width: width)
+                    // On the strip, just outside the conversation: inside
+                    // it, the conversation's own background covered it.
+                    .offset(x: -width)
             }
         }
         .ignoresSafeArea(edges: .vertical)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .devTag("Step-back edge", tokens: [ThemeKey.sidebarStepBackShadow, ThemeKey.sidebarBorder])
+    }
+
+    /// The shadow's blur, wide and soft, and how far it's cast over the
+    /// strip: barely, as from just above it.
+    static let shadowRadius: CGFloat = 24
+    static let shadowOffset: CGFloat = -2
+
+    /// `sidebar.stepBackShadow`, half again as strong with Increase
+    /// Contrast.
+    private var shadow: Color {
+        var color = theme.color(ThemeKey.sidebarStepBackShadow)
+        if increasesContrast { color.alpha = min(1, color.alpha * 1.5) }
+        return color.color
     }
 }

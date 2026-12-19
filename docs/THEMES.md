@@ -618,7 +618,7 @@ The network and channel list.
 | `sidebar.highlightBadgeForeground` | Text of the mention badge. | `accentForeground` | `accentForeground` |
 | `sidebar.disconnectedForeground` | Networks and channels while disconnected. Dim, but keep at least 2.5:1 on sidebar.background and titleBar.background (tabs use it too). | `mix(sidebar.foreground, sidebar.background, 40%)` | `mix(sidebar.foreground, sidebar.background, 35%)` |
 | `sidebar.border` | Edge between the sidebar and the conversation. | `pane.divider` | `pane.divider` |
-| `sidebar.stepBackShadow` | Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list. | `transparent(#000000, 70%)` | `transparent(#0F1726, 28.0%)` |
+| `sidebar.stepBackShadow` | Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list: soft and light, as from just above the strip. Increase Contrast draws it half again as strong. | `transparent(#000000, 36%)` | `transparent(#0F1726, 14.0%)` |
 
 ### Rail
 

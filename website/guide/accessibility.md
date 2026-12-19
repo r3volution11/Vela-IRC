@@ -159,7 +159,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - dimmed text and states, like placeholders, secondary lines, away people and offline tabs, are dimmed half as much;
 - soft borders draw at full strength;
 - focus rings and the edges between panes are a point thicker;
-- the conversation's edge over a sidebar that has [stepped back](/guide/member-list#no-room) gets a solid line beside its shadow;
+- the conversation's edge over a sidebar that has [stepped back](/guide/member-list#no-room) gets a solid line, and its shadow is a little stronger;
 - notes in Settings are at full brightness (on a Mac, so are each pane's description, the notes under its sections and the explanation under each setting), and the command palette's selected row is outlined.
 
 **Vela checks every built-in theme's contrast.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors, and always pass. The other themes look as their authors made them: Vela nudges a color only where a change too small to notice is enough, and leaves bigger gaps as designed, such as Dracula's dim offline networks on its tabs. For more contrast, use a high-contrast theme, which Increase Contrast picks for you. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes. Apple's accessibility audit also checks Vela with every change: on iPhone at the standard and largest text sizes, and on the Mac.
