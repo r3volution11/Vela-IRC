@@ -35,7 +35,7 @@
 #
 # Every clip is in Vela Night (VELA_VIDEO_THEME for another), cut to the
 # flow, scaled (iPhone 600 pixels wide, iPad and Mac 1280) and encoded by
-# video-encode.zsh: H.264 at 30 fps with no audio, its end faded back to
+# video-encode.zsh: H.264 at 60 fps with no audio, its end faded back to
 # its first frame so it loops, and a WebP poster. The iPhone's Dynamic
 # Island, which the Simulator records, is painted over, as the site's
 # screenshots leave it out. Needs ffmpeg and cwebp (`brew install ffmpeg
