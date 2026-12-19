@@ -229,6 +229,7 @@ enum SettingCommands {
         "intelligence.recap": "Offer Recap",
         "tabs.showUnreadBadges": "Show Unread Counts on Tabs",
         "tabs.showCloseButtons": "Show Close Buttons on Tabs",
+        "navigation.hidePrefixWhenCut": "Hide the # When a Name Doesn't Fit",
     ]
 
     /// Titles for values that read better than their labels.
@@ -296,6 +297,7 @@ enum SettingCommands {
         "sidebar.wideStyle": "Chooses how the sidebar shows beside the conversation on iPad",
         "navigation.panes": "Chooses whether the sidebar and member list float on iPad",
         "navigation.panelButtons": "Shows buttons that open the sidebar and the member list",
+        "navigation.hidePrefixWhenCut": "Lets a long name take the room of its # in the sidebar and on tabs",
         "tabs.showUnreadBadges": "Shows unread and mention counts on tabs",
         "tabs.showCloseButtons": "Turns a tab's icon into a close button when you point at it",
         "tabs.titleBarFallback": "Chooses what shows where tabs in the title bar don't fit",

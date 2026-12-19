@@ -127,6 +127,8 @@ struct WhatsNewHeadlinesTests {
     }
 }
 
+// The tags these read are Vela Dev's (`DevTools`), in Debug builds only.
+#if DEBUG
 extension LinkSelectionTests {
     /// The headlines in an offscreen window at the sizes What's New takes:
     /// their text never shares space with a clip, a clip keeps its own
@@ -368,3 +370,4 @@ extension LinkSelectionTests {
         }
     }
 }
+#endif

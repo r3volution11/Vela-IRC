@@ -317,10 +317,21 @@ nonisolated private struct TabLabelTitleKey: LayoutValueKey {
     static var defaultValue: Bool { false }
 }
 
+nonisolated private struct TabLabelGlyphKey: LayoutValueKey {
+    static var defaultValue: Bool { false }
+}
+
 extension View {
     /// Marks the title of a `TabLabelLayout`: the part that gives up width.
     func tabLabelTitle() -> some View {
         layoutValue(key: TabLabelTitleKey.self, value: true)
+    }
+
+    /// Marks the glyph of a `TabLabelLayout` (a channel's `#`, a private
+    /// chat's picture), drawn in the slot in its leading padding. Wrap it
+    /// in `ConversationGlyphBox`, which draws nothing when it's given no room.
+    func tabLabelGlyph() -> some View {
+        layoutValue(key: TabLabelGlyphKey.self, value: true)
     }
 }
 
@@ -333,6 +344,14 @@ extension View {
 /// `tabLabelTitle()`) gives width up, down to nothing: the slot, icons and
 /// badge stay whole, so a tab is never narrower than those. Offered more,
 /// it stays at its natural width.
+///
+/// With a `glyph` slot, the glyph (marked `tabLabelGlyph()`) is drawn in
+/// it. When the title would be cut and the slot can give way (`reclaim`,
+/// `navigation.hidePrefixWhenCut`), the glyph isn't drawn and the title
+/// starts that much sooner. It's decided from the width the label is
+/// given and its natural width, which counts the glyph either way, so the
+/// strip sizes the tab the same with or without it and the glyph comes
+/// back as soon as the whole name fits.
 nonisolated struct TabLabelLayout: Layout {
     var leading: CGFloat
     var trailing: CGFloat
@@ -342,6 +361,26 @@ nonisolated struct TabLabelLayout: Layout {
     /// (an icon-only tab). Otherwise they start at the leading edge, and a
     /// short name leaves the extra width after the title.
     var centers = false
+    /// Where the glyph goes, if the label has one.
+    var glyph: GlyphSlot?
+
+    /// The square slot in a label's leading padding that holds its glyph.
+    struct GlyphSlot: Equatable {
+        /// From the label's leading edge to the slot.
+        var inset: CGFloat
+        var size: CGFloat
+        /// How much of the leading padding the title takes when it would
+        /// be cut, the glyph giving way; 0 keeps the glyph always.
+        var reclaim: CGFloat = 0
+    }
+
+    /// Where a label `width` wide puts its title: how much sooner it
+    /// starts, how wide it is, and whether the glyph gives way for it.
+    struct TitlePlacement: Equatable {
+        var shift: CGFloat
+        var width: CGFloat
+        var dropsGlyph: Bool
+    }
 
     /// A label's widths, from its parts' (`span(parts:title:)`).
     struct Span: Equatable {
@@ -357,6 +396,18 @@ nonisolated struct TabLabelLayout: Layout {
         func titleWidth(in width: CGFloat) -> CGFloat {
             max(0, min(title, width - fixed))
         }
+
+        /// The title's place in a label `width` wide whose glyph can give
+        /// up `reclaim` points of the leading padding: only when the whole
+        /// title wouldn't fit otherwise (`ConversationGlyph.drops`).
+        func titlePlacement(in width: CGFloat, reclaim: CGFloat) -> TitlePlacement {
+            let fitted = titleWidth(in: width)
+            let fits = fitted >= title - 0.5
+            guard !ConversationGlyph.drops(nameFits: fits, isEnabled: reclaim > 0, keepsGlyph: false) else {
+                return TitlePlacement(shift: reclaim, width: titleWidth(in: width + reclaim), dropsGlyph: true)
+            }
+            return TitlePlacement(shift: 0, width: fitted, dropsGlyph: false)
+        }
     }
 
     /// The widths of a label whose parts other than the title are `parts`
@@ -368,6 +419,9 @@ nonisolated struct TabLabelLayout: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        #if VELA_BENCH
+        BenchCounters.tabLabelSizings += 1
+        #endif
         let measured = measure(subviews)
         let span = measured.span
         let width = proposal.width.map { min(max($0, span.narrowest), span.natural) } ?? span.natural
@@ -375,36 +429,53 @@ nonisolated struct TabLabelLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        #if VELA_BENCH
+        BenchCounters.tabLabelPlacements += 1
+        #endif
         let measured = measure(subviews)
         let span = measured.span
-        let titleWidth = span.titleWidth(in: bounds.width)
-        var x = bounds.minX + leading
+        let title = span.titlePlacement(in: bounds.width, reclaim: glyph?.reclaim ?? 0)
+        var x = bounds.minX + leading - title.shift
         if centers {
-            x += max(0, (bounds.width - span.fixed - titleWidth) / 2)
+            x += max(0, (bounds.width - span.fixed - title.width) / 2)
         }
         for (index, subview) in subviews.enumerated() {
-            let width = subview[TabLabelTitleKey.self] ? titleWidth : measured.widths[index]
+            if subview[TabLabelGlyphKey.self] {
+                // Its slot; or nothing (so it draws nothing, `ConversationGlyphBox`)
+                // when the title takes the room.
+                let slot = glyph ?? GlyphSlot(inset: 0, size: 0)
+                let center = CGPoint(x: bounds.minX + slot.inset + slot.size / 2, y: bounds.midY)
+                let side = title.dropsGlyph ? 0 : slot.size
+                subview.place(at: center, anchor: .center, proposal: ProposedViewSize(width: side, height: side))
+                continue
+            }
+            let width = subview[TabLabelTitleKey.self] ? title.width : measured.sizes[index].width
             subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: nil))
             x += width + spacing
         }
     }
 
-    private func measure(_ subviews: Subviews) -> (span: Span, widths: [CGFloat], height: CGFloat) {
+    private func measure(_ subviews: Subviews) -> (span: Span, sizes: [CGSize], height: CGFloat) {
         var parts: [CGFloat] = []
-        var widths: [CGFloat] = []
+        var sizes: [CGSize] = []
         var title: CGFloat?
         var height: CGFloat = 0
         for subview in subviews {
+            // The glyph is in the leading padding: it adds no width.
+            if subview[TabLabelGlyphKey.self] {
+                sizes.append(.zero)
+                continue
+            }
             let size = subview.sizeThatFits(.unspecified)
+            sizes.append(size)
             height = max(height, size.height)
-            widths.append(size.width)
             if subview[TabLabelTitleKey.self] {
                 title = size.width
             } else {
                 parts.append(size.width)
             }
         }
-        return (span(parts: parts, title: title), widths, height)
+        return (span(parts: parts, title: title), sizes, height)
     }
 }
 
@@ -576,6 +647,9 @@ final class TabStripProbe {
     var passes: [String: Int] = [:]
     /// Whether each title, by its text, was last drawn faded.
     var fadedTitles: [String: Bool] = [:]
+    /// Whether each tab's glyph, by its title, last gave way to the title
+    /// (`navigation.hidePrefixWhenCut`).
+    var hiddenGlyphs: [String: Bool] = [:]
 
     func record(_ name: String, plan: TabFitPlan, available: CGFloat?, frames: [AnyHashable: CGRect]) {
         rows[name] = Row(plan: plan, available: available, frames: frames)

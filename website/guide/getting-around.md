@@ -40,6 +40,8 @@ On iPhone, the conversation has the whole screen. Your networks and channels, an
 
 The sidebar panel is the Mac's sidebar: networks with their channels and private conversations, unread counts and mention badges. [Discover](/guide/finding-channels#discover) is beside the button at its top, and **+** (add a network, join a channel) and the gear for Settings are at the bottom.
 
+When a name is too long for its row, as can happen at the largest text sizes, its **#**, or the picture before a private conversation, gives it the room. Channels whose names differ only in their **#**s, like **#linux** and **##linux**, keep theirs. Turn this off with **Hide the # when a name doesn't fit** in **Settings → Layout → Sidebar and Tabs**. The iPad's sidebar and [tabs](/guide/tab-stacks#long-names) do the same.
+
 <Screenshot device="iphone" src="/screenshots/ios/iphone-members.webp" alt="The member list panel over the conversation on iPhone: Hide Members at the top left, a Filter field, and people grouped by rank, Operators then Members" caption="The member list, swiped in from the right." />
 
 Choose how the sidebar shows in **Settings → Layout → iPhone and Narrow Windows**:
