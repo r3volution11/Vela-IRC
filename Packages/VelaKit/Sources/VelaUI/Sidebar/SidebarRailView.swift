@@ -19,6 +19,10 @@ struct SidebarRailView: View {
     @Environment(\.theme) private var theme
     @Environment(\.reducesMotion) private var reduceMotion
     @AppStorage(SidebarMetrics.collapsedNetworksKey) private var collapsedNetworks = NetworkIDSet()
+    /// The sidebar stepped back to this rail, under the conversation, for
+    /// the member list's room (`PaneDefaults`): it's the sidebar's strip,
+    /// and its first button brings the sidebar back.
+    @Environment(\.sidebarStepsBack) private var stepsBack
 
     /// The sidebar has the keyboard focus: the tile the keyboard is on
     /// gets a ring (see `SidebarContainer`).
@@ -79,11 +83,20 @@ struct SidebarRailView: View {
         .padding(.trailing, 1)
         .frame(width: SidebarMetrics.railWidth)
         .frame(maxHeight: .infinity)
-        .surfaceBackground(ThemeKey.railBackground, on: .sidebar)
-        .devTag("Rail", tokens: [ThemeKey.railBackground, ThemeKey.railBorder])
+        // Stepped back, it's the sidebar's strip: the sidebar's color, and
+        // its edge the conversation's (`StepBackEdge`).
+        .surfaceBackground(stepsBack ? ThemeKey.sidebarBackground : ThemeKey.railBackground, on: .sidebar)
+        .devTag("Rail", tokens: stepsBack ? [ThemeKey.sidebarBackground] : [ThemeKey.railBackground, ThemeKey.railBorder])
         .overlay(alignment: .trailing) {
-            Rectangle().fill(theme[ThemeKey.railBorder]).frame(width: 1)
+            if !stepsBack {
+                Rectangle().fill(theme[ThemeKey.railBorder]).frame(width: 1)
+            }
         }
+        #if os(macOS)
+        // A right-click on the strip, between its tiles (each tile's menu
+        // has the item too).
+        .stepBackMenu(isOn: stepsBack, settings: app.settings, offersShowSidebar: true)
+        #endif
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sidebar")
         .onChange(of: isReordering) { _, dragging in
@@ -102,8 +115,23 @@ struct SidebarRailView: View {
     /// conversation's buttons.
     @ViewBuilder
     private var top: some View {
-        let expand = SidebarIconButton(systemImage: "sidebar.left", help: "Expand Sidebar") {
-            app.settings[.sidebarCollapsed] = false
+        // Stepped back, it brings the sidebar forward and hides the member
+        // list; touch and hold it, or right-click it, to keep both open.
+        // At the largest text sizes its menu shows its name large, in place
+        // of the Large Content Viewer, which would take the touch and hold.
+        let expand = SidebarIconButton(systemImage: "sidebar.left", help: stepsBack ? SidebarStepBack.showTitle : "Expand Sidebar", showsLargeContent: !stepsBack) {
+            if stepsBack {
+                SidebarStepBack.bringForward(app.settings)
+            } else {
+                app.settings[.sidebarCollapsed] = false
+            }
+        }
+        .accessibilityHint(SidebarStepBack.showHint, isEnabled: stepsBack)
+        .stepBackMenu(isOn: stepsBack, settings: app.settings, offersShowSidebar: true)
+        .accessibilityActions {
+            if stepsBack {
+                Button(SidebarStepBack.keepBothTitle) { SidebarStepBack.keepBoth(app.settings) }
+            }
         }
         #if os(macOS)
         SidebarTitleStrip(height: SidebarMetrics.railTopHeight) { EmptyView() }
@@ -320,6 +348,14 @@ private struct RailItem<Tile: View>: View {
             .onHover { hovering = $0 }
             .onTapGesture(perform: action)
             .help(help)
+            #if os(iOS)
+            // Its initials keep their size at the largest text sizes (a
+            // rail is only so wide): a touch and hold shows the whole name
+            // large, as a tab bar's items do.
+            .accessibilityShowsLargeContentViewer {
+                Text(help)
+            }
+            #endif
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityValue(activity.accessibilityDescription)
@@ -352,6 +388,7 @@ private struct RailNetworkItem: View {
     @Environment(\.sidebarKeyboardFocus) private var keyboardFocus
     @Environment(\.theme) private var theme
     @Environment(\.effectiveVibrancy) private var vibrancy
+    @Environment(\.sidebarStepsBack) private var stepsBack
     let session: NetworkSession
     let isSelected: Bool
     let isCollapsed: Bool
@@ -374,7 +411,9 @@ private struct RailNetworkItem: View {
                 .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                 .overlay {
                     Text(RailLabel.networkInitial(for: session.displayName))
-                        .font(.ui(size: 14 * SidebarMetrics.railTileScale, weight: .bold, design: .rounded))
+                        // Fits its tile at every text size (a touch and
+                        // hold shows the name large).
+                        .font(.ui(size: 14 * SidebarMetrics.railTileScale, upTo: 22, weight: .bold, design: .rounded))
                         .foregroundStyle(theme[isOffline ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -384,7 +423,10 @@ private struct RailNetworkItem: View {
                         .offset(x: -1, y: -1)
                 }
         }
-        .contextMenu { ServerContextMenuItems(session: session) }
+        .contextMenu {
+            StepBackMenuItems(settings: app.settings, isShown: stepsBack)
+            ServerContextMenuItems(session: session)
+        }
         .accessibilityLabel(session.displayName)
     }
 }
@@ -395,6 +437,7 @@ private struct RailBufferItem: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.sidebarKeyboardFocus) private var keyboardFocus
     @Environment(\.theme) private var theme
+    @Environment(\.sidebarStepsBack) private var stepsBack
     let buffer: BufferModel
     let session: NetworkSession
     let isSelected: Bool
@@ -426,7 +469,10 @@ private struct RailBufferItem: View {
                     .fill(railTileFill(theme, isSelected: isSelected, isHovering: hovering))
                     .overlay {
                         Text(RailLabel.initials(for: buffer.name))
-                            .font(.ui(size: 12 * SidebarMetrics.railTileScale, weight: .semibold, design: .rounded))
+                            // Two letters fit their tile at every text size
+                            // ("…" at the largest, before); a touch and hold
+                            // shows the name large.
+                            .font(.ui(size: 12 * SidebarMetrics.railTileScale, upTo: 19, weight: .semibold, design: .rounded))
                             .italic(activity.isInactive)
                             .foregroundStyle(theme[dimmed && !isSelected ? ThemeKey.railInactiveForeground : ThemeKey.railForeground])
                             .minimumScaleFactor(0.7)
@@ -435,7 +481,10 @@ private struct RailBufferItem: View {
                     }
             }
         }
-        .contextMenu { BufferContextMenuItems(buffer: buffer, session: session) }
+        .contextMenu {
+            StepBackMenuItems(settings: app.settings, isShown: stepsBack)
+            BufferContextMenuItems(buffer: buffer, session: session)
+        }
         .accessibilityLabel(buffer.kind == .query ? "Conversation with \(buffer.name)" : buffer.name)
     }
 }
@@ -449,7 +498,8 @@ private struct RailBadge: View {
     var body: some View {
         if activity.hasHighlights {
             Text(activity.highlights > 99 ? "99+" : "\(activity.highlights)")
-                .font(.ui(size: 9, weight: .bold).monospacedDigit())
+                // Fits its tile's corner at every text size.
+                .font(.ui(size: 9, upTo: 14, weight: .bold).monospacedDigit())
                 .foregroundStyle(theme[ThemeKey.railBadgeForeground])
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)

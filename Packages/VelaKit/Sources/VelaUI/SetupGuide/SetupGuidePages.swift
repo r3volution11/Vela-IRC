@@ -577,10 +577,10 @@ struct GuideSidebarContent: View {
         VStack(alignment: .leading, spacing: 10) {
             GuideSectionTitle(title: "Member List")
             cards {
-                card("Shown", "The people in a channel, at the right.", selected: settings[.memberListVisible], device: .mac, set: { settings[.memberListVisible] = true }) {
+                card("Shown", "The people in a channel, at the right.", selected: settings.memberListShown, device: .mac, set: { settings.memberListShown = true }) {
                     $0.memberList = true
                 }
-                card("Hidden", "More room for messages. ⇧⌘M shows it.", selected: !settings[.memberListVisible], device: .mac, set: { settings[.memberListVisible] = false }) {
+                card("Hidden", "More room for messages. ⇧⌘M shows it.", selected: !settings.memberListShown, device: .mac, set: { settings.memberListShown = false }) {
                     $0.memberList = false
                 }
             }

@@ -28,7 +28,10 @@ import XCTest
 ///
 /// They pass on an iPad Simulator too (an iPad Pro 13-inch, in portrait),
 /// where the sidebar and the member list are beside every screen and the
-/// sheets are cards in the middle of it; CI runs only the iPhone's.
+/// sheets are cards in the middle of it; CI runs only the iPhone's. (At
+/// the largest text size the member list starts hidden there, and the
+/// sidebar takes its room; shown, the sidebar steps back to its rail under
+/// the conversation: one audit shows it, as someone may.)
 @MainActor
 final class AccessibilityAuditTests: XCTestCase {
     private var app: XCUIApplication!
@@ -46,11 +49,27 @@ final class AccessibilityAuditTests: XCTestCase {
     /// the theme.
     private static let increaseContrast = ["--set", "appearance.increaseContrast=always"]
 
+    /// On iPad the member list starts hidden where the window has no room
+    /// for it beside the sidebar and a readable conversation, as at the
+    /// largest text size, and shows where it has room (`PaneDefaults`).
+    /// The audit's Dynamic Type and clipped-text checks change the text
+    /// size in place, and at a smaller size the list would come in and the
+    /// conversation narrow, so they'd compare one layout with another. So a
+    /// largest-text audit has the list hidden as a choice, which looks the
+    /// same at that size and holds at the others, unless the test sets the
+    /// list itself.
+    private static func memberListAsAtTheLargestSize(_ arguments: [String]) -> [String] {
+        guard UIDevice.current.userInterfaceIdiom == .pad,
+              !arguments.contains(where: { $0.hasPrefix("memberList.visible=") }) else { return [] }
+        return ["--set", "memberList.visible=false"]
+    }
+
     private func launch(_ arguments: [String] = [], largestText: Bool = false, waitForComposer: Bool = true) {
         // Every issue an audit finds is reported, not just the first.
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["--demo"] + Self.increaseContrast + arguments + (largestText ? Self.largestText : [])
+        app.launchArguments = ["--demo"] + Self.increaseContrast + arguments
+            + (largestText ? Self.largestText + Self.memberListAsAtTheLargestSize(arguments) : [])
         app.launch()
         self.app = app
         // What the Simulator has on, which the audit's findings can depend
@@ -91,8 +110,15 @@ final class AccessibilityAuditTests: XCTestCase {
     /// (`AuditExemption.all`), and each page's largest-text audit checks its
     /// text grown and whole. On Choose a Layout the pass also ran past the
     /// audit's time on CI's runner, three tries running, finding nothing.
+    ///
+    /// And the sidebar stepped back for the member list: where a smaller
+    /// text size leaves room for a readable conversation beside both lists,
+    /// the sidebar comes forward, so the audit, changing the size in place,
+    /// compares one layout with another. The same conversation and member
+    /// list at the largest size, with the sidebar beside them, have their
+    /// own audit ("conversation, member list, largest text").
     private static func checksDynamicType(_ screen: String) -> Bool {
-        !screen.hasPrefix("customize")
+        !screen.hasPrefix("customize") && !screen.contains("sidebar stepped back")
     }
 
     /// Audits what's on screen now, with a screenshot to go with what it
@@ -269,6 +295,29 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTheConversationAtTheLargestTextSize() {
         launch(largestText: true)
         audit("conversation, largest text")
+    }
+
+    /// On iPad the member list starts hidden at the largest text size, where
+    /// it has no room beside the sidebar and a readable conversation
+    /// (`PaneDefaults`). With Keep Both Open (`navigation.whenNoRoom`), as
+    /// someone may have it, both lists are beside the conversation. On
+    /// iPhone the member list is a panel, audited on its own
+    /// (`testTheMemberPanel`).
+    func testBothListsAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
+        launch(["--set", "memberList.visible=true", "--set", "navigation.whenNoRoom=keepBoth"], largestText: true)
+        XCTAssertTrue(app.sliders["Sidebar width"].waitForExistence(timeout: 10), "the sidebar")
+        audit("conversation, member list, largest text")
+    }
+
+    /// Making room for the conversation, the iPad's way, a member list shown
+    /// at the largest text size steps the sidebar back to its rail under
+    /// the conversation, its covered rows out of VoiceOver's reach.
+    func testTheSidebarSteppedBackAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
+        launch(["--set", "memberList.visible=true"], largestText: true)
+        XCTAssertTrue(app.buttons["Show Sidebar"].waitForExistence(timeout: 10), "the sidebar stepped back")
+        audit("conversation, member list, sidebar stepped back, largest text")
     }
 
     // MARK: Tabs and Focus
@@ -742,6 +791,17 @@ struct AuditExemption {
         },
         AuditExemption(
             type: .contrast,
+            reason: "A tile on the rail, the strip a sidebar steps back to (a network's initial, a channel's two letters, a conversation's picture, an unread count): rail.foreground on its tile, about 7.9:1 in Vela Night High Contrast (railBadgeForeground on railBadgeBackground for a count), as ThemeAudit checks; the audit takes the tile and the rail around it, about 1.1:1 to each other, for the element's colors. The tiles' contrast is the collapsed rail's, unchanged"
+        ) { finding in
+            isPad && finding.screen.contains("sidebar stepped back") && finding.elementType == .staticText
+                && finding.frame.maxX <= 64 && (1...3).contains(finding.label.count)
+        },
+        AuditExemption(
+            type: .textClipped,
+            reason: "The sidebar stepped back for the member list: where a smaller text size leaves room for a readable conversation beside both lists, the sidebar comes forward and the conversation narrows, so the audit, changing the size in place, predicts text clipped in a layout that isn't the one on screen. The same conversation and member list at the largest size have their own audit (\"conversation, member list, largest text\"), and LargeTextTests shows the strip whole"
+        ) { $0.screen.contains("sidebar stepped back") },
+        AuditExemption(
+            type: .contrast,
             reason: "A channel's tile in Find Channels' rows (ChannelTile): its initials on its color, about 5:1, decoration hidden from VoiceOver beside the channel's name, which the row reads; the audit measures the initials' thin edges"
         ) { finding in
             finding.screen == "find channels" && finding.elementType == .staticText
@@ -832,6 +892,10 @@ struct AuditExemption {
             type: .elementDetection,
             reason: "Text the audit can't name an element for on Customize Appearance's Layout and Text pages on iPad: the presets' pictures and the preview's picture of the window, which draw a window's text as bars, inside elements named for them (the preset; \"Preview of Vela with your choices\")"
         ) { isPad && ["customize layout", "customize text"].contains($0.screen) && $0.element == nil },
+        AuditExemption(
+            type: .elementDetection,
+            reason: "Text the audit can't name an element for on Customize Appearance's Layout page on iPhone: under Window Layout's pictures, \"Tabs on Top\" and \"Tabs in Title Bar\", a few points apart on one line, which the audit reads as one line across two buttons, each named for its own (hiding either name clears it). Until the guide hid the welcome screen beneath it from VoiceOver, the welcome screen's search field, behind that line, took the finding"
+        ) { !isPad && $0.screen == "customize layout" && $0.element == nil },
         AuditExemption(
             type: .textClipped,
             reason: "Text the audit can't name an element for on Customize Appearance's pages on iPad: on Choose a Layout the same pictures, their bars read as text, which keep their size; on every page, now and then, the subtitle and the preview's lines excused above, which the audit reports again without naming them"

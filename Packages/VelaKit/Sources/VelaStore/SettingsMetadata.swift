@@ -216,6 +216,7 @@ public enum SettingsMetadata {
         "navigation.panes": "Panes on iPad",
         "navigation.panelButtons": "Sidebar and Member Buttons",
         "tabs.titleBarFallback": "When Tabs Don't Fit",
+        "navigation.whenNoRoom": "When There's No Room for Both Lists",
         "media.maxImageSizeMB": "Max Image Size (MB)",
         "media.disabledBuffers": "Channels Without Media",
         "media.blurredBuffers": "Blurred Channels",
@@ -351,6 +352,9 @@ public enum SettingsMetadata {
         // gifs.provider
         "klipy": "KLIPY",
         "giphy": "GIPHY",
+        // navigation.whenNoRoom, as Settings → Layout names them
+        "makeRoom": "Make Room for the Conversation",
+        "keepBoth": "Keep Both Open",
         // gifs.rating
         "g": "G",
         "pg": "PG",

@@ -53,7 +53,10 @@ struct LayoutSchematicConfig: Equatable {
         showAvatars = read(.chatShowAvatars)
         showTimestamps = read(.chatShowTimestamps)
         colorNicks = read(.chatColorNicks)
-        memberList = read(.memberListVisible)
+        // The member list as the layout has it (`PaneDefaults`), unless
+        // `overrides` say.
+        memberList = overrides[SettingKey<Bool>.memberListVisible.key].map { SettingKey<Bool>.memberListVisible.value(from: $0) }
+            ?? settings.memberListShown
         monospace = read(.chatMonospace)
         linkPreviewSize = read(.mediaLinkPreviewSize)
         videoStyle = read(.mediaVideos)
