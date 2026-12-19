@@ -154,24 +154,29 @@ final class AccessibilityAuditTests: XCTestCase {
             // measure a sheet mid-redraw (Quick Connect's header, on 26.5).
             if types != passes.first { settle() }
             let checks = AuditFinding.names(of: types)
-            for attempt in 1...3 {
+            // The long screens get more tries: on CI's runner, Settings →
+            // Messages' clipped-text pass ran out of time three times
+            // running (run 50453980111), and its Dynamic Type pass got
+            // through only on the third, in 12.6 s of the audit's 15.
+            let attempts = Self.heavyScreens.contains(name) ? 5 : 3
+            for attempt in 1...attempts {
                 let start = Date()
                 do {
                     if try auditPass(types, handler) {
                         print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
                         break
                     }
-                    if attempt < 3 {
+                    if attempt < attempts {
                         print("Accessibility audit, \(name): \(checks): Xcode's screenshot timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again")
                     } else {
-                        XCTFail("The audit of \(name) didn't run (\(checks)): Xcode's screenshot timed out three times", file: file, line: line)
+                        XCTFail("The audit of \(name) didn't run (\(checks)): Xcode's screenshot timed out \(attempts) times", file: file, line: line)
                     }
                     waitForTheTimedOutAudit(name)
                 } catch let error as NSError where error.code == -56 {
-                    if attempt < 3 {
+                    if attempt < attempts {
                         print("Accessibility audit, \(name): \(checks) timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again: \(error)")
                     } else {
-                        XCTFail("The audit of \(name) didn't run (\(checks), timed out after \(Self.seconds(since: start)), three times): \(error)", file: file, line: line)
+                        XCTFail("The audit of \(name) didn't run (\(checks), timed out after \(Self.seconds(since: start)), \(attempts) times): \(error)", file: file, line: line)
                     }
                     waitForTheTimedOutAudit(name)
                 } catch {
