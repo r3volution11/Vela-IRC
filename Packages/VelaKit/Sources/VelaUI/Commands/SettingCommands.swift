@@ -147,6 +147,8 @@ enum SettingCommands {
         #if os(macOS)
         return !touchOnly.contains(key) && !padOnly.contains(key)
         #else
+        // Not on iPhone: what a Mac and an iPad have of their own.
+        if macAndPad.contains(key), !PaneDefaults.decidesByWidth { return false }
         return !macOnly.contains(key)
         #endif
     }
@@ -201,6 +203,13 @@ enum SettingCommands {
     /// so iPhone never lists them either.
     static let padOnly: Set<String> = [
         "sidebar.touchRowHeight",
+    ]
+
+    /// Settings that mean something on the Mac and iPad, not on iPhone,
+    /// whose member list is a panel. The settings reference marks them
+    /// "Mac & iPad".
+    static let macAndPad: Set<String> = [
+        "navigation.whenNoRoom",
     ]
 
     /// Palette titles where the setting's name doesn't read well as a

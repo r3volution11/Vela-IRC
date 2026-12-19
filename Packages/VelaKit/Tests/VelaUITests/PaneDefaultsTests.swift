@@ -145,6 +145,11 @@ struct PaneDefaultsTests {
         #expect(SyncGroup.group(forKey: "navigation.whenNoRoom") == .layout)
         #expect(SyncGroup.deviceOnlyByDefault.contains(.layout))
         #expect(SettingCommands.offers("navigation.whenNoRoom"), "in the command palette")
+        // Marked for the Mac and iPad, and so left out of iPhone's palette.
+        #expect(SettingCommands.macAndPad.contains("navigation.whenNoRoom"))
+        for list in [SettingCommands.macOnly, SettingCommands.touchOnly, SettingCommands.padOnly] {
+            #expect(list.isDisjoint(with: SettingCommands.macAndPad))
+        }
     }
 
     @Test func theSettingsStoreDecidesFromTheWindow() {
