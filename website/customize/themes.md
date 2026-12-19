@@ -142,11 +142,11 @@ From the [command palette](/guide/command-palette): **Typing: Message Box Border
 In December, the welcome scene, the valley behind **Pick a Conversation**, on the welcome screen and in **Set Up Vela**, celebrates:
 
 - **Snow.** All month, snow lies on the scene's peaks, hills and trees, and snow falls on it for about a minute each time it appears. The flakes are soft, round points like the scene's stars, in the theme's own colors: glowing by night, softly shaded by day.
-- **Santa.** Until Christmas Day, a few seconds after the scene appears, Santa's sleigh and reindeer cross its sky, past the moon or the sun, and are gone in a burst of light. He comes at most once an hour, even if you open Vela again.
+- **Santa.** Until Christmas Day, a few seconds after the scene appears, Santa's sleigh and reindeer cross its sky, past the moon or the sun, and leave in a flash: the stars around them stretch out (by day, streaks of sunlight), they're gone, and at night the stars sparkle for a moment after. He comes at most once an hour, even if you open Vela again.
 
 A few things to know:
 
-- **They cost next to nothing.** They move only while the scene is on screen and Vela is the app you're using, and stop while you're in another app, while the window is in the background and in Low Power Mode. With **Reduce Motion** on, the snow is a still picture and Santa rests, small, in front of the moon or the sun. VoiceOver skips them, and they never get in the way of a <Device mac>click</Device><Device touch>tap</Device>.
+- **They cost next to nothing.** They move only while the scene is on screen and Vela is the app you're using, and stop while you're in another app, while the window is in the background and in Low Power Mode. With **Reduce Motion** on, the snow is a still picture and Santa rests, small, in front of the moon or the sun, with no flash or sparkle. VoiceOver skips them, and they never get in the way of a <Device mac>click</Device><Device touch>tap</Device>.
 - **Vela works the date out on your device,** from its own clock and time zone, and its region for holidays that are only marked in some countries. Nothing is looked up online. All Vela keeps is when Santa last flew, on that device only, so he comes at most once an hour.
 - **To turn them off,** turn off **Celebrate holidays** in **Settings → Appearance → Holidays**, or use **Theme: Toggle Holiday Touches** in the [command palette](/guide/command-palette). In settings.json it's [`appearance.celebrateHolidays`](/reference/settings#appearance.celebrateHolidays), on by default.
 

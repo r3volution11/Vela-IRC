@@ -85,10 +85,9 @@ import VelaTheme
 /// starts and the still a snapshot shows (`SnowOptions`); a Debug snapshot
 /// with `--snow-frames <folder>` draws a clip's frames into it. `--santa
 /// now` flies Santa a second after the scene appears, on any date (`--santa
-/// loop`, again and again), and while his exit is picked, `--lightspeed
-/// a|b|c` chooses one. `--santa-still small|none` is what Reduce Motion
-/// shows, and `--santa-canvas` draws his whole flight frame by frame, to
-/// compare its cost (`SantaOptions`).
+/// loop`, again and again). `--santa-still small|none` is what Reduce
+/// Motion shows, and `--santa-canvas` draws his whole flight frame by
+/// frame, to compare its cost (`SantaOptions`).
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
@@ -147,7 +146,7 @@ enum DemoArguments {
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
-                 "--santa", "--lightspeed", "--santa-still", "--santa-look":
+                 "--santa", "--santa-still", "--santa-look":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by

@@ -6,33 +6,6 @@ import Savage
 import SwiftUI
 import VelaCore
 
-// MARK: - The exits, while one is picked
-
-/// How Santa leaves the sky, in a burst of speed. Three to choose from
-/// while Doug C. Hardester picks one (`--lightspeed a|b|c`); the others go
-/// once he has. Each takes under a second.
-nonisolated enum SantaExit: String, CaseIterable, Sendable {
-    /// A: the team stretches into streaks of light along its heading, with
-    /// a small flash at their head, and is gone.
-    case streaks = "a"
-    /// B: the stars near him stretch into streaks from a point ahead of the
-    /// sleigh (by day, streaks of sunlight); the team shrinks into that
-    /// point with a flash, and the stars snap back.
-    case starfield = "b"
-    /// C: the team draws together into one bright star, like the scene's
-    /// own, which shoots away with a tail and leaves a few sparkles.
-    case shootingStar = "c"
-
-    /// Seconds from the jump to gone.
-    var duration: Double {
-        switch self {
-        case .streaks: 0.45
-        case .starfield: 0.9
-        case .shootingStar: 0.85
-        }
-    }
-}
-
 /// With Reduce Motion, what shows instead of the flight.
 enum SantaStill: String, CaseIterable, Sendable {
     /// Santa small and still in the sky, on his way past the moon or sun.
@@ -42,20 +15,17 @@ enum SantaStill: String, CaseIterable, Sendable {
 }
 
 /// Santa's options from the launch arguments, in demo mode and Debug
-/// builds: `--lightspeed a|b|c` (the exit; B unless it says otherwise),
-/// `--santa now` (flies a second
-/// after the scene appears, on any date), `--santa loop` (again and again,
-/// to measure it), `--santa-still small|none` (with Reduce Motion),
-/// `--santa-canvas` (draws the crossing frame by frame, as the exit is, to
-/// compare), `--santa-delay <seconds>` and `--santa-look a|b|c` (the team;
-/// Debug builds).
+/// builds: `--santa now` (flies a second after the scene appears, on any
+/// date), `--santa loop` (again and again, to measure it), `--santa-still
+/// small|none` (with Reduce Motion), `--santa-canvas` (draws the whole
+/// flight frame by frame, to compare), `--santa-delay <seconds>` and
+/// `--santa-look a|b|c` (the team; Debug builds).
 enum SantaOptions {
     static let drawsEveryFrame = SnowOptions.has("--santa-canvas")
     /// `--santa-delay <seconds>`: how long after the scene appears he
     /// comes, in place of the usual wait (for measuring).
     static let delay = SnowOptions.argument("--santa-delay").flatMap(Double.init)
     nonisolated static let look = WelcomeSanta.look(from: ProcessInfo.processInfo.arguments) ?? .b
-    static let exit: SantaExit = SnowOptions.argument("--lightspeed").flatMap(SantaExit.init(rawValue:)) ?? .starfield
     static let fliesNow = ["now", "loop"].contains(SnowOptions.argument("--santa"))
     static let loops = SnowOptions.argument("--santa") == "loop"
     static let still: SantaStill = SnowOptions.argument("--santa-still").flatMap(SantaStill.init(rawValue:)) ?? .small
@@ -65,11 +35,11 @@ enum SantaOptions {
 
 /// Santa's flight across the welcome scene's sky: in from the right, low,
 /// rising on a gentle arc across the moon (by day, the sun) into the open
-/// sky, then gone in a burst of speed. Pure: where the team is follows
-/// from the time alone.
+/// sky, then gone in a burst of speed: the stars near him stretch out from a
+/// point ahead of the sleigh (by day, streaks of sunlight), the team dives
+/// into it with a flash, and the stars snap back and glint (`SantaSparkle`).
+/// Pure: where the team is follows from the time alone.
 nonisolated struct SantaFlight: Sendable {
-    let exit: SantaExit
-
     /// Seconds after the scene appears before he comes.
     static let delay: Double = 3
     /// The same, with `--santa now`.
@@ -84,8 +54,14 @@ nonisolated struct SantaFlight: Sendable {
     static let length = 0.19
     /// The reindeer's strides a second.
     static let strides = 2.2
+    /// Seconds from the jump to gone: the stars stretch, he dives into the
+    /// point ahead and flashes, and they snap back.
+    static let exit: Double = 0.9
+    /// How far ahead of the team, at the jump, the point it dives into
+    /// is, as a share of the scene's width.
+    static let vanishAhead = 0.12
 
-    var duration: Double { Self.crossing + exit.duration }
+    var duration: Double { Self.crossing + Self.exit }
 
     /// The arc, as shares of the scene: a quadratic curve across the moon
     /// (or the sun, `WelcomeArt.lightSpot`), halfway, to the open sky on the
@@ -126,8 +102,22 @@ nonisolated struct SantaFlight: Sendable {
             center: CGPoint(x: p.x * size.width, y: p.y * size.height),
             heading: atan2(v.y * size.height, v.x * size.width),
             gallop: time * Self.strides,
-            exit: time > Self.crossing ? min(1, (time - Self.crossing) / exit.duration) : nil
+            exit: time > Self.crossing ? min(1, (time - Self.crossing) / Self.exit) : nil
         )
+    }
+
+    /// Where the team vanishes: the point ahead of it at the jump.
+    func vanishPoint(size: CGSize) -> CGPoint {
+        let p = Self.point(1), v = Self.velocity(1)
+        let heading = atan2(v.y * size.height, v.x * size.width)
+        return CGPoint(x: p.x * size.width + cos(heading) * Self.vanishAhead * size.width,
+                       y: p.y * size.height + sin(heading) * Self.vanishAhead * size.width)
+    }
+
+    /// The team's speed as the crossing ends, in points a second.
+    func endSpeed(size: CGSize) -> Double {
+        let v = Self.velocity(1)
+        return hypot(v.x * size.width, v.y * size.height) / Self.crossing
     }
 
     /// With Reduce Motion: where he's shown, small and still, across the
@@ -144,13 +134,14 @@ nonisolated struct SantaFlight: Sendable {
 
 /// Santa over the welcome scene: once each time the scene appears, a few
 /// seconds in, at most once an hour, December 1–25 (`HolidayTouch.santa`).
-/// It's nothing at all unless he flies, about six seconds. While he crosses
-/// the sky, Core Animation moves pictures of the team drawn just before
-/// (`SantaFilm`, `SantaLayers`), so Vela draws nothing frame by frame; only
-/// the exit, under a second, is drawn as it goes. The same rules as the
-/// snow stop it: off screen, Vela not in front, Low Power Mode. With Reduce
-/// Motion he's small and still in the sky instead. Decorative: hidden from
-/// VoiceOver, never takes hits.
+/// It's nothing at all unless he flies, about seven seconds. While he
+/// crosses the sky, Core Animation moves pictures of the team drawn just
+/// before (`SantaFilm`, `SantaLayers`), and it plays the stars' glints
+/// after he's gone (`SantaGlints`), so Vela draws nothing frame by frame
+/// but the exit, under a second. The same rules as the snow stop it: off
+/// screen, Vela not in front, Low Power Mode. With Reduce Motion he's small
+/// and still in the sky instead, and nothing glints. Decorative: hidden
+/// from VoiceOver, never takes hits.
 struct SantaFlybyView: View {
     let scene: WelcomeScene
     /// Whether the scene can be seen (Find Your People slides it away).
@@ -174,13 +165,15 @@ struct SantaFlybyView: View {
         var film: SantaFilm?
         /// Past the crossing, in the exit.
         var leaving = false
+        /// Past the exit: only the stars' glints are left.
+        var exited = false
     }
 
     /// In a clip, how long the sky is empty before he comes.
     static let clipLeadIn: Double = 0.5
 
     var body: some View {
-        let flight = SantaFlight(exit: SantaOptions.exit)
+        let flight = SantaFlight()
         let mayFly = SnowfallView.moves(
             reducesMotion: reducesMotion, isVisible: isVisible && isShown, isLowPower: isLowPower,
             isInFront: SnowOptions.fallsInBackground || (appearsActive && scenePhase == .active)
@@ -193,17 +186,27 @@ struct SantaFlybyView: View {
         ZStack {
             Color.clear
             if let frameTime {
-                SantaCanvas(scene: scene, flight: flight, time: frameTime - SnowOptions.stillTime - Self.clipLeadIn)
+                SantaCanvas(scene: scene, flight: flight, time: frameTime - SnowOptions.stillTime - Self.clipLeadIn, glints: true)
             } else if let flying {
-                if let film = flying.film, !flying.leaving, film.isDrawn(for: size) {
-                    SantaLayers(film: film, start: flying.start)
+                if let film = flying.film, film.isDrawn(for: size) {
+                    if !flying.leaving {
+                        SantaLayers(film: film, start: flying.start)
+                    } else if !flying.exited {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                            SantaCanvas(scene: scene, flight: flight, time: context.date.timeIntervalSince(flying.start), glints: false)
+                        }
+                    }
+                    if flying.leaving, !film.sparkle.glints.isEmpty {
+                        SantaGlints(film: film, start: flying.start)
+                    }
                 } else {
+                    // No pictures (`--santa-canvas`): all of it as it goes.
                     TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                        SantaCanvas(scene: scene, flight: flight, time: context.date.timeIntervalSince(flying.start))
+                        SantaCanvas(scene: scene, flight: flight, time: context.date.timeIntervalSince(flying.start), glints: true)
                     }
                 }
             } else if reducesMotion, SantaOptions.still == .small {
-                SantaCanvas(scene: scene, flight: flight, time: nil)
+                SantaCanvas(scene: scene, flight: flight, time: nil, glints: false)
             }
         }
         .allowsHitTesting(false)
@@ -242,8 +245,13 @@ struct SantaFlybyView: View {
                 // late, and the exit would be cut short.
                 try? await Task.sleep(for: .seconds(SantaFlight.crossing), tolerance: .milliseconds(5))
                 flying?.leaving = true
-                try? await Task.sleep(for: .seconds(flight.exit.duration), tolerance: .milliseconds(5))
-                // Gone, and his pictures with him.
+                try? await Task.sleep(for: .seconds(SantaFlight.exit), tolerance: .milliseconds(5))
+                flying?.exited = true
+                // At night the stars glint and settle (by day nothing does):
+                // gone, and his pictures with him.
+                if WelcomeArt.Palette(scene).night {
+                    try? await Task.sleep(for: .seconds(SantaSparkle.ends - flight.duration), tolerance: .milliseconds(20))
+                }
                 flying = nil
             } while SantaOptions.loops && !Task.isCancelled
         }
@@ -251,15 +259,17 @@ struct SantaFlybyView: View {
 }
 
 /// One moment of the flight (or, with `time` nil, the still), faded at
-/// the scene's soft edges as the scene is.
+/// the scene's soft edges as the scene is; with `glints`, the stars'
+/// glints too (Core Animation plays them otherwise).
 private struct SantaCanvas: View {
     let scene: WelcomeScene
     let flight: SantaFlight
     let time: Double?
+    let glints: Bool
 
     var body: some View {
         Canvas { context, size in
-            SantaArt.draw(&context, size: size, scene: scene, flight: flight, time: time)
+            SantaArt.draw(&context, size: size, scene: scene, flight: flight, time: time, glints: glints)
         }
         .mask(WelcomeEdgeFade())
     }
@@ -321,6 +331,9 @@ struct SantaFilm {
     /// Each picture's size, in points.
     let frame: CGSize
     let pictures: [CGImage]
+    /// The stars' glints after he's gone, and a picture of each.
+    let sparkle: SantaSparkle
+    let glints: [CGImage]
 
     /// Pictures a stride.
     static let stepsPerStride = 8.0
@@ -385,7 +398,22 @@ struct SantaFilm {
                 sliceStart = clock.now
             }
         }
-        return SantaFilm(scene: scene, size: size, scale: scale, frame: frame, pictures: pictures)
+        // And the glints, a picture each.
+        let sparkle = SantaSparkle(scene: scene, size: size, flight: flight)
+        var glints: [CGImage] = []
+        var glintRenderer: ImageRenderer<SantaGlintPicture>?
+        for glint in sparkle.glints {
+            let content = SantaGlintPicture(glint: glint)
+            if let glintRenderer {
+                glintRenderer.content = content
+            } else {
+                glintRenderer = ImageRenderer(content: content)
+            }
+            let side = Int((content.side * scale).rounded(.up))
+            guard let glintRenderer, let picture = picture(of: glintRenderer, width: side, height: side, scale: scale) else { return nil }
+            glints.append(picture)
+        }
+        return SantaFilm(scene: scene, size: size, scale: scale, frame: frame, pictures: pictures, sparkle: sparkle, glints: glints)
     }
 
     /// The renderer's picture, drawn by Core Graphics into a bitmap
@@ -564,7 +592,7 @@ final class SantaLayersPlatformView: PlatformView {
     /// The crossing: its pictures in turn, and where the team is and how
     /// it's turned, 30 times a second.
     static func animations(for film: SantaFilm) -> [CAKeyframeAnimation] {
-        let flight = SantaFlight(exit: .streaks)
+        let flight = SantaFlight()
         let samples = Int(SantaFlight.crossing * 30)
         let poses = (0...samples).compactMap { flight.pose(at: SantaFlight.crossing * Double($0) / Double(samples), size: film.size) }
         #if os(macOS)
@@ -599,12 +627,260 @@ final class SantaLayersPlatformView: PlatformView {
     }
 }
 
+// MARK: - The sparkle
+
+/// After the flash, the night sky glints: the stars near where he vanished
+/// light up first, in a ripple going out from the flash, and a few across
+/// the sky after them; each twinkles for about a second, then settles back
+/// as it was. Each glint is a round, glowing point in the scene's own star
+/// style (`WelcomeArt.drawStar`, never spiked), over the star it brightens.
+/// By day there are no stars, and nothing glints: on the pale sky a soft
+/// white glint doesn't show, and a tinted one reads as a ring.
+/// Pure: how bright each is follows from the time alone, so Core Animation
+/// plays it (`SantaGlints`) and a clip's frames draw it (`SantaArt`) alike.
+nonisolated struct SantaSparkle: Equatable, Sendable {
+    struct Glint: Equatable, Sendable {
+        /// Where it is, in points.
+        var point: CGPoint
+        /// Its core's radius at its brightest, in points.
+        var radius: CGFloat
+        var color: PaintColor
+        /// Seconds into the flight it starts, and how long it lasts.
+        var begins: Double
+        var length: Double
+        /// How bright it gets, 0–1.
+        var peak: Double
+        /// Twinkles a second, and where in a twinkle it starts.
+        var rate: Double
+        var phase: Double
+    }
+
+    let glints: [Glint]
+
+    /// Seconds into the flight it starts: as the stretched stars snap back
+    /// and the flash fades.
+    static let begins = SantaFlight.crossing + 0.55
+    /// How long it lasts: every glint has settled by then.
+    static let length = 1.8
+    static var ends: Double { begins + length }
+    /// A glint's glow, as a multiple of its core: tighter than the scene's
+    /// bright stars' (4.5 to 5.5), so it reads as the star flaring, not a
+    /// soft blur like a near snowflake.
+    static let glow: CGFloat = 3.5
+    /// Only stars in the open sky glint, above the mountains: the top of
+    /// the scene, as a share of its height (where the stretched stars stay).
+    static let skyline = 0.30
+    /// Around where he vanished, the stars that glint first, as a share of
+    /// the scene's width.
+    static let reach = 0.22
+
+    init(scene: WelcomeScene, size: CGSize, flight: SantaFlight) {
+        let W = size.width, H = size.height
+        let p = WelcomeArt.Palette(scene)
+        guard W > 0, H > 0, p.night else { glints = []; return }
+        let vanish = flight.vanishPoint(size: size)
+        var rng = SceneRandom(state: 0x5A2C)
+        /// How much of a point shows inside the scene's soft edges.
+        func shows(_ q: CGPoint) -> Double {
+            SantaEdges.alpha(SantaEdges.across, q.x / W) * SantaEdges.alpha(SantaEdges.down, q.y / H)
+        }
+        var glints: [Glint] = []
+        // The scene's stars, tinted as it tints them.
+        let warm = PaintColor(red: 1, green: 0.86, blue: 0.70), cool = PaintColor(red: 0.78, green: 0.86, blue: 1)
+        let sky = WelcomeArt.nightStars(size: size)
+        let stars = sky.scattered.map { (point: $0.point, radius: $0.radius, brightness: $0.brightness, color: p.star.mix(with: $0.tint > 0 ? warm : cool, by: abs($0.tint) * 0.35)) }
+            + sky.vela.map { (point: $0.point, radius: $0.radius, brightness: 1.0, color: p.star) }
+        let open = stars.filter { $0.point.y < Self.skyline * H && shows($0.point) > 0.35 }
+        func distance(_ q: CGPoint) -> Double { hypot(q.x - vanish.x, q.y - vanish.y) }
+        let reach = Self.reach * W
+        /// A glint over `star`: the faint ones grow more than the bright.
+        func glint(_ star: (point: CGPoint, radius: CGFloat, brightness: Double, color: PaintColor), begins: Double, length: Double, peak: Double) -> Glint {
+            let unit = W / 300
+            let grows: CGFloat = star.radius > 1.4 * unit ? 1.45 : 2.0
+            return Glint(point: star.point, radius: max(0.9 * unit, star.radius * grows), color: star.color,
+                         begins: begins, length: length, peak: peak * shows(star.point),
+                         rate: rng.range(2.4, 3.6), phase: rng.range(0, 2 * .pi))
+        }
+        // Near where he vanished: a ripple out from the flash.
+        let near = open.filter { distance($0.point) < reach }.sorted { distance($0.point) < distance($1.point) }.prefix(10)
+        for star in near {
+            let d = distance(star.point) / reach
+            glints.append(glint(star, begins: Self.begins + 0.32 * d + rng.range(0, 0.06),
+                                length: rng.range(1.0, 1.25), peak: 1 - 0.3 * d))
+        }
+        // A few across the sky, after.
+        var far = open.filter { distance($0.point) >= reach && $0.brightness > 0.5 }
+        for _ in 0..<6 where !far.isEmpty {
+            let star = far.remove(at: Int(rng.range(0, Double(far.count) - 0.001)))
+            glints.append(glint(star, begins: Self.begins + rng.range(0.15, 0.55), length: rng.range(0.8, 1.1), peak: rng.range(0.6, 0.85)))
+        }
+        self.glints = glints
+    }
+
+    /// How a glint looks at `time` seconds into the flight: its opacity,
+    /// 0–1, and its size, as a share of its radius at its brightest. It
+    /// brightens quickly, twinkles, and fades back into its star.
+    static func look(of glint: Glint, at time: Double) -> (opacity: Double, scale: Double) {
+        let t = time - glint.begins
+        guard t > 0, t < glint.length else { return (0, 0.55) }
+        let envelope = SantaArt.smooth(0, 0.16, t) * (1 - SantaArt.smooth(0.35 * glint.length, glint.length, t))
+        // Two waves, so it doesn't pulse like a light: -1 to 1.
+        let wave = 0.6 * sin(2 * .pi * glint.rate * t + glint.phase) + 0.4 * sin(2 * .pi * glint.rate * 1.618 * t + 2.3 * glint.phase)
+        let opacity = glint.peak * envelope * (0.55 + 0.45 * wave)
+        let scale = 0.55 + 0.45 * envelope * (0.85 + 0.15 * wave)
+        return (opacity, scale)
+    }
+}
+
+/// A glint's picture: its star at its brightest, round and glowing, in the
+/// middle (`SantaFilm` draws them with the crossing's).
+struct SantaGlintPicture: View {
+    let glint: SantaSparkle.Glint
+
+    /// Its width and height, in points.
+    var side: CGFloat { ceil(2 * glint.radius * SantaSparkle.glow + 2) }
+
+    var body: some View {
+        Canvas { context, frame in
+            var painter = CanvasPainter(context: context)
+            WelcomeArt.drawStar(&painter, CGPoint(x: frame.width / 2, y: frame.height / 2), core: glint.radius, color: glint.color,
+                                glow: SantaSparkle.glow, spikes: 0, angle: 0)
+        }
+        .frame(width: side, height: side)
+    }
+}
+
+/// The glints on Core Animation: each glint's picture, its opacity and
+/// size keyed 30 times a second over its twinkle, and played by the render
+/// server. Built once, as the exit begins.
+struct SantaGlints {
+    let film: SantaFilm
+    let start: Date
+}
+
+#if os(macOS)
+extension SantaGlints: NSViewRepresentable {
+    func makeNSView(context: Context) -> SantaGlintsPlatformView { SantaGlintsPlatformView() }
+    func updateNSView(_ view: SantaGlintsPlatformView, context: Context) { view.update(film: film, start: start) }
+    static func dismantleNSView(_ view: SantaGlintsPlatformView, coordinator: ()) { view.letGo() }
+}
+#else
+extension SantaGlints: UIViewRepresentable {
+    func makeUIView(context: Context) -> SantaGlintsPlatformView { SantaGlintsPlatformView() }
+    func updateUIView(_ view: SantaGlintsPlatformView, context: Context) { view.update(film: film, start: start) }
+    static func dismantleUIView(_ view: SantaGlintsPlatformView, coordinator: ()) { view.letGo() }
+}
+#endif
+
+/// `SantaGlints`' view: a layer of glints over the stars.
+final class SantaGlintsPlatformView: PlatformView {
+    let sky = CALayer()
+    private var film: SantaFilm?
+    private var start: Date?
+
+    override init(frame frameRect: CGRect) {
+        super.init(frame: frameRect)
+        #if os(macOS)
+        wantsLayer = true
+        layer?.addSublayer(sky)
+        // Top to bottom, as the scene's points are.
+        sky.isGeometryFlipped = true
+        setAccessibilityElement(false)
+        #else
+        layer.addSublayer(sky)
+        isUserInteractionEnabled = false
+        // Decoration: nothing here for VoiceOver or the accessibility tree.
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+        #endif
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    #if os(macOS)
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        layOut()
+    }
+    #else
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layOut()
+    }
+    #endif
+
+    /// Lets go of the glints' pictures.
+    func letGo() {
+        sky.sublayers = nil
+        film = nil
+        start = nil
+    }
+
+    func update(film: SantaFilm, start: Date) {
+        guard start != self.start else { return }
+        self.film = film
+        self.start = start
+        build()
+    }
+
+    private func layOut() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sky.frame = bounds
+        CATransaction.commit()
+    }
+
+    private func build() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        sky.sublayers = nil
+        guard let film, let start else { return }
+        let now = sky.convertTime(CACurrentMediaTime(), from: nil)
+        let into = Date().timeIntervalSince(start)
+        for (glint, picture) in zip(film.sparkle.glints, film.glints) {
+            let layer = CALayer()
+            layer.bounds = CGRect(x: 0, y: 0, width: CGFloat(picture.width) / film.scale, height: CGFloat(picture.height) / film.scale)
+            layer.contents = picture
+            layer.contentsScale = film.scale
+            layer.position = glint.point
+            layer.opacity = 0
+            for animation in Self.animations(for: glint) {
+                // Core Animation reads a begin time of 0 as "now".
+                animation.beginTime = max(1e-6, now - into + glint.begins)
+                layer.add(animation, forKey: animation.keyPath)
+            }
+            sky.addSublayer(layer)
+        }
+    }
+
+    /// A glint's twinkle: its opacity and size, 30 times a second.
+    static func animations(for glint: SantaSparkle.Glint) -> [CAKeyframeAnimation] {
+        let samples = max(2, Int((glint.length * 30).rounded()))
+        let looks = (0...samples).map { SantaSparkle.look(of: glint, at: glint.begins + glint.length * Double($0) / Double(samples)) }
+        let rate = CAFrameRateRange(minimum: 15, maximum: SnowLayers.framesPerSecond, preferred: SnowLayers.framesPerSecond)
+        let shining = CAKeyframeAnimation(keyPath: "opacity")
+        shining.values = looks.map { Float($0.opacity) }
+        let growing = CAKeyframeAnimation(keyPath: "transform.scale")
+        growing.values = looks.map { $0.scale }
+        for animation in [shining, growing] {
+            animation.duration = glint.length
+            animation.preferredFrameRateRange = rate
+        }
+        return [shining, growing]
+    }
+}
+
 // MARK: - Drawing
 
-/// Santa's drawing: the team, and its exit.
+/// Santa's drawing: the team, its exit, and the glints after.
 nonisolated enum SantaArt {
-    /// The flight at `time` (nil: the still, small).
-    static func draw(_ context: inout GraphicsContext, size: CGSize, scene: WelcomeScene, flight: SantaFlight, time: Double?) {
+    /// The flight at `time` (nil: the still, small), with the stars'
+    /// glints after it when `glints` is on.
+    static func draw(_ context: inout GraphicsContext, size: CGSize, scene: WelcomeScene, flight: SantaFlight, time: Double?, glints: Bool) {
         let p = WelcomeArt.Palette(scene)
         let W = size.width
         let length = SantaFlight.length * W
@@ -614,15 +890,15 @@ nonisolated enum SantaArt {
             team.draw(&context, pose: pose, length: length * 0.55)
             return
         }
-        guard let pose = flight.pose(at: time, size: size) else { return }
-        guard let e = pose.exit else {
-            team.draw(&context, pose: pose, length: length)
-            return
+        if let pose = flight.pose(at: time, size: size) {
+            if let e = pose.exit {
+                drawExit(&context, team: team, flight: flight, pose: pose, e: e, length: length, size: size, palette: p)
+            } else {
+                team.draw(&context, pose: pose, length: length)
+            }
         }
-        switch flight.exit {
-        case .streaks: drawStreaks(&context, team: team, pose: pose, e: e, length: length, size: size, palette: p)
-        case .starfield: drawStarfield(&context, team: team, pose: pose, e: e, length: length, size: size, palette: p)
-        case .shootingStar: drawShootingStar(&context, team: team, pose: pose, e: e, length: length, size: size, palette: p)
+        if glints, time > SantaSparkle.begins, time < SantaSparkle.ends {
+            drawGlints(&context, sparkle: SantaSparkle(scene: scene, size: size, flight: flight), time: time)
         }
     }
 
@@ -657,44 +933,13 @@ nonisolated enum SantaArt {
         }
     }
 
-    // MARK: A: streaks
+    // MARK: The exit: the stars stretch
 
-    static func drawStreaks(_ context: inout GraphicsContext, team: Team, pose: SantaFlight.Pose, e: Double, length: CGFloat, size: CGSize, palette p: WelcomeArt.Palette) {
+    /// The stars near him stretch out from the point ahead (by day, streaks
+    /// of sunlight), the team dives into it and flashes, and they snap back.
+    static func drawExit(_ context: inout GraphicsContext, team: Team, flight: SantaFlight, pose: SantaFlight.Pose, e: Double, length: CGFloat, size: CGSize, palette p: WelcomeArt.Palette) {
         let W = size.width
-        let h = CGPoint(x: cos(pose.heading), y: sin(pose.heading)), n = CGPoint(x: -h.y, y: h.x)
-        // The team stretches along its heading and thins as it goes.
-        team.draw(&context, pose: pose, length: length, stretch: 1 + 2.2 * e, squash: max(0.2, 1 - 0.7 * e),
-                 opacity: 1 - smooth(0, 0.45, e))
-        // Its streaks rush ahead, then their tails catch up.
-        let lead = length * 0.5 + W * 1.1 * pow(e, 1.6)
-        let tailLength = length * (0.7 + 2.4 * e) * (1 - smooth(0.55, 1, e))
-        let fade = smooth(0, 0.08, e) * (1 - smooth(0.75, 1, e))
-        let color = p.night ? p.star : PaintColor.white.mix(with: p.light, by: 0.25)
-        for k in 0..<7 {
-            let across = (Double(k) - 3) / 3 * 0.07 * length
-            let head = CGPoint(x: pose.center.x + h.x * lead + n.x * across, y: pose.center.y + h.y * lead + n.y * across)
-            let tail = CGPoint(x: head.x - h.x * tailLength * (0.75 + 0.25 * cos(Double(k) * 1.7)), y: head.y - h.y * tailLength * (0.75 + 0.25 * cos(Double(k) * 1.7)))
-            var line = Path()
-            line.move(to: tail)
-            line.addLine(to: head)
-            let width = W / 600 * (k == 3 ? 2.6 : 1.7)
-            // A soft glow, then the bright line.
-            context.stroke(line, with: .linearGradient(Gradient(colors: [Color(p.glow.opacity(0)), Color(p.glow.opacity(0.25 * fade))]), startPoint: tail, endPoint: head),
-                           style: StrokeStyle(lineWidth: width * 2.2, lineCap: .round))
-            context.stroke(line, with: .linearGradient(Gradient(colors: [Color(color.opacity(0)), Color(color.opacity(fade))]), startPoint: tail, endPoint: head),
-                           style: StrokeStyle(lineWidth: width, lineCap: .round))
-        }
-        // A small flash at their head.
-        let flash = bump(0.08, 0.25, 0.55, e)
-        flashAt(&context, CGPoint(x: pose.center.x + h.x * lead, y: pose.center.y + h.y * lead), radius: 0.035 * W, strength: flash, palette: p)
-    }
-
-    // MARK: B: the stars stretch
-
-    static func drawStarfield(_ context: inout GraphicsContext, team: Team, pose: SantaFlight.Pose, e: Double, length: CGFloat, size: CGSize, palette p: WelcomeArt.Palette) {
-        let W = size.width
-        let h = CGPoint(x: cos(pose.heading), y: sin(pose.heading))
-        let vanish = CGPoint(x: pose.center.x + h.x * 0.12 * W, y: pose.center.y + h.y * 0.12 * W)
+        let vanish = flight.vanishPoint(size: size)
         // Stretch out, hold a moment, snap back.
         let stretch = e < 0.45 ? pow(e / 0.45, 2) : e < 0.6 ? 1 : 1 - smooth(0.6, 0.74, e)
         let reach = 0.5 * W
@@ -738,58 +983,24 @@ nonisolated enum SantaArt {
                                style: StrokeStyle(lineWidth: W / 600 * rng.range(1.0, 2.6), lineCap: .round))
             }
         }
-        // The team shrinks into the point ahead.
-        let into = smooth(0, 0.45, e)
+        // The team dives into the point ahead, shrinking: at the speed it
+        // crossed at, then faster and faster, so it never stops at the jump.
+        let into = dive(e, distance: hypot(vanish.x - pose.center.x, vanish.y - pose.center.y), speed: flight.endSpeed(size: size))
         var shrinking = pose
         shrinking.center = CGPoint(x: pose.center.x + (vanish.x - pose.center.x) * into, y: pose.center.y + (vanish.y - pose.center.y) * into)
         team.draw(&context, pose: shrinking, length: length * (1 - into), opacity: 1 - smooth(0.25, 0.45, e))
         flashAt(&context, vanish, radius: 0.07 * W, strength: bump(0.36, 0.47, 0.66, e), palette: p)
     }
 
-    // MARK: C: a shooting star
+    // MARK: The glints
 
-    static func drawShootingStar(_ context: inout GraphicsContext, team: Team, pose: SantaFlight.Pose, e: Double, length: CGFloat, size: CGSize, palette p: WelcomeArt.Palette) {
-        let W = size.width
-        let h = CGPoint(x: cos(pose.heading), y: sin(pose.heading))
-        let color = p.night ? p.star : PaintColor.white
-        // The team draws together into one point.
-        let gather = smooth(0, 0.3, e)
-        team.draw(&context, pose: pose, length: length * (1 - gather), opacity: 1 - smooth(0.15, 0.3, e))
-        // A star there, which shoots away.
-        let k = max(0, (e - 0.3) / 0.7)
-        let travel = W * 0.8 * pow(k, 2.2)
-        let at = CGPoint(x: pose.center.x + h.x * travel, y: pose.center.y + h.y * travel)
-        let core = W / 300 * 2.4 * smooth(0.1, 0.3, e) * (1 - smooth(0.8, 1, e))
-        // A small flash as the star lights.
-        flashAt(&context, pose.center, radius: 0.035 * W, strength: bump(0.18, 0.3, 0.5, e), palette: p)
-        if k > 0 {
-            // Its tail tapers to nothing behind it, in a soft glow.
-            let tail = W * (0.02 + 0.3 * k) * (1 - smooth(0.85, 1, e))
-            let from = CGPoint(x: at.x - h.x * tail, y: at.y - h.y * tail)
-            let n = CGPoint(x: -h.y, y: h.x)
-            let half = max(0.6, core * 0.8)
-            for (spread, opacity, tint) in [(3.2, 0.10, p.glow), (2.0, 0.16, p.glow), (1.0, 0.9, color)] {
-                var wedge = Path()
-                wedge.move(to: from)
-                wedge.addLine(to: CGPoint(x: at.x + n.x * half * spread, y: at.y + n.y * half * spread))
-                wedge.addLine(to: CGPoint(x: at.x - n.x * half * spread, y: at.y - n.y * half * spread))
-                wedge.closeSubpath()
-                context.fill(wedge, with: .linearGradient(Gradient(colors: [Color(tint.opacity(0)), Color(tint.opacity(opacity))]), startPoint: from, endPoint: at))
-            }
-        }
+    static func drawGlints(_ context: inout GraphicsContext, sparkle: SantaSparkle, time: Double) {
         var painter = CanvasPainter(context: context)
-        if core > 0.05 {
-            WelcomeArt.drawStar(&painter, at, core: core, color: color, glow: 5.5, spikes: 5, angle: 0.12)
-        }
-        // A few sparkles left behind, twinkling out.
-        var rng = SceneRandom(state: 0x5B4C)
-        for i in 0..<6 {
-            let offset = CGPoint(x: rng.range(-0.05, 0.05) * W, y: rng.range(-0.025, 0.025) * W)
-            let twinkle = sin(.pi * k) * (0.55 + 0.45 * sin(k * 22 + Double(i) * 1.9))
-            guard k > 0, twinkle > 0.05 else { continue }
-            let r = W / 300 * rng.range(0.5, 1.0)
-            WelcomeArt.drawStar(&painter, CGPoint(x: pose.center.x + offset.x, y: pose.center.y + offset.y), core: r, color: color,
-                                glow: 4, spikes: 3.5, angle: 0.12, opacity: twinkle)
+        for glint in sparkle.glints {
+            let look = SantaSparkle.look(of: glint, at: time)
+            guard look.opacity > 0.005 else { continue }
+            WelcomeArt.drawStar(&painter, glint.point, core: glint.radius * look.scale, color: glint.color,
+                                glow: SantaSparkle.glow, spikes: 0, angle: 0, opacity: look.opacity)
         }
     }
 
@@ -805,6 +1016,17 @@ nonisolated enum SantaArt {
                                                             .init(color: Color(p.glow.opacity(0.55 * strength)), location: 0.25),
                                                             .init(color: Color(p.glow.opacity(0)), location: 1)]),
                                            center: c, startRadius: 0, endRadius: r))
+    }
+
+    /// How far into the point ahead the team is, 0–1, at `e` of the exit:
+    /// it goes on at `speed` points a second and speeds up to cover
+    /// `distance` points in the dive, the exit's first 45%.
+    static func dive(_ e: Double, distance: Double, speed: Double) -> Double {
+        guard distance > 0 else { return 1 }
+        let span = 0.45 * SantaFlight.exit, t = min(max(0, e), 0.45) * SantaFlight.exit
+        let cruise = min(speed, distance / span)
+        let travel = cruise * t + (distance - cruise * span) * pow(t / span, 2)
+        return min(1, travel / distance)
     }
 
     /// 0 before `a`, 1 after `b`, smooth between.
