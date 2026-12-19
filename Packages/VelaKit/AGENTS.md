@@ -26,6 +26,7 @@ The message list, the member list and the sidebar must stay smooth on a 2019 Int
 - **Don't let observation reach every row.** Row bodies read raw storage where [Patterns That Keep Scrolling Cheap](../../docs/ARCHITECTURE.md#patterns-that-keep-scrolling-cheap) says so, and scroll bookkeeping stays `@ObservationIgnored`.
 - **Media:** decode off the main thread, pause offscreen players and animations, and size caches with `MemoryBudget`.
 - **Measure before and after** with `scripts/benchmark-scroll.sh`, and on iOS `scripts/benchmark-scroll-ios.sh`. Compare full runs, not a sweep alone: a sweep starts with cold caches. A change to how the list scrolls (its position, anchors or stack) also gets `scripts/fuzz-message-list.sh` on macOS 26, in a VM.
+- **The sidebar's and the tabs' rows** have `SidebarAndTabsBenchmark`, in an optimized build with its counters (the command is in the suite's comment). It drags a sidebar of 300 conversations and a row of 40 tabs through 30 widths and scrolls them, step by step. Run it before and after, interleaved, and compare the instructions retired: times move with the core a run lands on.
 
 ## Settings
 

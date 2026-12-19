@@ -117,6 +117,9 @@ struct ChannelTab: View {
     private var isEmphasized: Bool { buffer.highlightCount > 0 || unread > 0 }
 
     var body: some View {
+        #if VELA_BENCH
+        let _ = BenchCounters.channelTabBodies += 1
+        #endif
         let name = displayName
         let slotInsets = isClosable ? metrics.closeSlotInsets(glyphWidth: glyphWidth(name.glyph)) : nil
 

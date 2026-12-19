@@ -419,6 +419,9 @@ nonisolated struct TabLabelLayout: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        #if VELA_BENCH
+        BenchCounters.tabLabelSizings += 1
+        #endif
         let measured = measure(subviews)
         let span = measured.span
         let width = proposal.width.map { min(max($0, span.narrowest), span.natural) } ?? span.natural
@@ -426,6 +429,9 @@ nonisolated struct TabLabelLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        #if VELA_BENCH
+        BenchCounters.tabLabelPlacements += 1
+        #endif
         let measured = measure(subviews)
         let span = measured.span
         let title = span.titlePlacement(in: bounds.width, reclaim: glyph?.reclaim ?? 0)

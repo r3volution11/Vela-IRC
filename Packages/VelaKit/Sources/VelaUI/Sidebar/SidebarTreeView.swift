@@ -428,12 +428,18 @@ struct SidebarBufferRow: View {
         let split = buffer.kind == .channel ? session.splitChannelPrefix(buffer.name) : ("", buffer.name)
         let glyph = icon(prefix: split.0, foreground: foreground, isInactive: activity.isInactive)
             .frame(width: SidebarMetrics.iconColumn)
-        let name = Text(split.1)
+        let nameText = Text(split.1)
             .font(.system(size: style.sidebarFontSize, weight: activity.isEmphasized && !isSelected ? .semibold : (isSelected ? .medium : .regular)))
             .italic(activity.isInactive)
             .foregroundStyle(foreground)
             .lineLimit(1)
             .truncationMode(.tail)
+        #if VELA_BENCH
+        let _ = BenchCounters.sidebarRowBodies += 1
+        let name = nameText.benchCounted()
+        #else
+        let name = nameText
+        #endif
 
         HStack(spacing: SidebarMetrics.iconGap) {
             if style.hidesPrefixWhenCut && !keepsGlyph {
