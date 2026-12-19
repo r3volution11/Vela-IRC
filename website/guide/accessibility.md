@@ -47,6 +47,7 @@ This page is organized by need. The settings it names are also in the [command p
 
 - **The conversation's title is one item:** "#vela, 42 members, Offline". On iPhone and iPad, its actions include **Commands…** and **Go to Conversation…**, and on iPhone (or in a narrow iPad window) **Show Networks and Channels** and **Show Members**, for when a swipe is hard to make.
 - **The sidebar's buttons** are at its top and bottom, open or collapsed: **Collapse Sidebar** (**Expand Sidebar** on the rail) with **Discover** beside it, or under it on the rail, and **Add** at the bottom, with **Settings** on iPhone and iPad. **Discover** says it's selected while Discover is showing. With nothing open on iPhone, the title bar still has **Show Networks and Channels**.
+- **A sidebar that has stepped back** for the member list ([When There's No Room for Both Lists](/guide/member-list#no-room)) is out of VoiceOver's reach under the conversation. Its strip reads like the rail, "#swift, 4 unread", and its first button is **Show Sidebar**, with the hint "Shows your networks and channels, and hides the member list." That button's actions include **Keep Both Lists Open**.
 - **The topic is a button** that shows the whole topic, and lets you change it when you may.
 - **Each [tile](/guide/tiles) is a group** named for its conversation and network, with where it is: <Device mac>"#vela, Libera.Chat, Tile 2 of 4, selected" for the active one</Device><Device touch>"#vela, Libera.Chat", then "Tile 2 of 4", and selected for the active one</Device>. Switching tiles says the one you're in: "#swift, tile 2 of 4". The dividers between tiles can be adjusted like a slider ("Divider between #vela and #swift, 50 percent")<Device mac>, and with keyboard navigation on, the arrow keys move one</Device>. <Device touch>Each tile's **Tile** button has its menu. </Device>While the tiles don't fit, the button that lists them reads "Tiles, 2 of 4".<Device iphone> With the keyboard up, the folded tile is one button, "#swift, folded", with its unread count, and it switches to that tile.</Device>
 - **The Inline Media and Member List buttons** say whether they're on.
@@ -94,7 +95,7 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](/reference/keyboard-shortcuts) lists every key.
 
 ::: device mac
-<kbd>⌥⌘1</kbd> goes to the sidebar or the tabs, <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. With [tiles](/guide/tiles), <kbd>⌥⌘2</kbd> and <kbd>⌥⌘3</kbd> go to the active tile's, <kbd>F6</kbd> stops at each tile's messages and message box in turn, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘6</kbd> switch tiles. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+<kbd>⌥⌘1</kbd> goes to the sidebar or the tabs (bringing forward a sidebar that has [stepped back](/guide/member-list#no-room), which hides the member list), <kbd>⌥⌘2</kbd> to the messages, <kbd>⌥⌘3</kbd> to the message box and <kbd>⌥⌘4</kbd> to the member list, and <kbd>F6</kbd> and <kbd>⇧F6</kbd> go from one to the next. With [tiles](/guide/tiles), <kbd>⌥⌘2</kbd> and <kbd>⌥⌘3</kbd> go to the active tile's, <kbd>F6</kbd> stops at each tile's messages and message box in turn, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘6</kbd> switch tiles. In the messages, the arrows pick a message and single keys act on it: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> opens every action. On a hidden message, <kbd>Return</kbd> or <kbd>Space</kbd> opens it. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 
 **With keyboard navigation on** (**System Settings → Keyboard → Keyboard navigation**), <kbd>Tab</kbd> also reaches the tabs, the edges of the panes, the dividers between tiles and the rows of lists in Settings. In a list such as highlight words or the ignore list, <kbd>Space</kbd> selects an entry and <kbd>Delete</kbd> removes it.
 :::
@@ -102,7 +103,7 @@ Every part of the window can be reached from the keyboard. [Keyboard Shortcuts](
 ::: device ipad
 With a keyboard, the Mac's keys work:
 
-- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, <kbd>⌥⌘2</kbd> into the messages, <kbd>⌥⌘4</kbd> into the member list, and <kbd>⌘L</kbd> to the message box (<kbd>⌥⌘3</kbd> is the Mac's). <kbd>F6</kbd> goes from area to area.
+- <kbd>⌥⌘1</kbd> moves into the sidebar (**Rail and Channels** too) or the tabs, bringing forward a sidebar that has [stepped back](/guide/member-list#no-room), which hides the member list, <kbd>⌥⌘2</kbd> into the messages, <kbd>⌥⌘4</kbd> into the member list, and <kbd>⌘L</kbd> to the message box (<kbd>⌥⌘3</kbd> is the Mac's). <kbd>F6</kbd> goes from area to area.
 - In them, the arrows move, typing a name jumps to it (in the member list, it filters the list), and <kbd>←</kbd> and <kbd>→</kbd> fold a network's channels away and show them again.
 - In the messages, single keys act on the selected message, as on a Mac: <kbd>R</kbd> replies, <kbd>E</kbd> reacts, <kbd>C</kbd> copies, <kbd>T</kbd> translates and <kbd>Space</kbd> lists every action in the palette. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 - In the member list, <kbd>Space</kbd> (or <kbd>⇧F10</kbd>) lists the person's actions in the palette.
@@ -126,6 +127,10 @@ With VoiceOver, a two-finger scrub closes a panel. At the top of the sidebar's p
 Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the welcome screen and the setup guide, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar (the **Settings** gear and **More** too), the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail) and the tab rows' (**+**, **All Conversations** and **»**), show their name large when you touch and hold them (the Large Content Viewer). The tab rows' buttons take a full-size touch, a little beyond where they're drawn. When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open. Where a word is wider than its column at the largest sizes, as in the sidebar's card with no networks on iPad, it's drawn a little smaller rather than broken in two. Chat text keeps the size set in **Settings → Messages → Size**, and grows and shrinks with your text size from there.
 :::
 
+::: device ipad
+On iPad, at the accessibility sizes, a conversation you can read leaves no room for both lists, so the [member list](/guide/member-list#no-room) starts hidden and the sidebar takes its room, up to 40% of the window, so the names of your networks and channels show whole. Show the member list with the **people** button in the title bar, and the sidebar steps back to a strip of icons under the conversation; touch and hold an icon to see its name large. The strip's sidebar button, **Show Sidebar**, brings the sidebar back and hides the list, and touching and holding it offers **Keep Both Lists Open**. Vela remembers what you choose. A sidebar you've dragged keeps its width.
+:::
+
 ::: device mac
 Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
 :::
@@ -135,6 +140,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 **Reduce Motion** follows your system's setting. To calm Vela without changing other apps, or the other way around, set **Settings → Accessibility → Motion → Reduce motion** ([`accessibility.reduceMotion`](/reference/settings#accessibility.reduceMotion)). With it on:
 
 - the member list appears without sliding, and on iPhone the panels fade in;
+- a sidebar [stepping back](/guide/member-list#no-room) for the member list, or coming forward, fades between itself and its strip instead of sliding;
 - the rail's tiles don't change shape;
 - sections in Settings and the theme editor open in place;
 - counts change without rolling;
@@ -143,7 +149,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - the clips at the top of **What's New** show a still and wait for you to press **Play**;
 - a connecting network's dot is half filled instead of pulsing.
 
-**Reduce Transparency** (in your system's settings) turns off a theme's [translucency](/customize/themes#translucency), and makes the image viewers, the expanded video, Recap's filter bar and the **GIF** label in the message box solid.
+**Reduce Transparency** (in your system's settings) turns off a theme's [translucency](/customize/themes#translucency), and makes the image viewers, the expanded video, Recap's filter bar and the **GIF** label in the message box solid. The conversation's edge over a sidebar that has [stepped back](/guide/member-list#no-room) is a solid line instead of a shadow.
 
 ## Contrast and Color {#contrast-and-color}
 
@@ -156,6 +162,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - dimmed text and states, like placeholders, secondary lines, away people and offline tabs, are dimmed half as much;
 - soft borders draw at full strength;
 - focus rings and the edges between panes are a point thicker;
+- the conversation's edge over a sidebar that has [stepped back](/guide/member-list#no-room) gets a solid line, and its shadow is a little stronger;
 - notes in Settings are at full brightness (on a Mac, so are each pane's description, the notes under its sections and the explanation under each setting), and the command palette's selected row is outlined.
 
 **Vela checks every built-in theme's contrast.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors, and always pass. The other themes look as their authors made them: Vela nudges a color only where a change too small to notice is enough, and leaves bigger gaps as designed, such as Dracula's dim offline networks on its tabs. For more contrast, use a high-contrast theme, which Increase Contrast picks for you. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes. Apple's accessibility audit also checks Vela with every change: on iPhone at the standard and largest text sizes, and on the Mac.

@@ -91,7 +91,7 @@ To see several conversations at once, split the conversation into **tiles**: **V
 
 ## The Member List
 
-The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it.
+The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it. In a window too narrow for both lists, **Make Room for the Conversation** in **Settings → Layout** has the sidebar step back to its rail while the member list shows: see [When There's No Room for Both Lists](/guide/member-list#no-room).
 
 ## Moving Around
 
@@ -119,7 +119,7 @@ All of them are listed in [Keyboard shortcuts](/reference/keyboard-shortcuts).
 
 Each part of the window can have the keyboard. **Go → Focus Sidebar** (or **Focus Tabs**), **Focus Messages**, **Focus Message Box** and **Focus Member List** go straight to one, and <kbd>F6</kbd> goes round them. With [tiles](/guide/tiles), <kbd>F6</kbd> goes through each tile's messages and message box in turn, and the others go to the active tile's. The row or tab the keyboard is on has a ring in your theme's focus color.
 
-- **In the sidebar or the rail**, <kbd>↑</kbd> and <kbd>↓</kbd> select as they go, like Mail's mailbox list, and <kbd>Home</kbd> and <kbd>End</kbd> go to the first and the last. <kbd>←</kbd> goes from a channel to its network, and on a network folds its channels away. <kbd>→</kbd> shows them again. Type the first letters of a name to go to it.
+- **In the sidebar or the rail**, <kbd>↑</kbd> and <kbd>↓</kbd> select as they go, like Mail's mailbox list, and <kbd>Home</kbd> and <kbd>End</kbd> go to the first and the last. <kbd>←</kbd> goes from a channel to its network, and on a network folds its channels away. <kbd>→</kbd> shows them again. Type the first letters of a name to go to it. A sidebar that has [stepped back](/guide/member-list#no-room) for the member list comes forward, and the list hides.
 - **In the tabs**, <kbd>←</kbd> and <kbd>→</kbd> select the tab beside, and <kbd>↑</kbd> and <kbd>↓</kbd> go between the network row and the channel row.
 - **In the member list**, the keys move a highlight. See [Member list](/guide/member-list#with-the-keyboard).
 

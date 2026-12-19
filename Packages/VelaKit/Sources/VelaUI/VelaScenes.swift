@@ -524,6 +524,11 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .environment(services.communityTerms)
             .environment(\.theme, theme)
             .environment(\.chatStyle, chatStyle)
+            // Snow in December, and the like (`appearance.celebrateHolidays`).
+            .environment(\.holidayTouches, HolidayTouch.shown(
+                today: app.holidays.touches, celebrates: app.settings[.appearanceCelebrateHolidays], santaNow: SantaOptions.fliesNow
+            ))
+            .environment(\.santaFlights, app.santaFlights)
             .accessibilityPreferences(accessibility)
             .onReceive(
                 NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)
@@ -561,6 +566,7 @@ private struct VelaEnvironmentModifier: ViewModifier {
                 // Switches nobody made in the moment fade in.
                 themeStore.automaticChange = { apply in ThemeTransition.fade(apply) }
                 app.daylight.start()
+                app.holidays.start()
                 guard isPrimary else { return }
                 themeStore.start()
                 // App Store builds start (restore networks and connect) only

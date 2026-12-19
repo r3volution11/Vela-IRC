@@ -69,8 +69,12 @@ private struct SetupGuidePresentation: ViewModifier {
         #if os(iOS)
         let coversScreen = app.setupGuide.isShowing && sizeClass == .compact
         content
-            // Under the guide, VoiceOver reads only the guide.
+            // Under the guide, VoiceOver reads only the guide, and the
+            // welcome scene's snow and Santa stop. (With `isEnabled`: an
+            // `.accessibilityHidden(false)` here, while the guide is away,
+            // undid the hides beneath it on iOS.)
             .accessibilityHidden(true, isEnabled: coversScreen)
+            .environment(\.welcomeSceneCovered, coversScreen)
             .overlay {
                 if coversScreen {
                     SetupGuideView(placement: .fullScreen)

@@ -157,6 +157,42 @@ final class SetupGuideTests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5), "back to the welcome screen")
     }
 
+    // MARK: What's behind the guide
+
+    /// Under Set Up Vela the welcome screen is out of the accessibility
+    /// tree, and Not Now brings it back. On iPhone the guide covers the
+    /// screen and hides what's under it; on iPad it takes the welcome
+    /// screen's place beside the sidebar.
+    ///
+    /// VoiceOver never read the welcome screen under the guide. Walking
+    /// UIKit's accessibility elements (the API VoiceOver follows) found
+    /// only the guide, even while an `.accessibilityHidden(false)` under
+    /// the guide's hide kept the welcome screen in the tree. This test
+    /// reads that tree, the one Apple's audit checks, so an audit of the
+    /// guide checks only the guide. XCUITest's tree also lists SwiftUI
+    /// elements hidden outside a scroll view: the header's Show Networks
+    /// and Channels shows up in it under the guide, though VoiceOver
+    /// passes it by. So this test checks the welcome screen's own
+    /// elements, inside its scroll view, and not that button.
+    func testTheWelcomeScreenIsOutOfTheTreeUnderTheGuide() {
+        let app = launch(["--no-networks", "--setup-guide", "layout"])
+        XCTAssertTrue(element("Choose a Layout, step 2 of 4", in: app).waitForExistence(timeout: 20), "the guide")
+        let welcome = [
+            ("its title", app.staticTexts["Welcome to Vela"]),
+            ("Choose a Nickname", app.buttons["Choose a Nickname"]),
+            ("Customize Appearance", app.buttons["Customize Appearance"]),
+            ("Show Popular Channels", app.buttons["Show Popular Channels"]),
+        ]
+        for (name, element) in welcome {
+            XCTAssertTrue(element.waitForNonExistence(timeout: 5), "the welcome screen's \(name), under the guide")
+        }
+
+        app.buttons["Not Now"].tap()
+        for (name, element) in welcome {
+            XCTAssertTrue(element.waitForExistence(timeout: 10), "the welcome screen's \(name), back")
+        }
+    }
+
     // MARK: The empty sidebar's card
 
     /// The card's own buttons, by identifier: the welcome screen behind
@@ -232,9 +268,12 @@ final class SetupGuideTests: XCTestCase {
         let app = launch(["--nick-taken"])
         let title = app.staticTexts["Choose Another Nickname"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the sheet")
-        // Dragged down by its top, above the title (the grabber's row).
-        let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.2))
-        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 500)), withVelocity: .fast, thenHoldForDuration: 0)
+        // Dragged down by its grabber, 20 points above the title (which has
+        // 28 of padding over it). 1.2 titles up was just above the sheet's
+        // top edge, on the dimmed conversation: iOS 26 leaves a drag from
+        // there alone, where iOS 27 lets it take the sheet.
+        let grabber = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: -20))
+        grabber.press(forDuration: 0.05, thenDragTo: grabber.withOffset(CGVector(dx: 0, dy: 500)), withVelocity: .fast, thenHoldForDuration: 0)
         XCTAssertTrue(title.waitForNonExistence(timeout: 5), "put off")
         XCTAssertTrue(element("Libera.Chat needs another nickname", in: app).waitForExistence(timeout: 5), "the bubble")
         app.buttons["Choose…"].tap()

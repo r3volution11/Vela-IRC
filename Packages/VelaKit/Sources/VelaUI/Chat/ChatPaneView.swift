@@ -258,6 +258,7 @@ struct TileView: View {
         // pointer and VoiceOver, while the sidebar, the other tiles and
         // other networks go on.
         .allowsHitTesting(asking == nil)
+        // `isEnabled`, so it never undoes a hide beneath it on iOS.
         .accessibilityHidden(true, isEnabled: asking != nil)
         .overlay {
             if let asking, let request = asking.nickRequest {
@@ -865,10 +866,10 @@ struct HeaderAccessoryButtons: View {
                 }
             } else {
                 if buffer.kind == .channel {
-                    // The member list is the active tile's: in another
-                    // tile, the button makes that tile active and shows
-                    // its members.
-                    let showsMine = settings[.memberListVisible] && tileContext.isActive
+                    // The member list is the active tile's, shown or not as
+                    // the layout has it (`PaneDefaults`): in another tile,
+                    // the button makes that tile active and shows its members.
+                    let showsMine = settings.memberListShown && tileContext.isActive
                     IconButton(
                         systemImage: "person.2",
                         help: showsMine ? "Hide Member List" : "Show Member List",
@@ -878,9 +879,9 @@ struct HeaderAccessoryButtons: View {
                     ) {
                         if !tileContext.isActive, let id = tileContext.id {
                             app.activateTile(id)
-                            settings[.memberListVisible] = true
+                            settings.memberListShown = true
                         } else {
-                            settings[.memberListVisible].toggle()
+                            settings.memberListShown.toggle()
                         }
                     }
                 }

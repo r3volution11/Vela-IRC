@@ -6,9 +6,9 @@
 
 import AppKit
 
-/// `--show-touches` on the Mac (`ShowTouches`): a ring at the pointer
-/// while a mouse button is down, and the keys at the bottom left of the
-/// window they went to. It watches Vela's own events with a local monitor,
+/// `--show-touches` on the Mac (`ShowTouches`): a mark at the pointer
+/// while a mouse button is down (`TouchMark`), and the keys at the bottom
+/// left of the window they went to. It watches Vela's own events with a local monitor,
 /// passing every one on untouched, and draws in a click-through panel over
 /// each screen, made the first time it's needed.
 ///

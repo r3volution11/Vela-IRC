@@ -2,16 +2,19 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Vision
 import XCTest
 
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
 /// up): the conversation, the nickname sheet, the palette, Settings,
 /// Activity, Discover, the tab overview, a Recap, message search, the
-/// rail's channels, the emoji picker, What's New, tiles and the sidebar's
-/// card with no networks, each with a screenshot to look over for text
-/// that's cut off or overlapping. Written for iPhone, and they pass on an
-/// iPad too, where the member list (with its own field) is beside the
-/// conversation. Run them with an iPhone Simulator:
+/// rail's channels, the emoji picker, What's New, the member list, tiles
+/// and the sidebar's card with no networks, each with a screenshot to look
+/// over for text that's cut off or overlapping. Written for iPhone, and they
+/// pass on an iPad too, where the sidebar is beside the conversation, wider
+/// by the member list's room: at this size the list starts hidden, and
+/// shown, the sidebar steps back to its rail (`PadSidebarTests`).
+/// Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
@@ -260,6 +263,69 @@ final class LargeTextTests: XCTestCase {
         // Results come after a short pause in typing.
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         shot("message search")
+    }
+
+    /// iPad: the member list shown, so the sidebar steps back to its rail
+    /// under the conversation. The rail's initials fit their tiles (they
+    /// showed "…" at this size), and a touch and hold shows a name large.
+    func testTheSidebarSteppedBack() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
+        launch(["--set", "memberList.visible=true"])
+        XCTAssertTrue(app.buttons["Show Sidebar"].waitForExistence(timeout: 10), "the sidebar stepped back")
+        let swift = app.buttons.matching(NSPredicate(format: "label == '#swift'")).firstMatch
+        XCTAssertTrue(swift.exists && swift.isHittable, "#swift's tile in the strip")
+        shot("sidebar stepped back")
+    }
+
+    /// The member list (on iPad beside the conversation, the sidebar
+    /// stepped back for it; on iPhone its panel): "Members" whole, as it
+    /// wasn't beside its count ("M…"), and each member's mark whole before
+    /// their name: "@kenji", not "(kenji", which a 10-point column made of
+    /// a 24-point "@". The marks are hidden from VoiceOver (a row says
+    /// "operator"), so they're read off the screen with text recognition.
+    func testTheMemberList() throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        launch(isPad ? ["--set", "memberList.visible=true"] : ["--panel", "members"])
+        let list = element(beginningWith: "Members of")
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "the member list")
+        let wanted = ["Members", "@kenji", "+ada"]
+        var lines: [String] = []
+        // Until the panel has slid in and the text reads.
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            lines = try recognizedLines(in: list.frame)
+        } while !wanted.allSatisfy({ word in lines.contains { $0.hasPrefix(word) } }) && Date() < deadline
+        shot("member list")
+        for word in wanted {
+            XCTAssertTrue(lines.contains { $0.hasPrefix(word) }, "\(word) whole in the member list, which reads: \(lines)")
+        }
+    }
+
+    /// The lines of text on the screen in `frame`, spaces taken out.
+    private func recognizedLines(in frame: CGRect) throws -> [String] {
+        let image = XCUIScreen.main.screenshot().image
+        let scale = image.scale
+        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
+        let crop = try XCTUnwrap(image.cgImage?.cropping(to: pixels.integral), "the screen in \(frame)")
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: crop).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.replacingOccurrences(of: " ", with: "") }
+    }
+
+    /// Settings → Layout's last section, When There's No Room for Both
+    /// Lists: on iPad (and the Mac), not iPhone.
+    func testSettingsLayoutWhenThereIsNoRoom() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: iPhone's member list is a panel")
+        launch(["--settings-pane", "layout", "--settings-scroll", "9999"], waitForComposer: false)
+        XCTAssertTrue(app.navigationBars["Layout"].waitForExistence(timeout: 20), "Settings → Layout")
+        let title = app.staticTexts["When There's No Room for Both Lists"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the section")
+        XCTAssertTrue(app.buttons["Make Room for the Conversation"].exists, "its choices")
+        XCTAssertTrue(app.buttons["Keep Both Open"].exists)
+        shot("settings layout, when there's no room")
     }
 
     func testTheRailsChannels() {
