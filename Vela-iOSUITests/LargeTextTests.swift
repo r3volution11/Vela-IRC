@@ -72,12 +72,22 @@ final class LargeTextTests: XCTestCase {
     /// Tiles: at the largest size two don't fit side by side on iPad, nor
     /// one above the other on iPhone, so the active one shows alone, its
     /// header saying which of how many it is, with a menu of the others.
+    /// The conversation's name beside it keeps its word whole, a little
+    /// smaller, rather than breaking it ("#swi / ft").
     func testTiles() throws {
         launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
         let folded = element(beginningWith: "Tiles, 2 of 2")
         XCTAssertTrue(folded.waitForExistence(timeout: 10), "folded, saying which tile this is")
         XCTAssertTrue(folded.isHittable)
         XCTAssertTrue(element(beginningWith: "#swift").isHittable, "the active tile's conversation")
+        // Its header's name: "#swift, 6 members".
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '#swift, ' AND label ENDSWITH ' members'")).firstMatch
+        XCTAssertTrue(title.exists, "the header's name")
+        // One line: under one and a half of the header's title lines at
+        // this size (`Font.ui(size: 14)`), where two were broken mid-word.
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        let line = UIFont.systemFont(ofSize: (14 * 16 / 13 * body.pointSize / 17).rounded(), weight: .semibold).lineHeight
+        XCTAssertLessThan(title.frame.height, line * 1.5, "#swift on one line: \(title.frame), a line \(line)")
         shot("tiles folded")
         folded.tap()
         let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela'")).firstMatch
