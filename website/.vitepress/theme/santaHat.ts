@@ -121,6 +121,30 @@ function tufts(edge: Curve, count: number, size: number) {
 
 const FUR = tufts(TOP, 24, 2.4) + tufts(BOTTOM, 22, 2.2)
 
+/** A brim as one shape, from its edges: along the top, round the right end, back along the bottom and round the left end. */
+function brimPath(top: Curve, bottom: Curve) {
+  const [[ax, ay], tc, [bx, by]] = top
+  const [[cx, cy], bc, [dx, dy]] = bottom
+  return `M${pt([ax, ay])}Q${pt(tc)} ${pt([bx, by])}C${pt([bx + 5.5, by + 0.5])} ${pt([cx + 7, cy - 1.5])} ${pt([cx, cy])}Q${pt(bc)} ${pt([dx, dy])}C${pt([dx - 5.5, dy - 0.5])} ${pt([ax - 6, ay + 1])} ${pt([ax, ay])}Z`
+}
+
+/**
+ * The hat slouched, for the large icon: tipped to the right about the middle
+ * of the brim, so the brim rides high on the icon's top left and low on its
+ * right, and the brim's right end bent down over the icon's corner, as a soft
+ * band folds where it goes over an edge. The tip swings back out from where
+ * it leaves the crown, so it still hangs beside the icon, not behind it.
+ */
+const SLOUCH = {
+  pivot: [64, 30] as Point,
+  // Level across most of the icon, then bending down over its right corner.
+  top: [[9, 20], [105, 24], [124, 40]] as Curve,
+  bottom: [[121, 60], [100, 44], [9, 39]] as Curve,
+  // The crown reaches down on the right to meet the bent brim.
+  crown: 'M14 30C15 14 28-2 46-10C58-16 76-18 90-16C96-12 97-4 99 4C101 10 106 14 112 18C116 24 119 32 120 44L60 36Z',
+  tipRoot: [99, 6] as Point,
+}
+
 /** The pompom: a ball of fur with a tufted edge. */
 function pompom([x, y]: Point, r = 10.5) {
   let out = circle(x, y, r)
@@ -145,14 +169,14 @@ const FOLDS = [
  * clump lit on its top left and shaded below and to the right, where the next
  * one tucks under it. Soft shapes, blurred, so they read as shading.
  */
-function clumps() {
+function clumps(top: Curve = TOP, bottom: Curve = BOTTOM) {
   let shade = ''
   let light = ''
   for (const [row, count, offset] of [[0.3, 13, 0], [0.7, 12, 0.5]] as const) {
     for (let i = 0; i < count; i++) {
       const t = (i + 0.5 + offset - 0.25 + ((i * 7) % 5) * 0.06) / count
-      const [tx, ty] = at(TOP, t)
-      const [bx, by] = at(BOTTOM, 1 - t)
+      const [tx, ty] = at(top, t)
+      const [bx, by] = at(bottom, 1 - t)
       const [x, y] = [tx + (bx - tx) * row, ty + (by - ty) * row]
       const w = +(110 / count / 2 + ((i * 3) % 4) * 0.5).toFixed(1)
       shade += `<ellipse cx="${num(x + w * 0.45)}" cy="${num(y + 3.6)}" rx="${w}" ry="2.6"/>`
@@ -205,10 +229,12 @@ const DETAIL = `<clipPath id="vela-hat-pom-clip">${pompom(POM)}</clipPath>
  * in the crown. `id` starts the ids of its gradients, clips and filters, so
  * two hats can share a page. `lift` raises the hat that many points up the
  * icon, so it sits higher, while the brim's shadow and the icon's shadow on
- * the tip stay on the icon. `starSize` is the brim star's radius: the large
- * icon's is smaller, as its own star shows again below a raised brim.
+ * the tip stay on the icon. `starSize` is the brim star's radius, and 0
+ * leaves the star off: the large icon's own star shows below a raised brim.
+ * `slouch` tips the hat that many degrees to the right (SLOUCH), and
+ * `tipSwing` swings the tip back out by that many.
  */
-export function santaHat({ detail = false, id = 'vela-hat', lift = 0, starSize = STAR.r } = {}): { back: string; front: string } {
+export function santaHat({ detail = false, id = 'vela-hat', lift = 0, starSize = STAR.r, slouch = 0, tipSwing = 0 } = {}): { back: string; front: string } {
   const velvet = detail ? ' filter="url(#vela-hat-velvet)"' : ''
   const fluff = detail ? ' filter="url(#vela-hat-fluff)"' : ''
   const tip = TIP
@@ -216,7 +242,26 @@ export function santaHat({ detail = false, id = 'vela-hat', lift = 0, starSize =
   const shape = { ...STAR, r: starSize }
   const star = starPath(shape)
   const { x: sx, y: sy, r: sr } = shape
-  const raised = lift ? ` transform="translate(0 ${-lift})"` : ''
+  const [top, bottom] = slouch ? [SLOUCH.top, SLOUCH.bottom] : [TOP, BOTTOM]
+  const brim = slouch ? brimPath(top, bottom) : BRIM
+  const crown = slouch ? SLOUCH.crown : CROWN
+  const fur = slouch ? tufts(top, 24, 2.4) + tufts(bottom, 22, 2.2) : FUR
+  // Where the hat goes on the icon, and back: the brim's shadow and the
+  // icon's own shadow on the tip are placed on the icon, not on the hat.
+  const place = [lift ? `translate(0 ${-lift})` : '', slouch ? `rotate(${slouch} ${pt(SLOUCH.pivot)})` : ''].filter(Boolean).join(' ')
+  const raised = place ? ` transform="${place}"` : ''
+  const swing = tipSwing ? ` transform="rotate(${-tipSwing} ${pt(SLOUCH.tipRoot)})"` : ''
+  const unplace = [tipSwing ? `rotate(${tipSwing} ${pt(SLOUCH.tipRoot)})` : '', slouch ? `rotate(${-slouch} ${pt(SLOUCH.pivot)})` : '', `translate(3 ${2 + lift})`].filter(Boolean).join(' ')
+  // Where the slouched brim bends over the icon's corner, a soft shadow
+  // across the fur shows the fold.
+  const fold = (() => {
+    if (!slouch || !detail) return ''
+    const [ax, ay] = at(top, 0.8)
+    const [bx, by] = at(bottom, 0.2)
+    const angle = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI - 90
+    const [cx, cy] = [(ax + bx) / 2, (ay + by) / 2]
+    return `<g clip-path="url(#vela-hat-brim)"><ellipse cx="${num(cx + 1.5)}" cy="${num(cy)}" rx="2.6" ry="${num(Math.hypot(bx - ax, by - ay) / 2 + 2)}" transform="rotate(${num(angle)} ${num(cx)} ${num(cy)})" fill="#6f8197" fill-opacity=".28" filter="url(#vela-hat-crease)"/></g>\n`
+  })()
   const back = `<svg class="holiday-hat__back" ${VIEW}>
 <defs>
 <linearGradient id="vela-hat-red" x1="18" y1="-16" x2="112" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f45d61"/><stop offset=".42" stop-color="#d72d36"/><stop offset=".8" stop-color="#a3141e"/><stop offset="1" stop-color="#7e0b14"/></linearGradient>
@@ -229,8 +274,8 @@ export function santaHat({ detail = false, id = 'vela-hat', lift = 0, starSize =
 <linearGradient id="vela-hat-fur" x1="0" y1="15" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#f3f6f9"/><stop offset=".75" stop-color="#cfd8e2"/><stop offset="1" stop-color="#a8b5c4"/></linearGradient>
 <linearGradient id="vela-hat-wrap" x1="3" y1="0" x2="125" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6f8197" stop-opacity=".5"/><stop offset=".14" stop-color="#6f8197" stop-opacity="0"/><stop offset=".72" stop-color="#5f7188" stop-opacity="0"/><stop offset="1" stop-color="#5f7188" stop-opacity=".6"/></linearGradient>
 <radialGradient id="vela-hat-pom" cx="${px - 4}" cy="${py - 5}" r="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f1f4f8"/><stop offset="1" stop-color="#a9b6c5"/></radialGradient>
-<clipPath id="vela-hat-crown"><path d="${CROWN}"/></clipPath>
-<clipPath id="vela-hat-brim"><path d="${BRIM}"/>${FUR}</clipPath>
+<clipPath id="vela-hat-crown"><path d="${crown}"/></clipPath>
+<clipPath id="vela-hat-brim"><path d="${brim}"/>${fur}</clipPath>
 <clipPath id="vela-hat-icon">${ICON}</clipPath>
 <clipPath id="vela-hat-tip-clip"><path d="${tip}"/></clipPath>
 <filter id="vela-hat-lift" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#0b1020" flood-opacity=".35"/></filter>
@@ -243,25 +288,25 @@ ${detail ? DETAIL : ''}
 </defs>
 <g${raised}>
 <g filter="url(#vela-hat-lift)">
-<g${velvet}>
+${tipSwing ? `<g${swing}>\n` : ''}<g${velvet}>
 <path d="${tip}" fill="url(#vela-hat-tip)"/>
 <g clip-path="url(#vela-hat-tip-clip)">
 <rect x="60" y="-40" width="100" height="130" fill="url(#vela-hat-tip-shade)"/>
 <rect x="60" y="-40" width="100" height="130" fill="url(#vela-hat-tip-turn)"/>
 <ellipse cx="${px - 3}" cy="${(py + 8) / 2}" rx="4.5" ry="${(py - 8) / 2.6}" transform="rotate(-6 ${px - 3} ${(py + 8) / 2})" fill="url(#vela-hat-sheen)"/>
-<g transform="translate(3 ${2 + lift})" fill="#02040a" fill-opacity=".55" filter="url(#vela-hat-blur)">${ICON}</g>
+<g transform="${unplace}" fill="#02040a" fill-opacity=".55" filter="url(#vela-hat-blur)">${ICON}</g>
 </g>
 </g>
 <g${fluff}><g fill="url(#vela-hat-pom)">${pompom(POM)}</g>${detail ? `<g clip-path="url(#vela-hat-pom-clip)">${pomClumps(POM)}</g>` : ''}</g>
-</g>
+${tipSwing ? '</g>\n' : ''}</g>
 </g>
 </svg>`
   const front = `<svg class="holiday-hat__front" ${VIEW}>
-<g clip-path="url(#vela-hat-icon)"><path d="${BRIM}" transform="translate(0 ${6 - lift})" fill="#02040a" fill-opacity=".7" filter="url(#vela-hat-blur)"/></g>
+<g clip-path="url(#vela-hat-icon)"><path d="${brim}" transform="translate(0 6)${place ? ` ${place}` : ''}" fill="#02040a" fill-opacity=".7" filter="url(#vela-hat-blur)"/></g>
 <g${raised}>
 <g filter="url(#vela-hat-lift)">
 <g${velvet}>
-<path d="${CROWN}" fill="url(#vela-hat-red)"/>
+<path d="${crown}" fill="url(#vela-hat-red)"/>
 <g clip-path="url(#vela-hat-crown)">
 <ellipse cx="44" cy="0" rx="22" ry="7" transform="rotate(-32 44 0)" fill="url(#vela-hat-sheen)"/>
 ${detail ? FOLDS.map((d) => `<path d="${d}" transform="translate(-2.2 .4)" fill="#ff8a8c" fill-opacity=".22" filter="url(#vela-hat-crease)"/><path d="${d}" fill="#3d0208" fill-opacity=".42" filter="url(#vela-hat-crease)"/>`).join('') : ''}
@@ -269,10 +314,10 @@ ${detail ? FOLDS.map((d) => `<path d="${d}" transform="translate(-2.2 .4)" fill=
 <rect x="0" y="0" width="130" height="40" fill="url(#vela-hat-base)"/>
 </g>
 </g>
-<g${fluff}><g fill="url(#vela-hat-fur)"><path d="${BRIM}"/>${FUR}</g>${detail ? `<g clip-path="url(#vela-hat-brim)">${clumps()}</g>` : ''}</g>
-<path d="${star}" transform="translate(.9 1.9)" fill="#3c4658" fill-opacity=".55" filter="url(#vela-hat-star-soft)"/>
+<g${fluff}><g fill="url(#vela-hat-fur)"><path d="${brim}"/>${fur}</g>${detail ? `<g clip-path="url(#vela-hat-brim)">${clumps(top, bottom)}</g>` : ''}</g>
+${fold}${starSize > 0 ? `<path d="${star}" transform="translate(.9 1.9)" fill="#3c4658" fill-opacity=".55" filter="url(#vela-hat-star-soft)"/>
 ${starFaces(shape)}
-<g clip-path="url(#vela-hat-star-clip)"><rect x="${sx - 20}" y="${sy - 20}" width="40" height="40" fill="url(#vela-hat-star-depth)"/><circle cx="${num(sx - sr * 0.1)}" cy="${num(sy - sr * 0.14)}" r="${num(sr * 0.42)}" fill="url(#vela-hat-star-glint)"/></g>
+<g clip-path="url(#vela-hat-star-clip)"><rect x="${sx - 20}" y="${sy - 20}" width="40" height="40" fill="url(#vela-hat-star-depth)"/><circle cx="${num(sx - sr * 0.1)}" cy="${num(sy - sr * 0.14)}" r="${num(sr * 0.42)}" fill="url(#vela-hat-star-glint)"/></g>` : ''}
 <rect x="0" y="10" width="130" height="60" fill="url(#vela-hat-wrap)" clip-path="url(#vela-hat-brim)"/>
 </g>
 </g>

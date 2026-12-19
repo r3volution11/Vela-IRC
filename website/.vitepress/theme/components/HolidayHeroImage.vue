@@ -11,13 +11,15 @@ import { holidayVisit } from '../holidayState'
 
 const { frontmatter } = useData()
 const hat = ref<{ back: string; front: string }>()
-// How far up the icon the hat sits, in the icon's 128 points: high enough
-// that the V and the icon's own star show below the brim.
-const HERO_LIFT = 18
+// The big hat sits high and slouches to the right (santaHat.ts, SLOUCH):
+// raised this many of the icon's 128 points, so the V and the icon's own star
+// show below the brim, tipped this many degrees, with its tip swung back out
+// beside the icon. It has no star of its own: the icon's shows.
+const HERO = { lift: 20, slouch: 12, tipSwing: 8, starSize: 0 }
 
 onMounted(async () => {
   if (holidayVisit().holiday !== 'snow') return
-  hat.value = (await import('../santaHat')).santaHat({ detail: true, id: 'vela-hero-hat', lift: HERO_LIFT, starSize: 10 })
+  hat.value = (await import('../santaHat')).santaHat({ detail: true, id: 'vela-hero-hat', ...HERO })
 })
 </script>
 
