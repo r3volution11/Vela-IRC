@@ -149,7 +149,7 @@ With a keyboard, <kbd>⌘F</kbd> (**Edit → Find**<Device ipad> in the menu bar
 - **It finds what the conversation has loaded,** ignoring case and accents<Device touch> (the find bar's options can match case, or find only the starts of words or whole words)</Device>, and leaves out [hidden messages](/guide/report-and-hide#hidden-messages). New messages are found as they come in. To search everything Vela saved, across your conversations, use [Search Messages](#search-messages) (<kbd>⇧⌘F</kbd>).
 - **Not by color alone:** with **Differentiate Without Color**, every match is underlined too. VoiceOver says how many it found, then "Match 3 of 12" and the line at each step. See [Accessibility](/guide/accessibility#differentiate-without-color).
 
-<DeviceVideo name="find-in-conversation" devices="mac" alt="Find in Conversation on the Mac: ⌘F opens the bar under the title bar, and typing the tints every match and shows 1 of 17. Return goes back through older matches, the conversation scrolling to each, Shift-Return goes to a newer one, and Esc closes the bar" />
+<DeviceVideo name="find-in-conversation" devices="mac" alt="Find in Conversation on the Mac: ⌘F opens the bar under the title bar, and typing theme shows 1 of 2, the conversation scrolling up to priya's the vibe for the Ocean theme with theme tinted. Return goes on to the older match, kenji's the new theme engine landed, scrolling further up, Shift-Return comes back down to the newer one, and Esc closes the bar" />
 
 Themes color it with `chat.findHighlightBackground`, `chat.findCurrentMatchBackground` and `chat.findCurrentMatchForeground`<Device mac>, and the bar with `chat.findBarBackground` and `chat.findBarBorder`</Device>. See [Theme tokens](/reference/theme-tokens).
 

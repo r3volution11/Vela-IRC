@@ -478,23 +478,23 @@ flow_tiles() {
   finish 1.3
 }
 
-# Find in Conversation: ⌘F, a word, Return back through older matches
-# (the list scrolling to them) and ⇧Return to a newer one, then Esc.
+# Find in Conversation: ⌘F and "theme", which #vela says twice, far
+# apart: an hour ago under the Crab Nebula ("the Ocean theme", match 1)
+# and at the top ("the new theme engine", match 2). Return goes up to
+# the older one and ⇧Return back down, the list scrolling to each, then
+# Esc. (A short word like "the" matches everywhere, and nobody can tell
+# what's being looked for.)
 flow_find_in_conversation() {
   launch_shown
   record
   $V key cmd+f
   hold 0.8
-  $V type the 0.16
-  hold 1.3
-  local i
-  for i in {1..4}; do
-    $V key return
-    hold 0.75
-  done
-  hold 0.2
+  $V type theme 0.16
+  hold 1.6
+  $V key return
+  hold 1.5
   $V key shift+return
-  hold 1.1
+  hold 1.5
   $V key escape
   finish 1.2
 }
