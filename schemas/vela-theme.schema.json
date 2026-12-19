@@ -975,6 +975,20 @@
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
           "type" : "string"
         },
+        "welcome.snow" : {
+          "description" : "Snowflakes falling on the welcome scene in December, and the snow settled on its hills.\n\nDefault: mix(#FFFFFF, accent, 6%) (dark), #FFFFFF (light)",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "welcome.snowShade" : {
+          "description" : "The soft edge of each snowflake: a glow at night, a cool shade by day, so flakes show against a pale sky.\n\nDefault: mix(welcome.snow, accent, 30%) (dark), mix(chat.secondaryForeground, accent, 25%) (light)",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
         "whatsNew.bandBackground" : {
           "description" : "The band the headlines sit in, from edge to edge, tinted with the accent.\n\nDefault: mix(settings.background, accent, 7.0%) (dark), mix(settings.background, accent, 5%) (light)",
           "format" : "color-hex",

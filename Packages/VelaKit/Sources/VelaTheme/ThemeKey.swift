@@ -177,4 +177,8 @@ public enum ThemeKey {
     public static let whatsNewTitle = "whatsNew.title"
     public static let whatsNewText = "whatsNew.text"
     public static let whatsNewMediaBorder = "whatsNew.mediaBorder"
+
+    // The welcome scene's holiday touches
+    public static let welcomeSnow = "welcome.snow"
+    public static let welcomeSnowShade = "welcome.snowShade"
 }

@@ -71,10 +71,24 @@ import VelaTheme
 /// (`WhatsNewHeadlineStill`). `--settings-scroll <points>` scrolls it
 /// down, as it does a Settings pane.
 ///
+/// While the look of December's Santa is picked, `--santa-look a|b|c`
+/// chooses one (Debug builds, demo or not; `WelcomeSanta.look(from:)`).
+///
 /// `--demo-clock 9:41` dates the demo as if it's 9:41 today (24-hour,
 /// `21:05` for 9:05 PM), whatever the real time: its messages, and the
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
 /// screenshots and videos whose status bar is fixed at 9:41.
+///
+/// `--holiday-date 2026-12-20` shows that day's holiday touches (December's
+/// snow, and Santa until the 25th), whatever the date (in Debug builds
+/// without `--demo` too). `--snow-time <seconds>` sets where the snowfall
+/// starts and the still a snapshot shows (`SnowOptions`); a Debug snapshot
+/// with `--snow-frames <folder>` draws a clip's frames into it. `--santa
+/// now` flies Santa a second after the scene appears, on any date (`--santa
+/// loop`, again and again), and while his exit is picked, `--lightspeed
+/// a|b|c` chooses one. `--santa-still small|none` is what Reduce Motion
+/// shows, and `--santa-canvas` draws his whole flight frame by frame, to
+/// compare its cost (`SantaOptions`).
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
@@ -131,12 +145,16 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current",
+                 "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
+                 "--santa", "--lightspeed", "--santa-still", "--santa-look":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
-                // `AppEdition.current`, by `SetupGuideDemo` and by What's
-                // New's headlines.
+                // `AppEdition.current`, by `SetupGuideDemo`, by What's
+                // New's headlines, by the holidays (`HolidayController`,
+                // `SnowOptions`, `SantaOptions`, `SnapshotSupport`) and by
+                // `WelcomeSanta.look(from:)`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }
