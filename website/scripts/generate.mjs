@@ -130,14 +130,24 @@ const listEnum = (type) => {
   return element && enums.has(element) ? element : undefined
 }
 
-function settingDefault({ rawDefault: written, type }) {
+function settingDefault(definition) {
+  const { rawDefault: written, type } = definition
   // A named constant: `SyncGroup.deviceOnlyByDefault` → its `static let … = [...]`.
   let rawDefault = written
   const constant = written.match(/^([A-Z]\w*)\.([a-z]\w*)$/)
   if (constant) {
-    const definition = settingsSwift.match(new RegExp(`static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)`))
-    if (!definition) fail(`can't find the constant ${written}`)
-    rawDefault = definition[1].trim()
+    // One for the Mac and one for iPhone and iPad:
+    // `#if os(macOS) static let x = .a #else static let x = .b #endif`.
+    const perPlatform = settingsSwift.match(
+      new RegExp(`#if os\\(macOS\\)\\s*(?:public )?static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)\\s*#else\\s*(?:public )?static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)\\s*#endif`),
+    )
+    if (perPlatform) {
+      const [mac, touch] = [perPlatform[1], perPlatform[2]].map((value) => settingDefault({ ...definition, rawDefault: value.trim() }))
+      return { mac, touch }
+    }
+    const definitionMatch = settingsSwift.match(new RegExp(`static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)`))
+    if (!definitionMatch) fail(`can't find the constant ${written}`)
+    rawDefault = definitionMatch[1].trim()
   }
   if (rawDefault === '[:]') return '{}'
   if (rawDefault === '[]') return '[]'
@@ -207,8 +217,8 @@ const settingKeys = new Set(settings.map((s) => s.key))
 
 // The settings that mean something on one kind of device only, as the
 // command palette knows them: `static let macOnly: Set<String> = [ … ]`,
-// `touchOnly` and `padOnly` in SettingCommands.swift. Each gets a badge
-// beside its key.
+// `touchOnly`, `padOnly` and `macAndPad` in SettingCommands.swift. Each gets
+// a badge beside its key.
 const settingCommandsSwift = read('Packages/VelaKit/Sources/VelaUI/Commands/SettingCommands.swift')
 function deviceList(name) {
   const body = settingCommandsSwift.match(new RegExp(`static let ${name}: Set<String> = \\[([\\s\\S]*?)\\n\\s*\\]`))?.[1]
@@ -223,11 +233,15 @@ function deviceList(name) {
 const macOnlyKeys = deviceList('macOnly')
 const touchOnlyKeys = deviceList('touchOnly')
 const padOnlyKeys = deviceList('padOnly')
-if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0 || padOnlyKeys.size === 0) fail('SettingCommands.macOnly, touchOnly or padOnly is empty; has SettingCommands.swift changed shape?')
+const macAndPadKeys = deviceList('macAndPad')
+if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0 || padOnlyKeys.size === 0 || macAndPadKeys.size === 0) fail('SettingCommands.macOnly, touchOnly, padOnly or macAndPad is empty; has SettingCommands.swift changed shape?')
 for (const [a, aKeys, b, bKeys] of [
   ['macOnly', macOnlyKeys, 'touchOnly', touchOnlyKeys],
   ['macOnly', macOnlyKeys, 'padOnly', padOnlyKeys],
   ['touchOnly', touchOnlyKeys, 'padOnly', padOnlyKeys],
+  ['macAndPad', macAndPadKeys, 'macOnly', macOnlyKeys],
+  ['macAndPad', macAndPadKeys, 'touchOnly', touchOnlyKeys],
+  ['macAndPad', macAndPadKeys, 'padOnly', padOnlyKeys],
 ]) {
   for (const key of aKeys) {
     if (bKeys.has(key)) fail(`${key} is in both SettingCommands.${a} and ${b}`)
@@ -239,6 +253,7 @@ const deviceBadge = (key) => {
   if (macOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac">Mac</span>'
   if (touchOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPhone and iPad">iPhone &amp; iPad</span>'
   if (padOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPad">iPad</span>'
+  if (macAndPadKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac and an iPad">Mac &amp; iPad</span>'
   return ''
 }
 
@@ -286,7 +301,9 @@ for (const [category, entries] of byCategory) {
   for (const s of entries) {
     const key =
       `<a id="${s.key}" class="setting-key" href="#${s.key}"><code>${s.key}</code></a>${deviceBadge(s.key)}` +
-      `<br><span class="setting-default">Default <code>${escapeHTML(s.default)}</code></span>`
+      (typeof s.default === 'object'
+        ? `<br><span class="setting-default">Default <code>${escapeHTML(s.default.mac)}</code> on the Mac, <code>${escapeHTML(s.default.touch)}</code> on iPhone and iPad</span>`
+        : `<br><span class="setting-default">Default <code>${escapeHTML(s.default)}</code></span>`)
     settingsMd += `| ${key} | ${linkKeys(s.summary)}<br><span class="setting-type">${s.typeLabel}</span> |\n`
   }
 }

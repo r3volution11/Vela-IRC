@@ -197,7 +197,8 @@ struct ChatColumnView: View {
         // Under the nickname's sheet the console waits: out of reach of the
         // pointer and VoiceOver, while the sidebar and other networks go on.
         .allowsHitTesting(asking == nil)
-        .accessibilityHidden(asking != nil)
+        // `isEnabled`, so it never undoes a hide beneath it on iOS.
+        .accessibilityHidden(true, isEnabled: asking != nil)
         .overlay {
             if let asking, let request = asking.nickRequest {
                 NickRequestPaneSheet(session: asking, request: request)
@@ -568,14 +569,16 @@ struct HeaderAccessoryButtons: View {
                 }
             } else {
                 if buffer.kind == .channel {
+                    // Shown or not as the layout has it (`PaneDefaults`).
+                    let shown = settings.memberListShown
                     IconButton(
                         systemImage: "person.2",
-                        help: settings[.memberListVisible] ? "Hide Member List" : "Show Member List",
-                        isActive: settings[.memberListVisible],
+                        help: shown ? "Hide Member List" : "Show Member List",
+                        isActive: shown,
                         accessibilityLabel: "Member List",
-                        isSelected: settings[.memberListVisible]
+                        isSelected: shown
                     ) {
-                        settings[.memberListVisible].toggle()
+                        settings.memberListShown.toggle()
                     }
                 }
                 ActivityButton()

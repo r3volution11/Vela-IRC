@@ -157,6 +157,42 @@ final class SetupGuideTests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5), "back to the welcome screen")
     }
 
+    // MARK: What's behind the guide
+
+    /// Under Set Up Vela the welcome screen is out of the accessibility
+    /// tree, and Not Now brings it back. On iPhone the guide covers the
+    /// screen and hides what's under it; on iPad it takes the welcome
+    /// screen's place beside the sidebar.
+    ///
+    /// VoiceOver never read the welcome screen under the guide. Walking
+    /// UIKit's accessibility elements (the API VoiceOver follows) found
+    /// only the guide, even while an `.accessibilityHidden(false)` under
+    /// the guide's hide kept the welcome screen in the tree. This test
+    /// reads that tree, the one Apple's audit checks, so an audit of the
+    /// guide checks only the guide. XCUITest's tree also lists SwiftUI
+    /// elements hidden outside a scroll view: the header's Show Networks
+    /// and Channels shows up in it under the guide, though VoiceOver
+    /// passes it by. So this test checks the welcome screen's own
+    /// elements, inside its scroll view, and not that button.
+    func testTheWelcomeScreenIsOutOfTheTreeUnderTheGuide() {
+        let app = launch(["--no-networks", "--setup-guide", "layout"])
+        XCTAssertTrue(element("Choose a Layout, step 2 of 4", in: app).waitForExistence(timeout: 20), "the guide")
+        let welcome = [
+            ("its title", app.staticTexts["Welcome to Vela"]),
+            ("Choose a Nickname", app.buttons["Choose a Nickname"]),
+            ("Customize Appearance", app.buttons["Customize Appearance"]),
+            ("Show Popular Channels", app.buttons["Show Popular Channels"]),
+        ]
+        for (name, element) in welcome {
+            XCTAssertTrue(element.waitForNonExistence(timeout: 5), "the welcome screen's \(name), under the guide")
+        }
+
+        app.buttons["Not Now"].tap()
+        for (name, element) in welcome {
+            XCTAssertTrue(element.waitForExistence(timeout: 10), "the welcome screen's \(name), back")
+        }
+    }
+
     // MARK: The empty sidebar's card
 
     /// The card's own buttons, by identifier: the welcome screen behind

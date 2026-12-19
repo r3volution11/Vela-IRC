@@ -589,7 +589,10 @@ private struct FoldedForVoiceOver: ViewModifier {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     func body(content: Content) -> some View {
-        content.accessibilityHidden(voiceOver)
+        // `isEnabled`: without VoiceOver, an `.accessibilityHidden(false)`
+        // would put the part back in the tree UI tests and Apple's audit
+        // read, under a panel or the palette.
+        content.accessibilityHidden(true, isEnabled: voiceOver)
     }
 }
 

@@ -312,7 +312,7 @@ private struct ChangelogBlocksView: View {
                 Text(marker ?? (level == 0 ? "•" : "◦"))
                     .font(.ui(size: 13).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                    .accessibilityHidden(marker == nil)
+                    .accessibilityHidden(true, isEnabled: marker == nil)
                 Text(display.text)
                     .font(.ui(size: 13))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])

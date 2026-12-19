@@ -423,7 +423,7 @@ struct SettingsRow<Control: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(labelsControl)
+            .accessibilityHidden(true, isEnabled: labelsControl)
             control
         }
         .padding(.horizontal, 14)

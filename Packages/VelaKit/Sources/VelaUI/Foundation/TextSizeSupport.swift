@@ -38,11 +38,11 @@ extension Font {
     /// hold instead (`accessibilityShowsLargeContentViewer`). The Mac's is
     /// `Font.ui`'s.
     @MainActor
-    static func ui(size: CGFloat, upTo maximum: CGFloat, weight: Font.Weight? = nil) -> Font {
+    static func ui(size: CGFloat, upTo maximum: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
         #if os(macOS)
-        .ui(size: size, weight: weight)
+        .ui(size: size, weight: weight, design: design)
         #else
-        .system(size: min(Platform.uiSize(size), maximum), weight: weight)
+        .system(size: min(Platform.uiSize(size), maximum), weight: weight, design: design)
         #endif
     }
 }

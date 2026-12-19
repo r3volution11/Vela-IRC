@@ -40,8 +40,11 @@ struct TypingIndicatorView: View {
             // the line no role at all (Apple's audit: "Unknown role").
             .accessibilityAddTraits(.isStaticText)
             // Here, not after the padding: an accessibility modifier out
-            // there gives the element the padded frame again.
-            .accessibilityHidden(nicks.isEmpty)
+            // there gives the element the padded frame again. (With
+            // `isEnabled`: an `.accessibilityHidden(false)` would put the
+            // line back in the tree UI tests and Apple's audit read, under
+            // a panel, the palette or Set Up Vela.)
+            .accessibilityHidden(true, isEnabled: nicks.isEmpty)
             .foregroundStyle(theme[ThemeKey.typingForeground])
             .padding(.trailing, style.rowHorizontalPadding)
             .padding(.top, ListEndSpacing.typingLineTopPadding)

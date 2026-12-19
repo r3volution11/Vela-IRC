@@ -157,6 +157,10 @@ public enum ThemeRegistry {
         t(ThemeKey.sidebarBorder, "sidebar",
           "Edge between the sidebar and the conversation.",
           .ref(ThemeKey.paneDivider)),
+        t(ThemeKey.sidebarStepBackShadow, "sidebar",
+          "Shadow the conversation casts on a sidebar that has stepped back under it to a strip, to make room for the member list: soft and light, as from just above the strip. Increase Contrast draws it half again as strong.",
+          dark: .transparent("#000000", 0.36),
+          light: .transparent("#0F1726", 0.14)),
     ]
 
     private static let rail: [ThemeToken] = [
