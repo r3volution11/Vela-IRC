@@ -163,6 +163,50 @@ final class PadTileTests: XCTestCase {
         XCTAssertTrue(tile(2, of: 2).waitForExistence(timeout: 5), "two left")
     }
 
+    /// ⌘D from one conversation, its message box with the keys: the new
+    /// tile's search field has them, and what's typed lands there, never
+    /// in #vela's message box. Then ⇧⌘D from two tiles: the same for the
+    /// third. (Return can't be typed in the Simulator, so a row is tapped.)
+    func testSplittingPutsTheKeysInTheNewTilesField() throws {
+        try launch(keyboard: true)
+        let vela = activeComposer
+        waitForKeyboardFocus(vela, "#vela's message box has the keys to begin with")
+
+        app.typeKey("d", modifierFlags: .command)
+        let second = tile(2, of: 2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10), "⌘D: a second tile")
+        let field = second.textFields["Choose a conversation for this tile"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "an empty tile")
+        waitForKeyboardFocus(field, "the new tile's search field has the keys")
+        type("swi")
+        // (A message box's first letter may start with a capital.)
+        let velaBox = tile(1, of: 2).textViews["composer"]
+        func typed(_ element: XCUIElement) -> String { ((element.value as? String) ?? "").lowercased() }
+        waitUntil(typed(field) == "swi" || typed(velaBox).contains("swi"), "typing landed somewhere")
+        XCTAssertEqual(typed(field), "swi", "typed in the search field")
+        XCTAssertFalse(typed(velaBox).contains("swi"), "not in #vela's message box: \(typed(velaBox))")
+        shot("split right, typed")
+
+        // #swift in the new tile, by touch; then ⇧⌘D from its message box.
+        second.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "#swift")).firstMatch.tap()
+        let swift = second.textViews["composer"]
+        XCTAssertTrue(swift.waitForExistence(timeout: 10), "#swift in the new tile")
+        swift.tap()
+        waitForKeyboardFocus(swift, "#swift's message box has the keys")
+        app.typeKey("d", modifierFlags: [.command, .shift])
+        let third = tile(3, of: 3)
+        XCTAssertTrue(third.waitForExistence(timeout: 10), "⇧⌘D: a third tile")
+        let thirdField = third.textFields["Choose a conversation for this tile"]
+        XCTAssertTrue(thirdField.waitForExistence(timeout: 5), "an empty tile")
+        waitForKeyboardFocus(thirdField, "the third tile's search field has the keys")
+        type("vel")
+        let swiftBox = tile(2, of: 3).textViews["composer"]
+        waitUntil(typed(thirdField) == "vel" || typed(swiftBox).contains("vel"), "typing landed somewhere")
+        XCTAssertEqual(typed(thirdField), "vel", "typed in its search field")
+        XCTAssertFalse(typed(swiftBox).contains("vel"), "not in #swift's message box: \(typed(swiftBox))")
+        shot("split down, typed")
+    }
+
     /// By touch: a sidebar row's Open in New Tile, then the new tile's
     /// header menu (touch and hold its name): Split Down, and Stacked.
     func testTheMenusSplitByTouch() throws {

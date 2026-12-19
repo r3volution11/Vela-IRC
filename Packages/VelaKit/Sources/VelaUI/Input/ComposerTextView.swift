@@ -9,6 +9,7 @@ import GameController
 import UIKit
 #endif
 import SwiftUI
+import VelaCore
 
 /// Colors, font and text settings for the composer's text view.
 struct ComposerAppearance: Equatable {
@@ -110,6 +111,9 @@ struct ComposerTextView: NSViewRepresentable {
     /// sidebar, the messages, the member list): a new editor, after
     /// switching channels, then leaves it there instead of taking it.
     var yieldsFocus: () -> Bool = { false }
+    /// With several tiles: whether what's typed may go in (`TypingGate`).
+    /// Nil outside the window's tiles.
+    var typingGate: TypingGate?
     var insertion: ComposerInsertion?
     /// iPhone and iPad's suggestion bar; the Mac completes with Tab.
     var suggestionPick: ComposerSuggestionPick?
@@ -166,6 +170,8 @@ struct ComposerTextView: NSViewRepresentable {
         textView.textStorage?.delegate = coordinator
         textView.onPaste = { [weak coordinator] text in coordinator?.parent.actions.interceptPaste(text) ?? false }
         textView.onFocusChange = { [weak coordinator] focused in coordinator?.focusChanged(focused) }
+        textView.passesTypingOn = { [weak coordinator] deliver in coordinator?.passesTypingOn(deliver) ?? false }
+        textView.keyboardTile = typingGate?.tile
         textView.onWidthChange = { [weak coordinator] in coordinator?.updateHeight(deferred: true) }
         textView.onAttachedToWindow = { [weak coordinator] in
             guard let coordinator, !coordinator.parent.yieldsFocus() else { return }
@@ -190,6 +196,7 @@ struct ComposerTextView: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.parent = self
         guard let textView = coordinator.textView else { return }
+        textView.keyboardTile = typingGate?.tile
 
         if coordinator.appliedAppearance != appearance {
             coordinator.apply(appearance)
@@ -226,6 +233,8 @@ struct ComposerTextView: NSViewRepresentable {
         var appliedAppearance: ComposerAppearance?
         var lastFocusRequest = 0
         var lastInsertionID: UUID?
+        /// `TypingGate.stamp()` as the box took the keyboard.
+        private var typingStamp: Int?
 
         private var reportedFocus = false
         private var isProgrammaticChange = false
@@ -441,11 +450,33 @@ struct ComposerTextView: NSViewRepresentable {
             // binding, which may not have caught up yet.
             guard reportedFocus != focused else { return }
             reportedFocus = focused
+            // Where the window's tiles stood as it took the keyboard.
+            typingStamp = focused ? parent.typingGate?.stamp() : nil
             // Also before each check; this covers a draft checked on focus.
             if focused { refreshIgnoredWords() }
             let binding = parent.$isFocused
             Task { @MainActor in binding.wrappedValue = focused }
         }
+
+        /// Before a key or a paste goes in: with several tiles, whether it's
+        /// another tile's now (`TypingGate`). If so, that tile's box or
+        /// field takes the keyboard and `deliver` hands it the key (or,
+        /// with none there yet, the key is dropped with a beep), and this
+        /// returns true.
+        func passesTypingOn(_ deliver: (PlatformView) -> Void) -> Bool {
+            guard !Self.isPassingOn, let gate = parent.typingGate, let tile = gate.redirect(since: typingStamp) else { return false }
+            Self.isPassingOn = true
+            defer { Self.isPassingOn = false }
+            if let target = gate.takeKeyboard(for: tile, in: textView?.window) {
+                deliver(target)
+            } else {
+                Beep.play()
+            }
+            return true
+        }
+
+        /// A key on its way to another tile's view.
+        private static var isPassingOn = false
 
         // MARK: Text
 
@@ -794,6 +825,17 @@ final class ComposerNSTextView: NSTextView {
     var onFocusChange: ((Bool) -> Void)?
     var onWidthChange: (() -> Void)?
     var onAttachedToWindow: (() -> Void)?
+    /// Hands a key or a paste that's another tile's to that tile's view
+    /// (`TypingGate`); true if it did (or dropped it).
+    var passesTypingOn: (((PlatformView) -> Void) -> Bool)?
+    /// The tile this is the message box of (`TileKeyTargets`).
+    var keyboardTile: TileID? {
+        didSet {
+            guard keyboardTile != oldValue, window != nil else { return }
+            TileKeyTargets.update(self, tile: oldValue, inWindow: false)
+            TileKeyTargets.update(self, tile: keyboardTile, inWindow: true)
+        }
+    }
     /// A spelling or substitution switch was flipped; reports its new state.
     var onTextCheckingToggle: ((TextCheckingToggle, Bool) -> Void)?
     /// Text is about to be checked.
@@ -880,6 +922,7 @@ final class ComposerNSTextView: NSTextView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        TileKeyTargets.update(self, tile: keyboardTile, inWindow: window != nil)
         guard window != nil, wantsFocusOnAttach else { return }
         wantsFocusOnAttach = false
         // Let the window settle (the previous buffer's composer is going away).
@@ -894,7 +937,14 @@ final class ComposerNSTextView: NSTextView {
         if widthChanged { onWidthChange?() }
     }
 
+    override func keyDown(with event: NSEvent) {
+        // Another tile is the active one now: the key is its box's.
+        if passesTypingOn?({ $0.window?.sendEvent(event) }) == true { return }
+        super.keyDown(with: event)
+    }
+
     override func paste(_ sender: Any?) {
+        if passesTypingOn?({ _ in NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: sender) }) == true { return }
         if let text = NSPasteboard.general.string(forType: .string), onPaste?(text) == true { return }
         pasteAsPlainText(sender)
     }
@@ -946,6 +996,9 @@ struct ComposerTextView: UIViewRepresentable {
     /// (`UIState.focusInput(forTyping:)`): the on-screen keyboard comes up.
     var typingRequest = 0
     var yieldsFocus: () -> Bool = { false }
+    /// With several tiles: whether what's typed may go in (`TypingGate`).
+    /// Nil outside the window's tiles.
+    var typingGate: TypingGate?
     var insertion: ComposerInsertion?
     /// A suggestion picked from the bar over the message box
     /// (`ComposerSuggestions`), which completes the word before the caret.
@@ -975,6 +1028,7 @@ struct ComposerTextView: UIViewRepresentable {
         textView.returnKeyType = .send
         textView.keyboardDismissMode = .interactive
         textView.accessibilityIdentifier = "composer"
+        textView.keyboardTile = typingGate?.tile
         textView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         textView.setContentHuggingPriority(.defaultLow, for: .horizontal)
         coordinator.lastFocusRequest = focusRequest
@@ -987,6 +1041,7 @@ struct ComposerTextView: UIViewRepresentable {
     func updateUIView(_ textView: ComposerUITextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
+        textView.keyboardTile = typingGate?.tile
         if coordinator.appliedAppearance != appearance {
             coordinator.apply(appearance)
             coordinator.updateHeight(deferred: true)
@@ -1027,6 +1082,8 @@ struct ComposerTextView: UIViewRepresentable {
         /// What the suggestion bar was last told.
         private var reportedSuggestions: ComposerSuggestions?
         var lastInsertionID: UUID?
+        /// `TypingGate.stamp()` as the box took the keyboard.
+        private var typingStamp: Int?
 
         private var reportedFocus = false
         private var isProgrammaticChange = false
@@ -1155,6 +1212,13 @@ struct ComposerTextView: UIViewRepresentable {
 
         func textView(_ textView: UITextView, shouldChangeTextInRanges ranges: [NSValue], replacementText text: String) -> Bool {
             guard !isProgrammaticChange, !isApplyingCompletion, !isUndoingCorrection else { return true }
+            // Another tile is the active one now: what's typed is its box's
+            // (a Return or a deletion just moves the keyboard there).
+            let passedOn = passesTypingOn { target in
+                guard !text.isEmpty, text != "\n" else { return }
+                (target as? UIKeyInput)?.insertText(text)
+            }
+            if passedOn { return false }
             let nsRanges = ranges.map(\.rangeValue)
             let range = nsRanges.dropFirst().reduce(nsRanges.first ?? NSRange(location: 0, length: 0)) { NSUnionRange($0, $1) }
 
@@ -1293,9 +1357,31 @@ struct ComposerTextView: UIViewRepresentable {
         private func focusChanged(_ focused: Bool) {
             guard reportedFocus != focused else { return }
             reportedFocus = focused
+            // Where the window's tiles stood as it took the keyboard.
+            typingStamp = focused ? parent.typingGate?.stamp() : nil
             let binding = parent.$isFocused
             Task { @MainActor in binding.wrappedValue = focused }
         }
+
+        /// Before a key or a paste goes in: with several tiles, whether it's
+        /// another tile's now (`TypingGate`). If so, that tile's box or
+        /// field takes the keyboard and `deliver` hands it the key (or,
+        /// with none there yet, the key is dropped with a beep), and this
+        /// returns true.
+        func passesTypingOn(_ deliver: (PlatformView) -> Void) -> Bool {
+            guard !Self.isPassingOn, let gate = parent.typingGate, let tile = gate.redirect(since: typingStamp) else { return false }
+            Self.isPassingOn = true
+            defer { Self.isPassingOn = false }
+            if let target = gate.takeKeyboard(for: tile, in: textView?.window) {
+                deliver(target)
+            } else {
+                Beep.play()
+            }
+            return true
+        }
+
+        /// A key on its way to another tile's view.
+        private static var isPassingOn = false
 
         /// A focus request: honored with a hardware keyboard attached (iPad
         /// with a keyboard works like the Mac), or when the keys are in
@@ -1493,6 +1579,14 @@ final class ComposerUITextView: UITextView {
     }()
     /// A focus request came before the view was in a window.
     var wantsFocusOnAttach = false
+    /// The tile this is the message box of (`TileKeyTargets`).
+    var keyboardTile: TileID? {
+        didSet {
+            guard keyboardTile != oldValue, window != nil else { return }
+            TileKeyTargets.update(self, tile: oldValue, inWindow: false)
+            TileKeyTargets.update(self, tile: keyboardTile, inWindow: true)
+        }
+    }
     /// ⇧Return or ⌥Return asked for the next "\n" to be a new line.
     private var newlineRequested = false
     /// Keys handled here, whose releases UIKit mustn't see either.
@@ -1570,6 +1664,7 @@ final class ComposerUITextView: UITextView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil { Self.inWindows.add(self) } else { Self.inWindows.remove(self) }
+        TileKeyTargets.update(self, tile: keyboardTile, inWindow: window != nil)
         if window != nil, wantsFocusOnAttach {
             wantsFocusOnAttach = false
             becomeFirstResponder()
@@ -1603,6 +1698,10 @@ final class ComposerUITextView: UITextView {
     }
 
     override func paste(_ sender: Any?) {
+        let passedOn = coordinator?.passesTypingOn { _ in
+            UIApplication.shared.sendAction(#selector(UIResponderStandardEditActions.paste(_:)), to: nil, from: sender, for: nil)
+        }
+        if passedOn == true { return }
         if let string = UIPasteboard.general.string, coordinator?.parent.actions.interceptPaste(string) == true {
             return
         }

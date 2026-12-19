@@ -87,7 +87,8 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(hosted.app.tileGroup?.layout.tile(new)?.bufferID == nil, "a new, empty tile")
         let focused = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.fieldEditorHasFocus }
         #expect(focused, "the empty tile's search field has the keyboard")
-        #expect(hosted.uiState.focusedTile == new)
+        // Reported on the next turn.
+        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.uiState.focusedTile == new })
         try await hosted.press(.text("swi"))
         let field = try #require(hosted.window.firstResponder as? NSTextView)
         #expect(field.string == "swi")

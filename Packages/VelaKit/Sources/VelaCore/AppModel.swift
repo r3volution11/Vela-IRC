@@ -103,6 +103,11 @@ public final class AppModel: SessionHost {
     /// The window's one tile, without tiles or while they're parked. The
     /// first split makes it the group's first tile, so its list stays.
     public internal(set) var soloTileID = TileID()
+    /// How many times the active tile has changed (``activeTileID``), never
+    /// observed: a message box that took the keyboard before the last
+    /// change, in a tile that isn't the active one now, knows that what's
+    /// typed isn't for it (`TypingGate`).
+    @ObservationIgnored public internal(set) var tileActivations = 0
     /// The most tiles the window holds: 1, so nothing tiles, until tiling
     /// is on (`TilingFeature`).
     public internal(set) var tileLimit = TilingFeature.isOnThisDevice ? TilingFeature.deviceLimit : 1
