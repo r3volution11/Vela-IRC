@@ -493,6 +493,115 @@ struct ChatHeaderView: View {
         }
     }
 
+    #if os(iOS)
+    /// The name's and the member count's sizes at the accessibility text
+    /// sizes, a step (`WholeWordsText.scales`) at a time, together.
+    private func nameFont(_ scale: CGFloat) -> Font {
+        .ui(size: 14 * scale, weight: headerLook.titleWeight)
+    }
+
+    private static func countFont(_ scale: CGFloat) -> Font {
+        .ui(size: 11 * scale, weight: .medium).monospacedDigit()
+    }
+
+    /// At the accessibility text sizes, a channel's name and its member
+    /// count on one line, at the largest step where both fit, shrinking
+    /// together: the count is never bigger than the name, nor broken ("1 /
+    /// 0"), and the name, one word (a channel's name has no spaces), is
+    /// never broken either. Short of room for both even at half size, the
+    /// name has it: alone (VoiceOver still hears the members), then cut
+    /// short.
+    private var largeTextNameAndCount: some View {
+        let name = BufferTitle.title(for: buffer, in: session)
+        let members = StatusAnnouncement.count(buffer.memberCount, "member", "members")
+        let smallest = WholeWordsText.scales.last ?? 0.5
+        return ViewThatFits(in: .horizontal) {
+            ForEach(WholeWordsText.scales, id: \.self) { scale in
+                HStack(spacing: 6) {
+                    Text(name)
+                        .font(nameFont(scale))
+                        .foregroundStyle(theme[headerLook.titleKey])
+                    Text("\(buffer.memberCount)")
+                        .font(Self.countFont(scale))
+                        .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+                        .help(members)
+                        .accessibilityLabel(members)
+                }
+                .lineLimit(1)
+                .fixedSize()
+            }
+            Text(name)
+                .font(nameFont(smallest))
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(theme[headerLook.titleKey])
+                .accessibilityLabel("\(name), \(members)")
+            Text(name)
+                .font(nameFont(smallest))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(theme[headerLook.titleKey])
+                .accessibilityLabel("\(name), \(members)")
+        }
+    }
+
+    /// The name (and a channel's count) at their full size, measured and
+    /// not drawn: the room the topic's second line waits for.
+    private var nameAtFullSize: some View {
+        let words = BufferTitle.title(for: buffer, in: session).split(whereSeparator: \.isWhitespace).joined(separator: "\n")
+        return HStack(spacing: 6) {
+            Text(words).font(nameFont(1))
+            if buffer.kind == .channel, !titleOpensSwitcher {
+                Text("\(buffer.memberCount)").font(Self.countFont(1))
+            }
+        }
+        .lineLimit(nil)
+        .fixedSize()
+        .frame(height: 0)
+        .hidden()
+        .accessibilityHidden(true)
+    }
+    #endif
+
+    /// The topic (or a conversation's address) under the name, on one
+    /// line. At the accessibility text sizes on iPhone and iPad it gives up
+    /// its room before the name does: two lines while the name has its full
+    /// size, one cut short where the name is smaller ("Vela — a…"), and
+    /// none where not even three of its letters fit. (The name and topic
+    /// share their column's width; what the topic gives up is height.)
+    @ViewBuilder private func topic(_ subtitle: String) -> some View {
+        let text = Text(subtitle)
+            .font(.ui(size: 11))
+            .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
+            .truncationMode(.tail)
+        #if os(iOS)
+        if isLargeText {
+            ViewThatFits(in: .horizontal) {
+                ZStack(alignment: .leading) {
+                    nameAtFullSize
+                    text.lineLimit(2).frame(idealWidth: 0)
+                }
+                ZStack(alignment: .leading) {
+                    // Room for three of its letters, at least.
+                    Text(subtitle.count > 3 ? subtitle.prefix(3) + "…" : subtitle)
+                        .font(.ui(size: 11))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(height: 0)
+                        .hidden()
+                        .accessibilityHidden(true)
+                    text.lineLimit(1).frame(idealWidth: 0)
+                }
+                Color.clear.frame(width: 0, height: 0)
+            }
+        } else {
+            text.lineLimit(1)
+        }
+        #else
+        text.lineLimit(1)
+        #endif
+    }
+
     /// Folded to its header on iPhone (the keyboard up for the other tile),
     /// what's arrived in its conversation since, in the topic's place: "3
     /// new · 1 mention". Nil otherwise, or with nothing new, for the topic.
@@ -511,8 +620,19 @@ struct ChatHeaderView: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    title
-                        .foregroundStyle(theme[headerLook.titleKey])
+                    #if os(iOS)
+                    let nameAndCount = isLargeText && !titleOpensSwitcher && buffer.kind == .channel
+                    #else
+                    let nameAndCount = false
+                    #endif
+                    if nameAndCount {
+                        #if os(iOS)
+                        largeTextNameAndCount
+                        #endif
+                    } else {
+                        title
+                            .foregroundStyle(theme[headerLook.titleKey])
+                    }
                     if titleOpensSwitcher {
                         Image(systemName: "chevron.down")
                             .font(.ui(size: 11, weight: .bold))
@@ -528,7 +648,7 @@ struct ChatHeaderView: View {
                                 .background(Capsule().fill(theme[ThemeKey.sidebarHighlightBadgeBackground]))
                                 .accessibilityLabel(StatusAnnouncement.count(mentions, "mention", "mentions") + " elsewhere")
                         }
-                    } else if buffer.kind == .channel {
+                    } else if buffer.kind == .channel, !nameAndCount {
                         let members = StatusAnnouncement.count(buffer.memberCount, "member", "members")
                         Text("\(buffer.memberCount)")
                             .font(.ui(size: 11, weight: .medium).monospacedDigit())
@@ -581,11 +701,7 @@ struct ChatHeaderView: View {
                         .foregroundStyle(theme[ThemeKey.titleBarForeground])
                         .lineLimit(1, largeText: 2)
                 } else if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
-                    Text(subtitle)
-                        .font(.ui(size: 11))
-                        .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
-                        .lineLimit(1, largeText: 2)
-                        .truncationMode(.tail)
+                    topic(subtitle)
                         .help(subtitle)
                         // One short line is too short to tap reliably: the
                         // header's room below it takes the touch too (not
@@ -601,6 +717,10 @@ struct ChatHeaderView: View {
                         .touchTargetOutset(opensTopic ? 8 : 0, edges: .bottom)
                 }
             }
+            // At the accessibility text sizes, the name (and the topic under
+            // it) gets the room the buttons leave before the space beside
+            // them does.
+            .layoutPriority(isLargeText ? 1 : 0)
             Spacer(minLength: 8)
             if tileContext.isFolded {
                 FoldedTilesButton()
