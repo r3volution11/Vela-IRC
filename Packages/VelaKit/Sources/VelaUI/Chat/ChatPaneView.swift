@@ -477,6 +477,30 @@ struct ChatHeaderView: View {
         return session.canSetTopic(in: buffer) ? "Shows the topic, to read or change it" : "Shows the whole topic"
     }
 
+    /// The conversation's name: one line, or two at the accessibility text
+    /// sizes on iPhone and iPad, where its words wrap whole, smaller where
+    /// one needs it (`WholeWordsText`), and it's cut short rather than
+    /// broken mid-word ("#vel / a") where even that's too wide.
+    @ViewBuilder private var title: some View {
+        let title = BufferTitle.title(for: buffer, in: session)
+        if isLargeText {
+            WholeWordsText(title, size: 14, weight: headerLook.titleWeight)
+                .lineLimit(2)
+        } else {
+            Text(title)
+                .font(.ui(size: 14, weight: headerLook.titleWeight))
+                .lineLimit(1)
+        }
+    }
+
+    /// Folded to its header on iPhone (the keyboard up for the other tile),
+    /// what's arrived in its conversation since, in the topic's place: "3
+    /// new · 1 mention". Nil otherwise, or with nothing new, for the topic.
+    private var foldedSummary: String? {
+        guard tileContext.isFoldedToHeader else { return nil }
+        return TileUnread(buffer: buffer).summary
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if let compactShell, compactShell.showsSidebarButton {
@@ -487,10 +511,8 @@ struct ChatHeaderView: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text(BufferTitle.title(for: buffer, in: session))
-                        .font(.ui(size: 14, weight: headerLook.titleWeight))
+                    title
                         .foregroundStyle(theme[headerLook.titleKey])
-                        .lineLimit(1, largeText: 2)
                     if titleOpensSwitcher {
                         Image(systemName: "chevron.down")
                             .font(.ui(size: 11, weight: .bold))
@@ -553,7 +575,12 @@ struct ChatHeaderView: View {
                         }
                     }
                 }
-                if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
+                if let summary = foldedSummary {
+                    Text(summary)
+                        .font(.ui(size: 11, weight: .semibold))
+                        .foregroundStyle(theme[ThemeKey.titleBarForeground])
+                        .lineLimit(1, largeText: 2)
+                } else if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
                     Text(subtitle)
                         .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])

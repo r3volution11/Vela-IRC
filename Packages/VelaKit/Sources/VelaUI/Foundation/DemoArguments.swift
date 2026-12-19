@@ -79,6 +79,12 @@ import VelaTheme
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
+///
+/// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
+/// only, demo or not) draws touches, clicks and the keys pressed over the
+/// windows, for recordings (`ShowTouches`). It takes no value, so
+/// `apply(_:to:)` passes over it with the other flags; it isn't named here
+/// in code, which would put it in release builds.
 enum DemoArguments {
     /// A new, isolated themes folder for a demo run: a temporary folder
     /// holding a copy of the theme files in `--themes-dir`, if given and
@@ -125,12 +131,12 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--tile", "--tile-arrangement", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
-                // `AppEdition.current`, by `SetupGuideDemo` and by What's
-                // New's headlines.
+                // `AppEdition.current`, by `SetupGuideDemo`, by What's
+                // New's headlines and (Debug builds) by `TileDemoArrivals`.
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

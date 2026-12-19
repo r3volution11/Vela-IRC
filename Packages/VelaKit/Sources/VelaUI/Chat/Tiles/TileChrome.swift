@@ -211,12 +211,19 @@ struct TileMenuButton: View {
 /// In the header of the one tile shown when the tiles don't fit: which of
 /// how many it is ("2 of 4", with the tiles' glyph), and a menu of the
 /// others. ⌘[ and ⌘] go round them too.
+///
+/// The others are out of sight, so their new lines count as unread: a dot
+/// after "2 of 4" says one has some, a bold "@" in the mention color that
+/// one mentions you (`HiddenTilesSignView`). VoiceOver hears which, and
+/// how many: "Tiles, 2 of 4, #swift: 1 mention, 3 unread".
 struct FoldedTilesButton: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.tileContext) private var tileContext
 
     var body: some View {
+        let place = "\(tileContext.index + 1) of \(tileContext.count)"
+        let hidden = HiddenTilesUnread(app: app)
         Menu {
             if let group = app.tileGroup {
                 ForEach(Array(group.layout.tiles.enumerated()), id: \.element.id) { index, tile in
@@ -236,26 +243,54 @@ struct FoldedTilesButton: View {
             HStack(spacing: 4) {
                 Image(systemName: "square.split.2x2")
                     .font(.ui(size: 11, upTo: 20, weight: .medium))
-                Text("\(tileContext.index + 1) of \(tileContext.count)")
+                Text(place)
                     .font(.ui(size: 11, upTo: 20, weight: .medium).monospacedDigit())
+                HiddenTilesSignView(sign: hidden.sign)
             }
             .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(Capsule().strokeBorder(theme[ThemeKey.titleBarBorder]))
             .contentShape(Capsule())
+            #if os(macOS)
+            // The Mac's menu button takes its label's elements as its own
+            // (the glyph and "2 of 4", unnamed): one, named here.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.label(place: place, hidden: hidden))
+            #endif
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .fixedSize()
-        .help("The tiles don't fit the window: this is \(tileContext.index + 1) of \(tileContext.count). ⌘[ and ⌘] go to the others.")
+        .help("The tiles don't fit the window: this is \(place). ⌘[ and ⌘] go to the others.")
         #if os(iOS)
         .accessibilityShowsLargeContentViewer {
-            Label("Tiles, \(tileContext.index + 1) of \(tileContext.count)", systemImage: "square.split.2x2")
+            Label("Tiles, \(place)", systemImage: "square.split.2x2")
         }
         #endif
-        .accessibilityLabel("Tiles, \(tileContext.index + 1) of \(tileContext.count)")
+        .accessibilityLabel(Self.label(place: place, hidden: hidden))
+        .accessibilityValue(Self.value(hidden: hidden))
         .accessibilityHint("The tiles don't fit the window, so one shows at a time. Opens a menu of the others.")
+    }
+
+    /// What VoiceOver says for the control: "Tiles, 1 of 2", then what's
+    /// new in the others, "#swift: 1 mention, 3 unread", as its value. On
+    /// the Mac both go in its label, as a tile's place does
+    /// (`TileAccessibility.label`), so a menu button reads them too.
+    static func label(place: String, hidden: HiddenTilesUnread) -> String {
+        #if os(macOS)
+        ["Tiles, \(place)", hidden.spoken].filter { !$0.isEmpty }.joined(separator: ", ")
+        #else
+        "Tiles, \(place)"
+        #endif
+    }
+
+    static func value(hidden: HiddenTilesUnread) -> String {
+        #if os(macOS)
+        ""
+        #else
+        hidden.spoken
+        #endif
     }
 }
 

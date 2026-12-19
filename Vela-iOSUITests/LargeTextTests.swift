@@ -72,17 +72,36 @@ final class LargeTextTests: XCTestCase {
     /// Tiles: at the largest size two don't fit side by side on iPad, nor
     /// one above the other on iPhone, so the active one shows alone, its
     /// header saying which of how many it is, with a menu of the others.
+    /// The conversation's name beside it keeps its word whole, a little
+    /// smaller where it needs to, rather than breaking it: #vela's, beside
+    /// "10", was "#vel / a".
     func testTiles() throws {
         launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
         let folded = element(beginningWith: "Tiles, 2 of 2")
         XCTAssertTrue(folded.waitForExistence(timeout: 10), "folded, saying which tile this is")
         XCTAssertTrue(folded.isHittable)
         XCTAssertTrue(element(beginningWith: "#swift").isHittable, "the active tile's conversation")
+        assertHeaderNameOnOneLine("#swift")
         shot("tiles folded")
         folded.tap()
         let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela'")).firstMatch
         XCTAssertTrue(other.waitForExistence(timeout: 5), "the other tile in the menu")
         shot("tiles menu")
+        other.tap()
+        XCTAssertTrue(element(beginningWith: "Tiles, 1 of 2").waitForExistence(timeout: 10), "#vela's tile, shown instead")
+        assertHeaderNameOnOneLine("#vela")
+        shot("tiles, the other")
+    }
+
+    /// The active tile's header's name ("#vela, 10 members") on one line:
+    /// under one and a half of its lines at this size (`Font.ui(size:
+    /// 14)`), where it was two, its word broken.
+    private func assertHeaderNameOnOneLine(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH ' members'", "\(name), ")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "\(name)'s header", file: file, line: line)
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        let lineHeight = UIFont.systemFont(ofSize: (14 * 16 / 13 * body.pointSize / 17).rounded(), weight: .semibold).lineHeight
+        XCTAssertLessThan(title.frame.height, lineHeight * 1.5, "\(name) on one line: \(title.frame), a line \(lineHeight)", file: file, line: line)
     }
 
     /// A network asking for another nickname: at this size a sheet, its

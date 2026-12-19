@@ -6,7 +6,8 @@ import XCTest
 
 /// The sidebar on iPad: Rail and Channels (`sidebar.wideStyle`), the
 /// collapsed rail floating its tree for a swipe, with no pointer to hover,
-/// and the width dividers taking a finger beside their lines.
+/// the width dividers taking a finger beside their lines, and the rows'
+/// height (`sidebar.touchRowHeight`).
 ///
 /// iPad only; on iPhone they're skipped. Run them with an iPad Simulator:
 ///
@@ -188,5 +189,20 @@ final class PadSidebarTests: XCTestCase {
     /// A divider's width, from VoiceOver's "240 points".
     private func points(_ divider: XCUIElement) -> Int {
         (divider.value as? String).flatMap { Int($0.prefix { $0.isNumber }) } ?? -1
+    }
+
+    // MARK: Row height
+
+    /// iPad's rows (`sidebar.touchRowHeight`): 44 points, Apple's guideline
+    /// for touch, unless someone picks shorter ones, down to 32, for a
+    /// trackpad or mouse.
+    func testRowsAre44PointsOrTheHeightChosen() throws {
+        for height in [44, 32] {
+            try launch(height == 44 ? [] : ["sidebar.touchRowHeight=\(height)"])
+            waitForTree(true)
+            let row = try XCTUnwrap(treeRow("#swift"), "#swift's row")
+            XCTAssertEqual(row.frame.height, CGFloat(height), accuracy: 0.5, "#swift's row: \(row.frame)")
+            shot("rows at \(height) points")
+        }
     }
 }

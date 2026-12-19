@@ -132,19 +132,31 @@ struct LayoutPane: View {
 
             SettingsSection(
                 "Sidebar",
-                footer: usesSidebar ? nil : "These apply when navigation is set to Sidebar."
+                footer: Self.sidebarFooter(usesSidebar: usesSidebar)
             ) {
                 SettingsToggle(
                     "Collapse to icon rail",
                     detail: Platform.isMac ? "Show only network icons; hover to expand." : "Show only network icons; swipe right on them, or point at them, to expand.",
                     isOn: $settings[.sidebarCollapsed]
                 )
-                SettingsSliderRow(
-                    title: "Row height",
-                    value: $settings[.sidebarRowHeight],
-                    range: 18...34,
-                    format: SettingsFormat.points
-                )
+                // iPad's rows are touch points of their own
+                // (`sidebar.touchRowHeight`); the Mac's and iPhone's are
+                // `sidebar.rowHeight`, which iPhone keeps at 44 or more.
+                if Self.isPad {
+                    SettingsSliderRow(
+                        title: "Row height",
+                        value: $settings[.sidebarTouchRowHeight],
+                        range: ChatStyle.padRowHeightRange,
+                        format: SettingsFormat.points
+                    )
+                } else {
+                    SettingsSliderRow(
+                        title: "Row height",
+                        value: $settings[.sidebarRowHeight],
+                        range: 18...34,
+                        format: SettingsFormat.points
+                    )
+                }
                 SettingsSliderRow(
                     title: "Font size",
                     value: $settings[.sidebarFontSize],
@@ -229,6 +241,23 @@ struct LayoutPane: View {
         #else
         "Move the tiles with it, or show a line where it will go and resize them when you let go, which is lighter work for an older \(DeviceWords.device)."
         #endif
+    }
+
+    private static var isPad: Bool {
+        #if os(macOS)
+        false
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad
+        #endif
+    }
+
+    /// The Sidebar section's note: on iPad, that rows under 44 points are
+    /// smaller than Apple's guideline for touch.
+    private static func sidebarFooter(usesSidebar: Bool) -> String? {
+        let elsewhere = usesSidebar ? nil : "These apply when navigation is set to Sidebar."
+        guard isPad else { return elsewhere }
+        let rows = "Rows under 44 points are smaller than Apple's guideline for touch, and fine with a trackpad or mouse."
+        return [elsewhere, rows].compactMap(\.self).joined(separator: " ")
     }
 
     /// How you switch conversations in Focus: with the keyboard on the

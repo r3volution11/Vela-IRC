@@ -314,6 +314,67 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(hosted.app.shownBufferIDs.count == 4)
     }
 
+    /// Folded to one, the "1 of 4" control says what's new in the tiles out
+    /// of sight: VoiceOver hears "Tiles, 1 of 4, #swift: 1 mention, 3
+    /// unread" (the sign beside its words is `HiddenTilesUnread.sign`).
+    /// Switching to #swift reads it, and the words go. (Without the demo's
+    /// #vela-offtopic, whose translations can't take more than one read of
+    /// the tree.)
+    @Test func foldedTheControlSaysWhatsNewInTheHiddenTiles() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift", "#media", "#vela"], arrangement: .grid, active: 1, size: CGSize(width: 780, height: 560)) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let folded = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.app.tilesFolded }
+        #expect(folded)
+        let session = try hosted.session("Libera.Chat")
+        let swift = try #require(session.buffer(named: "#swift"))
+        let shown = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(100)) {
+            foldedControlName(hosted) == "Tiles, 1 of 4"
+        }
+        #expect(shown, "nothing new in the others yet: \(foldedControlName(hosted) ?? "no control")")
+        #expect(HiddenTilesUnread(app: hosted.app).sign == .none)
+
+        ScrollBenchmarkContent.deliver("pushed the fix", from: "ada", to: swift, in: session)
+        #expect(HiddenTilesUnread(app: hosted.app).sign == .unread, "a dot")
+        ScrollBenchmarkContent.deliver("\(session.nick): a look?", from: "wren", to: swift, in: session, isHighlight: true)
+        ScrollBenchmarkContent.deliver("nice", from: "kenji", to: swift, in: session)
+        #expect(HiddenTilesUnread(app: hosted.app).sign == .mention, "an @")
+        let said = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(100)) {
+            foldedControlName(hosted)?.hasPrefix("Tiles, 1 of 4, ") == true
+                && foldedControlName(hosted)?.contains("#swift: 1 mention, 3 unread") == true
+        }
+        #expect(said, "\(foldedControlName(hosted) ?? "no control")")
+
+        // #swift's tile, alone now: read, and it's no longer hidden.
+        hosted.app.activateTile(number: 2)
+        let read = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(100)) {
+            foldedControlName(hosted).map { $0.hasPrefix("Tiles, 2 of 4") && !$0.contains("#swift") } == true
+        }
+        #expect(read, "\(foldedControlName(hosted) ?? "no control")")
+        #expect(HiddenTilesUnread(app: hosted.app).sign == .none)
+    }
+
+    /// The folded tiles' control, by what VoiceOver calls it ("Tiles, 2 of
+    /// 4"): on the Mac, a menu button's title. Nil unless there's one
+    /// such button, the whole capsule (its glyph and words were a menu
+    /// button each).
+    private func foldedControlName(_ hosted: KeyboardHostedWindow) -> String? {
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
+        let selector = NSSelectorFromString("accessibilityTitle")
+        var names: [String] = []
+        func visit(_ object: AnyObject) {
+            if (object.accessibilityRole?() ?? nil) == .menuButton, object.responds(to: selector) {
+                let title = object.perform(selector)?.takeUnretainedValue()
+                if let name = (title as? NSAttributedString)?.string ?? title as? String, name.hasPrefix("Tiles, ") { names.append(name) }
+            }
+            for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject) }
+        }
+        visit(hosted.window)
+        return names.count == 1 ? names[0] : nil
+    }
+
     @Test func aNetworksTabParksTheTilesAndTheTilesTabBringsThemBack() async throws {
         let hosted = try await hostTiles(["#macdev", "#swift"]) { app in
             app.settings.apply(.tabbed)

@@ -128,6 +128,12 @@ struct TileArea: View {
         // only the active tile's conversation is on screen.
         .onChange(of: layout != nil && (!fits || keyboardFolds), initial: true) { _, folded in app.setTilesFolded(folded) }
         .onDisappear { app.setTilesFolded(false) }
+        #if DEBUG
+        // `--demo-arrivals`: lines arriving in a tile out of sight.
+        .task(id: outOfSight(layout, fits: fits, fold: keyboardFolds ? fold : nil)) {
+            await TileDemoArrivals.deliver(to: outOfSight(layout, fits: fits, fold: keyboardFolds ? fold : nil), in: app)
+        }
+        #endif
         // Switching tiles is said, with where the tile is. On iPhone with
         // the keyboard folding a tile, the keys go with the active one,
         // however it was switched to: the tile you type in is the one
@@ -162,6 +168,17 @@ struct TileArea: View {
             tile.bufferID == nil ? 0 : uiState.tileHeaderHeights[tile.id] ?? 52
         }
     }
+
+    #if DEBUG
+    /// A tile out of sight, for `--demo-arrivals`: the one folded to its
+    /// header (`fold`, while the keyboard folds it), or the first the
+    /// window hides while the tiles don't fit.
+    private func outOfSight(_ layout: TileLayout?, fits: Bool, fold: TileFold?) -> TileID? {
+        guard TileDemoArrivals.gap != nil, let layout else { return nil }
+        if let fold { return fold.tile }
+        return fits ? nil : layout.tiles.first { $0.id != layout.activeTileID && $0.bufferID != nil }?.id
+    }
+    #endif
 
     #if os(iOS)
     private func keyboardMoved(_ overlap: CGFloat) {

@@ -50,10 +50,11 @@ nonisolated public enum ScrollBenchmarkContent {
     }
 
     /// `--bench-traffic`: a line from someone else in `buffer`, as if it
-    /// had arrived from the network.
+    /// had arrived from the network; a mention of you if `isHighlight`
+    /// (`--demo-arrivals`).
     @MainActor
-    public static func deliver(_ text: String, from nick: String, to buffer: BufferModel, in session: NetworkSession) {
-        let line = ChatLine(time: Date(), kind: .message, nick: nick, userHost: "\(nick)@user/\(nick)", text: text)
+    public static func deliver(_ text: String, from nick: String, to buffer: BufferModel, in session: NetworkSession, isHighlight: Bool = false) {
+        let line = ChatLine(time: Date(), kind: .message, nick: nick, userHost: "\(nick)@user/\(nick)", text: text, isHighlight: isHighlight)
         session.add(line, to: buffer)
     }
 

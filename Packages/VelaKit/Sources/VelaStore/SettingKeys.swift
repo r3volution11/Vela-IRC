@@ -577,7 +577,12 @@ extension SettingKey where Value == Double {
         .init("sidebar.width", default: 200, summary: "Sidebar width in points.")
     }
     public static var sidebarRowHeight: SettingKey<Double> {
-        .init("sidebar.rowHeight", default: 22, summary: "Sidebar row height in points.")
+        .init("sidebar.rowHeight", default: 22, summary: "The height of the sidebar's and member list's rows on the Mac, in points. iPad uses sidebar.touchRowHeight, and iPhone's rows are at least 44 points tall.")
+    }
+    /// The iPad's rows: touch points, not the Mac's (`sidebar.rowHeight`),
+    /// so a Mac and an iPad that sync their layout each keep their own.
+    public static var sidebarTouchRowHeight: SettingKey<Double> {
+        .init("sidebar.touchRowHeight", default: 44, summary: "On iPad: the height of the sidebar's and member list's rows, in points, from 32 to 60. 44, the default, is Apple's guideline for something you tap; shorter rows suit a trackpad or mouse. Rows still grow with the larger text sizes. iPhone keeps 44, and the Mac uses sidebar.rowHeight.")
     }
     public static var sidebarFontSize: SettingKey<Double> {
         .init("sidebar.fontSize", default: 12, summary: "Sidebar font size in points.")
@@ -1073,6 +1078,7 @@ public enum SettingsCatalog {
             SettingKey.sidebarCollapsed.descriptor,
             SettingKey.sidebarWidth.descriptor,
             SettingKey.sidebarRowHeight.descriptor,
+            SettingKey.sidebarTouchRowHeight.descriptor,
             SettingKey.sidebarFontSize.descriptor,
             SettingKey.sidebarShowUnreadCounts.descriptor,
             SettingKey.memberListVisible.descriptor,
