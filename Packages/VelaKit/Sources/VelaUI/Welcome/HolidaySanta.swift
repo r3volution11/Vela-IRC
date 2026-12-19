@@ -339,8 +339,18 @@ struct SantaFilm {
         return atan2(h.y * facing, h.x * facing)
     }
 
-    /// Draws the pictures, two at a time so the app stays responsive;
-    /// nil if they can't be drawn (Vela then draws the crossing as it goes).
+    /// How long Vela draws pictures before letting the main thread go.
+    /// `ImageRenderer` only draws there, and a picture takes about 2 ms on
+    /// a recent Mac but several times that on a 2019 Intel one, so the
+    /// pause comes by time, not by count: after two pictures on a recent
+    /// Mac, after every one on a slow Mac. 88 pictures at 8 ms, with the
+    /// pauses, still fit in ``SantaFlight/drawingLead``.
+    static let slice: Duration = .milliseconds(4)
+
+    /// Draws the pictures a few milliseconds at a time so the app stays
+    /// responsive; nil if they can't be drawn (Vela then draws the crossing
+    /// as it goes). The flight waits for them, so a slow Mac starts it a
+    /// little later rather than dropping frames.
     static func make(scene: WelcomeScene, flight: SantaFlight, size: CGSize, scale: CGFloat) async -> SantaFilm? {
         guard size.width > 0, size.height > 0 else { return nil }
         let length = SantaFlight.length * size.width
@@ -348,15 +358,18 @@ struct SantaFilm {
         let frame = CGSize(width: ceil(box.width + 6), height: ceil(box.height + 6))
         var pictures: [CGImage] = []
         pictures.reserveCapacity(count)
+        let clock = ContinuousClock()
+        var sliceStart = clock.now
         for k in 0..<count {
             guard let pose = flight.pose(at: time(k), size: size) else { return nil }
             let renderer = ImageRenderer(content: SantaPicture(scene: scene, size: size, pose: pose, length: length).frame(width: frame.width, height: frame.height))
             renderer.scale = scale
             guard let picture = renderer.cgImage else { return nil }
             pictures.append(picture)
-            if k % 2 == 1 {
+            if k < count - 1, clock.now - sliceStart >= slice {
                 try? await Task.sleep(for: .milliseconds(4))
                 if Task.isCancelled { return nil }
+                sliceStart = clock.now
             }
         }
         return SantaFilm(scene: scene, size: size, scale: scale, frame: frame, pictures: pictures)
