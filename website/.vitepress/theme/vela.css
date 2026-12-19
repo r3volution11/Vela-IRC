@@ -2030,7 +2030,7 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 /* The Santa hat on the home page's large icon (HolidayHeroImage.vue,
    santaHat.ts), drawn in detail. Like the nav bar's, it takes no room, so
    nothing moves: its two layers share the icon's box, in the icon's own
-   128-point units, the tip and pompom under the icon and the crown and brim
+   128-point units, the crown, tip and pompom under the icon and the brim
    over it, all in front of the hero's glow. */
 .holiday-hero-hat {
   position: absolute;
