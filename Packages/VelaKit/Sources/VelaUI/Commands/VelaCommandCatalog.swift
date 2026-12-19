@@ -648,6 +648,18 @@ struct VelaCommandCatalog {
         ]
     }
 
+    /// December's snow and Santa, and other holiday touches
+    /// (`appearance.celebrateHolidays`).
+    var celebrateHolidays: VelaCommand {
+        let settings = settings
+        return VelaCommand(
+            id: "theme.celebrateHolidays", category: .theme, title: "Toggle Holiday Touches",
+            summary: "Shows or hides December's snow and Santa, and other holiday touches",
+            keywords: ["holidays", "snow", "santa", "sleigh", "december", "christmas", "winter", "seasonal"],
+            isChecked: settings[.appearanceCelebrateHolidays]
+        ) { settings[.appearanceCelebrateHolidays].toggle() }
+    }
+
     /// When a high-contrast theme stands in (`appearance.increaseContrast`).
     var highContrastCommands: [VelaCommand] { Self.highContrastCommands(settings) }
 
@@ -1445,7 +1457,7 @@ struct VelaCommandCatalog {
         commands += unreadCommands
         commands += mediaCommands
         commands += [textBigger, textSmaller, textActualSize]
-        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands
+        commands += [selectTheme] + themeSwitchingCommands + highContrastCommands + [celebrateHolidays]
         // The theme editor and theme files are the Mac's for 2.0.
         #if os(macOS)
         commands += [themeEditor, importTheme, revealThemesFolder]

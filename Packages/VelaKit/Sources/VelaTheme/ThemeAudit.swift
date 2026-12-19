@@ -292,8 +292,8 @@ public enum ThemeAudit {
     /// needs to read or find: lines between panes, tabs and days, outlines
     /// of cards, pills and popovers, the bars beside previews and quotes,
     /// hover and selection washes, scrollbars (drawn only while
-    /// scrolling), the line under the find bar, and the reserved find-match
-    /// fill (not drawn). Every other
+    /// scrolling), the line under the find bar, the reserved find-match
+    /// fill (not drawn) and the welcome scene's snow. Every other
     /// token is in `checks`, as text, graphic or surface; a test keeps it
     /// so as tokens are added.
     public static let decorative: Set<String> = [
@@ -305,6 +305,7 @@ public enum ThemeAudit {
         ThemeKey.memberListHoverBackground, ThemeKey.chatHoverBackground, ThemeKey.chatSelectionBackground,
         ThemeKey.chatFindMatchBackground, ThemeKey.chatFindBarBorder, ThemeKey.scrollbarThumb, ThemeKey.scrollbarThumbHover,
         ThemeKey.whatsNewBorder, ThemeKey.whatsNewMediaBorder,
+        ThemeKey.welcomeSnow, ThemeKey.welcomeSnowShade,
         // A shadow: the edge it falls on is the conversation's own colors,
         // and with Increase Contrast a solid `sidebar.border` line.
         ThemeKey.sidebarStepBackShadow,

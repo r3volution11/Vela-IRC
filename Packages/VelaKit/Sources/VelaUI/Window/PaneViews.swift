@@ -185,8 +185,7 @@ private struct PickAConversationView: View {
             let lift = WelcomeLayout.titleLift(sceneHeight: sceneSize?.height)
             VStack(spacing: 0) {
                 if let sceneSize {
-                    WelcomeSceneView(scene: scene)
-                        .equatable()
+                    WelcomeSceneArt(scene: scene)
                         .frame(width: sceneSize.width, height: sceneSize.height)
                         // Cropped evenly at the sides when it's wider than the screen.
                         .frame(width: min(sceneSize.width, proxy.size.width))

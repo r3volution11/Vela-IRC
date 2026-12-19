@@ -815,6 +815,15 @@ The headline clips at the top of a release's notes in What's New.
 | `whatsNew.text` | The line under a headline's title. | `settings.foreground` | `settings.foreground` |
 | `whatsNew.mediaBorder` | The outline around a clip, so the Vela in it stands apart from Vela around it. | `mix(settings.background, settings.foreground, 22%)` | `mix(settings.background, settings.foreground, 16%)` |
 
+### Welcome Scene
+
+Holiday touches on the welcome scene's picture, the valley behind Pick a Conversation and Find Your People.
+
+| Token | Description | Dark default | Light default |
+| --- | --- | --- | --- |
+| `welcome.snow` | Snowflakes falling on the welcome scene in December, and the snow settled on its hills. | `mix(#FFFFFF, accent, 6%)` | `#FFFFFF` |
+| `welcome.snowShade` | The soft edge of each snowflake: a glow at night, a cool shade by day, so flakes show against a pale sky. | `mix(welcome.snow, accent, 30%)` | `mix(chat.secondaryForeground, accent, 25%)` |
+
 ### Nick Colors
 
 `nickColors` is an array of colors. Each nickname gets the entry its name hashes to (case-insensitively, RFC 1459 case mapping), so a nick has the same color in every channel, across launches and on every device with the same theme. With `chat.nickColorSource` set to `themeAndShades`, two people in a channel whose names land on the same entry are told apart: the one later in alphabetical order gets a lighter or darker shade of it, at most 24° of hue away, readable and clearly unlike every entry, your own nick's color and the other shades. Entries that would read as plain text (close to `chat.foreground`) or fall under 3:1 against `chat.background` aren't used. When the theme loads, entries that look alike (an OKLab distance under 0.11) are moved a little apart, by an OKLab distance of at most 0.06 and at most 25° of hue, losing at most a third of their chroma, staying at 3:1 and clear of the text; entries that look like no other are used as written. Entries that look like `chat.selfNick` are kept for your own nick, unless a small change makes one clearly different from it and from the rest.
