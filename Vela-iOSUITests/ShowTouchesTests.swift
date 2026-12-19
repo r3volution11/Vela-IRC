@@ -7,9 +7,11 @@ import XCTest
 /// Vela Dev's `--show-touches` (Debug builds; `ShowTouches` in VelaUI's
 /// DevTools), which draws touches and the keys pressed for recordings,
 /// takes none of them: with it on, a tap still opens a conversation, a drag
-/// still scrolls it, and the keyboard's shortcuts still work. It goes at a
-/// pace to watch: record the Simulator while it runs (`xcrun simctl io
-/// <udid> recordVideo`) to see the circles and the caption. Runs on an
+/// still scrolls it, a touch and hold still opens a message's menu, and the
+/// keyboard's shortcuts still work. It goes at a pace to watch: record the
+/// Simulator while it runs (`xcrun simctl io <udid> recordVideo`) to see
+/// the marks (a white ring with a rainbow band inside, there the whole time
+/// a finger is down) and the caption. Runs on an
 /// iPhone or an iPad, in the demo's theme or the one
 /// `TEST_RUNNER_VELA_SHOW_TOUCHES_THEME` names in xcodebuild's environment.
 @MainActor
@@ -47,6 +49,19 @@ final class ShowTouchesTests: XCTestCase {
         pause(0.6)
         jump.tap()
         XCTAssertTrue(jump.waitForNonExistence(timeout: 5), "the tap went through: back at the newest")
+        pause(1)
+
+        // A touch and hold on wren's mention opens its menu; a tap outside
+        // closes it. The mark stays the whole time the finger is down.
+        let mention = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'can you review the sidebar rail PR'")).firstMatch
+        XCTAssertTrue(mention.waitForExistence(timeout: 5), "wren's mention")
+        mention.press(forDuration: 1.2)
+        let reply = app.buttons["Reply"]
+        XCTAssertTrue(reply.waitForExistence(timeout: 5), "the hold went through: the message's menu")
+        pause(1)
+        point(0.9, 0.3).tap()
+        XCTAssertTrue(reply.waitForNonExistence(timeout: 5), "the menu closed")
         pause(1)
 
         // A tap opens #swift from the sidebar (on iPhone, shown first).

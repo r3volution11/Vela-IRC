@@ -7,8 +7,9 @@
 import ObjectiveC
 import UIKit
 
-/// `--show-touches` on iPhone and iPad (`ShowTouches`): a circle under
-/// each finger, and the hardware keyboard's keys at the bottom left.
+/// `--show-touches` on iPhone and iPad (`ShowTouches`): a mark under each
+/// finger for as long as it's down (`TouchMark`), and the hardware
+/// keyboard's keys at the bottom left.
 ///
 /// Every event the app gets passes through `UIApplication.sendEvent(_:)`,
 /// XCUITest's synthesized touches and keys included, so that's where it
