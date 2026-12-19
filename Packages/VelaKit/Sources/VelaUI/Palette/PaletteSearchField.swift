@@ -76,6 +76,9 @@ struct PaletteSearchField: View {
     /// The tile whose view for what's typed this is (an empty tile's), for
     /// keys typed into another tile's message box (`TileKeyTargets`).
     var keyboardTile: TileID? = nil
+    /// Tab, if `onKey` doesn't take it, goes on to the next control, as
+    /// from any text field (an empty tile's); the palette's keeps it.
+    var tabLeavesField = false
 
     var body: some View {
         #if os(macOS)
@@ -83,7 +86,8 @@ struct PaletteSearchField: View {
             text: $text, placeholder: placeholder, accessibilityLabel: accessibilityLabel, accessibilityHint: accessibilityHint,
             font: font, textColor: textColor, caretColor: caretColor, selectionColor: selectionColor,
             takesFocusOnAttach: takesFocusOnAttach ?? true, focusRequest: focusRequest, onFocusChange: onFocusChange,
-            letsGoOnSubmit: letsGoOnSubmit, keyboardTile: keyboardTile, onTextChange: onTextChange, onKey: onKey
+            letsGoOnSubmit: letsGoOnSubmit, keyboardTile: keyboardTile, tabLeavesField: tabLeavesField,
+            onTextChange: onTextChange, onKey: onKey
         )
         .overlay(alignment: .leading) {
             if text.isEmpty {
@@ -126,6 +130,7 @@ private struct PaletteTextFieldView: NSViewRepresentable {
     var onFocusChange: ((Bool) -> Void)?
     var letsGoOnSubmit: (() -> Bool)?
     var keyboardTile: TileID?
+    var tabLeavesField: Bool
     let onTextChange: (String) -> Void
     let onKey: (PaletteKey) -> Bool
 
@@ -228,9 +233,9 @@ private struct PaletteTextFieldView: NSViewRepresentable {
             case #selector(NSResponder.deleteBackward(_:)):
                 return textView.string.isEmpty && parent.onKey(.deleteBackwardWhenEmpty)
             case #selector(NSResponder.insertTab(_:)), #selector(NSResponder.insertBacktab(_:)):
-                // The focus stays in the field.
-                _ = parent.onKey(.tab(backward: selector == #selector(NSResponder.insertBacktab(_:))))
-                return true
+                // The focus stays in the field (the palette's), or goes on.
+                let handled = parent.onKey(.tab(backward: selector == #selector(NSResponder.insertBacktab(_:))))
+                return handled || !parent.tabLeavesField
             default:
                 return false
             }

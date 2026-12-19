@@ -112,7 +112,7 @@ public final class AppModel: SessionHost {
     /// How many times the active tile has changed (``activeTileID``), never
     /// observed: a message box that took the keyboard before the last
     /// change, in a tile that isn't the active one now, knows that what's
-    /// typed isn't for it (`TypingGate`).
+    /// typed is the active tile's (`TypingGate`).
     @ObservationIgnored public internal(set) var tileActivations = 0
     /// The most tiles the window holds: 1, so nothing tiles, until tiling
     /// is on (`TilingFeature`).

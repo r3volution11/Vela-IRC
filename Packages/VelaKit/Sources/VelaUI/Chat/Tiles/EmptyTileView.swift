@@ -136,7 +136,8 @@ struct EmptyTileView: View {
                 focusRequest: uiState.requests(for: tile.id).focus,
                 onFocusChange: focusChanged,
                 letsGoOnSubmit: { [app, id = tile.id] in app.tileGroup?.layout.tile(id)?.bufferID != nil },
-                keyboardTile: tile.id
+                keyboardTile: tile.id,
+                tabLeavesField: true
             )
             // The field's line, as tall as its text (`PlatformFont.ui`).
             .frame(height: Platform.uiSize(18))
