@@ -306,6 +306,9 @@ public enum ThemeAudit {
         ThemeKey.chatFindMatchBackground, ThemeKey.chatFindBarBorder, ThemeKey.scrollbarThumb, ThemeKey.scrollbarThumbHover,
         ThemeKey.whatsNewBorder, ThemeKey.whatsNewMediaBorder,
         ThemeKey.welcomeSnow, ThemeKey.welcomeSnowShade,
+        // A shadow: the edge it falls on is the conversation's own colors,
+        // and with Increase Contrast a solid `sidebar.border` line.
+        ThemeKey.sidebarStepBackShadow,
     ]
 
     /// The checks made at `level`, with the contrast each needs there.

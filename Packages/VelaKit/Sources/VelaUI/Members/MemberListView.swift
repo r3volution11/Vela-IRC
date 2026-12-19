@@ -7,6 +7,7 @@ import AppKit
 #else
 import UIKit
 #endif
+import CoreText
 import SwiftUI
 import VelaCore
 import VelaIRC
@@ -64,6 +65,8 @@ struct MemberListView: View {
         // here too, as in their messages. Rows look colors up without
         // watching anything; this runs them again.
         let nickColorStamp = buffer.nickChangeCount
+        // The marks' column, as wide as the widest mark shown needs.
+        let markWidth = MemberMarkColumn.width(for: groups.map(\.id), size: CGFloat(style.sidebarFontSize) - 1)
 
         VStack(spacing: 0) {
             header(shown: groups.reduce(0) { $0 + $1.members.count })
@@ -94,6 +97,7 @@ struct MemberListView: View {
                                             buffer: buffer,
                                             session: session,
                                             nickColorStamp: nickColorStamp,
+                                            markWidth: markWidth,
                                             isSelected: isSelected,
                                             menuMembers: isSelected && selected.count > 1 ? selected : [member],
                                             keyboard: keyboard,
@@ -315,22 +319,32 @@ struct MemberListView: View {
                     compactShell.toggleMembers()
                 }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("Members")
-                    .font(.ui(size: 13, weight: .semibold))
-                    .foregroundStyle(theme[ThemeKey.memberListForeground])
-                Spacer(minLength: 4)
-                Text(filter.isEmpty ? "\(total)" : "\(shown) of \(total)")
-                    .font(.ui(size: 11, weight: .medium).monospacedDigit())
-                    .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
-                    .contentTransition(reduceMotion ? .opacity : .numericText())
+            // "Members" and the count on one line. At the larger text sizes
+            // on iPhone and iPad, where the name has no room beside the
+            // count (it was cut to "M…"), the count goes under it, and the
+            // name grows smaller only as far as it must to stay whole.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    headerTitle
+                    Spacer(minLength: 4)
+                    headerCount(shown: shown, total: total)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    headerTitle
+                        .minimumScaleFactor(0.4)
+                    headerCount(shown: shown, total: total)
+                        .minimumScaleFactor(0.5)
+                }
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
         }
         .padding(.leading, compactShell == nil ? 14 : 4)
         .padding(.trailing, 14)
-        .frame(height: SidebarMetrics.titleStripHeight)
+        // The chat header's height, or taller for a count under the name.
+        .frame(minHeight: SidebarMetrics.titleStripHeight)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
             Rectangle().fill(theme[ThemeKey.memberListBorder]).frame(height: 1)
@@ -344,6 +358,21 @@ struct MemberListView: View {
         .contentShape(Rectangle())
         .windowTitleBarArea()
         .accessibilityElement(children: .contain)
+    }
+
+    private var headerTitle: some View {
+        Text("Members")
+            .font(.ui(size: 13, weight: .semibold))
+            .foregroundStyle(theme[ThemeKey.memberListForeground])
+            .lineLimit(1)
+    }
+
+    private func headerCount(shown: Int, total: Int) -> some View {
+        Text(filter.isEmpty ? "\(total)" : "\(shown) of \(total)")
+            .font(.ui(size: 11, weight: .medium).monospacedDigit())
+            .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
+            .lineLimit(1)
+            .contentTransition(reduceMotion ? .opacity : .numericText())
     }
 
     private func filterField(_ order: MemberListOrder) -> some View {
@@ -389,7 +418,9 @@ struct MemberListView: View {
             }
         }
         .padding(.horizontal, 7)
-        .frame(height: 24)
+        // Taller for "Filter" at the larger text sizes, rather than over
+        // the header.
+        .frame(minHeight: 24)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(theme[ThemeKey.memberListHoverBackground])
@@ -483,6 +514,8 @@ private struct MemberRow: View {
     /// `buffer.nickChangeCount`. Not read: a new one makes the row run
     /// again and look its nick color up anew.
     let nickColorStamp: Int
+    /// The marks' column (`MemberMarkColumn`), the same for every row.
+    let markWidth: CGFloat
     let isSelected: Bool
     /// Who the right-click menu is for: this member, or everyone selected
     /// when the row is part of a selection of several.
@@ -505,7 +538,10 @@ private struct MemberRow: View {
             Text(member.topPrefix.map(String.init) ?? " ")
                 .font(.system(size: fontSize - 1, weight: .semibold, design: .monospaced))
                 .foregroundStyle(theme[ThemeKey.memberListPrefixForeground])
-                .frame(width: 10, alignment: .center)
+                // Whole at any size: centered over a column as wide as its
+                // ink, its empty sides reaching into the gaps around it.
+                .fixedSize()
+                .frame(width: markWidth, alignment: .center)
                 .accessibilityHidden(true)
             if style.showAvatars {
                 AvatarView(nick: member.nick, size: CGFloat(min(16, max(12, style.sidebarRowHeight - 7))), buffer: buffer, isSelf: isSelf)
@@ -671,5 +707,44 @@ struct MemberSelection: Equatable {
     mutating func keep(_ members: Set<String>) {
         nicks.formIntersection(members)
         if let anchor, !members.contains(anchor) { self.anchor = nil }
+    }
+}
+
+/// The column the member list's marks (~, @, +…) sit in: 10 points, or
+/// wider where a mark's glyph is, at the larger text sizes on iPhone and
+/// iPad. (At the largest, "@" is about 24 points wide: a 10-point column
+/// cut it to "(".) Each mark is drawn whole, centered over the column, so
+/// the column needs only its ink, not its empty sides, and the names keep
+/// the rest of the row.
+enum MemberMarkColumn {
+    /// The column at the default sizes, and the least it gets.
+    static let least: CGFloat = 10
+
+    /// Ink widths by size and mark: a list has a few marks, at one size.
+    private static var measured: [String: CGFloat] = [:]
+
+    /// Wide enough for each of `marks` (`""` for none) at `size` in the
+    /// rows' font, the semibold monospaced system font.
+    static func width(for marks: some Sequence<String>, size: CGFloat) -> CGFloat {
+        marks.reduce(least) { max($0, width(of: $1, size: size)) }
+    }
+
+    /// The width `mark` needs centered on a column: twice its ink's
+    /// furthest reach from the middle of its advance, to the nearest half
+    /// point. (A mark is drawn whole whatever the column, so a hair over
+    /// it reaches into the gap after it; rounding up would move the names
+    /// at sizes where every mark already fit.)
+    static func width(of mark: String, size: CGFloat) -> CGFloat {
+        guard !mark.isEmpty, size > 0 else { return 0 }
+        let key = "\(size) \(mark)"
+        if let width = measured[key] { return width }
+        let font = PlatformFont.monospacedSystemFont(ofSize: size, weight: .semibold)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: mark, attributes: [.font: font]))
+        let advance = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+        let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        let reach = ink.isNull || ink.isEmpty ? 0 : max(ink.maxX - advance / 2, advance / 2 - ink.minX)
+        let width = (reach * 2 * 2).rounded() / 2
+        measured[key] = width
+        return width
     }
 }
