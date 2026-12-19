@@ -65,6 +65,27 @@ extension LinkSelectionTests {
             #expect(settings.isSet(.memberListVisible) && !settings[.memberListVisible], "a choice, saved")
         }
 
+        /// ⌥⌘1 and F6 move the focus to the sidebar; one that's stepped back
+        /// comes forward for it, as its sidebar button brings it.
+        @Test func theKeyboardFocusBringsTheSidebarForward() async throws {
+            let hosted = try await KeyboardHostedWindow.show(size: Self.narrow, configure: { app in
+                app.settings[.navigationWhenNoRoom] = .makeRoom
+                app.settings[.memberListVisible] = true
+            })
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+            #expect(await shows(hosted) { has(hosted, "Show Sidebar") && !has(hosted, "Sidebar width") },
+                    "a saved shown list wins, and the sidebar steps back")
+
+            hosted.uiState.focus(.navigation)
+            try await hosted.settle()
+            #expect(await shows(hosted) {
+                has(hosted, "Sidebar width") && !has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
+            }, "the sidebar forward, the list hidden")
+            #expect(!settings[.memberListVisible])
+            #expect(await shows(hosted) { hosted.uiState.focusedArea == .navigation }, "and the focus in it")
+        }
+
         @Test func keepingBothOpenNothingStepsBack() async throws {
             let hosted = try await KeyboardHostedWindow.show(size: Self.narrow)
             defer { hosted.close() }

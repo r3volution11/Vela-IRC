@@ -27,6 +27,18 @@ final class PadSidebarTests: XCTestCase {
     /// The largest of the text sizes, for this launch only.
     private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
+    /// A test narrowed the window, which the next app launch, in this
+    /// class or another, would start in.
+    private var narrowed = false
+
+    override func tearDown() async throws {
+        if narrowed, let app, app.state == .runningForeground {
+            narrowed = false
+            try resizeWindow(to: nil)
+        }
+        try await super.tearDown()
+    }
+
     private func launch(_ settings: [String], largestText: Bool = false) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
         continueAfterFailure = false
@@ -256,6 +268,9 @@ final class PadSidebarTests: XCTestCase {
     /// Simulator's setting; with Full Screen Apps a narrow window is
     /// skipped, and full screen is as it is.
     private func resizeWindow(to wanted: Double?) throws {
+        // iPadOS keeps an app's window size from launch to launch: a
+        // narrowed one is made whole again after the test (`tearDown`).
+        if wanted != nil { narrowed = true }
         let window = app.windows.firstMatch
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame.width
         let inset = 12.0
