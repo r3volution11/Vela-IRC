@@ -15,18 +15,13 @@ import VelaFoundation
 // `TileSettingsCatalog.numberRanges`. Keep those shapes, or update the
 // generator with them.
 
-/// Tiling, while it's being built: on in Vela Dev (Debug builds) and with
-/// the `--tiles` launch argument, off otherwise. Off, nothing tiles,
-/// nothing about tiles is saved or restored, and tiling's settings, menus
-/// and commands aren't there.
+/// Tiling: on in every build since Vela 2.5. It stays one switch, so the
+/// code that asks reads plainly, and turning it off (for a bisect, say)
+/// still removes everything: off, nothing tiles, nothing about tiles is
+/// saved or restored, and tiling's settings, menus and commands aren't
+/// there. `--tiles`, which turned it on before 2.5, is ignored.
 nonisolated public enum TilingFeature {
-    public static let isEnabled: Bool = {
-        #if DEBUG
-        true
-        #else
-        ProcessInfo.processInfo.arguments.contains("--tiles")
-        #endif
-    }()
+    public static let isEnabled = true
 
     /// Whether this device tiles: the Mac, the iPad and the iPhone, while
     /// tiling is on.

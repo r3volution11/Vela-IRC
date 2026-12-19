@@ -81,7 +81,7 @@ A new or restored buffer loads its newest 200 saved lines. Scrolling near the to
 
 ### What's Selected and What's on Screen
 
-Tiling (Vela 2.1, behind `TilingFeature` while it's built: Debug builds, or `--tiles`) shows several conversations at once. The model is in [`Packages/VelaKit/Sources/VelaCore/Tiles/`](../Packages/VelaKit/Sources/VelaCore/Tiles/) and [`AppModel+Tiles.swift`](../Packages/VelaKit/Sources/VelaCore/AppModel+Tiles.swift).
+Tiling (Vela 2.5; `TilingFeature` can still turn it off in one place) shows several conversations at once. The model is in [`Packages/VelaKit/Sources/VelaCore/Tiles/`](../Packages/VelaKit/Sources/VelaCore/Tiles/) and [`AppModel+Tiles.swift`](../Packages/VelaKit/Sources/VelaCore/AppModel+Tiles.swift).
 
 - **One selection.** `AppModel.selectedBufferID` is always the active tile's conversation, so everything that acts on "the current conversation" (⌘W, the member list, AppleScript, Siri) acts on it.
 - **One funnel.** `setScreen` changes the selection, the tiles (`tileGroup`) and what's on screen (`shownBufferIDs`) together, and `screenChanged` does what leaving and arriving do: a conversation leaving the screen is read to its newest line, one arriving gets its New marker and is read. Switching tiles changes neither. Nothing else writes the selection.
