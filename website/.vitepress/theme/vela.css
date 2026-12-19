@@ -1944,14 +1944,13 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
    Vela Night, round, softly glowing points like the stars in the app's
    welcome scene: each flake's core runs from the core color to the edge
    color, in a glow of the glow color. On Vela Day, glowing white would
-   vanish, so each flake is a soft disc of the core color with a faint rim
-   of the edge color, over a faint shadow of the shade color just below it,
-   and a little larger. A flake's
-   size is its own times --vela-snow-size. */
+   vanish, so each flake is a soft disc of the core color with no edge of
+   its own, set apart from the page by a faint, wide shadow of the shade
+   color, and a little larger. A flake's size is its own times
+   --vela-snow-size. */
 :root {
   --vela-snow-core: #ffffff;
-  --vela-snow-edge: #bccad9;
-  --vela-snow-shade: #7f95ad;
+  --vela-snow-shade: #8a9ab0;
   --vela-snow-size: 1.5;
   --vela-snow-opacity: 1;
 }

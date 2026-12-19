@@ -2,9 +2,9 @@
 // file then, and never otherwise. Flakes are drawn the way the app's welcome
 // scene draws its stars: a round, bright core in a soft glow, here of varying
 // size and depth. On a light page, where a white glow would vanish, each is a
-// soft white disc over a faint shadow instead. Near flakes are out of focus,
-// so larger and softer. Their colors and size are CSS custom properties per
-// site theme (vela.css, Holidays).
+// soft white disc set apart by a faint, wide shadow instead. Near flakes are
+// out of focus, so larger and softer. Their colors and size are CSS custom
+// properties per site theme (vela.css, Holidays).
 //
 // Light by design, for the slowest supported Macs:
 // - one canvas behind the hero, drawn at most 30 times a second, with each
@@ -48,9 +48,14 @@ const LAYERS: readonly Layer[] = [
 const FRAME_MS = 1000 / 30
 /** The screen area the full count is for (a 1440-wide hero); smaller ones get fewer flakes, down to 40%. */
 const FULL_AREA = 1440 * 1000
-/** A point flake's glow reaches this many core radii out; a soft one's edge, this many. */
+/**
+ * A point flake's glow reaches this many core radii out, and a soft one's
+ * edge this many. On a light page, every flake's shadow reaches GLOW.
+ */
 const GLOW = 3.2
 const SOFT = 1.5
+/** On a light page, how dark a flake's shadow is under its middle: point and soft (near) flakes. */
+const SHADE = { point: 0.4, soft: 0.26 }
 /** Behind the hero's text and buttons, flakes dim to this much (near ones more), and back over this many pixels. */
 const CALM = { point: 0.7, soft: 0.3, edge: 36 }
 /**
@@ -204,7 +209,7 @@ export function startSnow(canvas: HTMLCanvasElement, { flow = false }: { flow?: 
 
   // A flake's size and look in the site's theme.
   function dress(flake: Flake) {
-    flake.reach = flake.radius * colors.size * (flake.soft ? SOFT : GLOW)
+    flake.reach = flake.radius * colors.size * (flake.soft && !colors.shade ? SOFT : GLOW)
     flake.sprite = spriteFor(flake)
   }
 
@@ -227,12 +232,13 @@ export function startSnow(canvas: HTMLCanvasElement, { flow = false }: { flow?: 
       g.fillRect(0, 0, size, size)
     }
     if (shade) {
-      // On a light page: a soft disc of the core color with a faint rim of the
-      // edge color, over a faint shadow just below it, the way the site draws
-      // white things on light ground.
-      const body = flake.soft ? r / SOFT : r / GLOW
-      fill(c, c + body * 0.3, body * (flake.soft ? 1.4 : 1.8), [[0, shade, flake.soft ? 0.45 : 0.85], [0.5, shade, flake.soft ? 0.2 : 0.4], [1, shade, 0]])
-      fill(c, c, body * 1.08, flake.soft ? [[0, core, 1], [0.45, core, 0.92], [0.8, edge, 0.5], [1, edge, 0]] : [[0, core, 1], [0.62, core, 1], [0.88, edge, 0.85], [1, edge, 0]])
+      // On a light page: a soft white disc with no edge of its own, set apart
+      // from the page by a faint, wide shadow all round it, a little below,
+      // so it reads as snow catching the light. Near flakes are softer still.
+      const body = r / GLOW
+      const dark = flake.soft ? SHADE.soft : SHADE.point
+      fill(c, c + body * 0.2, r - body * 0.2, [[0, shade, dark], [0.3, shade, dark * 0.8], [0.55, shade, dark * 0.42], [0.78, shade, dark * 0.14], [1, shade, 0]])
+      fill(c, c, body * 1.15, flake.soft ? [[0, core, 0.95], [0.35, core, 0.85], [1, core, 0]] : [[0, core, 1], [0.55, core, 1], [1, core, 0]])
     } else if (flake.soft) {
       fill(c, c, r, [[0, core, 1], [0.3, core, 0.92], [0.55, edge, 0.6], [0.8, glow, 0.18], [1, glow, 0]])
     } else {
@@ -272,7 +278,7 @@ export function startSnow(canvas: HTMLCanvasElement, { flow = false }: { flow?: 
   // then stays clear beside it. Elsewhere it lands on the top edge if there's
   // room, or passes behind the picture.
   function flowAround(flake: Flake, seconds: number) {
-    const core = flake.reach / GLOW
+    const core = flake.radius * colors.size
     const x = flake.x + swayOf(flake)
     const box = flake.around ?? devices.find((d) => x > d.left - core * 2 && x < d.right + core * 2 && flake.y < d.bottom)
     if (!box) return
