@@ -138,6 +138,14 @@ struct AppearancePane: View {
             HomeScreenIconSection()
             #endif
 
+            SettingsSection("Holidays") {
+                SettingsToggle(
+                    "Celebrate holidays",
+                    detail: "Snow on the welcome scene in December, and other small touches on holidays. Vela works them out on this \(DeviceWords.device), from its own date and region.",
+                    isOn: $settings[.appearanceCelebrateHolidays]
+                )
+            }
+
             SettingsSection("Details") {
                 let overrides = AccentCustomizations.handWrittenCount(in: settings[.appearanceColorCustomizations])
                 SettingsRow(

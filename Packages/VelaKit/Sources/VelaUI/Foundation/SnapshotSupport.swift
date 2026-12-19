@@ -193,6 +193,24 @@ enum SnapshotSupport {
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            #if DEBUG
+            // --snow-frames <folder>: the December snow, frame by frame at
+            // 30 a second from --snow-time, for a clip (Debug only).
+            if let folder = value(after: "--snow-frames") {
+                let count = value(after: "--snow-frame-count").flatMap(Int.init) ?? 210
+                let start = value(after: "--snow-time").flatMap(Double.init) ?? 0
+                Task { @MainActor in
+                    for index in 0..<count {
+                        SnowFrameClock.shared.time = start + Double(index) / 30
+                        try? await Task.sleep(for: .milliseconds(40))
+                        capture(window, to: URL(fileURLWithPath: folder).appending(path: String(format: "frame-%04d.png", index)))
+                    }
+                    DemoScratch.removeOwn()
+                    exit(0)
+                }
+                return
+            }
+            #endif
             capture(window, to: URL(fileURLWithPath: path))
             DemoScratch.removeOwn()
             exit(0)

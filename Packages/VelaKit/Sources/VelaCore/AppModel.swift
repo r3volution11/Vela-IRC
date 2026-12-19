@@ -67,6 +67,9 @@ public final class AppModel: SessionHost {
     /// times (`appearance.switching`). The scene layer starts it with the
     /// theme store and passes `isDaytime` on.
     public let daylight: DaylightController
+    /// Today's holiday touches (`appearance.celebrateHolidays`), worked
+    /// out on the device. The scene layer starts it.
+    public let holidays: HolidayController
     /// Finding channels: your networks' lists and erkstats.info (Find
     /// Channels, Discover, a network's channel list).
     public let discovery: ChannelDiscovery
@@ -234,6 +237,9 @@ public final class AppModel: SessionHost {
             defaults: isDemo ? Self.demoDefaults : .standard,
             now: isDemo ? { DemoClock.now } : Date.init
         )
+        // --holiday-date 2026-12-20 (demo mode and Debug builds): the
+        // holidays of that day, for screenshots.
+        self.holidays = HolidayController(date: HolidayController.forcedDate(in: ProcessInfo.processInfo.arguments, isDemo: isDemo))
         self.discovery = ChannelDiscovery(service: isDemo ? DemoChannelSearch() : ErkstatsClient())
         activity.onChange = { [weak self] change in
             self?.saveActivity(change)

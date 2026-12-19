@@ -137,6 +137,16 @@ A color you choose shows whether or not you're typing, with either style, and it
 
 From the [command palette](/guide/command-palette): **Typing: Message Box Border: None**, **Subtle** and **Accent When Typing**. The style is [`appearance.messageBoxBorder`](/reference/settings#appearance.messageBoxBorder) in settings.json, and the color is saved in [`appearance.colorCustomizations`](/customize/settings-json#message-box-border-color).
 
+## Holidays {#holidays}
+
+In December, snow falls on the welcome scene, the valley behind **Pick a Conversation**, on the welcome screen and in **Set Up Vela**. The flakes are soft, round points like the scene's stars, in the theme's own colors: glowing by night, softly shaded by day.
+
+- **It costs next to nothing.** The snow falls only while the scene is on screen and Vela is the app you're using. It stops while you're in another app, while the window is in the background and in Low Power Mode, and with **Reduce Motion** on it's a still picture: the flakes stay where they are. VoiceOver skips it, and it never gets in the way of a <Device mac>click</Device><Device touch>tap</Device>.
+- **Vela works the date out on your device,** from its own clock and time zone, and its region for holidays that are only marked in some countries. Nothing is looked up online, and nothing is stored.
+- **To turn it off,** turn off **Celebrate holidays** in **Settings → Appearance → Holidays**, or use **Theme: Toggle Holiday Touches** in the [command palette](/guide/command-palette). In settings.json it's [`appearance.celebrateHolidays`](/reference/settings#appearance.celebrateHolidays), on by default.
+
+For theme authors, the flakes are `welcome.snow`, with `welcome.snowShade` for their soft edge: a glow on a dark theme, a cool shade on a light one, so they show on a pale sky.
+
 ## Your Own Themes {#your-own-themes}
 
 Themes you import, save from the theme editor or write yourself live in Vela's **Themes folder**, and show in the gallery with the built-in ones.

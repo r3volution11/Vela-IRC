@@ -26,10 +26,11 @@ public enum ThemeRegistry {
         .init(id: "status", title: "Status", description: "Semantic colors for connection state and feedback."),
         .init(id: "settings", title: "Settings Window", description: "The Settings window."),
         .init(id: "whatsNew", title: "What's New", description: "The headline clips at the top of a release's notes in What's New."),
+        .init(id: "welcome", title: "Welcome Scene", description: "Holiday touches on the welcome scene's picture, the valley behind Pick a Conversation and Find Your People."),
     ]
 
     public static let tokens: [ThemeToken] = window + titleBar + sidebar + rail + tabs + chat + input + memberList
-        + embed + reactions + controls + status + settings + whatsNew
+        + embed + reactions + controls + status + settings + whatsNew + welcome
 
     public static func token(_ key: String) -> ThemeToken? {
         index[key].map { tokens[$0] }
@@ -537,5 +538,16 @@ public enum ThemeRegistry {
           "The outline around a clip, so the Vela in it stands apart from Vela around it.",
           dark: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.22),
           light: .mix(ThemeKey.settingsBackground, ThemeKey.settingsForeground, 0.16)),
+    ]
+
+    private static let welcome: [ThemeToken] = [
+        t(ThemeKey.welcomeSnow, "welcome",
+          "Snowflakes falling on the welcome scene in December, and the snow settled on its hills.",
+          dark: .mix("#FFFFFF", ThemeKey.accent, 0.06),
+          light: .hex("#FFFFFF")),
+        t(ThemeKey.welcomeSnowShade, "welcome",
+          "The soft edge of each snowflake: a glow at night, a cool shade by day, so flakes show against a pale sky.",
+          dark: .mix(ThemeKey.welcomeSnow, ThemeKey.accent, 0.30),
+          light: .mix(ThemeKey.chatSecondaryForeground, ThemeKey.accent, 0.25)),
     ]
 }

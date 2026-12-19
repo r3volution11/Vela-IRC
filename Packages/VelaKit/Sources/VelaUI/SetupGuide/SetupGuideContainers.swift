@@ -316,8 +316,7 @@ struct GuideSceneBand<Accessory: View>: View {
                 // screen's, centered.
                 let sceneWidth = max(min(size.width * 1.06, 760), height / (1 - sceneOffset) * WelcomeScene.aspectRatio)
                 let sceneHeight = sceneWidth / WelcomeScene.aspectRatio
-                WelcomeSceneView(scene: scene)
-                    .equatable()
+                WelcomeSceneArt(scene: scene)
                     .frame(width: sceneWidth, height: sceneHeight)
                     // Decoration: nothing for VoiceOver, here as well as on
                     // the band's background (iOS's audit still found the

@@ -419,6 +419,13 @@ extension SettingKey where Value == MessageBoxBorder {
     }
 }
 
+extension SettingKey where Value == Bool {
+    public static var appearanceCelebrateHolidays: SettingKey<Bool> {
+        .init("appearance.celebrateHolidays", default: true,
+              summary: "Snow on the welcome scene in December, and other small touches on holidays. Vela works them out on this device, from its own date and region.")
+    }
+}
+
 extension SettingKey where Value == AppIcon {
     public static var appearanceAppIcon: SettingKey<AppIcon> {
         .init("appearance.appIcon", default: .vela,
@@ -1041,6 +1048,7 @@ public enum SettingsCatalog {
             SettingKey.appearanceColorCustomizations.descriptor,
             SettingKey.appearanceMessageBoxBorder.descriptor,
             SettingKey.appearanceAppIcon.descriptor,
+            SettingKey.appearanceCelebrateHolidays.descriptor,
 
             SettingKey.accessibilityReduceMotion.descriptor,
             SettingKey.accessibilityDifferentiateWithoutColor.descriptor,

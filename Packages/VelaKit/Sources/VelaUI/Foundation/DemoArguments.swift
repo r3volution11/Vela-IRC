@@ -76,6 +76,13 @@ import VelaTheme
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
 /// screenshots and videos whose status bar is fixed at 9:41.
 ///
+/// `--holiday-date 2026-12-20` shows that day's holiday touches (December's
+/// snow), whatever the date (in Debug builds without `--demo` too). While
+/// the snow's look is picked, `--snow a|b|c` chooses one, `--snow-behavior
+/// continuous|minute` how long it falls, and `--snow-time <seconds>` the
+/// still a snapshot shows (`SnowOptions`); a Debug snapshot with
+/// `--snow-frames <folder>` draws a clip's frames into it.
+///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
@@ -125,12 +132,14 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current":
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current",
+                 "--holiday-date", "--snow", "--snow-behavior", "--snow-time", "--snow-frames", "--snow-frame-count":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
-                // `AppEdition.current`, by `SetupGuideDemo` and by What's
-                // New's headlines.
+                // `AppEdition.current`, by `SetupGuideDemo`, by What's
+                // New's headlines and by the holidays (`HolidayController`,
+                // `SnowOptions`, `SnapshotSupport`).
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }

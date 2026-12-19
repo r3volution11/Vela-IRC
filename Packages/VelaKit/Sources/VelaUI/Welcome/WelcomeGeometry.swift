@@ -107,6 +107,39 @@ nonisolated enum SceneShapes {
         return p
     }
 
+    /// `count` values in `range` that wander smoothly, changing course
+    /// every `every` steps: the ragged foot of a snow cap, without teeth.
+    static func drift(count: Int, every: Int, range: ClosedRange<CGFloat>, seed: UInt64) -> [CGFloat] {
+        var rng = SceneRandom(state: seed)
+        let knots = (0...(count / every + 1)).map { _ in range.lowerBound + (range.upperBound - range.lowerBound) * CGFloat(rng.unit()) }
+        return (0..<count).map { i in
+            let k = i / every, t = CGFloat(i % every) / CGFloat(every)
+            let e = t * t * (3 - 2 * t)
+            return knots[k] + (knots[k + 1] - knots[k]) * e
+        }
+    }
+
+    /// Snow on a fir from ``tree(_:_:)``: on each tier's upper slopes,
+    /// its foot a little ragged.
+    static func treeSnow(_ base: CGPoint, _ h: CGFloat) -> Path {
+        var p = Path()
+        let w = h * 0.36
+        for (i, scale) in [1.0, 0.80, 0.58, 0.36].enumerated() {
+            let bottom = base.y - h * CGFloat(0.06 + 0.21 * Double(i))
+            let top = bottom - h * 0.36
+            // The share of the tier's height the snow covers.
+            let k: CGFloat = i == 3 ? 0.55 : 0.42
+            let y = top + (bottom - top) * k
+            let half = w * scale * k
+            p.move(to: CGPoint(x: base.x, y: top))
+            p.addLine(to: CGPoint(x: base.x + half, y: y))
+            p.addQuadCurve(to: CGPoint(x: base.x + half * 0.2, y: y - h * 0.012), control: CGPoint(x: base.x + half * 0.6, y: y + h * 0.02))
+            p.addQuadCurve(to: CGPoint(x: base.x - half, y: y), control: CGPoint(x: base.x - half * 0.45, y: y + h * 0.025))
+            p.closeSubpath()
+        }
+        return p
+    }
+
     /// A closed shape through `q`: smooth (Catmull-Rom) or straight.
     static func closed(_ q: [CGPoint], smooth: Bool = true) -> Path {
         var path = Path()
