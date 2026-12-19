@@ -5,16 +5,15 @@
 import Foundation
 import VelaFoundation
 
-// Tiling's settings, while tiling is being built.
+// Tiling's settings.
 //
-// They're kept apart from SettingKeys.swift and NavigationSettings.swift on
-// purpose: website/scripts/generate.mjs reads those files (and the number
-// ranges in SettingsMetadata.swift) for velairc.app's settings reference,
-// and nothing about tiling goes there until it ships. The catalog lists
-// them only while ``TilingFeature/isEnabled`` (`SettingsCatalog.all`), so
-// a release build's settings editor, default settings file and palette
-// don't have them either. When tiling ships, they move into
-// NavigationSettings.swift with the docs.
+// They're kept apart from SettingKeys.swift and NavigationSettings.swift so
+// they can follow ``TilingFeature/isEnabled``: the catalog lists them only
+// while it's on (`SettingsCatalog.all`). website/scripts/generate.mjs reads
+// this file too, after the navigation keys, for velairc.app's settings
+// reference: the enums, `TileSettingsCatalog.descriptors` in order and
+// `TileSettingsCatalog.numberRanges`. Keep those shapes, or update the
+// generator with them.
 
 /// Tiling, while it's being built: on in Vela Dev (Debug builds) and with
 /// the `--tiles` launch argument, off otherwise. Off, nothing tiles,

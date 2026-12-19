@@ -394,7 +394,7 @@ extension SettingKey where Value == Bool {
     }
     public static var accessibilityAnnounceMentions: SettingKey<Bool> {
         .init("accessibility.announceMentions", default: false,
-              summary: "While VoiceOver is running, speak each new mention in the conversation you're reading as it arrives.")
+              summary: "While VoiceOver is running, speak each new mention in a conversation on screen as it arrives.")
     }
 }
 

@@ -32,9 +32,12 @@ final class TileDrag {
     private(set) var location: CGPoint = .zero
 
     /// The tiles' area in the window, and where its tiles are in it, as
-    /// `TileArea` lays them out.
-    @ObservationIgnored var areaFrame: CGRect = .zero
-    @ObservationIgnored var geometry: TileGeometry?
+    /// `TileArea` lays them out. Observed, so the drop zone follows a
+    /// layout that changes under a pointer that doesn't move; only
+    /// `TileDropOverlay` reads them in a body, and only while something
+    /// is dragged, so a window resize with no drag redraws nothing more.
+    var areaFrame: CGRect = .zero
+    var geometry: TileGeometry?
 
     #if os(macOS)
     @ObservationIgnored private var escapeMonitor: Any?

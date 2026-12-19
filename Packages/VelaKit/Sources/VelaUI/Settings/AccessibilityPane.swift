@@ -72,7 +72,7 @@ struct AccessibilityPane: View {
             SettingsSection("VoiceOver") {
                 SettingsToggle(
                     "Speak new mentions",
-                    detail: "While VoiceOver is running, hear each new message that mentions you in the conversation you're reading, as it arrives.",
+                    detail: "While VoiceOver is running, hear each new message that mentions you in a conversation on screen, as it arrives.",
                     isOn: $settings[.accessibilityAnnounceMentions]
                 )
             }
