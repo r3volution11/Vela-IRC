@@ -800,23 +800,26 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   letter-spacing: -0.02em;
 }
 
-.VPHero .image-src {
-  max-width: 200px;
-  max-height: 200px;
+/* The large icon's size, which its Santa hat follows (Holidays). */
+.VPHero {
+  --vela-hero-icon: 200px;
 }
 
 @media (min-width: 640px) {
-  .VPHero .image-src {
-    max-width: 256px;
-    max-height: 256px;
+  .VPHero {
+    --vela-hero-icon: 256px;
   }
 }
 
 @media (min-width: 960px) {
-  .VPHero .image-src {
-    max-width: 300px;
-    max-height: 300px;
+  .VPHero {
+    --vela-hero-icon: 300px;
   }
+}
+
+.VPHero .image-src {
+  max-width: var(--vela-hero-icon);
+  max-height: var(--vela-hero-icon);
 }
 
 .home-requirements {
@@ -2022,4 +2025,30 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 
 .holiday-hat__front {
   z-index: 2;
+}
+
+/* The Santa hat on the home page's large icon (HolidayHeroImage.vue,
+   santaHat.ts), drawn in detail. Like the nav bar's, it takes no room, so
+   nothing moves: its two layers share the icon's box, in the icon's own
+   128-point units, the tip and pompom under the icon and the crown and brim
+   over it, all in front of the hero's glow. */
+.holiday-hero-hat {
+  position: absolute;
+  top: 50%;
+  /*rtl:ignore*/
+  left: 50%;
+  width: var(--vela-hero-icon);
+  height: var(--vela-hero-icon);
+  /*rtl:ignore*/
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.holiday-hero-hat svg {
+  position: absolute;
+  top: calc(var(--vela-hero-icon) * -32 / 128);
+  left: calc(var(--vela-hero-icon) * -8 / 128);
+  width: calc(var(--vela-hero-icon) * 152 / 128);
+  height: calc(var(--vela-hero-icon) * 120 / 128);
+  overflow: visible;
 }

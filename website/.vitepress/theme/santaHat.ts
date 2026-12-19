@@ -1,5 +1,7 @@
-// A Santa hat for the Vela icon in the nav bar (HolidayHat.vue), in the app's
-// illustration style: shaded and lit from the top left, with no outlines.
+// A Santa hat for the large Vela icon at the top of the home page
+// (HolidayHeroImage.vue), in the app's illustration style: shaded and lit from
+// the top left, with no outlines. Drawn plain, it fits the small icon in the
+// nav bar too (HolidayHat.vue).
 // The icon wears it: the fur brim wraps the icon's top, in front of it, and
 // the tip flops back and down to the right, behind it and out past its edge.
 // So the hat is two pictures, one under the icon and one over it (vela.css,
@@ -26,22 +28,74 @@ const BOTTOM: Curve = [[119, 36], [64, 56.5], [9, 39]]
 const BRIM = 'M9 20Q64 35.5 119 17C124.5 17.5 126 34.5 119 36Q64 56.5 9 39C3.5 38.5 3 21 9 20Z'
 
 /**
- * The icon's star, moved onto the front of the brim, over the place on the
- * icon where the brim covers it: the four-point star of the site's own mark
+ * The icon's star, moved onto the front of the brim and made gold, like an
+ * ornament pinned to the fur: the four-point star of the site's own mark
  * (public/favicon.svg, the icon's star made fuller to hold its shape when
- * small), centered on the V's axis and on the band of fur, nearly twice the
- * size of the icon's own so it still reads as a star at the nav bar's size.
- * It takes the deep blues the icon gives its star on a light ground (the
- * Paper Dock icon, and the favicon on light tabs), since white would vanish
- * on the fur, lit like the fur, from the top left.
+ * small), centered on the V's axis, a little above the band of fur's middle,
+ * so its top point stands on the red of the crown and its bottom point on the
+ * icon below the fur. Each point is a ridge with a face either side, like a
+ * pressed metal star, lit from the top left as the fur is: `rise` is how high
+ * its middle stands, against its radius.
  */
-const STAR = { x: 64, y: 37, r: 10, waist: 0.28, stretch: 1.15, lit: '#1A6FB8', deep: '#0A3E7A' }
+const STAR = { x: 64, y: 36, r: 16, waist: 0.28, stretch: 1.15, rise: 0.5 }
+
+/** Gold, from its deepest shade to its brightest light. */
+const GOLD = ['#7a3f03', '#a85f06', '#d68a10', '#f0b42c', '#fbd55e', '#ffeaa0', '#fff7d6']
+
+/** The light, toward it from the hat: from the top left, and in front. */
+const LIGHT = [-0.55, -0.75, 0.95]
+
+const num = (value: number) => +value.toFixed(2)
+const pt = ([x, y]: Point) => `${num(x)} ${num(y)}`
 
 function starPath({ x, y, r, waist, stretch }: typeof STAR) {
   const q = r * waist
   const v = r * stretch
-  const n = (value: number) => +value.toFixed(2)
-  return `M${n(x)} ${n(y - v)}Q${n(x + q)} ${n(y - q)} ${n(x + r)} ${n(y)}Q${n(x + q)} ${n(y + q)} ${n(x)} ${n(y + v)}Q${n(x - q)} ${n(y + q)} ${n(x - r)} ${n(y)}Q${n(x - q)} ${n(y - q)} ${n(x)} ${n(y - v)}Z`
+  return `M${pt([x, y - v])}Q${pt([x + q, y - q])} ${pt([x + r, y])}Q${pt([x + q, y + q])} ${pt([x, y + v])}Q${pt([x - q, y + q])} ${pt([x - r, y])}Q${pt([x - q, y - q])} ${pt([x, y - v])}Z`
+}
+
+/** A color on the GOLD ramp, 0 deepest to 1 brightest. */
+function gold(t: number) {
+  const at = Math.min(1, Math.max(0, t)) * (GOLD.length - 1)
+  const i = Math.min(GOLD.length - 2, Math.floor(at))
+  const f = at - i
+  const [a, b] = [GOLD[i], GOLD[i + 1]].map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)))
+  return `#${a.map((c, k) => Math.round(c + (b[k] - c) * f).toString(16).padStart(2, '0')).join('')}`
+}
+
+/**
+ * The star's eight faces, two to a point, one either side of its ridge: each
+ * runs from the star's middle out to a tip and back along the edge to the
+ * inner corner beside it, and takes the shade its slope turns to the light.
+ */
+function starFaces({ x, y, r, waist, stretch, rise }: typeof STAR) {
+  const q = r * waist
+  const v = r * stretch
+  const tips: Point[] = [[x, y - v], [x + r, y], [x, y + v], [x - r, y]]
+  const bends: Point[] = [[x + q, y - q], [x + q, y + q], [x - q, y + q], [x - q, y - q]]
+  const length = Math.hypot(...LIGHT)
+  const light = LIGHT.map((l) => l / length)
+  const facing = ([ax, ay]: Point, [bx, by]: Point) => {
+    // The face's three corners: the middle, raised, and two on the brim.
+    const [ux, uy, uz] = [ax - x, ay - y, -r * rise]
+    const [vx, vy, vz] = [bx - x, by - y, -r * rise]
+    let [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+    if (nz < 0) [nx, ny, nz] = [-nx, -ny, -nz]
+    const size = Math.hypot(nx, ny, nz)
+    return (nx * light[0] + ny * light[1] + nz * light[2]) / size
+  }
+  const faces: { d: string; lit: number }[] = []
+  for (let k = 0; k < 4; k++) {
+    const [a, bend, b] = [tips[k], bends[k], tips[(k + 1) % 4]]
+    const corner: Point = [(a[0] + 2 * bend[0] + b[0]) / 4, (a[1] + 2 * bend[1] + b[1]) / 4]
+    const near: Point = [(a[0] + bend[0]) / 2, (a[1] + bend[1]) / 2]
+    const far: Point = [(bend[0] + b[0]) / 2, (bend[1] + b[1]) / 2]
+    faces.push({ d: `M${pt([x, y])}L${pt(a)}Q${pt(near)} ${pt(corner)}Z`, lit: facing(a, corner) })
+    faces.push({ d: `M${pt([x, y])}L${pt(corner)}Q${pt(far)} ${pt(b)}Z`, lit: facing(corner, b) })
+  }
+  const lits = faces.map((f) => f.lit)
+  const [low, high] = [Math.min(...lits), Math.max(...lits)]
+  return faces.map(({ d, lit }) => `<path d="${d}" fill="${gold(0.08 + (0.8 * (lit - low)) / (high - low))}"/>`).join('')
 }
 
 /** The icon's rounded square, so the brim's shadow falls only on the icon. */
@@ -78,18 +132,91 @@ function pompom([x, y]: Point, r = 10.5) {
 }
 
 /**
+ * Soft folds in the crown, where the cloth gathers as the tip falls back: a
+ * shadow in each, with the light catching the cloth beside it.
+ */
+const FOLDS = [
+  'M66 28C69 16 75 5 86-6C88-9 90-11 92-12C86-2 80 9 74 28Z',
+  'M38 28C40 19 44 11 51 4C47 13 45 20 45 28Z',
+]
+
+/**
+ * The fur in clumps, as plush is up close: two rows along the brim, each
+ * clump lit on its top left and shaded below and to the right, where the next
+ * one tucks under it. Soft shapes, blurred, so they read as shading.
+ */
+function clumps() {
+  let shade = ''
+  let light = ''
+  for (const [row, count, offset] of [[0.3, 13, 0], [0.7, 12, 0.5]] as const) {
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5 + offset - 0.25 + ((i * 7) % 5) * 0.06) / count
+      const [tx, ty] = at(TOP, t)
+      const [bx, by] = at(BOTTOM, 1 - t)
+      const [x, y] = [tx + (bx - tx) * row, ty + (by - ty) * row]
+      const w = +(110 / count / 2 + ((i * 3) % 4) * 0.5).toFixed(1)
+      shade += `<ellipse cx="${num(x + w * 0.45)}" cy="${num(y + 3.6)}" rx="${w}" ry="2.6"/>`
+      light += `<ellipse cx="${num(x - w * 0.25)}" cy="${num(y - 1.8)}" rx="${num(w * 0.6)}" ry="2"/>`
+    }
+  }
+  return `<g filter="url(#vela-hat-clump)"><g fill="#7d8ea6" fill-opacity=".42">${shade}</g><g fill="#fff" fill-opacity=".8">${light}</g></g>`
+}
+
+/** The pompom's clumps, the same way: lit on the top left, shaded below. */
+function pomClumps([x, y]: Point, r = 10.5) {
+  let out = ''
+  for (let i = 0; i < 6; i++) {
+    const a = 0.9 + (i * Math.PI * 2) / 6
+    const [cx, cy] = [x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45]
+    out += `<ellipse cx="${num(cx + 1.4)}" cy="${num(cy + 2)}" rx="${num(r * 0.36)}" ry="${num(r * 0.24)}" fill="#7d8ea6" fill-opacity=".4"/><ellipse cx="${num(cx - 1)}" cy="${num(cy - 1.4)}" rx="${num(r * 0.26)}" ry="${num(r * 0.18)}" fill="#fff" fill-opacity=".75"/>`
+  }
+  return `<g filter="url(#vela-hat-clump)">${out}</g>`
+}
+
+/** The large hat's filters: fluffed fur, velvet cloth, and soft shading. */
+const DETAIL = `<clipPath id="vela-hat-pom-clip">${pompom(POM)}</clipPath>
+<filter id="vela-hat-fluff" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse">
+<feTurbulence type="fractalNoise" baseFrequency=".3" numOctaves="2" seed="7" result="clumps"/>
+<feDisplacementMap in="SourceGraphic" in2="clumps" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="fur"/>
+<feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="3" result="fine"/>
+<feColorMatrix in="fine" type="matrix" values="0 0 0 0 .36  0 0 0 0 .44  0 0 0 0 .56  .9 0 0 0 -.37"/>
+<feGaussianBlur stdDeviation=".35" result="flecks"/>
+<feComposite in="flecks" in2="fur" operator="in" result="shade"/>
+<feMerge><feMergeNode in="fur"/><feMergeNode in="shade"/></feMerge>
+</filter>
+<filter id="vela-hat-velvet" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse">
+<feTurbulence type="fractalNoise" baseFrequency=".8 .4" numOctaves="2" seed="11"/>
+<feColorMatrix type="matrix" values="0 0 0 0 .2  0 0 0 0 0  0 0 0 0 .03  .8 0 0 0 -.33"/>
+<feGaussianBlur stdDeviation=".3" result="nap"/>
+<feComposite in="nap" in2="SourceGraphic" operator="in" result="shade"/>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/></feMerge>
+</filter>
+<filter id="vela-hat-clump" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="1.2"/></filter>
+<filter id="vela-hat-crease" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="1.6"/></filter>`
+
+/**
  * The hat in its two layers: `back` goes under the icon and `front` over it,
  * using the gradients `back` defines. The tip is shaded round: darker where
  * it folds and where it turns away to the right, with a soft sheen down it,
  * and the icon's own shadow on it beside the icon's edge. The star on the
  * brim is lit from the top left, as the fur is, and sits in a soft shadow of
- * its own on the fur.
+ * its own on the fur. With `detail`, for a large icon, the fur is fluffed and
+ * in clumps, as plush is up close, and the cloth has a velvet grain and folds
+ * in the crown. `id` starts the ids of its gradients, clips and filters, so
+ * two hats can share a page. `lift` raises the hat that many points up the
+ * icon, so it sits higher, while the brim's shadow and the icon's shadow on
+ * the tip stay on the icon. `starSize` is the brim star's radius: the large
+ * icon's is smaller, as its own star shows again below a raised brim.
  */
-export function santaHat(): { back: string; front: string } {
+export function santaHat({ detail = false, id = 'vela-hat', lift = 0, starSize = STAR.r } = {}): { back: string; front: string } {
+  const velvet = detail ? ' filter="url(#vela-hat-velvet)"' : ''
+  const fluff = detail ? ' filter="url(#vela-hat-fluff)"' : ''
   const tip = TIP
   const [px, py] = POM
-  const star = starPath(STAR)
-  const { x: sx, y: sy, r: sr, stretch } = STAR
+  const shape = { ...STAR, r: starSize }
+  const star = starPath(shape)
+  const { x: sx, y: sy, r: sr } = shape
+  const raised = lift ? ` transform="translate(0 ${-lift})"` : ''
   const back = `<svg class="holiday-hat__back" ${VIEW}>
 <defs>
 <linearGradient id="vela-hat-red" x1="18" y1="-16" x2="112" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f45d61"/><stop offset=".42" stop-color="#d72d36"/><stop offset=".8" stop-color="#a3141e"/><stop offset="1" stop-color="#7e0b14"/></linearGradient>
@@ -108,34 +235,48 @@ export function santaHat(): { back: string; front: string } {
 <clipPath id="vela-hat-tip-clip"><path d="${tip}"/></clipPath>
 <filter id="vela-hat-lift" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#0b1020" flood-opacity=".35"/></filter>
 <filter id="vela-hat-blur" x="-20" y="-40" width="180" height="140" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3"/></filter>
-<radialGradient id="vela-hat-star" cx="${+(sx - sr * 0.4).toFixed(2)}" cy="${+(sy - sr * stretch * 0.5).toFixed(2)}" r="${+(sr * stretch * 1.7).toFixed(2)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${STAR.lit}"/><stop offset=".45" stop-color="${STAR.lit}"/><stop offset="1" stop-color="${STAR.deep}"/></radialGradient>
-<filter id="vela-hat-star-soft" x="${sx - 20}" y="${sy - 20}" width="40" height="40" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation=".8"/></filter>
+<radialGradient id="vela-hat-star-glint" cx="${num(sx - sr * 0.1)}" cy="${num(sy - sr * 0.14)}" r="${num(sr * 0.42)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbea" stop-opacity=".95"/><stop offset=".35" stop-color="#fff6cf" stop-opacity=".5"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient>
+<linearGradient id="vela-hat-star-depth" x1="${num(sx - sr)}" y1="${num(sy - sr)}" x2="${num(sx + sr)}" y2="${num(sy + sr * 1.2)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff3c0" stop-opacity=".18"/><stop offset=".5" stop-color="#fff3c0" stop-opacity="0"/><stop offset="1" stop-color="#4a2200" stop-opacity=".28"/></linearGradient>
+<clipPath id="vela-hat-star-clip"><path d="${star}"/></clipPath>
+${detail ? DETAIL : ''}
+<filter id="vela-hat-star-soft" x="${sx - 20}" y="${sy - 20}" width="40" height="40" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="1.1"/></filter>
 </defs>
+<g${raised}>
 <g filter="url(#vela-hat-lift)">
+<g${velvet}>
 <path d="${tip}" fill="url(#vela-hat-tip)"/>
 <g clip-path="url(#vela-hat-tip-clip)">
 <rect x="60" y="-40" width="100" height="130" fill="url(#vela-hat-tip-shade)"/>
 <rect x="60" y="-40" width="100" height="130" fill="url(#vela-hat-tip-turn)"/>
 <ellipse cx="${px - 3}" cy="${(py + 8) / 2}" rx="4.5" ry="${(py - 8) / 2.6}" transform="rotate(-6 ${px - 3} ${(py + 8) / 2})" fill="url(#vela-hat-sheen)"/>
-<g transform="translate(3 2)" fill="#02040a" fill-opacity=".55" filter="url(#vela-hat-blur)">${ICON}</g>
+<g transform="translate(3 ${2 + lift})" fill="#02040a" fill-opacity=".55" filter="url(#vela-hat-blur)">${ICON}</g>
 </g>
-<g fill="url(#vela-hat-pom)">${pompom(POM)}</g>
+</g>
+<g${fluff}><g fill="url(#vela-hat-pom)">${pompom(POM)}</g>${detail ? `<g clip-path="url(#vela-hat-pom-clip)">${pomClumps(POM)}</g>` : ''}</g>
+</g>
 </g>
 </svg>`
   const front = `<svg class="holiday-hat__front" ${VIEW}>
-<g clip-path="url(#vela-hat-icon)"><path d="${BRIM}" transform="translate(0 6)" fill="#02040a" fill-opacity=".7" filter="url(#vela-hat-blur)"/></g>
+<g clip-path="url(#vela-hat-icon)"><path d="${BRIM}" transform="translate(0 ${6 - lift})" fill="#02040a" fill-opacity=".7" filter="url(#vela-hat-blur)"/></g>
+<g${raised}>
 <g filter="url(#vela-hat-lift)">
+<g${velvet}>
 <path d="${CROWN}" fill="url(#vela-hat-red)"/>
 <g clip-path="url(#vela-hat-crown)">
 <ellipse cx="44" cy="0" rx="22" ry="7" transform="rotate(-32 44 0)" fill="url(#vela-hat-sheen)"/>
+${detail ? FOLDS.map((d) => `<path d="${d}" transform="translate(-2.2 .4)" fill="#ff8a8c" fill-opacity=".22" filter="url(#vela-hat-crease)"/><path d="${d}" fill="#3d0208" fill-opacity=".42" filter="url(#vela-hat-crease)"/>`).join('') : ''}
 <rect x="0" y="-40" width="130" height="80" fill="url(#vela-hat-fold)"/>
 <rect x="0" y="0" width="130" height="40" fill="url(#vela-hat-base)"/>
 </g>
-<g fill="url(#vela-hat-fur)"><path d="${BRIM}"/>${FUR}</g>
-<path d="${star}" transform="translate(.5 1.2)" fill="#4f6178" fill-opacity=".5" filter="url(#vela-hat-star-soft)"/>
-<path d="${star}" fill="url(#vela-hat-star)"/>
+</g>
+<g${fluff}><g fill="url(#vela-hat-fur)"><path d="${BRIM}"/>${FUR}</g>${detail ? `<g clip-path="url(#vela-hat-brim)">${clumps()}</g>` : ''}</g>
+<path d="${star}" transform="translate(.9 1.9)" fill="#3c4658" fill-opacity=".55" filter="url(#vela-hat-star-soft)"/>
+${starFaces(shape)}
+<g clip-path="url(#vela-hat-star-clip)"><rect x="${sx - 20}" y="${sy - 20}" width="40" height="40" fill="url(#vela-hat-star-depth)"/><circle cx="${num(sx - sr * 0.1)}" cy="${num(sy - sr * 0.14)}" r="${num(sr * 0.42)}" fill="url(#vela-hat-star-glint)"/></g>
 <rect x="0" y="10" width="130" height="60" fill="url(#vela-hat-wrap)" clip-path="url(#vela-hat-brim)"/>
 </g>
+</g>
 </svg>`
-  return { back, front }
+  const own = (svg: string) => (id === 'vela-hat' ? svg : svg.replaceAll('vela-hat-', `${id}-`))
+  return { back: own(back), front: own(front) }
 }

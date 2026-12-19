@@ -19,6 +19,7 @@ import DeviceBar from './components/DeviceBar.vue'
 import DeviceVideo from './components/DeviceVideo.vue'
 import HolidaySnow from './components/HolidaySnow.vue'
 import HolidayHat from './components/HolidayHat.vue'
+import HolidayHeroImage from './components/HolidayHeroImage.vue'
 import { initAnalytics } from './analytics'
 import { installDeviceState } from './deviceState'
 import './vela.css'
@@ -30,6 +31,7 @@ export default {
       // December's snow and Santa hat (holidays.ts); nothing on other dates.
       'home-hero-before': () => h(HolidaySnow),
       'nav-bar-title-before': () => h(HolidayHat),
+      'home-hero-image': () => h(HolidayHeroImage),
       'home-hero-actions-after': () => h(HomeRequirements),
       'home-hero-after': () => h(HomeHeroShot),
       'nav-bar-content-after': () => h(NavDownload),
