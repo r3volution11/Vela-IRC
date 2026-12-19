@@ -130,14 +130,24 @@ const listEnum = (type) => {
   return element && enums.has(element) ? element : undefined
 }
 
-function settingDefault({ rawDefault: written, type }) {
+function settingDefault(definition) {
+  const { rawDefault: written, type } = definition
   // A named constant: `SyncGroup.deviceOnlyByDefault` → its `static let … = [...]`.
   let rawDefault = written
   const constant = written.match(/^([A-Z]\w*)\.([a-z]\w*)$/)
   if (constant) {
-    const definition = settingsSwift.match(new RegExp(`static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)`))
-    if (!definition) fail(`can't find the constant ${written}`)
-    rawDefault = definition[1].trim()
+    // One for the Mac and one for iPhone and iPad:
+    // `#if os(macOS) static let x = .a #else static let x = .b #endif`.
+    const perPlatform = settingsSwift.match(
+      new RegExp(`#if os\\(macOS\\)\\s*(?:public )?static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)\\s*#else\\s*(?:public )?static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)\\s*#endif`),
+    )
+    if (perPlatform) {
+      const [mac, touch] = [perPlatform[1], perPlatform[2]].map((value) => settingDefault({ ...definition, rawDefault: value.trim() }))
+      return { mac, touch }
+    }
+    const definitionMatch = settingsSwift.match(new RegExp(`static let ${constant[2]}(?::[^=\\n]+)?\\s*=\\s*([^\\n]+)`))
+    if (!definitionMatch) fail(`can't find the constant ${written}`)
+    rawDefault = definitionMatch[1].trim()
   }
   if (rawDefault === '[:]') return '{}'
   if (rawDefault === '[]') return '[]'
@@ -277,7 +287,9 @@ for (const [category, entries] of byCategory) {
   for (const s of entries) {
     const key =
       `<a id="${s.key}" class="setting-key" href="#${s.key}"><code>${s.key}</code></a>${deviceBadge(s.key)}` +
-      `<br><span class="setting-default">Default <code>${escapeHTML(s.default)}</code></span>`
+      (typeof s.default === 'object'
+        ? `<br><span class="setting-default">Default <code>${escapeHTML(s.default.mac)}</code> on the Mac, <code>${escapeHTML(s.default.touch)}</code> on iPhone and iPad</span>`
+        : `<br><span class="setting-default">Default <code>${escapeHTML(s.default)}</code></span>`)
     settingsMd += `| ${key} | ${linkKeys(s.summary)}<br><span class="setting-type">${s.typeLabel}</span> |\n`
   }
 }

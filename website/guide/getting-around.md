@@ -87,7 +87,7 @@ The [Focus](/guide/presets#focus) layout has no sidebar and no tabs. Tap the con
 
 ## The Wide Layout on iPad <Badge text="iPad" /> {#ipad}
 
-On iPad, the sidebar, the conversation and the member list sit side by side, as on the Mac (and so they do on the biggest iPhones held sideways). The **people** button in the title bar shows or hides the member list, and dragging its edge makes it wider or narrower. At the largest [text sizes](/guide/accessibility#text-size), the member list starts hidden on iPad, and the sidebar takes its room.
+On iPad, the sidebar, the conversation and the member list sit side by side, as on the Mac (and so they do on the biggest iPhones held sideways). The **people** button in the title bar shows or hides the member list, and dragging its edge makes it wider or narrower. Where the window is too narrow for both lists beside a conversation you can read, as in a narrow window or at the largest [text sizes](/guide/accessibility#text-size), the member list starts hidden, and showing it steps the sidebar back to a strip under the conversation: tap the strip's sidebar button to bring the sidebar back. See [When There's No Room for Both Lists](/guide/member-list#no-room).
 
 **Settings → Layout → iPad** has two choices:
 
