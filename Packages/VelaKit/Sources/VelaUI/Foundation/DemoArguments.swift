@@ -84,9 +84,11 @@ import VelaTheme
 /// without `--demo` too). `--snow-time <seconds>` sets where the snowfall
 /// starts and the still a snapshot shows (`SnowOptions`); a Debug snapshot
 /// with `--snow-frames <folder>` draws a clip's frames into it. `--santa
-/// now` flies Santa a second after the scene appears, on any date, and
-/// while his exit is picked, `--lightspeed a|b|c` chooses one
-/// (`SantaOptions`).
+/// now` flies Santa a second after the scene appears, on any date (`--santa
+/// loop`, again and again), and while his exit is picked, `--lightspeed
+/// a|b|c` chooses one. `--santa-still small|none` is what Reduce Motion
+/// shows, and `--santa-canvas` draws his whole flight frame by frame, to
+/// compare its cost (`SantaOptions`).
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
