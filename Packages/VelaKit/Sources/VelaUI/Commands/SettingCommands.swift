@@ -145,7 +145,7 @@ enum SettingCommands {
     static func offers(_ key: String) -> Bool {
         guard !covered.contains(key), !excluded.contains(key), summaries[key] != nil else { return false }
         #if os(macOS)
-        return !touchOnly.contains(key)
+        return !touchOnly.contains(key) && !padOnly.contains(key)
         #else
         return !macOnly.contains(key)
         #endif
@@ -194,6 +194,13 @@ enum SettingCommands {
     /// reference marks them "iPhone & iPad".
     static let touchOnly: Set<String> = [
         "sidebar.compactStyle", "sidebar.wideStyle", "navigation.panes", "navigation.panelButtons",
+    ]
+
+    /// Settings that only mean something on iPad. The settings reference
+    /// marks them "iPad". They're numbers, which the palette doesn't offer,
+    /// so iPhone never lists them either.
+    static let padOnly: Set<String> = [
+        "sidebar.touchRowHeight",
     ]
 
     /// Palette titles where the setting's name doesn't read well as a

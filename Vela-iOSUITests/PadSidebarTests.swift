@@ -6,10 +6,11 @@ import XCTest
 
 /// The sidebar on iPad: Rail and Channels (`sidebar.wideStyle`), the
 /// collapsed rail floating its tree for a swipe, with no pointer to hover,
-/// the width dividers taking a finger beside their lines, and the sidebar
-/// stepping back where the member list has no room beside it and a
-/// readable conversation (`navigation.whenNoRoom`), in a narrow window or
-/// at the largest text sizes.
+/// the width dividers taking a finger beside their lines, the rows'
+/// height (`sidebar.touchRowHeight`), and the sidebar stepping back where
+/// the member list has no room beside it and a readable conversation
+/// (`navigation.whenNoRoom`), in a narrow window or at the largest text
+/// sizes.
 ///
 /// The narrow windows need iPadOS's Windowed Apps (a new Simulator's
 /// setting): the tests drag the window's corner.
@@ -433,5 +434,20 @@ final class PadSidebarTests: XCTestCase {
         XCTAssertTrue(app.sliders["Member list width"].waitForNonExistence(timeout: 5), "the member list hidden")
         XCTAssertTrue(elementStarting("#swift").waitForExistence(timeout: 5), "Libera.Chat's channels, forward")
         shot("rail and channels: forward")
+    }
+
+    // MARK: Row height
+
+    /// iPad's rows (`sidebar.touchRowHeight`): 44 points, Apple's guideline
+    /// for touch, unless someone picks shorter ones, down to 32, for a
+    /// trackpad or mouse.
+    func testRowsAre44PointsOrTheHeightChosen() throws {
+        for height in [44, 32] {
+            try launch(height == 44 ? [] : ["sidebar.touchRowHeight=\(height)"])
+            waitForTree(true)
+            let row = try XCTUnwrap(treeRow("#swift"), "#swift's row")
+            XCTAssertEqual(row.frame.height, CGFloat(height), accuracy: 0.5, "#swift's row: \(row.frame)")
+            shot("rows at \(height) points")
+        }
     }
 }
