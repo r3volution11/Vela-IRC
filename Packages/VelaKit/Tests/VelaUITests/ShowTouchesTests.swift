@@ -1,0 +1,153 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// `--show-touches` exists only in Debug builds, and so do its tests.
+#if DEBUG
+
+import AppKit
+import Testing
+@testable import VelaUI
+
+@MainActor
+@Suite("Developer tools: show touches")
+struct ShowTouchesTests {
+    private typealias Key = KeyCaption.Key
+
+    @Test func shortcutsAreWrittenAsAppleWritesThem() {
+        var caption = KeyCaption()
+        caption.press(.character("d"), modifiers: .command)
+        #expect(caption.text == "⌘D")
+        caption.clear()
+        caption.press(.character("1"), modifiers: [.command, .option])
+        #expect(caption.text == "⌥⌘1")
+        caption.clear()
+        caption.press(.character("p"), modifiers: [.shift, .command, .control])
+        #expect(caption.text == "⌃⇧⌘P")
+        caption.clear()
+        caption.press(.named("Return"), modifiers: [])
+        caption.press(.named("Tab"), modifiers: .shift)
+        #expect(caption.text == "Return  ⇧Tab")
+    }
+
+    @Test func typedTextReadsAsText() {
+        var caption = KeyCaption()
+        for character in "Hi" { caption.press(.character(String(character)), modifiers: character.isUppercase ? .shift : []) }
+        caption.press(.named("Space"), modifiers: [])
+        for character in "all" { caption.press(.character(String(character)), modifiers: []) }
+        caption.press(.named("Return"), modifiers: [])
+        #expect(caption.text == "Hi all  Return")
+        // Space on its own, not after typing, is named.
+        caption.clear()
+        caption.press(.named("Space"), modifiers: [])
+        #expect(caption.text == "Space")
+        // A shortcut ends the typing; what's typed next starts afresh.
+        caption.clear()
+        caption.press(.character("a"), modifiers: [])
+        caption.press(.character("z"), modifiers: .command)
+        caption.press(.character("b"), modifiers: [])
+        #expect(caption.text == "a  ⌘Z  b")
+    }
+
+    @Test func modifiersShowWhileHeldAlone() {
+        var caption = KeyCaption()
+        caption.modifiersChanged(to: .command)
+        #expect(caption.text == "⌘")
+        #expect(caption.holdsModifiersAlone)
+        caption.modifiersChanged(to: [.command, .option])
+        #expect(caption.text == "⌥⌘")
+        caption.press(.character("1"), modifiers: [.command, .option])
+        #expect(caption.text == "⌥⌘1")
+        #expect(!caption.holdsModifiersAlone)
+        caption.modifiersChanged(to: [])
+        #expect(caption.text == "⌥⌘1")
+        // Shift alone is how capitals are typed: never shown on its own.
+        caption.clear()
+        caption.modifiersChanged(to: .shift)
+        #expect(caption.text.isEmpty)
+        #expect(!caption.holdsModifiersAlone)
+    }
+
+    @Test func theOldestKeysGoFirstWhenItsLong() {
+        var caption = KeyCaption()
+        for _ in 0..<12 { caption.press(.character("k"), modifiers: .command) }
+        #expect(caption.text.count <= KeyCaption.maxLength)
+        #expect(caption.text.hasSuffix("⌘K  ⌘K"))
+        caption.clear()
+        let long = "the quick brown fox jumps over the lazy dog"
+        for character in long { caption.press(.character(String(character)), modifiers: []) }
+        #expect(caption.text.count == KeyCaption.maxLength)
+        #expect(caption.text == "…" + long.suffix(KeyCaption.maxLength - 1))
+    }
+
+    @Test func keysWithNamesAndKeysThatTypeNothing() {
+        #expect(KeyCaption.name(hidUsage: 0x28) == "Return")
+        #expect(KeyCaption.name(hidUsage: 0x2C) == "Space")
+        #expect(KeyCaption.name(hidUsage: 0x50) == "←")
+        #expect(KeyCaption.name(hidUsage: 0x3A) == "F1")
+        #expect(KeyCaption.name(hidUsage: 0x45) == "F12")
+        #expect(KeyCaption.name(hidUsage: 0x07) == nil)  // d
+        // ⌘. reaches UIKit as Esc, named "UIKeyInputEscape": the period key's own.
+        #expect(KeyCaption.character(hidUsage: 0x37) == ".")
+        #expect(KeyCaption.character(hidUsage: 0x04) == "a")
+        #expect(KeyCaption.character(hidUsage: 0x1D) == "z")
+        #expect(KeyCaption.character(hidUsage: 0x1E) == "1")
+        #expect(KeyCaption.character(hidUsage: 0x27) == "0")
+        #expect(KeyCaption.modifier(hidUsage: 0xE3) == .command)
+        #expect(KeyCaption.modifier(hidUsage: 0xE6) == .option)
+        #expect(KeyCaption.name(macKeyCode: 36) == "Return")
+        #expect(KeyCaption.name(macKeyCode: 53) == "Esc")
+        #expect(KeyCaption.name(macKeyCode: 2) == nil)  // d
+        // An arrow's private-use character, or a control character, is no text.
+        #expect(KeyCaption.key(named: nil, characters: "\u{F700}", baseCharacters: "\u{F700}", modifiers: []) == nil)
+        #expect(KeyCaption.key(named: nil, characters: "\u{1B}", baseCharacters: "\u{1B}", modifiers: []) == nil)
+    }
+
+    /// The Mac's key events: a shortcut by its key's own character, typing
+    /// by the one Shift makes.
+    @Test func macKeyEvents() throws {
+        func event(_ characters: String, _ base: String, code: UInt16, _ flags: NSEvent.ModifierFlags) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                characters: characters, charactersIgnoringModifiers: base, isARepeat: false, keyCode: code
+            ))
+        }
+        let commandD = try #require(ShowTouchesAppKit.captionKey(for: event("d", "d", code: 2, .command)))
+        #expect(KeyCaption.label(for: commandD.key, modifiers: commandD.modifiers) == "⌘D")
+        let optionCommand1 = try #require(ShowTouchesAppKit.captionKey(for: event("¡", "1", code: 18, [.option, .command])))
+        #expect(KeyCaption.label(for: optionCommand1.key, modifiers: optionCommand1.modifiers) == "⌥⌘1")
+        let returnKey = try #require(ShowTouchesAppKit.captionKey(for: event("\r", "\r", code: 36, [])))
+        #expect(returnKey.key == .named("Return"))
+        let capitalA = try #require(ShowTouchesAppKit.captionKey(for: event("A", "A", code: 0, .shift)))
+        #expect(capitalA.key == .character("A"))
+        let arrow = try #require(ShowTouchesAppKit.captionKey(for: event("\u{F702}", "\u{F702}", code: 123, [.function, .numericPad])))
+        #expect(arrow.key == .named("←"))
+        #expect(arrow.modifiers.isEmpty)
+    }
+
+    @Test func marksComeAndGo() async throws {
+        let canvas = ShowTouchesCanvas(scale: 2)
+        canvas.beginMark(1, at: CGPoint(x: 10, y: 20), diameter: 40)
+        canvas.beginMark(2, at: CGPoint(x: 50, y: 60), diameter: 40)
+        #expect(canvas.markCount == 2)
+        canvas.moveMark(1, to: CGPoint(x: 30, y: 40))
+        canvas.endMark(1)
+        #expect(canvas.markCount == 1)
+        canvas.endMark(2)
+        #expect(canvas.markCount == 0)
+        canvas.setCaption("⌘D", corner: CGPoint(x: 14, y: 300))
+        #expect(canvas.captionShown == "⌘D")
+        canvas.hideCaption()
+        #expect(canvas.captionShown.isEmpty)
+    }
+
+    /// Release builds have none of it, and Debug builds only with the
+    /// argument.
+    @Test func onlyWithTheArgument() {
+        #expect(ShowTouches.argument == "--show-touches")
+        ShowTouches.installIfAsked(arguments: ["Vela", "--demo"])
+        #expect(ShowTouchesAppKit.shared == nil)
+    }
+}
+
+#endif

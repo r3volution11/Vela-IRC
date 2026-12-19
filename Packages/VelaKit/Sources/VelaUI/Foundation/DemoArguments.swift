@@ -79,6 +79,12 @@ import VelaTheme
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
+///
+/// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
+/// only, demo or not) draws touches, clicks and the keys pressed over the
+/// windows, for recordings (`ShowTouches`). It takes no value, so
+/// `apply(_:to:)` passes over it with the other flags; it isn't named here
+/// in code, which would put it in release builds.
 enum DemoArguments {
     /// A new, isolated themes folder for a demo run: a temporary folder
     /// holding a copy of the theme files in `--themes-dir`, if given and
