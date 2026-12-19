@@ -1937,3 +1937,66 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 .vp-doc .install-badge {
   margin: 16px 0;
 }
+
+/* ── Holidays ────────────────────────────────────────────────────────── */
+
+/* December's snow on the home page's hero (HolidaySnow.vue, snow.ts): round,
+   softly glowing points like the stars in the app's welcome scene. Each
+   flake's core runs from the core color to the edge color, in a glow of the
+   glow color. On Vela Day, white would vanish, so the flakes are a cool
+   blue-gray there, darkest in the middle so they read as points, not rings. */
+:root {
+  --vela-snow-core: #7f9fbe;
+  --vela-snow-edge: #8eabc7;
+  --vela-snow-glow: #7d9fc1;
+  --vela-snow-opacity: 1;
+}
+
+.dark {
+  --vela-snow-core: #ffffff;
+  --vela-snow-edge: #e6f0ff;
+  --vela-snow-glow: #b5e0ff;
+  --vela-snow-opacity: 1;
+}
+
+/* Behind everything on the page (no ancestor has a background of its own),
+   so it never covers the hero's text, buttons or pictures. */
+.holiday-snow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.holiday-snow--on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow {
+    transition: none;
+  }
+}
+
+/* The Santa hat (HolidayHat.vue, santaHat.ts) on the nav bar's icon: it
+   takes no room, so nothing moves. */
+.holiday-hat {
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.holiday-hat svg {
+  position: absolute;
+  top: -25.5px;
+  left: -6px;
+  width: 27px;
+  height: 20.25px;
+  overflow: visible;
+}
