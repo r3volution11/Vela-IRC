@@ -85,6 +85,20 @@ When a row runs out of room, it scrolls, and a **»** menu at its end lists ever
 
 The [Focus](/guide/presets#focus) layout has no sidebar and no tabs. Tap the conversation's name at the top to go to another one: it opens **Go to Conversation**, where you type a few letters or pick from the list. A count beside the name says how many mentions are waiting in other conversations. With a keyboard, <kbd>⌘P</kbd> and <kbd>⌘1</kbd>–<kbd>⌘9</kbd> work too.
 
+## Tiles {#tiles}
+
+[Tiles](/guide/tiles) show several conversations at once, each with its own header and message box. Touch and hold a channel or private conversation in the sidebar or the tabs and choose **Open in New Tile**.
+
+::: device iphone
+iPhone shows two: one above the other upright, side by side in landscape. When the keyboard comes up, the tile you're typing in grows and the other folds to its header, with what's unread there; tap it to switch, and the keyboard stays up.
+:::
+
+::: device ipad
+iPad shows up to four, side by side, stacked or in a grid. Each tile's header has a **Tile** button (a square split in four) with its menu: **Close Tile**, **Split Right**, **Split Down**, **Swap With**, **Move Beside**, the arrangements and **Untile**. You can also drag a sidebar row or a tab onto a tile: touch and hold it until it lifts, then move it. In a narrow window, one tile shows at a time.
+:::
+
+Tap anywhere in a tile to make it the one you type in. With a keyboard, <kbd>⌘[</kbd> and <kbd>⌘]</kbd> go from tile to tile, and <kbd>⌘1</kbd>–<kbd>⌘6</kbd> go straight to one.
+
 ## The Wide Layout on iPad <Badge text="iPad" /> {#ipad}
 
 On iPad, the sidebar, the conversation and the member list sit side by side, as on the Mac (and so they do on the biggest iPhones held sideways). The **people** button in the title bar shows or hides the member list, and dragging its edge makes it wider or narrower.
@@ -124,7 +138,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 **Select Text** opens the message on its own, with who sent it and when at the top. Select any part of it there, then copy it, look it up, translate it or share it from the menu that appears.
 
-**A channel, conversation or network,** in the sidebar, the rail, the tabs or the tab overview, has the menu the Mac's sidebar has: mark as read, mute, inline media, translation, [Catch Me Up](/guide/apple-intelligence#catch-me-up), [Recap](/guide/recap), the channel's link, leave, remove or close, and for a network, connect, disconnect and edit. **A person** in the member list has their [user menu](/guide/user-menu). Link previews, images and GIFs have menus of their own: see [Inline Media](/guide/inline-media).
+**A channel, conversation or network,** in the sidebar, the rail, the tabs or the tab overview, has the menu the Mac's sidebar has: **Open in New Tile** for a channel or conversation (see [Tiles](#tiles)), mark as read, mute, inline media, translation, [Catch Me Up](/guide/apple-intelligence#catch-me-up), [Recap](/guide/recap), the channel's link, leave, remove or close, and for a network, connect, disconnect and edit. **A person** in the member list has their [user menu](/guide/user-menu). Link previews, images and GIFs have menus of their own: see [Inline Media](/guide/inline-media).
 
 ## Scrolling, Typing and Rearranging {#scrolling}
 

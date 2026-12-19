@@ -31,6 +31,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Messages & Layouts', link: '/guide/messages-and-layouts' },
       { text: 'Presets', link: '/guide/presets' },
       { text: 'Tab Stacks', link: '/guide/tab-stacks' },
+      { text: 'Tiles', link: '/guide/tiles' },
       { text: 'Sending Messages', link: '/guide/sending-messages' },
       { text: 'Emoji & GIFs', link: '/guide/emoji-and-gifs' },
       { text: 'Command Palette', link: '/guide/command-palette' },

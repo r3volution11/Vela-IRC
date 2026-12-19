@@ -150,7 +150,7 @@ The **application** has:
 | `networks` | Your networks, in sidebar order. |
 | `conversations` | Every channel and private conversation, in sidebar order. |
 | `unread conversations` | The ones with something unread (muted ones only when they mention you). |
-| `current conversation` | The channel or private conversation you're looking at, or `missing value` (a network console, or nothing). |
+| `current conversation` | The channel or private conversation you're looking at (with [tiles](/guide/tiles), the active tile's), or `missing value` (a network console, an empty tile, or nothing). |
 | `scripting version` | The dictionary's version, an integer (now 1). It goes up only when a change could break scripts, the Alfred workflow or the Raycast extension; new terms never change it. |
 | `version` | Vela's own version, such as `"1.5.0"`. |
 

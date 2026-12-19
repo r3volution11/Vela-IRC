@@ -19,7 +19,7 @@ Activity records a message in a channel when you weren't looking at that channel
 - says one of your highlight words, from **Settings → Notifications → Highlight Words** or the network's own (see [Highlight words](/guide/adding-a-network#highlight-words-and-ignore-list));
 - replies to one of your messages, on servers that support replies (see [Replies count as mentions](#replies)).
 
-A mention that arrives while you're looking at its channel isn't recorded: you've seen it.
+A mention that arrives while you're looking at its channel isn't recorded: you've seen it. With [tiles](/guide/tiles), every tile on screen counts.
 
 These are recorded too:
 

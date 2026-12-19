@@ -101,6 +101,14 @@ shots=(
   # Find in Conversation: the system's find bar, on the fourth match of
   # "the" from the newest.
   'find-in-conversation       both   night  --find the --find-current 4'
+  # TODO(tiles): Tiles (guide/tiles.md), not taken yet; until then the
+  # guide shows the Mac's, labeled "On the Mac". The Debug build has
+  # tiling on; a Release one needs --tiles. iPhone shows two tiles, one
+  # above the other upright; iPad up to four. Uncomment once checked.
+  # 'tiles-side-by-side         both   night  --tiles --tile "#vela" --tile "#vela-offtopic" --active-tile 1'
+  # 'tiles-grid                 ipad   night  --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
+  # 'tiles-grid-day             ipad   day    --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
+  # 'tiles-tabs                 both   night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --active-tile 1'
   # First launch: Find Your People by night and by day, and Quick Connect
   # over it, with its login open too. Adding a network or a bouncer.
   'welcome-night          both   night  --no-networks'
@@ -192,6 +200,11 @@ touch_shots=(
   'settings-editor-modified   both'
   'welcome-topic              both'
   'recap-day              both'
+  # TODO(tiles): iPhone's two tiles with the keyboard up: the tile being
+  # typed in grows, the other folds to its header with its unread count
+  # (guide/tiles.md#iphone). Needs a take(_:) case that taps the message
+  # box in WebsiteScreenshotTests.
+  # 'iphone-tiles-keyboard      iphone'
 )
 
 # file_name <name> <device>: the shot's file name, without .webp.
