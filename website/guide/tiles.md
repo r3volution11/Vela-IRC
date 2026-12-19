@@ -7,7 +7,7 @@ description: Show several conversations at once in one window, side by side, sta
 
 **Tiles** show several conversations at once in one window. Each tile has its own header, messages and message box, so you can keep an eye on a busy channel while you talk in another, or keep a private conversation beside the channel it started in. A window holds up to six tiles on a Mac, four on iPad and two on iPhone.
 
-<Screenshot src="/screenshots/tiles-side-by-side.webp" alt="Vela's window in Vela Night with two tiles side by side: #vela on the left, the active tile, its message box outlined in the focus color, and #vela-offtopic on the right, with translated messages. In the sidebar, #vela and #vela-offtopic each have the tiles symbol with ⌘1 and ⌘2, and the member list shows #vela's members" caption="Two tiles side by side. #vela is the active one." eager />
+<Screenshot src="/screenshots/tiles-side-by-side.webp" alt="Vela's window in Vela Night with two tiles side by side: #vela on the left, the active tile, its message box outlined in the focus color, and #vela-offtopic on the right, with translated messages. In the sidebar, #vela and #vela-offtopic each have the tiles symbol with ⌘1 and ⌘2, and the member list shows #vela's members" alt-iphone="Vela on an iPhone held upright, in Vela Night, with two tiles one above the other: #vela at the top, the active tile, its message box outlined in the focus color, and #vela-offtopic below it, with messages translated from Japanese and German" caption="Two tiles side by side. #vela is the active one." caption-iphone="Two tiles, one above the other on iPhone. #vela is the active one." eager />
 
 ## Open a Tile {#open}
 
@@ -134,7 +134,7 @@ With [tab stacks](/guide/tab-stacks), your tiles are a stack of their own. A **T
 - Its **×** is **Close Tile**: the conversation stays open.
 - <Device mac>Right-click</Device><Device touch>Touch and hold</Device> it for the [tile's menu](#tile-menu) and the conversation's.
 
-<Screenshot src="/screenshots/tiles-tabs.webp" alt="Tiles with tabs at the top, in Vela Night: the network row starts with a selected Tiles · 3 tab, before Libera.Chat, OFTC and Ergo Testnet, and the row under it has a tab for each tile, #vela, #swift and #vela-offtopic. Below them, the three tiles side by side, #vela the active one" caption="The Tiles tab, and a tab for each tile." />
+<Screenshot src="/screenshots/tiles-tabs.webp" alt="Tiles with tabs at the top, in Vela Night: the network row starts with a selected Tiles · 3 tab, before Libera.Chat, OFTC and Ergo Testnet, and the row under it has a tab for each tile, #vela, #swift and #vela-offtopic. Below them, the three tiles side by side, #vela the active one" alt-iphone="Tiles with tabs at the top on an iPhone, in Vela Night: the network row starts with a selected Tiles · 2 tab, and the row under it has a tab for #vela and #swift. Below them, the two tiles one above the other, #vela the active one" caption="The Tiles tab, and a tab for each tile." />
 
 <Device mac>Clicking</Device><Device touch>Tapping</Device> a network's tab **parks** the tiles: the window shows that network on its own, on the conversation you were last on there that isn't in a tile, with its tabs. The **Tiles** tab brings the tiles back as they were, and so does choosing a conversation that's in a tile. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> the **Tiles** tab for **Show Tiles** and **Untile**.
 

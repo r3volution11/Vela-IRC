@@ -101,14 +101,18 @@ shots=(
   # Find in Conversation: the system's find bar, on the fourth match of
   # "the" from the newest.
   'find-in-conversation       both   night  --find the --find-current 4'
-  # TODO(tiles): Tiles (guide/tiles.md), not taken yet; until then the
-  # guide shows the Mac's, labeled "On the Mac". The Debug build has
-  # tiling on; a Release one needs --tiles. iPhone shows two tiles, one
-  # above the other upright; iPad up to four. Uncomment once checked.
-  # 'tiles-side-by-side         both   night  --tiles --tile "#vela" --tile "#vela-offtopic" --active-tile 1'
-  # 'tiles-grid                 ipad   night  --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
-  # 'tiles-grid-day             ipad   day    --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
-  # 'tiles-tabs                 both   night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --active-tile 1'
+  # Tiles (guide/tiles.md), as the Mac's (screenshots.sh): --tile names
+  # each tile's conversation in reading order, and the first is the active
+  # one. The Debug build has tiling on; a Release one needs --tiles. An iPad
+  # holds four tiles and an iPhone two, upright and so one above the other:
+  # iPhone's tiles-side-by-side is stacked (the guide's iPhone caption says
+  # so), and its Tiles tab has two tiles where the iPad's has three, opened
+  # at the newest so no Jump to Present covers a message.
+  'tiles-side-by-side         both   night  --tiles --tile "#vela" --tile "#vela-offtopic" --active-tile 1'
+  'tiles-grid                 ipad   night  --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
+  'tiles-grid-day             ipad   day    --tiles --tile "#vela" --tile "#swift" --tile marisol --tile "Ergo Testnet/#ergo" --tile-arrangement grid --active-tile 1'
+  'tiles-tabs                 ipad   night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --active-tile 1'
+  'tiles-tabs                 iphone night  --preset tabbed --tiles --tile "#vela" --tile "#swift" --active-tile 1 --set chat.openAt=newest'
   # First launch: Find Your People by night and by day, and Quick Connect
   # over it, with its login open too. Adding a network or a bouncer.
   'welcome-night          both   night  --no-networks'
