@@ -239,6 +239,7 @@ final class AppInstances {
             : AppModel.live()
         if demo {
             DemoArguments.apply(arguments, to: app.settings)
+            DemoArguments.joinChannels(from: arguments, in: app)
             DemoArguments.selectBuffer(from: arguments, in: app)
             DemoArguments.applyTiles(from: arguments, to: app)
             // --icloud: iCloud sync available, with a temporary folder

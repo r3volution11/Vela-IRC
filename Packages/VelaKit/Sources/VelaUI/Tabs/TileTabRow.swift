@@ -139,22 +139,31 @@ private struct EmptyTileTab: View {
     let onClose: () -> Void
 
     @State private var hovering = false
+    /// The pointer is on the ×.
+    @State private var isSlotHovered = false
 
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: metrics.spacing) {
-                TabCloseSlot(
-                    size: metrics.closeSlot,
-                    isEnabled: true,
-                    isTabHovered: hovering,
-                    foreground: isSelected ? palette.selectedText : palette.unreadText,
-                    help: "Close Tile",
-                    action: onClose
-                ) {
+                // The glyph, and the × over it (`TabCloseSlot`): dimmed
+                // while the pointer is on the tab, gone while it's on the ×.
+                ZStack {
                     Image(systemName: "square.dashed")
                         .font(.system(size: max(9, metrics.fontSize - 1)))
                         .foregroundStyle(theme[isSelected ? palette.selectedText : palette.dimText])
+                        .opacity(isSlotHovered ? 0 : (hovering ? 0.55 : 1))
+                        .animation(.easeOut(duration: 0.1), value: isSlotHovered)
+                        .animation(.easeOut(duration: 0.12), value: hovering)
+                        .accessibilityHidden(true)
+                    TabCloseSlot(
+                        size: metrics.closeSlot,
+                        isHovering: $isSlotHovered,
+                        foreground: isSelected ? palette.selectedText : palette.unreadText,
+                        help: "Close Tile",
+                        action: onClose
+                    )
                 }
+                .frame(width: metrics.closeSlot, height: metrics.closeSlot)
                 Text("Empty Tile")
                     .font(.system(size: metrics.fontSize, weight: isSelected ? .semibold : .regular))
                     .italic()

@@ -168,6 +168,16 @@ struct LayoutPane: View {
             }
             .opacity(usesSidebar ? 1 : 0.6)
 
+            SettingsSection("Sidebar and Tabs") {
+                SettingsToggle(
+                    "Hide the # when a name doesn't fit",
+                    detail: "A name that would be cut off takes the room of its #, or of the picture before a private chat. Channels whose names differ only in their #s, like #linux and ##linux, keep them.",
+                    isOn: $settings[.navigationHidePrefixWhenCut]
+                )
+                // For `--settings-section hide-prefix` (screenshots).
+                .id("hide-prefix")
+            }
+
             if TilingFeature.isEnabled, app.tileLimit > 1 {
                 SettingsSection("Tiles", footer: Self.tilesFooter) {
                     SettingsSegmentedRow(
