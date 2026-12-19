@@ -8,9 +8,8 @@ import { holidayVisit } from '../holidayState'
 const hat = ref('')
 
 onMounted(async () => {
-  const { holiday, hat: flop } = holidayVisit()
-  if (holiday !== 'snow') return
-  const { back, front } = (await import('../santaHat')).santaHat(flop)
+  if (holidayVisit().holiday !== 'snow') return
+  const { back, front } = (await import('../santaHat')).santaHat()
   hat.value = back + front
 })
 </script>

@@ -12,12 +12,11 @@ let stop: (() => void) | undefined
 let gone = false
 
 onMounted(async () => {
-  const { holiday, flow } = holidayVisit()
-  if (holiday !== 'snow') return
+  if (holidayVisit().holiday !== 'snow') return
   on.value = true
   const [{ startSnow }] = await Promise.all([import('../snow'), nextTick()])
   if (gone || !canvas.value) return
-  stop = startSnow(canvas.value, { flow })
+  stop = startSnow(canvas.value)
 })
 
 onBeforeUnmount(() => {

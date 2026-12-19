@@ -14,9 +14,9 @@
 // - it stops while the hero is off screen or the tab is hidden;
 // - with Reduce Motion, one still frame.
 //
-// With `flow`, flakes at the devices' depth flow around the pictures under
-// the hero, and a few rest on their top edges a moment before melting. The
-// pictures' places are read with the rest of the layout, never per frame.
+// Flakes at the devices' depth flow around the pictures under the hero, and
+// a few rest on their top edges a moment before melting. The pictures'
+// places are read with the rest of the layout, never per frame.
 
 type Range = readonly [number, number]
 
@@ -33,7 +33,7 @@ type Layer = {
   alpha: Range
   /** Out of focus: larger and softer, with no crisp edge. */
   soft: boolean
-  /** At the devices' depth: with `flow`, it goes around them. */
+  /** At the devices' depth: it goes around them. */
   flows?: boolean
 }
 
@@ -94,7 +94,7 @@ type Box = { left: number; top: number; right: number; bottom: number }
 
 type Colors = { core: number[]; edge: number[]; glow: number[]; shade?: number[]; opacity: number; size: number }
 
-export function startSnow(canvas: HTMLCanvasElement, { flow = false }: { flow?: boolean } = {}): () => void {
+export function startSnow(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
   const random = mulberry32(SEED)
@@ -143,13 +143,11 @@ export function startSnow(canvas: HTMLCanvasElement, { flow = false }: { flow?: 
       ? { left: text.left - placed.left, top: text.top - placed.top, right: text.right - placed.left, bottom: text.bottom - placed.top }
       : { left: 0, top: 0, right: 0, bottom: 0 }
     // The pictures under the hero that flakes flow around (only those showing).
-    devices = flow
-      ? [...document.querySelectorAll('.home-hero-shot__mac, .home-hero-shot__device')]
-          .map((el) => el.getBoundingClientRect())
-          .filter((box) => box.width > 0)
-          .map((box) => ({ left: box.left - placed.left, top: box.top - placed.top, right: box.right - placed.left, bottom: box.bottom - placed.top }))
-          .sort((a, b) => a.top - b.top)
-      : []
+    devices = [...document.querySelectorAll('.home-hero-shot__mac, .home-hero-shot__device')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((box) => box.width > 0)
+      .map((box) => ({ left: box.left - placed.left, top: box.top - placed.top, right: box.right - placed.left, bottom: box.bottom - placed.top }))
+      .sort((a, b) => a.top - b.top)
     const placesNow = devices.map((d) => [d.left, d.top, d.right, d.bottom].map(Math.round).join()).join(';')
     if (placesNow !== places) {
       places = placesNow

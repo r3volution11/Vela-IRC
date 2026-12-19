@@ -52,17 +52,3 @@ export function holidayFor(date: Date, search = ''): Holiday | null {
   if (isHoliday(asked)) return asked
   return seasonalHoliday(date)
 }
-
-// ─── While the maintainer chooses (removed once picked) ────────────────
-
-/** How far the Santa hat's tip flops back behind the icon: `?hat=deep`, or gently without one. */
-export type HatFlop = 'gentle' | 'deep'
-
-export function hatFlop(search = ''): HatFlop {
-  return new URLSearchParams(search).get('hat') === 'deep' ? 'deep' : 'gentle'
-}
-
-/** `?flow=on`: flakes flow around the pictures under the hero and rest on their tops (a possible extra, off by default). */
-export function snowFlow(search = ''): boolean {
-  return new URLSearchParams(search).get('flow') === 'on'
-}
