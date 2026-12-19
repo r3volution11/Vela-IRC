@@ -11,8 +11,27 @@ import VelaTheme
 
 extension EnvironmentValues {
     /// Today's holiday touches, when `appearance.celebrateHolidays` is on
-    /// (`HolidayController`); empty otherwise.
+    /// (`HolidayController`); empty otherwise (`HolidayTouch.shown`).
     @Entry var holidayTouches: Set<HolidayTouch> = []
+    /// When Santa last flew (`AppModel.santaFlights`); nil keeps it in
+    /// memory (`SantaFlightLog.unsaved`).
+    @Entry var santaFlights: SantaFlightLog? = nil
+}
+
+extension HolidayTouch {
+    /// The touches to show: today's while `appearance.celebrateHolidays`
+    /// is on, with Santa on any date too with `--santa now`, and none at
+    /// all while it's off.
+    nonisolated static func shown(today: Set<HolidayTouch>, celebrates: Bool, santaNow: Bool) -> Set<HolidayTouch> {
+        guard celebrates else { return [] }
+        return santaNow ? today.union([.santa]) : today
+    }
+}
+
+extension SantaFlightLog {
+    /// Santa's flights where no app keeps them (previews, tests): in
+    /// memory.
+    static let unsaved = SantaFlightLog(defaults: nil)
 }
 
 /// The snow's options from the launch arguments, in demo mode and Debug

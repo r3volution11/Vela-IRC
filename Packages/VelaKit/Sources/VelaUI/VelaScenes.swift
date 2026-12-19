@@ -515,7 +515,10 @@ private struct VelaEnvironmentModifier: ViewModifier {
             .environment(\.theme, theme)
             .environment(\.chatStyle, chatStyle)
             // Snow in December, and the like (`appearance.celebrateHolidays`).
-            .environment(\.holidayTouches, app.settings[.appearanceCelebrateHolidays] ? app.holidays.touches.union(SantaOptions.fliesNow ? [.santa] : []) : [])
+            .environment(\.holidayTouches, HolidayTouch.shown(
+                today: app.holidays.touches, celebrates: app.settings[.appearanceCelebrateHolidays], santaNow: SantaOptions.fliesNow
+            ))
+            .environment(\.santaFlights, app.santaFlights)
             .accessibilityPreferences(accessibility)
             .onReceive(
                 NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)

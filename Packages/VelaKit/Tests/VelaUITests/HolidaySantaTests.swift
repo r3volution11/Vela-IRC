@@ -6,6 +6,7 @@ import Foundation
 import QuartzCore
 import SwiftUI
 import Testing
+import VelaCore
 import VelaTheme
 @testable import VelaUI
 
@@ -57,16 +58,30 @@ struct HolidaySantaTests {
         #expect(still.exit == nil)
     }
 
-    @Test func heFliesAtMostOnceAnHour() {
-        let saved = SantaSchedule.lastFlight
-        defer { SantaSchedule.lastFlight = saved }
-        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
-        SantaSchedule.lastFlight = nil
-        #expect(SantaSchedule.mayFly(at: now))
-        SantaSchedule.lastFlight = now
-        #expect(!SantaSchedule.mayFly(at: now.addingTimeInterval(60)))
-        #expect(!SantaSchedule.mayFly(at: now.addingTimeInterval(3599)))
-        #expect(SantaSchedule.mayFly(at: now.addingTimeInterval(3600)))
+    @Test func heFliesOnlyWhileVelaCelebratesHolidays() {
+        let december20: Set<HolidayTouch> = [.snow, .santa]
+        #expect(HolidayTouch.shown(today: december20, celebrates: true, santaNow: false) == december20)
+        // After Christmas Day, the snow alone, unless he's asked for.
+        #expect(HolidayTouch.shown(today: [.snow], celebrates: true, santaNow: false) == [.snow])
+        #expect(HolidayTouch.shown(today: [], celebrates: true, santaNow: true) == [.santa])
+        // With Celebrate holidays off, nothing, even when he's asked for.
+        #expect(HolidayTouch.shown(today: december20, celebrates: false, santaNow: true).isEmpty)
+    }
+
+    @Test func theStarsStretchUnlessAnotherExitIsAskedFor() {
+        #expect(SantaOptions.exit == .starfield)
+    }
+
+    @Test func thePicturesAreLetGoAsTheCrossingEnds() async throws {
+        let film = try #require(await SantaFilm.make(scene: WelcomeScene(theme: .fallbackDark), flight: SantaFlight(exit: .starfield), size: size, scale: 1))
+        let view = SantaLayersPlatformView(frame: CGRect(origin: .zero, size: size))
+        view.layout()
+        view.update(film: film, start: Date())
+        #expect(view.team.contents != nil)
+        #expect(view.team.animationKeys()?.count == 3)
+        view.letGo()
+        #expect(view.team.contents == nil)
+        #expect(view.team.animationKeys() == nil)
     }
 
     @Test func theReindeerGallopAsHeFlies() throws {

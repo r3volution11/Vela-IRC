@@ -42,15 +42,20 @@ enum SantaStill: String, CaseIterable, Sendable {
 }
 
 /// Santa's options from the launch arguments, in demo mode and Debug
-/// builds: `--lightspeed a|b|c` (the exit), `--santa now` (flies a second
+/// builds: `--lightspeed a|b|c` (the exit; B unless it says otherwise),
+/// `--santa now` (flies a second
 /// after the scene appears, on any date), `--santa loop` (again and again,
 /// to measure it), `--santa-still small|none` (with Reduce Motion),
 /// `--santa-canvas` (draws the crossing frame by frame, as the exit is, to
-/// compare) and `--santa-look a|b|c` (the team; Debug builds).
+/// compare), `--santa-delay <seconds>` and `--santa-look a|b|c` (the team;
+/// Debug builds).
 enum SantaOptions {
     static let drawsEveryFrame = SnowOptions.has("--santa-canvas")
+    /// `--santa-delay <seconds>`: how long after the scene appears he
+    /// comes, in place of the usual wait (for measuring).
+    static let delay = SnowOptions.argument("--santa-delay").flatMap(Double.init)
     nonisolated static let look = WelcomeSanta.look(from: ProcessInfo.processInfo.arguments) ?? .b
-    static let exit: SantaExit = SnowOptions.argument("--lightspeed").flatMap(SantaExit.init(rawValue:)) ?? .streaks
+    static let exit: SantaExit = SnowOptions.argument("--lightspeed").flatMap(SantaExit.init(rawValue:)) ?? .starfield
     static let fliesNow = ["now", "loop"].contains(SnowOptions.argument("--santa"))
     static let loops = SnowOptions.argument("--santa") == "loop"
     static let still: SantaStill = SnowOptions.argument("--santa-still").flatMap(SantaStill.init(rawValue:)) ?? .small
@@ -71,8 +76,10 @@ nonisolated struct SantaFlight: Sendable {
     static let nowDelay: Double = 1
     /// Seconds to cross the sky, before the jump.
     static let crossing: Double = 5
-    /// He flies at most once in this many seconds.
-    static let rest: TimeInterval = 3600
+    /// How long before he comes his pictures start to be drawn, so
+    /// they're ready in time even on the slowest Macs, and held no longer
+    /// than that.
+    static let drawingLead: Double = 1.5
     /// The team's length, as a share of the scene's width.
     static let length = 0.19
     /// The reindeer's strides a second.
@@ -133,16 +140,6 @@ nonisolated struct SantaFlight: Sendable {
     }
 }
 
-/// When Santa last flew, so he flies at most once an hour.
-@MainActor
-enum SantaSchedule {
-    static var lastFlight: Date?
-
-    static func mayFly(at date: Date) -> Bool {
-        SantaOptions.fliesNow || lastFlight.map { date.timeIntervalSince($0) >= SantaFlight.rest } ?? true
-    }
-}
-
 // MARK: - The view
 
 /// Santa over the welcome scene: once each time the scene appears, a few
@@ -163,6 +160,7 @@ struct SantaFlybyView: View {
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.santaFlights) private var santaFlights
     @State private var isVisible = false
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var size = CGSize.zero
@@ -220,11 +218,15 @@ struct SantaFlybyView: View {
         .task(id: mayFly && frameTime == nil) {
             flying = nil
             guard mayFly, frameTime == nil else { return }
+            let flights = santaFlights ?? SantaFlightLog.unsaved
             repeat {
                 let waited = Date()
-                guard SantaSchedule.mayFly(at: waited) else { return }
-                // His pictures are drawn while the sky waits for him (with
+                let delay = SantaOptions.delay ?? (SantaOptions.fliesNow ? SantaFlight.nowDelay : SantaFlight.delay)
+                guard flights.mayFly(ignoringRest: SantaOptions.fliesNow) else { return }
+                // His pictures are drawn in the wait's last moments (with
                 // `--santa loop`, kept for the next flight).
+                try? await Task.sleep(for: .seconds(max(0, delay - SantaFlight.drawingLead)))
+                guard !Task.isCancelled else { return }
                 var film: SantaFilm?
                 if let keptFilm, keptFilm.fits(scene: scene, size: size, scale: displayScale) {
                     film = keptFilm
@@ -232,16 +234,16 @@ struct SantaFlybyView: View {
                     film = await SantaFilm.make(scene: scene, flight: flight, size: size, scale: displayScale)
                     if SantaOptions.loops { keptFilm = film }
                 }
-                let wait = (SantaOptions.fliesNow ? SantaFlight.nowDelay : SantaFlight.delay) - Date().timeIntervalSince(waited)
-                try? await Task.sleep(for: .seconds(max(0, wait)))
-                guard !Task.isCancelled, SantaSchedule.mayFly(at: Date()) else { return }
-                SantaSchedule.lastFlight = Date()
+                try? await Task.sleep(for: .seconds(max(0, delay - Date().timeIntervalSince(waited))))
+                guard !Task.isCancelled, flights.mayFly(ignoringRest: SantaOptions.fliesNow) else { return }
+                flights.recordFlight()
                 flying = Flying(start: Date(), film: film)
                 // On the dot: the system may otherwise wake a long sleep
                 // late, and the exit would be cut short.
                 try? await Task.sleep(for: .seconds(SantaFlight.crossing), tolerance: .milliseconds(5))
                 flying?.leaving = true
                 try? await Task.sleep(for: .seconds(flight.exit.duration), tolerance: .milliseconds(5))
+                // Gone, and his pictures with him.
                 flying = nil
             } while SantaOptions.loops && !Task.isCancelled
         }
@@ -404,11 +406,13 @@ struct SantaLayers {
 extension SantaLayers: NSViewRepresentable {
     func makeNSView(context: Context) -> SantaLayersPlatformView { SantaLayersPlatformView() }
     func updateNSView(_ view: SantaLayersPlatformView, context: Context) { view.update(film: film, start: start) }
+    static func dismantleNSView(_ view: SantaLayersPlatformView, coordinator: ()) { view.letGo() }
 }
 #else
 extension SantaLayers: UIViewRepresentable {
     func makeUIView(context: Context) -> SantaLayersPlatformView { SantaLayersPlatformView() }
     func updateUIView(_ view: SantaLayersPlatformView, context: Context) { view.update(film: film, start: start) }
+    static func dismantleUIView(_ view: SantaLayersPlatformView, coordinator: ()) { view.letGo() }
 }
 #endif
 
@@ -456,6 +460,18 @@ final class SantaLayersPlatformView: PlatformView {
         layOut()
     }
     #endif
+
+    /// Lets go of the pictures, as the crossing ends.
+    func letGo() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        team.removeAllAnimations()
+        team.contents = nil
+        team.isHidden = true
+        CATransaction.commit()
+        film = nil
+        start = nil
+    }
 
     func update(film: SantaFilm, start: Date) {
         guard start != self.start else { return }

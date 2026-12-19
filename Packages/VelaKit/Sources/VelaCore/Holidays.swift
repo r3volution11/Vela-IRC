@@ -195,3 +195,54 @@ public final class HolidayController {
         }
     }
 }
+
+/// When Santa last flew across the welcome scene, so he comes at most once
+/// an hour, however often Vela is opened (iOS opens it afresh often). It's
+/// kept in this device's defaults (`Vela.santa.lastFlight`), never synced:
+/// each device has its own hour.
+@MainActor
+public final class SantaFlightLog {
+    /// The defaults key for the last flight's time.
+    public static let key = "Vela.santa.lastFlight"
+    /// He flies at most once in this many seconds.
+    public static let rest: TimeInterval = 3600
+
+    private let defaults: UserDefaults?
+    private let now: () -> Date
+    /// The last flight, without `defaults`.
+    private var unsaved: Date?
+
+    /// - Parameters:
+    ///   - defaults: Where the last flight is kept; nil keeps it in memory
+    ///     only.
+    ///   - now: The clock.
+    public init(defaults: UserDefaults?, now: @escaping () -> Date = Date.init) {
+        self.defaults = defaults
+        self.now = now
+    }
+
+    /// When he last flew, if he has.
+    public var lastFlight: Date? {
+        guard let defaults else { return unsaved }
+        return defaults.object(forKey: Self.key) as? Date
+    }
+
+    /// Whether he may fly now: if he hasn't flown in the last hour (or the
+    /// clock has gone back since he did), or whatever the time with
+    /// `ignoringRest` (`--santa now` and `--santa loop`).
+    public func mayFly(ignoringRest: Bool = false) -> Bool {
+        guard !ignoringRest, let lastFlight else { return true }
+        let since = now().timeIntervalSince(lastFlight)
+        return since >= Self.rest || since < 0
+    }
+
+    /// Notes that he's flying now.
+    public func recordFlight() {
+        let date = now()
+        if let defaults {
+            defaults.set(date, forKey: Self.key)
+        } else {
+            unsaved = date
+        }
+    }
+}

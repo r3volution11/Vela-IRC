@@ -70,6 +70,9 @@ public final class AppModel: SessionHost {
     /// Today's holiday touches (`appearance.celebrateHolidays`), worked
     /// out on the device. The scene layer starts it.
     public let holidays: HolidayController
+    /// When Santa last flew, so he comes at most once an hour: in this
+    /// device's defaults (demo runs, their own).
+    public let santaFlights: SantaFlightLog
     /// Finding channels: your networks' lists and erkstats.info (Find
     /// Channels, Discover, a network's channel list).
     public let discovery: ChannelDiscovery
@@ -240,6 +243,7 @@ public final class AppModel: SessionHost {
         // --holiday-date 2026-12-20 (demo mode and Debug builds): the
         // holidays of that day, for screenshots.
         self.holidays = HolidayController(date: HolidayController.forcedDate(in: ProcessInfo.processInfo.arguments, isDemo: isDemo))
+        self.santaFlights = SantaFlightLog(defaults: isDemo ? Self.demoDefaults : .standard)
         self.discovery = ChannelDiscovery(service: isDemo ? DemoChannelSearch() : ErkstatsClient())
         activity.onChange = { [weak self] change in
             self?.saveActivity(change)
