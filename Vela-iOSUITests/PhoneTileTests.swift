@@ -192,6 +192,31 @@ final class PhoneTileTests: XCTestCase {
         }
     }
 
+    /// Folded to one, the "2 of 2" control says what's new in the other
+    /// tile, out of sight: a dot for new lines, an "@" once one mentions
+    /// you, and VoiceOver hears "Tiles, 2 of 2, #vela: 1 mention, 3
+    /// unread". (`--demo-arrivals` brings the lines, in Debug builds.)
+    func testTheFoldedControlSaysWhatsNewInTheOtherTile() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "--demo-arrivals", "0"])
+        let chip = app.buttons["Tiles, 2 of 2"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "folded to one")
+        waitUntil((chip.value as? String) == "#vela: 1 mention, 3 unread", "the control says what's new in #vela: \(chip.value ?? "")")
+        shot("folded control, an @")
+        // Its menu goes to #vela, which is read; #swift, hidden now, has
+        // nothing new.
+        var last = CGRect.null
+        waitUntil({ let now = chip.frame; defer { last = now }; return chip.isHittable && now == last }(), "the header settled")
+        chip.tap()
+        let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela'")).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 5), "#vela in the menu")
+        other.tap()
+        waitForSelected(tile(1), "#vela's tile, shown instead")
+        let back = app.buttons["Tiles, 1 of 2"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        waitUntil((back.value as? String ?? "").isEmpty, "nothing new in #swift: \(back.value ?? "")")
+    }
+
     // MARK: The sidebar's panel
 
     /// The sidebar slides over both tiles, from either tile's button; a
@@ -384,6 +409,27 @@ final class PhoneTileTests: XCTestCase {
         waitUntil(abs(first.frame.height - atRest.0.height) <= 1 && abs(second.frame.height - atRest.1.height) <= 1,
                   "both as they were: \(first.frame), \(second.frame); at rest \(atRest)")
         XCTAssertTrue(stacked(first.frame, second.frame))
+    }
+
+    /// The folded tile is out of sight, so what arrives there is unread:
+    /// its header says "3 new · 1 mention" in its topic's place, and its
+    /// button tells VoiceOver "1 mention, 3 unread". Tapped, the tile is
+    /// read, and the other, folded in its place, has nothing new: its
+    /// topic shows. (`--demo-arrivals` brings the lines, in Debug builds.)
+    func testWithTheOnScreenKeyboardTheFoldedHeaderSaysWhatsNew() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1", "--demo-arrivals", "0"])
+        XCTAssertTrue(tile(2).waitForExistence(timeout: 10))
+        let keyboard = typeOnScreen("o", inTile: 2)
+        waitUntil(foldedHeader.exists && foldedHeader.label == "#vela, folded", "#vela folded to its header")
+        waitUntil((foldedHeader.value as? String) == "1 mention, 3 unread", "what arrived in #vela: \(foldedHeader.value ?? "")")
+        shot("folded header, 3 new · 1 mention")
+
+        foldedHeader.tap()
+        waitForSelected(tile(1), "#vela's tile is the active one")
+        waitUntil(foldedHeader.exists && foldedHeader.label == "#swift, folded", "#swift folded now")
+        XCTAssertTrue(keyboard.exists && keyboard.frame.height > 150, "the keyboard stayed up")
+        XCTAssertEqual(foldedHeader.value as? String ?? "", "", "nothing new in #swift")
+        shot("folded header, the topic")
     }
 
     /// An empty tile hides while you type in the other, which has the

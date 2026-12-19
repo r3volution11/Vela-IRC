@@ -493,6 +493,14 @@ struct ChatHeaderView: View {
         }
     }
 
+    /// Folded to its header on iPhone (the keyboard up for the other tile),
+    /// what's arrived in its conversation since, in the topic's place: "3
+    /// new · 1 mention". Nil otherwise, or with nothing new, for the topic.
+    private var foldedSummary: String? {
+        guard tileContext.isFoldedToHeader else { return nil }
+        return TileUnread(buffer: buffer).summary
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if let compactShell, compactShell.showsSidebarButton {
@@ -567,7 +575,12 @@ struct ChatHeaderView: View {
                         }
                     }
                 }
-                if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
+                if let summary = foldedSummary {
+                    Text(summary)
+                        .font(.ui(size: 11, weight: .semibold))
+                        .foregroundStyle(theme[ThemeKey.titleBarForeground])
+                        .lineLimit(1, largeText: 2)
+                } else if let subtitle = BufferTitle.subtitle(for: buffer, in: session) {
                     Text(subtitle)
                         .font(.ui(size: 11))
                         .foregroundStyle(theme[ThemeKey.titleBarSecondaryForeground])

@@ -63,7 +63,7 @@ private struct TileFoldClip: Shape {
 /// A folded tile's header, as one button: a tap (VoiceOver's double-tap,
 /// Space with Full Keyboard Access) switches to the tile, the other folding
 /// in its place, and the keyboard stays up for its message box. VoiceOver
-/// hears "#vela, folded, 2 unread, button", and what it does.
+/// hears "#vela, folded, 1 mention, 3 unread, button", and what it does.
 struct FoldedTileButton: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -87,13 +87,11 @@ struct FoldedTileButton: View {
     }
 
     /// "1 mention, 3 unread": a folded tile's conversation isn't on screen,
-    /// so what arrives there counts.
+    /// so what arrives there counts. Its header shows the same in its
+    /// topic's place ("3 new · 1 mention", `TileUnread`).
     private var unread: String {
         guard let id = tile.bufferID, let buffer = app.session(for: id.networkID)?.buffer(id: id) else { return "" }
-        var parts: [String] = []
-        if buffer.highlightCount > 0 { parts.append(buffer.highlightCount == 1 ? "1 mention" : "\(buffer.highlightCount) mentions") }
-        if buffer.unreadCount > 0 { parts.append("\(buffer.unreadCount) unread") }
-        return parts.joined(separator: ", ")
+        return TileUnread(buffer: buffer).spoken
     }
 }
 
