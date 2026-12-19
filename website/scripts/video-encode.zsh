@@ -30,8 +30,12 @@ encode_clip() {
   # go (its one frame is before the cut) and the clip would begin late.
   local pre="${filters:+$filters,}fps=${VELA_VIDEO_FPS},trim=start=${start}:end=${end},setpts=PTS-STARTPTS"
   pre+=",scale=${width}:-2:flags=lanczos:out_color_matrix=bt709,format=yuv420p,setsar=1,settb=AVTB"
-  # The flow, trimmed, cropped and scaled, nearly lossless.
-  if ! ffmpeg -nostdin -y -loglevel error -i "$recording" -vf "$pre" \
+  # The flow, trimmed, cropped and scaled, nearly lossless. The
+  # Simulator's recorder now and then stamps two frames with one time;
+  # ffmpeg then stops trusting the times and goes by the decode order,
+  # which runs a fraction of a second behind, and fps= drops that much
+  # of the flow. -fflags +igndts keeps it on the frames' own times.
+  if ! ffmpeg -nostdin -y -loglevel error -fflags +igndts -i "$recording" -vf "$pre" \
       -c:v libx264 -preset veryfast -crf 8 -an "$tmp/body.mp4"; then
     echo "$name: couldn't cut the recording" >&2
     rm -rf "$tmp"; return 1

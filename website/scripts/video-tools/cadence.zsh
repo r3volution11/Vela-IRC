@@ -69,7 +69,8 @@ video=$1
 # of their difference, 0-255, small and gray.
 stats=$(mktemp -t vela-cadence)
 trap 'rm -f "$stats"' EXIT
-ffmpeg -nostdin -loglevel fatal -i "$video" -an -fps_mode passthrough \
+# -fflags +igndts: on the frames' own times, as video-encode.zsh reads them.
+ffmpeg -nostdin -loglevel fatal -fflags +igndts -i "$video" -an -fps_mode passthrough \
   -vf "scale=320:-2,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=$stats" \
   -f null - || { echo "cadence: couldn't read $video" >&2; exit 2 }
 
