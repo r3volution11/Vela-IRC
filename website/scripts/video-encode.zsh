@@ -14,10 +14,11 @@
 # 60 frames a second, as the screen draws: at 30, a scroll or a drag that
 # glided at 60 in the recording steps along in jumps twice as big.
 : ${VELA_VIDEO_FPS:=60}
-# Clips that ship inside the app too (What's New's), a notch smaller:
-# CRF 28, which keeps their text as sharp to the eye.
+# Clips that ship inside the app too (What's New's), smaller: CRF 30,
+# which at 60 fps keeps their text as sharp to the eye as 28 did at 30
+# and a release's four under 2.5 MB.
 typeset -gA clip_crf=(
-  mac-tiles 28 ipad-tiles 28 mac-find-in-conversation 28 mac-search-or-commands 28
+  mac-tiles 30 ipad-tiles 30 mac-find-in-conversation 30 mac-search-or-commands 30
 )
 
 encode_clip() {
