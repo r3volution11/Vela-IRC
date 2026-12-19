@@ -32,23 +32,36 @@ struct HolidayCalendarTests {
         #expect(HolidayCalendar.touches(on: date(2027, 7, 4, in: newYork), timeZone: newYork, region: "US").isEmpty)
     }
 
+    @Test func santaFliesUntilChristmasDay() {
+        func flies(_ month: Int, _ day: Int, _ hour: Int = 12) -> Bool {
+            HolidayCalendar.touches(on: date(2026, month, day, hour, in: newYork), timeZone: newYork, region: "US").contains(.santa)
+        }
+        #expect(!flies(11, 30))
+        #expect(flies(12, 1, 0))
+        #expect(flies(12, 24))
+        #expect(flies(12, 25, 23))
+        #expect(!flies(12, 26, 0))
+        #expect(!flies(12, 31))
+    }
+
     @Test func followsTheDevicesTimeZone() {
         // One instant: already December 1 in Tokyo, still November 30 in
         // Los Angeles.
         let instant = date(2026, 12, 1, 9, 0, in: tokyo)
-        #expect(HolidayCalendar.touches(on: instant, timeZone: tokyo, region: "JP") == [.snow])
+        #expect(HolidayCalendar.touches(on: instant, timeZone: tokyo, region: "JP") == [.snow, .santa])
         #expect(HolidayCalendar.touches(on: instant, timeZone: losAngeles, region: "US").isEmpty)
         // And the other end: New Year's Day in Tokyo, still December 31 in
         // Los Angeles.
         let newYear = date(2027, 1, 1, 9, 0, in: tokyo)
         #expect(HolidayCalendar.touches(on: newYear, timeZone: tokyo, region: "JP").isEmpty)
+        // December 31: snow, and Santa's home.
         #expect(HolidayCalendar.touches(on: newYear, timeZone: losAngeles, region: "US") == [.snow])
     }
 
     @Test func decemberSnowIsEverywhere() {
         let day = date(2026, 12, 20, in: newYork)
         for region in ["US", "GB", "JP", "AU", "BR", nil] as [String?] {
-            #expect(HolidayCalendar.touches(on: day, timeZone: newYork, region: region) == [.snow])
+            #expect(HolidayCalendar.touches(on: day, timeZone: newYork, region: region) == [.snow, .santa])
         }
     }
 
@@ -93,7 +106,7 @@ struct HolidayCalendarTests {
     @Test func theControllerShowsTodaysTouches() {
         let tz = TimeZone.current
         let december = HolidayController(date: date(2026, 12, 18, in: tz), region: { "US" })
-        #expect(december.touches == [.snow])
+        #expect(december.touches == [.snow, .santa])
         let november = HolidayController(date: date(2026, 11, 30, in: tz), region: { "US" })
         #expect(november.touches.isEmpty)
         let january = HolidayController(date: date(2027, 1, 1, in: tz), region: { "US" })
@@ -110,7 +123,7 @@ struct HolidayCalendarTests {
         defer { controller.stop() }
         now = date(2026, 12, 1, 0, 0, in: tz)
         NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
-        try await waitUntil { controller.touches == [.snow] }
+        try await waitUntil { controller.touches == [.snow, .santa] }
         now = date(2027, 1, 1, 0, 1, in: tz)
         NotificationCenter.default.post(name: .NSSystemClockDidChange, object: nil)
         try await waitUntil { controller.touches.isEmpty }

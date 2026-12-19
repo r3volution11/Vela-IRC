@@ -9,6 +9,8 @@ import Observation
 nonisolated public enum HolidayTouch: String, Sendable, CaseIterable {
     /// Snow falling on the welcome scene.
     case snow
+    /// Santa's sleigh flying across the welcome scene's sky.
+    case santa
 }
 
 /// A day, or days, that Vela marks with a touch, and where.
@@ -71,6 +73,8 @@ nonisolated public enum HolidayCalendar {
     public static let holidays: [Holiday] = [
         // Snow on the welcome scene, all December, everywhere.
         Holiday(id: "december", touch: .snow, days: .month(12)),
+        // Santa flies across it until Christmas Day, everywhere.
+        Holiday(id: "santa", touch: .santa, days: .days(month: 12, 1...25)),
     ]
 
     /// The Gregorian calendar in `timeZone`: holidays fall on its days,

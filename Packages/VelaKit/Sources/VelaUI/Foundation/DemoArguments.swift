@@ -77,11 +77,13 @@ import VelaTheme
 /// screenshots and videos whose status bar is fixed at 9:41.
 ///
 /// `--holiday-date 2026-12-20` shows that day's holiday touches (December's
-/// snow), whatever the date (in Debug builds without `--demo` too). While
-/// the snow's look is picked, `--snow a|b|c` chooses one, `--snow-behavior
-/// continuous|minute` how long it falls, and `--snow-time <seconds>` the
-/// still a snapshot shows (`SnowOptions`); a Debug snapshot with
-/// `--snow-frames <folder>` draws a clip's frames into it.
+/// snow, and Santa until the 25th), whatever the date (in Debug builds
+/// without `--demo` too). `--snow-time <seconds>` sets where the snowfall
+/// starts and the still a snapshot shows (`SnowOptions`); a Debug snapshot
+/// with `--snow-frames <folder>` draws a clip's frames into it. `--santa
+/// now` flies Santa a second after the scene appears, on any date, and
+/// while his exit is picked, `--lightspeed a|b|c` chooses one
+/// (`SantaOptions`).
 ///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
@@ -133,7 +135,8 @@ enum DemoArguments {
             case "--select", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current",
-                 "--holiday-date", "--snow", "--snow-behavior", "--snow-time", "--snow-frames", "--snow-frame-count":
+                 "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
+                 "--santa", "--lightspeed", "--santa-still":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by

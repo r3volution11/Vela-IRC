@@ -135,6 +135,58 @@ nonisolated extension WelcomeArt {
         }
     }
 
+    /// The night sky's stars, where the scene draws them in `size`: the
+    /// scattered ones, and Vela's. Seeded, so always the same.
+    struct NightStars {
+        struct Star {
+            var point: CGPoint
+            var radius: CGFloat
+            var brightness: Double
+            /// Warm (above 0) or cool (below).
+            var tint: Double
+        }
+        struct VelaStar {
+            var point: CGPoint
+            var radius: CGFloat
+            var turn: Double
+        }
+        var scattered: [Star]
+        var vela: [VelaStar]
+    }
+
+    static func nightStars(size: CGSize) -> NightStars {
+        let W = size.width, H = size.height
+        let lightC = CGPoint(x: 0.74 * W, y: 0.24 * H)
+        let xs = vela.map(\.x), ys = vela.map(\.y)
+        let box = CGRect(x: 0.07 * W, y: 0.05 * H, width: 0.46 * W, height: 0.19 * H)
+        let sc = min(box.width / (xs.max()! - xs.min()!), box.height / (ys.max()! - ys.min()!))
+        func sp(_ x: Double, _ y: Double) -> CGPoint {
+            let fw = (xs.max()! - xs.min()!) * sc
+            return CGPoint(x: box.minX + (box.width - fw) / 2 + (xs.max()! - x) * sc, y: box.minY + (ys.max()! - y) * sc)
+        }
+        let velaPts = vela.map { sp($0.x, $0.y) }
+        // Sizes and turns, picked at random once: very very large,
+        // very large, large.
+        var pick = SceneRandom(state: 0x5EE5)
+        let classes: [CGFloat] = [2.7, 2.0, 1.5]
+        let velaSize: [CGFloat] = velaPts.indices.map { _ in classes[Int(pick.range(0, 2.999))] * W / 300 }
+        let velaTurn: [Double] = velaPts.indices.map { _ in pick.range(0, .pi / 2) }
+        var rng = SceneRandom(state: 0xA11CE)
+        var stars: [NightStars.Star] = []
+        while stars.count < 140 {
+            let q = CGPoint(x: CGFloat(rng.unit()) * W, y: CGFloat(pow(rng.unit(), 1.3)) * 0.56 * H)
+            if hypot(q.x - lightC.x, q.y - lightC.y) < W * 0.12 { continue }
+            if velaPts.indices.contains(where: { hypot(velaPts[$0].x - q.x, velaPts[$0].y - q.y) < velaSize[$0] * 7 }) { continue }
+            // Most are faint; few are bright (as magnitudes go).
+            let bright = pow(rng.unit(), 2.4)
+            stars.append(NightStars.Star(point: q, radius: CGFloat(0.35 + bright * 0.9) * W / 300, brightness: 0.35 + bright * 0.6, tint: rng.range(-1, 1)))
+        }
+        return NightStars(
+            scattered: stars,
+            vela: velaPts.indices.map { NightStars.VelaStar(point: velaPts[$0], radius: velaSize[$0], turn: velaTurn[$0]) }
+        )
+    }
+
     // MARK: The scene
 
     static func drawScene<Surface: Painter>(_ ctx: inout Surface, theme: WelcomeScene, size: CGSize) {
@@ -163,36 +215,12 @@ nonisolated extension WelcomeArt {
             g.fill(full, with: .linearGradient(PaintGradient(colors: [p.skyTop, p.skyLow]), startPoint: s(P(0.5, 0)), endPoint: s(P(0.5, 0.62))))
 
             // Vela and the stars (night), clouds and birds (day).
-            let xs = vela.map(\.x), ys = vela.map(\.y)
-            let box = CGRect(x: 0.07 * W, y: 0.05 * H, width: 0.46 * W, height: 0.19 * H)
-            let sc = min(box.width / (xs.max()! - xs.min()!), box.height / (ys.max()! - ys.min()!))
-            func sp(_ x: Double, _ y: Double) -> CGPoint {
-                let fw = (xs.max()! - xs.min()!) * sc
-                return CGPoint(x: box.minX + (box.width - fw) / 2 + (xs.max()! - x) * sc, y: box.minY + (ys.max()! - y) * sc)
-            }
-            let velaPts = vela.map { sp($0.x, $0.y) }
-            // Sizes and turns, picked at random once: very very large,
-            // very large, large.
-            var pick = SceneRandom(state: 0x5EE5)
-            let classes: [CGFloat] = [2.7, 2.0, 1.5]
-            let velaSize: [CGFloat] = velaPts.indices.map { _ in classes[Int(pick.range(0, 2.999))] * W / 300 }
-            let velaTurn: [Double] = velaPts.indices.map { _ in pick.range(0, .pi / 2) }
             if p.night {
-                var rng = SceneRandom(state: 0xA11CE)
-                var placed = 0
-                var stars: [(CGPoint, CGFloat, Double, Double)] = []   // point, radius, brightness, tint
-                while placed < 140 {
-                    let q = CGPoint(x: CGFloat(rng.unit()) * W, y: CGFloat(pow(rng.unit(), 1.3)) * 0.56 * H)
-                    if hypot(q.x - lightC.x, q.y - lightC.y) < W * 0.12 { continue }
-                    if velaPts.indices.contains(where: { hypot(velaPts[$0].x - q.x, velaPts[$0].y - q.y) < velaSize[$0] * 7 }) { continue }
-                    placed += 1
-                    // Most are faint; few are bright (as magnitudes go).
-                    let bright = pow(rng.unit(), 2.4)
-                    stars.append((q, CGFloat(0.35 + bright * 0.9) * W / 300, 0.35 + bright * 0.6, rng.range(-1, 1)))
-                }
+                let sky = nightStars(size: size)
                 g.group("stars") { g in
                     let warm = PaintColor(red: 1, green: 0.86, blue: 0.70), cool = PaintColor(red: 0.78, green: 0.86, blue: 1)
-                    for (q, r, b, tint) in stars {
+                    for star in sky.scattered {
+                        let (q, r, b, tint) = (star.point, star.radius, star.brightness, star.tint)
                         let color = p.star.mix(with: tint > 0 ? warm : cool, by: abs(tint) * 0.35)
                         if b > 0.7 {
                             drawStar(&g, q, core: r, color: color, glow: 4.5, spikes: b > 0.88 ? 4.5 : 0, angle: 0.12, opacity: b)
@@ -200,10 +228,10 @@ nonisolated extension WelcomeArt {
                             g.fill(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2)), with: .color(color.opacity(b)))
                         }
                     }
-                    for (i, q) in velaPts.enumerated() {
-                        let r = velaSize[i]
+                    for star in sky.vela {
+                        let r = star.radius
                         let biggest = r > 2.5 * W / 300
-                        drawStar(&g, q, core: r, color: p.star, glow: 5.5, spikes: biggest ? 5.5 : (r > 1.8 * W / 300 ? 3.8 : 0), angle: 0.12 + velaTurn[i] * 0.12)
+                        drawStar(&g, star.point, core: r, color: p.star, glow: 5.5, spikes: biggest ? 5.5 : (r > 1.8 * W / 300 ? 3.8 : 0), angle: 0.12 + star.turn * 0.12)
                     }
                 }
                 g.group("moon") { g in drawMoon(&g, lightC, 0.068 * W, p) }

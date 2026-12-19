@@ -15,41 +15,11 @@ extension EnvironmentValues {
     @Entry var holidayTouches: Set<HolidayTouch> = []
 }
 
-// MARK: - The looks, while one is picked
-
-/// How the snow looks. Three to choose from while Doug C. Hardester picks
-/// one (`--snow a|b|c`); the others go once he has.
-enum SnowLook: String, CaseIterable, Sendable {
-    /// A: a light flurry, about 40 small flakes, slow, swaying gently.
-    case flurry = "a"
-    /// B: snowfall with depth, about 90 flakes in three layers: far ones
-    /// small, dim and slow; near ones larger, softer and faster.
-    case depth = "b"
-    /// C: B, with a thin layer of snow settled on the hills and trees.
-    case settled = "c"
-
-    var field: SnowField { self == .flurry ? .flurry : .depth }
-    /// Whether the scene itself has snow on the ground.
-    var coversGround: Bool { self == .settled }
-}
-
-/// How long it snows.
-enum SnowBehavior: String, CaseIterable, Sendable {
-    /// For as long as the scene is on screen (and Vela is in front).
-    case continuous
-    /// About a minute, then no new flakes start and the last ones fall
-    /// away; nothing runs after that until the scene comes back.
-    case minute
-}
-
 /// The snow's options from the launch arguments, in demo mode and Debug
-/// builds: `--snow a|b|c`, `--snow-behavior continuous|minute`,
-/// `--snow-time <seconds>` (the still frame a snapshot shows) and, in Debug
-/// builds, `--snow-always` (falls even while Vela isn't in front, to
-/// measure and record it).
+/// builds: `--snow-time <seconds>` (where the snowfall starts, and the
+/// still frame a snapshot shows) and, in Debug builds, `--snow-always`
+/// (falls even while Vela isn't in front, to measure and record it).
 enum SnowOptions {
-    static let look: SnowLook = argument("--snow").flatMap(SnowLook.init(rawValue:)) ?? .depth
-    static let behavior: SnowBehavior = argument("--snow-behavior").flatMap(SnowBehavior.init(rawValue:)) ?? .continuous
     static let stillTime: Double = argument("--snow-time").flatMap(Double.init) ?? 0
     #if DEBUG
     static let fallsInBackground = ProcessInfo.processInfo.arguments.contains("--snow-always")
@@ -75,7 +45,7 @@ enum SnowOptions {
     }
     #endif
 
-    private static func argument(_ flag: String) -> String? {
+    static func argument(_ flag: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
         #if !DEBUG
         guard arguments.contains("--demo") || UserDefaults.standard.bool(forKey: "VelaDemoMode") else { return nil }
@@ -98,9 +68,10 @@ final class SnowFrameClock {
 
 // MARK: - The scene with its holiday touches
 
-/// The welcome scene, with today's holiday touch: in December, snow
-/// falling over it (and, in look C, settled on its hills). The scene stays
-/// still and drawn once; only the snow above it moves.
+/// The welcome scene, with today's holiday touches: in December, snow
+/// settled on its hills and falling over it for a minute, and until
+/// Christmas, Santa flying across its sky. The scene stays still and drawn
+/// once; only what's above it moves.
 struct WelcomeSceneArt: View {
     let scene: WelcomeScene
     /// False while the scene is out of sight but still laid out (Find
@@ -111,12 +82,16 @@ struct WelcomeSceneArt: View {
     var body: some View {
         let snows = touches.contains(.snow)
         var art = scene
-        art.snowCover = snows && SnowOptions.look.coversGround
+        art.snowCover = snows
         return WelcomeSceneView(scene: art)
             .equatable()
             .overlay {
+                // Santa flies behind the falling snow.
+                if touches.contains(.santa) {
+                    SantaFlybyView(scene: scene, isShown: isShown)
+                }
                 if snows {
-                    SnowfallView(scene: scene, field: SnowOptions.look.field, behavior: SnowOptions.behavior, isShown: isShown)
+                    SnowfallView(scene: scene, isShown: isShown)
                 }
             }
             #if DEBUG && os(macOS)
@@ -129,18 +104,20 @@ struct WelcomeSceneArt: View {
 
 // MARK: - The snowfall
 
-/// Snow falling over the welcome scene: soft, round points, each one's
-/// place worked out from the time and a fixed seed. While it falls, Core
-/// Animation moves the flakes (`SnowLayers`), at most 30 frames a second,
-/// so Vela draws nothing frame by frame; otherwise it's a still, drawn
-/// once. It stops while the scene is off screen, Vela isn't in front or
-/// Low Power Mode is on, and with Reduce Motion it's a still. Decorative:
-/// hidden from VoiceOver, and never takes a click or a touch.
+/// Snow falling over the welcome scene for about a minute: about 90 soft,
+/// round points in three layers, each one's place worked out from the time
+/// and a fixed seed. Then no new flakes start and the last ones fall away;
+/// it snows again when the scene comes back, or Vela does.
+///
+/// While it falls, Core Animation moves the flakes (`SnowLayers`), at most
+/// 30 frames a second, so Vela draws nothing frame by frame; otherwise it's
+/// a still, drawn once. It pauses while the scene is off screen, Vela isn't
+/// in front or Low Power Mode is on, and with Reduce Motion it's a still.
+/// Decorative: hidden from VoiceOver, and never takes a click or a touch.
 struct SnowfallView: View {
     let scene: WelcomeScene
-    let field: SnowField
-    let behavior: SnowBehavior
     var isShown = true
+    let field = SnowField.depth
 
     @Environment(\.reducesMotion) private var reducesMotion
     @Environment(\.appearsActive) private var appearsActive
@@ -162,9 +139,8 @@ struct SnowfallView: View {
             reducesMotion: reducesMotion, isVisible: isVisible && isShown, isLowPower: isLowPower,
             isInFront: SnowOptions.fallsInBackground || (appearsActive && scenePhase == .active)
         )
-        let runs = wantsMotion && !clock.hasStopped(behavior)
+        let runs = wantsMotion && !clock.stopped
         let clock = self.clock
-        let behavior = self.behavior
         let field = self.field
         let still = reducesMotion
         #if DEBUG
@@ -176,13 +152,13 @@ struct SnowfallView: View {
             if runs, frameTime == nil, let since = clock.runningSince {
                 SnowLayers(run: SnowLayers.Run(
                     id: clock.runID, field: field, shading: shading,
-                    time: clock.time(at: since), since: since, window: clock.window(behavior)
+                    time: clock.time(at: since), since: since, window: clock.window
                 ))
             } else {
                 // The still: where the flakes stopped, drawn once.
                 let time = frameTime ?? (still ? SnowOptions.stillTime : clock.time(at: Date()))
                 Canvas { graphics, size in
-                    field.draw(in: &graphics, size: size, time: time, window: still ? .always : clock.window(behavior), shading: shading)
+                    field.draw(in: &graphics, size: size, time: time, window: still ? .always : clock.window, shading: shading)
                 }
             }
         }
@@ -194,11 +170,12 @@ struct SnowfallView: View {
             isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .onChange(of: wantsMotion, initial: true) { _, wants in
-            self.clock.run(wants, at: Date(), behavior: behavior)
+            self.clock.run(wants, at: Date())
         }
         // The minute's end: stop drawing once the last flakes are down.
         .task(id: runs ? clock.runID : nil) {
-            guard runs, let end = clock.end(behavior, field: field) else { return }
+            guard runs else { return }
+            let end = clock.end(field: field)
             let left = end - clock.time(at: Date())
             if left > 0 { try? await Task.sleep(for: .seconds(left)) }
             guard !Task.isCancelled else { return }
@@ -214,16 +191,16 @@ struct SnowClock: Equatable {
     private(set) var banked: Double
     /// When the current run started, if it's running.
     private(set) var runningSince: Date?
-    /// With `.minute`: when this spell of snow began, in snow time. Flakes
-    /// that started falling before it are left out after a restart, so the
-    /// snow begins again from the top.
+    /// When this spell of snow began, in snow time. Flakes that started
+    /// falling before it are left out after a restart, so the snow begins
+    /// again from the top.
     private(set) var spellStart: Double = 0
     private(set) var restarted = false
     private(set) var stopped = false
     /// Changes with each run, for the task that ends a minute's snow.
     private(set) var runID = 0
 
-    /// How long a spell of snow lasts with `.minute`.
+    /// How long a spell of snow lasts.
     static let spell: Double = 60
 
     /// - Parameter start: Seconds of snowfall to start from: the still
@@ -236,12 +213,12 @@ struct SnowClock: Equatable {
         banked + (runningSince.map { max(0, date.timeIntervalSince($0)) } ?? 0)
     }
 
-    /// Starts or pauses the snow. With `.minute`, snow that had stopped
-    /// starts a new spell when it runs again.
-    mutating func run(_ on: Bool, at date: Date, behavior: SnowBehavior) {
+    /// Starts or pauses the snow. Snow that had stopped starts a new spell
+    /// when it runs again.
+    mutating func run(_ on: Bool, at date: Date) {
         if on {
             guard runningSince == nil else { return }
-            if behavior == .minute && stopped {
+            if stopped {
                 spellStart = banked
                 restarted = true
                 stopped = false
@@ -258,18 +235,14 @@ struct SnowClock: Equatable {
         stopped = true
     }
 
-    func hasStopped(_ behavior: SnowBehavior) -> Bool { behavior == .minute && stopped }
-
     /// Which flakes fall: those whose fall began in this spell.
-    func window(_ behavior: SnowBehavior) -> SnowField.Window {
-        guard behavior == .minute else { return .always }
-        return SnowField.Window(from: restarted ? spellStart : nil, until: spellStart + Self.spell)
+    var window: SnowField.Window {
+        SnowField.Window(from: restarted ? spellStart : nil, until: spellStart + Self.spell)
     }
 
     /// When the last flake of this spell is down, in snow time.
-    func end(_ behavior: SnowBehavior, field: SnowField) -> Double? {
-        guard behavior == .minute else { return nil }
-        return spellStart + Self.spell + field.longestFall
+    func end(field: SnowField) -> Double {
+        spellStart + Self.spell + field.longestFall
     }
 }
 
@@ -400,12 +373,7 @@ nonisolated struct SnowField: Equatable, Sendable {
         return SnowField(flakes: flakes)
     }
 
-    /// A: a light flurry.
-    static let flurry = make([
-        Layer(count: 40, radius: 2.6...5.0, opacity: 0.70...0.95, period: 11...15, sway: 0.008...0.016, swayPeriod: 6...9),
-    ], seed: 0x5A0F)
-
-    /// B and C: snowfall with depth. Far, middle and near.
+    /// December's snowfall, with depth: far, middle and near.
     static let depth = make([
         Layer(count: 42, radius: 1.8...2.8, opacity: 0.40...0.60, period: 15...19, sway: 0.003...0.006, swayPeriod: 7...10),
         Layer(count: 32, radius: 3.2...4.6, opacity: 0.65...0.85, period: 10...13, sway: 0.006...0.010, swayPeriod: 5...8),

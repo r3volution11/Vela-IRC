@@ -17,8 +17,7 @@ import VelaTheme
 struct HolidaySnowTests {
     let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
-    @Test func theLooksHaveTheirFlakes() {
-        #expect(SnowField.flurry.flakes.count == 40)
+    @Test func theSnowfallHasItsFlakes() {
         #expect(SnowField.depth.flakes.count == 90)
         // Three layers: the near ones are the larger, softer and faster.
         let near = SnowField.depth.flakes.filter(\.soft)
@@ -26,10 +25,7 @@ struct HolidaySnowTests {
         #expect(near.count == 16)
         #expect(near.map(\.radius).min()! > far.map(\.radius).max()!)
         #expect(near.map(\.period).max()! < far.map(\.period).min()!)
-        #expect(SnowLook.flurry.field.flakes.count == 40)
-        #expect(SnowLook.depth.field.flakes.count == 90)
-        #expect(SnowLook.settled.field.flakes.count == 90)
-        #expect(SnowLook.settled.coversGround && !SnowLook.depth.coversGround && !SnowLook.flurry.coversGround)
+        #expect(SnowfallView(scene: WelcomeScene(theme: .fallbackDark)).field == .depth)
     }
 
     @Test func theFieldIsTheSameEveryTime() {
@@ -69,16 +65,16 @@ struct HolidaySnowTests {
         #expect(clock.time(at: start) == 0)
         // Paused: time stands still.
         #expect(clock.time(at: start.addingTimeInterval(30)) == 0)
-        clock.run(true, at: start, behavior: .continuous)
+        clock.run(true, at: start)
         #expect(clock.time(at: start.addingTimeInterval(10)) == 10)
         // Vela goes to the background: the flakes stop where they are…
-        clock.run(false, at: start.addingTimeInterval(10), behavior: .continuous)
+        clock.run(false, at: start.addingTimeInterval(10))
         #expect(clock.time(at: start.addingTimeInterval(100)) == 10)
         // …and pick up from there, with no jump.
-        clock.run(true, at: start.addingTimeInterval(100), behavior: .continuous)
+        clock.run(true, at: start.addingTimeInterval(100))
         #expect(clock.time(at: start.addingTimeInterval(105)) == 15)
         // Asking twice changes nothing.
-        clock.run(true, at: start.addingTimeInterval(105), behavior: .continuous)
+        clock.run(true, at: start.addingTimeInterval(105))
         #expect(clock.time(at: start.addingTimeInterval(106)) == 16)
     }
 
@@ -87,36 +83,28 @@ struct HolidaySnowTests {
         #expect(clock.time(at: start) == 12)
     }
 
-    @Test func continuousSnowNeverStops() {
-        let clock = SnowClock()
-        #expect(clock.end(.continuous, field: .depth) == nil)
-        #expect(!clock.hasStopped(.continuous))
-        let window = clock.window(.continuous)
-        #expect(window.from == nil && window.until == nil)
-    }
-
     @Test func aMinutesSnowStopsThenStartsAgainFromTheTop() throws {
         var clock = SnowClock()
-        clock.run(true, at: start, behavior: .minute)
+        clock.run(true, at: start)
         // No new flakes after a minute; the last are down after the
         // slowest fall.
-        #expect(clock.window(.minute).from == nil)
-        #expect(clock.window(.minute).until == SnowClock.spell)
-        let end = try #require(clock.end(.minute, field: .depth))
+        #expect(clock.window.from == nil)
+        #expect(clock.window.until == SnowClock.spell)
+        let end = clock.end(field: .depth)
         #expect(end == SnowClock.spell + SnowField.depth.longestFall)
         clock.markStopped()
-        #expect(clock.hasStopped(.minute))
+        #expect(clock.stopped)
         // It stays stopped while the scene stays…
-        clock.run(true, at: start.addingTimeInterval(200), behavior: .minute)
-        #expect(clock.hasStopped(.minute))
+        clock.run(true, at: start.addingTimeInterval(200))
+        #expect(clock.stopped)
         // …and snows again after a pause, from the top: only flakes that
         // start falling from then on.
-        clock.run(false, at: start.addingTimeInterval(200), behavior: .minute)
+        clock.run(false, at: start.addingTimeInterval(200))
         let paused = clock.time(at: start.addingTimeInterval(200))
-        clock.run(true, at: start.addingTimeInterval(300), behavior: .minute)
-        #expect(!clock.hasStopped(.minute))
-        #expect(clock.window(.minute).from == paused)
-        #expect(clock.window(.minute).until == paused + SnowClock.spell)
+        clock.run(true, at: start.addingTimeInterval(300))
+        #expect(!clock.stopped)
+        #expect(clock.window.from == paused)
+        #expect(clock.window.until == paused + SnowClock.spell)
     }
 
     @Test func theSnowTakesItsColorsFromTheTheme() {
