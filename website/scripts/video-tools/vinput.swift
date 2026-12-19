@@ -9,10 +9,14 @@
 // found by their accessibility label, so a flow needn't know coordinates.
 //
 //   vinput move <x> <y> [seconds]       glide the pointer (screen points)
-//   vinput click <x> <y>                glide there, then click (also
+//   vinput click <x> <y> [seconds]      glide there, then click (also
 //                                       double-click, right-click)
 //   vinput click-el <label> [options]   glide to an element, then click (also
 //                                       double-click-el; move-el only glides)
+//   vinput drag <x1> <y1> <x2> <y2> [seconds]
+//                                       glide to the first point, press, hold a
+//                                       moment, drag to the second (at a hand's
+//                                       pace unless [seconds] says), let go
 //   vinput find <label> [options]       print the element's "x y w h"
 //   vinput dump [depth] [app]           an app's elements, for finding labels
 //   vinput scroll <lines> [steps]       scroll where the pointer is
@@ -50,23 +54,38 @@ func post(_ type: CGEventType, at point: CGPoint, button: CGMouseButton = .left,
     event.post(tap: .cghidEventTap)
 }
 
-/// Glides the pointer along an eased curve, at 60 moves a second.
+/// Glides the pointer along an eased curve, slow, quicker, slow, as a hand
+/// moves one: a sine's ease in and out, whose fastest is about one and a
+/// half times its average (a cubic's was three). 120 moves a second, each
+/// on a steady clock rather than after the last one's sleep, so every
+/// frame of a 60 Hz recording finds the pointer a little further on.
 func glide(to target: CGPoint, seconds: Double? = nil, dragging: Bool = false) {
     let start = pointer()
     let distance = hypot(target.x - start.x, target.y - start.y)
     let duration = seconds ?? min(0.9, max(0.35, Double(distance) / 1100))
-    let steps = max(1, Int(duration * 60))
+    let rate = 120.0
+    let steps = max(1, Int((duration * rate).rounded()))
+    let began = DispatchTime.now().uptimeNanoseconds
     for step in 1...steps {
         let t = Double(step) / Double(steps)
-        let eased = t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
+        let eased = (1 - cos(.pi * t)) / 2
         let point = CGPoint(x: start.x + (target.x - start.x) * eased, y: start.y + (target.y - start.y) * eased)
         post(dragging ? .leftMouseDragged : .mouseMoved, at: point)
-        usleep(useconds_t(duration / Double(steps) * 1_000_000))
+        let due = began + UInt64(duration * t * 1_000_000_000)
+        let now = DispatchTime.now().uptimeNanoseconds
+        if due > now { usleep(useconds_t((due - now) / 1000)) }
     }
 }
 
-func click(at point: CGPoint, count: Int = 1, right: Bool = false) {
-    glide(to: point)
+/// How long a hand takes to drag something `distance` points: about 600
+/// points a second on average (900 at its fastest, in the middle), and
+/// never less than half a second or more than 1.8.
+func dragSeconds(_ distance: CGFloat) -> Double {
+    min(1.8, max(0.5, Double(distance) / 600))
+}
+
+func click(at point: CGPoint, count: Int = 1, right: Bool = false, seconds: Double? = nil) {
+    glide(to: point, seconds: seconds)
     usleep(120_000)
     for n in 1...count {
         post(right ? .rightMouseDown : .leftMouseDown, at: point, button: right ? .right : .left, clicks: Int64(n))
@@ -74,6 +93,26 @@ func click(at point: CGPoint, count: Int = 1, right: Bool = false) {
         post(right ? .rightMouseUp : .leftMouseUp, at: point, button: right ? .right : .left, clicks: Int64(n))
         if n < count { usleep(90_000) }
     }
+}
+
+/// Presses at `start`, holds a moment (long enough for a drag and drop
+/// to begin, and to see it), drags to `end` along an eased curve at a
+/// hand's pace (`dragSeconds`, unless `seconds` says), rests, and lets go.
+func drag(from start: CGPoint, to end: CGPoint, seconds: Double?) {
+    glide(to: start)
+    usleep(120_000)
+    post(.leftMouseDown, at: start)
+    usleep(220_000)
+    // A few points first, so a drag and drop starts where it was pressed.
+    let nudge = CGPoint(x: start.x + (end.x > start.x ? 4 : -4), y: start.y + (end.y > start.y ? 4 : -4))
+    post(.leftMouseDragged, at: nudge)
+    usleep(120_000)
+    glide(to: end, seconds: seconds ?? dragSeconds(hypot(end.x - nudge.x, end.y - nudge.y)), dragging: true)
+    // The drop target shows where it'll land before it's let go.
+    usleep(380_000)
+    post(.leftMouseDragged, at: end)
+    usleep(100_000)
+    post(.leftMouseUp, at: end)
 }
 
 // MARK: The keyboard
@@ -245,11 +284,14 @@ case "now":
 case "move":
     glide(to: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil)
 case "click":
-    click(at: CGPoint(x: number(2), y: number(3)))
+    click(at: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil)
 case "double-click":
     click(at: CGPoint(x: number(2), y: number(3)), count: 2)
 case "right-click":
     click(at: CGPoint(x: number(2), y: number(3)), right: true)
+case "drag":
+    drag(from: CGPoint(x: number(2), y: number(3)), to: CGPoint(x: number(4), y: number(5)),
+         seconds: arguments.count > 6 ? number(6) : nil)
 case "find", "click-el", "double-click-el", "move-el", "wait-el":
     let query = Query(arguments.dropFirst(2))
     let waiting: Double = arguments[1] == "find" ? 0 : 10

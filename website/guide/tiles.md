@@ -30,6 +30,8 @@ description: Show several conversations at once in one window, side by side, sta
 
 The new tile becomes the active one, with the keyboard in it. A conversation is only ever in one tile: **Open in New Tile** isn't offered for one that's in a tile already.
 
+<DeviceVideo name="tiles" devices="mac ipad" alt="Tiles on the Mac: Split Right (⌘D) opens an empty tile, where #swift is chosen, and Split Down (⇧⌘D) another, for #vela-offtopic. marisol's conversation is dragged from the sidebar onto the bottom of #vela's tile, which splits to take it, the divider between the columns is dragged to the left, and Tiles: Grid evens out the four tiles" alt-ipad="Tiles on iPad: #swift, touched and held in the sidebar, opens beside #vela with Open in New Tile. marisol's conversation is dragged from the sidebar onto the bottom of #swift's tile, which splits to take it, and a tap in #vela's tile makes it the active one" />
+
 ## Choose a Conversation {#empty-tile}
 
 A new tile from **Split Right** or **Split Down**<Device iphone> (**Split** on iPhone)</Device> starts empty. It says **Choose a Conversation**, with a search field that has the keyboard and your recent conversations under it, leaving out the ones already in a tile.

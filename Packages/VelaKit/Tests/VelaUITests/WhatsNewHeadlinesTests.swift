@@ -14,11 +14,13 @@ import VelaTheme
 struct WhatsNewHeadlinesTests {
     // MARK: Which versions have them
 
-    @Test func onlyTwoPointOhHasHeadlines() {
-        #expect(Array(WhatsNewHeadlines.byVersion.keys) == ["2.0"])
-        #expect(WhatsNewHeadlines.headlines(for: "2.0").count == 4)
-        #expect(WhatsNewHeadlines.headlines(for: "2.0.0").map(\.id) == WhatsNewHeadlines.headlines(for: "2.0").map(\.id))
-        for version in ["2.0.1", "2.1", "1.6.1", "1.0.0", "0.1", ""] {
+    /// Only the current release's: 2.0's went with 2.5, as What's New
+    /// shows the running version's alone.
+    @Test func onlyTwoPointFiveHasHeadlines() {
+        #expect(Array(WhatsNewHeadlines.byVersion.keys) == ["2.5"])
+        #expect(WhatsNewHeadlines.headlines(for: "2.5").map(\.id) == ["tiles", "tiles-iphone-ipad", "find-in-conversation", "search-or-commands"])
+        #expect(WhatsNewHeadlines.headlines(for: "2.5.0").map(\.id) == WhatsNewHeadlines.headlines(for: "2.5").map(\.id))
+        for version in ["2.0", "2.0.0", "2.0.1", "2.1", "2.5.1", "2.6", "1.6.1", "1.0.0", "0.1", ""] {
             #expect(WhatsNewHeadlines.headlines(for: version).isEmpty, "\(version)")
         }
         #expect(WhatsNewHeadlines.normalized("2.0.0") == "2")
@@ -28,23 +30,25 @@ struct WhatsNewHeadlinesTests {
 
     /// A version without headlines is the notes alone, as before.
     @Test func windowContentCarriesThemByVersion() {
-        let changelog = "# Changelog\n\n## 2.0 - Unreleased\n\n- New.\n\n## 1.6.1 - 2026-12-04\n\n- Fixed.\n"
-        #expect(WhatsNewContent.make(version: "2.0", changelog: changelog).headlines.count == 4)
+        let changelog = "# Changelog\n\n## 2.5 - Unreleased\n\n- Tiles.\n\n## 2.0 - 2026-12-13\n\n- New.\n\n## 1.6.1 - 2026-12-04\n\n- Fixed.\n"
+        #expect(WhatsNewContent.make(version: "2.5", changelog: changelog).headlines.map(\.clip)
+            == ["mac-tiles", "ipad-tiles", "mac-find-in-conversation", "mac-search-or-commands"])
+        #expect(WhatsNewContent.make(version: "2.0", changelog: changelog).headlines.isEmpty)
         #expect(WhatsNewContent.make(version: "1.6.1", changelog: changelog).headlines.isEmpty)
-        #expect(WhatsNewContent.make(version: "2.0", changelog: nil).headlines.count == 4)
+        #expect(WhatsNewContent.make(version: "2.5", changelog: nil).headlines.count == 4)
     }
 
     // MARK: The clips
 
     @Test func everyClipAndPosterIsBundled() async throws {
-        var bytes = 0
-        for headline in WhatsNewHeadlines.byVersion.values.joined() {
+        var bytesByVersion: [String: Int] = [:]
+        for (version, headline) in WhatsNewHeadlines.byVersion.flatMap({ version, headlines in headlines.map { (version, $0) } }) {
             let clip = try #require(headline.clipURL, "\(headline.clip).mp4 isn't in VelaUI's bundle")
             let poster = try #require(headline.posterURL, "\(headline.clip).webp isn't in VelaUI's bundle")
             for url in [clip, poster] {
                 let values = try url.resourceValues(forKeys: [.fileSizeKey, .isSymbolicLinkKey])
                 #expect(values.isSymbolicLink != true, "\(url.lastPathComponent) is a link in the bundle, not the file")
-                bytes += try #require(values.fileSize)
+                bytesByVersion[version, default: 0] += try #require(values.fileSize)
             }
             // The size the data says is the clip's own, so its frame has
             // the clip's shape before it loads.
@@ -54,8 +58,16 @@ struct WhatsNewHeadlinesTests {
             #expect(try await AVURLAsset(url: clip).loadTracks(withMediaType: .audio).isEmpty, "\(headline.clip) has sound")
             #expect(NSImage(contentsOf: poster) != nil, "\(headline.clip).webp doesn't decode")
         }
-        // Every copy of Vela carries them: about 2 MB in all.
-        #expect(bytes < 2_500_000, "\(bytes) bytes of headline clips")
+        // Every copy of Vela carries them: a release's, about 2 MB in all.
+        for (version, bytes) in bytesByVersion {
+            #expect(bytes < 2_500_000, "\(bytes) bytes of \(version)'s headline clips")
+        }
+        #expect(bytesByVersion.keys.sorted() == WhatsNewHeadlines.byVersion.keys.sorted())
+        // 2.0's aren't in the app any more (the site still has them).
+        for clip in ["iphone-navigation", "mac-discover", "mac-themes", "mac-command-palette"] {
+            let gone = WhatsNewHeadline(id: clip, title: "", line: "", clip: clip, pixelSize: .zero)
+            #expect(gone.clipURL == nil && gone.posterURL == nil, "\(clip) is still in VelaUI's bundle")
+        }
     }
 
     // MARK: Words
@@ -159,7 +171,15 @@ extension LinkSelectionTests {
             }
         }
 
-        private static let headlines = WhatsNewHeadlines.headlines(for: "2.0")
+        /// The current release's, led by one with an iPhone's tall clip
+        /// (shaped as 2.0's first was; any bundled clip plays in it), so
+        /// the layout is tried with both shapes.
+        private static let headlines = [
+            WhatsNewHeadline(
+                id: "tall", title: "A Tall Clip", line: "An iPhone's clip is taller than it is wide.",
+                clip: "ipad-tiles", pixelSize: CGSize(width: 600, height: 1304)
+            ),
+        ] + WhatsNewHeadlines.headlines(for: "2.5")
 
         /// The headlines as What's New lays them out, `width` wide, tall
         /// enough to show them all.
@@ -244,7 +264,7 @@ extension LinkSelectionTests {
             reset()
             defer { reset() }
             let ratios = Self.headlines.map(\.aspectRatio)
-            let phone = try #require(Self.headlines.first { $0.clip == "iphone-navigation" })
+            let phone = try #require(Self.headlines.first { $0.id == "tall" })
             for width in Self.widths {
                 let hosted = try await host(width: width)
                 defer { hosted.close() }

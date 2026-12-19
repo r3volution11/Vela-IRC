@@ -4,19 +4,25 @@
 # Vela Dev's demo mode, inside the vela-27.0 macOS VM, so nothing appears
 # or takes the focus on your own Mac. The iPhone's and iPad's are videos.sh.
 #
-#   website/scripts/videos-mac.sh                      # build Vela Dev, then record all ten
+#   website/scripts/videos-mac.sh                      # build Vela Dev, then record all thirteen
 #   website/scripts/videos-mac.sh recap themes         # only those flows
 #   website/scripts/videos-mac.sh --app build/DerivedData/Build/Products/Debug/Vela.app discover
 #                                                      # an existing Debug build
 #
 # The flows: quick-connect, discover, navigation, tabs, image-viewer,
-# catch-up, recap, command-palette, themes, activity (each is a function
-# in video-tools/mac-flows.zsh, which runs in the VM).
+# catch-up, recap, command-palette, themes, activity, and What's New's for
+# 2.5, tiles, find-in-conversation and search-or-commands (each is a
+# function in video-tools/mac-flows.zsh, which runs in the VM). What's
+# New's show the input: Vela Dev's marks at the pointer and its caption of
+# the keys (--show-touches), with macOS's inline predictions off for that
+# launch.
 #
 # The VM (VELA_VIDEO_VM, vela-27.0 by default; see the Tart notes in
 # CONTRIBUTING) must be stopped, or already running with a 1440x900
-# display. A stopped VM gets that display, starts headless, and is stopped
-# with its display put back when the script ends, however it ends. Inside
+# display. A stopped VM gets that display and at least 10 CPUs
+# (VELA_VIDEO_VM_CPUS), so the recordings don't drop frames, starts
+# headless, and is stopped with its display and CPUs put back when the
+# script ends, however it ends. Inside
 # it, video-tools/vinput (a Swift tool compiled there) moves the pointer
 # and types like a person, and screencapture records the Vela window at 2x.
 # The VM's settings that change for recording (Reduce Motion and Reduce
@@ -27,7 +33,11 @@
 # Each recording is cut to its window (a point in from the edges, with the
 # corners squared), scaled to 1280 pixels wide (Recap's window: 1170) and
 # encoded by video-encode.zsh, H.264 with no audio, its end faded back to
-# its first frame so it loops. Needs Tart, ffmpeg and cwebp, the VM's SSH
+# its first frame so it loops. First it goes through
+# video-tools/cadence.zsh: a recording that came out choppy (frames missed
+# in steady motion, or a freeze and then a jump) isn't made into a clip, and the script says so;
+# VELA_VIDEO_CADENCE=report prints the numbers and encodes it anyway.
+# VELA_VIDEO_WORK=<folder> keeps the raw recordings. Needs Tart, ffmpeg and cwebp, the VM's SSH
 # key in ~/.tart/vela-ssh, and network access in the VM (the demo's images
 # load from the web).
 set -euo pipefail
@@ -45,11 +55,13 @@ ssh_dir=$HOME/.tart/vela-ssh
 display=1440x900
 source "$root/website/scripts/video-encode.zsh"
 
-all=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity)
+all=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
+  tiles find-in-conversation search-or-commands)
 # A frame for each poster, in seconds into the clip.
 typeset -A poster=(
   quick-connect 6.8 discover 6.0 navigation 4.6 tabs 0.5 image-viewer 3.2
   catch-up 7.0 recap 4.5 command-palette 5.0 themes 2.6 activity 3.0
+  tiles 13.5 find-in-conversation 4.0 search-or-commands 4.0
 )
 
 app=""
@@ -81,8 +93,14 @@ app="${app:A}"
 [[ -x $app/Contents/MacOS/Vela ]] || { echo "No Vela app at $app" >&2; exit 1 }
 mkdir -p "$VELA_VIDEOS_DIR"
 
-work="$(mktemp -d -t vela-videos-mac)"
-ip="" started=0 old_display="" set_up=0
+# VELA_VIDEO_WORK=<folder> keeps the raw recordings there, as videos.sh does.
+work=${VELA_VIDEO_WORK:-}
+if [[ -n $work ]]; then mkdir -p "$work"; else work="$(mktemp -d -t vela-videos-mac)"; fi
+work=${work:A}
+ip="" started=0 old_display="" old_cpus="" set_up=0
+cpus=${VELA_VIDEO_VM_CPUS:-10}
+gate=()                                 # cadence.zsh's options
+[[ ${VELA_VIDEO_CADENCE:-} == report ]] && gate=(--report)
 vmssh() {
   ssh -i "$ssh_dir/id_ed25519" -o UserKnownHostsFile="$ssh_dir/known_hosts" -o StrictHostKeyChecking=accept-new \
     -o BatchMode=yes -o ConnectTimeout=5 "admin@$ip" "$@"
@@ -96,17 +114,18 @@ cleanup() {
     echo "Stopping $vm…"
     tart stop "$vm" >/dev/null 2>&1 || true
     [[ -n $old_display ]] && tart set "$vm" --display "$old_display" || true
+    [[ -n $old_cpus ]] && tart set "$vm" --cpu "$old_cpus" || true
   fi
-  rm -rf "$work"
+  [[ -n ${VELA_VIDEO_WORK:-} ]] || rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 # The VM: started here with a 1440x900 display, or already running with one.
-read -r state current < <(tart get "$vm" --format json | python3 -I -c '
+read -r state current current_cpus < <(tart get "$vm" --format json | python3 -I -c '
 import json, sys
 vm = json.load(sys.stdin)
-print(vm["State"], vm["Display"])')
+print(vm["State"], vm["Display"], vm["CPU"])')
 if [[ $state == running ]]; then
   [[ $current == $display* ]] || {
     echo "$vm is running with a $current display. Stop it (tart stop $vm) and run this again." >&2
@@ -116,6 +135,7 @@ else
   old_display=${current%pt}
   started=1
   tart set "$vm" --display $display
+  (( current_cpus < cpus )) && { old_cpus=$current_cpus; tart set "$vm" --cpu $cpus }
   echo "Starting $vm…"
   tart run "$vm" --no-graphics >"$work/tart.log" 2>&1 &!
 fi
@@ -165,6 +185,10 @@ for flow in "${flows[@]}"; do
   recorded=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$mov")
   length=$(<"$mov.length")
   (( length > recorded + 0.05 )) && filters="tpad=stop_mode=clone:stop_duration=$(( length - recorded )),$filters"
+  if ! zsh "$root/website/scripts/video-tools/cadence.zsh" "${gate[@]}" "$mov"; then
+    echo "mac-$flow: too choppy to use; record it again" >&2
+    failed+=("$flow"); continue
+  fi
   encode_clip "$mov" "mac-$flow" $width 0.25 $(( length - 0.05 )) ${poster[$flow]} "$filters" || failed+=("$flow")
 done
 

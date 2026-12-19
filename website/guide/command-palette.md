@@ -129,6 +129,8 @@ Settings that only mean something on the Mac, such as the Dock's, aren't listed 
 
 Type a few words in [Search or Commands](#search-or-commands) (<kbd>⇧⌘F</kbd>, or <Device mac>click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
 
+<DeviceVideo name="search-or-commands" devices="mac" alt="Search or Commands on the Mac: a click in the title bar's field and release finds two messages, which drop down from it. Then, with > in front, toggle member finds View: Toggle Member List, and Return hides the member list" />
+
 ## Find in Conversation
 
 <Screenshot src="/screenshots/find-in-conversation.webp" alt="Find in Conversation in Vela Night: a bar under the title bar with a field reading the, 4 of 17, an up and a down arrow, and Done. In the messages below, every the is tinted, and the one in nadia's reads the release notes is filled with the accent and bold" alt-iphone="Find in Conversation on iPhone: the system's find bar at the bottom of the screen reads the, and in the messages above it every the is tinted, the one in nadia's reads the release notes filled with the accent and bold" alt-ipad="Find in Conversation on iPad: the system's find bar under the message box reads the, 4 of 17, and in the messages every the is tinted, the one in nadia's reads the release notes filled with the accent and bold" caption="Finding in the conversation (⌘F)." caption-iphone="Finding in the conversation on iPhone." caption-ipad="Finding in the conversation on iPad." />
@@ -146,6 +148,8 @@ With a keyboard, <kbd>⌘F</kbd> (**Edit → Find**<Device ipad> in the menu bar
 - <kbd>Esc</kbd> or **Done** closes it and clears the highlights. Going to another conversation closes it too.<Device mac> <kbd>⌘F</kbd> while it's open puts the keys back in its field.</Device>
 - **It finds what the conversation has loaded,** ignoring case and accents<Device touch> (the find bar's options can match case, or find only the starts of words or whole words)</Device>, and leaves out [hidden messages](/guide/report-and-hide#hidden-messages). New messages are found as they come in. To search everything Vela saved, across your conversations, use [Search Messages](#search-messages) (<kbd>⇧⌘F</kbd>).
 - **Not by color alone:** with **Differentiate Without Color**, every match is underlined too. VoiceOver says how many it found, then "Match 3 of 12" and the line at each step. See [Accessibility](/guide/accessibility#differentiate-without-color).
+
+<DeviceVideo name="find-in-conversation" devices="mac" alt="Find in Conversation on the Mac: ⌘F opens the bar under the title bar, and typing theme shows 1 of 2, the conversation scrolling up to priya's the vibe for the Ocean theme with theme tinted. Return goes on to the older match, kenji's the new theme engine landed, scrolling further up, Shift-Return comes back down to the newer one, and Esc closes the bar" />
 
 Themes color it with `chat.findHighlightBackground`, `chat.findCurrentMatchBackground` and `chat.findCurrentMatchForeground`<Device mac>, and the bar with `chat.findBarBackground` and `chat.findBarBorder`</Device>. See [Theme tokens](/reference/theme-tokens).
 
