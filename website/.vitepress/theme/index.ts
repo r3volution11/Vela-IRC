@@ -17,6 +17,8 @@ import JoinChannel from './components/JoinChannel.vue'
 import Device from './components/Device.vue'
 import DeviceBar from './components/DeviceBar.vue'
 import DeviceVideo from './components/DeviceVideo.vue'
+import HolidaySnow from './components/HolidaySnow.vue'
+import HolidayHat from './components/HolidayHat.vue'
 import { initAnalytics } from './analytics'
 import { installDeviceState } from './deviceState'
 import './vela.css'
@@ -25,6 +27,9 @@ export default {
   extends: DefaultTheme,
   Layout() {
     return h(DefaultTheme.Layout, null, {
+      // December's snow and Santa hat (holidays.ts); nothing on other dates.
+      'home-hero-before': () => h(HolidaySnow),
+      'nav-bar-title-before': () => h(HolidayHat),
       'home-hero-actions-after': () => h(HomeRequirements),
       'home-hero-after': () => h(HomeHeroShot),
       'nav-bar-content-after': () => h(NavDownload),
