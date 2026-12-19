@@ -78,7 +78,9 @@ struct MobileRootView: View {
         // beside them. VoiceOver's Esc gesture closes them (`.escape`).
         // (Search or Commands draws the field you type in itself, in front
         // of the title bar's, so it isn't hidden with the window.)
-        .accessibilityHidden(uiState.commandPalette != nil || uiState.commandField != nil)
+        // (`isEnabled`: an ancestor's `.accessibilityHidden(false)` would
+        // undo a conditional hide beneath it.)
+        .accessibilityHidden(true, isEnabled: uiState.commandPalette != nil || uiState.commandField != nil)
         .commandFieldOverlay()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
@@ -167,15 +169,19 @@ struct MobileRootView: View {
 
 /// The Mac's window on an iPad with room: sidebar | conversation | members.
 ///
-/// At the accessibility text sizes the member list starts hidden and the
-/// sidebar takes its room (`PaneDefaults`), as wide as the window it's in
-/// allows: read here as it's laid out, and handed to the sidebar
+/// It decides what fits as it's laid out, from the window's width
+/// (`PaneDefaults`): making room for the conversation, the member list
+/// starts hidden where it doesn't fit beside the sidebar and a readable
+/// conversation, and shown there, the sidebar steps back under the
+/// conversation to its rail. At the accessibility text sizes, with the
+/// list hidden, the sidebar takes its room, as wide as the window allows
 /// (`wideLayoutWidth`).
 private struct RegularMobileLayout: View {
     @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
     @Environment(\.theme) private var theme
-    /// With Reduce Motion the member list appears in place, without sliding in.
+    /// With Reduce Motion the member list appears in place, without sliding
+    /// in, and a sidebar stepping back crossfades to its rail.
     @Environment(\.reducesMotion) private var reduceMotion
 
     /// The member list's width while its divider is dragged.
@@ -184,17 +190,28 @@ private struct RegularMobileLayout: View {
     var body: some View {
         let settings = app.settings
         let selectedBuffer = app.selectedBuffer
-        let showMembers = settings.memberListShown && selectedBuffer?.kind == .channel
-
         let panes = settings[.navigationPanes]
+        let usesSidebar = style.navigationStyle == .sidebar
+        let railAndChannels = settings[.sidebarWideStyle] == .railAndChannels
+        let makesRoom = settings.makesRoomForConversation
         // The window's width as it's laid out, from the first layout on: a
         // sidebar that widened a moment later, measured after it, left a
         // conversation still loading blank.
         GeometryReader { proxy in
+            let window = Double(proxy.size.width)
+            let wide = settings.widePanes(
+                navigation: style.navigationStyle, fontSize: style.fontSize,
+                window: window, isChannel: selectedBuffer?.kind == .channel
+            )
+            let stepsBack = wide.sidebarStepsBack
             HStack(spacing: 0) {
-                if style.navigationStyle == .sidebar {
-                    if settings[.sidebarWideStyle] == .railAndChannels {
+                if usesSidebar {
+                    if railAndChannels {
+                        // Stepped back, its channels stay under the
+                        // conversation, and the rail of networks in view.
                         RailAndChannelsSidebar()
+                            .environment(\.sidebarStepsBack, stepsBack)
+                            .frame(width: stepsBack ? NetworkRail.width(for: .beside) : nil, alignment: .leading)
                             .modifier(WidePane(style: panes, edge: .leading, colors: [
                                 (NetworkRail.width(for: .beside), theme[ThemeKey.railBackground]),
                                 (nil, theme[ThemeKey.sidebarBackground]),
@@ -202,8 +219,12 @@ private struct RegularMobileLayout: View {
                     } else {
                         // Rounds its own corners when floating, so the tree the
                         // collapsed rail floats over the conversation isn't cut.
+                        // Stepped back, it keeps its width under the
+                        // conversation, which covers all but its rail.
                         SidebarContainer()
                             .environment(\.roundsSidebarPanel, panes == .floating)
+                            .environment(\.sidebarStepsBack, stepsBack)
+                            .frame(width: stepsBack ? SidebarMetrics.railWidth : nil, alignment: .leading)
                             .modifier(WidePane(
                                 style: panes, edge: .leading,
                                 colors: [(nil, theme[settings[.sidebarCollapsed] ? ThemeKey.railBackground : ThemeKey.sidebarBackground])],
@@ -211,24 +232,38 @@ private struct RegularMobileLayout: View {
                             ))
                     }
                 }
-                ChatColumnView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if showMembers, let buffer = selectedBuffer, let session = app.selectedSession {
-                    PaneDivider(
-                        width: settings[.memberListWidth],
-                        range: 120...320,
-                        edge: .trailing,
-                        colorKey: ThemeKey.memberListBorder,
-                        liveWidth: $memberListDragWidth
-                    ) { settings[.memberListWidth] = $0 }
-                    MemberListView(buffer: buffer, session: session)
-                        .frame(width: memberListDragWidth ?? settings[.memberListWidth])
-                        .modifier(WidePane(style: panes, edge: .trailing, colors: [(nil, theme[ThemeKey.memberListBackground])]))
-                        .transition(reduceMotion ? .identity : .move(edge: .trailing))
+                HStack(spacing: 0) {
+                    ChatColumnView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if wide.showsMembers, let buffer = selectedBuffer, let session = app.selectedSession {
+                        PaneDivider(
+                            width: settings[.memberListWidth],
+                            range: 120...320,
+                            edge: .trailing,
+                            colorKey: ThemeKey.memberListBorder,
+                            liveWidth: $memberListDragWidth
+                        ) { settings[.memberListWidth] = $0 }
+                        MemberListView(buffer: buffer, session: session)
+                            .frame(width: memberListDragWidth ?? settings[.memberListWidth])
+                            .modifier(WidePane(style: panes, edge: .trailing, colors: [(nil, theme[ThemeKey.memberListBackground])]))
+                            .transition(reduceMotion ? .identity : .move(edge: .trailing))
+                    }
                 }
+                // Over a sidebar that steps back under it.
+                .modifier(OverSteppedBackSidebar(isOn: makesRoom && usesSidebar, stepsBack: stepsBack))
             }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: showMembers)
-            .environment(\.wideLayoutWidth, Double(proxy.size.width))
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: wide.showsMembers)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: stepsBack)
+            // Only where the sidebar takes a hidden list's room for names:
+            // elsewhere a new width needn't reach the sidebar.
+            .environment(\.wideLayoutWidth, PaneDefaults.makesRoomForNames ? window : nil)
+            .environment(\.wideMemberListShown, wide.memberListShown)
+            .onChange(of: wide.hasRoom, initial: true) { _, room in
+                PaneRoom.shared.membersHaveRoom = room
+            }
+            .onChange(of: stepsBack, initial: true) { _, steps in
+                PaneRoom.shared.sidebarSteppedBack = steps
+            }
         }
         .background {
             // Behind floating panels, to the screen's edges.
@@ -258,7 +293,7 @@ private struct WidePane: ViewModifier {
     /// It rounds its own corners when floating (`roundsSidebarPanel`).
     var shapesItself = false
 
-    static let inset: CGFloat = 10
+    static let inset = WidePaneMetrics.floatingInset
 
     func body(content: Content) -> some View {
         switch style {
@@ -295,14 +330,34 @@ private struct WidePane: ViewModifier {
     }
 }
 
+/// How far floating panes sit in from the screen's edges
+/// (`navigation.panes`).
+enum WidePaneMetrics {
+    static let floatingInset: CGFloat = 10
+}
+
+/// Rail and Channels' channels, beside the rail of networks.
+enum RailAndChannelsMetrics {
+    /// The channels' widths, as `sidebar.width` sets them.
+    static let widthRange: ClosedRange<Double> = 180...360
+}
+
 /// `sidebar.wideStyle`'s `railAndChannels`: your networks in a rail, and
 /// one network's channels beside it, `sidebar.width` wide (drag its edge),
 /// or wider at the accessibility text sizes (`PaneDefaults`).
+///
+/// Where there's no room for the member list beside it and a readable
+/// conversation, the channels step back under the conversation and the
+/// rail stays (`sidebarStepsBack`): a tap on a network, ⌥⌘1 or F6 bring
+/// them forward, which hides the member list.
 private struct RailAndChannelsSidebar: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
+    @Environment(\.reducesMotion) private var reduceMotion
     @Environment(\.wideLayoutWidth) private var layoutWidth
+    @Environment(\.wideMemberListShown) private var wideMemberListShown
+    @Environment(\.sidebarStepsBack) private var stepsBack
     /// The channels' width while their edge is dragged.
     @State private var dragWidth: Double?
     /// ⌥⌘1 or F6, with a keyboard: the keys go through the channels as in
@@ -310,27 +365,45 @@ private struct RailAndChannelsSidebar: View {
     @State private var keyboard = SidebarKeyboardFocus()
     @State private var hasKeyboardFocus = false
 
-    private static let widthRange: ClosedRange<Double> = 180...360
+    private static let widthRange = RailAndChannelsMetrics.widthRange
 
     var body: some View {
         let settings = app.settings
-        let standard = settings.sidebarWidth(inWindow: layoutWidth, beside: NetworkRail.width(for: .beside))
+        let standard = settings.sidebarWidth(
+            inWindow: layoutWidth, beside: NetworkRail.width(for: .beside), memberListShown: wideMemberListShown
+        )
         let width = min(Self.widthRange.upperBound, max(Self.widthRange.lowerBound, dragWidth?.rounded() ?? standard))
         HStack(spacing: 0) {
             NetworkRail(placement: .beside)
-            if let id = RailChannelPanel.shownNetwork(app: app, uiState: uiState), let session = app.session(for: id) {
-                RailChannelPanel(session: session, hasKeyboardFocus: hasKeyboardFocus)
-                    .frame(width: width)
+            // Stepped back, under the conversation: out of reach, for
+            // VoiceOver too, until a network brings them forward.
+            HStack(spacing: 0) {
+                if let id = RailChannelPanel.shownNetwork(app: app, uiState: uiState), let session = app.session(for: id) {
+                    RailChannelPanel(session: session, hasKeyboardFocus: hasKeyboardFocus)
+                        .frame(width: width)
+                }
+                if stepsBack {
+                    // Its line, without the slider VoiceOver would still
+                    // find under the conversation (an accessibility
+                    // representation isn't hidden with its view).
+                    Rectangle()
+                        .fill(theme[ThemeKey.sidebarBorder])
+                        .frame(width: 1)
+                        .accessibilityHidden(true)
+                } else {
+                    PaneDivider(width: width, range: Self.widthRange, edge: .leading, liveWidth: $dragWidth) { newWidth in
+                        settings[.sidebarWidth] = newWidth.rounded()
+                    }
+                    .overlay {
+                        Rectangle()
+                            .fill(theme[ThemeKey.sidebarBorder])
+                            .frame(width: 1)
+                            .allowsHitTesting(false)
+                    }
+                }
             }
-            PaneDivider(width: width, range: Self.widthRange, edge: .leading, liveWidth: $dragWidth) { newWidth in
-                settings[.sidebarWidth] = newWidth.rounded()
-            }
-            .overlay {
-                Rectangle()
-                    .fill(theme[ThemeKey.sidebarBorder])
-                    .frame(width: 1)
-                    .allowsHitTesting(false)
-            }
+            .accessibilityHidden(true, isEnabled: stepsBack)
+            .allowsHitTesting(!stepsBack)
         }
         .modifier(SidebarKeyboardArea(keyboard: keyboard, hasKeyboardFocus: $hasKeyboardFocus, folds: false))
         .environment(\.sidebarKeyboardFocus, keyboard.handle)
@@ -340,9 +413,12 @@ private struct RailAndChannelsSidebar: View {
             uiState.railNetwork = nil
         }
         // The keyboard starts on the conversation, among its network's
-        // channels, whichever network was tapped last.
+        // channels, whichever network was tapped last. With them stepped
+        // back, it brings them forward.
         .onChange(of: hasKeyboardFocus) { _, focused in
-            if focused { uiState.railNetwork = nil }
+            guard focused else { return }
+            uiState.railNetwork = nil
+            if stepsBack { SidebarStepBack.bringForward(settings) }
         }
     }
 }
@@ -397,7 +473,7 @@ private struct CompactMobileLayout: View {
                 ChatColumnView()
                     // Under a panel, VoiceOver reads the panel and the
                     // dimmed Close button, not the conversation it covers.
-                    .accessibilityHidden(panel != nil)
+                    .accessibilityHidden(true, isEnabled: panel != nil)
                     .overlay {
                         if panel != nil || panelDrag != nil {
                             Color.black.opacity(0.35 * openness(width: panelWidth))

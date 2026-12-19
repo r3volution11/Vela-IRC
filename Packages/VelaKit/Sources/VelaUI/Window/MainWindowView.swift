@@ -20,6 +20,13 @@ import VelaTheme
 /// tokens. A custom split (not NavigationSplitView) keeps the system glass
 /// sidebar from overriding the theme; themes opt into macOS materials with
 /// `vibrancy` (see `SurfaceFill` and `ThemeVibrancy`).
+///
+/// Making room for the conversation (`navigation.whenNoRoom`, Keep Both
+/// Open by default on the Mac), it decides what fits as it's laid out,
+/// from the window's width (`PaneDefaults`): the member list starts hidden
+/// where it doesn't fit beside the sidebar and a readable conversation,
+/// and shown there, the sidebar steps back under the conversation to its
+/// rail.
 struct MainWindowView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -36,8 +43,9 @@ struct MainWindowView: View {
     /// Stacked vertically inside the narrow rail, side by side whenever the
     /// sidebar (or the hover-expanded rail) is wide enough.
     private var trafficLightLayout: TrafficLightLayout {
+        // A sidebar stepped back shows its rail too.
         let usesRail = style.navigationStyle == .sidebar
-            && app.settings[.sidebarCollapsed]
+            && (app.settings[.sidebarCollapsed] || PaneRoom.shared.sidebarSteppedBack)
             && !uiState.isRailHoverExpanded
         return usesRail ? .vertical(columnWidth: SidebarMetrics.railWidth) : .horizontal(stripHeight: 52)
     }
@@ -45,27 +53,54 @@ struct MainWindowView: View {
     var body: some View {
         let settings = app.settings
         let selectedBuffer = app.selectedBuffer
-        let showMembers = settings.memberListShown && selectedBuffer?.kind == .channel
+        let usesSidebar = style.navigationStyle == .sidebar
+        let makesRoom = settings.makesRoomForConversation
 
-        HStack(spacing: 0) {
-            if style.navigationStyle == .sidebar {
-                SidebarContainer()
+        // The window's width as it's laid out, for what fits (unread with
+        // Keep Both Open, the Mac's default, which lays out as it always has).
+        GeometryReader { proxy in
+            let wide = settings.widePanes(
+                navigation: style.navigationStyle, fontSize: style.fontSize,
+                window: makesRoom ? Double(proxy.size.width) : nil, isChannel: selectedBuffer?.kind == .channel
+            )
+            let stepsBack = wide.sidebarStepsBack
+            HStack(spacing: 0) {
+                if usesSidebar {
+                    // Stepped back, it keeps its width under the
+                    // conversation, which covers all but its rail.
+                    SidebarContainer()
+                        .environment(\.sidebarStepsBack, stepsBack)
+                        .frame(width: stepsBack ? SidebarMetrics.railWidth : nil, alignment: .leading)
+                }
+
+                HStack(spacing: 0) {
+                    ChatColumnView()
+                        .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
+
+                    if wide.showsMembers, let buffer = selectedBuffer, let session = app.selectedSession {
+                        PaneDivider(
+                            width: settings[.memberListWidth],
+                            range: 120...320,
+                            edge: .trailing,
+                            colorKey: ThemeKey.memberListBorder,
+                            liveWidth: $memberListDragWidth
+                        ) { settings[.memberListWidth] = $0 }
+                        MemberListView(buffer: buffer, session: session)
+                            .frame(width: memberListDragWidth ?? settings[.memberListWidth])
+                            .transition(reduceMotion ? .identity : .move(edge: .trailing))
+                    }
+                }
+                // Over a sidebar that steps back under it.
+                .modifier(OverSteppedBackSidebar(isOn: makesRoom && usesSidebar, stepsBack: stepsBack))
             }
-
-            ChatColumnView()
-                .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
-
-            if showMembers, let buffer = selectedBuffer, let session = app.selectedSession {
-                PaneDivider(
-                    width: settings[.memberListWidth],
-                    range: 120...320,
-                    edge: .trailing,
-                    colorKey: ThemeKey.memberListBorder,
-                    liveWidth: $memberListDragWidth
-                ) { settings[.memberListWidth] = $0 }
-                MemberListView(buffer: buffer, session: session)
-                    .frame(width: memberListDragWidth ?? settings[.memberListWidth])
-                    .transition(reduceMotion ? .identity : .move(edge: .trailing))
+            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: wide.showsMembers)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: stepsBack)
+            .environment(\.wideMemberListShown, wide.memberListShown)
+            .onChange(of: wide.hasRoom, initial: true) { _, room in
+                PaneRoom.shared.membersHaveRoom = room
+            }
+            .onChange(of: stepsBack, initial: true) { _, steps in
+                PaneRoom.shared.sidebarSteppedBack = steps
             }
         }
         // Tabs in the title bar give way to another layout where they
@@ -104,7 +139,6 @@ struct MainWindowView: View {
         .focusedSceneValue(\.isVelaMainWindow, true)
         .ignoresSafeArea()
         .frame(minWidth: 640, minHeight: 420)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: showMembers)
         // A new layout (navigation.style) isn't animated: an animation here
         // covered the whole window, resizing the chat column and laying out
         // the message list on every frame for its whole length. Switching

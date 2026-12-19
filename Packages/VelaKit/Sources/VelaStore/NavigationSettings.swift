@@ -76,6 +76,31 @@ public enum WidePaneStyle: String, Codable, Sendable, CaseIterable, SettingValue
     case floating
 }
 
+/// What the wide layouts (the Mac's window, an iPad's) do when the sidebar,
+/// a readable conversation and the member list don't all fit
+/// (`navigation.whenNoRoom`): Settings → Layout → When There's No Room for
+/// Both Lists. iPhone's member list is a panel, so it never applies there.
+public enum WhenNoRoom: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// Make Room for the Conversation: the member list starts hidden, and
+    /// shown, the sidebar steps back under the conversation to a strip of
+    /// icons, until a tap on it brings it back and closes the list.
+    case makeRoom
+    /// Keep Both Open: both lists stay, and the conversation gets narrower,
+    /// as Vela did before 2.5.
+    case keepBoth
+}
+
+extension WhenNoRoom {
+    /// The default: Make Room on iPad, and Keep Both on the Mac, so a Mac
+    /// window goes on as it was. (On iPhone it means nothing.) The settings
+    /// reference shows both (website/scripts/generate.mjs).
+    #if os(macOS)
+    public static let deviceDefault: WhenNoRoom = .keepBoth
+    #else
+    public static let deviceDefault: WhenNoRoom = .makeRoom
+    #endif
+}
+
 /// When the server row of the two-level tab stack is shown.
 public enum ServerTabRowMode: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
     /// Hidden when there's only one network.
@@ -110,6 +135,13 @@ extension SettingKey where Value == WidePaneStyle {
     public static var navigationPanes: SettingKey<WidePaneStyle> {
         .init("navigation.panes", default: .edgeToEdge,
               summary: "On iPad, and on big iPhones in landscape: edgeToEdge runs the sidebar and the member list from the top of the screen to the bottom in their own colors; floating makes them rounded panels a little in from the edges. The Mac ignores it.")
+    }
+}
+
+extension SettingKey where Value == WhenNoRoom {
+    public static var navigationWhenNoRoom: SettingKey<WhenNoRoom> {
+        .init("navigation.whenNoRoom", default: WhenNoRoom.deviceDefault,
+              summary: "On iPad and the Mac, when the sidebar, a readable conversation and the member list don't all fit in the window: makeRoom starts the member list hidden, and once you show it, the sidebar steps back to a strip of icons under the conversation until you tap it, which brings the sidebar back and hides the list; keepBoth keeps both lists open and makes the conversation narrower. A readable conversation is 300 points wide at 13-point text, and wider as the text grows. makeRoom by default on iPad, keepBoth on the Mac. iPhone, whose member list slides over the conversation, ignores it.")
     }
 }
 
@@ -170,6 +202,7 @@ enum NavigationSettingsCatalog {
             SettingKey.sidebarWideStyle.descriptor,
             SettingKey.navigationPanes.descriptor,
             SettingKey.navigationPanelButtons.descriptor,
+            SettingKey.navigationWhenNoRoom.descriptor,
             SettingKey.tabsPlacement.descriptor,
             SettingKey.tabsTitleBarFallback.descriptor,
             SettingKey.tabsServerRow.descriptor,

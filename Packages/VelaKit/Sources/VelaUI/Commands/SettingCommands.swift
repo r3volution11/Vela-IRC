@@ -289,6 +289,7 @@ enum SettingCommands {
         "sidebar.wideStyle": "Chooses how the sidebar shows beside the conversation on iPad",
         "navigation.panes": "Chooses whether the sidebar and member list float on iPad",
         "navigation.panelButtons": "Shows buttons that open the sidebar and the member list",
+        "navigation.whenNoRoom": "Chooses whether the sidebar steps back when both lists don't fit",
         "tabs.showUnreadBadges": "Shows unread and mention counts on tabs",
         "tabs.showCloseButtons": "Turns a tab's icon into a close button when you point at it",
         "tabs.titleBarFallback": "Chooses what shows where tabs in the title bar don't fit",

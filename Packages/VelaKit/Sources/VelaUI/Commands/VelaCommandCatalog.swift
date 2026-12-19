@@ -247,16 +247,23 @@ struct VelaCommandCatalog {
             )
         }
         let collapsed = settings[.sidebarCollapsed]
+        // Stepped back for the member list (`PaneDefaults`), it comes
+        // forward, as the rail's sidebar button brings it.
+        let steppedBack = PaneRoom.shared.sidebarSteppedBack && settings[.navigationStyle] == .sidebar
         let settings = settings
         return VelaCommand(
             id: "view.toggleSidebar", category: .view, title: "Toggle Sidebar",
             summary: "Shrinks the sidebar to a strip of icons, or widens it again",
-            menuTitle: collapsed ? "Expand Sidebar" : "Collapse Sidebar",
+            menuTitle: steppedBack ? SidebarStepBack.showTitle : collapsed ? "Expand Sidebar" : "Collapse Sidebar",
             shortcut: Shortcuts.toggleSidebar,
             keywords: ["rail", "collapse", "expand"],
             isEnabled: settings[.navigationStyle] == .sidebar
         ) {
-            settings[.sidebarCollapsed].toggle()
+            if steppedBack {
+                SidebarStepBack.bringForward(settings)
+            } else {
+                settings[.sidebarCollapsed].toggle()
+            }
         }
     }
 

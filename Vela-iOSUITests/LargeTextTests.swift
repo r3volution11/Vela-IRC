@@ -11,7 +11,8 @@ import XCTest
 /// with no networks, each with a screenshot to look over for text that's
 /// cut off or overlapping. Written for iPhone, and they pass on an iPad
 /// too, where the sidebar is beside the conversation, wider by the member
-/// list's room: at this size the list starts hidden (`PadSidebarTests`).
+/// list's room: at this size the list starts hidden, and shown, the sidebar
+/// steps back to its rail (`PadSidebarTests`).
 /// Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
@@ -187,6 +188,31 @@ final class LargeTextTests: XCTestCase {
         // Results come after a short pause in typing.
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         shot("message search")
+    }
+
+    /// iPad: the member list shown, so the sidebar steps back to its rail
+    /// under the conversation. The rail's initials fit their tiles (they
+    /// showed "…" at this size), and a touch and hold shows a name large.
+    func testTheSidebarSteppedBack() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
+        launch(["--set", "memberList.visible=true"])
+        XCTAssertTrue(app.buttons["Show Sidebar"].waitForExistence(timeout: 10), "the sidebar stepped back")
+        let swift = app.buttons.matching(NSPredicate(format: "label == '#swift'")).firstMatch
+        XCTAssertTrue(swift.exists && swift.isHittable, "#swift's tile in the strip")
+        shot("sidebar stepped back")
+    }
+
+    /// Settings → Layout's last section, When There's No Room for Both
+    /// Lists: on iPad (and the Mac), not iPhone.
+    func testSettingsLayoutWhenThereIsNoRoom() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: iPhone's member list is a panel")
+        launch(["--settings-pane", "layout", "--settings-scroll", "9999"], waitForComposer: false)
+        XCTAssertTrue(app.navigationBars["Layout"].waitForExistence(timeout: 20), "Settings → Layout")
+        let title = app.staticTexts["When There's No Room for Both Lists"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the section")
+        XCTAssertTrue(app.buttons["Make Room for the Conversation"].exists, "its choices")
+        XCTAssertTrue(app.buttons["Keep Both Open"].exists)
+        shot("settings layout, when there's no room")
     }
 
     func testTheRailsChannels() {

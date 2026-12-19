@@ -442,6 +442,20 @@ struct SidebarActivityIndicator: View {
     }
 }
 
+#if os(iOS)
+extension View {
+    /// The Large Content Viewer, only while `isOn`.
+    @ViewBuilder
+    fileprivate func accessibilityShowsLargeContentViewer<Content: View>(_ isOn: Bool, @ViewBuilder _ content: () -> Content) -> some View {
+        if isOn {
+            accessibilityShowsLargeContentViewer(content)
+        } else {
+            self
+        }
+    }
+}
+#endif
+
 /// Small borderless icon button drawn with sidebar tokens.
 struct SidebarIconButton: View {
     @Environment(\.theme) private var theme
@@ -451,6 +465,11 @@ struct SidebarIconButton: View {
     /// It's then filled in on the selected row's background, and VoiceOver
     /// hears it selected.
     var isSelected = false
+    /// A touch and hold shows the name large (the Large Content Viewer).
+    /// Off for a button whose touch and hold opens a menu instead, which
+    /// shows the name large as its first item: the viewer would take the
+    /// touch, and the menu would never open.
+    var showsLargeContent = true
     let action: () -> Void
 
     @State private var hovering = false
@@ -475,7 +494,7 @@ struct SidebarIconButton: View {
         .buttonStyle(.plain)
         .help(help)
         #if os(iOS)
-        .accessibilityShowsLargeContentViewer {
+        .accessibilityShowsLargeContentViewer(showsLargeContent) {
             Label(help, systemImage: systemImage)
         }
         #endif

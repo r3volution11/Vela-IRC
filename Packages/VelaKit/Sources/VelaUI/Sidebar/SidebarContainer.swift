@@ -15,6 +15,12 @@ import VelaTheme
 /// It's the window's `.navigation` area: ⌥⌘1 or F6 give it the keyboard
 /// focus, and the keys move through the tree or the rail alike
 /// (`SidebarKeyboard`). The focus stays here as the tree and the rail swap.
+///
+/// Where there's no room for the member list beside it and a readable
+/// conversation, it steps back (`PaneDefaults`): it keeps its width, under
+/// the conversation, which slides over all but its rail. The rail's
+/// sidebar button, a swipe right on it, ⌥⌘1 or F6 bring it forward, which
+/// hides the member list.
 struct SidebarContainer: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -24,6 +30,11 @@ struct SidebarContainer: View {
     /// The iPad's wide layout's width, for the sidebar's default there
     /// (`PaneDefaults`).
     @Environment(\.wideLayoutWidth) private var layoutWidth
+    /// Whether the wide layout shows the member list, as it decided.
+    @Environment(\.wideMemberListShown) private var wideMemberListShown
+    /// Stepped back under the conversation to its rail, for the member
+    /// list's room.
+    @Environment(\.sidebarStepsBack) private var stepsBack
 
     @State private var railHovering = false
     @State private var overlayHovering = false
@@ -40,12 +51,18 @@ struct SidebarContainer: View {
     var body: some View {
         let settings = app.settings
         let collapsed = settings[.sidebarCollapsed]
-        let width = SidebarMetrics.clampedWidth(dragWidth?.rounded() ?? settings.sidebarWidth(inWindow: layoutWidth))
+        let width = SidebarMetrics.clampedWidth(
+            dragWidth?.rounded() ?? settings.sidebarWidth(inWindow: layoutWidth, memberListShown: wideMemberListShown)
+        )
+        // Stepped back, the rail is the strip the conversation leaves.
+        let showsRail = collapsed || stepsBack
 
         ZStack(alignment: .topLeading) {
-            if collapsed {
+            if showsRail {
                 SidebarRailView(hasKeyboardFocus: hasKeyboardFocus, onReorderingChange: { railReordering = $0 })
                     .onHover { inside in
+                        // The tree is under the conversation, not floated.
+                        guard !stepsBack else { return }
                         railHovering = inside
                         updateHoverExpansion()
                     }
@@ -99,9 +116,24 @@ struct SidebarContainer: View {
             }
         }
         .environment(\.sidebarKeyboardFocus, keyboard.handle)
-        // Lets the floating tree (and the divider's grab area) sit above the chat.
+        // Lets the floating tree (and the divider's grab area) sit above the
+        // chat. (A conversation over the sidebar stepped back sits above
+        // this: `OverSteppedBackSidebar`.)
         .zIndex(1)
         .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: collapsed)
+        // Stepping back keeps the sidebar's own frame: the tree and the
+        // rail crossfade, which Reduce Motion keeps (nothing moves).
+        .animation(reduceMotion ? (collapsed ? nil : .easeInOut(duration: 0.2)) : .snappy(duration: 0.28), value: stepsBack)
+        .onChange(of: stepsBack) {
+            hoverTask?.cancel()
+            railHovering = false
+            uiState.isRailHoverExpanded = false
+        }
+        // ⌥⌘1 or F6 into a sidebar that's stepped back bring it forward, as
+        // its sidebar button does.
+        .onChange(of: hasKeyboardFocus) { _, focused in
+            if focused, stepsBack { SidebarStepBack.bringForward(settings) }
+        }
         .onChange(of: collapsed) {
             hoverTask?.cancel()
             railHovering = false
@@ -150,6 +182,11 @@ struct SidebarContainer: View {
                 let dx = value.translation.width
                 guard abs(dx) > 40, abs(dx) > abs(value.translation.height) * 1.5, (dx > 0) == opens,
                       !railReordering, !overlayReordering else { return }
+                // Stepped back, a swipe right brings the sidebar forward.
+                if opens, stepsBack {
+                    SidebarStepBack.bringForward(app.settings)
+                    return
+                }
                 if opens {
                     // Pinned for touch even if a hover floated it first.
                     guard !uiState.isRailPeekByTouch else { return }
