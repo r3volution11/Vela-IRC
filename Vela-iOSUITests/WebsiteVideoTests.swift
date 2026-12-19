@@ -399,7 +399,7 @@ final class WebsiteVideoTests: XCTestCase {
         // clip), and hold over the drop target before letting go.
         let target = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
         marisol.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.9, thenDragTo: target, withVelocity: XCUIGestureVelocity(rawValue: 400), thenHoldForDuration: 0.7)
+            .press(forDuration: 0.6, thenDragTo: target, withVelocity: XCUIGestureVelocity(rawValue: 400), thenHoldForDuration: 0.7)
         wait(for: tile(3, of: 3))
         pause(1.0)
 
