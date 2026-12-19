@@ -784,6 +784,10 @@ extension LinkSelectionTests {
             for theme in ["Vela Night", "Vela Day"] {
                 app.settings[.appearanceSwitching] = .fixed
                 app.settings[.appearanceTheme] = theme
+                // The scene's own light, whatever the date: in December,
+                // with Reduce Motion on (as on CI), Santa stands in front
+                // of the moon or the sun.
+                app.settings[.appearanceCelebrateHolidays] = false
                 let hosted = try await host(EmptyStateView(), app: app, size: size)
                 defer { hosted.close() }
                 #expect(texts(in: hosted.window).contains("Welcome to Vela"), "\(size)")

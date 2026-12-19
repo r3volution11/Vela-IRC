@@ -640,14 +640,14 @@ struct VelaCommandCatalog {
         ]
     }
 
-    /// Snow in December and other holiday touches
+    /// December's snow and Santa, and other holiday touches
     /// (`appearance.celebrateHolidays`).
     var celebrateHolidays: VelaCommand {
         let settings = settings
         return VelaCommand(
             id: "theme.celebrateHolidays", category: .theme, title: "Toggle Holiday Touches",
-            summary: "Shows or hides snow on the welcome scene in December, and other small touches on holidays",
-            keywords: ["holidays", "snow", "december", "christmas", "winter", "seasonal"],
+            summary: "Shows or hides December's snow and Santa, and other holiday touches",
+            keywords: ["holidays", "snow", "santa", "sleigh", "december", "christmas", "winter", "seasonal"],
             isChecked: settings[.appearanceCelebrateHolidays]
         ) { settings[.appearanceCelebrateHolidays].toggle() }
     }
