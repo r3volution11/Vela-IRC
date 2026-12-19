@@ -42,39 +42,12 @@ nonisolated struct WhatsNewHeadline: Identifiable, Hashable, Sendable {
 /// (iPhone and iPad) or videos-mac.sh, link each clip and poster into
 /// `Resources/WhatsNew/` with a `.copy` for each in Package.swift, and
 /// add the headlines here under the bare version (`AppVersion.number`). A
-/// few clips, about 2 MB in all: they're in every copy of Vela.
+/// few clips, about 2 MB in all: they're in every copy of Vela. What's New
+/// shows only the running version's, so the release before's go: their
+/// entry here, their links and their `.copy`s (the site keeps its videos).
+/// 2.0's went with 2.5.
 nonisolated enum WhatsNewHeadlines {
     static let byVersion: [String: [WhatsNewHeadline]] = [
-        "2.0": [
-            WhatsNewHeadline(
-                id: "iphone-and-ipad",
-                title: "Vela on iPhone and iPad",
-                line: "The same Vela, made for touch: swipe right for your channels, and left for the people in them.",
-                clip: "iphone-navigation",
-                pixelSize: CGSize(width: 600, height: 1304)
-            ),
-            WhatsNewHeadline(
-                id: "find-your-people",
-                title: "Find Your People",
-                line: "Discover finds channels about what you're into, on your networks and across IRC.",
-                clip: "mac-discover",
-                pixelSize: CGSize(width: 1280, height: 800)
-            ),
-            WhatsNewHeadline(
-                id: "day-and-night",
-                title: "Themes for Day and Night",
-                line: "Vela Night is the new default, and Vela can change to a day theme with Light Mode or at sunrise.",
-                clip: "mac-themes",
-                pixelSize: CGSize(width: 1280, height: 800)
-            ),
-            WhatsNewHeadline(
-                id: "command-palette",
-                title: "Every Command, Explained",
-                line: "Each command in the palette says what it does, and every switch and choice in Settings is there too.",
-                clip: "mac-command-palette",
-                pixelSize: CGSize(width: 1280, height: 800)
-            ),
-        ],
         // Recorded with the input shown (`--show-touches`): the marks at
         // the pointer and under the finger, and the keys at the bottom left.
         "2.5": [
