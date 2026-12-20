@@ -72,6 +72,24 @@ shot() {
 shot home-night 1400x900 1600 --theme "Vela Night" --preset modern
 shot home-day   1400x900 1600 --theme "Vela Day"  --preset modern
 
+# The hero's candidates with Vela 2.5's tiles, in the same window, with
+# space between the tiles (navigation.tileGap, 0–12 points: above 0, each
+# tile is a rounded panel over the theme's tile.gap color) and #vela the
+# active tile: hero-tiles-2, #vela beside #vela-offtopic and its translated
+# lines, 8 points apart; hero-tiles-3, #vela on the left and #swift over
+# #vela-offtopic on its right (--tile-splits: Split Right, then Split Down),
+# 8 apart; hero-tiles-3-wide, the same at the widest gap, 12. Each is
+# <name>-night and <name>-day. hero_tiles <name> <gap> [demo args…]
+hero_tiles() {
+  local name=$1 gap=$2
+  shift 2
+  shot "$name-night" 1400x900 1600 --theme "Vela Night" --preset modern --set "navigation.tileGap=$gap" "$@" --active-tile 1
+  shot "$name-day"   1400x900 1600 --theme "Vela Day"   --preset modern --set "navigation.tileGap=$gap" "$@" --active-tile 1
+}
+hero_tiles hero-tiles-2      8  --tile "#vela" --tile "#vela-offtopic"
+hero_tiles hero-tiles-3      8  --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --tile-splits trailing,bottom
+hero_tiles hero-tiles-3-wide 12 --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --tile-splits trailing,bottom
+
 # First launch: the welcome screen (Find Your People) before any network is
 # added, at night in the default dark theme and by day in the light one;
 # with a topic's channels; and Quick Connect, drawn on its own (a sheet
