@@ -264,6 +264,10 @@ fi
 
 # The time on the status bar, and on the demo's clock (24-hour, HH:MM).
 clock="09:41"
+# A day with no holiday touches (--holiday-date), so the welcome scene looks
+# as it does most of the year, with no December snow or Santa, whatever the
+# month (WebsiteScreenshotTests' shots give the same day).
+holiday="2026-05-12"
 
 work="$(mktemp -d -t vela-screenshots-ios)"
 created=()                   # the Simulators this run made, by UDID
@@ -457,7 +461,7 @@ shot() {
   shift 4
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --demo-clock "$clock" --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --holiday-date "$holiday" --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
     ! sleep "$settle" ||
     ! { [[ $udid != "$ipad" ]] || { status_time "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
@@ -477,7 +481,7 @@ shot() {
 # wait for a cold start or for the demo's images to download.
 warm_up() {
   appearance "$1" night
-  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" \
+  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" \
     --theme "Vela Night" --preset modern >/dev/null
   sleep $(( settle + 8 ))
 }

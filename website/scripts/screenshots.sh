@@ -46,8 +46,10 @@ mkdir -p "$out"
 # Every shot's demo starts its clock at 9:41, as the iPhone and iPad shots
 # do (screenshots-ios.sh): the messages show the same times in every shot,
 # however long the run takes, and #vela never crosses midnight into a Today
-# divider, whatever the time of day.
-clock=(--demo-clock 9:41)
+# divider, whatever the time of day. They're dated a day with no holiday
+# touches too (--holiday-date), so the welcome scene looks as it does most
+# of the year, with no December snow or Santa, whatever the month.
+clock=(--demo-clock 9:41 --holiday-date 2026-05-12)
 
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
