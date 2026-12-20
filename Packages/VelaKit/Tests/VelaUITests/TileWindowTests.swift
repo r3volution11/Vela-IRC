@@ -422,7 +422,7 @@ extension LinkSelectionTests.TileHostedTests {
         drag.begin(media.id, at: .zero)
         drag.move(to: try point(over: swift.id, .edge(.bottom), in: drag))
         try await hosted.settle()
-        let target = try #require(drag.end())
+        let target = try #require(drag.end(in: hosted.app))
         #expect(target.tile == swift.id && target.drop == .edge(.bottom))
         #expect(!drag.isDragging)
         hosted.app.drop(media, on: target.tile, at: target.drop)
@@ -443,7 +443,7 @@ extension LinkSelectionTests.TileHostedTests {
         let macdevTile = try #require(hosted.app.tileGroup?.layout.tiles.first)
         drag.begin(swift.id, at: .zero)
         drag.move(to: try point(over: macdevTile.id, .middle, in: drag))
-        let target = try #require(drag.end())
+        let target = try #require(drag.end(in: hosted.app))
         #expect(target.drop == .middle)
         hosted.app.drop(swift, on: target.tile, at: target.drop)
         #expect(hosted.app.tileGroup?.layout.tiles.map { $0.bufferID?.foldedName ?? "-" } == ["#swift", "#macdev", "#vela-offtopic"])
@@ -458,10 +458,35 @@ extension LinkSelectionTests.TileHostedTests {
         let solo = hosted.app.activeTileID
         drag.begin(media.id, at: .zero)
         drag.move(to: try point(over: solo, .edge(.trailing), in: drag))
-        let target = try #require(drag.end())
+        let target = try #require(drag.end(in: hosted.app))
         hosted.app.drop(media, on: target.tile, at: target.drop)
         #expect(hosted.app.tilesOnScreen)
         #expect(hosted.app.tileGroup?.layout.tiles.last?.bufferID == media.id)
+    }
+
+    /// A split while the tiles are parked brings them back first, as Split
+    /// Right does, so the one conversation offers no edge: only Replace.
+    @Test func whileTheTilesAreParkedTheOneConversationOffersNoSplit() async throws {
+        let hosted = try await hostTiles(["#macdev", "#swift"]) { app in
+            app.settings[.memberListVisible] = false
+        }
+        defer { hosted.close() }
+        let session = try hosted.session("Libera.Chat")
+        let media = try #require(session.buffer(named: "#media"))
+        hosted.app.parkTiles(selecting: try #require(session.buffer(named: "#vela-offtopic")))
+        try await hosted.settle()
+        let drag = hosted.uiState.tileDrag
+        let solo = hosted.app.activeTileID
+        drag.begin(media.id, at: .zero)
+        drag.move(to: try point(over: solo, .edge(.trailing), in: drag))
+        #expect(drag.target(at: drag.location, in: hosted.app) == nil, "no Split Right")
+        drag.move(to: try point(over: solo, .middle, in: drag))
+        let target = try #require(drag.end(in: hosted.app))
+        #expect(target.tile == solo && target.drop == .middle)
+        hosted.app.drop(media, on: target.tile, at: target.drop)
+        #expect(!hosted.app.tilesOnScreen, "still parked")
+        #expect(hosted.app.selectedBuffer?.name == "#media", "in #vela-offtopic's place")
+        #expect(hosted.app.tileGroup?.layout.count == 2)
     }
 
     @Test func escapeLetsGoWithoutDropping() async throws {
@@ -471,7 +496,7 @@ extension LinkSelectionTests.TileHostedTests {
         drag.begin(try #require(try hosted.session("Libera.Chat").buffer(named: "#media")).id, at: .zero)
         drag.cancel()
         #expect(!drag.isDragging)
-        #expect(drag.end() == nil || true)
+        #expect(drag.end(in: hosted.app) == nil || true)
         #expect(hosted.app.tileGroup?.layout.count == 2)
     }
 

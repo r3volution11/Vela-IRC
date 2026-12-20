@@ -241,6 +241,13 @@ nonisolated public struct TileReinsertion: Hashable, Sendable {
     var fraction: Double
     /// Whether it was the active tile.
     public var wasActive: Bool
+    /// The group it was taken from (``TileGroup/id``), when the app took
+    /// it: it goes back only into that one, never into tiles made since.
+    var groupID: UUID?
+    /// When taking it out untiled the tiles on screen, the tile left on as
+    /// the window's one tile: they tile again while it's still that tile,
+    /// showing what it did.
+    var tileLeft: Tile?
 }
 
 /// Tiles and how they're laid out: the tree, the active tile, and the order

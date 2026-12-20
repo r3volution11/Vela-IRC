@@ -82,7 +82,7 @@ Where it would go fills with your accent color, with a label saying what letting
 - **Near a tile's edge,** the half of the tile it would take: <Device mac ipad>**Split Left**, **Split Right**, **Split Up** or **Split Down**</Device><Device iphone>**Split**</Device>. Letting go opens it in a new tile on that side. A conversation that's already in a tile moves its tile there.
 - **In a tile's middle,** the whole tile: **Replace** shows it in that tile, in place of what's there, and **Swap**, for a conversation that's in another tile, swaps the two tiles' places.
 
-With no tiles yet, drop a conversation on an edge of the one you're in to make the first split.
+With no tiles yet, drop a conversation on an edge of the one you're in to make the first split. While your tiles are [parked](#tabs), the conversation showing on its own has only its middle: **Replace** shows a conversation that isn't in a tile in its place. A split there would bring the tiles back, as **Split Right** does.
 
 Every drag has a command too: **Open in New Tile**, and in a [tile's menu](#tile-menu), **Split**, **Swap With** and **Move Beside**.
 
@@ -123,7 +123,7 @@ On iPhone, the tiles follow the shape of the screen instead: see [Tiles on iPhon
 ## Close Tiles {#close}
 
 - **Close Tile** (<kbd>⌃⌘W</kbd>, in **View → Tiles** and a [tile's menu](#tile-menu)) takes the active tile away and keeps its conversation open, in the sidebar and the tabs. The tile you were in before takes over. In an empty tile, its **×** does the same.
-- **Close Tab** (<kbd>⌘W</kbd>), or a tab's **×**, does what it always does to the active tile's conversation: it removes, leaves or hides the channel, or closes the private conversation. The tile goes with it. Undo right after (<Device mac><kbd>⌘Z</kbd></Device><Device touch>**Undo** in the notice, or <kbd>⌘Z</kbd></Device>) puts the conversation back in its tile.
+- **Close Tab** (<kbd>⌘W</kbd>), or a tab's **×**, does what it always does to the active tile's conversation: it removes, leaves or hides the channel, or closes the private conversation. The tile goes with it. Undo right after (<Device mac><kbd>⌘Z</kbd></Device><Device touch>**Undo** in the notice, or <kbd>⌘Z</kbd></Device>) puts the conversation back in its tile. If you've untiled since, or it was one of two [parked](#tabs) tiles, it comes back on its own.
 - **Untile**, in **View → Tiles** and a tile's menu, closes every tile but the active one, whose conversation stays on screen on its own. No conversation is closed.
 
 Closing tiles down to one untiles the window too.

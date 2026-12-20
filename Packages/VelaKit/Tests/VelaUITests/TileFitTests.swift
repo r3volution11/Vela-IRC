@@ -6,6 +6,7 @@ import CoreGraphics
 import Foundation
 import Testing
 @testable import VelaCore
+import VelaStore
 @testable import VelaUI
 
 /// Where tiles go (`TileGeometry`), when they fold (`TileFit`), and what a
@@ -444,6 +445,63 @@ import Testing
         #expect(TileDropZone.label(for: .edge(.trailing), swaps: true, oneSplit: true) == "Split")
         #expect(TileDropZone.label(for: .middle, swaps: true, oneSplit: true) == "Swap")
         #expect(TileDropZone.label(for: .middle, swaps: false, oneSplit: true) == "Replace")
+    }
+
+    @Test func withTheTilesParkedTheConversationOnItsOwnOffersNoSplit() {
+        // A split then brings the tiles back, as Split Right does.
+        for edge in TileEdge.allCases {
+            #expect(!TileDropZone.offers(.edge(edge), tilesParked: true, draggingTiled: false))
+            #expect(!TileDropZone.offers(.edge(edge), tilesParked: true, draggingTiled: true))
+            #expect(TileDropZone.offers(.edge(edge), tilesParked: false, draggingTiled: false))
+            #expect(TileDropZone.offers(.edge(edge), tilesParked: false, draggingTiled: true))
+        }
+        #expect(TileDropZone.offers(.middle, tilesParked: true, draggingTiled: false), "Replace")
+        #expect(!TileDropZone.offers(.middle, tilesParked: true, draggingTiled: true), "it would show the tiles, not replace")
+        #expect(TileDropZone.offers(.middle, tilesParked: false, draggingTiled: true), "Swap")
+        #expect(TileDropZone.offers(.middle, tilesParked: false, draggingTiled: false), "Replace")
+    }
+
+    /// `TileDrag` asks the app whether the tiles are parked.
+    @MainActor @Test func aDragFindsNoSplitBesideTheConversationOnItsOwnWhileTheTilesAreParked() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "VelaDropZone-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let app = AppModel(
+            settings: SettingsStore(fileURL: folder.appending(path: "settings.json"), watchForChanges: false),
+            networkStore: NetworkConfigStore(fileURL: folder.appending(path: "networks.json")),
+            database: nil,
+            isDemo: true
+        )
+        DemoContent.populate(app, selectsChannel: false)
+        app.tileLimit = 6
+        let channels = try #require(app.sessions.first?.channels)
+        try #require(channels.count >= 4)
+        app.select(channels[0])
+        #expect(app.openInNewTile(channels[1]) != nil)
+        app.parkTiles(selecting: channels[2])
+
+        // The window's one tile, 800 by 600.
+        let drag = TileDrag()
+        let area = CGRect(x: 0, y: 0, width: 800, height: 600)
+        drag.areaFrame = area
+        drag.geometry = TileGeometry(.tile(Tile(id: app.soloTileID, bufferID: channels[2].id)), in: area, spacing: 1)
+        let rightEdge = CGPoint(x: 790, y: 300)
+        let middle = CGPoint(x: 400, y: 300)
+
+        drag.begin(channels[3].id, at: rightEdge)
+        #expect(drag.target(at: rightEdge, in: app) == nil, "no Split Right")
+        #expect(drag.target(at: middle, in: app)?.drop == .middle, "Replace")
+        drag.cancel()
+        // A tiled one shows the tiles wherever it's let go: nothing offered.
+        drag.begin(channels[0].id, at: middle)
+        #expect(drag.target(at: middle, in: app) == nil)
+        drag.cancel()
+
+        // Without tiles, the edge makes the first split.
+        app.untile()
+        drag.begin(channels[3].id, at: rightEdge)
+        #expect(drag.target(at: rightEdge, in: app)?.drop == .edge(.trailing))
+        drag.cancel()
     }
 }
 

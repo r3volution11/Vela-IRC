@@ -260,28 +260,50 @@ extension AppModel {
     /// untiles. Returns what puts it back (``reinsertTile(_:)``).
     @discardableResult
     public func closeTile(_ id: TileID) -> TileReinsertion? {
-        guard var group = tileGroup, let reinsertion = group.layout.remove(id) else { return nil }
-        setScreen(selection: selectedBufferID, group: group)
-        return reinsertion
+        removeTile(id, selection: selectedBufferID)
     }
 
-    /// Puts a closed tile back where it was (undo). Its conversation, if
-    /// it has gone or is in another tile now, isn't: the tile comes back
-    /// empty. Making a group again from the one tile on screen, if need
-    /// be. False at ``tileLimit``.
+    /// Puts a closed tile back where it was (undo), in the tiles it came
+    /// from, shown or parked as they are. Its conversation, if it has gone
+    /// or is in another tile now, isn't: the tile comes back empty. False
+    /// at ``tileLimit``, or when those tiles have gone: untiled since (or
+    /// parked as they went down to one), or others made in their place.
     @discardableResult
     public func reinsertTile(_ reinsertion: TileReinsertion) -> Bool {
         var reinsertion = reinsertion
         let existing = tileGroup
-        var group = existing ?? TileGroup(layout: TileLayout(solo: Tile(id: soloTileID, bufferID: selectedBufferID)))
+        guard var group = groupToReinsert(reinsertion) else { return false }
         if let id = reinsertion.tile.bufferID, group.layout.tile(showing: id) != nil || buffer(for: id) == nil {
             reinsertion.tile.bufferID = nil
         }
         guard group.layout.reinsert(reinsertion, limit: tileLimit) else { return false }
         if existing == nil { soloTileID = TileID() }
-        group.isShown = (existing?.isShown ?? true) || reinsertion.wasActive
+        group.isShown = group.isShown || reinsertion.wasActive
         setScreen(selection: selectedBufferID, group: group)
         return true
+    }
+
+    /// The tiles a closed tile goes back into: the window's, if they're the
+    /// ones it came from. Taking it out untiled the tiles on screen, they
+    /// tile again while the window's one tile is still the one left,
+    /// showing what it did. Otherwise none: it's never put in tiles made of
+    /// whatever is on screen on its own.
+    private func groupToReinsert(_ reinsertion: TileReinsertion) -> TileGroup? {
+        guard let id = reinsertion.groupID else { return nil }
+        if let group = tileGroup { return group.id == id ? group : nil }
+        guard let left = reinsertion.tileLeft, soloTileID == left.id, selectedBufferID == left.bufferID else { return nil }
+        return TileGroup(id: id, layout: TileLayout(solo: left))
+    }
+
+    /// Takes tile `id` out of the tiles, with `selection` the window's if
+    /// they untile, and returns what puts it back (``reinsertTile(_:)``).
+    private func removeTile(_ id: TileID, selection: BufferID?) -> TileReinsertion? {
+        guard var group = tileGroup, var reinsertion = group.layout.remove(id) else { return nil }
+        reinsertion.groupID = group.id
+        // Down to one on screen, the window untiles, that tile staying on.
+        if group.isShown, group.layout.count < 2 { reinsertion.tileLeft = group.layout.activeTile }
+        setScreen(selection: selection, group: group)
+        return reinsertion
     }
 
     /// Parks the tiles (a network's tab, Discover), showing `buffer` on its
@@ -459,16 +481,13 @@ extension AppModel {
     /// hides, and returns where it was (Recently Closed keeps it, and undo
     /// puts it back). The tile active before it takes over.
     func takeTile(showing bufferID: BufferID) -> TileReinsertion? {
-        guard var group = tileGroup, let tile = group.layout.tile(showing: bufferID),
-              let reinsertion = group.layout.remove(tile.id)
-        else { return nil }
-        setScreen(selection: selectedBufferID == bufferID ? nil : selectedBufferID, group: group)
-        return reinsertion
+        guard let tile = tileGroup?.layout.tile(showing: bufferID) else { return nil }
+        return removeTile(tile.id, selection: selectedBufferID == bufferID ? nil : selectedBufferID)
     }
 
     /// Undoing a close: `buffer` goes back in its tile, active if it was.
-    /// False when it can't (the tiles are full): it's then selected if it
-    /// was.
+    /// When it can't (the tiles are full, or gone: ``reinsertTile(_:)``),
+    /// it's back as any conversation is, selected if it was.
     func reinsertClosedTile(_ slot: TileReinsertion, showing buffer: BufferModel, activating: Bool) {
         if tileGroup?.layout.tile(showing: buffer.id) != nil {
             if activating { select(buffer) }

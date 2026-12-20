@@ -57,9 +57,9 @@ final class TileDrag {
     }
 
     /// Let go: where it would drop, if over a tile.
-    func end() -> (tile: TileID, drop: TileDrop)? {
+    func end(in app: AppModel) -> (tile: TileID, drop: TileDrop)? {
         defer { cancel() }
-        return target(at: location)
+        return target(at: location, in: app)
     }
 
     func cancel() {
@@ -67,12 +67,17 @@ final class TileDrag {
         removeEscapeMonitor()
     }
 
-    /// The tile under `location` (in the window), and what a drop there does.
-    func target(at location: CGPoint) -> (tile: TileID, drop: TileDrop)? {
+    /// The tile under `location` (in the window), and what a drop there
+    /// does: nil where it does nothing, or where its tiles don't offer one
+    /// (`TileDropZone.offers`, while they're parked).
+    func target(at location: CGPoint, in app: AppModel) -> (tile: TileID, drop: TileDrop)? {
         guard let geometry, areaFrame.contains(location) else { return nil }
         let point = CGPoint(x: location.x - areaFrame.minX, y: location.y - areaFrame.minY)
         guard let tile = geometry.tile(at: point), let frame = geometry.tiles[tile],
-              let drop = TileDropZone.drop(at: point, in: frame) else { return nil }
+              let drop = TileDropZone.drop(at: point, in: frame),
+              TileDropZone.offers(drop, tilesParked: app.tileCount > 0 && !app.tilesOnScreen,
+                                  draggingTiled: bufferID.map { app.isTiled($0) } ?? false)
+        else { return nil }
         return (tile, drop)
     }
 
@@ -142,7 +147,7 @@ private struct TileTearOffModifier: ViewModifier {
                     .onEnded { _ in
                         guard isTornOff else { return }
                         isTornOff = false
-                        guard uiState.tileDrag.isDragging, let target = uiState.tileDrag.end() else { return }
+                        guard uiState.tileDrag.isDragging, let target = uiState.tileDrag.end(in: app) else { return }
                         app.drop(buffer, on: target.tile, at: target.drop)
                         uiState.focusInput(tile: app.activeTileID)
                     }
@@ -215,7 +220,7 @@ struct TileDropTarget: DropDelegate {
         let drag = uiState.tileDrag
         if !drag.isDragging, let id = TileDragItem.lifted { drag.begin(id, at: global(info.location)) }
         drag.move(to: global(info.location))
-        return DropProposal(operation: drag.target(at: global(info.location)) == nil ? .forbidden : .move)
+        return DropProposal(operation: drag.target(at: global(info.location), in: app) == nil ? .forbidden : .move)
     }
 
     func dropExited(info: DropInfo) {
@@ -224,7 +229,7 @@ struct TileDropTarget: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         let drag = uiState.tileDrag
-        let target = drag.target(at: global(info.location))
+        let target = drag.target(at: global(info.location), in: app)
         drag.cancel()
         TileDragItem.lifted = nil
         guard let target, let provider = info.itemProviders(for: [.velaConversation]).first else { return false }
@@ -266,7 +271,7 @@ struct TileDropOverlay: View {
             GeometryReader { proxy in
                 let origin = proxy.frame(in: .global).origin
                 ZStack(alignment: .topLeading) {
-                    if let target = drag.target(at: drag.location), let geometry = drag.geometry, let frame = geometry.tiles[target.tile] {
+                    if let target = drag.target(at: drag.location, in: app), let geometry = drag.geometry, let frame = geometry.tiles[target.tile] {
                         let local = frame.offsetBy(dx: drag.areaFrame.minX - origin.x, dy: drag.areaFrame.minY - origin.y)
                         let zone = TileDropZone.highlight(for: target.drop, in: local).insetBy(dx: 6, dy: 6)
                         RoundedRectangle(cornerRadius: 10, style: .continuous)

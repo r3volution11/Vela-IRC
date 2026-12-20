@@ -512,6 +512,137 @@ struct TileSelectionTests {
         #expect(fixture.tiles == ["#vela", "#swift"])
     }
 
+    @Test func undoingACloseThatUntiledParkedTilesBringsItBackUntiled() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let rust = try fixture.buffer("#rust")
+        // A network's tab: the tiles park, and #rust shows on its own.
+        app.parkTiles(selecting: rust)
+        // Remove Channel on #vela, from the sidebar: the parked tiles are
+        // down to one, and untile.
+        try event(undoManager) { app.close(try fixture.buffer("#vela")) }
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == rust.id)
+
+        undoManager.undo()
+        let vela = try fixture.buffer("#vela")
+        #expect(app.tileGroup == nil, "no tiles of #rust and #vela, which you never had")
+        #expect(fixture.tiles.isEmpty)
+        #expect(app.selectedBufferID == rust.id, "#vela wasn't selected")
+        #expect(app.shownBufferIDs == [rust.id])
+        #expect(!app.isTiled(vela.id))
+    }
+
+    @Test func undoingACloseAfterUntilingBringsItBackUntiled() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let swift = try fixture.buffer("#swift")
+        app.openInNewTile(try fixture.buffer("#rust"))
+        try event(undoManager) { app.close(try fixture.buffer("#rust")) }
+        #expect(fixture.tiles == ["#vela", "#swift"])
+        app.untile()
+        #expect(app.selectedBufferID == swift.id)
+
+        undoManager.undo()
+        let rust = try fixture.buffer("#rust")
+        #expect(app.tileGroup == nil, "you untiled: no tiles again")
+        #expect(app.selectedBufferID == rust.id, "selected, as it was")
+        #expect(app.shownBufferIDs == [rust.id])
+    }
+
+    @Test func undoingACloseNeverPutsItInTilesMadeSince() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        app.openInNewTile(try fixture.buffer("#rust"))
+        try event(undoManager) { app.close(try fixture.buffer("#rust")) }
+        app.untile()
+        // New tiles, with #swift's tile (the one left on screen) in them.
+        app.openInNewTile(try fixture.buffer("#vela"))
+        #expect(fixture.tiles == ["#swift", "#vela"])
+
+        undoManager.undo()
+        #expect(fixture.tiles == ["#swift", "#rust"], "selected in the active tile, like any selection, not in a tile of its own")
+        #expect(app.selectedBufferID == (try fixture.buffer("#rust")).id)
+    }
+
+    @Test func reopeningFromRecentlyClosedAfterTheTilesWentMakesNoTiles() throws {
+        // The parked tiles untiled as #vela went.
+        let parked = makeApp()
+        try tiled(parked)
+        parked.app.parkTiles(selecting: try parked.buffer("#rust"))
+        parked.app.close(try parked.buffer("#vela"))
+        parked.app.reopenLastClosed()
+        #expect(parked.app.tileGroup == nil)
+        #expect(parked.app.selectedBufferID == (try parked.buffer("#vela")).id)
+
+        // Untiled since #rust went.
+        let untiled = makeApp()
+        try tiled(untiled)
+        untiled.app.openInNewTile(try untiled.buffer("#rust"))
+        untiled.app.close(try untiled.buffer("#rust"))
+        untiled.app.untile()
+        untiled.app.reopenLastClosed()
+        #expect(untiled.app.tileGroup == nil)
+        #expect(untiled.app.selectedBufferID == (try untiled.buffer("#rust")).id)
+    }
+
+    @Test func closingBesideAnEmptyTileSelectsTheNeighbor() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        let vela = try fixture.buffer("#vela")
+        app.select(vela)
+        let empty = try #require(app.split(.trailing))
+        // Back in #vela's tile, ⌘W.
+        app.activateTile(try #require(app.tileGroup?.layout.tile(showing: vela.id)?.id))
+        try event(undoManager) { app.close(vela) }
+        let swift = try fixture.buffer("#swift")
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == swift.id, "its neighbor, as without tiles")
+        #expect(app.shownBufferIDs == [swift.id])
+        #expect(app.soloTileID == empty, "in the tile that was left")
+
+        // Undo: the tile left shows #swift now, so no tiles are made of it.
+        undoManager.undo()
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == (try fixture.buffer("#vela")).id)
+
+        // With more tiles, the empty one stays active, choosing.
+        let three = makeApp()
+        let rust = try three.buffer("#rust")
+        three.app.select(try three.buffer("#vela"))
+        three.app.openInNewTile(rust)
+        let waiting = try #require(three.app.split(.trailing))
+        three.app.activateTile(try #require(three.app.tileGroup?.layout.tile(showing: (try three.buffer("#vela")).id)?.id))
+        three.app.close(try three.buffer("#vela"))
+        #expect(three.tiles == ["#rust", "-"])
+        #expect(three.app.activeTileID == waiting)
+        #expect(three.app.selectedBufferID == nil)
+    }
+
+    @Test func hidingBesideAnEmptyTileSelectsTheNeighbor() throws {
+        let fixture = makeApp(bouncer: .znc)
+        let (app, session) = (fixture.app, fixture.session)
+        let swift = try fixture.buffer("#swift")
+        app.detach(swift)
+        feed(session, ":doug!d@host PART #swift")
+        app.select(swift)
+        app.split(.trailing)
+        app.activateTile(try #require(app.tileGroup?.layout.tile(showing: swift.id)?.id))
+
+        app.hide(swift)
+        let rust = try fixture.buffer("#rust")
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == rust.id, "its neighbor, as without tiles")
+        #expect(app.shownBufferIDs == [rust.id])
+    }
+
     @Test func removingANetworkPrunesItsTiles() throws {
         let fixture = makeApp(networks: ["Libera.Chat", "OFTC"])
         let app = fixture.app
@@ -748,6 +879,44 @@ struct TileSelectionTests {
         #expect(fixture.tiles == ["#rust", "#swift"])
         #expect(app.selectedBufferID == rust.id)
         #expect(!app.isTiled(try fixture.buffer("#vela").id))
+    }
+
+    /// While the tiles are parked, a split brings them back first, so a drop
+    /// on the edge of the conversation on its own does what Split Right
+    /// does from there (and the tiles' drop zones offer no edge then).
+    @Test func aDropWhileTheTilesAreParkedDoesWhatSplitRightDoes() throws {
+        /// #vela and #swift parked, #rust on its own, and #offtopic open.
+        func parked() throws -> Fixture {
+            let fixture = makeApp()
+            feed(fixture.session, ":doug!d@host JOIN #offtopic")
+            try tiled(fixture)
+            fixture.app.parkTiles(selecting: try fixture.buffer("#rust"))
+            #expect(!fixture.app.areTilesShown)
+            return fixture
+        }
+        // Split Right (⌘D), and #offtopic chosen in the new tile.
+        let split = try parked()
+        let new = try #require(split.app.split(.trailing))
+        split.app.show(try split.buffer("#offtopic"), inTile: new)
+        // #offtopic dropped on #rust's right edge.
+        let dropped = try parked()
+        dropped.app.drop(try dropped.buffer("#offtopic"), on: dropped.app.soloTileID, at: .edge(.trailing))
+        for fixture in [split, dropped] {
+            #expect(fixture.tiles == ["#vela", "#swift", "#offtopic"], "the parked tiles, back, with a new one beside their active tile")
+            #expect(fixture.app.areTilesShown)
+            #expect(fixture.app.selectedBufferID == (try fixture.buffer("#offtopic")).id)
+            #expect(!fixture.app.isShown((try fixture.buffer("#rust")).id))
+        }
+
+        // With the tiles full, neither does anything.
+        let full = try parked()
+        full.app.tileLimit = 2
+        #expect(!full.app.canAddTile, "Split Right is dimmed")
+        #expect(full.app.split(.trailing) == nil)
+        full.app.drop(try full.buffer("#offtopic"), on: full.app.soloTileID, at: .edge(.trailing))
+        #expect(full.tiles == ["#vela", "#swift"])
+        #expect(!full.app.areTilesShown)
+        #expect(full.app.selectedBufferID == (try full.buffer("#rust")).id)
     }
 
     @Test func commandNumbersGoToTilesInReadingOrder() throws {
