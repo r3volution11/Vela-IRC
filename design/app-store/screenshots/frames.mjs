@@ -44,9 +44,8 @@ const settingsWindow = [900, 600]
 // in both, so the earth matches across the diagonal.
 const hook = ['--set', 'accessibility.reduceMotion=on']
 
-// Vela 2.5's tiles, as velairc.app's tiles-grid: four conversations on two
-// networks in a grid, #vela the active one. iPhone holds two, one above
-// the other while it's upright.
+// Vela 2.5's tiles. The Mac's, as velairc.app's tiles-grid: four
+// conversations on two networks in a grid, #vela the active one.
 const grid = ['--tile', '#vela', '--tile', '#swift', '--tile', 'marisol', '--tile', 'Ergo Testnet/#ergo', '--tile-arrangement', 'grid', '--active-tile', '1']
 
 export const frames = {
@@ -140,7 +139,11 @@ export const frames = {
       title: 'Two Conversations at Once',
       line: 'One above the other, or side by side when you turn it.',
       theme: 'night',
-      screen: { args: ['--tile', '#vela', '--tile', '#vela-offtopic', '--active-tile', '1'] },
+      // Upright, so one above the other. #swift, the active tile, opened
+      // at its newest (as velairc.app's iPhone tiles-tabs) starts at
+      // Today and its New line, where a tile showing #vela starts partway
+      // into a message: demo mode can't scroll a tile's messages.
+      screen: { args: ['--tile', '#swift', '--tile', '#vela-offtopic', '--active-tile', '1', '--set', 'chat.openAt=newest'] },
     },
     {
       section: 'Make It Yours',
@@ -214,7 +217,11 @@ export const frames = {
       title: 'Up to Four Conversations at Once',
       line: 'Drag a channel onto a tile, or press ⌘D with a keyboard.',
       theme: 'day',
-      screen: { args: grid },
+      // Two side by side, as velairc.app's iPad tiles-side-by-side, so
+      // every tile is cut the same way at the frame's foot (a grid's
+      // lower tiles lost their message boxes and the upper ones didn't).
+      // Three fold to one tile here, beside the sidebar and the members.
+      screen: { args: ['--tile', '#vela', '--tile', '#vela-offtopic', '--tile-arrangement', 'sideBySide', '--active-tile', '1'] },
     },
     {
       section: 'Make It Yours',
