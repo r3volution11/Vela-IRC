@@ -116,25 +116,18 @@ public final class ChannelDiscovery {
     /// those) unless `includingYours`.
     public func searchOtherNetworks(_ query: String, includingYours: Bool = false, limit: Int = 60) async throws -> [DiscoveredChannel] {
         guard searchesOtherNetworks else { return [] }
-        let key = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let channels: [DiscoveredChannel]
-        if let cached = searchCache[key], Date().timeIntervalSince(cached.at) < Self.searchLifetime {
-            channels = cached.channels
-        } else {
-            channels = try await service.searchChannels(key, limit: limit)
-            searchCache[key] = (Date(), channels)
-            if searchCache.count > 64 { searchCache.removeAll() }
-        }
-        let shown = includingYours ? channels : channels.filter { session(for: $0.network) == nil }
-        return filtered(shown)
+        if let known = knownSearch(query, includingYours: includingYours), known.isFresh { return known.channels }
+        let key = Self.searchKey(query)
+        let channels = try await service.searchChannels(key, limit: limit)
+        searchCache[key] = (Date(), channels)
+        if searchCache.count > 64 { searchCache.removeAll() }
+        return shown(channels, includingYours: includingYours)
     }
 
     /// The busiest channels across IRC's biggest networks.
     public func largestChannels(limit: Int = 30) async throws -> [DiscoveredChannel] {
         guard searchesOtherNetworks else { return [] }
-        if let cached = largestCache, Date().timeIntervalSince(cached.at) < Self.searchLifetime {
-            return Array(filtered(cached.channels).prefix(limit))
-        }
+        if let known = knownLargestChannels(limit: limit), known.isFresh { return known.channels }
         let channels = try await service.largestChannels(limit: 80)
         largestCache = (Date(), channels)
         return Array(filtered(channels).prefix(limit))
@@ -147,6 +140,62 @@ public final class ChannelDiscovery {
         for term in topic.terms {
             lists.append(try await searchOtherNetworks(term, includingYours: true, limit: limit))
         }
+        return Self.merged(lists, limit: limit)
+    }
+
+    /// What erkstats.info answered before, shown as its searches show it,
+    /// without asking again: Discover shows it at once (the busiest
+    /// channels as a search is cleared, a topic chosen again), and asks
+    /// again only if it's old.
+    public struct KnownChannels: Sendable {
+        public let channels: [DiscoveredChannel]
+        /// Recent enough (``ChannelDiscovery/searchLifetime``) that the
+        /// search would answer with it rather than ask.
+        public let isFresh: Bool
+    }
+
+    /// ``searchOtherNetworks(_:includingYours:limit:)``'s last answer for
+    /// `query`, if it has one.
+    public func knownSearch(_ query: String, includingYours: Bool = false) -> KnownChannels? {
+        guard searchesOtherNetworks, let cached = searchCache[Self.searchKey(query)] else { return nil }
+        return KnownChannels(channels: shown(cached.channels, includingYours: includingYours), isFresh: Self.isFresh(cached.at))
+    }
+
+    /// ``largestChannels(limit:)``'s last answer, if it has one.
+    public func knownLargestChannels(limit: Int = 30) -> KnownChannels? {
+        guard searchesOtherNetworks, let cached = largestCache else { return nil }
+        return KnownChannels(channels: Array(filtered(cached.channels).prefix(limit)), isFresh: Self.isFresh(cached.at))
+    }
+
+    /// ``channels(about:limit:)``'s last answer, if each of the topic's
+    /// words has one.
+    public func knownChannels(about topic: DiscoveryTopic, limit: Int = 40) -> KnownChannels? {
+        var lists: [[DiscoveredChannel]] = []
+        var isFresh = true
+        for term in topic.terms {
+            guard let known = knownSearch(term, includingYours: true) else { return nil }
+            lists.append(known.channels)
+            isFresh = isFresh && known.isFresh
+        }
+        return KnownChannels(channels: Self.merged(lists, limit: limit), isFresh: isFresh)
+    }
+
+    private static func searchKey(_ query: String) -> String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private static func isFresh(_ at: Date) -> Bool {
+        Date().timeIntervalSince(at) < searchLifetime
+    }
+
+    /// A search's answer as it's shown: without your networks' channels
+    /// (unless `includingYours`), and what the filter allows.
+    private func shown(_ channels: [DiscoveredChannel], includingYours: Bool) -> [DiscoveredChannel] {
+        filtered(includingYours ? channels : channels.filter { session(for: $0.network) == nil })
+    }
+
+    /// Lists merged in turn, so the best of each comes first.
+    private static func merged(_ lists: [[DiscoveredChannel]], limit: Int) -> [DiscoveredChannel] {
         var merged: [DiscoveredChannel] = []
         var seen: Set<String> = []
         for index in 0..<(lists.map(\.count).max() ?? 0) {

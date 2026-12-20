@@ -119,6 +119,41 @@ struct ChannelDiscoveryTests {
         #expect(channels.map(\.name) == ["#python", "#swift"])
     }
 
+    /// What erkstats.info answered before is there without asking, as its
+    /// searches show it (for Discover to show at once): nothing until it
+    /// has answered, and the filter as it is now.
+    @Test func earlierAnswersAreKnownWithoutAsking() async throws {
+        let app = try app(networks: [NetworkConfig(name: "Libera.Chat", host: "irc.libera.chat", nick: "doug", autoConnect: false)])
+        app.start()
+        await app.ready()
+        let discovery = app.discovery
+        let topic = DiscoveryTopic(id: "t", title: "T", symbol: "star", terms: ["python", "swift"])
+        #expect(discovery.knownLargestChannels() == nil)
+        #expect(discovery.knownSearch("swift") == nil)
+        #expect(discovery.knownChannels(about: topic) == nil)
+
+        let largest = try await discovery.largestChannels()
+        let swift = try await discovery.searchOtherNetworks("swift")
+        #expect(discovery.knownLargestChannels()?.channels == largest)
+        #expect(discovery.knownLargestChannels()?.isFresh == true)
+        #expect(discovery.knownSearch(" Swift ")?.channels == swift, "as the search reads what's typed")
+        #expect(discovery.knownSearch("python") == nil, "not asked yet")
+        // One of the topic's words is known: not the topic.
+        #expect(discovery.knownChannels(about: topic) == nil)
+
+        let channels = try await discovery.channels(about: topic)
+        #expect(discovery.knownChannels(about: topic)?.channels == channels)
+        // Libera.Chat is yours: its #python shows only in the topic, which
+        // includes your networks.
+        #expect(discovery.knownSearch("python")?.channels.isEmpty == true)
+
+        discovery.hide(swift[0])
+        #expect(discovery.knownSearch("swift")?.channels.isEmpty == true)
+        #expect(discovery.knownLargestChannels()?.channels.contains(swift[0]) == false)
+        app.settings[.discoverOtherNetworks] = false
+        #expect(discovery.knownLargestChannels() == nil)
+    }
+
     // MARK: Your networks
 
     @Test func yourNetworksAreRecognizedByName() async throws {

@@ -324,8 +324,9 @@ struct WelcomeChannels: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: model.hasRequest) { showsAll = false }
-        .onChange(of: model.isSearchingOthers) { was, now in
-            guard was, !now else { return }
+        // Each answer, one known already (shown at once, without
+        // searching) too.
+        .onChange(of: model.answers) {
             StatusAnnouncement.post(channels.isEmpty ? "No channels found" : StatusAnnouncement.count(channels.count, "channel", "channels") + " found")
         }
     }

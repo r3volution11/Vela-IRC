@@ -52,6 +52,9 @@ final class ChannelSearchModel {
     private(set) var others: [DiscoveredChannel] = []
     private(set) var isSearchingOthers = false
     private(set) var othersProblem: String?
+    /// Goes up with each answer `others` shows in full, asked for or
+    /// known already, for the welcome screen to say what was found.
+    private(set) var answers = 0
 
     @ObservationIgnored let discovery: ChannelDiscovery
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -99,6 +102,7 @@ final class ChannelSearchModel {
         guard discovery.searchesOtherNetworks else {
             others = []
             othersProblem = nil
+            isSearchingOthers = false
             return
         }
         let text = trimmedQuery
@@ -110,6 +114,27 @@ final class ChannelSearchModel {
             isSearchingOthers = false
             return
         }
+        // Only what's typed waits for typing to pause. The busiest channels
+        // (an empty field, or one letter) are asked for at once: cleared,
+        // the field doesn't leave the search's channels, or "Nothing here
+        // yet.", under Largest on IRC meanwhile.
+        let waits = waits && text.count >= 2
+        // What erkstats.info answered before shows at once: the busiest
+        // channels as the field is cleared or Discover opens again, a topic
+        // chosen again. What's typed still waits for its pause, so results
+        // don't jump as letters go in.
+        if !waits, let known = known(text: text, topic: topic) {
+            others = known.channels
+            othersProblem = nil
+            if known.isFresh {
+                isSearchingOthers = false
+                answers += 1
+                return
+            }
+        }
+        // Asked for at once, it's under way at once, with no moment of
+        // "Nothing here yet." before the search starts.
+        if !waits { isSearchingOthers = true }
         task = Task { [weak self] in
             if waits { try? await Task.sleep(for: .milliseconds(350)) }
             guard let self, !Task.isCancelled else { return }
@@ -132,7 +157,16 @@ final class ChannelSearchModel {
                 self.othersProblem = error.localizedDescription
             }
             self.isSearchingOthers = false
+            self.answers += 1
         }
+    }
+
+    /// What erkstats.info answered before for this search, topic or the
+    /// busiest channels, the way the search's task chooses.
+    private func known(text: String, topic: DiscoveryTopic?) -> ChannelDiscovery.KnownChannels? {
+        if text.count >= 2 { return discovery.knownSearch(text) }
+        if let topic { return discovery.knownChannels(about: topic) }
+        return discovery.knownLargestChannels()
     }
 }
 
