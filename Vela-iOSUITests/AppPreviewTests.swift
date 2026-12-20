@@ -296,7 +296,52 @@ final class AppPreviewTests: XCTestCase {
         try XCTSkipUnless(isPad == pad, pad ? "An iPad shot" : "An iPhone shot")
     }
 
+    /// Tile `number` of `count`, by what VoiceOver says of where it is.
+    private func tile(_ number: Int, of count: Int) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "value BEGINSWITH %@", "Tile \(number) of \(count)")).firstMatch
+    }
+
     // MARK: 1. Make It Yours
+
+    /// Tiles, 2.5's headline, first: #swift, touched and held in the
+    /// sidebar (on iPhone, its panel), and Open in New Tile: beside #vela
+    /// on iPad ("Tiles: up to four conversations in one window."), below
+    /// it on iPhone ("Tiles: two conversations at once."). Without the
+    /// member list on iPad, as on the site: it comes and goes with the
+    /// active tile's conversation. (A drag onto a tile as well, as the
+    /// site's clip has, ran the iPad's preview past 30 s.)
+    ///
+    /// Once before the camera rolls, as WebsiteVideoTests' testTiles does:
+    /// a Debug build in the Simulator takes a moment over the first context
+    /// menu and the first split, building their views for the first time,
+    /// and the shot shows the app as it is once used.
+    func test1_0Tiles() throws {
+        launchConversation(["--set", "memberList.visible=false"], settle: 6)
+        let swift = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
+        for warmUp in [true, false] {
+            showSidebar()
+            if warmUp {
+                pause(1)
+            } else {
+                pause(3)
+                record("1-0-tiles")
+            }
+            swift.press(forDuration: 1.0)
+            pause(0.9)
+            tap(menuItem("Open in New Tile"), then: 1.2)
+            wait(for: tile(2, of: 2))
+            guard warmUp else { break }
+            // The new tile's menu, the right one on iPad and the lower on
+            // iPhone, and Close Tile.
+            let menus = app.buttons.matching(identifier: "tile-menu").allElementsBoundByIndex.filter(\.isHittable)
+            let menu = isPad ? menus.max { $0.frame.minX < $1.frame.minX } : menus.max { $0.frame.minY < $1.frame.minY }
+            try XCTUnwrap(menu, "no tile menu").tap()
+            tap(menuItem("Close Tile"), then: 1.0)
+            XCTAssertTrue(tile(2, of: 2).waitForNonExistence(timeout: 10), "the warm-up's tile didn't close")
+        }
+        finish()
+    }
 
     /// "Make Vela yours.": #vela in Vela Night.
     func test1_1Night() {

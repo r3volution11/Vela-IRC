@@ -154,28 +154,35 @@ DEVICES = {
 # instead). The captions are a layer of their own over the screens: a
 # caption crossfades into the next over a quarter second, at the middle
 # of the transition between them (or at a cut).
+# Make It Yours opens on tiles, 2.5's headline. To fit it in 30 s, 2.0's
+# opening still ("Make Vela yours.", 1-1-night) and its high-contrast
+# partners (1-7-contrast) were dropped: the third preview shows high
+# contrast too ("High contrast, at 7:1."). Both tests still record.
 MAKE_IT_YOURS_IPHONE = [
-    ("1-1-night", "Make Vela yours.", None, {"end": 3.85}),
+    # The sidebar's panel, #swift touched and held, Open in New Tile: the
+    # two tiles one above the other.
+    ("1-0-tiles", "Tiles: two conversations at once.", None, {"start": 1.15, "end": 7.55}),
     # Clock: on to another time of day, and the switch at sunset that
     # follows is Vela's own fade, not the edit's.
     ("1-2-sunset", "Day and night themes, switched at sunset.", CLOCK, {"around_change": (1.9, 2.25)}),
     # Wipe: from the conversation to Settings → Appearance. One tap, one
     # switch (dark to light): tapping back to a dark theme flickered.
-    ("1-3-themes", "29 themes, one tap each.", WIPE, {"start": 1.38, "end": 5.57}),
+    ("1-3-themes", "29 themes, one tap each.", WIPE, {"start": 0.98, "end": 5.17}),
     # Wipe: from Settings to the sidebar, swiped in. It ends on the
     # sidebar, its channels held (the take goes on to #swift).
-    ("1-4a-swipe", "Your channels, a swipe away.", WIPE, {"start": 0.65, "end": 4.8}),
+    ("1-4a-swipe", "Your channels, a swipe away.", WIPE, {"start": 0.75, "end": 4.9}),
     # Fade: the same caption, the sidebar as a rail: a network's
     # channels, and one of them.
-    ("1-4b-rail", "Your channels, a swipe away.", FADE, {"start": 0.45, "end": 6.2}),
+    ("1-4b-rail", "Your channels, a swipe away.", FADE, {"start": 0.9, "end": 6.2}),
     # Wipe: on to tabs and the overview.
-    ("1-5-overview", "Every conversation at a glance.", WIPE, {"start": 0.92, "end": 7.23}),
-    # Wipe: on to high contrast. Vela Night to Vela Night High Contrast
-    # only, not on to the light one.
-    ("1-7-contrast", "High-contrast partners, at 7:1.", WIPE, {"start": 0.78, "end": 4.8}),
+    ("1-5-overview", "Every conversation at a glance.", WIPE, {"start": 0.9, "end": 7.05}),
+    # (2.0 went on to high contrast here: 1-7-contrast.)
 ]
 MAKE_IT_YOURS_IPAD = [
-    ("1-1-night", "Make Vela yours.", None, {"end": 3.7}),
+    # #swift, touched and held in the sidebar, Open in New Tile: beside
+    # #vela. (The site's clip drags marisol onto a tile too: that ran
+    # past 30 s.)
+    ("1-0-tiles", "Tiles: up to four conversations in one window.", None, {"start": 1.1, "end": 7.2}),
     # Wipe: on to another time of day (the switch at sunset is Vela's own
     # fade). The clock wipe is the iPhone's here, to keep it rare.
     ("1-2-sunset", "Day and night themes, switched at sunset.", WIPE, {"around_change": (1.85, 2.25)}),
@@ -183,15 +190,14 @@ MAKE_IT_YOURS_IPAD = [
     # to fit 30 s): Floating, then Rail and Channels, Settings put away
     # and another network's channels from the rail; the caption changes
     # (a cut) between the two settings.
-    ("1-4-layout", "Edge to edge, or floating.", WIPE, {"start": 1.32, "end": 5.1}),
-    ("1-4-layout", "The Mac's sidebar, or a rail with channels.", CUT, {"start": 5.1, "end": 11.7}),
+    ("1-4-layout", "Edge to edge, or floating.", WIPE, {"start": 1.02, "end": 4.7}),
+    ("1-4-layout", "The Mac's sidebar, or a rail with channels.", CUT, {"start": 4.7, "end": 11.23}),
     # Wipe: from the layout to the message styles. Then fades: the same
     # conversation in each style.
     ("1-6a-modern", "Modern, Classic IRC or Columns.", WIPE, {"start": 0.1, "end": 2.8}),
     ("1-6b-classic", "Modern, Classic IRC or Columns.", FADE, {"start": 0.1, "end": 2.6}),
     ("1-6c-columns", "Modern, Classic IRC or Columns.", FADE, {"start": 0.1, "end": 2.8}),
-    # Wipe: on to high contrast, dark and light.
-    ("1-7-contrast", "High-contrast partners, at 7:1.", WIPE, {"start": 0.68, "end": 6.7}),
+    # (2.0 went on to high contrast here, dark and light: 1-7-contrast.)
 ]
 # Fast and Smart leaves out Go to Conversation (iPhone) or ⌘P (iPad) and
 # Find Channels: at a pace people can follow, all seven ran past 30 s,
@@ -200,64 +206,64 @@ MAKE_IT_YOURS_IPAD = [
 # Simulator.
 FAST_AND_SMART_IPHONE = [
     # The command palette, open as it starts: "tabs on", typed.
-    ("2-2-commands", "Every command, one search away.", None, {"start": 1.87, "end": 8.87}),
+    ("2-2-commands", "Every command, one search away.", None, {"start": 2.4, "end": 8.45}),
     # Wipe: on to Catch Me Up, from the sidebar. Its topic, held, and
     # out once the topic's highlight has faded.
-    ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 1.02, "end": 10.25}),
+    ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 1.32, "end": 10.12}),
     # Wipe: on to Recap, which asks how far back as it opens.
-    ("2-4-recap", "Recap any channel.", WIPE, {"start": 0.73, "end": 6.45}),
+    ("2-4-recap", "Recap any channel.", WIPE, {"start": 1.08, "end": 6.4}),
     # Wipe: on to translation, from the sidebar.
-    ("2-5-translate", "Translated under the original.", WIPE, {"start": 0.95, "end": 5.55}),
+    ("2-5-translate", "Translated under the original.", WIPE, {"start": 0.3, "end": 5.3}),
     # Wipe: on to Activity, from the bell.
-    ("2-6-activity", "Every mention, one place.", WIPE, {"start": 0.88, "end": 6.73}),
+    ("2-6-activity", "Every mention, one place.", WIPE, {"start": 1.27, "end": 6.75}),
 ]
 FAST_AND_SMART_IPAD = [
-    # ⇧⌘P, and down the palette's list of commands.
-    ("2-2-commands", "⇧⌘P runs any command.", None, {"start": 1.6, "end": 7.8}),
+    # ⇧⌘P, and down the palette's list of commands, from the keyboard.
+    ("2-2-commands", "⇧⌘P runs any command.", None, {"start": 1.64, "end": 8.3}),
     # Wipe: on to Catch Me Up, in #swift. Its topic, held, and out once
     # the topic's highlight has faded.
     ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 0.85, "end": 10.15}),
     # Wipe: on to Recap, which asks how far back as it opens.
-    ("2-4-recap", "Recap any channel, over any span.", WIPE, {"start": 0.83, "end": 6.5}),
+    ("2-4-recap", "Recap any channel, over any span.", WIPE, {"start": 0.96, "end": 6.63}),
     # Wipe: on to translation, in #vela-offtopic.
-    ("2-5-translate", "Translated under the original.", WIPE, {"start": 0.85, "end": 5.25}),
+    ("2-5-translate", "Translated under the original.", WIPE, {"start": 0.78, "end": 5.18}),
     # Wipe: on to Activity (⇧⌘A).
-    ("2-6-activity", "⇧⌘A: every mention, one place.", WIPE, {"start": 0.9, "end": 7.33}),
+    ("2-6-activity", "⇧⌘A: every mention, one place.", WIPE, {"start": 0.75, "end": 7.03}),
 ]
 YOURS_EVERYWHERE_IPHONE = [
-    ("3-1-icloud", "iCloud Sync, when you turn it on.", None, {"start": 0.6, "end": 3.8}),
+    ("3-1-icloud", "iCloud Sync, when you turn it on.", None, {"start": 0.8, "end": 3.9}),
     # Cut: the next recording starts on the same screen, up to date.
     ("3-2-choose", "You choose what syncs.", CUT, {"start": 0.55, "end": 7.2}),
     # Wipe: on to the text size, a step at a time.
-    ("3-3-text", "Text as big as you like.", WIPE, {"start": 0.78, "end": 6.95}),
+    ("3-3-text", "Text as big as you like.", WIPE, {"start": 0.85, "end": 7.28}),
     # Wipe: on to Settings → Accessibility.
-    ("3-4-contrast", "High contrast, at 7:1.", WIPE, {"start": 0.92, "end": 5.23}),
+    ("3-4-contrast", "High contrast, at 7:1.", WIPE, {"start": 1.03, "end": 4.92}),
     # Cut: the next recording starts on the same screen.
-    ("3-5-nicks", "Nick colors for color blindness.", CUT, {"start": 0.6, "end": 5.45}),
+    ("3-5-nicks", "Nick colors for color blindness.", CUT, {"start": 0.57, "end": 5.42}),
     # Wipe: on to AI Privacy.
-    ("3-6-privacy", "What's sent where, in plain words.", WIPE, {"start": 0.83, "end": 5.95}),
+    ("3-6-privacy", "What's sent where, in plain words.", WIPE, {"start": 0.96, "end": 6.08}),
 ]
 YOURS_EVERYWHERE_IPAD = [
     ("3-1-icloud", "iCloud Sync, when you turn it on.", None, {"start": 0.7, "end": 3.7}),
     # Cut: the next recording starts on the same screen, up to date.
-    ("3-2-choose", "You choose what syncs.", CUT, {"start": 0.52, "end": 7.6}),
+    ("3-2-choose", "You choose what syncs.", CUT, {"start": 0.49, "end": 7.57}),
     # Wipe: on to the text size, a step at a time.
-    ("3-3-text", "Text as big as you like.", WIPE, {"start": 0.92, "end": 6.95}),
+    ("3-3-text", "Text as big as you like.", WIPE, {"start": 0.94, "end": 7.6}),
     # Wipe: on to Settings → Accessibility.
-    ("3-4-contrast", "High contrast, at 7:1.", WIPE, {"start": 0.92, "end": 5.35}),
+    ("3-4-contrast", "High contrast, at 7:1.", WIPE, {"start": 1.12, "end": 5.55}),
     # Cut: the next recording starts on the same screen.
-    ("3-5-nicks", "Nick colors for color blindness.", CUT, {"start": 0.65, "end": 5.2}),
+    ("3-5-nicks", "Nick colors for color blindness.", CUT, {"start": 0.75, "end": 5.25}),
     # Wipe: on to AI Privacy.
-    ("3-6-privacy", "What's sent where, in plain words.", WIPE, {"start": 0.83, "end": 6.13}),
+    ("3-6-privacy", "What's sent where, in plain words.", WIPE, {"start": 1.2, "end": 6.5}),
 ]
 PREVIEWS = {
     "iphone": {
-        1: {"title": "Make It Yours", "poster": ("1-1-night", 1.3), "shots": MAKE_IT_YOURS_IPHONE},
+        1: {"title": "Make It Yours", "poster": ("1-0-tiles", 6.5), "shots": MAKE_IT_YOURS_IPHONE},
         2: {"title": "Fast and Smart", "poster": ("2-3-catchup", 6.6), "shots": FAST_AND_SMART_IPHONE},
         3: {"title": "Yours, Everywhere", "poster": ("3-2-choose", 6.0), "shots": YOURS_EVERYWHERE_IPHONE},
     },
     "ipad": {
-        1: {"title": "Make It Yours", "poster": ("1-1-night", 1.3), "shots": MAKE_IT_YOURS_IPAD},
+        1: {"title": "Make It Yours", "poster": ("1-0-tiles", 6.5), "shots": MAKE_IT_YOURS_IPAD},
         2: {"title": "Fast and Smart", "poster": ("2-3-catchup", 6.6), "shots": FAST_AND_SMART_IPAD},
         3: {"title": "Yours, Everywhere", "poster": ("3-2-choose", 6.5), "shots": YOURS_EVERYWHERE_IPAD},
     },
@@ -423,10 +429,14 @@ def contact_sheet(video, path, device, total):
     count = math.floor(total * 2) + 1
     rows = math.ceil(count / columns)
     tile_width = 200 if device == "iphone" else 320
+    # Each frame's time on it, where ffmpeg has drawtext (Homebrew's
+    # hasn't): otherwise they're half a second apart, in reading order.
+    label = ""
+    if " drawtext " in subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout:
+        label = ("drawtext=fontfile=/System/Library/Fonts/SFNSMono.ttf:text='%{pts\\:hms}':x=8:y=h-th-8:"
+                 "fontsize=18:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=4,")
     run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", video,
-         "-vf", f"select='not(mod(n\\,{FPS // 2}))',scale={tile_width}:-2,"
-         "drawtext=fontfile=/System/Library/Fonts/SFNSMono.ttf:text='%{pts\\:hms}':x=8:y=h-th-8:"
-         "fontsize=18:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=4,"
+         "-vf", f"select='not(mod(n\\,{FPS // 2}))',scale={tile_width}:-2,{label}"
          f"tile={columns}x{rows}:padding=6:margin=6:color=0x0B0D12",
          "-fps_mode", "vfr", "-frames:v", "1", "-update", "1", path])
 

@@ -53,7 +53,7 @@ derived="$out/DerivedData"
 shots_dir="$out/shots"
 
 tests_all=(
-  test1_1Night test1_2Sunset test1_3Themes test1_4Sidebar test1_5Overview test1_4Layout
+  test1_0Tiles test1_1Night test1_2Sunset test1_3Themes test1_4Sidebar test1_5Overview test1_4Layout
   test1_6Styles test1_7Contrast test2_2Commands test2_3CatchUp test2_4Recap test2_5Translate
   test2_6Activity test3_1Sync test3_3Text test3_4Accessibility test3_6Privacy
 )
