@@ -277,12 +277,12 @@ pane settings-siri         820x604 integrations --settings-scroll 452
 pane settings-automation   820x593 integrations --settings-scroll 9999
 # Timestamps, with Position for the current layout (Modern) and Other
 # layouts, and the first rows of Conversation.
-pane settings-timestamps   820x606 messages --settings-scroll 962
+pane settings-timestamps   820x606 messages --settings-scroll 1156
 # Typing and Memory; then the end of Typing, Memory and History (Save message
 # history, off as for a new install); Chat logs follows them at the end of
 # the pane.
-pane settings-typing       820x633 messages --settings-scroll 2033
-pane settings-history      820x560 messages --settings-scroll 2381
+pane settings-typing       820x633 messages --settings-scroll 2178
+pane settings-history      820x560 messages --settings-scroll 2528
 pane settings-chat-logs    820x575 messages --settings-scroll 9999 --set logging.enabled=true
 # Scrolled past Your Nickname, to the networks, Connection and Channels.
 pane settings-channels     820x736 networks --settings-scroll 400
@@ -293,14 +293,14 @@ pane settings-accent       820x952 appearance --accent Cyan
 # The last two rows of theme cards, drawn from each theme's colors, down to
 # the end of "Make Your Own".
 pane settings-themes       820x725 appearance --settings-scroll 1628
-pane settings-app-icon     820x632 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
+pane settings-app-icon     820x748 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
 pane settings-dock         820x580 notifications --settings-scroll 262
 # The whole of Settings → Accessibility, in Vela's default theme.
 shot settings-accessibility 820x900 1200 --theme "Vela Night" --preset modern --settings-pane accessibility
 # A theme file with typos (screenshot-themes/harbor.json, copied into the
 # demo's own Themes folder): what Settings → Appearance says about it.
 pane settings-theme-problems 820x580 appearance --themes-dir "$root/website/scripts/screenshot-themes" \
-  --settings-scroll 2306
+  --settings-scroll 2792
 
 # The settings editor (Settings → Advanced): the UI view, filtered to
 # @modified, and the JSON view of a small settings.json with a typo and a
