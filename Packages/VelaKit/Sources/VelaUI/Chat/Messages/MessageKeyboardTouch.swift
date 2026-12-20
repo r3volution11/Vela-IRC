@@ -109,6 +109,9 @@ final class MessageKeyView: UIView {
     /// Leaving the window with the focus (the channel switched): the
     /// messages keep it, and the next channel's list takes it over.
     private var isLeavingWithFocus = false
+    /// Where the window's tiles stood as the messages took the keyboard,
+    /// for what's typed here (`TypingGate`).
+    private(set) var typingStamp: Int?
     /// Keys handled here, whose releases UIKit mustn't see either.
     private var handledPresses: Set<UIKeyboardHIDUsage> = []
     override init(frame: CGRect) {
@@ -134,6 +137,7 @@ final class MessageKeyView: UIView {
         let accepted = super.becomeFirstResponder()
         if accepted {
             handler?.focusChanged(true)
+            typingStamp = handler?.app.tileActivations
             // It's an element now (see Accessibility): VoiceOver goes to it.
             UIAccessibility.post(notification: .layoutChanged, argument: self)
         }
@@ -364,8 +368,8 @@ struct MessageKeyHandler {
             // A key was pressed, so there's a keyboard: the message box
             // takes the focus, as for something to type (a plain request
             // waits for the keyboard to be seen, and for no other area to
-            // have the focus, this one included).
-            uiState.focusInput(forTyping: true)
+            // have the focus, this one included). Its own tile's.
+            uiState.focusInput(forTyping: true, tile: tileID)
             return true
         case .type:
             typeInMessageBox(key, from: view)
@@ -589,7 +593,20 @@ struct MessageKeyHandler {
     }
 
     /// Any other character goes to the message box, as if typed there.
-    private func typeInMessageBox(_ key: UIKey?, from view: UIView) {
+    /// With tiles, the box of the list's own tile (`TileKeyTargets`): the
+    /// window's first is the first tile's, and Return would send there.
+    /// Unless another tile became the active one since the messages took
+    /// the keyboard: then the active tile's, as the message box's own gate
+    /// has it (`TypingGate`). Outside tiles, the window's one box.
+    private func typeInMessageBox(_ key: UIKey?, from view: MessageKeyView) {
+        if let tileID {
+            let gate = TypingGate(tile: tileID, app: app, uiState: uiState)
+            let tile = gate.redirect(since: view.typingStamp) ?? tileID
+            if let target = gate.takeKeyboard(for: tile, in: view.window), let key {
+                (target as? UIKeyInput)?.insertText(key.characters)
+            }
+            return
+        }
         guard let key, let window = view.window, let composer = Self.messageBox(in: window), composer.becomeFirstResponder() else {
             uiState.focus(.messageBox)
             return
