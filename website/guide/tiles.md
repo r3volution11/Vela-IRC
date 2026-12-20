@@ -82,7 +82,7 @@ Where it would go fills with your accent color, with a label saying what letting
 - **Near a tile's edge,** the half of the tile it would take: <Device mac ipad>**Split Left**, **Split Right**, **Split Up** or **Split Down**</Device><Device iphone>**Split**</Device>. Letting go opens it in a new tile on that side. A conversation that's already in a tile moves its tile there.
 - **In a tile's middle,** the whole tile: **Replace** shows it in that tile, in place of what's there, and **Swap**, for a conversation that's in another tile, swaps the two tiles' places.
 
-With no tiles yet, drop a conversation on an edge of the one you're in to make the first split.
+With no tiles yet, drop a conversation on an edge of the one you're in to make the first split. While your tiles are [parked](#tabs), the conversation showing on its own has only its middle: **Replace** shows a conversation that isn't in a tile in its place. A split there would bring the tiles back, as **Split Right** does.
 
 Every drag has a command too: **Open in New Tile**, and in a [tile's menu](#tile-menu), **Split**, **Swap With** and **Move Beside**.
 

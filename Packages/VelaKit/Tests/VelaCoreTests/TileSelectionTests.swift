@@ -881,6 +881,44 @@ struct TileSelectionTests {
         #expect(!app.isTiled(try fixture.buffer("#vela").id))
     }
 
+    /// While the tiles are parked, a split brings them back first, so a drop
+    /// on the edge of the conversation on its own does what Split Right
+    /// does from there (and the tiles' drop zones offer no edge then).
+    @Test func aDropWhileTheTilesAreParkedDoesWhatSplitRightDoes() throws {
+        /// #vela and #swift parked, #rust on its own, and #offtopic open.
+        func parked() throws -> Fixture {
+            let fixture = makeApp()
+            feed(fixture.session, ":doug!d@host JOIN #offtopic")
+            try tiled(fixture)
+            fixture.app.parkTiles(selecting: try fixture.buffer("#rust"))
+            #expect(!fixture.app.areTilesShown)
+            return fixture
+        }
+        // Split Right (⌘D), and #offtopic chosen in the new tile.
+        let split = try parked()
+        let new = try #require(split.app.split(.trailing))
+        split.app.show(try split.buffer("#offtopic"), inTile: new)
+        // #offtopic dropped on #rust's right edge.
+        let dropped = try parked()
+        dropped.app.drop(try dropped.buffer("#offtopic"), on: dropped.app.soloTileID, at: .edge(.trailing))
+        for fixture in [split, dropped] {
+            #expect(fixture.tiles == ["#vela", "#swift", "#offtopic"], "the parked tiles, back, with a new one beside their active tile")
+            #expect(fixture.app.areTilesShown)
+            #expect(fixture.app.selectedBufferID == (try fixture.buffer("#offtopic")).id)
+            #expect(!fixture.app.isShown((try fixture.buffer("#rust")).id))
+        }
+
+        // With the tiles full, neither does anything.
+        let full = try parked()
+        full.app.tileLimit = 2
+        #expect(!full.app.canAddTile, "Split Right is dimmed")
+        #expect(full.app.split(.trailing) == nil)
+        full.app.drop(try full.buffer("#offtopic"), on: full.app.soloTileID, at: .edge(.trailing))
+        #expect(full.tiles == ["#vela", "#swift"])
+        #expect(!full.app.areTilesShown)
+        #expect(full.app.selectedBufferID == (try full.buffer("#rust")).id)
+    }
+
     @Test func commandNumbersGoToTilesInReadingOrder() throws {
         let fixture = makeApp()
         let app = fixture.app

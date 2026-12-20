@@ -396,6 +396,17 @@ nonisolated enum TileDropZone {
         return nearest.1 < edgeShare ? .edge(nearest.0) : .middle
     }
 
+    /// Whether a tile offers `drop`, with a zone and a label, to a
+    /// conversation dragged over it (`draggingTiled`: one in a tile). While
+    /// the tiles are parked, the window's one conversation offers no edge:
+    /// a split brings the tiles back first, as Split Right does there, so
+    /// it wouldn't be beside this one. Its middle replaces it, for a
+    /// conversation that isn't in a tile; one that is shows the tiles.
+    static func offers(_ drop: TileDrop, tilesParked: Bool, draggingTiled: Bool) -> Bool {
+        guard tilesParked else { return true }
+        return drop == .middle && !draggingTiled
+    }
+
     /// What a drop at `drop` would fill, highlighted under the pointer:
     /// the half of the tile a split gives the new tile, or the whole tile.
     static func highlight(for drop: TileDrop, in frame: CGRect) -> CGRect {
