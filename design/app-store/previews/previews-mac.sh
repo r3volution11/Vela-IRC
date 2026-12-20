@@ -54,7 +54,7 @@
 # Recordings are kept in build/app-store/previews/mac/takes (the window,
 # cut a point in from its edges with its corners squared, at 1920×960 and
 # 30 fps), so captions and cuts can change without recording again.
-# Needs Tart, ffmpeg and the SF Pro font (falls back to the system font).
+# Needs Tart, ffmpeg and Swift (for captions.swift).
 #
 # Exit codes: 0 made; 1 a take or a preview failed; 2 bad options.
 set -euo pipefail
@@ -420,7 +420,7 @@ compose() {
   # each run of shots that share it, crossfading into the next at the
   # middle of the transition between them.
   graph+="[x$(( i - 1 ))]pad=1920:1080:0:$(( band + rule )):color=$band_color,"
-  graph+="drawbox=x=0:y=${band}:w=1920:h=${rule}:color=${rule_color}:t=fill"
+  graph+="drawbox=x=0:y=${band}:w=1920:h=${rule}:color=${rule_color}:t=fill[base0];"
   local -a seg_text=() seg_from=() seg_to=()
   local j
   for (( j = 1; j <= i; j++ )); do
@@ -428,29 +428,45 @@ compose() {
     (( ${#seg_to} )) && seg_to[-1]=${changes[j]}
     seg_text+=("${captions[j]}") seg_from+=(${changes[j]}) seg_to+=($total)
   done
-  local half=$(num "$caption_fade / 2") alpha shown_from shown_to
+  # Each caption a PNG of the band's size, drawn by captions.swift (as the
+  # iPhone's and iPad's are) in SF Pro Semibold, left-aligned 64 pixels
+  # in and centered in the band: Homebrew's ffmpeg has no drawtext. It
+  # stops at a caption that needs more than one line.
+  local spec="$work/captions-$n.json" png
+  python3 -I - "$spec" "$work/caption-$n" "$band" "$text_color" "${seg_text[@]}" <<'PY' || return 1
+import json, sys
+spec, prefix, band, text, *captions = sys.argv[1:]
+screen = {"x": 0, "y": 0, "width": 1, "height": 1, "radius": 0, "flushBottom": False}
+layers = [{"out": f"{prefix}-{index}.png", "layer": "caption", "width": 1920, "height": int(band),
+           "caption": caption, "fontSize": 50, "lineSpacing": 0, "paddingX": 64, "band": int(band),
+           "background": "#000000", "text": "#" + text[2:], "edge": "#000000", "edgeWidth": 0,
+           "screen": screen} for index, caption in enumerate(captions, 1)]
+json.dump(layers, open(spec, "w"))
+PY
+  swift "$here/captions.swift" "$spec" >/dev/null || { echo "Preview $n: a caption doesn't fit its band" >&2; return 1 }
+  local half=$(num "$caption_fade / 2") fades shown_from shown_to captions_in=()
   for (( j = 1; j <= ${#seg_text}; j++ )); do
-    print -rn -- "${seg_text[j]}" >"$work/caption-$n-$j.txt"
-    alpha=1 shown_from=0 shown_to=$total
+    captions_in+=(-loop 1 -framerate 30 -t $total -i "$work/caption-$n-$j.png")
+    fades="" shown_from=0 shown_to=$total
     if (( j > 1 )); then
       shown_from=$(num "${seg_from[j]} - $half")
-      alpha="clip((t-$shown_from)/$caption_fade,0,1)"
+      fades+=",fade=t=in:st=${shown_from}:d=${caption_fade}:alpha=1"
     fi
     if (( j < ${#seg_text} )); then
       shown_to=$(num "${seg_to[j]} + $half")
-      alpha="min($alpha,clip(($shown_to-t)/$caption_fade,0,1))"
+      fades+=",fade=t=out:st=$(num "${seg_to[j]} - $half"):d=${caption_fade}:alpha=1"
     fi
-    graph+=",drawtext=fontfile=${font}:textfile=${work}/caption-${n}-${j}.txt:fontsize=50:fontcolor=${text_color}"
-    graph+=":x=64:y=($band-th)/2:y_align=font:alpha='$alpha':enable='between(t,$shown_from,$shown_to)'"
+    graph+="[$(( i + j )):v]format=rgba${fades}[c$j];"
+    graph+="[base$(( j - 1 ))][c$j]overlay=0:0:shortest=1:enable='between(t,$shown_from,$shown_to)'[base$j];"
   done
-  graph+=",fade=t=out:st=$(num "$total - $fade_out"):d=${fade_out}:color=${band_color},format=yuv420p[v]"
+  graph+="[base${#seg_text}]fade=t=out:st=$(num "$total - $fade_out"):d=${fade_out}:color=${band_color},format=yuv420p[v]"
 
   local file="$out_dir/$n.mp4"
   # Apple's numbers: H.264 at 10–12 Mbps, stereo AAC at 256 kbps. Both
   # constant, so a screen that holds still doesn't fall below them (and
   # silence encodes at 256 kbps too).
   ffmpeg -nostdin -y -loglevel error "${inputs[@]}" \
-    -f lavfi -t $total -i "anullsrc=channel_layout=stereo:sample_rate=48000" \
+    -f lavfi -t $total -i "anullsrc=channel_layout=stereo:sample_rate=48000" "${captions_in[@]}" \
     -filter_complex "$graph" -map '[v]' -map "${i}:a" \
     -c:v libx264 -preset slow -profile:v high -level:v 4.0 -pix_fmt yuv420p \
     -b:v 11M -minrate 11M -maxrate 11M -bufsize 11M -x264-params nal-hrd=cbr:force-cfr=1 -r 30 -g 30 \
@@ -472,9 +488,13 @@ compose() {
   print -l $log
   if [[ -n $sheets ]]; then
     mkdir -p "$sheets"
-    local rows=$(( (int(total * 2) + 1 + 5) / 6 ))
+    local rows=$(( (int(total * 2) + 1 + 5) / 6 )) label=""
+    # Each frame's time on it, where ffmpeg has drawtext (Homebrew's
+    # hasn't): otherwise they're half a second apart, in reading order.
+    ffmpeg -hide_banner -filters 2>/dev/null | grep -q ' drawtext ' &&
+      label="drawtext=fontfile=${font}:text='%{pts\:hms}':fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:x=8:y=h-th-8,"
     ffmpeg -nostdin -y -loglevel error -i "$file" -vf \
-      "select='not(mod(n\,15))',scale=400:-2,drawtext=fontfile=${font}:text='%{pts\:hms}':fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:x=8:y=h-th-8,tile=6x${rows}:padding=6:margin=6:color=0x101010" \
+      "select='not(mod(n\,15))',scale=400:-2,${label}tile=6x${rows}:padding=6:margin=6:color=0x101010" \
       -frames:v 1 -fps_mode vfr "$sheets/mac-$n-sheet.png"
   fi
 }
