@@ -187,7 +187,9 @@ export const frames = {
     },
     {
       section: 'Private',
-      title: 'No Account. No Ads. No Tracking.',
+      // Each "No" kept with its word (no-break spaces): on two lines, the
+      // band broke it as "No Account. No / Ads. No Tracking."
+      title: 'No\u00A0Account. No\u00A0Ads. No\u00A0Tracking.',
       line: 'AI providers get nothing until you say so.',
       theme: 'night',
       screen: { args: ['--settings-pane', 'aiPrivacy', '--settings-scroll', '690', '--ai-providers'] },
