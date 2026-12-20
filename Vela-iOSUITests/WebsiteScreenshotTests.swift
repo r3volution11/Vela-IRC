@@ -193,10 +193,11 @@ final class WebsiteScreenshotTests: XCTestCase {
             try pickAccent()
 
         case "settings-app-icon", "app-icon":
-            // The end of Appearance: the Home Screen icon picker with
-            // Sunrise picked (and put on the Home Screen), then Vela's icon
-            // again after the shot.
-            launch(["--settings-pane", "appearance", "--settings-scroll", "9999"], waitsForComposer: false)
+            // Near the end of Appearance, scrolled to App Icon's heading
+            // (Holidays and Details are below it): the Home Screen icon
+            // picker with Sunrise picked (and put on the Home Screen), then
+            // Vela's icon again after the shot.
+            launch(["--settings-pane", "appearance", "--settings-scroll", isPad ? "3223" : "4560"], waitsForComposer: false)
             let sunrise = try need(app.buttons["Sunrise icon"], "App Icon picker", timeout: 20)
             settle(2)
             try pickIcon(sunrise)

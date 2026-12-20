@@ -166,14 +166,14 @@ shots=(
   # iPhone's page is longer than an iPad's (narrower), so each has its own.
   # Messages: Timestamps; Typing; Memory and History, as a new install has
   # them; the end of History and Chat Logs, turned on.
-  'settings-timestamps        iphone night  --settings-pane messages --settings-scroll 1900'
-  'settings-timestamps        ipad   night  --settings-pane messages --settings-scroll 2150'
-  'settings-typing            iphone night  --settings-pane messages --settings-scroll 3930'
-  'settings-typing            ipad   night  --settings-pane messages --settings-scroll 4000'
-  'settings-history           iphone night  --settings-pane messages --settings-scroll 4500'
-  'settings-history           ipad   night  --settings-pane messages --settings-scroll 4465'
-  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5040 --set logging.enabled=true'
-  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 4980 --set logging.enabled=true'
+  'settings-timestamps        iphone night  --settings-pane messages --settings-scroll 2217'
+  'settings-timestamps        ipad   night  --settings-pane messages --settings-scroll 2434'
+  'settings-typing            iphone night  --settings-pane messages --settings-scroll 4128'
+  'settings-typing            ipad   night  --settings-pane messages --settings-scroll 4184'
+  'settings-history           iphone night  --settings-pane messages --settings-scroll 4700'
+  'settings-history           ipad   night  --settings-pane messages --settings-scroll 4647'
+  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5241 --set logging.enabled=true'
+  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 5164 --set logging.enabled=true'
   # Networks: Connection, then Channels. Notifications: the app icon's
   # badge, the Mac's Dock section's counterpart, and Highlight Words.
   'settings-channels          iphone night  --settings-pane networks --settings-scroll 884'
