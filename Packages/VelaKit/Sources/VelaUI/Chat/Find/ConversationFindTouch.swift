@@ -220,8 +220,12 @@ final class ConversationFindSession: UIFindSession {
         return ConversationFindOptions(matchesCase: !options.stringCompareOptions.contains(.caseInsensitive), wordMatch: wordMatch)
     }
 
+    /// The find bar calls this as words are typed into it, before they're
+    /// searched, not only for its arrows and Return: such a step would be
+    /// taken in the new words' matches, so they'd open on their second
+    /// match. Dropped instead, as in 2.0 (`ConversationFindModel.step`).
     override func highlightNextResult(in direction: UITextStorageDirection) {
-        model.step(direction == .forward ? 1 : -1)
+        model.step(direction == .forward ? 1 : -1, waitsForTyping: false)
     }
 
     override func invalidateFoundResults() {

@@ -310,6 +310,23 @@ struct ConversationFindTests {
         #expect(find.countText == "1 of 1")
     }
 
+    /// iPhone and iPad's find bar steps on its own as words are typed into
+    /// it, before they're searched: those words still open on their first
+    /// match (the newest), not their second.
+    @Test func theFindBarsOwnStepWhileTypingIsDropped() async throws {
+        let lines = [line("nonisolated one"), line("other"), line("nonisolated two")]
+        let find = ConversationFindModel(bufferID: buffer.id)
+        find.lineSource = { lines }
+        find.setQuery("noni")
+        find.step(1, waitsForTyping: false)
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { find.searchedQuery == "noni" })
+        #expect(find.countText == "1 of 2")
+        #expect(find.currentMatch?.line == lines[2].id)
+        // Once searched, its arrows step as before.
+        find.step(1, waitsForTyping: false)
+        #expect(find.countText == "2 of 2")
+    }
+
     /// A busy channel: lines coming in faster than the pause before a
     /// search don't keep putting it off.
     @Test func aBusyChannelStillGetsResults() async throws {

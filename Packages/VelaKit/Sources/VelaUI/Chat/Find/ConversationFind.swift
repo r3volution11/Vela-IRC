@@ -401,10 +401,13 @@ final class ConversationFindModel: Identifiable {
     /// Find Next (+1, older) or Find Previous (-1, newer). Right after
     /// typing, before the pause that searches, what's typed is searched at
     /// once and the step taken in what that finds: never in the last
-    /// words' matches.
-    func step(_ delta: Int) {
+    /// words' matches. With `waitsForTyping` false (iPhone and iPad's
+    /// find bar, which steps on its own as words are typed into it), a
+    /// step then is dropped, and the words start on their first match.
+    func step(_ delta: Int, waitsForTyping: Bool = true) {
         guard !isClosed else { return }
         if isBehindTyping {
+            guard waitsForTyping else { return }
             stepsWaiting += delta
             let typed = ConversationFindMatching.query(query)
             if searchUnderWay.map({ $0.query == typed && $0.options == options }) != true {
