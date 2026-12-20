@@ -130,9 +130,9 @@ nonisolated public struct LocalModelDetector: Sendable {
         // Stubs answer at once, so the limits are only for a stalled test
         // runner: as AIProviderFactory.stubbed's, not the real servers' second.
         LocalModelDetector(
-            session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 30, configuration: configuration),
+            session: AIHTTPClient.makeSession(requestTimeout: 60, resourceTimeout: 120, configuration: configuration),
             baseURLs: baseURLs,
-            requestTimeout: 10
+            requestTimeout: 60
         )
     }
 
