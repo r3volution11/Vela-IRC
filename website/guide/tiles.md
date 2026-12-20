@@ -122,7 +122,7 @@ On iPhone, the tiles follow the shape of the screen instead: see [Tiles on iPhon
 
 ## Close Tiles {#close}
 
-- **Close Tile** (<kbd>⌃⌘W</kbd>, in **View → Tiles** and a [tile's menu](#tile-menu)) takes the active tile away and keeps its conversation open, in the sidebar and the tabs. The tile you were in before takes over. In an empty tile, its **×** does the same.
+- **Close Tile** (<kbd>⌃⌘W</kbd>, in **View → Tiles** and a [tile's menu](#tile-menu)) takes the active tile away and keeps its conversation open, in the sidebar and the tabs. The tile you were in before takes over. In an empty tile, its **×** does the same. When the only other tile is an empty one, the empty tile closes instead, and the conversation stays on screen on its own.
 - **Close Tab** (<kbd>⌘W</kbd>), or a tab's **×**, does what it always does to the active tile's conversation: it removes, leaves or hides the channel, or closes the private conversation. The tile goes with it. Undo right after (<Device mac><kbd>⌘Z</kbd></Device><Device touch>**Undo** in the notice, or <kbd>⌘Z</kbd></Device>) puts the conversation back in its tile. If you've untiled since, or it was one of two [parked](#tabs) tiles, it comes back on its own.
 - **Untile**, in **View → Tiles** and a tile's menu, closes every tile but the active one, whose conversation stays on screen on its own. No conversation is closed.
 

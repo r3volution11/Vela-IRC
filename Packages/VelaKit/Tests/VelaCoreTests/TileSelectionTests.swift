@@ -374,6 +374,32 @@ struct TileSelectionTests {
         #expect(app.shownBufferIDs == [(try fixture.buffer("#vela")).id])
     }
 
+    @Test func closingATileBesideAnEmptyOneKeepsItsConversationOnScreen() throws {
+        // #vela and an empty tile (Split Right), #vela's active, then
+        // with the empty one active, and the empty one closed: each time
+        // the window untiles to #vela, never to nothing.
+        for (activatesVela, closesVela) in [(true, true), (false, true), (false, false)] {
+            let fixture = makeApp()
+            let app = fixture.app
+            let vela = try fixture.buffer("#vela")
+            app.select(vela)
+            let empty = try #require(app.split(.trailing))
+            let velaTile = try #require(app.tileGroup?.layout.tile(showing: vela.id)?.id)
+            if activatesVela { app.activateTile(velaTile) }
+
+            let reinsertion = try #require(app.closeTile(closesVela ? velaTile : empty))
+            #expect(app.tileGroup == nil)
+            #expect(app.selectedBufferID == vela.id, "#vela, on its own")
+            #expect(app.shownBufferIDs == [vela.id])
+            #expect(app.soloTileID == velaTile, "in its own tile")
+
+            // Undo: the empty tile back beside it, as it was.
+            #expect(app.reinsertTile(reinsertion))
+            #expect(fixture.tiles == ["#vela", "-"])
+            #expect(app.activeTileID == (activatesVela ? velaTile : empty))
+        }
+    }
+
     @Test func untilingKeepsTheActiveTile() throws {
         let fixture = makeApp()
         let app = fixture.app

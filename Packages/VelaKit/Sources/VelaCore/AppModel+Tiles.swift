@@ -257,10 +257,17 @@ extension AppModel {
 
     /// Close Tile: takes tile `id` away, keeping its conversation open.
     /// The tile active before it takes over; down to one tile, the window
-    /// untiles. Returns what puts it back (``reinsertTile(_:)``).
+    /// untiles. Beside an empty tile, the last other one, the empty tile
+    /// goes instead: the window untiles to `id`'s conversation, rather than
+    /// to nothing. Returns what puts it back (``reinsertTile(_:)``).
     @discardableResult
     public func closeTile(_ id: TileID) -> TileReinsertion? {
-        removeTile(id, selection: selectedBufferID)
+        if let layout = tileGroup.flatMap({ $0.isShown ? $0.layout : nil }), layout.count == 2,
+           layout.tile(id)?.bufferID != nil,
+           let other = layout.tiles.first(where: { $0.id != id }), other.bufferID == nil {
+            return removeTile(other.id, selection: selectedBufferID)
+        }
+        return removeTile(id, selection: selectedBufferID)
     }
 
     /// Puts a closed tile back where it was (undo), in the tiles it came
