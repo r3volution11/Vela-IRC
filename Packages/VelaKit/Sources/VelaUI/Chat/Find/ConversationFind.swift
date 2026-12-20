@@ -247,6 +247,16 @@ final class ConversationFindModel: Identifiable {
     /// The match a demo render asked for (`setQuery(_:landingOn:)`), until
     /// a search finds it.
     @ObservationIgnored private var landing: Int?
+    /// Steps asked for (Return, ⌘G, ↑) before matching caught up with
+    /// typing: taken in what the search finds (`step(_:)`).
+    @ObservationIgnored private var stepsWaiting = 0
+    /// The words and options a search under way is matching, until it's
+    /// done.
+    @ObservationIgnored private var searchUnderWay: (query: String, options: ConversationFindOptions)?
+    /// Words are typed that haven't been searched yet: Find Next and
+    /// Previous work already (`canStep`). Changes as a pause in typing
+    /// starts and ends, not with each key.
+    private(set) var awaitsSearch = false
     /// The pause in typing before a search.
     nonisolated static let debounce: Duration = .milliseconds(150)
 
@@ -256,6 +266,15 @@ final class ConversationFindModel: Identifiable {
 
     var currentMatch: ConversationFindMatch? {
         matches.indices.contains(current) ? matches[current] : nil
+    }
+
+    /// Whether Find Next and Previous (⌘G, ⇧⌘G) do anything: there are
+    /// matches, or words typed that a step searches first.
+    var canStep: Bool { !matches.isEmpty || awaitsSearch }
+
+    /// What's typed (or how it matches) isn't what was last searched.
+    private var isBehindTyping: Bool {
+        ConversationFindMatching.query(query) != searchedQuery || options != searchedOptions
     }
 
     var countText: String {
@@ -276,12 +295,28 @@ final class ConversationFindModel: Identifiable {
     /// the match to go to once it's found (demo renders), rather than the
     /// newest.
     func setQuery(_ text: String, options: ConversationFindOptions? = nil, landingOn match: Int? = nil) {
+        let options = options ?? self.options
+        let isChanged = ConversationFindMatching.query(text) != ConversationFindMatching.query(query) || options != self.options
         query = text
-        if let options { self.options = options }
+        if options != self.options { self.options = options }
         if let match { landing = match }
+        // Other words: they start on their first match, as new words do,
+        // whatever was pressed for the last ones.
+        if isChanged { stepsWaiting = 0 }
+        let awaits = isBehindTyping && !ConversationFindMatching.query(text).isEmpty
+        if awaitsSearch != awaits { awaitsSearch = awaits }
+        // The same words again (iPadOS's find bar can send them as it
+        // steps) while a step's search is on its way: that one does.
+        if !isChanged, stepsWaiting != 0 { return }
+        searchSoon(after: Self.debounce)
+    }
+
+    /// Starts a search for what's typed, after `pause` (a pause in typing)
+    /// or at once, in place of one that's waiting.
+    private func searchSoon(after pause: Duration?) {
         typingTask?.cancel()
         typingTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.debounce)
+            if let pause { try? await Task.sleep(for: pause) }
             guard !Task.isCancelled else { return }
             await self?.search()
         }
@@ -321,11 +356,17 @@ final class ConversationFindModel: Identifiable {
         let generation = searchesStarted
         let query = ConversationFindMatching.query(self.query)
         let options = self.options
+        searchUnderWay = (query, options)
+        defer { if generation == searchesStarted { searchUnderWay = nil } }
         let source = query.isEmpty ? [] : (lineSource?() ?? [])
         let (found, foundLines) = await Task.detached(priority: .userInitiated) {
             ConversationFindMatching.search(source, query: query, options: options)
         }.value
         guard !isClosed, generation == searchesStarted, ConversationFindMatching.query(self.query) == query, self.options == options else { return }
+        // Read after the matching: a step pressed while it ran counts.
+        let steps = stepsWaiting
+        stepsWaiting = 0
+        if awaitsSearch { awaitsSearch = false }
         let previous = currentMatch
         lines = foundLines
         linesWithMatches = Set(foundLines.keys)
@@ -341,21 +382,46 @@ final class ConversationFindModel: Identifiable {
             self.landing = nil
             landed = true
         }
+        // Return, ⌘G or an arrow pressed before the pause in typing ended:
+        // taken from the match these words show first, as after the pause.
+        let stepped = steps != 0 && !found.isEmpty
+        if stepped { current = ConversationFindMatching.step(from: current, by: steps, count: found.count) }
         highlightRevision &+= 1
         onResultsChanged?()
-        if isNewQuery || landed {
+        if isNewQuery || landed || stepped {
             requestScroll()
-            if !query.isEmpty { StatusAnnouncement.post(ConversationFindMatching.resultsAnnouncement(count: found.count)) }
+            if stepped {
+                announceCurrent()
+            } else if !query.isEmpty {
+                StatusAnnouncement.post(ConversationFindMatching.resultsAnnouncement(count: found.count))
+            }
         }
     }
 
-    /// Find Next (+1, older) or Find Previous (-1, newer).
+    /// Find Next (+1, older) or Find Previous (-1, newer). Right after
+    /// typing, before the pause that searches, what's typed is searched at
+    /// once and the step taken in what that finds: never in the last
+    /// words' matches.
     func step(_ delta: Int) {
+        guard !isClosed else { return }
+        if isBehindTyping {
+            stepsWaiting += delta
+            let typed = ConversationFindMatching.query(query)
+            if searchUnderWay.map({ $0.query == typed && $0.options == options }) != true {
+                searchSoon(after: nil)
+            }
+            return
+        }
         guard !matches.isEmpty else { return }
         current = ConversationFindMatching.step(from: current, by: delta, count: matches.count)
         highlightRevision &+= 1
         onResultsChanged?()
         requestScroll()
+        announceCurrent()
+    }
+
+    /// Says which match it's on, and its line, for VoiceOver.
+    private func announceCurrent() {
         let line = currentMatch.flatMap { lines[$0.line] }
         StatusAnnouncement.post(ConversationFindMatching.announcement(current: current, count: matches.count, line: line), priority: .immediate)
     }
