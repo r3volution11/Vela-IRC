@@ -54,6 +54,15 @@ nonisolated enum MessageKeyCommand: Equatable, Sendable {
     /// Any other key that types something: typed in the message box.
     case type
 
+    /// An action on the selected message that opens a link, a menu or the
+    /// message box: done from the list's tile, made the active one first.
+    var actsFromItsTile: Bool {
+        switch self {
+        case .activate, .reply, .userMenu, .showMenu: true
+        default: false
+        }
+    }
+
     private static let escapeKeyCode: UInt16 = 53
     /// The context-menu (application) key of PC keyboards.
     private static let contextMenuKeyCode: UInt16 = 110
@@ -558,6 +567,9 @@ final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView
     /// messages keep it, as far as F6 goes, and the next channel's list
     /// takes it over.
     private var isLeavingWithFocus = false
+    /// Where the window's tiles stood as the messages took the keyboard,
+    /// for what's typed here (`TypingGate`).
+    private(set) var typingStamp: Int?
 
     override var acceptsFirstResponder: Bool { true }
     // Only when asked (⌥⌘2, F6): never as the window's first key view,
@@ -574,7 +586,11 @@ final class MessageKeyView: NSView, NSMenuItemValidation, KeyboardNavigationView
 
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
-        if accepted { handler?.focusChanged(true) }
+        if accepted {
+            handler?.focusChanged(true)
+            // After it: the focus makes the list's tile the active one.
+            typingStamp = handler?.app.tileActivations
+        }
         return accepted
     }
 
@@ -755,7 +771,8 @@ struct MessageKeyHandler {
     func perform(_ command: MessageKeyCommand, event: NSEvent?, in view: MessageKeyView) -> Bool {
         switch command {
         case .leave:
-            uiState.focus(.messageBox)
+            // Its own tile's message box.
+            uiState.focus(.messageBox, tile: tileID)
             return true
         case .type:
             return typeInMessageBox(event, from: view)
@@ -767,6 +784,11 @@ struct MessageKeyHandler {
                 controller.beep()
                 return true
             }
+            // What opens a link, a menu or the message box does it from
+            // the list's tile, whichever is active now (a click on another
+            // tile's header leaves the keys here; VoiceOver's actions come
+            // here too).
+            if command.actsFromItsTile { TileActions.activateTile(showing: controller.buffer.id, app: app) }
             if !act(command, on: selected.item, in: view) { controller.beep() }
             return true
         }
@@ -821,7 +843,7 @@ struct MessageKeyHandler {
         switch command {
         case .reply:
             guard controller.canReply(to: line) else { return false }
-            controller.reply(to: line, uiState: uiState)
+            controller.reply(to: line, uiState: uiState, tile: tileID)
         case .react:
             guard controller.canReact(to: line) else { return false }
             controller.requestReactionPicker()
@@ -909,7 +931,23 @@ struct MessageKeyHandler {
     }
 
     /// Any other character goes to the message box, as if typed there.
-    private func typeInMessageBox(_ event: NSEvent?, from view: NSView) -> Bool {
+    /// With tiles, the box of the list's own tile (`TileKeyTargets`): the
+    /// window's first is the first tile's, and Return would send there.
+    /// Unless another tile became the active one since the messages took
+    /// the keyboard (a click on its header): then the active tile's, as
+    /// the message box's own gate has it (`TypingGate`). Outside tiles,
+    /// the window's one box.
+    private func typeInMessageBox(_ event: NSEvent?, from view: MessageKeyView) -> Bool {
+        if let tileID {
+            let gate = TypingGate(tile: tileID, app: app, uiState: uiState)
+            let tile = gate.redirect(since: view.typingStamp) ?? tileID
+            // Handed on as a message box hands on a key that's another
+            // tile's: to the view that has the keyboard now.
+            if gate.takeKeyboard(for: tile, in: view.window) != nil, let event, let window = view.window, window.firstResponder !== view {
+                window.sendEvent(event)
+            }
+            return true
+        }
         guard let event, let window = view.window,
               let composer = Self.messageBox(in: window.contentView),
               window.makeFirstResponder(composer)

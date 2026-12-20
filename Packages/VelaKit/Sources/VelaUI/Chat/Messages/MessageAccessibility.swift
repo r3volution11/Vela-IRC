@@ -253,6 +253,7 @@ private struct MessageAccessibilityActions: View {
     @Environment(\.chatStyle) private var style
     @Environment(\.openReactionPicker) private var openReactionPicker
     @Environment(\.openURL) private var openURL
+    @Environment(\.tileID) private var tileID
     let item: LineItem
     let rendered: RenderedText?
 
@@ -296,9 +297,13 @@ private struct MessageAccessibilityActions: View {
 
     private func perform(_ action: MessageAccessibilityAction) {
         let line = item.line
+        // One that opens, sends or types somewhere does it from the
+        // message's tile, as a click there makes it the active one first:
+        // VoiceOver's and Voice Control's come without a click.
+        if action.actsFromItsTile { TileActions.activateTile(showing: controller.buffer.id, app: app) }
         switch action {
         case .reply:
-            controller.reply(to: line, uiState: uiState)
+            controller.reply(to: line, uiState: uiState, tile: tileID)
         case .react(let emoji):
             controller.addReaction(emoji, to: line)
         case .removeReaction(let emoji):
@@ -390,6 +395,17 @@ nonisolated enum MessageAccessibilityAction: Hashable, Sendable {
     case report
     case hideMessagesLike
     case delete
+
+    /// Whether it opens a conversation, sends, or ends in a message box
+    /// or a sheet, and so is done from the message's tile, made the active
+    /// one first. The rest act on the message where it is.
+    var actsFromItsTile: Bool {
+        switch self {
+        case .reply, .openLink, .message, .whois, .userActions, .report, .hideMessagesLike, .selectText: true
+        case .react, .removeReaction, .addReaction, .showOriginal, .translate, .translateAgain, .hideTranslation,
+             .copyText, .copyLink, .shareLink, .copyNick, .delete: false
+        }
+    }
 
     var name: String {
         switch self {
