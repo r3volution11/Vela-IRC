@@ -198,7 +198,7 @@ Press <kbd>⌥⌘2</kbd> (**Go → Focus Messages**), or <kbd>F6</kbd> until you
 | Every action for the message (its right-click menu, with **Report Message…** and **Hide Messages Like This…**) | <kbd>Space</kbd>, <kbd>⇧F10</kbd> or the context-menu key |
 | Back to the message field | <kbd>Esc</kbd> |
 
-Typing anything else goes back to the message field and types it there.
+Typing anything else goes back to the message field and types it there. With [tiles](#tiles), <kbd>Esc</kbd> and typing go to the message field of the messages' own tile.
 
 ::: device touch
 On iPhone and iPad with a keyboard, the keys are the same. A menu can't be opened from the keyboard there, so <kbd>Space</kbd>, <kbd>U</kbd>, and <kbd>Return</kbd> on a message with several links list their choices in the palette instead: the arrows move, typing narrows the list, <kbd>Return</kbd> chooses and <kbd>Esc</kbd> goes back to the message, still selected.
