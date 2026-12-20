@@ -164,6 +164,10 @@ public final class UIState {
     /// within a few seconds of it (`WindowNoticeCandidates.isCalm`). Set
     /// per keystroke, read about once a second, so not observed.
     @ObservationIgnored var lastTypedAt: Date?
+    /// The conversation whose message box that was: the taken nickname's
+    /// sheet over that one's console waits for a pause before its field
+    /// takes the keyboard (`NickQuestion.typingWait`).
+    @ObservationIgnored var lastTypedBufferID: BufferID?
     /// The window's card that has already arrived (risen in and been
     /// announced): moving between the corner and the dock as the window
     /// narrows, it's simply there, not arriving again.

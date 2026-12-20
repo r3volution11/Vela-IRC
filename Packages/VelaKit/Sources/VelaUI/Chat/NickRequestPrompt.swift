@@ -64,6 +64,22 @@ enum NickQuestion {
             ? "Choose another, and Vela connects again."
             : "Choose another to finish connecting."
     }
+
+    /// How long a pause in typing in the console's own message box must
+    /// be before the sheet's field takes the keyboard: as long as a card
+    /// waits after the last key.
+    static let typingPause = WindowNotices.settleDelay
+
+    /// How much longer the sheet over `console` waits before its field
+    /// takes the keyboard: the question came as someone typed in that
+    /// console's message box, and the keys mustn't land in the field
+    /// mid-word. Nil when it can take it now (typing elsewhere doesn't
+    /// count: you came to the console).
+    static func typingWait(console: BufferID, uiState: UIState, now: Date = Date()) -> TimeInterval? {
+        guard uiState.lastTypedBufferID == console, let typed = uiState.lastTypedAt else { return nil }
+        let left = typingPause - now.timeIntervalSince(typed)
+        return left > 0 ? left : nil
+    }
 }
 
 /// The question at the top of a conversation on `session`'s network, away
@@ -111,6 +127,9 @@ struct NickRequestTop: View {
             }
             Button {
                 uiState.nickQuestionPutOff = nil
+                // You chose to answer: the field takes the keyboard at
+                // once, whatever you were typing in the console.
+                uiState.lastTypedBufferID = nil
                 app.select(session.serverBuffer)
             } label: {
                 Text("Choose…")
@@ -164,7 +183,8 @@ struct NickRequestActions: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let session: NetworkSession
     let request: IRCNickRequest
-    /// Takes the keyboard as it appears (the Mac's sheet).
+    /// Takes the keyboard (the Mac's sheet, while its tile is the active
+    /// one): as it appears, and when this turns on.
     var focusesField = false
     /// Edit Network… on iPhone and iPad: the sheet goes first.
     var editNetwork: (() -> Void)?
@@ -227,16 +247,20 @@ struct NickRequestActions: View {
 /// The question as a sheet over the console alone, on the Mac and a
 /// full-screen iPad (`NoticePaneSheet`): the console dims, the sheet drops
 /// from the top of it, and the sidebar and the rest of the window go on.
-/// Its field takes the focus; Return in it connects; Esc, ⌘. and the
-/// VoiceOver escape put the question off (Not Now, the safe choice).
+/// On the Mac its field takes the keyboard, but only in the active tile:
+/// over a console in another tile it waits until that tile is made active
+/// (a click, ⌘1–⌘6, ⌘[ ⌘]), so what you type stays where you're typing.
+/// Return in it connects; Esc, ⌘. and the VoiceOver escape put the
+/// question off (Not Now, the safe choice).
 struct NickRequestPaneSheet: View {
     @Environment(UIState.self) private var uiState
+    @Environment(\.tileContext) private var tileContext
     let session: NetworkSession
     let request: IRCNickRequest
 
     var body: some View {
         NoticePaneSheet(words: NickQuestion.words(session: session, request: request), safeChoice: putOff) {
-            NickRequestActions(session: session, request: request, focusesField: Platform.isMac, putOff: putOff)
+            NickRequestActions(session: session, request: request, focusesField: Platform.isMac && tileContext.isActive, putOff: putOff)
         }
     }
 
@@ -281,11 +305,14 @@ struct NickRequestTouchSheet: View {
 /// the field does the same. A nickname that can't be one says why. At the
 /// accessibility text sizes the field goes above a full-width Connect.
 struct NickRequestForm: View {
+    @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     let session: NetworkSession
     let request: IRCNickRequest
     var isCompact: Bool
+    /// The field takes the keyboard as it appears, and again whenever this
+    /// turns on (its tile made active).
     var focusesField = false
     @State private var text = ""
     @State private var problem: String?
@@ -329,14 +356,19 @@ struct NickRequestForm: View {
                 NickRequestAnnouncements.announced = request
                 StatusAnnouncement.post("\(NickPrompt.headline(request, network: session.displayName)) Choose another nickname.")
             }
-            if focusesField {
-                // After the conversation's own focus request, which comes
-                // as it's selected.
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(150))
-                    focused = true
-                }
+        }
+        .task(id: focusesField) {
+            guard focusesField else { return }
+            // After the conversation's own focus request, which comes as
+            // it's selected or its tile is made active.
+            try? await Task.sleep(for: .milliseconds(150))
+            // Not mid-word, when the question came as you typed in the
+            // console: once you pause.
+            while !Task.isCancelled, let wait = NickQuestion.typingWait(console: session.serverBuffer.id, uiState: uiState) {
+                try? await Task.sleep(for: .seconds(wait))
             }
+            guard !Task.isCancelled else { return }
+            focused = true
         }
         .onChange(of: request) { _, new in
             text = new.suggestion
