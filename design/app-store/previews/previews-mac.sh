@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# Makes the Mac App Store's three app previews for Vela 2.0, from Vela
+# Makes the Mac App Store's three app previews for Vela 2.5, from Vela
 # Dev's demo, recorded inside the vela-27.0 macOS VM so nothing appears
 # or takes the focus on your own Mac:
 #
@@ -281,31 +281,32 @@ normalize() {
 # Apple's limit is 30 seconds, so where the pace didn't fit, moments
 # were merged into one take (⌘K, ⇧⌘P and Catch Me Up; the theme picker
 # and the high-contrast partners) or dropped (Reply without the mouse,
-# Find channels across IRC, and the third preview's high contrast, which
-# the first shows), not hurried.
+# Find channels across IRC, the third preview's high contrast, which
+# the first shows, and for 2.5's tiles, the opening still, the sunrise
+# and the layouts), not hurried.
 #
 # The band and the captions are a layer of their own over the screens,
 # so a wipe never cuts through a caption and a dissolve never shows two
 # bands: a caption crossfades into the next over a quarter second, at
 # its transition's middle (or at a cut).
 preview_1=(
-  # Vela Night in #vela; the caption changes before Vela Day fades in on
-  # its own at sunrise, one take, so no transition.
-  "sunrise|fade-3.8|fade-1.8|-|Make Vela yours."
-  "sunrise|fade-1.8|fade+2.45|cut|Day and night themes, switched at sunrise and sunset."
-  # Wipe: from the day theme to picking any theme, another feature. One
-  # take: the caption changes just before the last arrow lands on Vela
-  # Night High Contrast, so no transition.
+  # Tiles first, 2.5's headline: ⌘D, ⇧⌘D, ⌘1 and ⇧⌘D again, each new
+  # tile's conversation typed in, to a grid of four, held.
+  "tiles|0.7|grid+2.0|-|Tiles: up to six conversations in one window."
+  # Wipe: from the tiles to picking any theme, another feature. One take:
+  # the caption changes just before the last arrow lands on Vela Night
+  # High Contrast, so no transition.
   "themes|0.15|contrast-0.35|wipe|29 themes, previewed live."
   "themes|contrast-0.35|contrast+2.3|cut|High-contrast partners, at 7:1."
-  # Wipe: from the theme picker to the window's layout.
-  "layout-sidebar|0.3|2.9|wipe|Sidebar, tabs or just the conversation."
-  # Fades: the same window, only its layout changes.
-  "layout-tabs|0.3|2.7|fade|Sidebar, tabs or just the conversation."
-  "layout-focus|0.3|2.9|fade|Sidebar, tabs or just the conversation."
   # Wipe: on to the theme editor, the end.
   "editor|0.4|changed+2.2|wipe|Or make a theme of your own."
 )
+# (For 2.5's tiles, 2.0's opening ("Make Vela yours."), the switch at
+# sunrise ("Day and night themes, switched at sunrise and sunset.") and
+# the layouts ("Sidebar, tabs or just the conversation.") gave way: at a
+# pace people can follow, they ran past 30 s. The iPhone's and iPad's
+# previews still show the switch at sunset, and the tiles are the layout
+# now. The takes are still here: sunrise, layout-sidebar, -tabs, -focus.)
 preview_2=(
   # One take: ⌘K to #swift, ⇧⌘P to its layout, then Catch Me Up there;
   # each caption changes once the step before has held, so no transition.
@@ -332,9 +333,9 @@ preview_3=(
   "privacy|0.95|scroll+3.45|wipe|What's sent where, in plain words."
 )
 # The poster frame of each, a take and a moment in it (seconds, or a
-# mark): Vela Night in #vela; the Catch Me Up card, filled in; iCloud
+# mark): the grid of four tiles; the Catch Me Up card, filled in; iCloud
 # Sync on and up to date.
-typeset -A poster=(1 sunrise@fade-3.0 2 palette@catchup+2.0 3 sync@what-1.0)
+typeset -A poster=(1 tiles@grid+1.0 2 palette@catchup+2.0 3 sync@what-1.0)
 
 typeset -A seconds=(cut 0 fade 0.5 wipe 0.7 clock 0.8)   # each transition's length
 caption_fade=0.25                   # a caption's crossfade into the next

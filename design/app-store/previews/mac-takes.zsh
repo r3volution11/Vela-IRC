@@ -185,6 +185,63 @@ still() {
 
 # MARK: 1. Make It Yours
 
+# Tiles, 2.5's headline: from #vela, Split Right (⌘D) and #swift typed
+# into the new tile, Split Down (⇧⌘D) and #vela-offtopic under it, then
+# ⌘1 back to #vela's tile and Split Down again for marisol: a grid of
+# four. Without the member list, so four tiles have room. A new tile's
+# field has the keys as it opens, so each conversation is typed straight
+# in, and no element is looked for (that takes a moment in a window of
+# tiles), so the pace is the take's own.
+#
+# Once before the camera rolls, each split and each conversation's first
+# tile, closed again (⌃⌘W): a Debug build in the VM takes a moment over
+# the first of each, building its views, and froze where they came in.
+take_tiles() {
+  launch --select "#vela" --set memberList.visible=false
+  local warm
+  for warm in sw off mar; do
+    $V key cmd+d
+    hold 0.6
+    $V type $warm 0.05
+    hold 0.3
+    $V key return
+    hold 1.2
+    $V key ctrl+cmd+w
+    hold 1.0
+  done
+  $V key cmd+shift+d
+  hold 0.8
+  $V key escape
+  hold 2.5
+  record
+  $V key cmd+d
+  mark right
+  hold $beat
+  $V type sw $per_key
+  hold 0.4
+  $V key return
+  mark swift
+  hold 1.2
+  $V key cmd+shift+d
+  mark down
+  hold $beat
+  $V type off $per_key
+  hold 0.4
+  $V key return
+  mark off
+  hold 1.2
+  $V key cmd+1
+  mark back
+  hold $beat
+  $V key cmd+shift+d
+  hold $beat
+  $V type mar $per_key
+  hold 0.4
+  $V key return
+  mark grid
+  finish 2.4
+}
+
 # Vela Night, then the switch to Vela Day fading in on its own. The demo's
 # clock starts at 9:41 and day starts at 9:42 (At set times: the same fade
 # as at sunrise), so the switch comes about 61 seconds after launch.
@@ -451,7 +508,7 @@ take_privacy() {
   finish 2.6
 }
 
-takes=(sunrise themes layout-sidebar layout-tabs layout-focus editor hc-night hc-day
+takes=(tiles sunrise themes layout-sidebar layout-tabs layout-focus editor hc-night hc-day
   palette reply catchup recap translate activity find sync access privacy)
 
 take=$1 out=${2:-}
