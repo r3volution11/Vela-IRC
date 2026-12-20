@@ -212,6 +212,8 @@ public final class CloudSyncController {
             if state != .off { stop() }
             return
         }
+        // Just turned on: syncing, not "Off", through the pause before it.
+        if state == .off { state = .syncing }
         schedule(after: localDelay)
     }
 

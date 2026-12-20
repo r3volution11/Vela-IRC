@@ -296,7 +296,7 @@ Vela can search your messages, in [Search or Commands](/guide/command-palette#se
 - **Type some words.** It finds messages that have all of them (capitals and accents don't matter), in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations have in memory, newest first, up to 100. Without saved history, it searches what's in memory. The results drop down from the field<Device touch> (or, from the magnifying glass, show under the field at the top of the panel)</Device>, after a short pause in your typing.
 - **Each result** shows who said it and what, then the channel or conversation, the network and when.
 - <Device mac>**Move** with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> or click a result</Device><Device touch>**Tap a result** (or, with a keyboard, move with <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Return</kbd>)</Device> to show the message in its conversation, loading older history to reach it. <Device mac><kbd>Esc</kbd>, or a click outside the list, closes the search.</Device><Device touch>A tap outside the list, or <kbd>Esc</kbd>, closes it.</Device>
-- **A link or a script can search one network or conversation.** The line at the top of the results then says where, such as "Messages in #vela".
+- **A link or a script can search one network or conversation.** The line at the top of the results then says where, such as "Messages in #vela". It searches for its words as they are, even ones that start with <kbd>></kbd>: only a <kbd>></kbd> you type first lists commands.
 
 Network consoles and deleted messages aren't searched. A message whose conversation you've since closed or removed can't be shown; Vela says so.
 
