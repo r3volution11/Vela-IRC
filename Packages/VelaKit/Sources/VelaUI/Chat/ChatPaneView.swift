@@ -669,7 +669,9 @@ struct ChatHeaderView: View {
                             Button("Show Networks and Channels") { compactShell.toggleSidebar() }
                         }
                         if buffer.kind == .channel {
-                            Button("Show Members") { compactShell.toggleMembers() }
+                            Button("Show Members") {
+                                TileActions.toggleMembers(from: tileContext.id, app: app, uiState: uiState, shell: compactShell)
+                            }
                         }
                     }
                     Button("Commands…") { CommandField.open(.commands, uiState: uiState) }
@@ -861,7 +863,7 @@ struct HeaderAccessoryButtons: View {
                 }
                 if buffer.kind == .channel, compactShell.showsMembersButton {
                     IconButton(systemImage: "person.2", help: "Members") {
-                        compactShell.toggleMembers()
+                        TileActions.toggleMembers(from: tileContext.id, app: app, uiState: uiState, shell: compactShell)
                     }
                 }
             } else {
@@ -978,7 +980,7 @@ private struct CompactMoreMenu: View {
             #endif
             if buffer.kind == .channel, shell.showsMembersButton {
                 Button {
-                    shell.toggleMembers()
+                    TileActions.toggleMembers(from: tileContext.id, app: app, uiState: uiState, shell: shell)
                 } label: {
                     Label("Members", systemImage: "person.2")
                 }

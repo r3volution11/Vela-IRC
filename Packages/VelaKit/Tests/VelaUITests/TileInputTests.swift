@@ -504,4 +504,31 @@ struct TileActionOriginTests {
         #expect(app.tileGroup?.layout.tile(swiftTile)?.bufferID == app.selectedBufferID, "in #swift's tile")
         #expect(app.tileGroup?.layout.tile(showing: vela.id) != nil, "#vela kept its tile")
     }
+
+    /// Members from #swift's header on iPhone (its button, the More menu's
+    /// Members, VoiceOver's Show Members), with #vela active: the panel
+    /// shows the active tile's channel, so #swift's tile becomes active and
+    /// the panel shows #swift's members, not #vela's.
+    @Test func membersFromATileShowThatTilesMembers() throws {
+        let (app, _, vela, swift) = try tiles()
+        let uiState = UIState()
+        let shell = CompactShell(
+            showsSidebarButton: false, showsMembersButton: true,
+            toggleSidebar: {}, toggleMembers: { uiState.toggleCompactPanel(.members, selectedNetwork: nil) }
+        )
+        let swiftTile = try #require(app.tileGroup?.layout.tile(showing: swift.id)?.id)
+        let velaTile = try #require(app.tileGroup?.layout.tile(showing: vela.id)?.id)
+
+        TileActions.toggleMembers(from: swiftTile, app: app, uiState: uiState, shell: shell)
+        #expect(app.selectedBuffer === swift, "the panel shows #swift's members")
+        #expect(uiState.compactPanel == .members)
+        // In the active tile, it shows and hides.
+        TileActions.toggleMembers(from: swiftTile, app: app, uiState: uiState, shell: shell)
+        #expect(uiState.compactPanel == nil)
+        TileActions.toggleMembers(from: swiftTile, app: app, uiState: uiState, shell: shell)
+        // From another tile with the panel out: that tile's, still out.
+        TileActions.toggleMembers(from: velaTile, app: app, uiState: uiState, shell: shell)
+        #expect(app.selectedBuffer === vela)
+        #expect(uiState.compactPanel == .members)
+    }
 }

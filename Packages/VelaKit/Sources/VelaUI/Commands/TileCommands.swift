@@ -215,6 +215,22 @@ enum TileActions {
         else { return }
         app.activateTile(tile.id)
     }
+
+    /// Members from a tile's header, its More menu or VoiceOver's Show
+    /// Members, on iPhone (`CompactShell`): the panel shows the active
+    /// tile's channel, so a tile that isn't active becomes active first,
+    /// and its members show rather than toggle. VoiceOver's actions and a
+    /// button it presses come with no touch for `TileTouchMonitor` to see.
+    static func toggleMembers(from tile: TileID?, app: AppModel, uiState: UIState, shell: CompactShell) {
+        guard let tile, let group = app.tileGroup, group.isShown,
+              group.layout.tile(tile) != nil, tile != group.layout.activeTileID
+        else {
+            shell.toggleMembers()
+            return
+        }
+        app.activateTile(tile)
+        if uiState.compactPanel != .members { shell.toggleMembers() }
+    }
 }
 
 /// "Open in New Tile", in a conversation's menus (the sidebar's, the tabs').
