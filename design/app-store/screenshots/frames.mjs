@@ -139,11 +139,12 @@ export const frames = {
       title: 'Two Conversations at Once',
       line: 'One above the other, or side by side when you turn it.',
       theme: 'night',
-      // Upright, so one above the other. #swift, the active tile, opened
-      // at its newest (as velairc.app's iPhone tiles-tabs) starts at
-      // Today and its New line, where a tile showing #vela starts partway
-      // into a message: demo mode can't scroll a tile's messages.
-      screen: { args: ['--tile', '#swift', '--tile', '#vela-offtopic', '--active-tile', '1', '--set', 'chat.openAt=newest'] },
+      // Upright, so one above the other. Demo mode can't scroll a tile's
+      // messages, so both are short enough to start at Today: #swift, the
+      // active tile, opened at its newest (as velairc.app's iPhone
+      // tiles-tabs), and marisol. #vela, #vela-offtopic and #ergo start
+      // partway into a message here.
+      screen: { args: ['--tile', '#swift', '--tile', 'marisol', '--active-tile', '1', '--set', 'chat.openAt=newest'] },
     },
     {
       section: 'Make It Yours',
@@ -217,11 +218,13 @@ export const frames = {
       title: 'Up to Four Conversations at Once',
       line: 'Drag a channel onto a tile, or press ⌘D with a keyboard.',
       theme: 'day',
-      // Two side by side, as velairc.app's iPad tiles-side-by-side, so
-      // every tile is cut the same way at the frame's foot (a grid's
-      // lower tiles lost their message boxes and the upper ones didn't).
-      // Three fold to one tile here, beside the sidebar and the members.
-      screen: { args: ['--tile', '#vela', '--tile', '#vela-offtopic', '--tile-arrangement', 'sideBySide', '--active-tile', '1'] },
+      // Two side by side, so every tile is cut the same way at the
+      // frame's foot (a grid's lower tiles lost their message boxes and
+      // the upper ones didn't). Three fold to one tile here, beside the
+      // sidebar and the members. #swift, opened at its newest, and #ergo
+      // both start at Today, where #vela and #vela-offtopic start partway
+      // into a message.
+      screen: { args: ['--tile', '#swift', '--tile', 'Ergo Testnet/#ergo', '--tile-arrangement', 'sideBySide', '--active-tile', '1', '--set', 'chat.openAt=newest'] },
     },
     {
       section: 'Make It Yours',
