@@ -275,6 +275,17 @@ final class AppPreviewTests: XCTestCase {
 
     private var composer: XCUIElement { app.textViews["composer"] }
 
+    /// A Shift press every moment for `seconds`: a key that changes
+    /// nothing, so the iPad Simulator counts a keyboard as attached and
+    /// keeps the one on the screen away (see test2_2Commands).
+    private func keepKeyboardAway(for seconds: TimeInterval) {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+            pause(0.3)
+        }
+    }
+
     /// On iPhone, the sidebar's panel, by its button.
     private func showSidebar(then seconds: TimeInterval = 0.9) {
         guard !isPad else { return }
@@ -431,13 +442,22 @@ final class AppPreviewTests: XCTestCase {
         record("2-2-commands")
         if isPad {
             app.typeKey("p", modifierFlags: [.command, .shift])
-            pause(1.4)
-            // Down the list, by a finger that stops before it lets go.
-            let lower = button(startingWith: "Buffer: Catch Me Up")
-            let upper = button(startingWith: "Accessibility: Color-Blind")
-            if lower.exists, upper.exists {
-                lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: XCUIGestureVelocity(rawValue: 300), thenHoldForDuration: 0.3)
+            // Down the list from the keyboard, three commands about a
+            // second apart (a key takes XCUITest a few tenths of a
+            // second; four ran the preview past 30 s). In 2.5 the
+            // Simulator brings up the keyboard on the screen under the
+            // palette a second or so after the last key, and at once for
+            // a finger on the list (2.0's drag); a real iPad with a
+            // keyboard never shows it. So Shift, which changes nothing, is
+            // pressed every moment in between.
+            keepKeyboardAway(for: 1.4)
+            for _ in 0..<3 {
+                app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+                keepKeyboardAway(for: 0.3)
             }
+            keepKeyboardAway(for: Pace.tail)
+            finish(hold: 0)
+            return
         } else {
             typeInPalette("Search or Commands", "tabs on")
             pause(1.2)
