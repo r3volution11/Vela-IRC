@@ -204,7 +204,7 @@ struct MessageListView: View {
         // scrolling.
         .background { MessageKeyboard(controller: controller, scrolling: keyboardScrolling) }
         .modifier(ListScrollPosition(position: $position))
-        .defaultScrollAnchor(.bottom, for: .alignment)
+        .defaultScrollAnchor(shortListAlignment, for: .alignment)
         // Loading history: rows inserted above don't move what's on screen.
         // Otherwise no anchor for size changes, even while following the
         // newest line (`sizeChangeAnchor`).
@@ -378,6 +378,28 @@ struct MessageListView: View {
     /// where the reader left it, as lines arrive below.
     private var sizeChangeAnchor: UnitPoint? {
         controller.holdsAnchorForHistory || buffer.isLoadingHistory ? .bottom : nil
+    }
+
+    /// Where a conversation shorter than its list sits: at the bottom, the
+    /// newest line just above the message box.
+    ///
+    /// Except in a tile on macOS 26, where it sits at the top. There, with
+    /// the bottom alignment, a conversation only just taller than its tile
+    /// (a short channel in a stacked tile, the member list hidden) froze
+    /// Vela for good: the main thread never left one SwiftUI update, at
+    /// 100% CPU, with none of Vela's code running. As the lazy stack
+    /// measured its rows, the content went from just shorter than the list
+    /// to just taller and back, each time the alignment moved the content,
+    /// and that changed which rows were in view. Without the alignment it
+    /// never froze; with it, three runs in four of
+    /// `TileWindowTests.aDragGivesVoiceOverTheTilesWhereTheyreDrawn` did, in
+    /// a macOS 26 VM. macOS 27 doesn't, nor did a window on its own on
+    /// macOS 26, and iOS keeps the alignment as it was.
+    private var shortListAlignment: UnitPoint? {
+        #if os(macOS)
+        if isTiled, #unavailable(macOS 27) { return nil }
+        #endif
+        return .bottom
     }
 
     /// The reader's gesture brought the list back to the newest line: holds
