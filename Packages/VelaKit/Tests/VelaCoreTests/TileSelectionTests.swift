@@ -512,6 +512,86 @@ struct TileSelectionTests {
         #expect(fixture.tiles == ["#vela", "#swift"])
     }
 
+    @Test func undoingACloseThatUntiledParkedTilesBringsItBackUntiled() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let rust = try fixture.buffer("#rust")
+        // A network's tab: the tiles park, and #rust shows on its own.
+        app.parkTiles(selecting: rust)
+        // Remove Channel on #vela, from the sidebar: the parked tiles are
+        // down to one, and untile.
+        try event(undoManager) { app.close(try fixture.buffer("#vela")) }
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == rust.id)
+
+        undoManager.undo()
+        let vela = try fixture.buffer("#vela")
+        #expect(app.tileGroup == nil, "no tiles of #rust and #vela, which you never had")
+        #expect(fixture.tiles.isEmpty)
+        #expect(app.selectedBufferID == rust.id, "#vela wasn't selected")
+        #expect(app.shownBufferIDs == [rust.id])
+        #expect(!app.isTiled(vela.id))
+    }
+
+    @Test func undoingACloseAfterUntilingBringsItBackUntiled() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        let swift = try fixture.buffer("#swift")
+        app.openInNewTile(try fixture.buffer("#rust"))
+        try event(undoManager) { app.close(try fixture.buffer("#rust")) }
+        #expect(fixture.tiles == ["#vela", "#swift"])
+        app.untile()
+        #expect(app.selectedBufferID == swift.id)
+
+        undoManager.undo()
+        let rust = try fixture.buffer("#rust")
+        #expect(app.tileGroup == nil, "you untiled: no tiles again")
+        #expect(app.selectedBufferID == rust.id, "selected, as it was")
+        #expect(app.shownBufferIDs == [rust.id])
+    }
+
+    @Test func undoingACloseNeverPutsItInTilesMadeSince() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        try tiled(fixture)
+        app.openInNewTile(try fixture.buffer("#rust"))
+        try event(undoManager) { app.close(try fixture.buffer("#rust")) }
+        app.untile()
+        // New tiles, with #swift's tile (the one left on screen) in them.
+        app.openInNewTile(try fixture.buffer("#vela"))
+        #expect(fixture.tiles == ["#swift", "#vela"])
+
+        undoManager.undo()
+        #expect(fixture.tiles == ["#swift", "#rust"], "selected in the active tile, like any selection, not in a tile of its own")
+        #expect(app.selectedBufferID == (try fixture.buffer("#rust")).id)
+    }
+
+    @Test func reopeningFromRecentlyClosedAfterTheTilesWentMakesNoTiles() throws {
+        // The parked tiles untiled as #vela went.
+        let parked = makeApp()
+        try tiled(parked)
+        parked.app.parkTiles(selecting: try parked.buffer("#rust"))
+        parked.app.close(try parked.buffer("#vela"))
+        parked.app.reopenLastClosed()
+        #expect(parked.app.tileGroup == nil)
+        #expect(parked.app.selectedBufferID == (try parked.buffer("#vela")).id)
+
+        // Untiled since #rust went.
+        let untiled = makeApp()
+        try tiled(untiled)
+        untiled.app.openInNewTile(try untiled.buffer("#rust"))
+        untiled.app.close(try untiled.buffer("#rust"))
+        untiled.app.untile()
+        untiled.app.reopenLastClosed()
+        #expect(untiled.app.tileGroup == nil)
+        #expect(untiled.app.selectedBufferID == (try untiled.buffer("#rust")).id)
+    }
+
     @Test func removingANetworkPrunesItsTiles() throws {
         let fixture = makeApp(networks: ["Libera.Chat", "OFTC"])
         let app = fixture.app

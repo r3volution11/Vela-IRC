@@ -9,14 +9,32 @@ import VelaFoundation
 /// to a network's tab (or Discover) parks them, and coming back shows them
 /// again as they were. A group always has two tiles or more: down to one,
 /// the window untiles.
-nonisolated public struct TileGroup: Hashable, Sendable, Codable {
+nonisolated public struct TileGroup: Hashable, Sendable, Codable, Identifiable {
+    /// Which tiles these are: new tiles (the first split, Tile Tab Stack)
+    /// are a new group, and changing them (a split, a tile closed, parking)
+    /// keeps it. Undoing a close puts a tile back only in the group it
+    /// came from.
+    public let id: UUID
     public var layout: TileLayout
     /// On screen, rather than parked.
     public var isShown: Bool
 
-    public init(layout: TileLayout, isShown: Bool = true) {
+    public init(id: UUID = UUID(), layout: TileLayout, isShown: Bool = true) {
+        self.id = id
         self.layout = layout
         self.isShown = isShown
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, layout, isShown
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // A record saved before groups had one gets a new one.
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        layout = try container.decode(TileLayout.self, forKey: .layout)
+        isShown = try container.decode(Bool.self, forKey: .isShown)
     }
 }
 

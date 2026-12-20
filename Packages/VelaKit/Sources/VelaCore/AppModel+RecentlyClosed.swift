@@ -45,7 +45,8 @@ nonisolated public struct ClosedBuffer: Identifiable, Hashable, Sendable {
     /// A channel: its Activity entries, which closing it removes and
     /// reopening it puts back.
     public var activity: [ActivityEntry] = []
-    /// Its tile, when it was in one: undoing the close puts it back there.
+    /// Its tile, when it was in one: undoing the close puts it back there
+    /// while those tiles are still the window's (``AppModel/reinsertTile(_:)``).
     public var tileSlot: TileReinsertion?
 }
 
@@ -339,7 +340,8 @@ extension AppModel {
     }
 
     /// Puts a closed buffer back exactly as it was: selected only if it was,
-    /// and in its tile if it had one. Redo closes (or hides) it again.
+    /// and in its tile if it had one and its tiles are still there. Redo
+    /// closes (or hides) it again.
     private func undoClose(_ closed: ClosedBuffer) {
         if let slot = closed.tileSlot {
             guard let buffer = restore(closed, selecting: false) else { return }
