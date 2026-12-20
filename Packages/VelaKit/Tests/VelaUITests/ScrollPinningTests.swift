@@ -503,6 +503,78 @@ struct ListEndTests {
     }
 }
 
+@Suite("The list's stack")
+struct ListStackChoiceTests {
+    @Test func aShortConversationIsLaidOutWhole() {
+        var stack = ListStackChoice()
+        #expect(stack.laysOutEveryRow)
+        let atNone = stack.update(rows: 0)
+        let atMost = stack.update(rows: ListStackChoice.wholeUpTo)
+        #expect(!atNone && !atMost)
+        #expect(stack.laysOutEveryRow)
+    }
+
+    @Test func aLongOneOnlyNearWhatsShown() {
+        var stack = ListStackChoice()
+        let atLazy = stack.update(rows: ListStackChoice.lazyFrom)
+        #expect(atLazy)
+        #expect(!stack.laysOutEveryRow)
+        let longer = stack.update(rows: 5000)
+        #expect(!longer)
+        #expect(!stack.laysOutEveryRow)
+    }
+
+    /// In between, a conversation keeps the stack it has: one line more or
+    /// less at the edge never swaps them.
+    @Test func betweenItKeepsTheStackItHas() {
+        let between = (ListStackChoice.wholeUpTo + 1)..<ListStackChoice.lazyFrom
+        var stack = ListStackChoice()
+        for rows in between {
+            let changed = stack.update(rows: rows)
+            #expect(!changed && stack.laysOutEveryRow, "\(rows)")
+        }
+        let toLazy = stack.update(rows: ListStackChoice.lazyFrom)
+        #expect(toLazy)
+        for rows in between.reversed() {
+            let changed = stack.update(rows: rows)
+            #expect(!changed && !stack.laysOutEveryRow, "\(rows)")
+        }
+        let toWhole = stack.update(rows: ListStackChoice.wholeUpTo)
+        #expect(toWhole)
+        #expect(stack.laysOutEveryRow)
+    }
+
+    /// macOS 26 alone lays short conversations out whole.
+    @MainActor
+    @Test func onlyOnMacOS26() {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let controller = MessageListController(buffer: session.ensureBuffer(name: "#stack", kind: .channel, persist: false), session: session)
+        var onMacOS26 = false
+        #if os(macOS)
+        if #unavailable(macOS 27) { onMacOS26 = true }
+        #endif
+        #expect(controller.laysOutShortConversationsWhole == onMacOS26)
+        #expect(controller.laysOutEveryRow(rows: 10) == onMacOS26)
+    }
+
+    /// A new stack makes the rows anew: the space after the last row isn't
+    /// laid out until the new stack's appears.
+    @MainActor
+    @Test func aNewStackLetsTheEndGo() {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let controller = MessageListController(buffer: session.ensureBuffer(name: "#stack", kind: .channel, persist: false), session: session)
+        controller.laysOutShortConversationsWhole = true
+        #expect(controller.laysOutEveryRow(rows: 10))
+        controller.end.laidOut(at: CGRect(x: 0, y: 300, width: 600, height: 10))
+        #expect(!controller.laysOutEveryRow(rows: ListStackChoice.lazyFrom + 1))
+        #expect(!controller.end.isLaidOut)
+        // The same stack again: nothing changes.
+        controller.end.laidOut(at: CGRect(x: 0, y: 900, width: 600, height: 10))
+        #expect(!controller.laysOutEveryRow(rows: ListStackChoice.lazyFrom + 2))
+        #expect(controller.end.isLaidOut)
+    }
+}
+
 @Suite("Line tracking")
 struct LineTrackerTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)

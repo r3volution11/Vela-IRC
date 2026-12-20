@@ -15,7 +15,8 @@ import VelaTheme
 /// join/part runs, grouped messages) in `MessageDisplayCache`, which only
 /// processes new lines on append; message text is rendered once per line in
 /// `MessageTextCache`. Rows live in a `LazyVStack`, so only visible rows
-/// are built.
+/// are built; on macOS 26, a short conversation's are all laid out
+/// (`ListStackChoice`).
 ///
 /// Scrolling follows `ScrollPinning`: the list opens at the bottom (or at
 /// the unread marker, per `chat.openAt`; see `ListLanding`) and stays pinned
@@ -145,44 +146,58 @@ struct MessageListView: View {
         // start a new one.
         let stampRevision = controller.textStampRevision
         let textGeneration = controller.textGeneration
+        // On macOS 26, a short conversation has every row laid out
+        // (`ListStackChoice`). Another stack makes the rows anew.
+        let whole = controller.laysOutEveryRow(rows: items.count)
+        let rows = Group {
+            HistoryHeader(buffer: buffer, title: BufferTitle.title(for: buffer, in: session))
+            ForEach(items) { item in
+                DisplayItemRow(
+                    item: item,
+                    textGeneration: textGeneration,
+                    textStamp: stampRevision == 0 ? 0 : controller.textStamp(for: item),
+                    selection: selection?.id == item.id ? selection : nil
+                )
+                .equatable()
+            }
+            // Room under the last row (and for the typing line), and the
+            // target for scrolling to the bottom. Inside the stack, so
+            // scrolling here lays out the real last rows rather than
+            // estimated space. Where it ends is where the list ends
+            // (`ListEnd`).
+            Color.clear
+                .frame(height: ListEndSpacing.height(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.contentSpace)) }) { frame in
+                    controller.end.laidOut(at: frame)
+                    endChanged()
+                }
+                .onAppear {
+                    if controller.end.appeared() { endChanged() }
+                }
+                .onDisappear {
+                    // Not the stack's that took over from this one's: that
+                    // one is laid out as it appears.
+                    guard controller.laysOutEveryRow == whole else { return }
+                    controller.end.disappeared()
+                    // In view, by its frame: make sure it comes back.
+                    if controller.metrics?.contentEnd != nil { checkEnd() }
+                }
+                .id(DisplayItemID.end)
+                .accessibilityHidden(true)
+        }
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                HistoryHeader(buffer: buffer, title: BufferTitle.title(for: buffer, in: session))
-                ForEach(items) { item in
-                    DisplayItemRow(
-                        item: item,
-                        textGeneration: textGeneration,
-                        textStamp: stampRevision == 0 ? 0 : controller.textStamp(for: item),
-                        selection: selection?.id == item.id ? selection : nil
-                    )
-                    .equatable()
+            Group {
+                if whole {
+                    VStack(alignment: .leading, spacing: 0) { rows }
+                        .scrollTargetLayout()
+                } else {
+                    LazyVStack(alignment: .leading, spacing: 0) { rows }
+                        .scrollTargetLayout()
                 }
-                // Room under the last row (and for the typing line), and the
-                // target for scrolling to the bottom. Inside the stack, so
-                // scrolling here lays out the real last rows rather than
-                // estimated space. Where it ends is where the list ends
-                // (`ListEnd`).
-                Color.clear
-                    .frame(height: ListEndSpacing.height(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
-                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.contentSpace)) }) { frame in
-                        controller.end.laidOut(at: frame)
-                        endChanged()
-                    }
-                    .onAppear {
-                        if controller.end.appeared() { endChanged() }
-                    }
-                    .onDisappear {
-                        controller.end.disappeared()
-                        // In view, by its frame: make sure it comes back.
-                        if controller.metrics?.contentEnd != nil { checkEnd() }
-                    }
-                    .id(DisplayItemID.end)
-                    .accessibilityHidden(true)
             }
             // The stack's name, nothing per row.
             .macListName("Messages")
-            .scrollTargetLayout()
             .coordinateSpace(.named(Self.contentSpace))
             .themedScrollers()
             #if os(macOS)
