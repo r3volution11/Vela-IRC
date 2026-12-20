@@ -166,7 +166,7 @@ export const frames = {
     {
       section: 'Fast',
       title: 'Every Command, One Search Away',
-      line: 'The command palette runs commands and flips any switch in Settings.',
+      line: 'Search or Commands runs any command and flips any switch in Settings.',
       theme: 'day',
       screen: { args: ['--palette', 'commands'] },
     },
