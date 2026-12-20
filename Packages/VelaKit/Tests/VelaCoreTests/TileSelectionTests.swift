@@ -696,6 +696,34 @@ struct TileSelectionTests {
         #expect(!app.isTiled(BufferID(networkID: session.id, foldedName: "#vela")))
     }
 
+    @Test func aConversationClosedAnotherWayBesideAnEmptyTileSelectsTheNeighbor() throws {
+        let fixture = makeApp()
+        let (app, session) = (fixture.app, fixture.session)
+        let vela = try fixture.buffer("#vela")
+        app.select(vela)
+        let empty = try #require(app.split(.trailing))
+        app.activateTile(try #require(app.tileGroup?.layout.tile(showing: vela.id)?.id))
+
+        session.close(vela)
+        let swift = try fixture.buffer("#swift")
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == swift.id, "its neighbor, as closing it does")
+        #expect(app.shownBufferIDs == [swift.id])
+        #expect(app.soloTileID == empty)
+
+        // With more tiles, the empty one stays active, choosing.
+        let three = makeApp()
+        let rust = try three.buffer("#rust")
+        three.app.select(try three.buffer("#vela"))
+        three.app.openInNewTile(rust)
+        let waiting = try #require(three.app.split(.trailing))
+        three.app.activateTile(try #require(three.app.tileGroup?.layout.tile(showing: (try three.buffer("#vela")).id)?.id))
+        three.session.close(try three.buffer("#vela"))
+        #expect(three.tiles == ["#rust", "-"])
+        #expect(three.app.activeTileID == waiting)
+        #expect(three.app.selectedBufferID == nil)
+    }
+
     // MARK: Saving
 
     @Test func everyChangeIsSavedAndUntilingForgetsIt() throws {

@@ -80,6 +80,7 @@ extension NetworkSession {
 
 extension SessionHost {
     public var savedMessagesSink: (any SavedMessagesSink)? { nil }
+    public func session(_ session: NetworkSession, willClose buffer: BufferModel) {}
     public func session(_ session: NetworkSession, didClose buffer: BufferModel) {}
 }
 
@@ -90,9 +91,12 @@ extension AppModel {
         savedMessagesObserver?.sink
     }
 
+    public func session(_ session: NetworkSession, willClose buffer: BufferModel) {
+        tileBufferClosing(buffer, in: session)
+    }
+
     public func session(_ session: NetworkSession, didClose buffer: BufferModel) {
         savedMessagesObserver?.conversationRemoved(buffer.id)
         activityBufferClosed(buffer)
-        tileBufferClosed(buffer.id)
     }
 }

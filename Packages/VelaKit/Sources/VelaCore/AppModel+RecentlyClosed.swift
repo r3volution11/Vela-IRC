@@ -258,7 +258,7 @@ extension AppModel {
 
     /// What's selected when `buffer`, selected, goes: its neighbor to the
     /// right (or left, at the end), like closing a browser tab.
-    private func neighbor(of buffer: BufferModel, in session: NetworkSession) -> BufferModel {
+    func neighbor(of buffer: BufferModel, in session: NetworkSession) -> BufferModel {
         let tabs = session.allBuffers
         let index = tabs.firstIndex { $0.id == buffer.id } ?? 0
         let neighbor = tabs.indices.contains(index + 1) ? tabs[index + 1] : tabs[max(0, index - 1)]
@@ -270,7 +270,7 @@ extension AppModel {
     /// took over, so only when that left the window with nothing: an empty
     /// tile, the last, and the window untiled. With more tiles, an empty
     /// one stays active, to choose a conversation in.
-    private func selectNeighbor(_ neighbor: BufferModel?, leavingTile: Bool) {
+    func selectNeighbor(_ neighbor: BufferModel?, leavingTile: Bool) {
         guard let neighbor, !leavingTile || (selectedBufferID == nil && !areTilesShown) else { return }
         select(neighbor)
     }

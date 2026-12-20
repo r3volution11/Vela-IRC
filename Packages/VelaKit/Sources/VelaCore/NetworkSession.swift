@@ -42,6 +42,10 @@ public protocol SessionHost: AnyObject {
     /// Where messages just written to the database go (Spotlight's index
     /// of messages), read once per batch written. Optional: nil.
     var savedMessagesSink: (any SavedMessagesSink)? { get }
+    /// A channel is being removed or a conversation closed
+    /// (``NetworkSession/close(_:)``), still in the list, where its tab's
+    /// neighbors can be found. Optional.
+    func session(_ session: NetworkSession, willClose buffer: BufferModel)
     /// A channel was removed or a conversation closed (``NetworkSession/close(_:)``).
     /// Optional.
     func session(_ session: NetworkSession, didClose buffer: BufferModel)
@@ -1777,6 +1781,7 @@ public final class NetworkSession: Identifiable {
     /// the PART waits in networks.json for the next connection.
     public func close(_ buffer: BufferModel) {
         guard buffer.kind != .server else { return }
+        host?.session(self, willClose: buffer)
         let folded = buffer.id.foldedName
         if buffer.kind == .channel {
             let bouncerHasIt = isBouncer && (buffer.isJoined || buffer.isDetached || rejoins(buffer))

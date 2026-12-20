@@ -506,11 +506,16 @@ extension AppModel {
         if !reinsertTile(reinsertion), activating { select(buffer) }
     }
 
-    /// A conversation closed some other way than ``close(_:reopenable:)``
-    /// or ``hide(_:)``: its tile goes, with nothing to put back.
-    func tileBufferClosed(_ id: BufferID) {
-        guard isTiled(id) else { return }
-        _ = takeTile(showing: id)
+    /// A conversation closing some other way than ``close(_:reopenable:)``
+    /// or ``hide(_:)``, while it's still in its network's list: its tile
+    /// goes, with nothing to put back. If it was selected and that leaves
+    /// the window with nothing, its neighbor is selected, as closing it
+    /// does.
+    func tileBufferClosing(_ buffer: BufferModel, in session: NetworkSession) {
+        guard isTiled(buffer.id) else { return }
+        let neighbor = selectedBufferID == buffer.id ? neighbor(of: buffer, in: session) : nil
+        _ = takeTile(showing: buffer.id)
+        selectNeighbor(neighbor, leavingTile: true)
     }
 
     /// A network is going (removed here or elsewhere): its conversations
