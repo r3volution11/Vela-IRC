@@ -280,8 +280,9 @@ struct TileArea: View {
                     if app.activeTileID != id { app.activateTile(id) }
                 }
                 #else
-                // So does a touch, as it lands; not a folded tile's, whose
-                // header's button switches to it as the tiles move.
+                // So does a tap (`TileTouch`), but not a scroll; not a
+                // folded tile's, whose header's button switches to it as
+                // the tiles move.
                 let foldedTile = keyboardFolds ? fold?.tile : nil
                 TileTouchMonitor(geometry: geometry) { [uiState] in
                     Self.isCovered(uiState)
@@ -981,13 +982,15 @@ private struct TileClickMonitor: NSViewRepresentable {
     }
 }
 #else
-/// Watches the window's touches and says which tile each lands in, as it
-/// lands, without taking it: the touch still goes to the list, the message
-/// box or the button under it. As on the Mac, where a click makes its tile
-/// active as it goes down, and as iPadOS makes a window active: before the
-/// button under the finger acts, so what it opens (Search or Commands, a
-/// menu) is the tile's, and a scroll makes its tile active too. A
-/// pointer's click on an iPad counts as a touch.
+/// Watches the window's touches and says which tile each is for, without
+/// taking them: the touch still goes to the list, the message box or the
+/// button under it. On a header or a button, as it lands, as on the Mac,
+/// where a click makes its tile active as it goes down, and as iPadOS makes
+/// a window active: before the button under the finger acts, so what it
+/// opens (Search or Commands, a menu) is the tile's. In the messages, once
+/// it's a tap or a touch and hold, never for a scroll (`TileTouch`): you
+/// can read another tile while you type in yours. A pointer's click on an
+/// iPad counts as a touch; its scrolls aren't touches.
 private struct TileTouchMonitor: UIViewRepresentable {
     let geometry: TileGeometry
     /// Something is over the tiles in their own view (the palette,
@@ -1053,10 +1056,16 @@ private struct TileTouchMonitor: UIViewRepresentable {
 }
 
 /// A gesture recognizer that never recognizes, and so never gets in the
-/// way: it reports where the first finger of each touch goes down, and
-/// what's there, then lets the rest of the touch go.
+/// way: it reports where the first finger of a touch went down, and what's
+/// there, as it lands, or for one on something that scrolls, once it's a
+/// tap or a touch and hold (`TileTouch`); never for a scroll. Then it lets
+/// the rest of the touch go.
 private final class TileTouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
     private let onTouch: (CGPoint, UIView?) -> Void
+    /// A touch on something that scrolls, until it's a tap, a touch and
+    /// hold or a scroll; and what it landed on.
+    private var pending: (touch: TileTouch, view: UIView?)?
+    private var pressTask: Task<Void, Never>?
 
     init(onTouch: @escaping (CGPoint, UIView?) -> Void) {
         self.onTouch = onTouch
@@ -1068,10 +1077,78 @@ private final class TileTouchWatcher: UIGestureRecognizer, UIGestureRecognizerDe
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first, event.allTouches?.count ?? touches.count == touches.count {
-            onTouch(touch.location(in: nil), touch.view)
+        guard pending == nil else {
+            // A second finger: a pinch or a two-finger scroll.
+            pending?.touch.addedFinger()
+            finish()
+            return
         }
-        state = .failed
+        guard let touch = touches.first, event.allTouches?.count ?? touches.count == touches.count else {
+            state = .failed
+            return
+        }
+        let point = touch.location(in: nil)
+        let scrolling = Self.scrollingView(at: touch.view)
+        switch TileTouch.landing(onScrollingView: scrolling != nil, isGliding: scrolling?.isDecelerating == true) {
+        case .activates:
+            onTouch(point, touch.view)
+            state = .failed
+        case .scrolls:
+            state = .failed
+        case .waits:
+            pending = (TileTouch(start: point), touch.view)
+            pressTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: TileTouch.pressDelay)
+                guard !Task.isCancelled else { return }
+                self?.land()
+            }
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let touch = touches.first, pending != nil else { return }
+        pending?.touch.moved(to: touch.location(in: nil))
+        if pending?.touch.isScroll == true { finish() }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        land()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        finish()
+    }
+
+    override func reset() {
+        super.reset()
+        pressTask?.cancel()
+        pressTask = nil
+        pending = nil
+    }
+
+    /// A tap, or a touch and hold: its tile becomes active.
+    private func land() {
+        guard let pending else { return }
+        finish()
+        if pending.touch.activates { onTouch(pending.touch.start, pending.view) }
+    }
+
+    private func finish() {
+        pressTask?.cancel()
+        pressTask = nil
+        pending = nil
+        if state == .possible { state = .failed }
+    }
+
+    /// The view that scrolls under the finger (the messages; a message box
+    /// is a text view, which scrolls too), if there is one.
+    private static func scrollingView(at view: UIView?) -> UIScrollView? {
+        var view = view
+        while let current = view, !(current is UIWindow) {
+            if let scrollView = current as? UIScrollView { return scrollView }
+            view = current.superview
+        }
+        return nil
     }
 
     override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }

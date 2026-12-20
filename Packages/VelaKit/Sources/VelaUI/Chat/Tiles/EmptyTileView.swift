@@ -105,7 +105,7 @@ struct EmptyTileView: View {
         // of the ×: on iPad, whose rows are taller, and at big text sizes.
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tileHeight = $0 }
         .overlay(alignment: .topTrailing) {
-            IconButton(systemImage: "xmark", help: "Close Tile") { app.closeTile(tile.id) }
+            IconButton(systemImage: "xmark", help: "Close Tile") { TileActions.close(tile.id, app: app, uiState: uiState) }
                 .padding(12)
         }
         .devTag("Empty tile", tokens: [ThemeKey.chatBackground, ThemeKey.titleBarForeground, ThemeKey.inputBackground, ThemeKey.inputFocusBorder])
@@ -180,7 +180,9 @@ struct EmptyTileView: View {
             if current.indices.contains(selection) { open(current[selection]) }
         case .cancel:
             if query.isEmpty {
-                app.closeTile(tile.id)
+                // As Close Tile does: the keyboard goes to the tile that
+                // takes over.
+                TileActions.close(tile.id, app: app, uiState: uiState)
             } else {
                 query = ""
             }

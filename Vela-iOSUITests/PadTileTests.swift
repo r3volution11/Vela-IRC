@@ -7,8 +7,9 @@ import XCTest
 /// Tiles on iPad: splitting from the keyboard (⌘D, ⇧⌘D, ⌃⌘W, as on the
 /// Mac) and by touch (a row's Open in New Tile, a tile's header menu and
 /// its Tile button), a divider taking a finger beside its line, a sidebar
-/// row dragged onto the tiles, a touch making a tile the active one, the
-/// keys going to the active tile's message box, the tiles folding in a
+/// row dragged onto the tiles, a tap making a tile the active one (a
+/// scroll leaving it as it was), the keys going to the active tile's
+/// message box, the tiles folding in a
 /// narrow window (its header clear of iPadOS's window controls), and Find
 /// in Conversation finding in the active tile.
 ///
@@ -377,9 +378,9 @@ final class PadTileTests: XCTestCase {
 
     // MARK: The active tile
 
-    /// A touch in another tile makes it the active one, as it lands (as a
-    /// click does on the Mac), and a tap in its message box puts the keys
-    /// there: what's typed lands in that tile.
+    /// A tap in another tile makes it the active one (as a click does on
+    /// the Mac), and a tap in its message box puts the keys there: what's
+    /// typed lands in that tile.
     func testATouchMakesATileActiveAndTheKeysFollow() throws {
         try launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
         let first = tile(1, of: 2), second = tile(2, of: 2)
@@ -409,6 +410,36 @@ final class PadTileTests: XCTestCase {
         waitForSelected(first, "a tap in #vela's message box makes its tile active")
         waitForKeyboardFocus(firstComposer, "#vela's message box has the keys")
         shot("tapped back")
+    }
+
+    /// Typing in #vela's tile, a scroll in #swift's (a finger dragged on its
+    /// messages, either way) moves them and nothing else: #vela's tile stays
+    /// active, its message box keeps the keys, and what's typed goes there.
+    /// Then a tap in #swift's messages makes its tile active.
+    func testAScrollInAnotherTileLeavesTheKeysWhereTheyAre() throws {
+        try launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        let first = tile(1, of: 2), second = tile(2, of: 2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        waitForSelected(first, "#vela's tile is active")
+        let composer = first.textViews["composer"]
+        composer.tap()
+        waitForKeyboardFocus(composer, "#vela's message box has the keys")
+        app.typeKey(.rightArrow, modifierFlags: [])
+
+        let upper = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let lower = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        upper.press(forDuration: 0.05, thenDragTo: lower)
+        lower.press(forDuration: 0.05, thenDragTo: upper)
+        staysTrue(first.isSelected && !second.isSelected, for: 1, "#vela's tile stays the active one")
+        waitForKeyboardFocus(composer, "#vela's message box keeps the keys")
+        type("ok")
+        waitUntil((composer.value as? String)?.lowercased() == "ok", "typed in #vela's tile")
+        XCTAssertNotEqual((second.textViews["composer"].value as? String)?.lowercased(), "ok", "not in #swift's")
+        shot("scrolled")
+
+        blank(in: second).tap()
+        waitForSelected(second, "a tap makes #swift's tile active")
+        XCTAssertFalse(first.isSelected)
     }
 
     /// ⌘] and ⌘[ go round the tiles, the active tile's message box taking

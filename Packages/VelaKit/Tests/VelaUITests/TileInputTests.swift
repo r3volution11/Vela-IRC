@@ -243,6 +243,224 @@ extension LinkSelectionTests.TileHostedTests {
     }
 }
 
+// MARK: Closing a tile
+
+extension LinkSelectionTests.TileHostedTests {
+    /// A middle-click's release, as the mouse sends it.
+    private func middleClick() throws -> NSEvent {
+        let event = try #require(CGEvent(mouseEventSource: nil, mouseType: .otherMouseUp, mouseCursorPosition: .zero, mouseButton: .center))
+        event.setIntegerValueField(.mouseEventButtonNumber, value: 2)
+        return try #require(NSEvent(cgEvent: event))
+    }
+
+    /// A middle-click on #swift's tab in the tiles' row closes its tile, as
+    /// the tab's × (Close Tile) does: the keyboard goes to the tile that
+    /// takes over, and #swift stays open and joined, with nothing asked.
+    /// It closed the conversation, asking to leave the channel. (The
+    /// pointer can't be put on a tab in a window off screen, so the tab's
+    /// hover is set as its row sets it.)
+    @Test func aMiddleClickOnATilesTabClosesTheTileNotTheConversation() async throws {
+        let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 1400, height: 800), configure: { app in
+            app.settings.apply(.tabbed)
+            let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+            app.select(session.buffer(named: "#vela")!)
+            app.split(.trailing, showing: session.buffer(named: "#swift")!)
+        }, actsAsKey: true)
+        defer { hosted.close() }
+        try await hosted.settle()
+        let session = try hosted.session("Libera.Chat")
+        let swift = try #require(session.buffer(named: "#swift"))
+        #expect(swift.isJoined)
+        let swiftTile = try #require(hosted.app.tileGroup?.layout.tile(showing: swift.id))
+        #expect(hosted.app.activeTileID == swiftTile.id)
+        #expect(hosted.accessibilityFrames()["Tiles"] != nil, "the tiles' row is there")
+
+        let interaction = TabInteraction()
+        interaction.installMiddleClickMonitor { [app = hosted.app, uiState = hosted.uiState] in
+            TabActions.middleClick($0, app: app, uiState: uiState)
+        }
+        defer { interaction.removeMiddleClickMonitor() }
+        interaction.setHovering(true, TileTabRow.hoverKey(for: swiftTile))
+        #expect(interaction.handleOtherMouseUp(try middleClick()) == nil, "the click is used up")
+
+        #expect(hosted.uiState.channelConfirmation == nil, "nothing asked")
+        #expect(hosted.app.tileGroup?.layout.tile(swiftTile.id) == nil, "the tile closed")
+        #expect(session.buffer(id: swift.id) != nil && swift.isJoined, "#swift is still open and joined")
+        let messageBox = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            (hosted.window.firstResponder as? ComposerNSTextView)?.accessibilityLabel() == "Message #vela"
+        }
+        #expect(messageBox, "the keyboard went to #vela, which took over")
+    }
+
+    /// Esc in an empty tile's field with nothing typed, or its ×, closes
+    /// the tile, and the keyboard goes to the tile that takes over, as
+    /// Close Tile puts it there. It went nowhere.
+    @Test(arguments: [true, false])
+    func closingAnEmptyTilePutsTheKeysInTheTileThatTakesOver(_ byEscape: Bool) async throws {
+        let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 1400, height: 800), configure: { app in
+            let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+            app.select(session.buffer(named: "#vela")!)
+            app.split(.trailing, showing: session.buffer(named: "#swift")!)
+        }, actsAsKey: true)
+        defer { hosted.close() }
+        try await hosted.settle()
+        #expect(hosted.app.selectedBuffer?.name == "#swift")
+        TileActions.split(.trailing, app: hosted.app, uiState: hosted.uiState)
+        let empty = hosted.app.activeTileID
+        #expect(hosted.app.tileGroup?.layout.tile(empty)?.bufferID == nil, "a new, empty tile")
+        let inField = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.fieldEditorHasFocus }
+        #expect(inField, "its field has the keyboard")
+
+        if byEscape {
+            try await hosted.press(.escape)
+        } else {
+            try await hosted.click("Close Tile")
+        }
+        let closed = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.tileGroup?.layout.tile(empty) == nil
+        }
+        #expect(closed, "the empty tile closed")
+        #expect(hosted.app.tileGroup?.layout.count == 2)
+        #expect(hosted.app.selectedBuffer?.name == "#swift", "#swift, active before, took over")
+        let messageBox = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            (hosted.window.firstResponder as? ComposerNSTextView)?.accessibilityLabel() == "Message #swift"
+        }
+        #expect(messageBox, "the keyboard went to #swift's message box")
+    }
+}
+
+// MARK: Scrolling another tile
+
+extension LinkSelectionTests.TileHostedTests {
+    /// The list showing `name`, by its controller (through its key view).
+    private func listController(_ name: String, in hosted: KeyboardHostedWindow) -> MessageListController? {
+        KeyboardHostedWindow.findAll(in: hosted.host) { $0 is MessageKeyView }
+            .compactMap { ($0 as? MessageKeyView)?.handler?.controller }
+            .first { $0.buffer.name == name && $0.isShown }
+    }
+
+    /// A trackpad swipe of `distance` points at `point` in the window (its
+    /// began, changed and ended phases, as the scroll benchmark sends
+    /// them), through the app, whose monitors see it (`TileClickMonitor`),
+    /// and the window. An event made this way belongs to no window: its
+    /// location on screen, flipped, is its location in the window
+    /// (`MessageListFuzzTests`).
+    private func swipe(_ distance: Int32, at point: CGPoint, in hosted: KeyboardHostedWindow) async throws {
+        let location = CGPoint(x: point.x, y: (NSScreen.screens.first?.frame.maxY ?? 0) - point.y)
+        let steps: Int32 = 8
+        for index in 0...steps {
+            let event = try #require(CGEvent(
+                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                wheel1: index == steps ? 0 : distance / steps, wheel2: 0, wheel3: 0
+            ))
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: index == 0 ? 1 : index == steps ? 4 : 2)
+            event.location = location
+            let scroll = try #require(NSEvent(cgEvent: event))
+            NSApp.sendEvent(scroll)
+            hosted.window.sendEvent(scroll)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// Typing in #swift's tile, a trackpad's scroll in #vela's changes
+    /// nothing else: #swift's tile stays active, with the keyboard in its
+    /// box, and what's typed next goes there. A click in #vela's tile makes
+    /// it the active one.
+    @Test func scrollingAnotherTileLeavesTheKeysWhereTheyAre() async throws {
+        let hosted = try await hostKeyTiles(["#swift", "#vela"], active: 1)
+        defer { hosted.close() }
+        hosted.uiState.focusInput()
+        #expect(await waitForMessageBox(hosted, "Message #swift"))
+        let swiftTile = try tile("#swift", in: hosted)
+        let vela = try #require(listController("#vela", in: hosted))
+        let scrollView = try #require(vela.scrollView)
+        let frame = scrollView.convert(scrollView.bounds, to: nil)
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+
+        // (A window off screen draws no frames, which a swipe's scrolling
+        // waits for: the list stays put, but everything else sees it.)
+        var seen = 0
+        let probe = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            seen += 1
+            return event
+        }
+        try await swipe(400, at: point, in: hosted)
+        try await swipe(-400, at: point, in: hosted)
+        try await hosted.settle()
+        if let probe { NSEvent.removeMonitor(probe) }
+        #expect(seen == 18, "the app's monitors saw the swipes")
+        #expect(hosted.app.activeTileID == swiftTile, "#swift's tile is still the active one")
+        #expect(focusedMessageBox(hosted) == "Message #swift", "with the keyboard")
+        try await hosted.press(.text("still"))
+        #expect(messageBox("#swift", in: hosted)?.string == "still")
+        #expect(messageBox("#vela", in: hosted)?.string.isEmpty == true)
+
+        // A click in #vela's tile: its tile is active.
+        let accept: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
+        class_addMethod(type(of: hosted.host), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(accept), "c@:@")
+        for (number, type) in [NSEvent.EventType.leftMouseDown, .leftMouseUp].enumerated() {
+            NSApp.sendEvent(try #require(NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: hosted.window.windowNumber, context: nil, eventNumber: 62300 + number, clickCount: 1,
+                pressure: type == .leftMouseUp ? 0 : 1
+            )))
+        }
+        let activated = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.selectedBuffer?.name == "#vela"
+        }
+        #expect(activated, "a click makes #vela's tile active")
+    }
+}
+
+/// A finger on the tiles on iPhone and iPad: a tap makes its tile active,
+/// a scroll doesn't (`TileTouch`).
+@Suite("Tiles: a tap or a scroll")
+struct TileTouchTests {
+    @Test func aHeaderOrAButtonActivatesAsTheFingerLands() {
+        #expect(TileTouch.landing(onScrollingView: false, isGliding: false) == .activates)
+    }
+
+    @Test func theMessagesWait() {
+        #expect(TileTouch.landing(onScrollingView: true, isGliding: false) == .waits)
+    }
+
+    /// A touch that stops a list gliding from a flick is part of scrolling.
+    @Test func stoppingAFlickIsAScroll() {
+        #expect(TileTouch.landing(onScrollingView: true, isGliding: true) == .scrolls)
+    }
+
+    @Test func aTapActivates() {
+        var touch = TileTouch(start: CGPoint(x: 100, y: 200))
+        touch.moved(to: CGPoint(x: 104, y: 207))
+        #expect(touch.activates, "a finger shifts a little in a tap")
+    }
+
+    @Test func aScrollOrADragDoesnt() {
+        for end in [CGPoint(x: 100, y: 140), CGPoint(x: 100, y: 211), CGPoint(x: 120, y: 200)] {
+            var touch = TileTouch(start: CGPoint(x: 100, y: 200))
+            touch.moved(to: end)
+            #expect(!touch.activates, "to \(end)")
+            // And back where it began, it's still a scroll.
+            touch.moved(to: touch.start)
+            #expect(!touch.activates)
+        }
+    }
+
+    @Test func aSecondFingerIsAScroll() {
+        var touch = TileTouch(start: .zero)
+        touch.addedFinger()
+        #expect(!touch.activates)
+    }
+
+    /// Held still, a touch activates before a message's menu opens (half
+    /// a second), so its actions are the tile's.
+    @Test func aTouchAndHoldActivatesBeforeTheMenuOpens() {
+        #expect(TileTouch.pressDelay < .milliseconds(500))
+        #expect(TileTouch.pressDelay > .milliseconds(150), "longer than a tap")
+    }
+}
+
 /// Actions that come without a click in their tile (VoiceOver's, Voice
 /// Control's, a menu opened from the keyboard) act from it, as a click
 /// would have made it the active one first.
@@ -285,5 +503,32 @@ struct TileActionOriginTests {
         #expect(app.selectedBuffer?.name == "wren")
         #expect(app.tileGroup?.layout.tile(swiftTile)?.bufferID == app.selectedBufferID, "in #swift's tile")
         #expect(app.tileGroup?.layout.tile(showing: vela.id) != nil, "#vela kept its tile")
+    }
+
+    /// Members from #swift's header on iPhone (its button, the More menu's
+    /// Members, VoiceOver's Show Members), with #vela active: the panel
+    /// shows the active tile's channel, so #swift's tile becomes active and
+    /// the panel shows #swift's members, not #vela's.
+    @Test func membersFromATileShowThatTilesMembers() throws {
+        let (app, _, vela, swift) = try tiles()
+        let uiState = UIState()
+        let shell = CompactShell(
+            showsSidebarButton: false, showsMembersButton: true,
+            toggleSidebar: {}, toggleMembers: { uiState.toggleCompactPanel(.members, selectedNetwork: nil) }
+        )
+        let swiftTile = try #require(app.tileGroup?.layout.tile(showing: swift.id)?.id)
+        let velaTile = try #require(app.tileGroup?.layout.tile(showing: vela.id)?.id)
+
+        TileActions.toggleMembers(from: swiftTile, app: app, uiState: uiState, shell: shell)
+        #expect(app.selectedBuffer === swift, "the panel shows #swift's members")
+        #expect(uiState.compactPanel == .members)
+        // In the active tile, it shows and hides.
+        TileActions.toggleMembers(from: swiftTile, app: app, uiState: uiState, shell: shell)
+        #expect(uiState.compactPanel == nil)
+        TileActions.toggleMembers(from: swiftTile, app: app, uiState: uiState, shell: shell)
+        // From another tile with the panel out: that tile's, still out.
+        TileActions.toggleMembers(from: velaTile, app: app, uiState: uiState, shell: shell)
+        #expect(app.selectedBuffer === vela)
+        #expect(uiState.compactPanel == .members)
     }
 }

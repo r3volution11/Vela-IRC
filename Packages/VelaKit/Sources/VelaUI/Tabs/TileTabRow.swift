@@ -36,7 +36,7 @@ struct TileTabRow: View {
         let tiles = app.screenTiles
         let activeID = app.activeTileID
         let networks = Set(tiles.compactMap { $0.bufferID?.networkID })
-        let hoveredID = interaction.hovered?.bufferID
+        let hovered = interaction.hovered
         let keyboardRow = interaction.keyboardRow
 
         HStack(spacing: 2) {
@@ -61,7 +61,7 @@ struct TileTabRow: View {
                                         appearance: appearance,
                                         selection: selectionNamespace,
                                         isSelected: isActive,
-                                        isHovered: buffer.id == hoveredID,
+                                        isHovered: hovered == Self.hoverKey(for: tile),
                                         isFocused: focusedTab == .buffer(buffer.id) || (keyboardRow == .channels && isActive),
                                         showsSeparator: false
                                     ),
@@ -71,10 +71,10 @@ struct TileTabRow: View {
                                     reorder: nil,
                                     onSelect: { select(tile) },
                                     onClose: {
-                                        interaction.setHovering(false, .buffer(buffer.id))
+                                        interaction.setHovering(false, Self.hoverKey(for: tile))
                                         TileActions.close(tile.id, app: app, uiState: uiState)
                                     },
-                                    onHover: { interaction.setHovering($0, .buffer(buffer.id)) },
+                                    onHover: { interaction.setHovering($0, Self.hoverKey(for: tile)) },
                                     closeTitle: "Close Tile",
                                     tileID: tile.id,
                                     networkSuffix: networks.count > 1 ? session.displayName : nil
@@ -86,7 +86,10 @@ struct TileTabRow: View {
                                 EmptyTileTab(isSelected: isActive, metrics: metrics, palette: palette, selection: selectionNamespace, appearance: appearance) {
                                     select(tile)
                                 } onClose: {
+                                    interaction.setHovering(false, Self.hoverKey(for: tile))
                                     TileActions.close(tile.id, app: app, uiState: uiState)
+                                } onHover: {
+                                    interaction.setHovering($0, Self.hoverKey(for: tile))
                                 }
                                 .contextMenu { TileMenuItems(tile: tile.id) }
                             }
@@ -124,6 +127,11 @@ struct TileTabRow: View {
         interaction.yieldToClick(uiState)
         TileActions.activate(tile.id, app: app, uiState: uiState)
     }
+
+    /// What the pointer on `tile`'s tab is (`TabInteraction.hovered`): the
+    /// tile, not its conversation, so a middle-click closes the tile, as
+    /// its × does, and never the conversation (`TabActions.middleClick`).
+    static func hoverKey(for tile: Tile) -> TabKey { .tile(tile.id) }
 }
 
 /// A tile with no conversation yet, in the tiles' row.
@@ -137,6 +145,8 @@ private struct EmptyTileTab: View {
     let appearance: TabAppearance
     let onSelect: () -> Void
     let onClose: () -> Void
+    /// The pointer came onto the tab or left it, for a middle-click.
+    let onHover: (Bool) -> Void
 
     @State private var hovering = false
     /// The pointer is on the ×.
@@ -195,7 +205,10 @@ private struct EmptyTileTab: View {
                 }
             }
         }
-        .onHover { hovering = $0 }
+        .onHover {
+            hovering = $0
+            onHover($0)
+        }
         .accessibilityLabel("Empty tile")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityActions {
