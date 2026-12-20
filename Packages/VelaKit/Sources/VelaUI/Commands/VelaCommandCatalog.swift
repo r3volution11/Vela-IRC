@@ -228,7 +228,7 @@ struct VelaCommandCatalog {
             id: delta > 0 ? "chat.findNext" : "chat.findPrevious", category: .chat,
             title: delta > 0 ? "Find Next" : "Find Previous",
             shortcut: Platform.isMac ? (delta > 0 ? Shortcuts.findNext : Shortcuts.findPrevious) : nil,
-            isEnabled: find?.matches.isEmpty == false,
+            isEnabled: find?.canStep == true,
             showsInPalette: false
         ) {
             find?.step(delta)

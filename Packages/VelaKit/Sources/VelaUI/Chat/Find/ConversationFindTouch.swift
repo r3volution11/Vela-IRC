@@ -243,8 +243,9 @@ enum ConversationFindRouting {
         guard actions.contains(action) else { return nil }
         guard let host = ConversationFindHostView.host(for: responder) else { return false }
         if action == #selector(UIResponder.find(_:)) { return true }
-        // Find Next and Previous: while it's open with something found.
-        return host.uiState?.conversationFind?.matches.isEmpty == false
+        // Find Next and Previous: while it's open with something found,
+        // or words typed that a step searches first.
+        return host.uiState?.conversationFind?.canStep == true
     }
 
     static func find(from responder: UIResponder) {

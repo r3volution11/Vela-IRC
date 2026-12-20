@@ -14,8 +14,9 @@ import VelaTheme
 extension LinkSelectionTests {
     /// Find in Conversation in the main window, hosted offscreen: ⌘F puts
     /// the keys in the bar under the title bar, typing finds, ⌘G, Return
-    /// and ↑ go to older matches and ⇧⌘G and ↓ to newer ones, ⌘F again
-    /// takes the keys back from the message box, and Esc closes it, clears
+    /// and ↑ go to older matches and ⇧⌘G and ↓ to newer ones, Return
+    /// right after typing steps through what's typed, ⌘F again takes the
+    /// keys back from the message box, and Esc closes it, clears
     /// the highlights and gives the message box the keys. Nested in the
     /// serialized `LinkSelectionTests` with the other suites that use
     /// offscreen windows.
@@ -117,6 +118,16 @@ extension LinkSelectionTests {
             try await hosted.settle()
             #expect(await waitForField(hosted, text: "the"))
             #expect(hosted.uiState.conversationFind === find)
+
+            // Another letter and Return at once, before the pause that
+            // searches: the second match of what's typed now, not a step
+            // through the last words' matches.
+            let source = find.lineSource?() ?? []
+            let more = try #require(["m", "r", "y", "n", "s"].first { ConversationFindMatching.search(source, query: "the\($0)").matches.count > 1 })
+            hosted.typeAtOnce("\(more)\r")
+            #expect(await RunningDeadline.wait(timeout: .seconds(30)) { find.searchedQuery == "the\(more)" })
+            #expect(find.current == 1, "\(find.countText)")
+            #expect(hosted.fieldEditorHasFocus)
 
             // Esc: closed, the highlights gone, the message box has the keys.
             try await hosted.press(.escape)

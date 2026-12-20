@@ -261,6 +261,13 @@ colors. Built-in themes set most tokens themselves (Palenight sets the title
 bar, chat, input bar and Settings backgrounds to its background color one by
 one), which is why the example above sets all five.
 
+One exception keeps older themes working. Since Vela 2.5 most built-in themes
+set `tab.inactiveForeground` themselves, a shade stronger than the
+`sidebar.disconnectedForeground` it followed before. When a theme that
+includes one sets `sidebar.disconnectedForeground` and not
+`tab.inactiveForeground`, offline, muted and parted tabs follow it, as they
+did (`ThemeResolver.builtInValuesThatFollow`).
+
 ## Nick colors and IRC colors
 
 **`nickColors`** is the palette nicknames are drawn from. Each nick gets
@@ -332,7 +339,9 @@ Scopes match a theme's name or id, case-insensitively. Scoped values win over
 global ones. Entries with unknown token names or malformed colors are ignored
 and listed in Settings → Appearance. Customizations apply to the active theme
 and to the previews in the theme picker, but not to the theme editor's draft,
-so the editor always shows the theme exactly as written.
+so the editor always shows the theme exactly as written. As with `include`,
+`sidebar.disconnectedForeground` customized for a built-in theme colors its
+offline tabs too, unless `tab.inactiveForeground` is customized as well.
 
 The **Accent color** picker in Settings → Appearance writes here too. It
 offers a theme's own `nickColors` and `ircColors` 0–15 that work as an accent

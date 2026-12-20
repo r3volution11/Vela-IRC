@@ -393,6 +393,8 @@ Here's what you get from the included theme:
 
 ::: warning The included theme's colors are all set
 Colors from the included theme count as set, so they don't follow your base colors. Palenight sets the title bar, conversation, message bar and Settings window to its background color one by one, so Palenight Midnight above sets all of them; with only `window.background`, just the window's own background would change. To see which tokens a theme sets, open it in the [theme editor](/customize/theme-editor) and look for **Set**, or read its file in [BuiltInThemes](https://github.com/r3volution11/Vela-IRC/tree/main/Packages/VelaKit/Sources/VelaTheme/BuiltInThemes) on GitHub.
+
+One exception keeps older themes working. Since Vela 2.5 most built-in themes set `tab.inactiveForeground` themselves, a shade stronger than the `sidebar.disconnectedForeground` it followed before. Set `sidebar.disconnectedForeground` without `tab.inactiveForeground`, in your theme or in `appearance.colorCustomizations`, and offline, muted and parted tabs follow it, as they did.
 :::
 
 - **Chains work:** a theme can include a theme that includes another, up to 8 levels. Themes that include each other in a loop get an error.

@@ -290,6 +290,67 @@ struct ThemeResolverTests {
         #expect(theme.color(ThemeKey.chatBackground).hex == "#FAFAFA")
     }
 
+    /// Vela 2.5's built-in themes set `tab.inactiveForeground` for
+    /// themselves (a contrast nudge), where 2.0's followed
+    /// `sidebar.disconnectedForeground`. An offline color set over a
+    /// built-in, in colorCustomizations or in a theme that includes it,
+    /// still reaches the tabs when the tabs' own color isn't set there; with
+    /// nothing over it, the built-in's own color stays.
+    @Test func anOfflineColorSetOverABuiltInStillReachesTheTabs() throws {
+        let builtIns: (String) throws -> ThemeDefinition? = { try ThemeLoader.builtInDefinition(named: $0) }
+        let nord = try #require(try ThemeLoader.builtInDefinition(named: "nord"))
+        let red = "#FF0000"
+        func tabs(_ definition: ThemeDefinition, _ customizations: [String: JSONValue] = [:]) throws -> String {
+            let overrides = ThemeOverrides(customizations: customizations, themeName: definition.name, themeID: "test")
+            return try ThemeResolver.resolve(definition, id: "test", includeLoader: builtIns, overrides: overrides)
+                .color(ThemeKey.tabInactiveForeground).hex
+        }
+
+        // As designed: Nord's own, nudged color.
+        #expect(try tabs(nord) == "#6C7A95")
+        // Customized for Nord, or for every theme.
+        #expect(try tabs(nord, ["[Nord]": .object([ThemeKey.sidebarDisconnectedForeground: .string(red)])]) == red)
+        #expect(try tabs(nord, [ThemeKey.sidebarDisconnectedForeground: .string(red)]) == red)
+        // The tabs' own color set too: that one.
+        #expect(try tabs(nord, [ThemeKey.sidebarDisconnectedForeground: .string(red), ThemeKey.tabInactiveForeground: "#00FF00"]) == "#00FF00")
+        // Something else customized: still Nord's own.
+        #expect(try tabs(nord, [ThemeKey.accent: "#00FF00"]) == "#6C7A95")
+
+        // A theme built on Nord.
+        let onNord = ThemeDefinition(name: "Mine", type: .dark, include: "Nord", colors: [ThemeKey.sidebarDisconnectedForeground: red])
+        #expect(try tabs(onNord) == red)
+        var both = onNord
+        both.colors[ThemeKey.tabInactiveForeground] = "#00FF00"
+        #expect(try tabs(both) == "#00FF00")
+        let accentOnly = ThemeDefinition(name: "Mine", type: .dark, include: "Nord", colors: [ThemeKey.accent: red])
+        #expect(try tabs(accentOnly) == "#6C7A95")
+        // Two steps up, and a user file with a built-in's name.
+        let further = ThemeDefinition(name: "Further", type: .dark, include: "Mine")
+        let twoSteps = try ThemeResolver.resolve(further, id: "further", includeLoader: { $0 == "Mine" ? onNord : try builtIns($0) }, overrides: .none)
+        #expect(twoSteps.color(ThemeKey.tabInactiveForeground).hex == red)
+        let shadow = ThemeDefinition(name: "Nord", type: .dark, include: "Nord", colors: [ThemeKey.sidebarDisconnectedForeground: red])
+        #expect(try tabs(shadow) == red)
+
+        // A theme of someone's own that sets both keeps its tab color, as
+        // in 2.0: only a built-in's own value gives way.
+        let own = ThemeDefinition(name: "Own", type: .dark, colors: [ThemeKey.sidebarDisconnectedForeground: "#444444", ThemeKey.tabInactiveForeground: "#666666"])
+        #expect(try tabs(own, [ThemeKey.sidebarDisconnectedForeground: .string(red)]) == "#666666")
+
+        // Every built-in that sets the tabs' color.
+        for (id, definition) in ThemeLoader.builtInDefinitions where definition.colors[ThemeKey.tabInactiveForeground] != nil {
+            #expect(try tabs(definition, ["[\(definition.name)]": .object([ThemeKey.sidebarDisconnectedForeground: .string(red)])]) == red, "\(id)")
+            #expect(try tabs(definition) == definition.colors[ThemeKey.tabInactiveForeground]?.uppercased(), "\(id)")
+        }
+
+        // What gives way follows by default what it gave way to.
+        #expect(ThemeResolver.builtInValuesThatFollow.contains { $0 == (ThemeKey.tabInactiveForeground, ThemeKey.sidebarDisconnectedForeground) })
+        for entry in ThemeResolver.builtInValuesThatFollow {
+            for kind in ThemeKind.allCases {
+                #expect(ThemeRegistry.token(entry.token)?.defaultValue(for: kind) == .ref(entry.follows), "\(entry.token), \(kind)")
+            }
+        }
+    }
+
     @Test func overrideProblemsAreReported() {
         let problems = ThemeOverrides.problems(in: [
             "chat.backgound": "#000",

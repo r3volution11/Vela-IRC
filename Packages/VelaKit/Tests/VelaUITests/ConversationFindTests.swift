@@ -256,6 +256,60 @@ struct ConversationFindTests {
         #expect(find.highlight(underlines: false) == nil)
     }
 
+    /// Return, ⌘G or ↑ pressed right after typing, before the pause that
+    /// starts a search: the words typed are searched at once, and the step
+    /// goes from the match that search shows first (the newest), as it
+    /// would after the pause, not through the last words' matches.
+    @Test func aStepRightAfterTypingFindsTheNewWordsFirst() async throws {
+        let lines = [line("the line one"), line("the next"), line("the line two"), line("the end"), line("the line three")]
+        let find = ConversationFindModel(bufferID: buffer.id)
+        find.lineSource = { lines }
+        #expect(!find.canStep, "nothing typed")
+        find.setQuery("the")
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { find.matches.count == 5 })
+        #expect(find.countText == "1 of 5")
+
+        // " line", then Return at once: the second "the line" from the
+        // newest.
+        find.setQuery("the line")
+        #expect(find.canStep)
+        find.step(1)
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { find.searchedQuery == "the line" })
+        #expect(find.matches.count == 3)
+        #expect(find.countText == "2 of 3")
+        #expect(find.currentMatch?.line == lines[2].id)
+        #expect(find.scrollRequest?.line == lines[2].id)
+        // The search it would have waited for doesn't take it back to 1.
+        try await Task.sleep(for: ConversationFindModel.debounce * 3)
+        #expect(find.countText == "2 of 3")
+
+        // ⇧Return at once after a change: the previous one, round to the
+        // oldest.
+        find.setQuery("the l")
+        find.step(-1)
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { find.searchedQuery == "the l" })
+        #expect(find.countText == "3 of 3")
+        #expect(find.currentMatch?.line == lines[0].id)
+
+        // ⌘G twice on a first search (nothing found before): both are taken.
+        let fresh = ConversationFindModel(bufferID: buffer.id)
+        fresh.lineSource = { lines }
+        fresh.setQuery("line")
+        #expect(fresh.canStep, "⌘G is there before the first search")
+        fresh.step(1)
+        fresh.step(1)
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { fresh.searchedQuery == "line" })
+        #expect(fresh.countText == "3 of 3")
+
+        // A step, then more typing before the search: the new words start
+        // on their first match, as new words do.
+        find.setQuery("the e")
+        find.step(1)
+        find.setQuery("the end")
+        #expect(await RunningDeadline.wait(timeout: .seconds(30)) { find.searchedQuery == "the end" })
+        #expect(find.countText == "1 of 1")
+    }
+
     /// A busy channel: lines coming in faster than the pause before a
     /// search don't keep putting it off.
     @Test func aBusyChannelStillGetsResults() async throws {
