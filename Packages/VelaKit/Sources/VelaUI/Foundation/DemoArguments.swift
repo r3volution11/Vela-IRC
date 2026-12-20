@@ -139,7 +139,7 @@ enum DemoArguments {
                 }
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
-            case "--select", "--tile", "--tile-arrangement", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
+            case "--select", "--tile", "--tile-arrangement", "--tile-splits", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
@@ -386,6 +386,13 @@ enum DemoArguments {
     /// side otherwise), with `--active-tile <n>` (1 is the first) active.
     /// `--select` before them says what the first tile shows, if no
     /// `--tile` does.
+    ///
+    /// `--tile-splits trailing,bottom` lays them out as Split Right and
+    /// Split Down would, in place of an arrangement: each tile after the
+    /// first splits off the one before it, on that edge (`TileEdge`;
+    /// trailing for any not given). `--tile "#vela" --tile "#swift" --tile
+    /// "#vela-offtopic" --tile-splits trailing,bottom` is #vela on the left
+    /// and the other two stacked on its right.
     static func applyTiles(from arguments: [String], to app: AppModel) {
         guard TilingFeature.isEnabled else { return }
         var entries: [String] = []
@@ -395,13 +402,16 @@ enum DemoArguments {
         guard entries.count >= 2 else { return }
         let first = entries[0] == "empty" ? nil : buffer(named: entries[0], in: app)
         if let first { app.select(first) }
-        for entry in entries.dropFirst() {
+        let edges = value(after: "--tile-splits", in: arguments)?
+            .split(separator: ",").map { TileEdge(rawValue: String($0)) ?? .trailing } ?? []
+        for (index, entry) in entries.dropFirst().enumerated() {
             let buffer = entry == "empty" ? nil : buffer(named: entry, in: app)
-            app.split(.trailing, showing: buffer)
+            app.split(edges.indices.contains(index) ? edges[index] : .trailing, showing: buffer)
         }
         let arrangement = value(after: "--tile-arrangement", in: arguments).flatMap(TileArrangement.init(rawValue:))
-            ?? (entries.count >= 4 ? .grid : .sideBySide)
-        app.arrangeTiles(arrangement)
+        if arrangement != nil || edges.isEmpty {
+            app.arrangeTiles(arrangement ?? (entries.count >= 4 ? .grid : .sideBySide))
+        }
         if let number = value(after: "--active-tile", in: arguments).flatMap(Int.init) {
             app.activateTile(number: number)
         }

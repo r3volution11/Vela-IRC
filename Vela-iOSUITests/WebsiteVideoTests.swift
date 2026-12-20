@@ -61,11 +61,13 @@ final class WebsiteVideoTests: XCTestCase {
 
     // MARK: Like a person
 
-    /// The demo in Vela Night at 9:41, the iPad in landscape.
+    /// The demo in Vela Night at 9:41, the iPad in landscape, dated a day
+    /// with no holiday touches (no December snow or Santa on the welcome
+    /// scene), as the site's screenshots are.
     private func launch(_ arguments: [String] = []) {
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--theme", environment["VELA_VIDEO_THEME"] ?? "Vela Night"] + arguments
+        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--theme", environment["VELA_VIDEO_THEME"] ?? "Vela Night"] + arguments
         app.launch()
         self.app = app
     }
