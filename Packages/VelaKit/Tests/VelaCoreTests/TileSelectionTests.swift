@@ -592,6 +592,57 @@ struct TileSelectionTests {
         #expect(untiled.app.selectedBufferID == (try untiled.buffer("#rust")).id)
     }
 
+    @Test func closingBesideAnEmptyTileSelectsTheNeighbor() throws {
+        let fixture = makeApp()
+        let app = fixture.app
+        let undoManager = undoManager(for: app)
+        let vela = try fixture.buffer("#vela")
+        app.select(vela)
+        let empty = try #require(app.split(.trailing))
+        // Back in #vela's tile, ⌘W.
+        app.activateTile(try #require(app.tileGroup?.layout.tile(showing: vela.id)?.id))
+        try event(undoManager) { app.close(vela) }
+        let swift = try fixture.buffer("#swift")
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == swift.id, "its neighbor, as without tiles")
+        #expect(app.shownBufferIDs == [swift.id])
+        #expect(app.soloTileID == empty, "in the tile that was left")
+
+        // Undo: the tile left shows #swift now, so no tiles are made of it.
+        undoManager.undo()
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == (try fixture.buffer("#vela")).id)
+
+        // With more tiles, the empty one stays active, choosing.
+        let three = makeApp()
+        let rust = try three.buffer("#rust")
+        three.app.select(try three.buffer("#vela"))
+        three.app.openInNewTile(rust)
+        let waiting = try #require(three.app.split(.trailing))
+        three.app.activateTile(try #require(three.app.tileGroup?.layout.tile(showing: (try three.buffer("#vela")).id)?.id))
+        three.app.close(try three.buffer("#vela"))
+        #expect(three.tiles == ["#rust", "-"])
+        #expect(three.app.activeTileID == waiting)
+        #expect(three.app.selectedBufferID == nil)
+    }
+
+    @Test func hidingBesideAnEmptyTileSelectsTheNeighbor() throws {
+        let fixture = makeApp(bouncer: .znc)
+        let (app, session) = (fixture.app, fixture.session)
+        let swift = try fixture.buffer("#swift")
+        app.detach(swift)
+        feed(session, ":doug!d@host PART #swift")
+        app.select(swift)
+        app.split(.trailing)
+        app.activateTile(try #require(app.tileGroup?.layout.tile(showing: swift.id)?.id))
+
+        app.hide(swift)
+        let rust = try fixture.buffer("#rust")
+        #expect(app.tileGroup == nil)
+        #expect(app.selectedBufferID == rust.id, "its neighbor, as without tiles")
+        #expect(app.shownBufferIDs == [rust.id])
+    }
+
     @Test func removingANetworkPrunesItsTiles() throws {
         let fixture = makeApp(networks: ["Libera.Chat", "OFTC"])
         let app = fixture.app

@@ -70,7 +70,8 @@ extension AppModel {
     /// channel comes off its network's auto-join list (its key comes out of
     /// the Keychain). If it was selected, its neighbor to the right (or
     /// left, at the end) is selected, like a browser tab; if it was in a
-    /// tile, the tile goes, and the tile active before it takes over.
+    /// tile, the tile goes, and the tile active before it takes over (its
+    /// neighbor is selected only if that left the window with nothing).
     ///
     /// It's remembered in ``recentlyClosed`` for ⇧⌘T and File → Recently
     /// Closed, and ⌘Z puts it back, unless `reopenable` is false (a
@@ -92,13 +93,14 @@ extension AppModel {
             }
             closed = closedBuffer(buffer, in: session, autoJoin: removed, key: key)
         }
+        let neighbor = selectedBufferID == buffer.id ? neighbor(of: buffer, in: session) : nil
         let tileSlot = takeTile(showing: buffer.id)
         if var remembered = closed {
             remembered.tileSlot = tileSlot
             remember(remembered)
             closed = remembered
         }
-        if tileSlot == nil { selectNeighbor(of: buffer, in: session) }
+        selectNeighbor(neighbor, leavingTile: tileSlot != nil)
         session.close(buffer)
         if let closed { registerUndoClose(closed) }
     }
@@ -140,9 +142,10 @@ extension AppModel {
         else { return }
         var closed = closedBuffer(channel, in: session, autoJoin: nil, key: nil)
         closed.wasHidden = true
+        let neighbor = closed.wasSelected ? neighbor(of: channel, in: session) : nil
         closed.tileSlot = takeTile(showing: channel.id)
         remember(closed)
-        if closed.tileSlot == nil { selectNeighbor(of: channel, in: session) }
+        selectNeighbor(neighbor, leavingTile: closed.tileSlot != nil)
         session.hide(channel)
         // Out of the list, like a removed channel: its mentions go too.
         activityBufferClosed(channel)
@@ -253,14 +256,23 @@ extension AppModel {
         )
     }
 
-    /// If `buffer` is selected, selects its neighbor to the right (or left,
-    /// at the end), like closing a browser tab.
-    private func selectNeighbor(of buffer: BufferModel, in session: NetworkSession) {
-        guard selectedBufferID == buffer.id else { return }
+    /// What's selected when `buffer`, selected, goes: its neighbor to the
+    /// right (or left, at the end), like closing a browser tab.
+    private func neighbor(of buffer: BufferModel, in session: NetworkSession) -> BufferModel {
         let tabs = session.allBuffers
         let index = tabs.firstIndex { $0.id == buffer.id } ?? 0
         let neighbor = tabs.indices.contains(index + 1) ? tabs[index + 1] : tabs[max(0, index - 1)]
-        select(neighbor.id == buffer.id ? session.serverBuffer : neighbor)
+        return neighbor.id == buffer.id ? session.serverBuffer : neighbor
+    }
+
+    /// Selects `neighbor` (the selected conversation's, as it goes), if
+    /// there is one. From a tile (`leavingTile`), the tile active before it
+    /// took over, so only when that left the window with nothing: an empty
+    /// tile, the last, and the window untiled. With more tiles, an empty
+    /// one stays active, to choose a conversation in.
+    private func selectNeighbor(_ neighbor: BufferModel?, leavingTile: Bool) {
+        guard let neighbor, !leavingTile || (selectedBufferID == nil && !areTilesShown) else { return }
+        select(neighbor)
     }
 
     /// Puts `closed` first, once, and keeps the newest ``recentlyClosedLimit``.
