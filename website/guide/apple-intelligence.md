@@ -77,12 +77,12 @@ The **Catch Me Up** button shows when all of these are true:
 You can also catch up whenever you like, however little is new, even with the button or the New line turned off:
 
 - <Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation (in the sidebar, the rail or the tabs) and choose **Catch Me Up**.
-- Run **Buffer: Catch Me Up** from the [command palette](/guide/command-palette)<Device touch> (touch and hold the conversation's name and choose **Commands…**)</Device>.
+- Run **Buffer: Catch Me Up** from [Search or Commands](/guide/command-palette#run-a-command)<Device touch> (touch and hold the conversation's name and choose **Commands…**)</Device>.
 - Ask Siri, "Catch Me Up in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
 Without the New line, the card opens where the new messages start, just above the first one.
 
-**With nothing new,** Catch Me Up shows the summary you made earlier in that channel, until you quit Vela, so a stretch you've since read is still there. If there's no earlier summary, a card at the end of the conversation says there's nothing new, and when the button will be back. In the command palette, the command says which you'll get: **earlier summary** or **nothing new**.
+**With nothing new,** Catch Me Up shows the summary you made earlier in that channel, until you quit Vela, so a stretch you've since read is still there. If there's no earlier summary, a card at the end of the conversation says there's nothing new, and when the button will be back. In Search or Commands, the command says which you'll get: **earlier summary** or **nothing new**.
 
 **Offer Catch Me Up in busy channels** turns Catch Me Up off everywhere: the button, the menu item and the palette command go, open cards close, and Siri says it's turned off in Vela's settings.
 
@@ -90,7 +90,7 @@ In settings.json, the switch is [`intelligence.catchUp`](/reference/settings#int
 
 ### Another Model {#models}
 
-Catch Me Up uses the **Default model** in **Settings → AI Providers**, which is **Automatic (Apple)** until you choose another, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The card's footer says which model wrote the summary, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change** writes it again with another. **Buffer: Catch Me Up With…** in the command palette picks the model first, and Siri uses Catch Me Up's model too.
+Catch Me Up uses the **Default model** in **Settings → AI Providers**, which is **Automatic (Apple)** until you choose another, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The card's footer says which model wrote the summary, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change** writes it again with another. **Buffer: Catch Me Up With…** in Search or Commands picks the model first, and Siri uses Catch Me Up's model too.
 
 The first time Catch Me Up would use a provider you haven't allowed, Vela shows what it would be sent and waits for your OK. OpenAI, Anthropic and Gemini usually read the whole stretch in one pass, so the parts and timings below are Apple Intelligence's. See [AI providers](/guide/ai-models).
 
@@ -143,7 +143,7 @@ While Vela works, the caption reads "Translating from Spanish…". If a translat
 
 ### Translate a Channel Automatically {#automatic}
 
-<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation in the sidebar or the tabs and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from the command palette. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation in the sidebar or the tabs and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from Search or Commands. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
 
 - **Messages are translated as they scroll into view**, new ones included. Vela never translates a channel's whole history at once.
 - **A translation you hide stays hidden.**

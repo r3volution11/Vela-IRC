@@ -105,13 +105,14 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - Material-inspired: Palenight (the default before 2.0), Lighter, Oceanic, Darker, Ocean, Deepforest, Volcano and Sandy Beach.
   - Thank you to [Mattia Astorino](https://github.com/equinusocio), whose Material Theme, Palenight above all, is where Vela's look began. It lives on as [Vira Theme](https://www.vira.build).
   - Ports of popular editor themes: [Dracula](https://draculatheme.com), [Nord](https://www.nordtheme.com), [Catppuccin](https://catppuccin.com) Latte and Mocha, [Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme), [One Dark](https://binaryify.github.io/OneDark-Pro/), [Gruvbox](https://github.com/morhetz/gruvbox) Dark, [Solarized](https://ethanschoonover.com/solarized/) Dark and Light, and [Rosé Pine](https://rosepinetheme.com).
-- **Select Theme** in the command palette previews each theme live as you move through the list.
+- **Select Theme** (⌃⌘T) previews each theme live as you move through the list.
 - **Accent colors:** switch a theme's accent to one of its own colors in Settings → Appearance. Each theme keeps its own choice, and text stays readable.
 - **Day and night themes:** switch between a theme you pick for each with Light and Dark Mode, at sunrise and sunset, or at set times. With Increase Contrast on, the high-contrast themes stand in.
 - **Theme editor** on the Mac, with color wells for every token, contrast warnings and live preview of the whole app. Your themes reach your iPhone and iPad with iCloud sync, or from the Files app.
 - **Import VS Code themes** (`.json` or `.vsix`). Editor, sidebar, list, input, badge and terminal ANSI colors map onto Vela's tokens automatically.
 - **Theme files are JSON (comments allowed),** with `include` for inheritance and a published JSON Schema for autocomplete. They reload live as you edit them.
 - **`appearance.colorCustomizations`** in `settings.json` overrides any token, globally or for one theme (`"[Palenight]": { … }`).
+- **Holidays:** in December, snow settles on the welcome screen's valley, and through Christmas Day Santa crosses its sky. **Celebrate holidays**, in Settings → Appearance, turns them off.
 
 ### Navigation and layout
 
@@ -121,6 +122,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - Place them **at the top**, **in the title bar** or **above the input**.
   - Corners range from square to pill.
   - The network row hides automatically when you're on a single network.
+  - Where too few fit in the title bar, as on an iPhone held upright, they move to the top, or wherever **When Tabs Don't Fit** says.
 - **Tiles:** split the window with ⌘D (right) or ⇧⌘D (down), choose **Open in New Tile** from a conversation's menu, or drag a conversation onto a tile's edge. Up to six tiles on the Mac, four on iPad and two on iPhone.
   - Arrange them side by side, stacked or in a grid, and drag the dividers between them.
   - ⌘[ and ⌘] go from tile to tile, ⌘1–⌘6 straight to one, and ⌃⌘W closes a tile but keeps its conversation.
@@ -132,13 +134,14 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - **Classic** — `[12:01] <nick> text`
   - **Compact columns** — time, right-aligned nick, then text
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
-- **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name.
+- **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.
 
 ### On iPhone and iPad
 
 - **The same Vela, laid out for the screen.** On an iPad with room, it's the Mac's window: the sidebar or tabs, the conversation and the member list side by side, or a Discord-style **Rail and Channels** sidebar. On iPhone, the conversation fills the screen, and the sidebar and members slide in with a swipe.
 - **Made for touch:** press and hold a message for reactions, **Reply**, **Copy Text** and the sender's menu, complete nicks, channels, commands and emoji from a row above the message box, and tap an image to see it full screen.
 - **iPad has the Mac's menus** in its menu bar and the same keyboard shortcuts, down to picking a message with the arrow keys.
+- **Room for the conversation:** where an iPad window is too narrow for the sidebar, the member list and lines you can read, the member list starts hidden, and showing it steps the sidebar back to a strip of icons.
 - **Your Home Screen icon:** the same six as the Mac's Dock icon, with a badge counting what you haven't read.
 - **Best with a bouncer.** iPhone and iPad don't let apps stay connected in the background, so Vela leaves its networks politely after about 25 seconds and reconnects when you're back. A soju or ZNC bouncer stays in your channels and keeps what you miss, and **Add Network** offers one first.
 
@@ -151,7 +154,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 
 ### Presets
 
-**Settings → Presets** has three choices that combine freely, each changing only its own settings, with little 8-bit pictures of each choice in your theme's colors and a live preview. They're in the **View** menu and the command palette too. Presets never touch your theme, and you can keep tweaking afterwards.
+**Settings → Presets** has three choices that combine freely, each changing only its own settings, with little 8-bit pictures of each choice in your theme's colors and a live preview. They're in the **View** menu and Search or Commands too. Presets never touch your theme, and you can keep tweaking afterwards.
 
 | Choice | Options |
 |---|---|
@@ -264,6 +267,9 @@ To have the same networks on your other devices, turn on **Settings → iCloud S
 | Activity: your mentions in every channel | ⇧⌘A |
 | Focus the sidebar or tabs / messages / message box / member list | ⌥⌘1 / ⌥⌘2 / ⌥⌘3 (or ⌘L) / ⌥⌘4 |
 | Previous / next tab | ⇧⌘[ / ⇧⌘] |
+| Split into tiles: right / down | ⌘D / ⇧⌘D |
+| Previous / next tile, or tile 1–6 | ⌘[ / ⌘], or ⌘1 … ⌘6 |
+| Close the tile, keeping its conversation | ⌃⌘W |
 | Add network | ⇧⌘N |
 | Join channel | ⌘J |
 | Close the tab / the window | ⌘W / ⇧⌘W |

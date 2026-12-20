@@ -28,7 +28,7 @@ A model of your own also works where Apple Intelligence can't run (on an Intel M
 
 <Screenshot src="/screenshots/settings-ai-providers.webp" alt="Settings → AI Providers: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), the Providers section with no providers yet, and On this Mac with links to ollama.com and lmstudio.ai" alt-iphone="Settings → AI Providers on iPhone: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), and the Providers section with no providers yet" alt-ipad="Settings → AI Providers on iPad: a green box saying Apple Intelligence is on, the Default model menu set to Automatic (Apple), and the Providers section with no providers yet" caption="Settings → AI Providers before you add a provider." />
 
-Open **Settings → AI Providers**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus)</Device>, or run **AI: Manage Providers…** or **Settings: AI Providers** from the [command palette](/guide/command-palette). From top to bottom:
+Open **Settings → AI Providers**<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus)</Device>, or run **AI: Manage Providers…** or **Settings: AI Providers** from [Search or Commands](/guide/command-palette#run-a-command). From top to bottom:
 
 - **Apple Intelligence:** a box that says whether it's ready on this <Device mac>Mac, with **Open System Settings** when it needs turning on</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
 - **Default Model:** the model Catch Me Up and Recap use, **Automatic (Apple)** until you choose another. See [Choose a model](#choose).
@@ -115,7 +115,7 @@ The **Default model**, in **Settings → AI Providers**, is **Automatic (Apple)*
 2. **Apple Intelligence on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>**: always on your device. In this version, it's the same as Automatic.
 3. **Your providers' models**, for each provider that's on, with Vela's pick first, marked **(recommended)**.
 
-Apple's models are dimmed in **Change** menus while Apple Intelligence can't run, and left out of the command palette's list.
+Apple's models are dimmed in **Change** menus while Apple Intelligence can't run, and left out of Search or Commands' list.
 
 Vela's recommended picks:
 
@@ -135,7 +135,7 @@ Once Vela has fetched a provider's list, its menus offer every model that writes
 
 Under a finished Catch Me Up card, and at the end of a Recap, Vela says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic)." or "Summarized on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> by Apple Intelligence." Once you've added a provider, **Change** (**Change Model** in a Recap) lists the models, with the one that wrote it checked: choose one to write it again with that model, or **Manage Providers…** to open **Settings → AI Providers**. The card keeps the model you chose when you **Regenerate**, and a Recap's **More Detail** asks the model that wrote it.
 
-From the [command palette](/guide/command-palette), **Buffer: Catch Me Up With…** and **Buffer: Recap With…** (there once you've added a provider) let you pick the model first, and **AI: Set Default Model…** changes the default. They list the models the same way, with the one in use checked.
+From [Search or Commands](/guide/command-palette#run-a-command), **Buffer: Catch Me Up With…** and **Buffer: Recap With…** (there once you've added a provider) let you pick the model first, and **AI: Set Default Model…** changes the default. They list the models the same way, with the one in use checked.
 
 ## The First Time: What's Sent {#consent}
 

@@ -121,7 +121,7 @@ Channels stay above conversations, and each moves within its own group. Moving c
 
 A tab's **×**<Device mac> (or a middle-click)</Device> leaves and removes a channel in one step, like **Remove Channel…**. For a private conversation, **×** and **Close Conversation** close it. <Device mac><kbd>⌘W</kbd> does the same for the selected channel or conversation, with tabs or the sidebar; the **File** menu item says what it will do.</Device><Device iphone>With a keyboard, <kbd>⌘W</kbd> does the same for the channel or conversation you're in.</Device><Device ipad>With a keyboard, <kbd>⌘W</kbd> (**File → Close Tab**) does the same for the selected channel or conversation, with tabs or the sidebar; the menu bar's item says what it will do. With a sheet such as Settings open, it leaves the conversation behind it alone.</Device>
 
-You can also type `/part` (or `/leave`, optionally with a reason) to leave, and `/close` (or `/wc`) to remove. The [command palette](/guide/command-palette) has **Leave**, **Join** and **Remove** for the selected channel.
+You can also type `/part` (or `/leave`, optionally with a reason) to leave, and `/close` (or `/wc`) to remove. [Search or Commands](/guide/command-palette#run-a-command) has **Leave**, **Join** and **Remove** for the selected channel.
 
 Through a bouncer, leaving works differently: the bouncer stays in the channel. See [Through a bouncer](#through-a-bouncer) below.
 
@@ -144,7 +144,7 @@ Vela asks before you leave or remove a channel, including with a tab's **×**<De
 ::: device touch
 
 - **Undo**, in the notice that shows for a few seconds after you leave, remove, hide or close one, puts it back: a channel you left is joined again (and goes back on the auto-join list), and a removed or hidden channel or closed conversation returns where it was. With the on-screen keyboard down, swiping left with three fingers, or shaking your <Device iphone>iPhone</Device><Device ipad>iPad</Device> (with **Shake to Undo** on, in **Settings → Accessibility → Touch**), does the same, and so does <kbd>⌘Z</kbd> with a keyboard (<kbd>⇧⌘Z</kbd> does it again). If you've typed in the message box since, <kbd>⌘Z</kbd> undoes the typing first.
-- **Reopen Closed Channel**, in the [command palette](/guide/command-palette), brings back the channel you removed or hid, or the conversation you closed, last. Choose it again to go further back.
+- **Reopen Closed Channel**, in [Search or Commands](/guide/command-palette#run-a-command), brings back the channel you removed or hid, or the conversation you closed, last. Choose it again to go further back.
 - The palette also has a command for each of the last 20, such as **Reopen #vela (Libera.Chat)**, or **Show** for a hidden channel.
 
 :::
@@ -153,7 +153,7 @@ Vela asks before you leave or remove a channel, including with a tab's **×**<De
 With a keyboard, the menu bar's **File** menu has **Reopen Closed Channel** (<kbd>⇧⌘T</kbd>) and **Recently Closed** too.
 :::
 
-A reopened channel comes back in its old place, muted or not, with the **New** line where you left off. It goes back on the auto-join list with its key, and Vela joins it again. Offline, it's joined when you connect. A hidden channel comes back still detached. <Device mac>The command palette has **Reopen Closed Channel** and a **Reopen** (or **Show**) command for each one too. </Device>Vela forgets the list when it quits.
+A reopened channel comes back in its old place, muted or not, with the **New** line where you left off. It goes back on the auto-join list with its key, and Vela joins it again. Offline, it's joined when you connect. A hidden channel comes back still detached. <Device mac>Search or Commands has **Reopen Closed Channel** and a **Reopen** (or **Show**) command for each one too. </Device>Vela forgets the list when it quits.
 
 ### Through a Bouncer
 
@@ -175,9 +175,9 @@ If you're disconnected from the bouncer when you detach or remove a channel, Vel
 
 A hidden channel is out of the tabs, sidebar and rail, but still on your bouncer, detached, keeping its history. Messages the bouncer passes on from it never bring it back by themselves. If you [save message history](/guide/messages-and-layouts#scrollback-and-history), they're kept for when you show it; either way, joining it again catches up from the bouncer. It stays hidden when you quit and reopen Vela. To get it back:
 
-- <Device mac>**Edit → Undo** (<kbd>⌘Z</kbd>) right after hiding it, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>).</Device><Device touch>**Undo** in the notice right after hiding it (or <kbd>⌘Z</kbd> with a keyboard), or **Reopen Closed Channel** in the command palette.</Device>
+- <Device mac>**Edit → Undo** (<kbd>⌘Z</kbd>) right after hiding it, or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>).</Device><Device touch>**Undo** in the notice right after hiding it (or <kbd>⌘Z</kbd> with a keyboard), or **Reopen Closed Channel** in Search or Commands.</Device>
 - <Device mac>Right-click</Device><Device touch>Touch and hold</Device> the network, choose **Edit Network…**, and under **Hidden Channels** <Device mac>click</Device><Device touch>tap</Device> **Show** (back in the list, still detached) or **Join** (back, and joined).
-- In the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **Show #channel (Network)**.
+- In [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **Show #channel (Network)**.
 - Type `/join #channel`.
 
 ## The Server Console

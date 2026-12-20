@@ -42,7 +42,7 @@ With **Rail and Channels**, the channels step back and the rail of networks stay
 At the largest text sizes, no iPad has room for all three, so the member list starts hidden there, and the sidebar takes its room, up to 40% of the window, so your channels' names show whole.
 :::
 
-In settings.json it's [`navigation.whenNoRoom`](/reference/settings#navigation.whenNoRoom) (`"makeRoom"` or `"keepBoth"`), kept per device.
+In settings.json it's [`navigation.whenNoRoom`](/reference/settings#navigation.whenNoRoom) (`"makeRoom"` or `"keepBoth"`), kept per device. For theme authors, the shadow the conversation casts on the strip is `sidebar.stepBackShadow` ([Theme Tokens](/reference/theme-tokens)).
 
 ## Reading the List
 
@@ -87,7 +87,7 @@ Press <kbd>⌥⌘4</kbd> (**Go → Focus Member List**<Device touch>, with a key
 - A ring in your theme's focus color **highlights** one person: the first, or whoever you had last.
 - <kbd>↑</kbd> and <kbd>↓</kbd> move the highlight, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> a page at a time, and <kbd>Home</kbd> and <kbd>End</kbd> to the first and the last.
 - <kbd>Return</kbd> opens a private conversation with them, as a <Device mac>double-click</Device><Device touch>double-tap</Device> does.
-- <kbd>Space</kbd> or <kbd>⇧F10</kbd> opens their user menu<Device mac>, the same one right-clicking opens. In a selection of several, it's the menu for everyone selected</Device><Device touch>, listed in the command palette</Device>.
+- <kbd>Space</kbd> or <kbd>⇧F10</kbd> opens their user menu<Device mac>, the same one right-clicking opens. In a selection of several, it's the menu for everyone selected</Device><Device touch>, listed in the palette</Device>.
 - **Typing** goes to **Filter**. <kbd>↓</kbd> takes you back to the list.
 - <kbd>Esc</kbd> clears the filter, then goes back to the message box.
 

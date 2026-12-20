@@ -124,13 +124,13 @@ Switch channels with <kbd>⌘P</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, or br
 :::
 
 ::: device iphone
-Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, touch and hold the conversation's name and choose **Settings…**.
+Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, tap the gear at the end of the title bar, or touch and hold the conversation's name and choose **Settings…**.
 
 With the Sidebar layout, the sidebar stays out of sight until you want it: swipe right on the conversation, or tap the sidebar button at the top left. If that button is gone, turn on **Sidebar and member buttons** in **Settings → Layout → iPhone and Narrow Windows**.
 :::
 
 ::: device ipad
-Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, touch and hold the conversation's name and choose **Settings…**.
+Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, tap the gear at the end of the title bar, or touch and hold the conversation's name and choose **Settings…**.
 
 If the sidebar is a thin rail of icons, it's collapsed: tap the sidebar button at its top to bring it back. If the conversation's edge casts a shadow on the rail and the member list is open, the sidebar has stepped back to make room for both: tap the sidebar button at its top, which hides the member list, or touch and hold it and choose **Keep Both Lists Open** (see [When There's No Room for Both Lists](/guide/member-list#no-room)). In a window too narrow for the panes side by side, the sidebar is a panel over the conversation, as on iPhone: swipe right for it.
 :::
@@ -165,12 +165,12 @@ When the window is too small for every [tile](/guide/tiles) to have room for a f
 
 - **Is Apple Intelligence ready?** The box at the top of **Settings → AI Providers** says. Catch Me Up needs <Device mac>a Mac with Apple silicon, Apple Intelligence turned on in System Settings</Device><Device iphone>an iPhone that supports Apple Intelligence, with it turned on in the Settings app</Device><Device ipad>an iPad that supports Apple Intelligence, with it turned on in the Settings app</Device>, its model downloaded, and a supported language. See [What you need](/guide/apple-intelligence#requirements).
 - **Are enough messages new?** The button waits for 25 new messages by default (**Show the button after**). To catch up on fewer, <Device mac>right-click</Device><Device touch>touch and hold</Device> the channel and choose **Catch Me Up**.
-- **Is Offer Catch Me Up in busy channels on?** Turned off, it removes Catch Me Up everywhere: the button, the channel's menu, the command palette and Siri.
-- **Is anything new?** The button sits on the **New** marker, so it only appears in a channel with messages you haven't read. **Catch Me Up** in the channel's menu or the command palette works either way: with nothing new, it shows the summary you made there earlier, or says there's nothing new and when the button will be back.
+- **Is Offer Catch Me Up in busy channels on?** Turned off, it removes Catch Me Up everywhere: the button, the channel's menu, Search or Commands and Siri.
+- **Is anything new?** The button sits on the **New** marker, so it only appears in a channel with messages you haven't read. **Catch Me Up** in the channel's menu or Search or Commands works either way: with nothing new, it shows the summary you made there earlier, or says there's nothing new and when the button will be back.
 - **Using a bouncer?** Messages ZNC, soju or a server with chat history replays when Vela connects count as new once they're newer than where you stopped reading. A channel Vela has never had open starts counting when it first joins, so its older history stays read. See [Bouncers](/guide/bouncers).
 - **Did you go to another channel?** A summary keeps going while you're elsewhere, and its card is there when you come back. After you've read the channel, choose **Catch Me Up** again to see it.
 - **Does the card say "Waiting…"?** Summaries are written one at a time, in the order you asked for them, so a card waits while another channel's summary is written. It starts on its own when its turn comes; dismiss it to take it out of line.
-- **Is the New line turned off?** With **Show the New line** off (Settings → Messages → Unread Messages) there's no button. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> the channel and choose **Catch Me Up**, or use the command palette.
+- **Is the New line turned off?** With **Show the New line** off (Settings → Messages → Unread Messages) there's no button. <Device mac>Right-click</Device><Device touch>Touch and hold</Device> the channel and choose **Catch Me Up**, or use Search or Commands.
 
 If a summary looks wrong, <Device mac>click</Device><Device touch>tap</Device> a topic to read the messages behind it, or <Device mac>click</Device><Device touch>tap</Device> **Regenerate**. Summaries can contain mistakes.
 
@@ -345,7 +345,7 @@ Chat logs are the exception: unless you chose another folder, they're in the Fil
 
 ### I Can't Find a Setting
 
-<Device mac>Type what you're looking for in the **Search** field at the top of the Settings sidebar.</Device><Device touch>Open **Settings → Advanced** and type what you're looking for in its **Search** field, or choose **Settings: Search…** in the command palette.</Device> Vela searches every setting, by name, key, description and value, and shows the matches in **Settings → Advanced**. See [Settings editor](/customize/settings-editor#search).
+<Device mac>Type what you're looking for in the **Search** field at the top of the Settings sidebar.</Device><Device touch>Open **Settings → Advanced** and type what you're looking for in its **Search** field, or choose **Settings: Search…** in Search or Commands.</Device> Vela searches every setting, by name, key, description and value, and shows the matches in **Settings → Advanced**. See [Settings editor](/customize/settings-editor#search).
 
 Two settings have moved: **Reconnect automatically** is in **Settings → Networks**, and **Keep messages** is in **Settings → Messages → History**.
 
@@ -399,7 +399,7 @@ Vela from the Mac App Store has no betas, so it says "A newer Vela changed your 
 
 ### Can I Search My Messages?
 
-Yes. <Device mac>Click the **Search or Commands** field in the title bar, or press <kbd>⇧⌘F</kbd>, and type</Device><Device iphone>Tap the magnifying glass at the top of the conversation and type</Device><Device ipad>Tap the **Search or Commands** field in the title bar (or the magnifying glass in its place),, and type</Device> to search your saved history and what your open channels hold. See [Search or Commands](/guide/command-palette#search-or-commands) and [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
+Yes. <Device mac>Click the **Search or Commands** field in the title bar, or press <kbd>⇧⌘F</kbd>, and type</Device><Device iphone>Tap the magnifying glass at the top of the conversation and type</Device><Device ipad>Tap the **Search or Commands** field in the title bar (or the magnifying glass in its place), and type</Device> to search your saved history and what your open channels hold. See [Search or Commands](/guide/command-palette#search-or-commands) and [Message search](/guide/automation#message-search). With **Save message history** on, you can also let [Spotlight](/guide/siri-shortcuts#messages-in-spotlight) search them.
 
 ### Can I Sync Vela Between My Devices? {#sync}
 

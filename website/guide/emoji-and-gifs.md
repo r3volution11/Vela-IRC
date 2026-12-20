@@ -24,7 +24,7 @@ With a keyboard attached to your iPhone or iPad, these keys work as on a Mac. Wi
 | <kbd>Esc</kbd> | Close, back to the message field |
 | <kbd>⇧⌘E</kbd> | Open or close the picker |
 
-**Edit → Emoji & GIFs…** opens it too (in an iPad's menu bar, with a keyboard), and so does **Message Box: Emoji & GIFs…** in the [command palette](/guide/command-palette). With GIF search turned off, they're **Emoji…**. `:shortcode:` completion still works as you type (see [Tab completion](/guide/sending-messages#tab-completion)), and so does the system's own emoji: <Device mac>the **Emoji & Symbols** viewer is still <kbd>⌃⌘Space</kbd>.</Device><Device touch>the keyboard's emoji key.</Device>
+**Edit → Emoji & GIFs…** opens it too (in an iPad's menu bar, with a keyboard), and so does **Message Box: Emoji & GIFs…** in [Search or Commands](/guide/command-palette#run-a-command). With GIF search turned off, they're **Emoji…**. `:shortcode:` completion still works as you type (see [Tab completion](/guide/sending-messages#tab-completion)), and so does the system's own emoji: <Device mac>the **Emoji & Symbols** viewer is still <kbd>⌃⌘Space</kbd>.</Device><Device touch>the keyboard's emoji key.</Device>
 
 ## Emoji
 

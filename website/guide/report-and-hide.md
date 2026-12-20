@@ -25,7 +25,7 @@ Vela works like a web browser here. It doesn't run IRC networks, so it can't rem
 
 ::: device touch
 - **By touch:** touch and hold a message for **Report Message…**, near the end of its menu. Touch and hold a person in the [member list](/guide/member-list), or the name above their message, for **Report wren…** in the [user menu](/guide/user-menu); it's also in the message's menu, under the sender's name.
-- **With a keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> lists the message's actions in the command palette, and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
+- **With a keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> lists the message's actions in the palette, and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 :::
 
 - **With VoiceOver:** a message's actions include **Report Message…**, and **Actions for wren…** has **Report wren…**.
@@ -102,7 +102,7 @@ Type a word and press <kbd>Return</kbd> (a comma adds it too). To take one out, 
 Type a word or phrase in **Add a word or phrase**, and tap **+** (or press <kbd>Return</kbd>). To take one out, tap it, then tap **−**.
 :::
 
-It's on, and empty: nothing is hidden until you add something. In settings.json it's [`chat.hiddenWords`](/reference/settings#chat.hiddenWords), and **Messages: Hidden Words…** in the [command palette](/guide/command-palette) opens the list.
+It's on, and empty: nothing is hidden until you add something. In settings.json it's [`chat.hiddenWords`](/reference/settings#chat.hiddenWords), and **Messages: Hidden Words…** in [Search or Commands](/guide/command-palette#run-a-command) opens the list.
 
 - **Whole words and phrases:** `cat` hides "my cat." but not "category". A phrase matches across any spaces between its words.
 - **Case and accents don't matter:** `cafe` hides "Café" and "CAFE".

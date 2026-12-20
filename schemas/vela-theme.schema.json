@@ -955,7 +955,7 @@
           "type" : "string"
         },
         "titleBar.searchBorder" : {
-          "description" : "Border of the Search or Commands field, and of its ⌘F key.\n\nDefault: input.border",
+          "description" : "Border of the Search or Commands field, and of its ⇧⌘F key.\n\nDefault: input.border",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
@@ -969,7 +969,7 @@
           "type" : "string"
         },
         "titleBar.searchPlaceholder" : {
-          "description" : "The Search or Commands field's placeholder, magnifying glass and ⌘F key.\n\nDefault: input.placeholder",
+          "description" : "The Search or Commands field's placeholder, magnifying glass and ⇧⌘F key.\n\nDefault: input.placeholder",
           "format" : "color-hex",
           "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
