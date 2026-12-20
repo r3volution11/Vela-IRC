@@ -59,7 +59,10 @@ launch() {
   local theme=(--theme "Vela Night")
   [[ " $* " == *" --theme "* || " $* " == *appearance.switching* ]] && theme=()
   launched_at=$EPOCHREALTIME
-  open -a "$app" --args --demo --demo-clock 9:41 --edition app-store --preset modern "${theme[@]}" "$@"
+  # Now and then Launch Services answers a quit app's relaunch with -600
+  # (no such process): once more, a moment later.
+  open -a "$app" --args --demo --demo-clock 9:41 --edition app-store --preset modern "${theme[@]}" "$@" ||
+    { sleep 1.5; open -a "$app" --args --demo --demo-clock 9:41 --edition app-store --preset modern "${theme[@]}" "$@" }
   local i
   for i in {1..80}; do
     osascript -e 'tell application "System Events" to tell process "Vela" to get name of window 1' >/dev/null 2>&1 && break
@@ -231,7 +234,8 @@ take_editor() {
   wait_window "Theme Editor" || return 1
   sleep 1
   place "Theme Editor" 540 120 800 600
-  $V click-el "Sidebar, 15" --role AXButton
+  # The Sidebar group, "Sidebar, <its number of colors>" (15 in 2.0).
+  $V click-el "Sidebar, " --contains --role AXButton
   away 0.2
   sleep 1.5
   record

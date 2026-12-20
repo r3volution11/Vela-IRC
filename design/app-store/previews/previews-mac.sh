@@ -38,6 +38,10 @@
 #                      (or VELA_PREVIEW_TAKES; VELA_PREVIEW_OUT puts the
 #                      previews somewhere else)
 #   --sheets <folder>  write mac-<n>-sheet.png contact sheets there too
+#
+# Each recording goes through website/scripts/video-tools/cadence.zsh
+# first, as the site's clips do: a choppy one isn't kept, and the script
+# says so (VELA_PREVIEW_CADENCE=report prints the numbers and keeps it).
 #   -h, --help         this text
 #
 # The takes (mac-takes.zsh) run in the VM (VELA_VIDEO_VM, vela-27.0 by
@@ -97,6 +101,9 @@ takes=("${record_only[@]:-${all_takes[@]}}")
 for take in "${takes[@]}"; do
   (( ${all_takes[(Ie)$take]} )) || { echo "No take named $take. The takes: ${all_takes[*]}" >&2; exit 2 }
 done
+
+gate=()                             # cadence.zsh's options
+[[ ${VELA_PREVIEW_CADENCE:-} == report ]] && gate=(--report)
 
 work="$(mktemp -d -t vela-previews-mac)"
 mkdir -p "$takes_dir"
@@ -180,6 +187,14 @@ print(vm["State"], vm["Display"])')
     local mov="$work/$take.mov"
     vmget "/tmp/vela-previews/$take.mov" "$mov" && vmget "/tmp/vela-previews/$take.mov.length" "$mov.length" &&
       vmget "/tmp/vela-previews/$take.mov.marks" "$mov.marks" || { failed+=("$take"); continue }
+    # The site's gate (website/scripts/video-tools/cadence.zsh): a take
+    # that came out choppy, frames missed in steady motion or a freeze
+    # and then a jump, isn't kept. VELA_PREVIEW_CADENCE=report prints the
+    # numbers and keeps it anyway.
+    if ! zsh "$root/website/scripts/video-tools/cadence.zsh" "${gate[@]}" "$mov"; then
+      echo "$take: too choppy to use; record it again when the Mac is quieter" >&2
+      failed+=("$take"); continue
+    fi
     normalize "$take" "$mov" || failed+=("$take")
   done
   (( ${#failed} == 0 )) || { echo "Not recorded: ${failed[*]}" >&2; exit 1 }
