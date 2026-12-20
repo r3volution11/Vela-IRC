@@ -291,6 +291,42 @@ extension LinkSelectionTests.TileHostedTests {
         }
         #expect(messageBox, "the keyboard went to #vela, which took over")
     }
+
+    /// Esc in an empty tile's field with nothing typed, or its ×, closes
+    /// the tile, and the keyboard goes to the tile that takes over, as
+    /// Close Tile puts it there. It went nowhere.
+    @Test(arguments: [true, false])
+    func closingAnEmptyTilePutsTheKeysInTheTileThatTakesOver(_ byEscape: Bool) async throws {
+        let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 1400, height: 800), configure: { app in
+            let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+            app.select(session.buffer(named: "#vela")!)
+            app.split(.trailing, showing: session.buffer(named: "#swift")!)
+        }, actsAsKey: true)
+        defer { hosted.close() }
+        try await hosted.settle()
+        #expect(hosted.app.selectedBuffer?.name == "#swift")
+        TileActions.split(.trailing, app: hosted.app, uiState: hosted.uiState)
+        let empty = hosted.app.activeTileID
+        #expect(hosted.app.tileGroup?.layout.tile(empty)?.bufferID == nil, "a new, empty tile")
+        let inField = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.fieldEditorHasFocus }
+        #expect(inField, "its field has the keyboard")
+
+        if byEscape {
+            try await hosted.press(.escape)
+        } else {
+            try await hosted.click("Close Tile")
+        }
+        let closed = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.tileGroup?.layout.tile(empty) == nil
+        }
+        #expect(closed, "the empty tile closed")
+        #expect(hosted.app.tileGroup?.layout.count == 2)
+        #expect(hosted.app.selectedBuffer?.name == "#swift", "#swift, active before, took over")
+        let messageBox = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            (hosted.window.firstResponder as? ComposerNSTextView)?.accessibilityLabel() == "Message #swift"
+        }
+        #expect(messageBox, "the keyboard went to #swift's message box")
+    }
 }
 
 // MARK: Scrolling another tile
