@@ -551,6 +551,28 @@ extension UIState {
     func putOffNickQuestion(session: UUID, request: IRCNickRequest) {
         nickQuestionPutOff = NickQuestionPutOff(sessionID: session, request: request)
     }
+
+    // A question put off comes back when you come back to its console:
+    // you select it, or make its tile the active one, or it comes back on
+    // screen after leaving it. With tiles, clicking from tile to tile
+    // isn't coming back to it.
+
+    /// The active tile's conversation is now `selected`.
+    func nickQuestionSelectionChanged(to selected: BufferID?, app: AppModel) {
+        guard let console = putOffConsole(app: app), selected == console else { return }
+        nickQuestionPutOff = nil
+    }
+
+    /// The conversations on screen went from `old` to `new`.
+    func nickQuestionScreenChanged(from old: Set<BufferID>, to new: Set<BufferID>, app: AppModel) {
+        guard let console = putOffConsole(app: app), !old.contains(console), new.contains(console) else { return }
+        nickQuestionPutOff = nil
+    }
+
+    /// The console of the network whose question is put off.
+    private func putOffConsole(app: AppModel) -> BufferID? {
+        nickQuestionPutOff.flatMap { app.session(for: $0.sessionID)?.serverBuffer.id }
+    }
 }
 
 struct SettingsReveal: Equatable {

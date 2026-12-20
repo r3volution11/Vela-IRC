@@ -176,4 +176,92 @@ extension LinkSelectionTests.TileHostedTests {
         uiState.lastTypedAt = now.addingTimeInterval(-NickQuestion.typingPause - 0.1)
         #expect(NickQuestion.typingWait(console: console, uiState: uiState, now: now) == nil, "after the pause")
     }
+
+    // MARK: Not Now
+
+    /// Not Now (Esc) in the console's tile, then a click in #vela's: the
+    /// question stays put off, and #vela keeps the keyboard. Back in the
+    /// console's tile it asks again; and after the tiles leave the screen
+    /// (Discover) and come back, it asks again too.
+    @Test func notNowLastsUntilYouComeBackToTheConsole() async throws {
+        let hosted = try await hostConsoleBesideVela(active: 1)
+        defer { hosted.close() }
+        let libera = try hosted.session("Libera.Chat")
+        hosted.app.showNickRequestForDemo(selectsConsole: false)
+        #expect(await wait(hosted) { nickFieldHasKeyboard(hosted) }, "the console's tile is active")
+        try await hosted.press(.escape)
+        #expect(await wait(hosted, timeout: .seconds(10)) { !sheetShows(hosted) }, "put off")
+        #expect(hosted.uiState.nickQuestionPutOff?.sessionID == libera.id)
+        try await hosted.settle()
+
+        // Into #vela's tile.
+        try await clickInTile(2, of: 2, hosted)
+        #expect(await wait(hosted) { hosted.app.selectedBuffer?.name == "#vela" })
+        hosted.uiState.focusInput()
+        #expect(await wait(hosted) { messageBoxWithKeyboard(hosted) == "Message #vela" })
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(hosted.uiState.nickQuestionPutOff?.sessionID == libera.id, "still put off")
+        #expect(!sheetShows(hosted), "no sheet over the console")
+        #expect(messageBoxWithKeyboard(hosted) == "Message #vela")
+        // ⌘[ and ⌘] between #vela's tile and an empty one leave it put off too.
+        TileActions.split(.bottom, app: hosted.app, uiState: hosted.uiState)
+        try await hosted.settle()
+        TileActions.adjacent(forward: false, app: hosted.app, uiState: hosted.uiState)
+        try await hosted.settle()
+        #expect(hosted.app.selectedBuffer?.name == "#vela")
+        #expect(hosted.uiState.nickQuestionPutOff?.sessionID == libera.id, "still put off")
+        if let empty = hosted.app.tileGroup?.layout.tiles.first(where: { $0.bufferID == nil }) {
+            _ = hosted.app.closeTile(empty.id)
+        }
+        try await hosted.settle()
+
+        // Back in the console's tile: asked again.
+        TileActions.activate(try #require(hosted.app.tileGroup?.layout.tiles.first?.id), app: hosted.app, uiState: hosted.uiState)
+        #expect(await wait(hosted, timeout: .seconds(10)) { sheetShows(hosted) }, "asked again in the console")
+        #expect(hosted.uiState.nickQuestionPutOff == nil)
+
+        // Put off again, from #vela's tile; then the tiles leave the screen
+        // and come back: asked again, over the console, without the
+        // keyboard (#vela's tile is the active one).
+        hosted.uiState.putOffNickQuestion(session: libera.id, request: try #require(libera.nickRequest))
+        TileActions.activate(try #require(hosted.app.tileGroup?.layout.tiles.last?.id), app: hosted.app, uiState: hosted.uiState)
+        try await hosted.settle()
+        #expect(hosted.uiState.nickQuestionPutOff != nil)
+        hosted.app.clearSelection()
+        try await hosted.settle()
+        #expect(!hosted.app.isShown(libera.serverBuffer.id), "the tiles are parked")
+        #expect(hosted.uiState.nickQuestionPutOff != nil, "away from the console: still put off")
+        hosted.app.select(try #require(libera.buffer(named: "#vela")))
+        try await hosted.settle()
+        #expect(hosted.app.isShown(libera.serverBuffer.id))
+        #expect(hosted.uiState.nickQuestionPutOff == nil, "back on screen: asked again")
+        #expect(await wait(hosted, timeout: .seconds(10)) { sheetShows(hosted) })
+    }
+
+    /// The rule itself: selecting or activating the console, or its coming
+    /// back on screen, asks again; anything else leaves it put off.
+    @Test func aPutOffQuestionComesBackOnlyAtItsConsole() throws {
+        let app = AppModel.demo()
+        let uiState = UIState()
+        let libera = try #require(app.sessions.first { $0.displayName == "Libera.Chat" })
+        app.showNickRequestForDemo(selectsConsole: false)
+        let request = try #require(libera.nickRequest)
+        let console = libera.serverBuffer.id
+        let vela = try #require(libera.buffer(named: "#vela")).id
+        let swift = try #require(libera.buffer(named: "#swift")).id
+        uiState.putOffNickQuestion(session: libera.id, request: request)
+
+        uiState.nickQuestionSelectionChanged(to: vela, app: app)
+        uiState.nickQuestionSelectionChanged(to: nil, app: app)
+        uiState.nickQuestionScreenChanged(from: [console, vela], to: [console, swift], app: app)
+        uiState.nickQuestionScreenChanged(from: [console, vela], to: [vela], app: app)
+        #expect(uiState.nickQuestionPutOff != nil, "other tiles, other conversations, the console leaving")
+
+        uiState.nickQuestionScreenChanged(from: [vela], to: [console, vela], app: app)
+        #expect(uiState.nickQuestionPutOff == nil, "the console back on screen")
+
+        uiState.putOffNickQuestion(session: libera.id, request: request)
+        uiState.nickQuestionSelectionChanged(to: console, app: app)
+        #expect(uiState.nickQuestionPutOff == nil, "the console selected, or its tile made active")
+    }
 }

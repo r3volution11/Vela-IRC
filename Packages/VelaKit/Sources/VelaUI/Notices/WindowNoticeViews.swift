@@ -85,9 +85,12 @@ private struct WindowNoticeDriver: ViewModifier {
                 }
             }
             // A question put off with Not Now comes back when you go back
-            // to what it's about.
-            .onChange(of: app.selectedBufferID) { _, _ in
-                if uiState.nickQuestionPutOff != nil { uiState.nickQuestionPutOff = nil }
+            // to its console, not as you move between tiles.
+            .onChange(of: app.selectedBufferID) { _, selected in
+                uiState.nickQuestionSelectionChanged(to: selected, app: app)
+            }
+            .onChange(of: app.shownBufferIDs) { old, new in
+                uiState.nickQuestionScreenChanged(from: old, to: new, app: app)
             }
             #if os(iOS)
             .sheet(isPresented: Binding(
