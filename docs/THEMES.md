@@ -533,8 +533,9 @@ swift run vela-theme-tool changes v2.0 --verbose   # every color that changed, a
   you set. With `"sidebar"` or `"window"`, the surfaces on a material are a
   tint over a blur of whatever is behind the window, so their final color
   depends on the desktop (see [Translucency](#translucency)).
-- `chat.findMatchBackground` is reserved for searching the conversation and
-  isn't drawn yet.
+- `chat.findMatchBackground` is reserved, for a VS Code theme's
+  `editor.findMatchBackground`, and isn't drawn: Find in Conversation draws
+  `chat.findHighlightBackground` and `chat.findCurrentMatchBackground`.
 - Layout, fonts, sizes and spacing aren't part of themes; they're regular
   settings and presets.
 
