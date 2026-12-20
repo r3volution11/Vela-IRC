@@ -243,6 +243,56 @@ extension LinkSelectionTests.TileHostedTests {
     }
 }
 
+// MARK: Closing a tile
+
+extension LinkSelectionTests.TileHostedTests {
+    /// A middle-click's release, as the mouse sends it.
+    private func middleClick() throws -> NSEvent {
+        let event = try #require(CGEvent(mouseEventSource: nil, mouseType: .otherMouseUp, mouseCursorPosition: .zero, mouseButton: .center))
+        event.setIntegerValueField(.mouseEventButtonNumber, value: 2)
+        return try #require(NSEvent(cgEvent: event))
+    }
+
+    /// A middle-click on #swift's tab in the tiles' row closes its tile, as
+    /// the tab's × (Close Tile) does: the keyboard goes to the tile that
+    /// takes over, and #swift stays open and joined, with nothing asked.
+    /// It closed the conversation, asking to leave the channel. (The
+    /// pointer can't be put on a tab in a window off screen, so the tab's
+    /// hover is set as its row sets it.)
+    @Test func aMiddleClickOnATilesTabClosesTheTileNotTheConversation() async throws {
+        let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 1400, height: 800), configure: { app in
+            app.settings.apply(.tabbed)
+            let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+            app.select(session.buffer(named: "#vela")!)
+            app.split(.trailing, showing: session.buffer(named: "#swift")!)
+        }, actsAsKey: true)
+        defer { hosted.close() }
+        try await hosted.settle()
+        let session = try hosted.session("Libera.Chat")
+        let swift = try #require(session.buffer(named: "#swift"))
+        #expect(swift.isJoined)
+        let swiftTile = try #require(hosted.app.tileGroup?.layout.tile(showing: swift.id))
+        #expect(hosted.app.activeTileID == swiftTile.id)
+        #expect(hosted.accessibilityFrames()["Tiles"] != nil, "the tiles' row is there")
+
+        let interaction = TabInteraction()
+        interaction.installMiddleClickMonitor { [app = hosted.app, uiState = hosted.uiState] in
+            TabActions.middleClick($0, app: app, uiState: uiState)
+        }
+        defer { interaction.removeMiddleClickMonitor() }
+        interaction.setHovering(true, TileTabRow.hoverKey(for: swiftTile))
+        #expect(interaction.handleOtherMouseUp(try middleClick()) == nil, "the click is used up")
+
+        #expect(hosted.uiState.channelConfirmation == nil, "nothing asked")
+        #expect(hosted.app.tileGroup?.layout.tile(swiftTile.id) == nil, "the tile closed")
+        #expect(session.buffer(id: swift.id) != nil && swift.isJoined, "#swift is still open and joined")
+        let messageBox = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            (hosted.window.firstResponder as? ComposerNSTextView)?.accessibilityLabel() == "Message #vela"
+        }
+        #expect(messageBox, "the keyboard went to #vela, which took over")
+    }
+}
+
 /// Actions that come without a click in their tile (VoiceOver's, Voice
 /// Control's, a menu opened from the keyboard) act from it, as a click
 /// would have made it the active one first.

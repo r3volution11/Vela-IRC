@@ -17,6 +17,9 @@ import VelaStore
 enum TabKey: Hashable {
     case buffer(BufferID)
     case network(UUID)
+    /// A tile's tab, in the tiles' row (`TileTabRow`): its conversation's
+    /// tab is another, whose middle-click closes the conversation.
+    case tile(TileID)
 
     var bufferID: BufferID? {
         if case .buffer(let id) = self { id } else { nil }
@@ -150,8 +153,13 @@ enum TabActions {
     }
 
     /// A middle-click on tab `key`: does what its × does and returns true.
-    /// Networks and server consoles don't close (false).
+    /// A tile's tab closes the tile, never its conversation. Networks and
+    /// server consoles don't close (false).
     static func middleClick(_ key: TabKey, app: AppModel, uiState: UIState) -> Bool {
+        if case .tile(let tile) = key {
+            TileActions.close(tile, app: app, uiState: uiState)
+            return true
+        }
         guard case .buffer(let id) = key,
               let session = app.session(for: id.networkID),
               let buffer = session.buffer(id: id),
