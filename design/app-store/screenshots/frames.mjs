@@ -44,8 +44,8 @@ const settingsWindow = [900, 600]
 // in both, so the earth matches across the diagonal.
 const hook = ['--set', 'accessibility.reduceMotion=on']
 
-// Vela 2.5's tiles. The Mac's, as velairc.app's tiles-grid: four
-// conversations on two networks in a grid, #vela the active one.
+// Vela 2.5's tiles. The Mac's and the iPad's, as velairc.app's tiles-grid:
+// four conversations on two networks in a grid, #vela the active one.
 const grid = ['--tile', '#vela', '--tile', '#swift', '--tile', 'marisol', '--tile', 'Ergo Testnet/#ergo', '--tile-arrangement', 'grid', '--active-tile', '1']
 
 export const frames = {
@@ -218,13 +218,10 @@ export const frames = {
       title: 'Up to Four Conversations at Once',
       line: 'Drag a channel onto a tile, or press ⌘D with a keyboard.',
       theme: 'day',
-      // Two side by side, so every tile is cut the same way at the
-      // frame's foot (a grid's lower tiles lost their message boxes and
-      // the upper ones didn't). Three fold to one tile here, beside the
-      // sidebar and the members. #swift, opened at its newest, and #ergo
-      // both start at Today, where #vela and #vela-offtopic start partway
-      // into a message.
-      screen: { args: ['--tile', '#swift', '--tile', 'Ergo Testnet/#ergo', '--tile-arrangement', 'sideBySide', '--active-tile', '1', '--set', 'chat.openAt=newest'] },
+      // The Mac's grid of four: the upper tiles whole, the lower ones cut
+      // at the frame's foot as the screen goes on, and nothing half empty
+      // (two short conversations side by side left half of each tile bare).
+      screen: { args: grid },
     },
     {
       section: 'Make It Yours',
