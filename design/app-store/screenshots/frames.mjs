@@ -26,7 +26,8 @@
 //
 // Every caption has to be true on its own platform: the theme editor,
 // translucency, Ollama and LM Studio on this Mac, Alfred, Raycast and
-// AppleScript are the Mac's alone, and iPhone and iPad have no push.
+// AppleScript are the Mac's alone, and iPhone and iPad have no push. A
+// window holds up to six tiles on a Mac, four on iPad and two on iPhone.
 
 export const devices = {
   mac: { name: 'Mac', width: 2880, height: 1800, scale: 2 },
@@ -43,6 +44,10 @@ const settingsWindow = [900, 600]
 // in both, so the earth matches across the diagonal.
 const hook = ['--set', 'accessibility.reduceMotion=on']
 
+// Vela 2.5's tiles. The Mac's and the iPad's, as velairc.app's tiles-grid:
+// four conversations on two networks in a grid, #vela the active one.
+const grid = ['--tile', '#vela', '--tile', '#swift', '--tile', 'marisol', '--tile', 'Ergo Testnet/#ergo', '--tile-arrangement', 'grid', '--active-tile', '1']
+
 export const frames = {
   mac: [
     {
@@ -51,6 +56,13 @@ export const frames = {
       line: 'Vela Night and Vela Day, switched at sunset.',
       theme: 'split',
       screen: { args: hook },
+    },
+    {
+      section: 'Tiles',
+      title: 'Up to Six Conversations at Once',
+      line: '⌘D splits right and ⇧⌘D splits down, or drag one in.',
+      theme: 'day',
+      screen: { args: grid },
     },
     {
       section: 'Make It Yours',
@@ -88,13 +100,6 @@ export const frames = {
       screen: { args: ['--palette', 'commands'] },
     },
     {
-      section: 'Fast',
-      title: 'Every Mention in One Place',
-      line: 'Activity (⇧⌘A) takes you to the message.',
-      theme: 'night',
-      screen: { args: ['--activity'] },
-    },
-    {
       section: 'For Everyone',
       title: 'Made for Everyone',
       line: 'VoiceOver, the keyboard alone, high contrast and color-blind-friendly nick colors.',
@@ -130,18 +135,23 @@ export const frames = {
       screen: { args: hook },
     },
     {
+      section: 'Tiles',
+      title: 'Two Conversations at Once',
+      line: 'One above the other, or side by side when you turn it.',
+      theme: 'night',
+      // Upright, so one above the other. Demo mode can't scroll a tile's
+      // messages, so both are short enough to start at Today: #swift, the
+      // active tile, opened at its newest (as velairc.app's iPhone
+      // tiles-tabs), and marisol. #vela, #vela-offtopic and #ergo start
+      // partway into a message here.
+      screen: { args: ['--tile', '#swift', '--tile', 'marisol', '--active-tile', '1', '--set', 'chat.openAt=newest'] },
+    },
+    {
       section: 'Make It Yours',
       title: '29 Themes, One Tap Each',
       line: 'Switched at sunset, or with Dark Mode.',
       theme: 'day',
       screen: { args: ['--settings-pane', 'appearance', '--settings-scroll', '2740'] },
-    },
-    {
-      section: 'Make It Yours',
-      title: 'Your Channels, a Swipe Away',
-      line: 'Or keep your networks in a rail.',
-      theme: 'night',
-      screen: { args: ['--panel', 'sidebar'] },
     },
     {
       section: 'Smart',
@@ -160,7 +170,7 @@ export const frames = {
     {
       section: 'Fast',
       title: 'Every Command, One Search Away',
-      line: 'The command palette runs commands and flips any switch in Settings.',
+      line: 'Search or Commands runs any command and flips any switch in Settings.',
       theme: 'day',
       screen: { args: ['--palette', 'commands'] },
     },
@@ -187,7 +197,9 @@ export const frames = {
     },
     {
       section: 'Private',
-      title: 'No Account. No Ads. No Tracking.',
+      // Each "No" kept with its word (no-break spaces): on two lines, the
+      // band broke it as "No Account. No / Ads. No Tracking."
+      title: 'No\u00A0Account. No\u00A0Ads. No\u00A0Tracking.',
       line: 'AI providers get nothing until you say so.',
       theme: 'night',
       screen: { args: ['--settings-pane', 'aiPrivacy', '--settings-scroll', '690', '--ai-providers'] },
@@ -202,18 +214,21 @@ export const frames = {
       screen: { args: hook },
     },
     {
+      section: 'Tiles',
+      title: 'Up to Four Conversations at Once',
+      line: 'Drag a channel onto a tile, or press ⌘D with a keyboard.',
+      theme: 'day',
+      // The Mac's grid of four: the upper tiles whole, the lower ones cut
+      // at the frame's foot as the screen goes on, and nothing half empty
+      // (two short conversations side by side left half of each tile bare).
+      screen: { args: grid },
+    },
+    {
       section: 'Make It Yours',
       title: 'A Rail, or the Mac’s Sidebar',
       line: 'Rail and Channels keeps one network beside the rail.',
       theme: 'night',
       screen: { args: ['--set', 'sidebar.wideStyle=railAndChannels'] },
-    },
-    {
-      section: 'Make It Yours',
-      title: 'Edge to Edge, or Floating',
-      line: 'In any of 29 themes, by day or by night.',
-      theme: 'day',
-      screen: { args: ['--set', 'navigation.panes=floating'] },
     },
     {
       section: 'Smart',
