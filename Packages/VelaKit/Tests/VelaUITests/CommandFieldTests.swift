@@ -6,6 +6,7 @@ import Foundation
 import SwiftUI
 import Testing
 import VelaCore
+import VelaIntelligence
 import VelaIntents
 import VelaStore
 import VelaTheme
@@ -256,6 +257,80 @@ struct CommandFieldStateTests {
         #expect(model?.searchRequest.query == "release")
         #expect(model?.searchRequest.bufferID == vela?.id)
         #expect(model?.wantsKeyboard == true)
+    }
+
+    /// A vela://search link whose words start with ">" searches for them,
+    /// ">" and all, in the conversation it names, as 2.0 did: it doesn't
+    /// list commands for the rest (with the top one highlighted, for
+    /// Return to run). Alfred, Raycast and scripts send such links.
+    @Test func aLinksGreaterThanIsSearchedFor() async throws {
+        let app = AppModel.demo()
+        await app.ready()
+        let uiState = UIState()
+        let vela = try #require(app.sessions.flatMap(\.buffers).first { $0.name == "#vela" })
+        let presenter = AutomationPresenterBridge(uiState: uiState)
+        let automation = VelaAutomation(app: app, services: .demo(), presenter: presenter)
+        let router = VelaLinkRouter(automation: automation)
+        #expect(router.open(try #require(URL(string: "vela://search?q=%3Eimplying&channel=%23vela&network=Libera.Chat"))) == .shown)
+        let model = try #require(uiState.commandField)
+        #expect(model.mode == .messages)
+        #expect(model.searchRequest.query == ">implying")
+        #expect(model.searchRequest.bufferID == vela.id)
+        #expect(CommandField.hint(for: model.mode, scope: vela.name) == "Messages in #vela · type > for commands and settings")
+        withExtendedLifetime(presenter) {}
+    }
+
+    /// AppleScript's `search`, likewise: "search \">implying\" in
+    /// conversation \"#vela\"" searches #vela for ">implying".
+    @Test func aScriptsGreaterThanIsSearchedFor() throws {
+        let app = AppModel.demo()
+        let uiState = UIState()
+        let vela = try #require(app.sessions.flatMap(\.buffers).first { $0.name == "#vela" })
+        let presenter = AutomationPresenterBridge(uiState: uiState)
+        let automation = VelaAutomation(app: app, services: .demo(), presenter: presenter)
+        _ = try ScriptCommandHandler.handle(
+            .search, direct: ">implying",
+            arguments: [ScriptArgument.scope: ScriptConversation(bufferID: vela.id)],
+            automation: automation
+        )
+        let model = try #require(uiState.commandField)
+        #expect(model.mode == .messages)
+        #expect(model.searchRequest.query == ">implying")
+        #expect(model.searchRequest.bufferID == vela.id)
+        withExtendedLifetime(presenter) {}
+    }
+
+    /// Opened on words that start with ">", the field searches for them
+    /// until that ">" is deleted; then a ">" typed by hand lists commands,
+    /// as ever. ⇧⌘F closes it, as it closes any search; ⇧⌘P switches it.
+    @Test func aGreaterThanTypedByHandStillListsCommands() {
+        let uiState = UIState()
+        CommandField.openSearch(MessageSearchRequest(query: ">implying"), uiState: uiState)
+        let model = uiState.commandField
+        #expect(model?.mode == .messages)
+        model?.text = ">implying more"
+        #expect(model?.mode == .messages)
+        #expect(model?.messageQuery == ">implying more")
+        model?.text = "implying"
+        #expect(model?.mode == .messages)
+        model?.text = ">"
+        #expect(model?.mode == .commands)
+        model?.text = ">implying"
+        #expect(model?.mode == .commands, "once its >'s gone, the search doesn't come back")
+
+        CommandField.openSearch(MessageSearchRequest(query: ">implying"), uiState: uiState)
+        CommandField.toggle(.messages, uiState: uiState)
+        #expect(uiState.commandField == nil)
+        CommandField.openSearch(MessageSearchRequest(query: ">implying"), uiState: uiState)
+        CommandField.toggle(.commands, uiState: uiState)
+        #expect(uiState.commandField?.text == "> ")
+        #expect(uiState.commandField?.mode == .commands)
+
+        // Typed into the field, or opened any other way, ">" lists commands.
+        #expect(CommandFieldModel(text: ">implying").mode == .commands)
+        #expect(CommandField.toggle(.messages, openMode: nil) == .open(""))
+        #expect(CommandField.toggle(.messages, openMode: .messages) == .close)
+        #expect(CommandField.toggle(.commands, openMode: .messages) == .open("> "))
     }
 
     /// Typing after ">" finds commands, settings' switches among them, each

@@ -25,7 +25,8 @@ import VelaIntents
 // ⇧⌘F opens it on messages, as VS Code's Search does, and ⇧⌘P on commands,
 // with ">" filled in; Esc closes it. ⌘F is left for finding in the
 // conversation. Message search's other ways in (vela://search, AppleScript's
-// `search`, Spotlight's "Search in Vela") open it too.
+// `search`, Spotlight's "Search in Vela") open it too, on messages whatever
+// the words they bring start with: a ">" there is searched for.
 
 /// What the field lists.
 nonisolated enum CommandFieldMode: Equatable, Sendable {
@@ -113,8 +114,14 @@ nonisolated enum CommandField {
     }
 
     static func toggle(_ mode: CommandFieldMode, openText: String?) -> Toggle {
-        guard let openText else { return .open(initialText(for: mode)) }
-        return CommandFieldMode.mode(for: openText) == mode ? .close : .open(initialText(for: mode))
+        toggle(mode, openMode: openText.map(CommandFieldMode.mode(for:)))
+    }
+
+    /// `toggle(_:openText:)` for a field open on `openMode` (nil: closed),
+    /// which the words it opened with can decide (`openSearch`).
+    static func toggle(_ mode: CommandFieldMode, openMode: CommandFieldMode?) -> Toggle {
+        guard let openMode else { return .open(initialText(for: mode)) }
+        return openMode == mode ? .close : .open(initialText(for: mode))
     }
 }
 
@@ -127,10 +134,21 @@ nonisolated enum CommandField {
 final class CommandFieldModel: Identifiable {
     let id = UUID()
     /// What's typed.
-    var text: String
+    var text: String {
+        didSet {
+            // Their ">" deleted, the words it opened with are typing like
+            // any other: a ">" typed first lists commands again.
+            if searchesOpeningText, !text.hasPrefix(CommandField.commandPrefix) { searchesOpeningText = false }
+        }
+    }
     /// What it opened with: words to search for at once (vela://search,
     /// Spotlight), with no pause for typing.
     let openingText: String
+    /// Opened to search for words that start with ">" (vela://search,
+    /// AppleScript's `search`, Spotlight): they're searched as they are,
+    /// ">" and all, in the conversation or network asked for, as 2.0 did,
+    /// not taken for commands. Until that ">" is deleted.
+    private(set) var searchesOpeningText = false
     /// Message search in one conversation or network (vela://search,
     /// AppleScript), or nil for all.
     let bufferID: BufferID?
@@ -157,17 +175,20 @@ final class CommandFieldModel: Identifiable {
     /// The row under the pointer: a command's id, or a message's.
     var hoveredID: String?
 
-    init(text: String, bufferID: BufferID? = nil, networkID: UUID? = nil, wantsKeyboard: Bool? = nil) {
+    /// - Parameter searching: what's typed is searched for even if it
+    ///   starts with ">" (`openSearch`).
+    init(text: String, bufferID: BufferID? = nil, networkID: UUID? = nil, wantsKeyboard: Bool? = nil, searching: Bool = false) {
         self.text = text
         openingText = text
+        searchesOpeningText = searching && text.hasPrefix(CommandField.commandPrefix)
         self.bufferID = bufferID
         self.networkID = networkID
         let keyboard = Self.keyboardAttached
         openedWithKeyboard = keyboard
-        self.wantsKeyboard = wantsKeyboard ?? (keyboard || CommandFieldMode.mode(for: text) == .messages)
+        self.wantsKeyboard = wantsKeyboard ?? (keyboard || searching || CommandFieldMode.mode(for: text) == .messages)
     }
 
-    var mode: CommandFieldMode { .mode(for: text) }
+    var mode: CommandFieldMode { searchesOpeningText ? .messages : .mode(for: text) }
     var messageQuery: String { CommandField.messageQuery(text) }
     var commandQuery: String { CommandField.commandQuery(text) }
 
@@ -230,7 +251,7 @@ extension CommandField {
     /// Spotlight's "Search in Vela".
     @MainActor
     static func openSearch(_ request: MessageSearchRequest, uiState: UIState) {
-        open(CommandFieldModel(text: request.query, bufferID: request.bufferID, networkID: request.networkID, wantsKeyboard: true), uiState: uiState)
+        open(CommandFieldModel(text: request.query, bufferID: request.bufferID, networkID: request.networkID, wantsKeyboard: true, searching: true), uiState: uiState)
     }
 
     @MainActor
@@ -244,7 +265,7 @@ extension CommandField {
     /// it (`toggle(_:openText:)`).
     @MainActor
     static func toggle(_ mode: CommandFieldMode, uiState: UIState) {
-        switch toggle(mode, openText: uiState.commandField?.text) {
+        switch toggle(mode, openMode: uiState.commandField?.mode) {
         case .open(let text):
             open(CommandFieldModel(text: text, wantsKeyboard: true), uiState: uiState)
         case .close:
