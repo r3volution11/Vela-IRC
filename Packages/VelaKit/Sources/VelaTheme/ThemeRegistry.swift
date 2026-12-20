@@ -97,13 +97,13 @@ public enum ThemeRegistry {
           "The Search or Commands field in the title bar.",
           .ref(ThemeKey.inputBackground)),
         t(ThemeKey.titleBarSearchBorder, "titleBar",
-          "Border of the Search or Commands field, and of its ⌘F key.",
+          "Border of the Search or Commands field, and of its ⇧⌘F key.",
           .ref(ThemeKey.inputBorder)),
         t(ThemeKey.titleBarSearchForeground, "titleBar",
           "Text typed in the Search or Commands field.",
           .ref(ThemeKey.inputForeground)),
         t(ThemeKey.titleBarSearchPlaceholder, "titleBar",
-          "The Search or Commands field's placeholder, magnifying glass and ⌘F key.",
+          "The Search or Commands field's placeholder, magnifying glass and ⇧⌘F key.",
           .ref(ThemeKey.inputPlaceholder)),
     ]
 
