@@ -63,7 +63,7 @@ nonisolated enum WhatsNewHeadlines {
                 title: "Tiles on iPhone and iPad",
                 line: "Up to four tiles on iPad and two on iPhone: touch and hold a conversation and choose Open in New Tile.",
                 clip: "ipad-tiles",
-                pixelSize: CGSize(width: 1280, height: 960)
+                pixelSize: CGSize(width: 1280, height: 890)
             ),
             WhatsNewHeadline(
                 id: "find-in-conversation",

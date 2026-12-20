@@ -362,6 +362,9 @@ final class WebsiteVideoTests: XCTestCase {
         // the active tile's conversation, and the tiles would jump.
         launch(["--show-touches", "--set", "memberList.visible=false"])
         wait(for: composer, 30)
+        // Fully loaded before the first touch: the demo's pictures and
+        // previews, and whatever the first frames build.
+        pause(6)
         let swift = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
 
         // Once before the camera rolls: a Debug build in the Simulator
