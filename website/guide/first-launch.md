@@ -49,7 +49,7 @@ After **Skip**, the sidebar (swipe right, or tap its button) has the card: **No 
 
 <Screenshot src="/screenshots/welcome-night.webp" light="/screenshots/welcome-day.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then the buttons Choose a Nickname and Customize Appearance side by side, a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…; in the sidebar, a No networks yet card with Set Up Vela" alt-iphone="The welcome screen on iPhone: the picture of the river valley above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, the buttons Choose a Nickname and Customize Appearance one above the other, “Have a network or bouncer? Add it…”, then the search field and the topic buttons" alt-ipad="The welcome screen on iPad: the picture of the river valley across the top, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, the buttons Choose a Nickname and Customize Appearance, then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…; in the sidebar, a No networks yet card" caption="The welcome screen in Vela Night, or in Vela Day while this site is light." caption-iphone="The welcome screen on iPhone." caption-ipad="The welcome screen on iPad." />
 
-At the top is a picture of a river winding through a mountain valley, drawn in your theme's colors. With a dark theme it's night, with a full moon, Vela's stars and a stargazer at a telescope. With a light theme it's day, with a kayaker paddling toward the sun. Later, when no conversation is open, the same picture says **Pick a Conversation**. In December, it snows there, and until Christmas Day Santa flies across its sky ([Holidays](/customize/themes#holidays)).
+At the top is a picture of a river winding through a mountain valley, drawn in your theme's colors. With a dark theme it's night, with a full moon, Vela's stars and a stargazer at a telescope. With a light theme it's day, with a kayaker paddling toward the sun. Later, when no conversation is open, the same picture says **Pick a Conversation**. In December, it snows there, and through Christmas Day Santa flies across its sky ([Holidays](/customize/themes#holidays)).
 
 Under it are two buttons:
 
@@ -159,7 +159,7 @@ Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for
 
 - **In the sidebar's card,** while you have no networks. Once you have a nickname, the card offers **Customize Appearance** instead.
 - <Device mac>**At the top of Settings → Presets,** with **Customize Appearance…** under it. Each opens in the main window.</Device><Device touch>**At the top of Settings' list,** with **Customize Appearance…** under it. Settings closes as it opens.</Device>
-- **In the [command palette](/guide/command-palette):** **Help: Set Up Vela…**, **Help: Customize Appearance…** and **Help: Choose a Nickname…**.
+- **In [Search or Commands](/guide/command-palette#run-a-command):** **Help: Set Up Vela…**, **Help: Customize Appearance…** and **Help: Choose a Nickname…**.
 
 If you used Vela 1 on this device, Vela 2 offers it once, in a card in the corner of the main window (above the message box in a narrow window): **Make Vela 2 Yours**, with **Customize Appearance** and **Not Now**. Either one answers it for good.
 
@@ -184,8 +184,8 @@ Settings has these panes:
 | Pane | What's there |
 | --- | --- |
 | **Presets** | A window layout, a message style and a density, each chosen on its own, with a live preview. On a Mac, **Set Up Vela…** and **Customize Appearance…** are at its top. |
-| **Appearance** | The theme gallery, the theme's accent color, the message box border, light/dark matching and theme import; on a Mac, the theme editor too. |
-| **Layout** | Sidebar, tabs or Focus, tab placement and roundness, sidebar and member list sizes. |
+| **Appearance** | The theme gallery, the theme's accent color, the message box border, light/dark matching, holiday touches and theme import; on a Mac, the theme editor too. |
+| **Layout** | Sidebar, tabs or Focus, tab placement and roundness and what shows when tabs don't fit, sidebar and member list sizes, [tiles](/guide/tiles), and what gives way when there's no room for both lists. |
 | **Messages** | Message layout, fonts, spacing, timestamps, join/part display, nick colors and avatars; typing: spelling, autocorrect, Writing Tools, typing indicators and the send button; whether message history is saved, and for how long; and chat logs. |
 | **Media** | Link preview size, video players, images, the adult-site filter, blurring, site rules and GIF search. |
 | **Accessibility** | High-contrast themes, differentiating without color, underlined links, color-blind-friendly nick colors, reduced motion, the chat text size and spoken mentions. See [Accessibility](/guide/accessibility#settings). |

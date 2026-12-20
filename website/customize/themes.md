@@ -26,7 +26,7 @@ Out of the box, Vela uses **Vela Night**, its own dark theme, all the time. To s
 | **At sunrise and sunset** | The day theme from sunrise to sunset where you are, the night theme after. |
 | **At set times** | The day theme from one time to another (7:00 to 19:00 to start with), the night theme the rest of the day. The day can run through midnight. |
 
-You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in the [command palette](/guide/command-palette) (**Switch Themes: At Sunrise and Sunset**, and so on)<Device mac>, and in the **Theme → Switch Themes** menu</Device><Device ipad>, and in **Theme → Switch Themes** in the iPad's menu bar</Device>.
+You choose the **Day theme** and **Night theme** yourself; Vela assumes nothing. They start as **Vela Day** and **Vela Night**, and any theme can go in either: the pickers list light themes first for the day and dark ones first for the night. The same choices are in [Search or Commands](/guide/command-palette#run-a-command) (**Switch Themes: At Sunrise and Sunset**, and so on)<Device mac>, and in the **Theme → Switch Themes** menu</Device><Device ipad>, and in **Theme → Switch Themes** in the iPad's menu bar</Device>.
 
 **Moving the switch earlier or later.** With **At sunrise and sunset**, **Switch to the day theme** and **Switch to the night theme** each move their switch up to 3 hours before or after, in quarter hours. "An hour after sunset" waits until it's truly dark. The times follow the seasons by themselves.
 
@@ -54,7 +54,7 @@ The place stays on your device: it isn't in settings.json and never goes to iClo
 - **Always**.
 - **Never**: your themes as they are.
 
-Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. The command palette has the same choices<Device mac>, and so does **Theme → High Contrast Theme**</Device><Device ipad>, and so does **Theme → High Contrast Theme** in the iPad's menu bar</Device>. **Settings → Accessibility** has the same setting.
+Your chosen themes stay chosen: Settings says which one the high-contrast theme is standing in for, and turning Increase Contrast off brings it back. Search or Commands has the same choices<Device mac>, and so does **Theme → High Contrast Theme**</Device><Device ipad>, and so does **Theme → High Contrast Theme** in the iPad's menu bar</Device>. **Settings → Accessibility** has the same setting.
 
 With Increase Contrast on, or a high-contrast theme in use, Vela also draws its interface more strongly: dimmed text dims less, and borders, focus rings and the edges between panes are stronger. See [Contrast and Color](/guide/accessibility#contrast-and-color), which also covers Differentiate Without Color and color-blind-friendly nick colors.
 
@@ -111,7 +111,7 @@ Every theme has an **accent color**, used for buttons, the selected channel, lin
 
 <Screenshot src="/screenshots/accent-purple.webp" alt="Vela in Vela Night with a purple accent: the selected channel, the badges for mentions and private messages, the mention highlight, your own nick and the message box's emoji and send buttons are purple instead of cyan" alt-iphone="Vela on iPhone in Vela Night with a purple accent: the Activity badge, the mention highlight, your own nick and the message box's emoji and send buttons are purple instead of cyan" caption="Vela Night with its Purple accent." />
 
-From the [command palette](/guide/command-palette): **Theme: Next Accent Color** steps through the swatches (after the last, it's back to Default), and **Theme: Reset Accent Color** goes back to the theme's own accent.
+From [Search or Commands](/guide/command-palette#run-a-command): **Theme: Next Accent Color** steps through the swatches (after the last, it's back to Default), and **Theme: Reset Accent Color** goes back to the theme's own accent.
 
 If a theme has no other colors that work as an accent, the row says so. If you've set the theme's accent yourself in settings.json, the row says that instead, and picking a swatch replaces it. The picker saves its choice in [settings.json](/customize/settings-json#accent-colors), so it survives updates and travels with your settings.
 
@@ -132,23 +132,23 @@ The message box has a quiet border that doesn't change while you type; the blink
 A color you choose shows whether or not you're typing, with either style, and it's grayed out with **None**. Each theme keeps its own color; when themes switch and the day and night themes differ, there are two rows, **Day border color** and **Night border color** (or **Light Mode** and **Dark Mode**).
 
 - **The border color beats the accent color.** Picking or resetting an [accent](#accent-color) never changes a border color you chose. Choose **Default** for the border, and it follows the accent again.
-- **The same color is used nearby:** the line under the reply bar, the outline of the paste confirmation, the command palette's outline and the emoji picker's search field use the same two theme colors, `input.border` and `input.focusBorder`.
+- **The same color is used nearby:** the line under the reply bar, the outline of the paste confirmation, the palette's outline and the emoji picker's search field use the same two theme colors, `input.border` and `input.focusBorder`.
 - **None on light themes:** with no border, the field stands apart from the bar around it only by its background. In Lighter, Vela Paper, Vela Mist and Sandy Beach (and the dark Ocean theme), the field is only slightly lighter than the bar, so it's hard to see. **Subtle** with a quiet color, such as **Divider**, is a gentler choice there.
 
-From the [command palette](/guide/command-palette): **Typing: Message Box Border: None**, **Subtle** and **Accent When Typing**. The style is [`appearance.messageBoxBorder`](/reference/settings#appearance.messageBoxBorder) in settings.json, and the color is saved in [`appearance.colorCustomizations`](/customize/settings-json#message-box-border-color).
+From [Search or Commands](/guide/command-palette#run-a-command): **Typing: Message Box Border: None**, **Subtle** and **Accent When Typing**. The style is [`appearance.messageBoxBorder`](/reference/settings#appearance.messageBoxBorder) in settings.json, and the color is saved in [`appearance.colorCustomizations`](/customize/settings-json#message-box-border-color).
 
 ## Holidays {#holidays}
 
 In December, the welcome scene, the valley behind **Pick a Conversation**, on the welcome screen and in **Set Up Vela**, celebrates:
 
 - **Snow.** All month, snow lies on the scene's peaks, hills and trees, and snow falls on it for about a minute each time it appears. The flakes are soft, round points like the scene's stars, in the theme's own colors: glowing by night, softly shaded by day.
-- **Santa.** Until Christmas Day, a few seconds after the scene appears, Santa's sleigh and reindeer cross its sky, past the moon or the sun, and leave in a flash: the stars around them stretch out (by day, streaks of sunlight), they're gone, and at night the stars sparkle for a moment after. He comes at most once an hour, even if you open Vela again.
+- **Santa.** Through Christmas Day, a few seconds after the scene appears, Santa's sleigh and reindeer cross its sky, past the moon or the sun, and leave in a flash: the stars around them stretch out (by day, streaks of sunlight), they're gone, and at night the stars sparkle for a moment after. He comes at most once an hour, even if you open Vela again.
 
 A few things to know:
 
 - **They cost next to nothing.** They move only while the scene is on screen and Vela is the app you're using, and stop while you're in another app, while the window is in the background and in Low Power Mode. With **Reduce Motion** on, the snow is a still picture and Santa rests, small, in front of the moon or the sun, with no flash or sparkle. VoiceOver skips them, and they never get in the way of a <Device mac>click</Device><Device touch>tap</Device>.
 - **Vela works the date out on your device,** from its own clock and time zone, and its region for holidays that are only marked in some countries. Nothing is looked up online. All Vela keeps is when Santa last flew, on that device only, so he comes at most once an hour.
-- **To turn them off,** turn off **Celebrate holidays** in **Settings → Appearance → Holidays**, or use **Theme: Toggle Holiday Touches** in the [command palette](/guide/command-palette). In settings.json it's [`appearance.celebrateHolidays`](/reference/settings#appearance.celebrateHolidays), on by default.
+- **To turn them off,** turn off **Celebrate holidays** in **Settings → Appearance → Holidays**, or use **Theme: Toggle Holiday Touches** in [Search or Commands](/guide/command-palette#run-a-command). In settings.json it's [`appearance.celebrateHolidays`](/reference/settings#appearance.celebrateHolidays), on by default.
 
 For theme authors, the flakes are `welcome.snow`, with `welcome.snowShade` for their soft edge: a glow on a dark theme, a cool shade on a light one, so they show on a pale sky.
 
