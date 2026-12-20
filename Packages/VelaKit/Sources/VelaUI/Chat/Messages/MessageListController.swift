@@ -895,10 +895,15 @@ final class MessageListController {
     /// link in whichever app claims it.
     private func openInVela(_ url: URL, app: AppModel) -> Bool {
         if LinkEventHandler.opensInVela(url), let links = LinkEventHandler.shared {
+            TileActions.activateTile(showing: buffer.id, app: app)
             links.open(url)
             return true
         }
         guard let channel = ChannelLink.channel(from: url) else { return false }
+        // From the list's tile, as a click there makes it active first: a
+        // tap on iPhone and iPad does once it's lifted (`TileTouch`), which
+        // can be after the link opens.
+        TileActions.activateTile(showing: buffer.id, app: app)
         if let existing = session.buffer(named: channel), existing.isJoined || !session.isConnected {
             app.select(existing)
         } else {

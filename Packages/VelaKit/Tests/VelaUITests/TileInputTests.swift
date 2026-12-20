@@ -293,6 +293,138 @@ extension LinkSelectionTests.TileHostedTests {
     }
 }
 
+// MARK: Scrolling another tile
+
+extension LinkSelectionTests.TileHostedTests {
+    /// The list showing `name`, by its controller (through its key view).
+    private func listController(_ name: String, in hosted: KeyboardHostedWindow) -> MessageListController? {
+        KeyboardHostedWindow.findAll(in: hosted.host) { $0 is MessageKeyView }
+            .compactMap { ($0 as? MessageKeyView)?.handler?.controller }
+            .first { $0.buffer.name == name && $0.isShown }
+    }
+
+    /// A trackpad swipe of `distance` points at `point` in the window (its
+    /// began, changed and ended phases, as the scroll benchmark sends
+    /// them), through the app, whose monitors see it (`TileClickMonitor`),
+    /// and the window. An event made this way belongs to no window: its
+    /// location on screen, flipped, is its location in the window
+    /// (`MessageListFuzzTests`).
+    private func swipe(_ distance: Int32, at point: CGPoint, in hosted: KeyboardHostedWindow) async throws {
+        let location = CGPoint(x: point.x, y: (NSScreen.screens.first?.frame.maxY ?? 0) - point.y)
+        let steps: Int32 = 8
+        for index in 0...steps {
+            let event = try #require(CGEvent(
+                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                wheel1: index == steps ? 0 : distance / steps, wheel2: 0, wheel3: 0
+            ))
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: index == 0 ? 1 : index == steps ? 4 : 2)
+            event.location = location
+            let scroll = try #require(NSEvent(cgEvent: event))
+            NSApp.sendEvent(scroll)
+            hosted.window.sendEvent(scroll)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// Typing in #swift's tile, a trackpad's scroll in #vela's changes
+    /// nothing else: #swift's tile stays active, with the keyboard in its
+    /// box, and what's typed next goes there. A click in #vela's tile makes
+    /// it the active one.
+    @Test func scrollingAnotherTileLeavesTheKeysWhereTheyAre() async throws {
+        let hosted = try await hostKeyTiles(["#swift", "#vela"], active: 1)
+        defer { hosted.close() }
+        hosted.uiState.focusInput()
+        #expect(await waitForMessageBox(hosted, "Message #swift"))
+        let swiftTile = try tile("#swift", in: hosted)
+        let vela = try #require(listController("#vela", in: hosted))
+        let scrollView = try #require(vela.scrollView)
+        let frame = scrollView.convert(scrollView.bounds, to: nil)
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+
+        // (A window off screen draws no frames, which a swipe's scrolling
+        // waits for: the list stays put, but everything else sees it.)
+        var seen = 0
+        let probe = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            seen += 1
+            return event
+        }
+        try await swipe(400, at: point, in: hosted)
+        try await swipe(-400, at: point, in: hosted)
+        try await hosted.settle()
+        if let probe { NSEvent.removeMonitor(probe) }
+        #expect(seen == 18, "the app's monitors saw the swipes")
+        #expect(hosted.app.activeTileID == swiftTile, "#swift's tile is still the active one")
+        #expect(focusedMessageBox(hosted) == "Message #swift", "with the keyboard")
+        try await hosted.press(.text("still"))
+        #expect(messageBox("#swift", in: hosted)?.string == "still")
+        #expect(messageBox("#vela", in: hosted)?.string.isEmpty == true)
+
+        // A click in #vela's tile: its tile is active.
+        let accept: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
+        class_addMethod(type(of: hosted.host), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(accept), "c@:@")
+        for (number, type) in [NSEvent.EventType.leftMouseDown, .leftMouseUp].enumerated() {
+            NSApp.sendEvent(try #require(NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: hosted.window.windowNumber, context: nil, eventNumber: 62300 + number, clickCount: 1,
+                pressure: type == .leftMouseUp ? 0 : 1
+            )))
+        }
+        let activated = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.selectedBuffer?.name == "#vela"
+        }
+        #expect(activated, "a click makes #vela's tile active")
+    }
+}
+
+/// A finger on the tiles on iPhone and iPad: a tap makes its tile active,
+/// a scroll doesn't (`TileTouch`).
+@Suite("Tiles: a tap or a scroll")
+struct TileTouchTests {
+    @Test func aHeaderOrAButtonActivatesAsTheFingerLands() {
+        #expect(TileTouch.landing(onScrollingView: false, isGliding: false) == .activates)
+    }
+
+    @Test func theMessagesWait() {
+        #expect(TileTouch.landing(onScrollingView: true, isGliding: false) == .waits)
+    }
+
+    /// A touch that stops a list gliding from a flick is part of scrolling.
+    @Test func stoppingAFlickIsAScroll() {
+        #expect(TileTouch.landing(onScrollingView: true, isGliding: true) == .scrolls)
+    }
+
+    @Test func aTapActivates() {
+        var touch = TileTouch(start: CGPoint(x: 100, y: 200))
+        touch.moved(to: CGPoint(x: 104, y: 207))
+        #expect(touch.activates, "a finger shifts a little in a tap")
+    }
+
+    @Test func aScrollOrADragDoesnt() {
+        for end in [CGPoint(x: 100, y: 140), CGPoint(x: 100, y: 211), CGPoint(x: 120, y: 200)] {
+            var touch = TileTouch(start: CGPoint(x: 100, y: 200))
+            touch.moved(to: end)
+            #expect(!touch.activates, "to \(end)")
+            // And back where it began, it's still a scroll.
+            touch.moved(to: touch.start)
+            #expect(!touch.activates)
+        }
+    }
+
+    @Test func aSecondFingerIsAScroll() {
+        var touch = TileTouch(start: .zero)
+        touch.addedFinger()
+        #expect(!touch.activates)
+    }
+
+    /// Held still, a touch activates before a message's menu opens (half
+    /// a second), so its actions are the tile's.
+    @Test func aTouchAndHoldActivatesBeforeTheMenuOpens() {
+        #expect(TileTouch.pressDelay < .milliseconds(500))
+        #expect(TileTouch.pressDelay > .milliseconds(150), "longer than a tap")
+    }
+}
+
 /// Actions that come without a click in their tile (VoiceOver's, Voice
 /// Control's, a menu opened from the keyboard) act from it, as a click
 /// would have made it the active one first.
