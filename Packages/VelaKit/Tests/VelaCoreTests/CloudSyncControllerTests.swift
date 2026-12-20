@@ -127,4 +127,24 @@ struct CloudSyncControllerTests {
         #expect(await eventually { mac.sync.state == .upToDate })
         #expect(FileManager.default.fileExists(atPath: cloud.appending(path: "networks.json").path(percentEncoded: false)))
     }
+
+    /// Turned on, the status says it's syncing straight away, not "Off"
+    /// through the pause a change waits before syncing.
+    @Test func turnedOnItSaysSyncingAtOnce() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let mac = try await device("mac", in: folder, cloud: cloud, syncing: false)
+        mac.sync.localDelay = .seconds(120)
+        mac.sync.remoteDelay = .seconds(120)
+        #expect(mac.sync.state == .off)
+
+        mac.app.settings[.syncEnabled] = true
+        #expect(await eventually { mac.sync.state == .syncing })
+        #expect(!FileManager.default.fileExists(atPath: cloud.appending(path: "settings.json").path(percentEncoded: false)), "still in the pause")
+        mac.sync.syncNow()
+        #expect(await eventually { mac.sync.state == .upToDate })
+
+        mac.app.settings[.syncEnabled] = false
+        #expect(await eventually { mac.sync.state == .off })
+    }
 }
