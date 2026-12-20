@@ -101,11 +101,11 @@ struct WhatsNewTests {
     }
 
     @Test func spacingNoticeWhenModernChatSpacingMoved() throws {
-        let (context, directory) = try spacingContext(version: "1.1.0", movedIn: "1.1.0", spacing: (4, 12))
+        let (context, directory) = try spacingContext(version: "1.1.0", movedIn: "1.1.0", spacing: (3, 10))
         defer { try? FileManager.default.removeItem(at: directory) }
         let notices = WhatsNewNotice.current(in: context)
         #expect(notices.map(\.id) == ["chat.modernSpacingMoved"])
-        #expect(notices.first?.message == "Modern Chat now has 4 points between lines and 12 between messages, up from 2 and 6. Your spacing was Modern Chat's, so it moved with it. You can change it in Settings → Messages.")
+        #expect(notices.first?.message == "Modern Chat now has 3 points between lines and 10 between messages, up from 2 and 6. Your spacing was Modern Chat's, so it moved with it. You can change it in Settings → Messages.")
         #expect(notices.first?.settingsPane == "messages")
     }
 
@@ -121,7 +121,7 @@ struct WhatsNewTests {
         #expect(WhatsNewNotice.current(in: changed).isEmpty)
 
         // A later release's What's New doesn't repeat it.
-        let (later, laterDirectory) = try spacingContext(version: "1.2.0", movedIn: "1.1.0", spacing: (4, 12))
+        let (later, laterDirectory) = try spacingContext(version: "1.2.0", movedIn: "1.1.0", spacing: (3, 10))
         defer { try? FileManager.default.removeItem(at: laterDirectory) }
         #expect(WhatsNewNotice.current(in: later).isEmpty)
     }

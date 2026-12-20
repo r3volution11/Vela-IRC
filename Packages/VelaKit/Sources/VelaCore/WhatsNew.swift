@@ -109,7 +109,7 @@ public struct WhatsNewNotice: Identifiable {
     public static let modernChatSpacingMoved = WhatsNewNotice(
         id: "chat.modernSpacingMoved",
         title: "More Room Between Messages",
-        message: "Modern Chat now has 4 points between lines and 12 between messages, up from 2 and 6. Your spacing was Modern Chat's, so it moved with it. You can change it in Settings → Messages.",
+        message: "Modern Chat now has 3 points between lines and 10 between messages, up from 2 and 6. Your spacing was Modern Chat's, so it moved with it. You can change it in Settings → Messages.",
         settingsPane: "messages",
         settingsButtonTitle: "Open Messages Settings"
     ) { context in

@@ -183,7 +183,7 @@ extension PresetChoice {
         name: "Standard",
         summary: "Vela's defaults: room between lines and messages.",
         systemImage: "text.alignleft",
-        values: ["chat.lineSpacing": 4, "chat.messageSpacing": 12]
+        values: ["chat.lineSpacing": 3, "chat.messageSpacing": 10]
     )
 
     public static let comfortable = PresetChoice(

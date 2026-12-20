@@ -154,7 +154,7 @@ struct PresetsPaneSnapshots {
     @Test func appearanceAndLayoutPanes() async throws {
         try await shoot("appearance-quick-presets-palenight", theme: "Palenight", size: CGSize(width: 820, height: 600), pane: .appearance)
         try await shoot("appearance-quick-presets-customized-lighter", theme: "Lighter", size: CGSize(width: 820, height: 600), pane: .appearance) { settings in
-            settings[.chatLineSpacing] = 3
+            settings[.chatLineSpacing] = 5
         }
         try await shoot("layout-pane-focus-palenight", theme: "Palenight", size: CGSize(width: 820, height: 700), pane: .layout) { settings in
             settings.choose(.focus)
@@ -345,7 +345,7 @@ struct PresetsPaneLogicTests {
     }
 
     @Test func aCustomizedAxisHasNothingChecked() {
-        let settings = makeSettings(["navigation.style": "tabs", "tabs.placement": "bottom", "chat.lineSpacing": 3])
+        let settings = makeSettings(["navigation.style": "tabs", "tabs.placement": "bottom", "chat.lineSpacing": 5])
         let commands = VelaCommandCatalog.presetCommands(settings)
         #expect(commands.filter { $0.category == .layout && $0.isChecked == true }.isEmpty)
         #expect(commands.filter { $0.category == .density && $0.isChecked == true }.isEmpty)
@@ -453,7 +453,7 @@ extension LinkSelectionTests {
         /// customized row says so.
         @Test func appearanceRowsPickLikeThePresetsPane() async throws {
             let host = try await PresetsPaneHost(theme: "Palenight", configure: { settings in
-                settings[.chatLineSpacing] = 3
+                settings[.chatLineSpacing] = 5
             }, pane: .appearance)
             defer { host.close() }
             let settings = host.app.settings
@@ -516,7 +516,7 @@ extension LinkSelectionTests {
         @Test func aCustomizedRowResetsWhenAChoiceIsPicked() async throws {
             let host = try await PresetsPaneHost(theme: "Palenight") { settings in
                 settings[.chatMonospace] = true
-                settings[.chatLineSpacing] = 3
+                settings[.chatLineSpacing] = 5
             }
             defer { host.close() }
             let settings = host.app.settings

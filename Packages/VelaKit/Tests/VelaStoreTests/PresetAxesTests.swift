@@ -45,7 +45,7 @@ struct PresetAxesTests {
             "messageStyle.classic": ["chat.layout": "classic", "chat.monospace": true],
             "messageStyle.columns": ["chat.layout": "columns", "chat.monospace": false],
             "density.compact": ["chat.lineSpacing": 2, "chat.messageSpacing": 4],
-            "density.standard": ["chat.lineSpacing": 4, "chat.messageSpacing": 12],
+            "density.standard": ["chat.lineSpacing": 3, "chat.messageSpacing": 10],
             "density.comfortable": ["chat.lineSpacing": 6, "chat.messageSpacing": 18],
         ]
         let all = PresetAxis.allCases.flatMap(\.choices)
@@ -82,7 +82,7 @@ struct PresetAxesTests {
     @Test func standardIsTheDefaults() {
         #expect(PresetChoice.standard.values["chat.lineSpacing"] == SettingKey<Double>.chatLineSpacing.defaultJSONValue)
         #expect(PresetChoice.standard.values["chat.messageSpacing"] == SettingKey<Double>.chatMessageSpacing.defaultJSONValue)
-        #expect(ModernChatSpacingMigration.newSpacing == (line: 4, message: 12))
+        #expect(ModernChatSpacingMigration.newSpacing == (line: 3, message: 10))
     }
 
     @Test func aFreshInstallIsSidebarModernStandard() throws {
@@ -191,11 +191,11 @@ struct PresetAxesTests {
         store[.chatMonospace] = false
         #expect(store.currentChoice(for: .messageStyle) == nil, "Classic without the monospaced font")
 
-        store[.chatLineSpacing] = 3
-        #expect(store.currentChoice(for: .density) == nil)
         store[.chatLineSpacing] = 4
+        #expect(store.currentChoice(for: .density) == nil)
+        store[.chatLineSpacing] = 3
         #expect(store.currentChoice(for: .density) == .standard)
-        store[.chatMessageSpacing] = 12.00001
+        store[.chatMessageSpacing] = 10.00001
         #expect(store.currentChoice(for: .density) == .standard, "numbers compare loosely")
 
         // The font size and everything else are outside every axis.
@@ -217,7 +217,7 @@ struct PresetAxesTests {
         #expect(PresetAxis.windowLayout.currentChoice(in: ["navigation.style": "bogus"]) == .sidebar)
         #expect(PresetAxis.windowLayout.currentChoice(in: ["navigation.style": "tabs"]) == .tabsOnTop)
         #expect(PresetAxis.windowLayout.currentChoice(in: ["navigation.style": "tabs", "tabs.placement": "bottom"]) == nil)
-        #expect(PresetAxis.density.currentChoice(in: ["chat.lineSpacing": "1", "chat.messageSpacing": 12]) == .standard)
+        #expect(PresetAxis.density.currentChoice(in: ["chat.lineSpacing": "1", "chat.messageSpacing": 10]) == .standard)
         #expect(PresetAxis.messageStyle.currentChoice(in: ["chat.monospace": "yes"]) == .modern)
     }
 

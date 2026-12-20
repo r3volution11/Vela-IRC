@@ -310,9 +310,11 @@ public final class AppModel: SessionHost {
         let launchRecord = LaunchRecord.userDefaults()
         let savedHistory = database.flatMap { try? $0.savedHistoryNow() }
         HistorySaveMigration.run(settings: settings, savedHistory: savedHistory, record: launchRecord, version: appVersion)
-        // Vela 1.0's Modern Chat spacing (2 and 6) moves to the preset's
-        // new 4 and 12, once, if it's still exactly that.
+        // Vela 1.0's Modern Chat spacing (2 and 6), and 1.1 to 2.0's
+        // Standard (4 and 12), move to today's 3 and 10, once each, if
+        // they're still exactly that.
         ModernChatSpacingMigration.run(settings: settings, record: launchRecord, version: appVersion)
+        StandardChatSpacingMigration.run(settings: settings, record: launchRecord, version: appVersion)
         // Vela Night became the default in 2.0; upgraders keep their look.
         ThemeDefaultsMigration.run(settings: settings, isExistingInstall: isExistingInstall, record: launchRecord, version: appVersion)
         // People coming from Vela 1 are offered the setup guide, once. Read

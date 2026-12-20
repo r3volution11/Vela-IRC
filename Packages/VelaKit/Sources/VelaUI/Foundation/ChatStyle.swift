@@ -19,6 +19,8 @@ public struct ChatStyle: Equatable {
     public var monospaceFontFamily: String = "SF Mono"
     public var lineSpacing: Double = 2
     public var messageSpacing: Double = 6
+    /// Between the messages of one sender's run (`chat.groupedMessageSpacing`).
+    public var groupedMessageSpacing: Double = 0
     public var showTimestamps = true
     /// The Unicode date pattern timestamps are drawn with: the custom
     /// `chat.timestampFormat`, or one derived from `chat.clock` and
@@ -96,6 +98,7 @@ public struct ChatStyle: Equatable {
         monospaceFontFamily = settings[.chatMonospaceFontFamily]
         lineSpacing = settings[.chatLineSpacing]
         messageSpacing = settings[.chatMessageSpacing]
+        groupedMessageSpacing = settings[.chatGroupedMessageSpacing]
         showTimestamps = settings[.chatShowTimestamps]
         timestampPattern = TimestampFormat.pattern(
             clock: settings[.chatClock],
@@ -174,6 +177,7 @@ public struct ChatStyle: Equatable {
         sidebarFontSize *= textScale
         lineSpacing *= textScale
         messageSpacing *= textScale
+        groupedMessageSpacing *= textScale
         columnsNickWidth *= textScale
         sidebarRowHeight = Self.touchSidebarRowHeight(rowHeight: sidebarRowHeight, padRowHeight: padRowHeight, textScale: textScale)
         tabHeight = max(Self.touchTabHeight, tabHeight * textScale)

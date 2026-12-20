@@ -195,11 +195,12 @@ struct MessageRow: View {
     }
 
     /// The space between messages (`chat.messageSpacing`), above the row and
-    /// outside its colors: the same in every layout, and none between the
-    /// lines of one sender's run. (It was `spacing + 5` above a Modern row and
+    /// outside its colors: the same in every layout, and
+    /// `chat.groupedMessageSpacing` (none, by default) between the lines of
+    /// one sender's run. (It was `spacing + 5` above a Modern row and
     /// `spacing / 2 + 1` above a Classic one, with 1 point under each, so
     /// one setting spaced the layouts differently and the colors sat low.)
-    private var gapAbove: CGFloat { item.isContinuation ? 0 : style.messageSpacing }
+    private var gapAbove: CGFloat { item.isContinuation ? style.groupedMessageSpacing : style.messageSpacing }
 
     /// Where the row's time goes, hovered or not (for the row's padding
     /// and the toolbar, which only care about the place).

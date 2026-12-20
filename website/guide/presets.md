@@ -94,7 +94,7 @@ The **Layout** cards in **Settings → Messages** change only the layout, not th
 | Density | Between lines | Between messages |
 | --- | --- | --- |
 | **Compact** | 2 points | 4 points |
-| **Standard** | 4 points | 12 points |
+| **Standard** | 3 points | 10 points |
 | **Comfortable** | 6 points | 18 points |
 
 Standard is Vela's default. Compact fits the most messages on screen while keeping Modern's groups apart; Comfortable is for easy reading. For tighter spacing still, set it in **Settings → Messages** (the row then shows **Customized**).

@@ -131,7 +131,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - **Modern** — one name header per run of messages
   - **Classic** — `[12:01] <nick> text`
   - **Compact columns** — time, right-aligned nick, then text
-- **Fine-tuning:** fonts (including a monospace mode), line and message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
+- **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name.
 
 ### On iPhone and iPad

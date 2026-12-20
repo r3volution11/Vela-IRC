@@ -271,6 +271,7 @@ public enum SettingsMetadata {
         "chat.fontSize": 9...28,
         "chat.lineSpacing": 0...10,
         "chat.messageSpacing": 0...24,
+        "chat.groupedMessageSpacing": 0...12,
         "chat.groupingInterval": 0...86_400,
         "chat.columnsNickWidth": 60...240,
         "chat.scrollbackInMemory": 200...100_000,

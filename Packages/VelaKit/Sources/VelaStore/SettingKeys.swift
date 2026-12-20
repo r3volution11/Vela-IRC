@@ -507,10 +507,13 @@ extension SettingKey where Value == Double {
         .init("chat.fontSize", default: 13, summary: "Chat font size in points.")
     }
     public static var chatLineSpacing: SettingKey<Double> {
-        .init("chat.lineSpacing", default: 4, summary: "Extra spacing between lines of a message, in points.")
+        .init("chat.lineSpacing", default: 3, summary: "Extra spacing between the lines of one message, when it wraps, in points.")
     }
     public static var chatMessageSpacing: SettingKey<Double> {
-        .init("chat.messageSpacing", default: 12, summary: "Spacing between messages, in points: the same in every layout, and outside a message's highlight and hover colors.")
+        .init("chat.messageSpacing", default: 10, summary: "Spacing above a message that starts a group, in points: a message from someone else, or from the same person after chat.groupingInterval. The same in every layout, and outside a message's highlight and hover colors.")
+    }
+    public static var chatGroupedMessageSpacing: SettingKey<Double> {
+        .init("chat.groupedMessageSpacing", default: 0, summary: "Spacing between the messages of one group, in points: one person's messages sent within chat.groupingInterval of each other. 0, the default, keeps a group together like one message. Outside a message's highlight and hover colors.")
     }
     public static var chatGroupingInterval: SettingKey<Double> {
         .init("chat.groupingInterval", default: 300,
@@ -1065,6 +1068,7 @@ public enum SettingsCatalog {
             SettingKey.chatMonospaceFontFamily.descriptor,
             SettingKey.chatLineSpacing.descriptor,
             SettingKey.chatMessageSpacing.descriptor,
+            SettingKey.chatGroupedMessageSpacing.descriptor,
             SettingKey.chatShowTimestamps.descriptor,
             SettingKey.chatClock.descriptor,
             SettingKey.chatTimestampSeconds.descriptor,

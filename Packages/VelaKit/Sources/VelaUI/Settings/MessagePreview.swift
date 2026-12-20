@@ -142,8 +142,8 @@ struct MessageSamplePreview: View {
 
     /// The space above row `index` of `rows` in the one-line layouts.
     private func gapAbove(_ index: Int, in rows: [Line]) -> CGFloat {
-        guard index > 0, !continues(rows[index], after: rows[index - 1]) else { return 0 }
-        return style.messageSpacing
+        guard index > 0 else { return 0 }
+        return continues(rows[index], after: rows[index - 1]) ? style.groupedMessageSpacing : style.messageSpacing
     }
 
     private func classicRow(_ line: Line) -> some View {
@@ -298,6 +298,8 @@ struct MessageSamplePreview: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(highlight(line))
+                            // As in the list: outside the message's colors.
+                            .padding(.top, line.id == first.id ? 0 : style.groupedMessageSpacing)
                         if slot == .below, line.id == first.id {
                             smallTime(first)
                         }

@@ -27,7 +27,7 @@ Like [Slack](https://slack.com) or [Discord](https://discord.com): consecutive m
 With no pointer to hover, follow-up messages show no time, and on iPhone they keep no room for one, so messages use the whole width of the screen. To see when one was sent, touch and hold it and choose **Select Text**: the time is at the top, under the sender's name. With a trackpad or mouse, iPad shows it on hover.
 :::
 
-Messages are grouped when they arrive within **5 minutes** of each other (**Group messages within** in Settings, `chat.groupingInterval` in settings.json). Turn on **Avatars** to show initials next to each group; they're off by default.
+Messages are grouped when they arrive within **5 minutes** of each other (**Group messages within** in Settings, `chat.groupingInterval` in settings.json), with no space between them unless you set [**Grouped message spacing**](#text-and-spacing). Turn on **Avatars** to show initials next to each group; they're off by default.
 
 ## Compact Columns
 
@@ -42,7 +42,15 @@ In **Settings → Messages**:
 - **Font** is the system font by default; choose any font installed on your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
 - **Use a monospace font** renders all chat text in the monospace font, like irssi or WeeChat. **Monospace font** (SF Mono by default) is also used for code and for the columns layout's fixed-width parts.
 - **Size** sets the font size, from 9 to 28 points (13 by default). <Device mac>**View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>) change it from anywhere.</Device><Device touch>With a keyboard, <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> change it from anywhere. iPhone and iPad draw text a little bigger than the number (16 points for 13), and it grows and shrinks with your text size in the Settings app.</Device>
-- **Line spacing** adds space between the lines of one message (0 to 10 points, 4 by default); **Message spacing** adds space between messages and groups (0 to 24 points, 12 by default), the same in every layout. Messages one person sends in a row, within the **Group messages within** time, get no message spacing between them. A mention's highlight, the hover color and a selection cover the message itself, evenly above and below it, and not the space around it. The preview at the top of **Settings → Messages** is spaced just like the conversation. In settings.json they're [`chat.lineSpacing`](/reference/settings#chat.lineSpacing) and [`chat.messageSpacing`](/reference/settings#chat.messageSpacing). The [density](/guide/presets#density) in **Settings → Presets**<Device mac> (or **View → Density**)</Device> sets both at once: **Compact** (2 and 4 points), **Standard** (4 and 12) or **Comfortable** (6 and 18). It never changes the font size.
+
+The **Spacing** section sets the three spaces in a conversation, the same in every layout:
+
+- **Line spacing** is the extra space between the lines of one message when it wraps: 0 to 10 points, 3 by default.
+- **Message spacing** is the space above a message from someone else, or from the same person after a pause: 0 to 24 points, 10 by default.
+- **Grouped message spacing** is the space between the messages one person sends close together: 0 to 12 points. At 0, the default, a group reads as one message.
+- **Group messages within** sets how close together that is: 5 minutes by default.
+
+A mention's highlight, the hover color and a selection cover the message itself, evenly above and below it, and not the space around it. The preview at the top of **Settings → Messages** is spaced just like the conversation. In settings.json they're [`chat.lineSpacing`](/reference/settings#chat.lineSpacing), [`chat.messageSpacing`](/reference/settings#chat.messageSpacing), [`chat.groupedMessageSpacing`](/reference/settings#chat.groupedMessageSpacing) and [`chat.groupingInterval`](/reference/settings#chat.groupingInterval). The [density](/guide/presets#density) in **Settings → Presets**<Device mac> (or **View → Density**)</Device> sets line and message spacing at once: **Compact** (2 and 4 points), **Standard** (3 and 10) or **Comfortable** (6 and 18). It never changes the font size or the grouped message spacing.
 
 ## Timestamps
 

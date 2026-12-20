@@ -69,9 +69,13 @@ struct MessagesPane: View {
                 SettingsRow("Monospace font", detail: "Also used for code and the fixed-width parts of the columns layout.", labelsControl: true) {
                     monospacePicker(selection: $settings[.chatMonospaceFontFamily])
                 }
+            }
+
+            // The three spaces in a conversation, and what makes a group.
+            SettingsSection("Spacing") {
                 SettingsSliderRow(
                     title: "Line spacing",
-                    detail: "Extra space between the lines of one message.",
+                    detail: "Extra space between the lines of one message, when it wraps.",
                     value: $settings[.chatLineSpacing],
                     range: 0...10,
                     step: 0.5,
@@ -79,11 +83,20 @@ struct MessagesPane: View {
                 )
                 SettingsSliderRow(
                     title: "Message spacing",
-                    detail: "Space between messages and message groups.",
+                    detail: "Space above a message from someone else, or from the same person after a pause.",
                     value: $settings[.chatMessageSpacing],
                     range: 0...24,
                     format: SettingsFormat.points
                 )
+                SettingsSliderRow(
+                    title: "Grouped message spacing",
+                    detail: "Space between one person's messages sent close together. At 0, they read as one message.",
+                    value: $settings[.chatGroupedMessageSpacing],
+                    range: 0...12,
+                    step: 0.5,
+                    format: SettingsFormat.points
+                )
+                groupingRow
             }
 
             SettingsSection("Timestamps", footer: "Timestamps show as “\(timestampSample)”.") {
@@ -138,16 +151,6 @@ struct MessagesPane: View {
                 )
                 .themedDisabled(!settings[.chatColorNicks])
                 SettingsToggle("Avatars", detail: "Show initials avatars next to message groups in the Modern layout.", isOn: $settings[.chatShowAvatars])
-                SettingsMenuRow(
-                    title: "Group messages within",
-                    detail: "Messages from the same person this close together share one header.",
-                    selection: $settings[.chatGroupingInterval],
-                    options: Self.options(
-                        [60, 120, 300, 600, 900, 1800, 3600],
-                        current: settings[.chatGroupingInterval],
-                        label: Self.duration
-                    )
-                )
                 SettingsSliderRow(
                     title: "Name column width",
                     detail: "Used by the Compact columns layout.",
@@ -313,6 +316,21 @@ struct MessagesPane: View {
     }
 
     // MARK: Layout cards
+
+    /// What makes a group: the same person, this close together.
+    private var groupingRow: some View {
+        @Bindable var settings = app.settings
+        return SettingsMenuRow(
+            title: "Group messages within",
+            detail: "Messages from the same person this close together share one header, with Grouped message spacing between them.",
+            selection: $settings[.chatGroupingInterval],
+            options: Self.options(
+                [60, 120, 300, 600, 900, 1800, 3600],
+                current: settings[.chatGroupingInterval],
+                label: Self.duration
+            )
+        )
+    }
 
     private func layoutCard(_ layout: ChatLayout, title: String, subtitle: String) -> some View {
         var config = LayoutSchematicConfig(settings: app.settings)
