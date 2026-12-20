@@ -867,6 +867,8 @@ Only the end of each preview fades, to the band's color.
 
 Apple allows 30 seconds, so when a preview runs over, merge moments into one take first (one take, the caption changing at a cut; on the Mac, ⌘K, ⇧⌘P and Catch Me Up are one palette take), then drop the least central one, rather than hurrying. Before uploading, check each preview in a contact sheet, a frame every half second (`--sheets <folder>` on the Mac, `VELA_PREVIEW_SHEETS` for iPhone and iPad), and in strips of frames around each transition.
 
+**Smoothness.** A take recorded while the Mac is busy freezes for a tenth of a second or more (the demo's GIFs stall, a tile or a palette comes in late), so each recording goes through `website/scripts/video-tools/cadence.zsh`, as the site's clips do: `previews-mac.sh` keeps only the takes with no freezes (`VELA_PREVIEW_CADENCE=report` keeps them all, to judge whether a freeze is outside the part a preview uses), and for iPhone and iPad run it on `build/app-store/previews/shots/<device>/<shot>.mp4`. Record a choppy take again with nothing else running: no build, no composing, and no other Simulators (the iPhone and iPad record side by side, and their two Debug builds are load enough). A Simulator's first minutes after it's made are busy too, so the first shots of a run are the likeliest to need it.
+
 The script uploads nothing: the previews go to App Store Connect by hand, after review.
 
 ### If a Store Build Fails

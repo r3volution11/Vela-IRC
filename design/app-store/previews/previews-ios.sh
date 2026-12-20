@@ -41,7 +41,8 @@
 # settings are changed as above, and put back to Dark, standard text and
 # Increase Contrast off), VELA_PREVIEW_NO_BUILD=1 skips the build, and
 # VELA_PREVIEW_PEEK=<folder> has the tests save screenshots and
-# accessibility trees there. VELA_PREVIEW_SHEETS=<folder> saves a contact
+# accessibility trees there, and VELA_PREVIEW_NO_COMPOSE=1 records
+# without making the previews. VELA_PREVIEW_SHEETS=<folder> saves a contact
 # sheet of each preview there (a frame every half second), for review.
 set -euo pipefail
 zmodload zsh/parameter zsh/datetime
@@ -259,4 +260,4 @@ done
 wait
 jobs_started=()
 
-compose
+[[ -n ${VELA_PREVIEW_NO_COMPOSE:-} ]] || compose
