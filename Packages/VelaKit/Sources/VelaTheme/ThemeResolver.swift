@@ -187,10 +187,27 @@ public struct ThemeOverrides: Sendable, Hashable {
 ///
 /// Precedence, lowest first: token default for the theme's kind → included
 /// base theme(s) → the theme's own colors → global overrides → overrides
-/// scoped to this theme.
+/// scoped to this theme. One exception keeps people's themes and
+/// customizations working: see `builtInValuesThatFollow`.
 public enum ThemeResolver {
     /// Maximum `include` depth, to keep pathological chains cheap.
     public static let maxIncludeDepth = 8
+
+    /// Tokens the built-in themes set for themselves that, before, followed
+    /// the token beside them by default. Vela 2.5's built-ins set
+    /// `tab.inactiveForeground` (a contrast nudge), which in 2.0 was
+    /// `sidebar.disconnectedForeground`. A built-in's own value gives way
+    /// when what's over it, a theme that includes it or colorCustomizations,
+    /// sets the followed token and not this one: an offline color set there
+    /// still reaches the tabs, as it did. With nothing over it, the
+    /// built-in's own value stays. A theme of someone's own keeps what it
+    /// sets.
+    ///
+    /// Each token's default must still be the token it follows
+    /// (`ThemeResolverTests`).
+    static let builtInValuesThatFollow: [(token: String, follows: String)] = [
+        (ThemeKey.tabInactiveForeground, ThemeKey.sidebarDisconnectedForeground),
+    ]
 
     public static func resolve(
         _ definition: ThemeDefinition,
@@ -207,7 +224,8 @@ public enum ThemeResolver {
         includeLoader: (String) throws -> ThemeDefinition?,
         overrides: ThemeOverrides
     ) throws -> ResolvedTheme {
-        let flat = try flatten(definition, includeLoader: includeLoader)
+        let chain = try includeChain(definition, includeLoader: includeLoader)
+        let flat = flatten(chain)
         try flat.validate()
 
         var explicit: [String: ThemeColor] = [:]
@@ -218,6 +236,9 @@ public enum ThemeResolver {
         // whole theme; `ThemeOverrides.problems(in:)` reports them.
         for (key, value) in overrides.colors {
             if let color = ThemeColor(hex: value) { explicit[key] = color }
+        }
+        for key in builtInValuesGivingWay(in: chain, overrides: overrides) {
+            explicit[key] = nil
         }
 
         let colors = resolveColors(kind: flat.type, explicit: explicit)
@@ -262,6 +283,15 @@ public enum ThemeResolver {
         _ definition: ThemeDefinition,
         includeLoader: (String) throws -> ThemeDefinition?
     ) throws -> ThemeDefinition {
+        try flatten(includeChain(definition, includeLoader: includeLoader))
+    }
+
+    /// `definition` and the themes it includes, in order: itself first,
+    /// the deepest base last.
+    static func includeChain(
+        _ definition: ThemeDefinition,
+        includeLoader: (String) throws -> ThemeDefinition?
+    ) throws -> [ThemeDefinition] {
         // Cycles are detected by repeated include references rather than
         // names, so a user theme called "Dracula" may include the built-in
         // "Dracula" (the loader decides what a reference points to).
@@ -280,8 +310,12 @@ public enum ThemeResolver {
             chain.append(base)
             next = base.include
         }
+        return chain
+    }
 
-        var result = definition
+    /// An include chain (`includeChain`) merged into one definition.
+    static func flatten(_ chain: [ThemeDefinition]) -> ThemeDefinition {
+        var result = chain[0]
         result.include = nil
         result.colors = [:]
         var ircColors: [String: String] = [:]
@@ -298,6 +332,32 @@ public enum ThemeResolver {
         }
         result.ircColors = hasIRCColors ? ircColors : nil
         return result
+    }
+
+    /// The tokens in `builtInValuesThatFollow` whose value comes from a
+    /// built-in theme in `chain` while the token they follow is set over
+    /// it, in a theme above it or in `overrides`, and they aren't: left
+    /// out, they follow it again.
+    static func builtInValuesGivingWay(in chain: [ThemeDefinition], overrides: ThemeOverrides) -> [String] {
+        func isOverridden(_ key: String) -> Bool {
+            overrides.colors[key].flatMap(ThemeColor.init(hex:)) != nil
+        }
+        return builtInValuesThatFollow.compactMap { entry in
+            guard !isOverridden(entry.token),
+                  // The layer whose value counts: the highest that sets it.
+                  let layer = chain.firstIndex(where: { $0.colors[entry.token] != nil }),
+                  isOverridden(entry.follows) || chain[..<layer].contains(where: { $0.colors[entry.follows] != nil }),
+                  isBuiltIn(chain[layer])
+            else { return nil }
+            return entry.token
+        }
+    }
+
+    /// Whether `definition` is one of Vela's own themes, as it ships.
+    static func isBuiltIn(_ definition: ThemeDefinition) -> Bool {
+        ThemeLoader.builtInDefinitions.values.contains {
+            $0.name.caseInsensitiveCompare(definition.name) == .orderedSame && $0 == definition
+        }
     }
 
     /// Resolves every registry token for `kind`, starting from `explicit`

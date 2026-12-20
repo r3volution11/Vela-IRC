@@ -162,6 +162,26 @@ struct ThemeStoreTests {
         #expect(store.resolvedTheme(for: nord)?.color(ThemeKey.accent).hex == "#88C0D0")
     }
 
+    /// An offline color customized for a built-in theme, or set by a theme
+    /// built on one, colors the offline tabs too, as in 2.0, though 2.5's
+    /// built-ins set the tabs' color themselves.
+    @Test func aCustomizedOfflineColorReachesTheTabs() throws {
+        let store = makeStore(settings: ThemeSettings(themeName: "Nord"), appearance: .dark)
+        #expect(store.current.name == "Nord")
+        #expect(store.current.color(ThemeKey.tabInactiveForeground).hex == "#6C7A95")
+        store.settings.colorCustomizations = ["[Nord]": .object([ThemeKey.sidebarDisconnectedForeground: "#FF0000"])]
+        #expect(store.current.color(ThemeKey.sidebarDisconnectedForeground).hex == "#FF0000")
+        #expect(store.current.color(ThemeKey.tabInactiveForeground).hex == "#FF0000")
+
+        store.settings.colorCustomizations = [:]
+        _ = try directory.write(##"{"name": "Nord Offline", "type": "dark", "include": "Nord", "colors": {"sidebar.disconnectedForeground": "#00FF00"}}"##, to: "nord-offline.json")
+        store.reloadUserThemes()
+        let mine = try #require(store.info(for: "nord-offline"))
+        #expect(store.resolvedTheme(for: mine)?.color(ThemeKey.tabInactiveForeground).hex == "#00FF00")
+        let nord = try #require(store.info(for: "nord"))
+        #expect(store.resolvedTheme(for: nord)?.color(ThemeKey.tabInactiveForeground).hex == "#6C7A95")
+    }
+
     @Test func saveLoadAndShadowUserThemes() throws {
         let store = makeStore()
         var definition = ThemeDefinition(
