@@ -35,6 +35,8 @@ final class TrafficLightPositioner {
     private var isApplying = false
     private var originalLeading: CGFloat?
     private var originalSpacing: CGFloat?
+    /// The title bar's decoration, while hidden here (macOS 26).
+    private weak var hiddenDecoration: NSView?
 
     func attach(to window: NSWindow) {
         guard self.window !== window else { return }
@@ -46,6 +48,7 @@ final class TrafficLightPositioner {
             NSWindow.didEndLiveResizeNotification,
             NSWindow.didBecomeKeyNotification,
             NSWindow.didResignKeyNotification,
+            NSWindow.didEnterFullScreenNotification,
             NSWindow.didExitFullScreenNotification,
             NSWindow.didChangeScreenNotification,
         ]
@@ -91,7 +94,12 @@ final class TrafficLightPositioner {
     private var titlebarContainer: NSView? { titlebarView?.superview }
 
     private func apply() {
-        guard !isApplying, let window, !window.styleMask.contains(.fullScreen) else { return }
+        guard !isApplying, let window else { return }
+        guard !window.styleMask.contains(.fullScreen) else {
+            // Full screen lays the title bar out itself, across the screen.
+            showDecoration()
+            return
+        }
         let buttons = self.buttons
         guard buttons.count == 3, let titlebarView, let container = titlebarContainer, let frameView = container.superview else { return }
         isApplying = true
@@ -145,6 +153,35 @@ final class TrafficLightPositioner {
         for (button, origin) in zip(buttons, origins) where button.frame.origin != origin {
             button.setFrameOrigin(origin)
         }
+        hideDecoration(in: container)
+    }
+
+    // MARK: The Title Bar's Decoration (macOS 26)
+
+    /// macOS 26 draws the window's border, rounded like the window's
+    /// corners, across the title-bar container, in a view beside the title
+    /// bar's own (`_NSTitlebarDecorationView`). With the container kept to
+    /// the buttons' size, that border became a lighter plate behind them,
+    /// rounded at its top right as well as the window's top left (and the
+    /// rail's stacked buttons got one too). macOS 27 draws no such plate, and
+    /// the window keeps its border without this view, so on 26 it's hidden
+    /// for the look 27 has.
+    private func hideDecoration(in container: NSView) {
+        guard #unavailable(macOS 27) else { return }
+        for view in container.subviews where !view.isHidden && Self.isTitlebarDecoration(view) {
+            view.isHidden = true
+            hiddenDecoration = view
+        }
+    }
+
+    /// The decoration as macOS draws it, for full screen.
+    private func showDecoration() {
+        hiddenDecoration?.isHidden = false
+        hiddenDecoration = nil
+    }
+
+    static func isTitlebarDecoration(_ view: NSView) -> Bool {
+        NSStringFromClass(type(of: view)).hasSuffix("TitlebarDecorationView")
     }
 }
 #endif
