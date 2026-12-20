@@ -5,7 +5,7 @@ description: What Vela sends to Apple Intelligence and to the AI providers you a
 
 # AI Privacy
 
-**Settings → AI Privacy** says, in plain words, what Vela sends to AI models and where. Open it from Settings<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus)</Device>, run **Settings: AI Privacy** from the [command palette](/guide/command-palette), or choose **AI Privacy** in **Settings → Intelligence** or on a provider in **Settings → AI Providers**.
+**Settings → AI Privacy** says, in plain words, what Vela sends to AI models and where. Open it from Settings<Device mac> (<kbd>⌘,</kbd>)</Device><Device touch> (the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus)</Device>, run **Settings: AI Privacy** from [Search or Commands](/guide/command-palette#run-a-command), or choose **AI Privacy** in **Settings → Intelligence** or on a provider in **Settings → AI Providers**.
 
 <Screenshot src="/screenshots/settings-ai-privacy.webp" alt="Settings → AI Privacy: Apple Intelligence for Catch Me Up and Recap, Translation and Writing Tools; What a Provider Gets: Sent, Never sent and Your keys; Your Providers, reading No providers; and Spotlight" caption="Settings → AI Privacy, with no providers added." />
 

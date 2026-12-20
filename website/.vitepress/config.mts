@@ -34,7 +34,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Tiles', link: '/guide/tiles' },
       { text: 'Sending Messages', link: '/guide/sending-messages' },
       { text: 'Emoji & GIFs', link: '/guide/emoji-and-gifs' },
-      { text: 'Command Palette', link: '/guide/command-palette' },
+      { text: 'Search or Commands', link: '/guide/command-palette' },
       { text: 'Inline Media & Privacy', link: '/guide/inline-media' },
       { text: 'Reactions, Replies & Typing', link: '/guide/reactions-replies-typing' },
       { text: 'Notifications & Highlights', link: '/guide/notifications' },

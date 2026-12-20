@@ -23,7 +23,7 @@ The cards work from the keyboard: <kbd>Tab</kbd> goes from row to row, <kbd>←<
 
 You can also choose from:
 
-- the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>: **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type "layout", "message style" or "density" to list them.
+- [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>: **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type `>layout`, `>message style` or `>density` to list them.
 - the **Presets** section at the top of **Settings → Appearance**: a row each for **Window Layout**, **Message Style** and **Density**, with the same pictures, smaller, and **Customized** beside a row when no choice matches. They work from the keyboard like the cards. **All Presets** brings you here.
 
 ::: device mac ipad
@@ -63,10 +63,10 @@ Tap the conversation's name at the top. It opens **Go to Conversation…**, and 
 - press <kbd>⌘1</kbd>–<kbd>⌘9</kbd> for the network's first nine channels and conversations, in the order the tabs would show them;
 - use **Go → Next Unread** (<kbd>⌥⇧⌘↓</kbd>), **Next Conversation** (<kbd>⌥⌘↓</kbd>), **Next Network** (<kbd>⌃⌘]</kbd>) and the rest of the **Go** menu.
 
-With no sidebar or tabs to show unread counts, **Go to Conversation…** shows them instead, with a badge for mentions, and the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](/guide/notifications#dock-badge) and notifications tell you about new messages. The [Activity](/guide/activity) bell above the conversation lists your mentions in every channel, and takes you to each one (<kbd>⇧⌘A</kbd>). With no **+** button, add a network or find channels from the<Device mac> **File** menu (<kbd>⇧⌘N</kbd> and <kbd>⌘J</kbd>) or the</Device> command palette (**Network: Add Network…** and **Channel: Find Channels…**). What a channel's <Device mac>right-click </Device>menu does is in the [command palette](/guide/command-palette) too, such as **Buffer: Mute** and **Channel: Leave #channel**.
+With no sidebar or tabs to show unread counts, **Go to Conversation…** shows them instead, with a badge for mentions, and the [<Device mac>Dock icon's</Device><Device touch>app icon's</Device> badge](/guide/notifications#dock-badge) and notifications tell you about new messages. The [Activity](/guide/activity) bell above the conversation lists your mentions in every channel, and takes you to each one (<kbd>⇧⌘A</kbd>). With no **+** button, add a network or find channels from the<Device mac> **File** menu (<kbd>⇧⌘N</kbd> and <kbd>⌘J</kbd>) or the</Device> command palette (**Network: Add Network…** and **Channel: Find Channels…**). What a channel's <Device mac>right-click </Device>menu does is in [Search or Commands](/guide/command-palette#run-a-command) too, such as **Buffer: Mute** and **Channel: Leave #channel**.
 
 ::: device mac ipad
-**Go → Focus Sidebar** (<kbd>⌥⌘1</kbd>) has nothing to go to in Focus, so <kbd>F6</kbd> goes round the messages, the message box and the member list. **View → Collapse Sidebar**, **Show Channel Title Bar**, **View → Layout → Always Show Server Row**, **Network → Move Channel** and **Move Network** are for the other layouts, so they're dimmed, and the command palette leaves them out.
+**Go → Focus Sidebar** (<kbd>⌥⌘1</kbd>) has nothing to go to in Focus, so <kbd>F6</kbd> goes round the messages, the message box and the member list. **View → Collapse Sidebar**, **Show Channel Title Bar**, **View → Layout → Always Show Server Row**, **Network → Move Channel** and **Move Network** are for the other layouts, so they're dimmed, and Search or Commands leaves them out.
 :::
 
 Earlier versions of Vela don't know Focus: if one of them reads your settings.json, it shows the sidebar.

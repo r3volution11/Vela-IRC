@@ -21,7 +21,7 @@ Both need Vela 1.5 or later. They talk to Vela through its [AppleScript dictiona
 
 You need **Alfred 5 or later** with the Powerpack, which workflows need. The workflow comes with Vela, except in Vela from the Mac App Store, which downloads it instead: see [From the Mac App Store](#alfred-app-store).
 
-1. Open **Settings → Integrations** (<kbd>⌘,</kbd>) and click **Install Workflow…** under **Alfred**. (Or run **Integrations: Install Alfred Workflow…** from the [command palette](/guide/command-palette).)
+1. Open **Settings → Integrations** (<kbd>⌘,</kbd>) and click **Install Workflow…** under **Alfred**. (Or run **Integrations: Install Alfred Workflow…** from [Search or Commands](/guide/command-palette#run-a-command).)
 2. Alfred shows the workflow, **Vela IRC**, and its settings. The defaults are fine: the keywords `vela` and `vsearch`. Click **Import**.
 3. Type `vela` in Alfred. The first time, macOS asks whether Alfred may control Vela: click **Allow** (see [Permissions](#permissions)).
 
@@ -33,7 +33,7 @@ You can also download **Vela.alfredworkflow** from the workflow's [latest releas
 
 Vela from the Mac App Store doesn't come with the workflow. Under **Alfred** in **Settings → Integrations**, it has **Download Workflow** in place of **Install Workflow…**:
 
-1. Click **Download Workflow** (or run **Integrations: Download Alfred Workflow** from the command palette). Your browser downloads **Vela.alfredworkflow** from the workflow's [latest release](https://github.com/r3volution11/vela-alfred-workflow/releases/latest).
+1. Click **Download Workflow** (or run **Integrations: Download Alfred Workflow** from Search or Commands). Your browser downloads **Vela.alfredworkflow** from the workflow's [latest release](https://github.com/r3volution11/vela-alfred-workflow/releases/latest).
 2. Open the downloaded file. Alfred shows the workflow, **Vela IRC**, and its settings: click **Import**.
 3. Type `vela` in Alfred, and click **Allow** when macOS asks whether Alfred may control Vela (see [Permissions](#permissions)).
 

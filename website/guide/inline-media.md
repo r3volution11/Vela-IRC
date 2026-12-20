@@ -27,7 +27,7 @@ To hide a message's previews, touch and hold one and choose **Hide Previews**. O
 
 They fold into one line, **Preview hidden**: <Device mac>click</Device><Device touch>tap</Device> it to show them again.
 
-The settings below are in **Settings → Media**<Device touch> (Settings is the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus; see [Settings](/guide/getting-around#settings))</Device>, and most are in the [command palette](/guide/command-palette) too (type "media"). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
+The settings below are in **Settings → Media**<Device touch> (Settings is the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus; see [Settings](/guide/getting-around#settings))</Device>, and most are in [Search or Commands](/guide/command-palette#run-a-command) too (type `>media`). GIF search has its own page: [Emoji & GIFs](/guide/emoji-and-gifs).
 
 ## Link Previews
 
@@ -55,7 +55,7 @@ Pick how much a link preview shows in **Settings → Media → Link Previews**:
 
 Turn off **Show link previews** to show web pages as plain links. Images and videos have settings of their own.
 
-From the command palette: **Media: Minimal Link Previews**, **Standard Link Previews**, **Large Link Previews** and **Toggle Link Previews**.
+From Search or Commands: **Media: Minimal Link Previews**, **Standard Link Previews**, **Large Link Previews** and **Toggle Link Previews**.
 
 ### Sites That Need a Browser {#sites-that-need-a-browser}
 
@@ -87,7 +87,7 @@ Choose how YouTube, Vimeo, Twitch, Streamable and Reddit links and video files s
 
 The video site's player loads only when you press **▶**. See [what Vela fetches](#what-vela-fetches-and-what-that-means-for-privacy) for what happens before that.
 
-From the command palette: **Media: Play Videos Inline**, **Compact Videos** and **Videos as Links**.
+From Search or Commands: **Media: Play Videos Inline**, **Compact Videos** and **Videos as Links**.
 
 ### Watching a Video
 
@@ -127,7 +127,7 @@ Animated images play at the size they're shown, decoded in the background so scr
 
 GIFs follow these settings too.
 
-From the command palette: **Media: Full-Size Images** and **Image Thumbnails**.
+From Search or Commands: **Media: Full-Size Images** and **Image Thumbnails**.
 
 ### Full Screen on iPhone and iPad <Badge text="iPhone & iPad" /> {#image-viewer}
 
@@ -187,7 +187,7 @@ If that's more than you want, the rest of this page shows how to turn previews o
 
 ### Everywhere
 
-- **Load previews automatically.** Turn this off and Vela fetches nothing until you <Device mac>click</Device><Device touch>tap</Device> a link's **Load Preview** button. Also in the command palette: **Media: Load Previews Automatically**.
+- **Load previews automatically.** Turn this off and Vela fetches nothing until you <Device mac>click</Device><Device touch>tap</Device> a link's **Load Preview** button. Also in Search or Commands: **Media: Load Previews Automatically**.
 - **Load previews from sites that need a browser** off keeps Vela from ever running a page's scripts: sites behind a bot check show just their name. See [Sites that need a browser](#sites-that-need-a-browser).
 - **Show link previews** off shows web pages as plain links. With **Videos** set to **Off** as well, video links stay plain links too.
 
@@ -222,7 +222,7 @@ To turn media off for a whole network, <Device mac>right-click</Device><Device t
 - **Pages that label themselves adult.** Many adult sites mark their pages with the RTA ("Restricted to Adults") label or a `rating` meta tag. When a page that isn't on the list says so, Vela shows the chip instead of its preview and loads none of its images. (Vela only finds the label by fetching the page, so the site itself is contacted.)
 - **Where the list comes from.** It's built from the open-source [Sinfonietta/hostfiles](https://github.com/Sinfonietta/hostfiles) list (MIT license). General platforms such as Reddit, X, Imgur and Tumblr are left out as a whole, although an individual adult blog on one of them may be listed. Reddit videos never show a picture before you press **▶**; see [Reddit](#reddit).
 
-Turn the filter off with the switch, or run **Media: Hide Adult Site Previews** from the command palette.
+Turn the filter off with the switch, or run **Media: Hide Adult Site Previews** from Search or Commands.
 
 ### When It Gets It Wrong
 
@@ -306,7 +306,7 @@ Turn on **Blur images until tapped** (in **Settings → Media → Restrictions**
 
 To blur only some places, <Device mac>right-click</Device><Device touch>touch and hold</Device> a channel or conversation and choose **Blur Images**, or a network and choose **Blur Images on This Network**. **Settings → Media** counts them ("Blurred in 2 channels") and can clear them all.
 
-From the command palette: **Media: Blur Images Until <Device mac>Clicked</Device><Device touch>Tapped</Device>** (everywhere) and **Buffer: Blur Images** (the conversation you're in).
+From Search or Commands: **Media: Blur Images Until <Device mac>Clicked</Device><Device touch>Tapped</Device>** (everywhere) and **Buffer: Blur Images** (the conversation you're in).
 
 Blurring hides images on screen, but they're still downloaded: Vela makes the blurred copy from them. To keep a site's images from loading at all, set it to **Text only** or **Nothing** with a [site rule](#site-rules).
 

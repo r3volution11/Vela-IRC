@@ -10,7 +10,7 @@ description: Settings → Integrations lists what works with Vela, from Alfred a
 
 Everything on this pane runs on your Mac. Vela checks which apps are installed, and which one opens IRC links, when you open the pane and when you come back to Vela, and only asks macOS, so it never sends anything anywhere.
 
-You can also open the pane from the [command palette](/guide/command-palette): **Settings: Integrations**, or from **Settings → Intelligence**, which links here. (Siri, Shortcuts and the Spotlight settings were in **Settings → Intelligence** before Vela 1.5.)
+You can also open the pane from [Search or Commands](/guide/command-palette#run-a-command): **Settings: Integrations**, or from **Settings → Intelligence**, which links here. (Siri, Shortcuts and the Spotlight settings were in **Settings → Intelligence** before Vela 1.5.)
 :::
 
 ::: device touch
@@ -25,7 +25,7 @@ Alfred, Raycast and AppleScript are the Mac's. [`vela://` links, channel links a
 
 Vela's [Alfred workflow](/guide/alfred-and-raycast#alfred), **Vela IRC** in Alfred, comes with the app. Type `vela` in Alfred to jump to a channel or private conversation, send a message, or open Catch Me Up or a Recap. It needs **Alfred 5 or later** with the Powerpack.
 
-- **Install Workflow…**, there when Alfred 5 or later is installed, opens the workflow in Alfred. Alfred shows its own sheet with the workflow's settings: click **Import**. If you already have it, Alfred offers to update it. The command palette's **Integrations: Install Alfred Workflow…** does the same, or opens this pane when you don't have Alfred 5 or later.
+- **Install Workflow…**, there when Alfred 5 or later is installed, opens the workflow in Alfred. Alfred shows its own sheet with the workflow's settings: click **Import**. If you already have it, Alfred offers to update it. Search or Commands' **Integrations: Install Alfred Workflow…** does the same, or opens this pane when you don't have Alfred 5 or later.
 - The status line says which Alfred you have ("Alfred 5 is installed") and which version of the workflow comes with this Vela ("Workflow 1.0.0 included"). With two versions of Alfred installed, Vela uses the one that's running.
 - **Get Alfred** opens [alfredapp.com](https://www.alfredapp.com) when Alfred isn't installed, or is older than Alfred 5 (the status line then says the workflow needs Alfred 5 or later). Vela can't tell whether you have the Powerpack.
 - **Source Code** opens the workflow's repository, [vela-alfred-workflow](https://github.com/r3volution11/vela-alfred-workflow), where every release of it is published too.

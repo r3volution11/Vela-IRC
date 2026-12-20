@@ -126,11 +126,11 @@ The App Store keeps Vela up to date, like any app from it: by itself, with autom
 The first time a new version opens, **What's New in Vela** shows what changed in it, with anything you need to know first, such as a setting that works differently now. A release with headline features, such as 2.0, starts with short clips of them, each with a title and a line about it; they play muted, and wait for you to press **Play** with [Reduce Motion](/guide/accessibility#motion) on. The [changelog](/changelog) lists what changed in every release.
 
 ::: device mac
-Press <kbd>Return</kbd> or <kbd>Esc</kbd> to close it, and choose **Help → What's New in Vela** (or **Help: What's New in Vela** in the [command palette](/guide/command-palette)) to see it again.
+Press <kbd>Return</kbd> or <kbd>Esc</kbd> to close it, and choose **Help → What's New in Vela** (or **Help: What's New in Vela** in [Search or Commands](/guide/command-palette#run-a-command)) to see it again.
 :::
 
 ::: device touch
-Tap **Continue** to close it. To see it again, tap **What's New** in **Settings → About Vela**, or choose **Help: What's New in Vela** in the [command palette](/guide/command-palette).
+Tap **Continue** to close it. To see it again, tap **What's New** in **Settings → About Vela**, or choose **Help: What's New in Vela** in [Search or Commands](/guide/command-palette#run-a-command).
 :::
 
 ### From Vela 1.0 <Badge text="Mac" /> {#from-1-0}
