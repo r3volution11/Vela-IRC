@@ -191,6 +191,9 @@ struct MessageListView: View {
                 if whole {
                     VStack(alignment: .leading, spacing: 0) { rows }
                         .scrollTargetLayout()
+                        // The group a lazy stack is of its own on the Mac,
+                        // so the name below goes on it, not on every row.
+                        .macListGroup()
                 } else {
                     LazyVStack(alignment: .leading, spacing: 0) { rows }
                         .scrollTargetLayout()
