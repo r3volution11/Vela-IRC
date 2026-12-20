@@ -126,7 +126,9 @@ vela_target_setting() {
 #   • its text (descriptions, titles, search keywords, phrases) doesn't
 #     name Apple: App Store Connect rejects the build (ITMS-90626);
 #   • extract.packagedata includes the VelaIntents package
-#     (VelaIntentsPackage), which brings in the package's intents.
+#     (VelaIntentsPackage), which brings in the package's intents; or, as
+#     Xcode 27.3 writes it, includes nothing, with VelaIntents' actions
+#     already merged into extract.actionsdata.
 # A metadata problem doesn't stop the build, so this is where it shows; a
 # failure points at [build log] (default: build/release/archive.log).
 check_app_intents() {
@@ -183,6 +185,12 @@ check_app_intents() {
   included=$(plutil -extract includes json -o - "$packages" 2>/dev/null) || included=""
   if [[ $included == *11VelaIntents*PackageV* ]]; then
     check_pass "App Intents package" "VelaIntentsPackage is included"
+  elif [[ $included == "[]" ]] && (( ! ${#missing} )); then
+    # Xcode 27.3 (27C47) lists no packages whose metadata it merged into
+    # the app's own: VelaIntents is a static module, so its actions are in
+    # extract.actionsdata (checked above), and no bundle of its own holds
+    # metadata for an include to point at. Xcode 27.2 listed it all the same.
+    check_pass "App Intents package" "VelaIntents' actions are merged into the app's metadata (no includes, as Xcode 27.3 writes it)"
   else
     check_fail "App Intents package" "extract.packagedata doesn't include VelaIntentsPackage" \
       "Check that VelaAppIntentsPackage in Vela/VelaShortcuts.swift lists VelaIntentsPackage, then build again."
