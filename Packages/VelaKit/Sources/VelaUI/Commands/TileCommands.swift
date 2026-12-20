@@ -201,6 +201,20 @@ enum TileActions {
         app.activateTile(tile)
         uiState.focusInput(tile: tile)
     }
+
+    /// What a click or a tap in a tile does before anything in it acts
+    /// (`TileClickMonitor`, `TileTouchMonitor`), for an action that comes
+    /// without one: VoiceOver's and Voice Control's, or a menu opened from
+    /// the keyboard. The tile showing `buffer` becomes the active one, so
+    /// what the action opens, sends or puts the keyboard in is that tile's,
+    /// not the active one's (Message, Whois, a channel link, the palette's
+    /// return). Nothing when it's active already, or isn't on screen.
+    static func activateTile(showing buffer: BufferID, app: AppModel) {
+        guard let group = app.tileGroup, group.isShown,
+              let tile = group.layout.tile(showing: buffer), tile.id != group.layout.activeTileID
+        else { return }
+        app.activateTile(tile.id)
+    }
 }
 
 /// "Open in New Tile", in a conversation's menus (the sidebar's, the tabs').

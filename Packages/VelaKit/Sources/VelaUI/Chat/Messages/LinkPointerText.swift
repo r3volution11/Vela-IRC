@@ -740,11 +740,18 @@ nonisolated struct LinkClickTracker<Target> {
 /// accessibility client is running.
 struct LinkAccessibilityActions: View {
     @Environment(\.openURL) private var openURL
+    @Environment(AppModel.self) private var app
+    @Environment(MessageListController.self) private var controller
     let links: [LinkRuns.Link]
 
     var body: some View {
         ForEach(Array(links.enumerated()), id: \.offset) { _, link in
-            Button("Open \(link.title)") { openURL(link.url) }
+            Button("Open \(link.title)") {
+                // A channel link opens in the row's tile, as a click on it
+                // there would (`TileActions.activateTile(showing:app:)`).
+                TileActions.activateTile(showing: controller.buffer.id, app: app)
+                openURL(link.url)
+            }
         }
     }
 }

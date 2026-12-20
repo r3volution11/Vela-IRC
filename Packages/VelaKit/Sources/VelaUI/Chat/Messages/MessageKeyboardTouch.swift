@@ -382,6 +382,9 @@ struct MessageKeyHandler {
                 controller.beep()
                 return true
             }
+            // From the list's tile, whichever is active now (on iPhone and
+            // iPad, the messages taking the keyboard leaves it as it was).
+            if command.actsFromItsTile { TileActions.activateTile(showing: controller.buffer.id, app: app) }
             if !act(command, on: selected.item, in: view) { controller.beep() }
             return true
         }
@@ -427,7 +430,7 @@ struct MessageKeyHandler {
         switch command {
         case .reply:
             guard controller.canReply(to: line) else { return false }
-            controller.reply(to: line, uiState: uiState)
+            controller.reply(to: line, uiState: uiState, tile: tileID)
         case .react:
             guard controller.canReact(to: line) else { return false }
             controller.requestReactionPicker()
@@ -516,8 +519,8 @@ struct MessageKeyHandler {
             })
         }
         if controller.canReply(to: line) {
-            items.append(PaletteAction(id: "reply", title: String(localized: "Reply"), systemImage: "arrowshape.turn.up.left") { [controller, uiState] in
-                controller.reply(to: line, uiState: uiState)
+            items.append(PaletteAction(id: "reply", title: String(localized: "Reply"), systemImage: "arrowshape.turn.up.left") { [controller, uiState, tileID] in
+                controller.reply(to: line, uiState: uiState, tile: tileID)
             })
         }
         if let action = translationAction(for: line), let translationContext {

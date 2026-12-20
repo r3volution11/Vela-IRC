@@ -118,6 +118,117 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(messageBox("#swift", in: hosted)?.string.isEmpty == true)
     }
 
+    // MARK: VoiceOver in a tile that isn't active
+
+    /// An accessibility attribute of `object`, which may be one of
+    /// SwiftUI's own elements (not an `NSAccessibilityProtocol`).
+    private static func attribute(_ object: AnyObject, _ name: String) -> Any? {
+        guard let object = object as? NSObject else { return nil }
+        let selector = NSSelectorFromString(name)
+        guard object.responds(to: selector) else { return nil }
+        return object.perform(selector)?.takeUnretainedValue()
+    }
+
+    private static func children(of object: AnyObject) -> [AnyObject] {
+        ((attribute(object, "accessibilityChildren") as? [Any]) ?? []).map { $0 as AnyObject }
+    }
+
+    /// What VoiceOver reads: the label, or a static text's value.
+    private static func spoken(_ object: AnyObject) -> String? {
+        (attribute(object, "accessibilityLabel") as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? attribute(object, "accessibilityValue") as? String
+    }
+
+    /// The first element under `root` whose spoken text starts with `prefix`.
+    private static func element(in root: AnyObject, labelled prefix: String) -> NSObject? {
+        if let spoken = spoken(root), spoken.hasPrefix(prefix) { return root as? NSObject }
+        for child in children(of: root) {
+            if let found = element(in: child, labelled: prefix) { return found }
+        }
+        return nil
+    }
+
+    /// The VoiceOver action `name` of the message that starts with `prefix`
+    /// ("wren, anyone…"), with SwiftUI's accessibility on.
+    private func messageAction(_ name: String, of prefix: String, in hosted: KeyboardHostedWindow) async throws -> NSAccessibilityCustomAction {
+        var element: NSObject?
+        _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(100)) {
+            hosted.window.contentView?.layoutSubtreeIfNeeded()
+            element = Self.element(in: hosted.window, labelled: prefix)
+            return element != nil
+        }
+        let found = try #require(element, "no element for \(prefix)")
+        let actions = (Self.attribute(found, "accessibilityCustomActions") as? [NSAccessibilityCustomAction]) ?? []
+        return try #require(actions.first { $0.name == name }, "\(actions.map(\.name))")
+    }
+
+    /// #vela's tile active with the keyboard in its box, and #swift beside
+    /// it, its newest message wren's, with an id (IRCv3 replies).
+    private func hostWithMessageInSwift(_ msgid: String) async throws -> KeyboardHostedWindow {
+        let hosted = try await hostKeyTiles(["#vela", "#swift"], active: 1) { app in
+            let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+            session.buffer(named: "#swift")!.insertSorted([ChatLine(
+                msgid: msgid, time: Date(), kind: .message, nick: "wren", userHost: "wren@user/wren",
+                text: "anyone tried the new tiles", isHistory: true
+            )])
+        }
+        hosted.uiState.focusInput()
+        #expect(await waitForMessageBox(hosted, "Message #vela"), "#vela's box has the keyboard to begin with")
+        return hosted
+    }
+
+    /// VoiceOver's Reply on a message in #swift, with #vela active: the
+    /// keyboard goes to #swift's box with the reply bar, and what's typed
+    /// is sent to #swift as the reply. It went into #vela's box, and was
+    /// sent there without the reply.
+    @Test func voiceOversReplyInAnotherTileTypesAndSendsThere() async throws {
+        let msgid = "tile-reply-\(UUID().uuidString)"
+        let hosted = try await hostWithMessageInSwift(msgid)
+        defer { hosted.close() }
+        let vela = try buffer("#vela", in: hosted)
+        let swift = try buffer("#swift", in: hosted)
+        #expect(try hosted.session("Libera.Chat").supportsReplies)
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
+        let reply = try await messageAction("Reply", of: "wren, anyone tried the new tiles", in: hosted)
+        _ = reply.handler?()
+        #expect(await waitForMessageBox(hosted, "Message #swift"), "the keyboard went to #swift's box")
+        #expect(hosted.uiState.replyTargets[swift.id]?.msgid == msgid)
+        #expect(hosted.app.activeTileID == (try tile("#swift", in: hosted)))
+
+        try await hosted.press(.text("thanks"))
+        #expect(messageBox("#swift", in: hosted)?.string == "thanks")
+        #expect(messageBox("#vela", in: hosted)?.string.isEmpty == true)
+        try await hosted.press(.return)
+        let sentReply = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            swift.lines.contains { $0.isSelf && $0.text == "thanks" && $0.replyTo == msgid }
+        }
+        #expect(sentReply, "sent to #swift, as the reply")
+        #expect(!sent("thanks", to: vela), "nothing was sent to #vela")
+        #expect(hosted.uiState.replyTargets[swift.id] == nil)
+    }
+
+    /// VoiceOver's Message wren on a message in #swift, with #vela active:
+    /// the conversation opens in #swift's tile, as from a right-click
+    /// there, not in place of #vela.
+    @Test func voiceOversMessageInAnotherTileOpensThere() async throws {
+        let hosted = try await hostWithMessageInSwift("tile-message-\(UUID().uuidString)")
+        defer { hosted.close() }
+        let vela = try buffer("#vela", in: hosted)
+        let swiftTile = try tile("#swift", in: hosted)
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
+        let message = try await messageAction("Message wren", of: "wren, anyone tried the new tiles", in: hosted)
+        _ = message.handler?()
+        let opened = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            hosted.app.selectedBuffer?.name == "wren"
+        }
+        #expect(opened)
+        let layout = try #require(hosted.app.tileGroup?.layout)
+        #expect(layout.tile(swiftTile)?.bufferID == hosted.app.selectedBufferID, "wren opened in #swift's tile")
+        #expect(layout.tile(showing: vela.id) != nil, "#vela kept its tile")
+    }
+
     /// Esc in a tile's messages goes back to that tile's message box.
     @Test func escInATilesMessagesGoesToItsOwnMessageBox() async throws {
         let hosted = try await hostKeyTiles(["#vela", "#swift"], active: 2)
@@ -129,5 +240,50 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(inMessages)
         try await hosted.press(.escape)
         #expect(await waitForMessageBox(hosted, "Message #swift"))
+    }
+}
+
+/// Actions that come without a click in their tile (VoiceOver's, Voice
+/// Control's, a menu opened from the keyboard) act from it, as a click
+/// would have made it the active one first.
+@MainActor
+@Suite("Tiles: acting from a tile that isn't active")
+struct TileActionOriginTests {
+    /// #vela and #swift in tiles, #vela active.
+    private func tiles() throws -> (app: AppModel, session: NetworkSession, vela: BufferModel, swift: BufferModel) {
+        let app = AppModel.demo()
+        let session = try #require(app.sessions.first { $0.displayName == "Libera.Chat" })
+        let vela = try #require(session.buffer(named: "#vela"))
+        let swift = try #require(session.buffer(named: "#swift"))
+        app.select(vela)
+        app.split(.trailing, showing: swift)
+        app.activateTile(number: 1)
+        #expect(app.selectedBuffer === vela)
+        return (app, session, vela, swift)
+    }
+
+    @Test func theTileShowingTheConversationBecomesActive() throws {
+        let (app, _, vela, swift) = try tiles()
+        let activations = app.tileActivations
+        TileActions.activateTile(showing: vela.id, app: app)
+        #expect(app.tileActivations == activations, "already active: nothing")
+        TileActions.activateTile(showing: swift.id, app: app)
+        #expect(app.selectedBuffer === swift)
+        // Parked, the tiles stay parked.
+        app.clearSelection()
+        TileActions.activateTile(showing: vela.id, app: app)
+        #expect(!app.tilesOnScreen)
+    }
+
+    /// Message in a user menu from #swift's messages (Actions for…,
+    /// VO-Shift-M) opens the conversation in #swift's tile, not #vela's.
+    @Test func aUserMenuActsFromItsConversationsTile() throws {
+        let (app, session, vela, swift) = try tiles()
+        let swiftTile = try #require(app.tileGroup?.layout.tile(showing: swift.id)?.id)
+        let actions = UserMenuActions(app: app, uiState: UIState(), session: session, buffer: swift)
+        actions.perform(.message, on: [actions.target(nick: "wren")])
+        #expect(app.selectedBuffer?.name == "wren")
+        #expect(app.tileGroup?.layout.tile(swiftTile)?.bufferID == app.selectedBufferID, "in #swift's tile")
+        #expect(app.tileGroup?.layout.tile(showing: vela.id) != nil, "#vela kept its tile")
     }
 }

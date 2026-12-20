@@ -431,14 +431,17 @@ final class MessageListController {
         session.toggleReaction(emoji, on: line, in: buffer)
     }
 
-    func reply(to line: ChatLine, uiState: UIState) {
+    /// Reply, with the keyboard going to the message box of `tile`, the
+    /// list's (nil outside tiles): not the active tile's, which VoiceOver's
+    /// Reply in another tile would type into.
+    func reply(to line: ChatLine, uiState: UIState, tile: TileID?) {
         if !repliesWithTags(to: line), let nick = line.nick, !nick.isEmpty {
             // As Mention does: "nick: " to start a message, the nick after text.
             uiState.mentionRequest = MentionRequest(bufferID: buffer.id, nick: nick)
             return
         }
         uiState.replyTargets[buffer.id] = line
-        uiState.focusInput(forTyping: true)
+        uiState.focusInput(forTyping: true, tile: tile)
     }
 
     func copyText(of line: ChatLine) {

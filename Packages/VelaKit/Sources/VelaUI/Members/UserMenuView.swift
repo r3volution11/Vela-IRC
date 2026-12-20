@@ -46,6 +46,11 @@ struct UserMenuActions {
 
     func perform(_ action: UserAction, on targets: [UserMenuTarget]) {
         guard let first = targets.first else { return }
+        // From the conversation's tile: a click there made it the active
+        // one, but a menu VoiceOver opened (Actions for…, VO-Shift-M) came
+        // without one, and Message opens in the active tile, Whois answers
+        // there.
+        TileActions.activateTile(showing: buffer.id, app: app)
         switch action {
         case .message:
             // Opens the conversation here, so it shows in this window.

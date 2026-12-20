@@ -12,6 +12,7 @@ struct MessageHoverToolbar: View {
     @Environment(\.theme) private var theme
     @Environment(MessageListController.self) private var controller
     @Environment(UIState.self) private var uiState
+    @Environment(\.tileID) private var tileID
     let line: ChatLine
     let links: [URL]
     @Binding var isPickerOpen: Bool
@@ -40,7 +41,7 @@ struct MessageHoverToolbar: View {
             }
             if controller.canReply(to: line) {
                 ToolbarButton(help: "Reply") {
-                    controller.reply(to: line, uiState: uiState)
+                    controller.reply(to: line, uiState: uiState, tile: tileID)
                 } label: {
                     Image(systemName: "arrowshape.turn.up.left")
                 }
@@ -121,6 +122,8 @@ private struct ToolbarButton<Label: View>: View {
 struct MessageMenuItems: View {
     @Environment(MessageListController.self) private var controller
     @Environment(UIState.self) private var uiState
+    @Environment(AppModel.self) private var app
+    @Environment(\.tileID) private var tileID
     #if os(iOS)
     @Environment(\.openReactionPicker) private var openReactionPicker
     @Environment(\.openURL) private var openURL
@@ -135,7 +138,7 @@ struct MessageMenuItems: View {
         }
         if includesReactions, controller.canReply(to: line) {
             Button {
-                controller.reply(to: line, uiState: uiState)
+                controller.reply(to: line, uiState: uiState, tile: tileID)
             } label: {
                 Label("Reply", systemImage: "arrowshape.turn.up.left")
             }
@@ -170,12 +173,12 @@ struct MessageMenuItems: View {
             if !line.isSelf {
                 Divider()
                 Button {
-                    controller.message(nick)
+                    fromItsTile { controller.message(nick) }
                 } label: {
                     Label("Message \(nick)", systemImage: "bubble.left")
                 }
                 Button {
-                    controller.whois(nick)
+                    fromItsTile { controller.whois(nick) }
                 } label: {
                     Label("Whois \(nick)", systemImage: "person.crop.circle.badge.questionmark")
                 }
@@ -195,12 +198,12 @@ struct MessageMenuItems: View {
         if controller.canReport(line), let nick = line.nick {
             Divider()
             Button {
-                controller.report(line, uiState: uiState)
+                fromItsTile { controller.report(line, uiState: uiState) }
             } label: {
                 Label("Report Message…", systemImage: "exclamationmark.bubble")
             }
             Button {
-                controller.hideMessagesLike(line, uiState: uiState)
+                fromItsTile { controller.hideMessagesLike(line, uiState: uiState) }
             } label: {
                 Label("Hide Messages Like This…", systemImage: "text.badge.xmark")
             }
@@ -258,6 +261,15 @@ struct MessageMenuItems: View {
     /// How many of your most used reactions the long-press menu offers.
     static let paletteReactions = 5
 
+    /// Does `action`, which opens a conversation, sends, or ends in a
+    /// message box, from the message's tile: a right-click or a touch and
+    /// hold there made it the active one, but VoiceOver opens the menu
+    /// without one (VO-Shift-M).
+    private func fromItsTile(_ action: () -> Void) {
+        TileActions.activateTile(showing: controller.buffer.id, app: app)
+        action()
+    }
+
     /// The Mac: Copy Link, for the link that was right-clicked or else the
     /// first (a click opens one). iPhone and iPad, where a tap on a small
     /// link can miss: Open, Copy and Share, or with several links, Open and
@@ -276,7 +288,7 @@ struct MessageMenuItems: View {
         #else
         if links.count == 1, let link = links.first {
             Button {
-                openURL(link)
+                fromItsTile { openURL(link) }
             } label: {
                 Label("Open Link", systemImage: "safari")
             }
@@ -291,7 +303,7 @@ struct MessageMenuItems: View {
         } else {
             Menu {
                 ForEach(links, id: \.self) { link in
-                    Button(LinkMenuTitle.title(for: link)) { openURL(link) }
+                    Button(LinkMenuTitle.title(for: link)) { fromItsTile { openURL(link) } }
                 }
             } label: {
                 Label("Open Link", systemImage: "safari")

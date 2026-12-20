@@ -54,6 +54,15 @@ nonisolated enum MessageKeyCommand: Equatable, Sendable {
     /// Any other key that types something: typed in the message box.
     case type
 
+    /// An action on the selected message that opens a link, a menu or the
+    /// message box: done from the list's tile, made the active one first.
+    var actsFromItsTile: Bool {
+        switch self {
+        case .activate, .reply, .userMenu, .showMenu: true
+        default: false
+        }
+    }
+
     private static let escapeKeyCode: UInt16 = 53
     /// The context-menu (application) key of PC keyboards.
     private static let contextMenuKeyCode: UInt16 = 110
@@ -775,6 +784,11 @@ struct MessageKeyHandler {
                 controller.beep()
                 return true
             }
+            // What opens a link, a menu or the message box does it from
+            // the list's tile, whichever is active now (a click on another
+            // tile's header leaves the keys here; VoiceOver's actions come
+            // here too).
+            if command.actsFromItsTile { TileActions.activateTile(showing: controller.buffer.id, app: app) }
             if !act(command, on: selected.item, in: view) { controller.beep() }
             return true
         }
@@ -829,7 +843,7 @@ struct MessageKeyHandler {
         switch command {
         case .reply:
             guard controller.canReply(to: line) else { return false }
-            controller.reply(to: line, uiState: uiState)
+            controller.reply(to: line, uiState: uiState, tile: tileID)
         case .react:
             guard controller.canReact(to: line) else { return false }
             controller.requestReactionPicker()
