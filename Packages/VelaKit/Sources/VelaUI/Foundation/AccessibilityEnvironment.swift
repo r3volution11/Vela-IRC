@@ -139,12 +139,25 @@ extension View {
     /// VoiceOver on the Mac, where SwiftUI makes it a group of its own
     /// that VoiceOver enters ("Messages, group"). Unnamed, it was a group
     /// with nothing to say what it held. Applied to the stack itself, the
-    /// name goes on that group, with nothing added to its rows. iPhone and
-    /// iPad make no such group (a name here would go to every row), so
+    /// name goes on that group, with nothing added to its rows. A plain
+    /// stack is no such group: make it one first (`macListGroup()`). iPhone
+    /// and iPad make no such group (a name here would go to every row), so
     /// there it does nothing.
     func macListName(_ name: String) -> some View {
         #if os(macOS)
         accessibilityLabel(name)
+        #else
+        self
+        #endif
+    }
+
+    /// Makes a plain stack (a `VStack`) the group on the Mac that a lazy
+    /// one is already, holding its rows, so `macListName` names that group
+    /// rather than every row (which then all read as the name). Nothing per
+    /// row, and nothing on iPhone and iPad, which make no such group.
+    func macListGroup() -> some View {
+        #if os(macOS)
+        accessibilityElement(children: .contain)
         #else
         self
         #endif
