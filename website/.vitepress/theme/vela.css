@@ -800,23 +800,26 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   letter-spacing: -0.02em;
 }
 
-.VPHero .image-src {
-  max-width: 200px;
-  max-height: 200px;
+/* The large icon's size, which its Santa hat follows (Holidays). */
+.VPHero {
+  --vela-hero-icon: 200px;
 }
 
 @media (min-width: 640px) {
-  .VPHero .image-src {
-    max-width: 256px;
-    max-height: 256px;
+  .VPHero {
+    --vela-hero-icon: 256px;
   }
 }
 
 @media (min-width: 960px) {
-  .VPHero .image-src {
-    max-width: 300px;
-    max-height: 300px;
+  .VPHero {
+    --vela-hero-icon: 300px;
   }
+}
+
+.VPHero .image-src {
+  max-width: var(--vela-hero-icon);
+  max-height: var(--vela-hero-icon);
 }
 
 .home-requirements {
@@ -1936,4 +1939,116 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
 
 .vp-doc .install-badge {
   margin: 16px 0;
+}
+
+/* ── Holidays ────────────────────────────────────────────────────────── */
+
+/* December's snow on the home page's hero (HolidaySnow.vue, snow.ts). On
+   Vela Night, round, softly glowing points like the stars in the app's
+   welcome scene: each flake's core runs from the core color to the edge
+   color, in a glow of the glow color. On Vela Day, glowing white would
+   vanish, so each flake is a soft disc of the core color with no edge of
+   its own, set apart from the page by a faint, wide shadow of the shade
+   color, and a little larger. A flake's size is its own times
+   --vela-snow-size. */
+:root {
+  --vela-snow-core: #ffffff;
+  --vela-snow-shade: #8a9ab0;
+  --vela-snow-size: 1.5;
+  --vela-snow-opacity: 1;
+}
+
+.dark {
+  --vela-snow-core: #ffffff;
+  --vela-snow-edge: #e6f0ff;
+  --vela-snow-glow: #b5e0ff;
+  --vela-snow-shade: none;
+  --vela-snow-size: 1;
+  --vela-snow-opacity: 1;
+}
+
+/* Behind everything on the page (no ancestor has a background of its own),
+   so it never covers the hero's text, buttons or pictures. Its own
+   compositing layer, so a new frame of snow repaints only the snow: without
+   it, WebKit can repaint the page behind the hero every frame. */
+.holiday-snow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  will-change: transform;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.holiday-snow--on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow {
+    transition: none;
+  }
+}
+
+/* The Santa hat (HolidayHat.vue, santaHat.ts) on the nav bar's icon. It
+   takes no room, so nothing moves. Its two layers share the icon's box, in
+   the icon's own 128-point units: the tip and pompom under the icon, and the
+   crown and brim over it. */
+.holiday-hat {
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.holiday-hat svg {
+  position: absolute;
+  top: calc(var(--vp-nav-logo-height) * (-0.5 - 32 / 128));
+  left: calc(var(--vp-nav-logo-height) * -8 / 128);
+  width: calc(var(--vp-nav-logo-height) * 152 / 128);
+  height: calc(var(--vp-nav-logo-height) * 120 / 128);
+  overflow: visible;
+}
+
+.holiday-hat__back {
+  z-index: 0;
+}
+
+.VPNavBarTitle .title:has(.holiday-hat) .logo {
+  position: relative;
+  z-index: 1;
+}
+
+.holiday-hat__front {
+  z-index: 2;
+}
+
+/* The Santa hat on the home page's large icon (HolidayHeroImage.vue,
+   santaHat.ts), drawn in detail. Like the nav bar's, it takes no room, so
+   nothing moves: its two layers share the icon's box, in the icon's own
+   128-point units, the crown, tip and pompom under the icon and the brim
+   over it, all in front of the hero's glow. */
+.holiday-hero-hat {
+  position: absolute;
+  top: 50%;
+  /*rtl:ignore*/
+  left: 50%;
+  width: var(--vela-hero-icon);
+  height: var(--vela-hero-icon);
+  /*rtl:ignore*/
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.holiday-hero-hat svg {
+  position: absolute;
+  top: calc(var(--vela-hero-icon) * -32 / 128);
+  left: calc(var(--vela-hero-icon) * -8 / 128);
+  width: calc(var(--vela-hero-icon) * 152 / 128);
+  height: calc(var(--vela-hero-icon) * 120 / 128);
+  overflow: visible;
 }
