@@ -2,7 +2,7 @@
 layout: home
 title: Vela — A modern, deeply themable IRC client for Mac, iPhone and iPad
 titleTemplate: false
-description: Vela is a free, open-source IRC client for Mac, iPhone and iPad with 29 built-in themes, VS Code theme import, inline images and video, iCloud sync, IRCv3 and ZNC and soju bouncer support.
+description: Vela is a free, open-source IRC client for Mac, iPhone and iPad with tiles, 29 built-in themes, VS Code theme import, inline images and video, iCloud sync, IRCv3 and ZNC and soju bouncer support.
 
 # The ways to get Vela, for the visitor's device, follow the tagline
 # (HomeRequirements.vue, in the hero's actions slot), so there are no
@@ -10,7 +10,7 @@ description: Vela is a free, open-source IRC client for Mac, iPhone and iPad wit
 hero:
   name: Vela
   text: A modern, deeply themable IRC client for Mac, iPhone and iPad
-  tagline: Native on all three, with IRCv3, inline media, on-device Apple Intelligence, iCloud sync and VS Code-style themes. Make IRC look and work the way you want.
+  tagline: Native on all three, with tiles, IRCv3, inline media, on-device Apple Intelligence, iCloud sync and VS Code-style themes. Make IRC look and work the way you want.
   image:
     src: /vela-icon.webp
     alt: The Vela app icon, a glowing V with a small star in its notch
@@ -21,7 +21,7 @@ features:
     link: /customize/themes
     linkText: Choosing a Theme
   - title: Your Layout, Your Rules
-    details: A sidebar, tab stacks or nothing but the conversation. Modern, Classic IRC or Columns messages, at the density you like. Mix them freely; your theme never changes.
+    details: A sidebar, tab stacks or nothing but the conversation, and tiles for several at once. Modern, Classic IRC or Columns messages, at the density you like. Mix them freely; your theme never changes.
     link: /guide/presets
     linkText: Presets
   - title: Modern IRC
@@ -35,11 +35,34 @@ import HomeDownloads from './.vitepress/theme/components/HomeDownloads.vue'
 </script>
 
 <ShowcaseRow
+  eyebrow="Tiles"
+  title="Several Conversations at Once"
+  video="tiles"
+  alt="Tiles on the Mac: Split Right (⌘D) opens an empty tile, where #swift is chosen, and Split Down (⇧⌘D) another, for #vela-offtopic. marisol's conversation is dragged from the sidebar onto the bottom of #vela's tile, which splits to take it, the divider between the columns is dragged to the left, and Tiles: Grid evens out the four tiles"
+  alt-ipad="Tiles on iPad: #swift, touched and held in the sidebar, opens beside #vela with Open in New Tile. marisol's conversation is dragged from the sidebar onto the bottom of #swift's tile, which splits to take it, and a tap in #vela's tile makes it the active one"
+  iphone="/screenshots/ios/iphone-tiles-side-by-side.webp"
+  alt-iphone="Vela on an iPhone held upright, in Vela Night, with two tiles one above the other: #vela at the top, the active tile, its message box outlined in the focus color, and #vela-offtopic below it, with messages translated from Japanese and German"
+  link="/guide/tiles"
+  linkText="Tiles"
+>
+
+Keep an eye on a busy channel while you talk in another, or keep a private conversation beside the channel it started in.
+
+- **Up to six tiles** on a Mac, four on iPad and two on iPhone, each with its own header, messages and message box.
+- <Device mac>**Split Right** (<kbd>⌘D</kbd>) and **Split Down** (<kbd>⇧⌘D</kbd>) open a new tile, or drag a conversation from the sidebar or the tabs onto one.</Device><Device touch>**Touch and hold** a conversation in the sidebar or the tabs for **Open in New Tile**, or drag it onto a tile.</Device>
+- <Device mac ipad>**Side by Side, Stacked or Grid**, with dividers you drag to share the room.</Device><Device iphone>**One above the other**, or side by side when you turn your iPhone.</Device> Vela opens your tiles again at launch, as you left them.
+- **What's on screen counts as read:** new messages in the tiles you can see aren't counted as unread, and mentions there don't notify you.
+- **VoiceOver and the keyboard** reach every tile, with <kbd>⌘[</kbd> and <kbd>⌘]</kbd> to go from one to the next, and a command for every drag.
+
+</ShowcaseRow>
+
+<ShowcaseRow
   eyebrow="Themes Everywhere"
   title="Every Pixel Is Yours to Color"
   themes="dracula,nord,catppuccin-latte,tokyo-night,vela-paper,gruvbox-dark"
   link="/customize/themes"
   linkText="Browse the Themes"
+  reverse
 >
 
 The title bar, sidebar, tabs, chat, input, member list, link previews and even nick colors all come from a theme.
@@ -59,7 +82,6 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
   alt="Vela on an iPad on its side: the sidebar, a conversation and the member list side by side"
   link="/guide/getting-around"
   linkText="Getting Around on iPhone and iPad"
-  reverse
 >
 
 Your themes, layouts and channels, laid out for the screen in your hand.
