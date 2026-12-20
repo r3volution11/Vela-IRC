@@ -252,5 +252,51 @@ extension LinkSelectionTests {
                 try await expectAtTheBottom(hosted, resting, "without the card (\(round))")
             }
         }
+
+        /// A conversation outgrowing the stack that lays out every row
+        /// (`ListStackChoice`), a line at a time: each line that arrives
+        /// lands right above the message box, the one that brings in the
+        /// lazy stack too. And back, with half the lines hidden at once
+        /// (someone ignored). On macOS 27 and later, which keep the lazy
+        /// stack, the whole one is turned on for this: the first line
+        /// arriving brings it in.
+        @Test func staysAtTheBottomAsItChangesStacks() async throws {
+            let hosted = try host()
+            defer { hosted.close() }
+            let resting = try await opened(hosted)
+            let controller = try #require(
+                Self.findAll(in: hosted.host) { $0 is MessageKeyView }
+                    .compactMap { ($0 as? MessageKeyView)?.handler?.controller }
+                    .first { $0.buffer === hosted.buffer }
+            )
+            controller.laysOutShortConversationsWhole = true
+
+            // Each a mention, so its bar marks the newest line; from two
+            // people in turn, so each is a row of its own.
+            let start = Date().addingTimeInterval(-300)
+            var added = 0
+            var linesAfterTheSwap = 0
+            while linesAfterTheSwap < 4, added < 80 {
+                let nick = ["ann", "bob"][added % 2]
+                hosted.session.add(Self.line(nick, "doug: line \(added)", at: start.addingTimeInterval(Double(added)), isHighlight: true), to: hosted.buffer)
+                added += 1
+                try await expectAtTheBottom(hosted, resting, "line \(added), \(controller.laysOutEveryRow ? "every row laid out" : "the lazy stack")")
+                if !controller.laysOutEveryRow { linesAfterTheSwap += 1 }
+            }
+            #expect(!controller.laysOutEveryRow, "the lazy stack after \(added) lines")
+
+            // The newest line is ann's: bob's go, which takes the
+            // conversation back under the lazy stack's threshold.
+            if (added - 1) % 2 == 1 {
+                hosted.session.add(Self.line("ann", "doug: line \(added)", at: start.addingTimeInterval(Double(added)), isHighlight: true), to: hosted.buffer)
+                added += 1
+                try await expectAtTheBottom(hosted, resting, "line \(added)")
+            }
+            hosted.session.ignoreMatcher = IgnoreMatcher(masks: ["bob!*@*"])
+            try await expectAtTheBottom(hosted, resting, "bob ignored")
+            #expect(controller.laysOutEveryRow, "every row laid out again, with bob's lines hidden")
+            hosted.session.add(Self.line("ann", "doug: one more", at: start.addingTimeInterval(Double(added)), isHighlight: true), to: hosted.buffer)
+            try await expectAtTheBottom(hosted, resting, "a line after bob's went")
+        }
     }
 }

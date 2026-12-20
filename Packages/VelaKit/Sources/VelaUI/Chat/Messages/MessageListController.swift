@@ -65,6 +65,42 @@ final class MessageListController {
     @ObservationIgnored var topVisibleID: DisplayItemID?
     /// Where the space after the last row is (`ListEnd`).
     @ObservationIgnored var end = ListEnd()
+    /// Every row laid out, or only those near what's shown
+    /// (`ListStackChoice`). Read and updated as the list's body runs.
+    @ObservationIgnored private var stack = ListStackChoice()
+    /// Short conversations get every row laid out: on macOS 26, where a lazy
+    /// stack could freeze (`ListStackChoice`). macOS 27 and later, iPhone and
+    /// iPad keep the lazy stack. Tests turn it on elsewhere.
+    @ObservationIgnored var laysOutShortConversationsWhole = MessageListController.laysOutShortConversationsWholeHere
+
+    /// macOS 26. CI's Mac runs macOS 27, so it reaches the whole stack only
+    /// where a test turns it on: the freeze it prevents is checked on
+    /// macOS 26, in a VM, by
+    /// `TileWindowTests.aDragGivesVoiceOverTheTilesWhereTheyreDrawn`, and
+    /// the stacks changing by `ShortListTests.staysAtTheBottomAsItChangesStacks`.
+    static let laysOutShortConversationsWholeHere: Bool = {
+        #if os(macOS)
+        if #unavailable(macOS 27) { return true }
+        #endif
+        return false
+    }()
+
+    /// The list's stack lays out every row: for a conversation of `rows`
+    /// that's short, on macOS 26 (`ListStackChoice`). A new choice makes
+    /// the rows anew, so until the new stack's space after the last row
+    /// appears, it isn't laid out.
+    func laysOutEveryRow(rows: Int) -> Bool {
+        if laysOutShortConversationsWhole { stack.update(rows: rows) }
+        let whole = laysOutShortConversationsWhole && stack.laysOutEveryRow
+        if whole != laysOutEveryRow {
+            laysOutEveryRow = whole
+            end.disappeared()
+        }
+        return whole
+    }
+
+    /// The stack chosen last (`laysOutEveryRow(rows:)`).
+    @ObservationIgnored private(set) var laysOutEveryRow = false
     /// The checks that a scroll to the bottom got there
     /// (`MessageListView.scrollToBottom`).
     @ObservationIgnored var bottomCheck: Task<Void, Never>?

@@ -122,6 +122,51 @@ nonisolated struct ListEnd: Equatable, Sendable {
     }
 }
 
+// MARK: The stack
+
+/// Whether the message list lays out every row (a `VStack`) or only the rows
+/// near what's shown (a `LazyVStack`), by how many rows it has: every row up
+/// to `wholeUpTo`, the lazy stack from `lazyFrom`, and in between, the stack
+/// it has, so a conversation at the edge doesn't swap stacks back and forth.
+/// It starts with every row.
+///
+/// A short conversation is laid out whole on macOS 26, where a lazy stack
+/// whose rows ran just past the list's height (a short channel in a tile,
+/// 261 points of rows in 244) froze Vela. The main thread never left one
+/// SwiftUI update, laying the stack out again and again: the rows it laid
+/// out changed its estimate of the ones it didn't, and the bottom alignment
+/// (`defaultScrollAnchor(.bottom, for: .alignment)`) moved the list for
+/// each new estimate. A stack that lays out every row has no estimate to
+/// change. `TileWindowTests.aDragGivesVoiceOverTheTilesWhereTheyreDrawn`
+/// froze that way in 8 runs of 10. Elsewhere it's always the lazy stack
+/// (`MessageListController.laysOutShortConversationsWhole`).
+///
+/// By rows, not height, which the stack's choice would change. It costs a
+/// short conversation on macOS 26 some time per pass: a line arriving
+/// takes about 20–50 ms instead of 8–16 ms with 39 rows (in a macOS 26
+/// VM), and changing stacks one pass of about 200–250 ms.
+nonisolated struct ListStackChoice: Equatable, Sendable {
+    /// Up to this many rows (display items: messages, day dividers, the New
+    /// line), every row is laid out.
+    static let wholeUpTo = 40
+    /// From this many, only the rows near what's shown.
+    static let lazyFrom = 48
+
+    private(set) var laysOutEveryRow = true
+
+    /// The stack for a list of `rows`. Returns whether that's a change.
+    @discardableResult
+    mutating func update(rows: Int) -> Bool {
+        let was = laysOutEveryRow
+        if rows <= Self.wholeUpTo {
+            laysOutEveryRow = true
+        } else if rows >= Self.lazyFrom {
+            laysOutEveryRow = false
+        }
+        return laysOutEveryRow != was
+    }
+}
+
 // MARK: Pinning
 
 /// Decides when the message list follows the newest line.
