@@ -224,8 +224,8 @@ public enum IRCClientEvent: Sendable, Equatable {
     /// Every outbound message, after it was written. Secrets (PASS,
     /// AUTHENTICATE payloads, OPER passwords) are redacted.
     case sent(IRCMessage)
-    /// The server answered ``IRCClient/verifyConnection(within:)``'s PING:
-    /// the connection works. It comes after every line that arrived before
+    /// The server answered ``IRCClient/verifyConnection(within:)``'s own
+    /// PING (an older PING's answer doesn't count): the connection works. It comes after every line that arrived before
     /// the answer. Without an answer, the connection ends instead
     /// (`.disconnected`, "Ping timeout").
     case connectionVerified
@@ -327,9 +327,22 @@ public actor IRCClient {
     private var verification: Verification?
 
     private struct Verification {
+        /// The check's own PING token: only its answer passes.
+        var token: String
         /// How long it waits after the PING, or after the latest line.
         var timeout: Duration
         var deadline: ContinuousClock.Instant
+
+        /// Whether this PONG answers the check's PING. One with another of
+        /// Vela's tokens answers an older PING, such as a keepalive's sent
+        /// just before iOS suspended Vela, and may have waited in the
+        /// socket since: it says nothing about the connection now. A PONG
+        /// with no token of Vela's comes from a server that doesn't echo
+        /// tokens as sent, and passes.
+        func isAnswered(by pong: IRCMessage) -> Bool {
+            guard let echoed = pong.params.last, echoed.hasPrefix(IRCClient.pingTokenPrefix) else { return true }
+            return echoed == token
+        }
     }
 
     // Flood control
@@ -794,10 +807,9 @@ public actor IRCClient {
             await write(IRCMessage(command: "PONG", params: message.params), gen)
             return
         case "PONG":
-            // Any PONG answers the check: a client only gets one for a PING
-            // it sent, and not every server echoes the token as sent.
-            if verification != nil {
-                verification = nil
+            // Only the answer to the check's own PING passes it.
+            if let verification, verification.isAnswered(by: message) {
+                self.verification = nil
                 emit(.connectionVerified)
             }
             if message.params.last?.hasPrefix(Self.pingTokenPrefix) == true { return }
@@ -977,10 +989,12 @@ public actor IRCClient {
     }
 
     /// Checks that the connection still works, as after iOS suspended Vela
-    /// with it open: sends a PING and starts the keepalive again. Only an
-    /// answer (a PONG) passes, reported as `.connectionVerified`, since the
-    /// lines that come first may have waited in the socket since before
-    /// the connection died. Each line that arrives gives the answer
+    /// with it open: sends a PING and starts the keepalive again. Only the
+    /// answer to that PING passes, reported as `.connectionVerified`, since
+    /// the lines that come first, an older PING's answer among them, may
+    /// have waited in the socket since before the connection died. (A
+    /// server that doesn't echo PING tokens passes with any PONG that
+    /// carries none of Vela's.) Each line that arrives gives the answer
     /// `timeout` more, so a backlog still coming in isn't taken for a dead
     /// connection. With no answer in time, the connection ends as a ping
     /// timeout does. Does nothing until registered.
@@ -988,12 +1002,13 @@ public actor IRCClient {
         guard registered, timeout > .zero else { return }
         let gen = generation
         let now = ContinuousClock.now
-        verification = Verification(timeout: timeout, deadline: now + timeout)
+        pingCounter += 1
+        let token = "\(Self.pingTokenPrefix)\(pingCounter)"
+        verification = Verification(token: token, timeout: timeout, deadline: now + timeout)
         // The keepalive's PING too: one sent before the suspension is
         // forgotten, and the keepalive waits for this one.
         pingSentAt = now
-        pingCounter += 1
-        await write(IRCMessage(command: "PING", params: ["\(Self.pingTokenPrefix)\(pingCounter)"]), gen)
+        await write(IRCMessage(command: "PING", params: [token]), gen)
         guard gen == generation else { return }
         startPingTimer(gen)
     }
