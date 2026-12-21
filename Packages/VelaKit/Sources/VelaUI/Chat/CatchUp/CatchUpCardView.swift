@@ -38,6 +38,7 @@ struct CatchUpCardRow: View {
         case .grouped: GroupedMetrics(style: style).textX
         case .columns: ColumnsMetrics(style: style).textX
         case .classic: style.rowHorizontalPadding
+        case .custom: style.rowHorizontalPadding + CustomMetrics(style: style).textX
         }
     }
 }

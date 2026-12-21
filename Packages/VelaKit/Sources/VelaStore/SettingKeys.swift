@@ -13,6 +13,9 @@ public enum ChatLayout: String, Codable, Sendable, CaseIterable, SettingValueCon
     case grouped
     /// Fixed-width time / nick columns, text aligned in a third column.
     case columns
+    /// Each message drawn from a template (`chat.customFormat`): one of
+    /// Vela's formats, or your own (`chat.messageTemplate`).
+    case custom
 }
 
 /// What to do with join/part/quit/nick noise.
@@ -438,7 +441,14 @@ extension SettingKey where Value == AppIcon {
 extension SettingKey where Value == ChatLayout {
     public static var chatLayout: SettingKey<ChatLayout> {
         .init("chat.layout", default: .grouped,
-              summary: "Message layout: classic, grouped or columns.")
+              summary: "Message layout: classic, grouped, columns or custom (each message drawn from a format of its own: see chat.customFormat).")
+    }
+}
+
+extension SettingKey where Value == CustomMessageFormat {
+    public static var chatCustomFormat: SettingKey<CustomMessageFormat> {
+        .init("chat.customFormat", default: .nameAbove,
+              summary: "The message format in the custom layout: nameAbove (<nick> [time], then the message on the line below), instantMessage ((time) nick: message), timeAfter (<nick> message, then the time), logFile ([date and time] <nick> message) or custom (your own: chat.messageTemplate, chat.actionTemplate and chat.noticeTemplate).")
     }
 }
 
@@ -477,12 +487,14 @@ extension SettingKey where Value == TimestampPosition {
               summary: "Where times go in the columns layout: left (the time column before the nicks), right (a time column at the right edge), top (on a small line above the text) or bottom (on a small line below it).")
     }
 
-    /// The timestamp position key for `layout`.
-    public static func chatTimestampPosition(for layout: ChatLayout) -> SettingKey<TimestampPosition> {
+    /// The timestamp position key for `layout`; nil for the custom
+    /// layout, whose format says where the time goes.
+    public static func chatTimestampPosition(for layout: ChatLayout) -> SettingKey<TimestampPosition>? {
         switch layout {
         case .classic: .chatTimestampPositionClassic
         case .grouped: .chatTimestampPositionGrouped
         case .columns: .chatTimestampPositionColumns
+        case .custom: nil
         }
     }
 }
@@ -498,7 +510,21 @@ extension SettingKey where Value == String {
     }
     public static var chatTimestampFormat: SettingKey<String> {
         .init("chat.timestampFormat", default: "",
-              summary: "Custom timestamp format (Unicode date pattern, e.g. \"HH:mm:ss\"). Empty uses chat.clock and chat.timestampSeconds.")
+              summary: "Custom timestamp format (Unicode date pattern, e.g. \"HH:mm:ss\"). Empty uses chat.clock and chat.timestampSeconds. Classic and custom formats with [{time}] put the time in square brackets; one that has its own, such as \"[HH:mm:ss]\", isn't bracketed twice.")
+    }
+    /// Its default is Name Above's (`CustomMessageFormat.nameAbove`),
+    /// written out for the website's generated reference.
+    public static var chatMessageTemplate: SettingKey<String> {
+        .init("chat.messageTemplate", default: "<{nick}> [{time}]<br>{text}",
+              summary: "Your own message format, for the custom layout with chat.customFormat custom. Fields: {nick}, {mode} (their status in the channel: @, + and the like), {account} (the account they're logged in to, when known), {time} (in the timestamp format), {time:HH:mm:ss} (a date pattern of its own) and {text}, once. Markdown: **bold**, *italic*, `code`. HTML: <br>, <b>, <i>, <u>, <small> and <span class=\"…\"> with a theme color (foreground, secondary, timestamp, nick, accent, link, highlight, action, notice, event). Anything else is text. A format with a problem draws nameAbove's instead.")
+    }
+    public static var chatActionTemplate: SettingKey<String> {
+        .init("chat.actionTemplate", default: "",
+              summary: "Your own format for /me actions, written like chat.messageTemplate. Empty uses chat.messageTemplate.")
+    }
+    public static var chatNoticeTemplate: SettingKey<String> {
+        .init("chat.noticeTemplate", default: "",
+              summary: "Your own format for notices, written like chat.messageTemplate. Empty uses chat.messageTemplate.")
     }
 }
 
@@ -539,7 +565,7 @@ extension SettingKey where Value == Bool {
         .init("chat.colorNicksInText", default: true, summary: "Color the nicks of people in the channel (or the conversation) where messages mention them, as they're colored everywhere else. Needs chat.colorNicks.")
     }
     public static var chatShowAvatars: SettingKey<Bool> {
-        .init("chat.showAvatars", default: false, summary: "Show initials avatars next to message groups in the grouped layout and member list.")
+        .init("chat.showAvatars", default: false, summary: "Show initials avatars next to message groups in the grouped layout, beside each message in the custom layout, and in the member list.")
     }
     public static var chatRenderFormatting: SettingKey<Bool> {
         .init("chat.renderFormatting", default: true,
@@ -1069,6 +1095,10 @@ public enum SettingsCatalog {
             SettingKey.accessibilityAnnounceMentions.descriptor,
 
             SettingKey.chatLayout.descriptor,
+            SettingKey.chatCustomFormat.descriptor,
+            SettingKey.chatMessageTemplate.descriptor,
+            SettingKey.chatActionTemplate.descriptor,
+            SettingKey.chatNoticeTemplate.descriptor,
             SettingKey.chatFontFamily.descriptor,
             SettingKey.chatFontSize.descriptor,
             SettingKey.chatMonospaceFontFamily.descriptor,

@@ -112,6 +112,11 @@
 - [x] Folding when the window is too small, and on iPhone while the keyboard is up
 - [x] Tiles reopen at launch on each device, never synced
 
+## Milestone 8: message formats (2.6)
+
+- [x] **A Custom message layout:** each message drawn in a format, Name Above, Instant Message, Time After the Text or Log File, or one you write
+- [x] A format editor with buttons to insert fields and styles, a live preview, and plain words for what's wrong with a template
+
 ## Later
 
 - **Private Cloud Compute for long catch-ups** in releases (opt-in, macOS 27; built, in development builds for now), once Apple grants Vela the entitlement

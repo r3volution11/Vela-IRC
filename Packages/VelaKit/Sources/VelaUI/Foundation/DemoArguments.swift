@@ -244,6 +244,11 @@ enum DemoArguments {
         return DiscoveryTopic.all.first { $0.id == id || $0.title.caseInsensitiveCompare(id) == .orderedSame }
     }
 
+    /// `--format-editor`: the custom layout's format editor, open.
+    static func opensFormatEditor(from arguments: [String]) -> Bool {
+        arguments.contains("--format-editor")
+    }
+
     /// `--quick-connect "##programming"`: the demo channel Quick Connect
     /// opens for.
     static func quickConnectChannel(from arguments: [String]) -> DiscoveredChannel? {

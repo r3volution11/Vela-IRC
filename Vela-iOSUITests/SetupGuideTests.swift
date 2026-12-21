@@ -157,6 +157,30 @@ final class SetupGuideTests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5), "back to the welcome screen")
     }
 
+    // MARK: Choose a Layout
+
+    /// Choose a Layout offers every message style, Custom the fourth, each
+    /// a button VoiceOver names, the current one selected. On iPhone the
+    /// row scrolls sideways, as Window Layout's four do; Custom is reached
+    /// in it, and picking it selects it without the row saying it's
+    /// customized.
+    func testChooseALayoutOffersCustom() {
+        let app = launch(["--no-networks", "--setup-guide", "layout"])
+        XCTAssertTrue(element("Choose a Layout, step 2 of 4", in: app).waitForExistence(timeout: 20), "Choose a Layout")
+        for style in ["Modern", "Classic IRC", "Columns", "Custom"] {
+            let button = app.buttons[style]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), style)
+            XCTAssertEqual(button.isSelected, style == "Modern", "\(style) selected")
+        }
+
+        let custom = app.buttons["Custom"]
+        custom.tap()
+        let picked = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: custom)
+        wait(for: [picked], timeout: 5)
+        XCTAssertFalse(app.buttons["Modern"].isSelected, "Modern, no longer")
+        XCTAssertFalse(element("Message Style, customized", in: app).exists, "Custom is a choice, not customized")
+    }
+
     // MARK: What's behind the guide
 
     /// Under Set Up Vela the welcome screen is out of the accessibility

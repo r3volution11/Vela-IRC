@@ -556,7 +556,10 @@ final class SettingsJSONSession: NSObject {
 
     nonisolated private static func validate(_ text: String) -> (JSONCDocument, [SettingsDiagnostic]) {
         let document = JSONCDocument(text)
-        let diagnostics = SettingsValidator.diagnostics(for: document, extraChecks: JSONColorChecks.extraChecks)
+        let diagnostics = SettingsValidator.diagnostics(
+            for: document,
+            extraChecks: JSONColorChecks.extraChecks.merging(JSONTemplateChecks.extraChecks) { color, _ in color }
+        )
         return (document, JSONColorChecks.refine(diagnostics, in: document))
     }
 

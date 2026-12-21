@@ -84,6 +84,10 @@ shots=(
   # Message layouts, timestamps on the right, and Focus.
   'layout-classic             both   night  --set chat.layout=classic'
   'layout-columns             both   night  --set chat.layout=columns'
+  # Custom in Name Above, and its format editor over Settings → Messages,
+  # with the keyboard up (on iPhone, the insert buttons are above it).
+  'layout-custom              both   night  --set chat.layout=custom'
+  'message-format-editor      both   night  --settings-pane messages --set chat.layout=custom --set chat.customFormat=custom --set "chat.actionTemplate=* {nick} [{time}]<br>{text}" --set "chat.noticeTemplate=-{nick}- [{time}]<br>{text}" --format-editor'
   'timestamps-right           both   night  --set chat.timestampPosition.grouped=right'
   'layout-focus               both   night  --layout focus'
   # Tab stacks: at the top, in the title bar (on iPhone, its header) and
@@ -166,14 +170,14 @@ shots=(
   # iPhone's page is longer than an iPad's (narrower), so each has its own.
   # Messages: Timestamps; Typing; Memory and History, as a new install has
   # them; the end of History and Chat Logs, turned on.
-  'settings-timestamps        iphone night  --settings-pane messages --settings-scroll 2217'
-  'settings-timestamps        ipad   night  --settings-pane messages --settings-scroll 2434'
-  'settings-typing            iphone night  --settings-pane messages --settings-scroll 4128'
-  'settings-typing            ipad   night  --settings-pane messages --settings-scroll 4184'
-  'settings-history           iphone night  --settings-pane messages --settings-scroll 4700'
-  'settings-history           ipad   night  --settings-pane messages --settings-scroll 4647'
-  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5241 --set logging.enabled=true'
-  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 5164 --set logging.enabled=true'
+  'settings-timestamps        iphone night  --settings-pane messages --settings-scroll 2476'
+  'settings-timestamps        ipad   night  --settings-pane messages --settings-scroll 2783'
+  'settings-typing            iphone night  --settings-pane messages --settings-scroll 4403'
+  'settings-typing            ipad   night  --settings-pane messages --settings-scroll 4549'
+  'settings-history           iphone night  --settings-pane messages --settings-scroll 4975'
+  'settings-history           ipad   night  --settings-pane messages --settings-scroll 5012'
+  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5516 --set logging.enabled=true'
+  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 5529 --set logging.enabled=true'
   # Networks: Connection, then Channels. Notifications: the app icon's
   # badge, the Mac's Dock section's counterpart, and Highlight Words.
   'settings-channels          iphone night  --settings-pane networks --settings-scroll 884'
@@ -360,6 +364,10 @@ full_screen() {
 }
 for udid in "${created[@]}"; do
   xcrun simctl bootstatus "$udid" -b >/dev/null
+  # A new Simulator's keyboard shows a tip about sliding to type over its
+  # keys the first time it comes up (message-format-editor): seen already.
+  xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+  xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool true
   [[ $udid == "$ipad" ]] && full_screen "$udid"
   xcrun simctl install "$udid" "$product"
   status_bar "$udid"

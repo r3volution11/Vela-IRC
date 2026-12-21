@@ -95,7 +95,8 @@ extension LinkSelectionTests {
 
         /// `controller`, when given, is already prepared (as the list does).
         private func host(
-            _ lines: [ChatLine], in buffer: BufferModel, layout: ChatLayout, controller given: MessageListController? = nil
+            _ lines: [ChatLine], in buffer: BufferModel, layout: ChatLayout, controller given: MessageListController? = nil,
+            templates: MessageTemplateSet? = nil
         ) async throws -> Hosted {
             let app = Self.app
             let session = try session()
@@ -104,6 +105,7 @@ extension LinkSelectionTests {
             let theme = ResolvedTheme.fallbackLight
             var style = ChatStyle(settings: app.settings)
             style.layout = layout
+            if let templates { style.customTemplates = templates }
             if given == nil {
                 controller.textCache.prepare(
                     palette: MessageTextPalette(theme: theme, style: style),
@@ -255,6 +257,49 @@ extension LinkSelectionTests {
             // Another word gets the message's menu.
             let onWord = contextMenu(at: try hosted.point(of: "all", in: regionView), in: hosted)
             #expect(onWord.items.contains("Reply"), "\(onWord.items)")
+        }
+
+        /// The custom layout: the nick opens the user menu on Name Above's
+        /// line above the message, as Modern's name does, and on the
+        /// message's own line (before or after the text, drawn with it as
+        /// classic's `<nick>` is). The message keeps its own words, markup
+        /// characters and all, and its text never holds the format's line
+        /// break, so words are found where they're drawn.
+        @Test func theNickInACustomFormatOpensTheUserMenu() async throws {
+            let hosted = try await host([line("marisol", "**not bold** <br> {nick}")], in: buffer("#vela"), layout: .custom)
+            defer { hosted.close() }
+            let regionView = try #require(hosted.regionViews.first)
+            #expect(regionView.words?.text == "**not bold** <br> {nick}")
+            let text = try #require(hosted.texts.first)
+            let above = contextMenu(at: hosted.point(above: text, x: 12, dy: 8), in: hosted)
+            #expect(Array(above.items.prefix(5)) == Self.userMenuStart, "\(above.items)")
+            #expect(!above.items.contains("Reply"), "\(above.items)")
+            let onWord = contextMenu(at: try hosted.point(of: "bold", in: regionView), in: hosted)
+            #expect(onWord.items.contains("Reply"), "\(onWord.items)")
+
+            // Before the text, on its line: Instant Message's `(time) nick: `.
+            let before = MessageTemplateSet(format: .instantMessage, custom: MessageTemplateSources(message: ""))
+            let leading = try await host([line("ada", "the build is green")], in: buffer("#vela"), layout: .custom, templates: before)
+            defer { leading.close() }
+            let leadingRegion = try #require(leading.regionViews.first)
+            #expect(leadingRegion.words?.text.hasSuffix(") ada: the build is green") == true, "\(leadingRegion.words?.text ?? "")")
+            let onAda = contextMenu(at: try leading.point(of: "ada", in: leadingRegion), in: leading)
+            #expect(onAda.menu?.title == "ada")
+            #expect(onAda.items.contains("Devoice"), "\(onAda.items)")
+            let onGreen = contextMenu(at: try leading.point(of: "green", in: leadingRegion), in: leading)
+            #expect(onGreen.items.contains("Reply"), "\(onGreen.items)")
+
+            // After the text: `{text} ~{nick}`.
+            let after = MessageTemplateSet(sources: MessageTemplateSources(message: "{text} ~{nick}"))
+            let trailing = try await host([line("kenji", "the release is out")], in: buffer("#vela"), layout: .custom, templates: after)
+            defer { trailing.close() }
+            let trailingRegion = try #require(trailing.regionViews.first)
+            #expect(trailingRegion.words?.text == "the release is out ~kenji")
+            let onKenji = contextMenu(at: try trailing.point(of: "kenji", in: trailingRegion), in: trailing)
+            #expect(onKenji.menu?.title == "kenji")
+            #expect(Array(onKenji.items.prefix(5)) == Self.userMenuStart, "\(onKenji.items)")
+            let onRelease = contextMenu(at: try trailing.point(of: "release", in: trailingRegion), in: trailing)
+            #expect(onRelease.items.contains("Reply"), "\(onRelease.items)")
         }
 
         @Test func aMemberMentionedInTheTextOpensTheirMenu() async throws {

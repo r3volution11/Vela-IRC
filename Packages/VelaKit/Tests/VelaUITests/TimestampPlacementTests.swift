@@ -91,7 +91,7 @@ struct TimestampPlacementTests {
         #expect(event(.columns, .left) == .leadingColumn)
         #expect(event(.grouped, .top) == .inline)
         // Right is the same right-edge column as messages.
-        for layout in ChatLayout.allCases {
+        for layout in ChatLayout.allCases where layout != .custom {
             #expect(event(layout, .right) == .trailingColumn)
         }
         // No extra line per join: the time follows the text.
@@ -105,6 +105,21 @@ struct TimestampPlacementTests {
             for position in TimestampPosition.allCases {
                 #expect(TimestampPlacement.event(layout: layout, position: position, showTimestamps: true).isVisible)
             }
+        }
+    }
+
+    /// The custom layout's format places a message's time itself, so no
+    /// slot holds one; events, which have no format, put theirs after the
+    /// text whatever the (other layouts') position says.
+    @Test func customLayoutLeavesMessageTimesToTheFormat() {
+        for position in TimestampPosition.allCases {
+            for continuation in [false, true] {
+                for hovered in [false, true] {
+                    #expect(message(.custom, position, continuation: continuation, hovered: hovered, show: true) == .hidden)
+                }
+            }
+            let event = TimestampPlacement.event(layout: .custom, position: position, showTimestamps: true)
+            #expect(event == TimestampPlacement(slot: .inline, isVisible: true))
         }
     }
 

@@ -79,7 +79,7 @@ struct SettingsMetadataTests {
     }
 
     @Test func enumsAndFollowSystem() {
-        #expect(SettingsCatalog.descriptor(forKey: "chat.layout")?.enumValues == ["classic", "grouped", "columns"])
+        #expect(SettingsCatalog.descriptor(forKey: "chat.layout")?.enumValues == ["classic", "grouped", "columns", "custom"])
         #expect(SettingsCatalog.descriptor(forKey: "input.smartPunctuation")?.followsSystem == true)
         #expect(SettingsCatalog.descriptor(forKey: "media.siteRules")?.objectValueEnum == ["allow", "textOnly", "block"])
     }

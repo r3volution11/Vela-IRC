@@ -229,7 +229,7 @@ public enum SettingsMetadata {
         "chat.colorNicksInText": "Color Nicks in Messages",
         "chat.timestampPosition.classic": "Timestamp Position in Classic",
         "chat.timestampPosition.grouped": "Timestamp Position in Modern",
-        "chat.timestampPosition.columns": "Timestamp Position in Compact Columns",
+        "chat.timestampPosition.columns": "Timestamp Position in Columns",
         "intelligence.catchUp": "Catch Me Up",
         "intelligence.catchUpThreshold": "Catch Me Up After",
         "intelligence.recap": "Recap",
@@ -327,6 +327,8 @@ public enum SettingsMetadata {
         "12h": "12-hour",
         "24h": "24-hour",
         "textOnly": "Text only",
+        // chat.customFormat
+        "timeAfter": "Time after the text",
         "titleBar": "Title bar",
         "allow": "Everything",
         "block": "Nothing",

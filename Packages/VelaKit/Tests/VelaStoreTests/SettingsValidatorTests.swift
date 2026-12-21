@@ -140,7 +140,7 @@ func utf16Range(of needle: String, in text: String, occurrence: Int = 1) -> NSRa
         let diagnostic = try only(text)
         #expect(diagnostic.kind == .valueNotAllowed)
         #expect(diagnostic.severity == .error)
-        #expect(diagnostic.message == "Value is not accepted. Valid values: “classic”, “grouped”, “columns”.")
+        #expect(diagnostic.message == "Value is not accepted. Valid values: “classic”, “grouped”, “columns”, “custom”.")
         #expect(diagnostic.key == "chat.layout")
         #expect(diagnostic.range == utf16Range(of: "\"cozy\"", in: text))
     }

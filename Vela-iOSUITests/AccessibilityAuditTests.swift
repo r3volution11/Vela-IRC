@@ -830,7 +830,7 @@ struct AuditExemption {
     /// The names of Settings → Presets' choices, on Appearance's cards.
     private static let presetNames: Set<String> = [
         "Sidebar", "Tabs on Top", "Tabs in Title Bar", "Focus",
-        "Modern", "Classic IRC", "Columns", "Compact", "Standard", "Comfortable",
+        "Modern", "Classic IRC", "Columns", "Custom", "Compact", "Standard", "Comfortable",
     ]
 
     /// The demo's networks, as the sidebar's headers write them.

@@ -30,6 +30,7 @@ const { isDark } = useData()
 type Choice = (typeof presets)[number]
 const rows = [
   { axis: 'windowLayout', title: 'Window Layout', choices: presets.filter((c) => c.axis === 'windowLayout') },
+  // Custom's shots show its first format, Name Above, as a new install has it.
   { axis: 'messageStyle', title: 'Message Style', choices: presets.filter((c) => c.axis === 'messageStyle') },
 ] as const
 const densities = presets.filter((c) => c.axis === 'density')
@@ -241,6 +242,11 @@ const tweakPictures = (tweak: (typeof tweaks)[number]) => {
               <template v-else-if="choice.id === 'columns'">
                 <path d="M6 5h2M5 8h3M7 11h1" class="line accent" />
                 <path d="M10 5h7M10 8h6M10 11h7" class="line" />
+              </template>
+              <template v-else-if="choice.id === 'custom'">
+                <!-- Curly braces, the symbol the app uses for Custom's formats. -->
+                <path d="M8 4.5h-.8c-.8 0-1.2.4-1.2 1.2v.9c0 .7-.3 1.1-1 1.4.7.3 1 .7 1 1.4v.9c0 .8.4 1.2 1.2 1.2H8M14 4.5h.8c.8 0 1.2.4 1.2 1.2v.9c0 .7.3 1.1 1 1.4-.7.3-1 .7-1 1.4v.9c0 .8-.4 1.2-1.2 1.2H14" class="line" />
+                <path d="M9.8 8h2.4" class="line accent" />
               </template>
             </svg>
             <span>{{ choice.name }}</span>

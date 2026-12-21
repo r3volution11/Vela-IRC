@@ -115,6 +115,68 @@ struct NickChangeTests {
         #expect(counted.isSet)
         #expect(!looked.isSet)
     }
+
+    // MARK: Status, for the custom layout's {mode} and {account}
+
+    /// Modes, accounts and who comes and goes change what `{mode}` and
+    /// `{account}` show; away doesn't, and neither does what happens in
+    /// another channel.
+    @Test func modesAccountsAndPresenceChangeStatus() {
+        let (session, channel) = makeChannel()
+        var seen = channel.memberStatusCount
+
+        func changes() -> [String]? {
+            defer { seen = channel.memberStatusCount }
+            return channel.memberStatusChanges(since: seen)
+        }
+
+        feed(session, ":doug!d@host MODE #vela +o alice")
+        #expect(changes() == ["alice"])
+        #expect(channel.member(foldedNick: "alice")?.prefixes == "@")
+        // Already an op: nothing changed.
+        feed(session, ":doug!d@host MODE #vela +o alice")
+        #expect(changes() == [])
+        feed(session, ":doug!d@host MODE #vela -o+v alice bob")
+        #expect(changes() == ["alice", "bob"])
+        feed(session, ":alice!a@host ACCOUNT alice_dev")
+        #expect(changes() == ["alice"])
+        #expect(channel.member(foldedNick: "alice")?.account == "alice_dev")
+        feed(session, ":alice!a@host AWAY :lunch", ":carol!c@host JOIN #elsewhere")
+        #expect(changes() == [])
+        feed(session, ":carol!c@host JOIN #vela", ":bob!b@host PART #vela", ":alice!a@host NICK :alicia")
+        #expect(changes() == ["carol", "bob", "alice", "alicia"])
+        // A NAMES reply may change anyone's: it starts over.
+        feed(session, ":irc.test 353 doug = #vela :@doug alicia carol", ":irc.test 366 doug #vela :End")
+        #expect(changes() == nil)
+        #expect(changes() == [])
+    }
+
+    /// The list reads the status count only while its format shows
+    /// `{mode}` or `{account}`; the nick change count doesn't move with it.
+    @Test func statusIsCountedApartFromNickChanges() {
+        let (session, channel) = makeChannel()
+        let nicks = channel.nickChangeCount
+        let counted = Flag()
+        withObservationTracking { _ = channel.memberStatusCount } onChange: { counted.isSet = true }
+        feed(session, ":doug!d@host MODE #vela +v bob")
+        #expect(counted.isSet)
+        #expect(channel.nickChangeCount == nicks)
+    }
+
+    /// A private conversation's `{account}`: what Vela knows from a channel
+    /// you share, looked up without observing anything.
+    @Test func knowsAnAccountFromASharedChannel() {
+        let (session, channel) = makeChannel()
+        feed(session, ":alice!a@host ACCOUNT alice_dev")
+        #expect(session.knownAccount(forFoldedNick: "alice") == "alice_dev")
+        #expect(session.knownAccount(forFoldedNick: "bob") == nil)
+        #expect(session.knownAccount(forFoldedNick: "nobody") == nil)
+        let looked = Flag()
+        withObservationTracking { _ = session.knownAccount(forFoldedNick: "alice") } onChange: { looked.isSet = true }
+        feed(session, ":carol!c@host JOIN #vela", ":doug!d@host JOIN #more")
+        #expect(!looked.isSet)
+        _ = channel
+    }
 }
 
 private final class Flag: @unchecked Sendable {

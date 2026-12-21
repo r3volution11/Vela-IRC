@@ -56,6 +56,25 @@ struct MessageAccessibilityTests {
         #expect(label(line("doug", "doug is here", isSelf: true, isHighlight: true)) == "You, doug is here")
     }
 
+    /// The custom layout's `{mode}` is said as a word after the name, as
+    /// the member list says it ("@" would be "at"); its `{account}` after
+    /// what goes with the message, before the time.
+    @Test func aCustomFormatsModeAndAccountAreSaidInWords() {
+        let rank: (inout MessageAccessibility) -> Void = { $0.rank = "operator" }
+        #expect(label(line("alice", "hello"), rank) == "alice, operator, hello")
+        #expect(label(line("alice", "waves", kind: .action), rank) == "alice, operator, waves")
+        #expect(label(line("ChanServ", "hi", kind: .notice), rank) == "Notice from ChanServ, operator, hi")
+        #expect(label(line("doug", "hi all", isSelf: true), rank) == "You, operator, hi all")
+        #expect(label(line("alice", "gone", isRedacted: true), rank) == "alice, operator, message deleted")
+        let account = label(line("alice", "doug: the build is green", isHighlight: true), showsTime: true) {
+            $0.rank = "voiced"
+            $0.account = "alice_dev"
+        }
+        #expect(account == "alice, voiced, doug: the build is green, mentions you, logged in as alice_dev, \(spokenTime)")
+        // Nothing when there's nothing to say.
+        #expect(label(line("alice", "hello")) { $0.account = "" } == "alice, hello")
+    }
+
     /// The time comes last, and only while the list shows times.
     @Test func theTimeComesLastWhileTimesAreShown() {
         #expect(label(line("alice", "hello"), showsTime: true) == "alice, hello, \(spokenTime)")
@@ -157,6 +176,146 @@ struct MessageAccessibilityTests {
         var deleted = item
         deleted.line.isRedacted = true
         #expect(controller.accessibility(for: deleted, translation: nil, showsTime: false).reactions.isEmpty)
+    }
+
+    /// The custom layout's `{mode}` and `{account}`: a row looks its sender
+    /// up only while the format shows them, says their status in words,
+    /// and runs again when it changes, alone.
+    @Test func theControllerLooksSendersUpForACustomFormat() throws {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let buffer = BufferModel(id: BufferID(networkID: UUID(), foldedName: "#vela"), name: "#vela", kind: .channel)
+        buffer.setMember(Member(nick: "Alice", prefixes: "@+", account: "alice_dev"), forKey: "alice")
+        buffer.setMember(Member(nick: "bob"), forKey: "bob")
+        buffer.setMember(Member(nick: "doug", prefixes: "+"), forKey: "doug")
+        let alice = line("ALICE", "hello")
+        var tagged = line("bob", "tagged")
+        tagged.account = "bobby"
+        let bob = line("bob", "hi")
+        let mine = line("doug", "hey", isSelf: true)
+        buffer.insertSorted([alice, tagged, bob, mine])
+        let controller = MessageListController(buffer: buffer, session: session)
+
+        // The format shows neither: nothing is looked up.
+        controller.prepareSenders(nil, statusCount: buffer.memberStatusCount)
+        #expect(controller.sender(of: alice) == .unknown)
+
+        let lookup = MessageListController.SenderLookup(
+            showsMode: true, showsAccount: true, caseMapping: .rfc1459, modes: ["@": "o", "+": "v"], selfAccount: "doug"
+        )
+        controller.prepareSenders(lookup, statusCount: buffer.memberStatusCount)
+        #expect(controller.sender(of: alice) == MessageSender(mode: "@", rank: "operator", account: "alice_dev"))
+        #expect(controller.sender(of: tagged) == MessageSender(account: "bobby"), "the line's own account tag first")
+        #expect(controller.sender(of: bob) == MessageSender())
+        #expect(controller.sender(of: mine) == MessageSender(mode: "+", rank: "voiced", account: "doug"), "your own account")
+        var onlyMode = lookup
+        onlyMode.showsAccount = false
+        controller.prepareSenders(onlyMode, statusCount: buffer.memberStatusCount)
+        #expect(controller.sender(of: alice) == MessageSender(mode: "@", rank: "operator"))
+        controller.prepareSenders(lookup, statusCount: buffer.memberStatusCount)
+
+        // VoiceOver says the rank, never the symbol.
+        let item = LineItem(line: alice, isContinuation: false, reply: nil)
+        #expect(controller.accessibilityLabel(for: item, translation: nil, showsTime: false, sender: controller.sender(of: alice))
+            == "ALICE, operator, hello, logged in as alice_dev")
+
+        // Bob is voiced: only his rows run again.
+        func stamp(_ line: ChatLine) -> Int { controller.textStamp(for: .line(LineItem(line: line, isContinuation: false, reply: nil))) }
+        #expect([alice, tagged, bob, mine].map(stamp) == [0, 0, 0, 0])
+        buffer.updateMember(forKey: "bob") { $0.prefixes = "+" }
+        controller.prepareSenders(lookup, statusCount: buffer.memberStatusCount)
+        #expect(stamp(alice) == 0 && stamp(mine) == 0)
+        #expect(stamp(bob) != 0 && stamp(tagged) == stamp(bob))
+        #expect(controller.sender(of: bob).rank == "voiced")
+        // Away changes nothing they show.
+        let before = (buffer.memberStatusCount, controller.textStampRevision)
+        buffer.updateMember(forKey: "alice") { $0.isAway = true }
+        controller.prepareSenders(lookup, statusCount: buffer.memberStatusCount)
+        #expect((buffer.memberStatusCount, controller.textStampRevision) == before)
+        // Everyone at once (they left): every row that shows them as they
+        // are now runs again, here all of them (none recorded a status).
+        let stamps = [alice, tagged, bob, mine].map(stamp)
+        buffer.removeAllMembers()
+        controller.prepareSenders(lookup, statusCount: buffer.memberStatusCount)
+        #expect(zip(stamps, [alice, tagged, bob, mine].map(stamp)).allSatisfy { $0 != $1 })
+        #expect(controller.sender(of: alice) == MessageSender(), "gone, so no status")
+    }
+
+    /// `{mode}` shows the status a line came with (`ChatLine.senderStatus`)
+    /// before its sender's status now, and VoiceOver says the one shown. A
+    /// change in someone's status runs again only their rows that show it
+    /// as it is now: lines that recorded nothing, or came without an
+    /// account while the format shows one.
+    @Test func aStatusRecordedAsTheLineCameComesFirst() throws {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let buffer = BufferModel(id: BufferID(networkID: UUID(), foldedName: "#vela"), name: "#vela", kind: .channel)
+        buffer.setMember(Member(nick: "alice", prefixes: "+", account: "alice"), forKey: "alice")
+        var opped = line("alice", "when she was an operator")
+        opped.senderStatus = "@"
+        var plain = line("alice", "when she had none")
+        plain.senderStatus = ""
+        var signed = line("alice", "with her account")
+        signed.senderStatus = "@"
+        signed.account = "alice"
+        let old = line("alice", "from before it was recorded")
+        let lines = [opped, plain, signed, old]
+        buffer.insertSorted(lines)
+        let controller = MessageListController(buffer: buffer, session: session)
+        let mode = MessageListController.SenderLookup(
+            showsMode: true, showsAccount: false, caseMapping: .rfc1459, modes: ["@": "o", "+": "v"], selfAccount: nil
+        )
+        controller.prepareSenders(mode, statusCount: buffer.memberStatusCount)
+        #expect(controller.sender(of: opped) == MessageSender(mode: "@", rank: "operator"))
+        #expect(controller.sender(of: plain) == MessageSender(), "none, when it came")
+        #expect(controller.sender(of: old) == MessageSender(mode: "+", rank: "voiced"), "hers now")
+
+        // VoiceOver says the status shown.
+        func spoken(_ line: ChatLine) -> String {
+            controller.accessibilityLabel(
+                for: LineItem(line: line, isContinuation: false, reply: nil), translation: nil, showsTime: false, sender: controller.sender(of: line)
+            )
+        }
+        #expect(spoken(opped) == "alice, operator, when she was an operator")
+        #expect(spoken(plain) == "alice, when she had none")
+        #expect(spoken(old) == "alice, voiced, from before it was recorded")
+
+        // She's made an operator: only the line that recorded nothing runs
+        // again.
+        func stamp(_ line: ChatLine) -> Int { controller.textStamp(for: .line(LineItem(line: line, isContinuation: false, reply: nil))) }
+        var stamps = lines.map(stamp)
+        buffer.updateMember(forKey: "alice") { $0.prefixes = "@" }
+        controller.prepareSenders(mode, statusCount: buffer.memberStatusCount)
+        #expect(zip(stamps, lines.map(stamp)).map { $0 != $1 } == [false, false, false, true])
+        #expect(controller.sender(of: old).mode == "@")
+        #expect(controller.sender(of: plain).mode == "")
+
+        // She leaves: the recorded statuses stay, and only that line runs
+        // again, without a new text generation.
+        stamps = lines.map(stamp)
+        let generation = controller.textGeneration
+        buffer.removeMember(forKey: "alice")
+        controller.prepareSenders(mode, statusCount: buffer.memberStatusCount)
+        #expect(zip(stamps, lines.map(stamp)).map { $0 != $1 } == [false, false, false, true])
+        #expect(controller.sender(of: opped).mode == "@")
+        #expect(controller.sender(of: old) == MessageSender())
+        stamps = lines.map(stamp)
+        buffer.removeAllMembers()
+        buffer.replaceMembers(["alice": Member(nick: "alice", prefixes: "+", account: "alice")])
+        controller.prepareSenders(mode, statusCount: buffer.memberStatusCount)
+        #expect(zip(stamps, lines.map(stamp)).map { $0 != $1 } == [false, false, false, true], "a burst too")
+        #expect(controller.textGeneration == generation)
+
+        // With `{account}` too, a line that came without one follows hers.
+        let both = MessageListController.SenderLookup(
+            showsMode: true, showsAccount: true, caseMapping: .rfc1459, modes: ["@": "o", "+": "v"], selfAccount: nil
+        )
+        controller.prepareSenders(both, statusCount: buffer.memberStatusCount)
+        #expect(controller.sender(of: opped) == MessageSender(mode: "@", rank: "operator", account: "alice"))
+        stamps = lines.map(stamp)
+        buffer.updateMember(forKey: "alice") { $0.account = "alice_dev" }
+        controller.prepareSenders(both, statusCount: buffer.memberStatusCount)
+        #expect(zip(stamps, lines.map(stamp)).map { $0 != $1 } == [true, true, false, true])
+        #expect(controller.sender(of: opped) == MessageSender(mode: "@", rank: "operator", account: "alice_dev"))
+        #expect(controller.sender(of: signed) == MessageSender(mode: "@", rank: "operator", account: "alice"), "its own, both")
     }
 
     // MARK: Actions

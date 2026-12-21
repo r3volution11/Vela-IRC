@@ -69,4 +69,21 @@ import VelaFoundation
         #expect(SettingKey.chatClock.value(from: .string("25h")) == .system)
         #expect(SettingKey.chatClock.jsonValue(for: .twentyFourHour) == .string("24h"))
     }
+
+    /// Classic's brackets: a format with its own isn't bracketed twice.
+    @Test func bracketsOnlyATimeWithoutItsOwn() {
+        #expect(TimestampFormat.bracketed("14:47") == "[14:47]")
+        #expect(TimestampFormat.bracketed("[14:47:09]") == "[14:47:09]")
+        #expect(TimestampFormat.bracketed(" [14:47:09] ") == " [14:47:09] ")
+        #expect(TimestampFormat.bracketed("[14:47") == "[[14:47]")
+        #expect(TimestampFormat.bracketed("14:47]") == "[14:47]]")
+        #expect(TimestampFormat.bracketed("(14:47)") == "[(14:47)]")
+        #expect(TimestampFormat.bracketed("") == "[]")
+        #expect(TimestampFormat.isBracketed("[2:47 PM]"))
+        #expect(!TimestampFormat.isBracketed("2:47 PM"))
+        let pattern = TimestampFormat.pattern(clock: .twelveHour, seconds: false, custom: "[HH:mm:ss]", locale: Locale(identifier: "en_US"))
+        let written = TimestampFormat.formatter(pattern: pattern, locale: Locale(identifier: "en_US_POSIX")).string(from: Date(timeIntervalSince1970: 0))
+        #expect(TimestampFormat.isBracketed(written), "\(written)")
+        #expect(TimestampFormat.bracketed(written) == written)
+    }
 }
