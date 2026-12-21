@@ -5,6 +5,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 ## 2.5.1 - Unreleased
 
 - **Mention puts the member list away on iPhone.** Choosing **Mention** in someone's menu in the member list put their nick in the message box and brought up the keyboard, but the member list stayed over the conversation. Now it slides away, and the keyboard and VoiceOver are in the message box, ready to write. The same goes for an iPad window narrow enough that the member list slides over the conversation; where it's beside the conversation, on the Mac and an iPad with room, it stays open. With two tiles, the nick goes in the message box of the tile whose members you were looking at.
+- **Touches in the iPhone's panels stay in the panel.** With two tiles on iPhone, tapping or touching and holding someone in the member list, where their row was over the other tile, made that tile the one you type in, and the member list went away under your finger. A conversation picked in the sidebar's panel over the other tile opened there, not in the tile whose button opened the sidebar. Now the panels are over both tiles, and what you touch in them is theirs.
 
 ## 2.5 - 2026-12-20
 
