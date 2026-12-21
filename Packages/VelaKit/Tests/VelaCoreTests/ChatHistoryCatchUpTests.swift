@@ -44,13 +44,42 @@ final class FakeSoju: Sendable {
         var nextBatch = 0
         /// Every CHATHISTORY command Vela sent, in order.
         var requests: [String] = []
-        /// While set, BEFORE commands wait here unanswered (see `holdPages`).
-        var holdsPages = false
+        /// Which commands wait here unanswered (see `holdPages`), after
+        /// letting this many through.
+        var holds: (@Sendable ([String]) -> Bool)?
+        var holdsAfter = 0
         var heldPages: [(MockTransport, String)] = []
-        /// While set, BEFORE commands fail (see `failPages`).
-        var failsPages = false
+        /// While set, BEFORE commands fail, in this form, for this target
+        /// or every one (see `failPages`).
+        var failsPages: FailForm?
+        var failsPagesFor: String?
+        /// While set, BEFORE commands get no answer at all.
+        var ignoresPages = false
         /// TARGETS isn't supported (see `failTargets`).
         var failsTargets = false
+        /// A page for this target (by this subcommand, or any) stops after
+        /// this many lines, without its end, as when the connection drops
+        /// in the middle.
+        var cutsPage: (target: String, subcommand: String?, after: Int)?
+        /// Greets with a console NOTICE before 001, as most servers do.
+        var greetsWithNotice = false
+        /// Sends ISUPPORT only with its first CHATHISTORY answer, so pages
+        /// are sized before it.
+        var sendsISupportLate = false
+        var sentISupport = false
+    }
+
+    /// How a BEFORE command fails (see `failPages`).
+    enum FailForm: Sendable {
+        /// `FAIL CHATHISTORY MESSAGE_ERROR BEFORE <target> :…`
+        case naming
+        /// `FAIL CHATHISTORY MESSAGE_ERROR BEFORE :…` (Ergo)
+        case withoutTarget
+        /// `FAIL CHATHISTORY INVALID_PARAMS BEFORE timestamp=… :…` (the
+        /// spec's, for a bad timestamp)
+        case withTimestamp
+        /// `FAIL CHATHISTORY INVALID_PARAMS :…`
+        case bare
     }
 
     private final class Box: Sendable {
@@ -91,6 +120,24 @@ final class FakeSoju: Sendable {
         store(nick: nick, conversation: nick, to: self.nick, text: text)
     }
 
+    /// You message `nick` from another device.
+    @discardableResult
+    func message(to nick: String, _ text: String) -> Message {
+        store(nick: self.nick, conversation: nick, to: nick, text: text)
+    }
+
+    /// `nick` says each of `texts` in `channel` within one millisecond, as
+    /// a server that keeps whole seconds stamps a burst.
+    func burst(_ nick: String, in channel: String, _ texts: [String]) {
+        box.state.withLock { state in
+            let ms = Self.now(&state)
+            for text in texts {
+                state.nextID += 1
+                state.messages.append(Message(ms: ms, msgid: "soju-\(state.nextID)", nick: nick, conversation: channel, to: channel, text: text))
+            }
+        }
+    }
+
     /// The connection dies without anyone knowing: from here on nothing
     /// reaches Vela until it notices (`cut()`), as when Wi-Fi drops.
     func goSilent() {
@@ -107,29 +154,63 @@ final class FakeSoju: Sendable {
     }
 
     /// Holds BEFORE commands (a catch-up's pages after its first, and
-    /// scrolling up) without answering, until `releasePages()`.
-    func holdPages() {
-        box.state.withLock { $0.holdsPages = true }
+    /// scrolling up) without answering, until `releasePages()`, after
+    /// letting `skipping` through.
+    func holdPages(skipping: Int = 0) {
+        holdPages(skipping: skipping) { $0[1] == "BEFORE" }
+    }
+
+    /// Holds the CHATHISTORY commands `rule` picks (by their words).
+    func holdPages(skipping: Int = 0, _ rule: @escaping @Sendable ([String]) -> Bool) {
+        box.state.withLock { state in
+            state.holds = rule
+            state.holdsAfter = skipping
+        }
     }
 
     /// Stops holding pages, forgetting the ones held (their connection
     /// is gone).
     func forgetHeldPages() {
         box.state.withLock { state in
-            state.holdsPages = false
+            state.holds = nil
             state.heldPages = []
         }
     }
 
     /// Answers BEFORE commands with FAIL, as a server whose history store
-    /// is having trouble does, until `failPages(false)`.
-    func failPages(_ fails: Bool = true) {
-        box.state.withLock { $0.failsPages = fails }
+    /// is having trouble does, until `failPages(nil)`.
+    func failPages(_ form: FailForm? = .naming, for target: String? = nil) {
+        box.state.withLock { state in
+            state.failsPages = form
+            state.failsPagesFor = target
+        }
+    }
+
+    /// Leaves BEFORE commands unanswered, as a server that never answers.
+    func ignorePages() {
+        box.state.withLock { $0.ignoresPages = true }
+    }
+
+    /// The next page for `target` stops after `lines` lines, its end never
+    /// sent: the test then drops the connection.
+    func cutPage(for target: String, subcommand: String? = nil, after lines: Int) {
+        box.state.withLock { $0.cutsPage = (target, subcommand, lines) }
+    }
+
+    /// Greets with `NOTICE * :*** Looking up your hostname...` before 001.
+    func greetWithNotice() {
+        box.state.withLock { $0.greetsWithNotice = true }
+    }
+
+    /// Sends ISUPPORT (with its CHATHISTORY limit) only with its first
+    /// CHATHISTORY answer.
+    func sendISupportLate() {
+        box.state.withLock { $0.sendsISupportLate = true }
     }
 
     func releasePages() {
         let held = box.state.withLock { state -> [(MockTransport, String)] in
-            state.holdsPages = false
+            state.holds = nil
             defer { state.heldPages = [] }
             return state.heldPages
         }
@@ -202,15 +283,15 @@ final class FakeSoju: Sendable {
             return [":soju.test CAP * ACK :\(line.split(separator: ":", maxSplits: 1).last.map(String.init) ?? "")"]
         }
         if line == "CAP END" {
-            let ms = box.state.withLock { state -> Int64 in
+            let (ms, notice, late) = box.state.withLock { state -> (Int64, Bool, Bool) in
                 state.live = transport
                 state.silent = false
-                return now(&state)
+                state.sentISupport = !state.sendsISupportLate
+                return (now(&state), state.greetsWithNotice, state.sendsISupportLate)
             }
-            var lines = [
-                ":soju.test 001 \(nick) :Welcome to soju",
-                ":soju.test 005 \(nick) CHANTYPES=# PREFIX=(ov)@+ CASEMAPPING=rfc1459 CHATHISTORY=\(limit) NETWORK=Libera :are supported",
-            ]
+            var lines = notice ? ["@time=\(stamp(ms)) :soju.test NOTICE * :*** Looking up your hostname..."] : []
+            lines.append(":soju.test 001 \(nick) :Welcome to soju")
+            if !late { lines.append(isupport(nick: nick, limit: limit)) }
             for channel in channels {
                 lines += [
                     "@time=\(stamp(ms)) :\(nick)!\(nick)@host JOIN \(channel)",
@@ -231,23 +312,54 @@ final class FakeSoju: Sendable {
         }
         guard line.hasPrefix("CHATHISTORY ") else { return [] }
         let words = line.split(separator: " ").map(String.init)
-        let (held, fails, failsTargets) = box.state.withLock { state -> (Bool, Bool, Bool) in
+        guard words.count > 2 else { return [] }
+        enum Answer { case held, ignored, fails(FailForm), failsTargets, cut(Int), answers }
+        let (answer, isupportFirst) = box.state.withLock { state -> (Answer, [String]) in
             state.requests.append(line)
-            let isPage = words.count > 1 && words[1] == "BEFORE"
-            if state.holdsPages, isPage {
-                state.heldPages.append((transport, line))
-                return (true, false, false)
+            let late = state.sentISupport ? [] : [isupport(nick: nick, limit: limit)]
+            state.sentISupport = true
+            if let holds = state.holds, holds(words) {
+                if state.holdsAfter > 0 {
+                    state.holdsAfter -= 1
+                } else {
+                    state.heldPages.append((transport, line))
+                    return (.held, late)
+                }
             }
-            return (false, isPage && state.failsPages, state.failsTargets)
+            let isPage = words[1] == "BEFORE"
+            if isPage, state.ignoresPages { return (.ignored, late) }
+            if isPage, let form = state.failsPages, state.failsPagesFor.map({ $0 == words[2] }) ?? true { return (.fails(form), late) }
+            if words[1] == "TARGETS", state.failsTargets { return (.failsTargets, late) }
+            if let cut = state.cutsPage, words[2].lowercased() == cut.target.lowercased(), cut.subcommand.map({ $0 == words[1] }) ?? true {
+                state.cutsPage = nil
+                return (.cut(cut.after), late)
+            }
+            return (.answers, late)
         }
-        if held { return [] }
-        if failsTargets, words.count > 1, words[1] == "TARGETS" {
-            return [":soju.test FAIL CHATHISTORY INVALID_PARAMS TARGETS :Unknown subcommand"]
+        switch answer {
+        case .held, .ignored:
+            return isupportFirst
+        case .failsTargets:
+            return isupportFirst + [":soju.test FAIL CHATHISTORY INVALID_PARAMS TARGETS :Unknown subcommand"]
+        case .fails(let form):
+            let fail = switch form {
+            case .naming: ":soju.test FAIL CHATHISTORY MESSAGE_ERROR BEFORE \(words[2]) :Messages could not be retrieved"
+            case .withoutTarget: ":soju.test FAIL CHATHISTORY MESSAGE_ERROR BEFORE :Messages could not be retrieved"
+            case .withTimestamp: ":soju.test FAIL CHATHISTORY INVALID_PARAMS BEFORE \(words[3]) :Invalid timestamp"
+            case .bare: ":soju.test FAIL CHATHISTORY INVALID_PARAMS :Insufficient parameters"
+            }
+            return isupportFirst + [fail]
+        case .cut(let after):
+            let lines = box.state.withLock { history(words, limit: limit, nick: nick, state: &$0) }
+            // The start and the first lines, never the end.
+            return isupportFirst + Array(lines.dropLast().prefix(after + 1))
+        case .answers:
+            return isupportFirst + box.state.withLock { history(words, limit: limit, nick: nick, state: &$0) }
         }
-        if fails, words.count > 2 {
-            return [":soju.test FAIL CHATHISTORY MESSAGE_ERROR BEFORE \(words[2]) :Messages could not be retrieved"]
-        }
-        return box.state.withLock { history(words, limit: limit, nick: nick, state: &$0) }
+    }
+
+    private static func isupport(nick: String, limit: Int) -> String {
+        ":soju.test 005 \(nick) CHANTYPES=# PREFIX=(ov)@+ CASEMAPPING=rfc1459 CHATHISTORY=\(limit) NETWORK=Libera :are supported"
     }
 
     /// soju's answer to `CHATHISTORY <words…>`.
@@ -479,6 +591,172 @@ struct ChatHistoryCatchUpTests {
         try await wired.reconnect()
         try await waitUntil { texts(vela, prefix: "missed").count == 1 }
         try await waitUntil { soju.requests.contains { $0.hasPrefix("CHATHISTORY TARGETS") } && wired.session.missedConversations == nil }
+        // Quietly: a note in the console, no error.
+        #expect(!wired.session.serverBuffer.lines.contains { $0.kind == .error && $0.text.hasPrefix("CHATHISTORY") })
+        #expect(wired.session.serverBuffer.lines.contains { $0.text.hasPrefix("CHATHISTORY [INVALID_PARAMS]") })
+
+        // And it isn't asked again.
+        try await wired.drop()
+        soju.say("ada", in: "#vela", "missed again")
+        try await wired.reconnect()
+        try await waitUntil { texts(vela, prefix: "missed again").count == 1 }
+        #expect(soju.requests.filter { $0.hasPrefix("CHATHISTORY TARGETS") }.count == 1)
+    }
+
+    /// The server's greeting in its console (`NOTICE * :*** Looking up your
+    /// hostname...`, before 001) isn't where to look for who messaged you:
+    /// it's newer than everything missed.
+    @Test func theConsolesGreetingDoesntHideWhoMessagedYou() async throws {
+        let soju = FakeSoju(limit: 50)
+        soju.greetWithNotice()
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let vela = try wired.channel("#vela")
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        soju.message(from: "erin", "hey, are you around?")
+        try await wired.reconnect()
+        let opened = await arrives { session.buffer(named: "erin")?.lines.count == 1 }
+        #expect(opened, "erin's message never arrived")
+    }
+
+    /// A conversation TARGETS opens with your own message (sent from
+    /// another device while this one was away) is read up to it: their
+    /// answer counts as unread.
+    @Test func theirAnswerToYourMessageFromElsewhereIsUnread() async throws {
+        let soju = FakeSoju(limit: 50)
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let vela = try wired.channel("#vela")
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        soju.message(to: "alice", "are you coming tonight?")
+        soju.message(from: "alice", "yes!")
+        try await wired.reconnect()
+        try await waitUntil { session.buffer(named: "alice")?.lines.count == 2 }
+        let alice = try #require(session.buffer(named: "alice"))
+        #expect(alice.lines.map(\.text) == ["are you coming tonight?", "yes!"])
+        #expect(alice.unreadCount == 1)
+        #expect(wired.host.notable.isEmpty)
+    }
+
+    /// A conversation TARGETS opened, read and closed stays closed when the
+    /// connection drops again before the others TARGETS found arrive, and
+    /// TARGETS lists it again: it had nothing newer.
+    @Test func aConversationYouClosedStaysClosed() async throws {
+        let soju = FakeSoju(limit: 50)
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let vela = try wired.channel("#vela")
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        soju.message(from: "alice", "hi from alice")
+        soju.message(from: "bob", "hi from bob")
+        soju.message(from: "carol", "hi from carol")
+        // carol's page never comes this time.
+        soju.holdPages { $0[1] == "LATEST" && $0[2] == "carol" }
+        try await wired.reconnect()
+        try await waitUntil { session.buffer(named: "alice") != nil && session.buffer(named: "bob") != nil && soju.heldPages.count == 1 }
+        let alice = try wired.channel("alice")
+        session.markRead(alice)
+        session.close(alice)
+
+        try await wired.drop()
+        soju.forgetHeldPages()
+        try await wired.reconnect()
+        try await waitUntil { session.buffer(named: "carol")?.lines.count == 1 && session.missedConversations == nil }
+        #expect(session.buffer(named: "alice") == nil)
+
+        // Something new from her opens it again.
+        try await wired.drop()
+        soju.message(from: "alice", "still there?")
+        try await wired.reconnect()
+        try await waitUntil { session.buffer(named: "alice") != nil }
+        #expect(try texts(wired.channel("alice"), prefix: "still there?").count == 1)
+    }
+
+    /// The connection drops in the middle of the first page of a
+    /// conversation TARGETS found: next time it catches up from where it
+    /// started, not from the few lines that arrived.
+    @Test func aFirstPageCutShortKeepsWhereItStarted() async throws {
+        let soju = FakeSoju(limit: 50)
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let vela = try wired.channel("#vela")
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        for index in 1...80 { soju.message(from: "erin", "missed \(index)") }
+        soju.cutPage(for: "erin", after: 10)
+        try await wired.reconnect()
+        try await waitUntil { session.buffer(named: "erin")?.lines.count == 10 }
+        try await wired.drop()
+        try await wired.reconnect()
+        let erin = try wired.channel("erin")
+        let all = await arrives { texts(erin, prefix: "missed").count == 80 }
+        #expect(all, "Only \(texts(erin, prefix: "missed").count) of 80 arrived")
+        #expect(texts(erin, prefix: "missed") == (1...80).map { "missed \($0)" })
+    }
+
+    /// Pages sized before the server says its limit (a private conversation
+    /// asks as soon as Vela's welcomed) come back at that limit: they count
+    /// as full, so the catch-up goes on rather than stopping with a hole.
+    @Test func pagesSizedBeforeTheServersLimitStillPage() async throws {
+        let soju = FakeSoju(limit: 50)
+        soju.sendISupportLate()
+        let database = try VelaDatabase.inMemory()
+        let config = Self.config
+        let session = NetworkSession(config: config, database: database, transportFactory: soju.factory.makeTransport)
+        let host = FakeHost()
+        host.factory = soju.factory
+        host.behavior.autoReconnect = false
+        session.host = host
+        defer { session.shutdown() }
+        // erin's conversation is open, as a relaunch with history saved
+        // restores it, and her last message is saved.
+        let seen = soju.message(from: "erin", "seen")
+        try await database.append([MessageRecord(
+            networkID: config.id, bufferName: "erin", msgid: seen.msgid,
+            time: Date(timeIntervalSince1970: Double(seen.ms) / 1000), kind: "message", nick: "erin", text: "seen"
+        )])
+        let erin = session.ensureBuffer(name: "erin", kind: .query)
+        for index in 1...80 { soju.message(from: "erin", "missed \(index)") }
+        session.connect()
+        let all = await arrives { texts(erin, prefix: "missed").count == 80 }
+        #expect(all, "Only \(texts(erin, prefix: "missed").count) of 80 arrived")
+        try await waitUntil { session.catchingUp.isEmpty }
+        #expect(erin.historyGapFloor == nil)
+    }
+
+    /// A burst stamped within one millisecond (servers that keep whole
+    /// seconds), split across two pages, shows in the order it was said.
+    @Test func aBurstSplitAcrossPagesKeepsItsOrder() async throws {
+        let soju = FakeSoju(limit: 50)
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let vela = try wired.channel("#vela")
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        soju.burst("ada", in: "#vela", (1...5).map { "burst \($0)" })
+        for index in 1...47 { soju.say("ada", in: "#vela", "after \(index)") }
+        try await wired.reconnect()
+        let all = await arrives { texts(vela, prefix: "burst").count == 5 && wired.session.catchingUp.isEmpty }
+        #expect(all)
+        #expect(texts(vela, prefix: "burst") == (1...5).map { "burst \($0)" })
+        #expect(texts(vela, prefix: "after") == (1...47).map { "after \($0)" })
     }
 
     /// A conversation closed while it catches up stays closed: its catch-up
@@ -499,7 +777,9 @@ struct ChatHistoryCatchUpTests {
         let erin = try wired.channel("erin")
         try await waitUntil { texts(erin, prefix: "missed").count == 50 && soju.heldPages.count == 1 }
         session.close(erin)
-        #expect(session.catchingUp.isEmpty)
+        #expect(session.catchingUp["erin"] == nil)
+        // (#vela's own catch-up may still be on its way.)
+        try await waitUntil { session.catchingUp.isEmpty }
         #expect(session.catchUpPagesSent == 0)
         soju.releasePages()
         // Something said after the page: once it's here, so is the page.
@@ -531,7 +811,7 @@ struct ChatHistoryCatchUpTests {
         let asked = soju.requests.count
         try await wired.reconnect()
 
-        try await waitUntil { session.catchingUp.isEmpty }
+        try await waitUntil { session.catchingUp.isEmpty && vela.historyGapFloor != nil }
         // The newest, with nothing missing in between. (Each page before
         // the first starts at the oldest line so far, in case lines stamped
         // alike were cut off, so 200 lines brought hold a few copies.)
@@ -556,9 +836,52 @@ struct ChatHistoryCatchUpTests {
         #expect(wired.host.notable.isEmpty)
     }
 
-    /// A catch-up the connection drops in the middle starts over next time
-    /// from the same message, so the pages it never got aren't skipped.
-    @Test func aCatchUpCutShortStartsOverFromTheSamePlace() async throws {
+    /// Scrolling up while a catch-up is still bringing pages: once the
+    /// catch-up stops at its limit and leaves a gap, what that scroll asked
+    /// for would land above the gap, so it's dropped, and the gap still
+    /// fills from the oldest line the catch-up brought. Nothing between is
+    /// skipped.
+    @Test func scrollingUpDuringACatchUpDoesntSkipItsGap() async throws {
+        let soju = FakeSoju(limit: 50)
+        // Older than Vela has: the first connection brings the newest 50.
+        for index in 1...60 { soju.say("ada", in: "#vela", "ancient \(index)") }
+        let wired = try await connect(soju, scrollback: 200)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let vela = try wired.channel("#vela")
+        try await waitUntil { texts(vela, prefix: "ancient").count == 50 }
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        for index in 1...300 { soju.say("ada", in: "#vela", "missed \(index)") }
+        // The catch-up's last page waits, and the scroll's after it.
+        soju.holdPages(skipping: 2)
+        try await wired.reconnect()
+        try await waitUntil { soju.heldPages.count == 1 }
+        await session.loadOlderHistory(for: vela)
+        try await waitUntil { soju.heldPages.count == 2 }
+        soju.releasePages()
+        try await waitUntil { session.catchingUp.isEmpty && !vela.isLoadingHistory && session.historyRequests.isEmpty }
+        #expect(vela.historyGapFloor != nil)
+        #expect(texts(vela, prefix: "ancient").isEmpty)
+
+        for _ in 0..<10 where vela.hasMoreHistory {
+            await session.loadOlderHistory(for: vela)
+            try await waitUntil { !vela.isLoadingHistory }
+        }
+        #expect(texts(vela, prefix: "missed") == (1...300).map { "missed \($0)" })
+        #expect(texts(vela, prefix: "seen") == ["seen"])
+        #expect(texts(vela, prefix: "ancient") == (1...60).map { "ancient \($0)" })
+    }
+
+    /// A catch-up the connection drops in the middle (a page that never
+    /// comes, or one cut off partway) picks up next time: what came since
+    /// the newest line it had, then on from the oldest whole page it
+    /// brought, down to where it started. Nothing's skipped, and the newest
+    /// pages aren't fetched again.
+    @Test(arguments: [false, true])
+    func aCatchUpCutShortPicksUpWhereItStopped(pageCutPartway: Bool) async throws {
         let soju = FakeSoju(limit: 50)
         let wired = try await connect(soju)
         defer { wired.session.shutdown() }
@@ -568,29 +891,44 @@ struct ChatHistoryCatchUpTests {
         try await waitUntil { texts(vela, prefix: "seen").count == 1 }
 
         try await wired.drop()
-        for index in 1...120 { soju.say("ada", in: "#vela", "missed \(index)") }
-        soju.holdPages()
-        try await wired.reconnect()
-        // The newest page arrived; the page before it never does.
-        try await waitUntil { texts(vela, prefix: "missed").count == 50 && soju.heldPages.count == 1 }
+        var newest = seen
+        for index in 1...120 { newest = soju.say("ada", in: "#vela", "missed \(index)") }
+        if pageCutPartway {
+            // The page before the newest brings its oldest 10 lines, then
+            // the connection drops.
+            soju.cutPage(for: "#vela", subcommand: "BEFORE", after: 10)
+            try await wired.reconnect()
+            try await waitUntil { texts(vela, prefix: "missed").count == 60 }
+        } else {
+            soju.holdPages()
+            try await wired.reconnect()
+            // The newest page arrived; the page before it never does.
+            try await waitUntil { texts(vela, prefix: "missed").count == 50 && soju.heldPages.count == 1 }
+        }
         try await wired.drop()
         soju.forgetHeldPages()
         for index in 121...125 { soju.say("ada", in: "#vela", "missed \(index)") }
+        let asked = soju.requests.count
         try await wired.reconnect()
 
         let all = await arrives { texts(vela, prefix: "missed").count == 125 }
         #expect(all, "Only \(texts(vela, prefix: "missed").count) of 125 missed lines arrived")
         #expect(texts(vela, prefix: "missed") == (1...125).map { "missed \($0)" })
-        #expect(soju.requests.contains("CHATHISTORY LATEST #vela timestamp=\(FakeSoju.stamp(seen.ms)) 50"))
+        let again = Array(soju.requests.dropFirst(asked)).filter { $0.contains(" #vela ") }
+        #expect(again.first == "CHATHISTORY LATEST #vela timestamp=\(FakeSoju.stamp(newest.ms)) 50")
+        #expect(!again.contains("CHATHISTORY LATEST #vela timestamp=\(FakeSoju.stamp(seen.ms)) 50"))
         try await waitUntil { session.catchingUp.isEmpty }
         #expect(vela.unfinishedCatchUpFloor == nil)
         #expect(vela.historyGapFloor == nil)
     }
 
-    /// A page the server can't send (FAIL): the conversation keeps what it
-    /// has, and the rest waits for scrolling up, which asks again. Nothing
-    /// is left loading.
-    @Test func aPageThatFailsLeavesTheRestForScrollingUp() async throws {
+    /// A page the server can't send (FAIL), in each form servers use, with
+    /// or without the target: the conversation keeps what it has, quietly
+    /// (a note in the console, not an error in the conversation), and the
+    /// rest waits for scrolling up. A gap the server can't send either
+    /// waits for the next connection rather than failing at every scroll.
+    @Test(arguments: [FakeSoju.FailForm.naming, .withoutTarget, .withTimestamp, .bare])
+    func aPageThatFailsLeavesTheRestForScrollingUp(form: FakeSoju.FailForm) async throws {
         let soju = FakeSoju(limit: 50)
         let wired = try await connect(soju)
         defer { wired.session.shutdown() }
@@ -601,21 +939,98 @@ struct ChatHistoryCatchUpTests {
 
         try await wired.drop()
         for index in 1...80 { soju.say("ada", in: "#vela", "missed \(index)") }
-        soju.failPages()
+        soju.failPages(form)
         try await wired.reconnect()
-        try await waitUntil { session.catchingUp.isEmpty && texts(vela, prefix: "missed").count == 50 }
+        try await waitUntil { session.catchingUp.isEmpty && texts(vela, prefix: "missed").count == 50 && session.historyRequests.isEmpty }
         #expect(vela.historyGapFloor != nil)
         #expect(!vela.isLoadingHistory)
+        #expect(session.catchUpPagesSent == 0)
+        let errors = { (session.serverBuffer.lines + vela.lines).filter { $0.kind == .error && $0.text.hasPrefix("CHATHISTORY") }.count }
+        #expect(session.serverBuffer.lines.contains { $0.kind != .error && $0.text.hasPrefix("CHATHISTORY") })
+        #expect(errors() == 0)
 
-        // Scrolling up while it still fails stops loading, and tries again.
+        // Scrolling up while it still fails stops loading, says so once,
+        // and doesn't ask again on this connection.
         await session.loadOlderHistory(for: vela)
-        try await waitUntil { !vela.isLoadingHistory }
+        try await waitUntil { !vela.isLoadingHistory && session.historyRequests.isEmpty }
         #expect(vela.historyGapFloor != nil)
-        soju.failPages(false)
+        #expect(errors() == 1)
+        let asked = soju.requests.count
+        soju.failPages(nil)
         await session.loadOlderHistory(for: vela)
-        try await waitUntil { !vela.isLoadingHistory && vela.historyGapFloor == nil }
+        #expect(soju.requests.count == asked)
+        #expect(!vela.isLoadingHistory)
+
+        // Next connection, it asks again.
+        try await wired.drop()
+        let rejoined = soju.requests.count
+        try await wired.reconnect()
+        // (Its catch-up finds nothing new.)
+        try await waitUntil { session.catchingUp.isEmpty && soju.requests.dropFirst(rejoined).contains { $0.contains(" #vela ") } }
+        for _ in 0..<3 where vela.historyGapFloor != nil {
+            await session.loadOlderHistory(for: vela)
+            try await waitUntil { !vela.isLoadingHistory }
+        }
+        #expect(vela.historyGapFloor == nil)
         #expect(texts(vela, prefix: "missed") == (1...80).map { "missed \($0)" })
         #expect(texts(vela, prefix: "seen") == ["seen"])
+    }
+
+    /// A page that gets no answer at all gives up after a while, so
+    /// nothing waits for it forever: the catch-up keeps what it has, and
+    /// the next request is matched to its own answer.
+    @Test func aPageWithNoAnswerGivesUp() async throws {
+        let soju = FakeSoju(limit: 50)
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        session.historyAnswerTimeout = .milliseconds(300)
+        let vela = try wired.channel("#vela")
+        soju.say("ada", in: "#vela", "seen")
+        try await waitUntil { texts(vela, prefix: "seen").count == 1 }
+
+        try await wired.drop()
+        for index in 1...80 { soju.say("ada", in: "#vela", "missed \(index)") }
+        soju.ignorePages()
+        try await wired.reconnect()
+        try await waitUntil { session.catchingUp.isEmpty && session.historyRequests.isEmpty && vela.historyGapFloor != nil }
+        #expect(texts(vela, prefix: "missed").count == 50)
+        #expect(session.catchUpPagesSent == 0)
+    }
+
+    /// Answers are matched to what was asked even when one gets a FAIL
+    /// that doesn't say which: scrolling up after it isn't taken for the
+    /// failed page (its spinner never sticks), and channels' catch-ups go
+    /// on taking turns.
+    @Test func aFailWithoutATargetKeepsAnswersMatched() async throws {
+        let channels = ["#a", "#b", "#c"]
+        let soju = FakeSoju(channels: channels, limit: 50)
+        let wired = try await connect(soju)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        for channel in channels { soju.say("ada", in: channel, "seen") }
+        try await waitUntil { channels.allSatisfy { (try? texts(wired.channel($0), prefix: "seen").count) == 1 } }
+
+        try await wired.drop()
+        for index in 1...120 {
+            for channel in channels { soju.say("ada", in: channel, "missed \(index)") }
+        }
+        // #a's second page fails without naming it; the rest answer.
+        soju.failPages(.withoutTarget, for: "#a")
+        try await wired.reconnect()
+        try await waitUntil { session.catchingUp.isEmpty && (try? wired.channel("#a").historyGapFloor) != nil }
+        soju.failPages(nil)
+        for channel in ["#b", "#c"] {
+            #expect(try texts(wired.channel(channel), prefix: "missed") == (1...120).map { "missed \($0)" })
+        }
+        let a = try wired.channel("#a")
+        #expect(a.historyGapFloor != nil)
+        for _ in 0..<3 where a.historyGapFloor != nil {
+            await session.loadOlderHistory(for: a)
+            try await waitUntil { !a.isLoadingHistory }
+        }
+        #expect(texts(a, prefix: "missed") == (1...120).map { "missed \($0)" })
+        #expect(session.catchUpPagesSent == 0)
     }
 
     // MARK: Many channels

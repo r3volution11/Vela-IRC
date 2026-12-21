@@ -265,11 +265,18 @@ public final class BufferModel: Identifiable, Hashable {
     /// comes from the server until it reaches this, never from what's
     /// saved, which would skip them. Nil when there's no such gap.
     @ObservationIgnored internal var historyGapFloor: Date?
+    /// Where the next page of that gap ends: the oldest line fetched above
+    /// it, whatever older history has loaded above that since.
+    @ObservationIgnored internal var historyGapTop: Date?
     /// Where a catch-up that hasn't finished started: the newest message
     /// Vela had before it. A catch-up cut short (the connection dropped
     /// again) brought the newest lines first, so the next one starts here
     /// too, not after them.
     @ObservationIgnored internal var unfinishedCatchUpFloor: Date?
+    /// The oldest line that unfinished catch-up brought, every line from
+    /// it to the newest being here: the next one picks up from it once it
+    /// has what came since, rather than fetching the newest pages again.
+    @ObservationIgnored internal var unfinishedCatchUpOldest: Date?
 
     public init(id: BufferID, name: String, kind: BufferKind) {
         self.id = id
@@ -329,13 +336,15 @@ public final class BufferModel: Identifiable, Hashable {
     // MARK: Internal mutation
 
     /// Adds a line in time order. Returns false, adding nothing, for a
-    /// copy of a line already here (see `isCopy(_:of:)`).
+    /// copy of a line already here (see `isCopy(_:of:)`). `page`: the
+    /// history batch it came in, whose lines keep the server's order among
+    /// lines stamped alike.
     @discardableResult
-    func append(_ line: ChatLine, limit: Int) -> Bool {
+    func append(_ line: ChatLine, limit: Int, page: String? = nil) -> Bool {
         if let msgid = line.msgid, lines.suffix(200).contains(where: { $0.msgid == msgid }) { return false }
         if line.isHistory, line.msgid == nil, containsCopy(of: line) { return false }
         if let last = lines.last, last.time > line.time {
-            guard insertInPlace(line) else { return false }
+            guard insertInPlace(line, page: page) else { return false }
         } else {
             lines.append(line)
         }
@@ -346,23 +355,50 @@ public final class BufferModel: Identifiable, Hashable {
         return true
     }
 
-    /// Puts one line older than the newest where it goes, as
-    /// `insertSorted([line])` would, without sorting every line again:
-    /// catching up after a reconnect brings missed lines a page at a time,
-    /// each older than the lines already here. Returns false, adding
-    /// nothing, when the line is already here (by id, or by msgid further
-    /// back than `append` looks). `append` has already looked for copies.
-    private func insertInPlace(_ line: ChatLine) -> Bool {
-        if lines.contains(where: { $0.id == line.id }) { return false }
-        if let msgid = line.msgid, lines.contains(where: { $0.msgid == msgid }) { return false }
-        // After any line stamped the same, as a stable sort leaves it.
+    /// Where the last line of a history page went in, so the page's next
+    /// line stamped the same goes after it.
+    @ObservationIgnored private var lastPageInsert: (page: String, index: Int, id: UUID)?
+
+    /// Puts one line older than the newest where it goes, without sorting
+    /// every line again: catching up after a reconnect brings missed lines
+    /// a page at a time, each older than the lines already here. Returns
+    /// false, adding nothing, when the line is already here (by id, or by
+    /// msgid further back than `append` looks: a copy from the server has
+    /// the same stamp, so only lines stamped within a millisecond of it are
+    /// looked at). `append` has already looked for copies without a msgid.
+    ///
+    /// A live line goes after any stamped the same. A history page's lines
+    /// are older than the pages fetched after them, so the page's first
+    /// goes before lines stamped the same, and each after it follows the
+    /// one before: a burst in one second, split across two pages (servers
+    /// that keep whole seconds), stays in order.
+    private func insertInPlace(_ line: ChatLine, page: String?) -> Bool {
+        let near = index(where: { $0.time < line.time.addingTimeInterval(-0.001) })
+        let past = index(where: { $0.time <= line.time.addingTimeInterval(0.001) })
+        if lines[near..<past].contains(where: { $0.id == line.id || (line.msgid != nil && $0.msgid == line.msgid) }) { return false }
+        // The first after any stamped the same, and the first of them.
+        let after = index(where: { $0.time <= line.time })
+        var position = after
+        if let page {
+            position = index(where: { $0.time < line.time })
+            if let last = lastPageInsert, last.page == page, last.index < lines.count, lines[last.index].id == last.id {
+                position = min(max(position, last.index + 1), after)
+            }
+            lastPageInsert = (page, position, line.id)
+        }
+        lines.insert(line, at: position)
+        return true
+    }
+
+    /// The first index whose line doesn't satisfy `isBefore` (lines are in
+    /// time order, so those that do come first).
+    private func index(where isBefore: (ChatLine) -> Bool) -> Int {
         var low = 0, high = lines.count
         while low < high {
             let mid = (low + high) / 2
-            if lines[mid].time <= line.time { low = mid + 1 } else { high = mid }
+            if isBefore(lines[mid]) { low = mid + 1 } else { high = mid }
         }
-        lines.insert(line, at: low)
-        return true
+        return low
     }
 
     /// Forgets the lines older than `time` (they're still saved, and on the
