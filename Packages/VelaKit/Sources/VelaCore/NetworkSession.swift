@@ -1186,7 +1186,17 @@ public final class NetworkSession: Identifiable {
         if historyStorage.loads { writeBuffer { try await $0.markRedacted(msgid: msgid, in: key) } }
     }
 
+    /// Whether the bouncer's networks heard here are the bouncer's list:
+    /// soju (0.11) sends its list to every connection that asks for its
+    /// changes, one bound to a network too, and only the control
+    /// connection's is the list. Taken from a network's own connection, it
+    /// would add that network again, under itself.
+    private var listsBouncerNetworks: Bool {
+        config.parentNetworkID == nil && config.bouncerNetworkID == nil
+    }
+
     private func handleBouncer(_ message: IRCMessage) {
+        guard listsBouncerNetworks else { return }
         guard message.param(0) == "NETWORK", let netid = message.param(1), let attrs = message.param(2) else { return }
         var networks = bouncerNetworks
         if attrs == "*" {
@@ -1394,7 +1404,7 @@ public final class NetworkSession: Identifiable {
         case "draft/chathistory-targets", "chathistory-targets":
             missedConversationsStarted(batch)
         case "soju.im/bouncer-networks":
-            bouncerBatchIDs.insert(batch.id)
+            if listsBouncerNetworks { bouncerBatchIDs.insert(batch.id) }
         default:
             break
         }
