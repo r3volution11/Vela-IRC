@@ -462,7 +462,8 @@ export function impact(change) {
   const changedMedia = new Set(change.files.filter((file) => /^website\/public\/(screenshots|videos)\//.test(file)))
   const shotChanged = (name) => changedMedia.has(`website/public/screenshots/${name}.webp`)
   const retaken = {
-    mac: media.mac.filter(shotChanged),
+    // `layouts` and `tweaks` are folders of the home page's showcase.
+    mac: media.mac.filter((name) => shotChanged(name) || [...changedMedia].some((file) => file.startsWith(`website/public/screenshots/${name}/`))),
     touch: media.touch.filter((name) => [name, `iphone-${name}`, `ipad-${name}`].some((file) => shotChanged(`ios/${file}`))),
     clips: media.clips.filter(({ name, devices }) => devices.some((device) => changedMedia.has(`website/public/videos/${device}-${name}.mp4`))).map((c) => c.name),
   }

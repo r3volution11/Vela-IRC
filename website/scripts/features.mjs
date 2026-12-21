@@ -76,7 +76,7 @@ export const FEATURES = {
     home: ['guide/adding-a-network'],
     code: [
       kit('VelaIRC/**'),
-      core('{NetworkSession,NickPrompt,Nickname,CTCPReplies}.swift'),
+      core('{NetworkSession,NickPrompt,Nickname}.swift'),
       store('{NetworkConfig,NetworkConfigStore,Keychain,KeychainStores,YourIdentity}.swift'),
       ui('Settings/{NetworksPane,NetworkEditorView,NetworkDraft,AddNetworkChooser,NetworkTouchReorder}.swift'),
       ui('Chat/{ConnectionBubble,NickRequestPrompt}.swift'),
@@ -88,7 +88,7 @@ export const FEATURES = {
   bouncers: {
     label: 'Bouncers (ZNC and soju)',
     home: ['guide/bouncers'],
-    code: [core('NetworkSession+{Bouncer,ReadMarkers}.swift')],
+    code: [core('NetworkSession+{Bouncer,ReadMarkers,CatchUp}.swift')],
     settings: ['channels.bouncerCloseRemoves'],
     changelog: [/bouncer/i, /\bsoju\b/i, /\bznc\b/i, /chathistory|chat history/i, /read markers?/i],
   },
@@ -182,9 +182,9 @@ export const FEATURES = {
   'user-menu': {
     label: 'The user menu and moderation',
     home: ['guide/user-menu'],
-    code: [ui('Members/UserMenuView.swift'), core('{UserMenu,ChannelPrivileges}.swift'), core('NetworkSession+Moderation.swift')],
+    code: [ui('Members/UserMenuView.swift'), core('{UserMenu,ChannelPrivileges,CTCPReplies}.swift'), core('NetworkSession+Moderation.swift')],
     settings: ['moderation.'],
-    changelog: [/user menu|someone's menu/i, /moderat/i, /\b(kicks?|kicked|bans?|banned|quiets?)\b|ban masks?/i, /\bwhois\b/i, /\bmention\b in/i],
+    changelog: [/user menu|someone's menu/i, /^(mention|whois|ping|ctcp|invite to|copy nick)\b/i, /moderat/i, /\b(kicks?|kicked|bans?|banned|quiets?)\b|ban masks?/i, /\bwhois\b/i, /\bmention\b in/i],
   },
   'report-and-hide': {
     label: 'Report, ignore, hide and the Community Terms',
@@ -205,6 +205,7 @@ export const FEATURES = {
     code: [
       ui('Chat/Messages/**'),
       ui('Chat/MessageListView.swift'),
+      ui('Components/Components.swift'),
       ui('Foundation/ChatStyle.swift'),
       ui('Settings/{MessagesPane,MessageFormatEditor,MessagePreview,TimestampPositionRows}.swift'),
       ui('Commands/{TimestampCommands,UnreadCommands}.swift'),
@@ -234,7 +235,7 @@ export const FEATURES = {
   'slash-commands': {
     label: 'Slash commands',
     home: ['reference/slash-commands'],
-    code: [core('InputCommand.swift')],
+    code: [core('{InputCommand,CTCPReplies}.swift')],
     settings: [],
     changelog: [/slash commands?/i, /(^|[\s`])\/[a-z]{2,}\b/i],
   },
@@ -313,7 +314,6 @@ export const FEATURES = {
       ui('Chat/{CatchUp,Translation}/**'),
       ui('Settings/Intelligence/{IntelligencePane,IntelligenceCatchUpSection,IntelligenceTranslationSection}.swift'),
       ui('Commands/{CatchUpCommands,TranslationCommands}.swift'),
-      core('NetworkSession+CatchUp.swift'),
       store('PrivateCloudComputeAvailability.swift'),
     ],
     settings: ['intelligence.catchUp', 'intelligence.privateCloudCompute', 'translation.', 'input.writingTools'],
@@ -430,7 +430,7 @@ export const FEATURES = {
     home: ['guide/accessibility'],
     code: [
       ui('Settings/AccessibilityPane.swift'),
-      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea}.swift'),
+      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea}.swift'),
       ui('Chat/Messages/{MessageAccessibility,MessageRotors,MessageKeyboard,MessageKeyboardTouch}.swift'),
       ui('Components/AccessibilityDefaultAction.swift'),
       kit('VelaTheme/{ColorBlindNickPalette,ColorVision}.swift'),
@@ -452,7 +452,7 @@ export const FEATURES = {
     code: [
       kit('VelaIntents/{Entities,Integration,Intents,Siri,Snippets}/**'),
       kit('VelaIntents/VelaIntentsPackage.swift'),
-      core('AppModel+Intents.swift'),
+      core('{AppModel+Intents,SavedMessages}.swift'),
       ui('Settings/Integrations/SiriShortcutsRows.swift'),
       'Vela/VelaShortcuts.swift',
     ],
@@ -478,7 +478,7 @@ export const FEATURES = {
   ircv3: {
     label: 'IRCv3 support',
     home: ['reference/ircv3'],
-    code: [kit('VelaIRC/{CapNegotiator,IRCMessage,ISupport}.swift')],
+    code: [kit('VelaIRC/{CapNegotiator,IRCMessage,ISupport}.swift'), core('NetworkSession+{CatchUp,ReadMarkers}.swift')],
     settings: [],
     changelog: [/ircv3|\bcap(abilit(y|ies))?\b|message tags?/i, /chathistory|draft\/|server-time|account-tag|extended-join|away-notify|labeled-response|batch/i],
   },
@@ -507,8 +507,8 @@ export const GENERAL_PAGES = ['help/license']
 export const INTERNAL = [
   ui('DevTools/**'),
   ui('Notices/**'),
-  ui('Components/{Components,NoticeCapsule,ThemedScroller}.swift'),
-  ui('Foundation/{Beep,DemoArguments,FocusArea,MemoryPressure,PickedFiles,Platform,ScrollBenchmark,ScrollBenchmarkMedia,ScrollBenchmarkTouch,SnapshotSupport,UIState}.swift'),
+  ui('Components/{NoticeCapsule,ThemedScroller}.swift'),
+  ui('Foundation/{Beep,DemoArguments,MemoryPressure,PickedFiles,Platform,ScrollBenchmark,ScrollBenchmarkMedia,ScrollBenchmarkTouch,SnapshotSupport,UIState}.swift'),
   core('{VelaCore,AppModel,Models,PendingWork,BufferScopeList,WindowNotices,DemoClock,DemoContent,DemoScratch,DevSimulator,ScrollBenchmarkContent}.swift'),
   store('{AppPaths,FileSupport,LaunchRecord}.swift'),
   kit('VelaFoundation/{DeviceWords,EditDistance}.swift'),
