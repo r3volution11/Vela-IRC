@@ -13,7 +13,7 @@ Vela only makes connections for things you've set up or turned on, on every devi
 
 | Connection | When | What the other side learns |
 | --- | --- | --- |
-| **IRC servers and bouncers you add** | While connected, encrypted with TLS by default. On iPhone and iPad, Vela stays connected for about 25 seconds after you leave it, then disconnects until you're back: see [In the background](#background) | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. When you open [Report](#report), the server you're connected to is also asked who runs it (`ADMIN`), and nothing about what you're reporting. |
+| **IRC servers and bouncers you add** | While connected, encrypted with TLS by default. On iPhone and iPad, Vela's connections stay open while iOS suspends it in the background, until a server lets them go (or, with **Keep connections open in the background** off, for about 25 seconds): see [In the background](#background) | What any IRC server sees: your IP address (or your bouncer's), nickname and messages. When you open [Report](#report), the server you're connected to is also asked who runs it (`ADMIN`), and nothing about what you're reporting. |
 | **velairc.app** (hosted by GitHub Pages), from Vela for Mac downloaded from this site | Once a day, while **Check for updates automatically** is on (it's on by default), and when you choose **Check for Updates…**. Never on iPhone and iPad, or in Vela from the Mac App Store | Your IP address and Vela's version, as any download of a web page would. See [Updates](#updates). |
 | **GitHub** | When you install an update in Vela for Mac downloaded from this site | Your IP address and which version you download. |
 | **Your iCloud** (iCloud Drive and iCloud Keychain) | Only with **Sync with iCloud** on (it's off until you turn it on, on each device) | Your settings, networks and themes, as files in your iCloud Drive, and your passwords, in iCloud Keychain. Apple stores them for you; Vela's developers never see them. No messages. See [iCloud sync](#icloud-sync). |
@@ -126,15 +126,15 @@ This is how IRC works in any client, but it's worth knowing:
 
 - **Your host or IP address**, unless your network gives you a cloak or you connect through a bouncer.
 - **CTCP replies.** Like most IRC clients, Vela answers `VERSION`, `TIME` (your local time) and `PING` requests automatically. Its `VERSION` reply names Vela's version and your device's system, without the system's version, and links Vela's source code: `Vela 2.0 on iPadOS — https://github.com/r3volution11/Vela-IRC` (`macOS`, `iOS` or `iPadOS`).
-- **When Vela goes to the background on iPhone or iPad,** about 25 seconds after you leave it, it quits its networks with the message "Vela went to the background", which people in your channels see, and joins again when you come back. Through a bouncer, only Vela's connection to the bouncer closes, and the bouncer stays in your channels. See [In the background](#background).
+- **When iOS suspends Vela on iPhone or iPad,** about 25 seconds after you leave it, people in your channels see you as still there. If you're away for more than a few minutes, the server notices that Vela doesn't answer, and they see you leave with a ping timeout. With **Keep connections open in the background** off, Vela quits its networks instead, with the message "Vela went to the background", and joins again when you come back. Through a bouncer, only Vela's connection to the bouncer closes, and the bouncer stays in your channels. See [In the background](#background).
 - **Typing indicators**, on servers that support them. Turn off **Send typing indicators** in **Settings → Messages → Typing** to keep your typing private.
 
 ## In the Background on iPhone and iPad {#background}
 
 Vela has no server and no push service, so nothing keeps your connections open for it, and nothing about your channels passes through anyone else.
 
-- **Vela stays connected for about 25 seconds** after you switch to another app or lock the screen, so a quick look elsewhere doesn't drop you. Then it disconnects from every network, politely, and reconnects when you come back.
-- **Notifications come only while Vela is connected:** while it's open, and in those 25 seconds. A mention after that doesn't notify you; you see it when you open Vela, if your network or [bouncer](/guide/bouncers) keeps history.
+- **Vela keeps going for about 25 seconds** after you switch to another app or lock the screen, so a quick look elsewhere doesn't drop you. Then iOS suspends it. Its connections stay open, and when you come back Vela checks each one with a `PING`, which goes only to that network's server or your bouncer, and reconnects only one that doesn't answer. With **Keep connections open in the background** off (**Settings → Networks**), Vela disconnects from every network instead, politely, and reconnects when you come back.
+- **Notifications come only while Vela is running:** while it's open, and in those 25 seconds. A mention after that doesn't notify you; you see it when you open Vela, if its connection lasted, or your network or [bouncer](/guide/bouncers) keeps history.
 - **A bouncer keeps your place.** It stays in your channels while Vela is away and gives Vela what you missed when it reconnects. See [Why a bouncer](/guide/bouncers#why-a-bouncer).
 
 On a Mac, Vela stays connected while it's open, in the background too.

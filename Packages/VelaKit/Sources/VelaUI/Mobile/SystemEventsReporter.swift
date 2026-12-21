@@ -38,6 +38,10 @@ private struct SystemEventsReporter: ViewModifier {
                     grace.enterForeground()
                     AppLifecycle.report(.becameActive)
                 case .inactive:
+                    // On screen again, if it was in the background, though
+                    // not yet active (an alert over it, say): the open
+                    // connections check themselves now.
+                    grace.enterForeground()
                     AppLifecycle.report(.resignedActive)
                 case .background:
                     grace.enterBackground()
@@ -49,17 +53,21 @@ private struct SystemEventsReporter: ViewModifier {
     }
 }
 
-/// Keeps Vela connected for a short while in the background, so a moment
-/// in another app doesn't leave and rejoin every network, then reports
-/// `.suspending` (VelaCore disconnects politely, `AppModel`) while iOS
-/// still gives Vela time to send its QUIT. Back in the foreground,
-/// `.resuming` reconnects, but only if it got that far.
+/// Keeps Vela running for a short while in the background, so a moment in
+/// another app goes on live, then reports `.suspending` while iOS still
+/// gives Vela time to act on it (`AppModel.systemWillSuspend()`): it leaves
+/// its connections open for iOS to suspend, or, with
+/// `connection.keepOpenInBackground` off, quits every network politely.
+/// Back in the foreground, on screen (`.inactive`) or active, `.resuming`
+/// checks the open connections, or reconnects, but only if it got that
+/// far.
 @MainActor
 private final class BackgroundGrace {
-    /// How long Vela stays connected in the background: within the time
-    /// iOS grants a background task (about 30 seconds).
+    /// How long Vela runs in the background: within the time iOS grants a
+    /// background task (about 30 seconds).
     static let duration: Duration = .seconds(25)
-    /// Time for the QUITs to go out before iOS suspends Vela.
+    /// Time for the QUITs to go out, or the keepalives to stop and the
+    /// history to be written, before iOS suspends Vela.
     static let quitTime: Duration = .seconds(1)
 
     private var task: Task<Void, Never>?
@@ -79,6 +87,8 @@ private final class BackgroundGrace {
         }
     }
 
+    /// Back on screen; nothing to do if Vela never left (or is leaving:
+    /// `.inactive` comes on the way to the background too).
     func enterForeground() {
         task?.cancel()
         task = nil

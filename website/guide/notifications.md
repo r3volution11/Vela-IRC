@@ -58,8 +58,8 @@ On <Device mac>macOS 27</Device><Device iphone>iOS 27</Device><Device ipad>iPadO
 Vela has no push notifications. It connects to IRC itself, from your iPhone or iPad, and no server of Vela's listens to your channels for it, so it can only notify you while it's connected:
 
 - **While Vela is open,** notifications work as on a Mac, except for the conversation in front of you.
-- **For about 25 seconds after you leave it,** by switching apps or locking the screen, Vela stays connected and still notifies you. Then iOS needs it to stop, so it leaves IRC until you come back. See [When You Leave Vela](/guide/getting-around#background).
-- **What's said while it's away** reaches Vela only through a [bouncer](/guide/bouncers#why-a-bouncer), or a server with chat history. When Vela comes back, it fills in what you missed: mentions go in [Activity](/guide/activity) and count in the app icon's [badge](#dock-badge), without banners or sounds for old messages.
+- **For about 25 seconds after you leave it,** by switching apps or locking the screen, Vela keeps going and still notifies you. Then iOS suspends it until you come back. See [When You Leave Vela](/guide/getting-around#background).
+- **What's said while it's suspended** comes in when you're back, if Vela's connection lasted (it usually does for a few minutes), and otherwise only through a [bouncer](/guide/bouncers#why-a-bouncer), or a server with chat history. Either way, Vela fills in what you missed: mentions go in [Activity](/guide/activity) and count in the app icon's [badge](#dock-badge), without banners or sounds for old messages.
 
 ## Muting a Channel
 

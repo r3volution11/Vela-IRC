@@ -229,6 +229,10 @@ public final class AppModel: SessionHost {
     /// Sleep and wake, and app activation (``AppLifecycle``).
     @ObservationIgnored private var lifecycleObservation: AppLifecycle.Observation?
     @ObservationIgnored private var sessionsConnectedBeforeSleep: Set<UUID> = []
+    /// The networks left connected when iOS suspended Vela
+    /// (`connection.keepOpenInBackground`): each checks its connection
+    /// when Vela is back.
+    @ObservationIgnored private var sessionsKeptThroughSuspension: Set<UUID> = []
     @ObservationIgnored private var started = false
     @ObservationIgnored private var readyWaiters: [CheckedContinuation<Void, Never>] = []
     /// `siteRules` parsed from the settings value it was parsed from.
@@ -1145,8 +1149,13 @@ public final class AppModel: SessionHost {
     private func observeSystem() {
         lifecycleObservation = AppLifecycle.observe { [weak self] event in
             switch event {
+            #if os(macOS)
             case .suspending: self?.systemWillSleep()
             case .resuming: self?.systemDidWake()
+            #else
+            case .suspending: self?.systemWillSuspend()
+            case .resuming: self?.systemDidResume()
+            #endif
             // Switching to Vela stops a Dock bounce, and connects a network
             // whose password has come since it stopped for want of it.
             case .becameActive:
@@ -1215,6 +1224,33 @@ public final class AppModel: SessionHost {
             try? await Task.sleep(for: .seconds(2))
             for session in sessions where toReconnect.contains(session.id) { session.connect() }
         }
+    }
+
+    /// iOS is about to suspend Vela, 25 seconds after it went to the
+    /// background (`BackgroundGrace` in VelaUI). With
+    /// `connection.keepOpenInBackground` on, its connections stay open:
+    /// iOS usually leaves a suspended app's sockets alone for a few
+    /// minutes, so a longer trip to another app doesn't mean leaving and
+    /// rejoining every network. Off, Vela quits every network, as it does
+    /// when a Mac sleeps.
+    func systemWillSuspend() {
+        guard settings[.connectionKeepOpenInBackground] else {
+            systemWillSleep()
+            return
+        }
+        let kept = sessions.filter { $0.connectionState != .disconnected }
+        sessionsKeptThroughSuspension = Set(kept.map(\.id))
+        for session in kept { session.stayConnectedWhileSuspended() }
+    }
+
+    /// Back in the foreground after iOS suspended Vela: the networks left
+    /// connected check their connections at once, and those that quit
+    /// connect again (``systemDidWake()``).
+    func systemDidResume() {
+        let kept = sessionsKeptThroughSuspension
+        sessionsKeptThroughSuspension = []
+        for session in sessions where kept.contains(session.id) { session.checkConnectionAfterSuspension() }
+        systemDidWake()
     }
 
     /// Flush pending writes and quit politely.
