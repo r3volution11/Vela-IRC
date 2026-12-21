@@ -514,8 +514,7 @@ const expectShot = (path) => {
 }
 for (const theme of showcase.themes) {
   for (const layout of presets.filter((c) => c.axis === 'windowLayout'))
-    // Not Custom, which the showcase leaves out (LayoutShowcase.vue).
-    for (const style of presets.filter((c) => c.axis === 'messageStyle' && c.id !== 'custom'))
+    for (const style of presets.filter((c) => c.axis === 'messageStyle'))
       for (const density of presets.filter((c) => c.axis === 'density'))
         expectShot(`screenshots/layouts/${theme}-${layout.id}-${style.id}-${density.id}.webp`)
   for (const tweak of showcase.tweaks) for (const option of tweak.options) expectShot(`screenshots/tweaks/${theme}-${tweak.id}-${option.id}.webp`)
@@ -530,7 +529,7 @@ if (missingShots) warn(`${missingShots} layout showcase screenshot(s) missing; r
 
 const imageSizes = {}
 // The top level, screenshots/ and its folders (ios/…), and videos/ (the
-// clips and their posters), but not the layout showcase's 270 shots: it
+// clips and their posters), but not the layout showcase's 320 shots: it
 // sizes those itself, and every entry here ships in the site's JavaScript.
 // An entry is also how <Screenshot> and <DeviceVideo> know that a device's
 // own picture or clip exists (theme/deviceRules.ts).
