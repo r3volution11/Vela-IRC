@@ -844,8 +844,11 @@ struct QuickPresetRow: View {
     }
 
     /// On an iPhone's width the name goes above the pictures, which scroll
-    /// sideways: four of them are wider than the screen. So at the
-    /// accessibility text sizes, where the names under them are wider.
+    /// sideways: four of them are wider than the screen. At the
+    /// accessibility text sizes on iPhone and iPad the choices are a list
+    /// instead, each picture with its name beside it, as Settings → Presets
+    /// has one card to a row there: in a row, only two names that size fit
+    /// the screen, and the second was cut off mid-word.
     @CompactWidth private var isCompactWidth
     @LargeText private var isLargeText
 
@@ -870,7 +873,12 @@ struct QuickPresetRow: View {
             .accessibilityLabel(current == nil ? "\(axis.title), customized" : axis.title)
             .accessibilityAddTraits(.isHeader)
 
-            if stacks {
+            if isLargeText {
+                PresetChoicePicker(axis: axis, current: current, arrangement: VStackLayout(alignment: .leading, spacing: 10), choose: choose) { choice, state in
+                    PresetPictureTile(choice: choice, state: state, nameBeside: true)
+                }
+                .padding(.vertical, 4)
+            } else if stacks {
                 ScrollView(.horizontal) {
                     pictures
                         .padding(.vertical, 4)
@@ -894,47 +902,48 @@ struct QuickPresetRow: View {
     }
 }
 
-/// A choice's little picture with its name under it. Selected: an accent
-/// border and the name in the accent; the keyboard's ring is drawn outside
-/// it in the theme's focus color.
+/// A choice's little picture with its name under it, or beside it in a
+/// list (`nameBeside`, at the accessibility text sizes on iPhone and iPad).
+/// Selected: an accent border and the name in the accent, in a heavier
+/// weight; the keyboard's ring is drawn outside it in the theme's focus
+/// color.
 struct PresetPictureTile: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.reducesMotion) private var reduceMotion
-    @LargeText private var isLargeText
     let choice: PresetChoice
     let state: PresetItemState
+    var nameBeside = false
 
     @State private var isHovered = false
 
     /// 88 by 55 points: 32 × 20 pixels of 2¾ points.
     static let width: CGFloat = 88
+    static let height: CGFloat = width * CGFloat(PresetPixelArt.rows) / CGFloat(PresetPixelArt.columns)
 
     var body: some View {
-        let highContrast = increasesContrast
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        VStack(spacing: 5) {
-            PresetPixelPicture(choice: choice)
-                .frame(width: Self.width)
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(borderColor(highContrast: highContrast), lineWidth: borderWidth(highContrast: highContrast)))
-                .overlay {
-                    if state.isHighlighted {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2.5)
-                            .padding(-4)
-                            .accessibilityHidden(true)
-                    }
+        Group {
+            if nameBeside {
+                HStack(spacing: 12) {
+                    picture
+                    // On as many lines as it needs, broken only between
+                    // words.
+                    WholeWordsText(choice.name, size: 11, weight: state.isSelected ? .semibold : .regular)
+                        .foregroundStyle(nameColor)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            Text(choice.name)
-                .font(.ui(size: 11, weight: state.isSelected ? .semibold : .regular))
-                .foregroundStyle(theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground])
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                // At the accessibility text sizes on iPhone and iPad, as
-                // wide as the name, not the picture: the row scrolls.
-                .fixedSize(horizontal: isLargeText, vertical: false)
-                .frame(width: isLargeText ? nil : Self.width)
+            } else {
+                VStack(spacing: 5) {
+                    picture
+                    Text(choice.name)
+                        .font(.ui(size: 11, weight: state.isSelected ? .semibold : .regular))
+                        .foregroundStyle(nameColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(width: Self.width)
+                }
+            }
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
@@ -945,6 +954,29 @@ struct PresetPictureTile: View {
             tokens: [state.isSelected ? ThemeKey.accent : ThemeKey.settingsBorder, state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground],
             font: .system(size: 11)
         )
+    }
+
+    private var nameColor: Color {
+        theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground]
+    }
+
+    private var picture: some View {
+        let highContrast = increasesContrast
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        // In a list, its own height too: the row offers it only the
+        // name's, which squashed it.
+        return PresetPixelPicture(choice: choice)
+            .frame(width: Self.width, height: nameBeside ? Self.height : nil)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(borderColor(highContrast: highContrast), lineWidth: borderWidth(highContrast: highContrast)))
+            .overlay {
+                if state.isHighlighted {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(theme[ThemeKey.focusBorder], lineWidth: 2.5)
+                        .padding(-4)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 
     private func borderColor(highContrast: Bool) -> Color {
