@@ -1242,7 +1242,9 @@ struct ChatHistoryCatchUpTests {
         try await burstWhileAway(soju, wired, burst: 130, after: 70)
         let asked = soju.requests.count
         try await wired.reconnect()
-        try await waitUntil { wired.session.catchingUp.isEmpty }
+        // Rejoined isn't caught up: on a slow machine the catch-up hasn't
+        // started yet. The newest missed line comes in its first page.
+        try await waitUntil { texts(vela, prefix: "after").count == 70 && wired.session.catchingUp.isEmpty }
 
         #expect(texts(vela, prefix: "before") == (1...30).map { "before \($0)" })
         #expect(texts(vela, prefix: "burst") == (1...130).map { "burst \($0)" })
@@ -1292,14 +1294,16 @@ struct ChatHistoryCatchUpTests {
         try await burstWhileAway(soju, wired, burst: 130, after: 70)
         let asked = soju.requests.count
         try await wired.reconnect()
-        try await waitUntil { wired.session.catchingUp.isEmpty }
+        // Rejoined isn't caught up: on a slow machine the catch-up hasn't
+        // started yet. The newest missed line comes in its first page.
+        try await waitUntil { texts(vela, prefix: "after").count == 70 && wired.session.catchingUp.isEmpty }
 
         #expect(texts(vela, prefix: "after") == (1...70).map { "after \($0)" })
         #expect(texts(vela, prefix: "before") == (1...30).map { "before \($0)" })
         // The newest of the burst, as many as pages could hold.
         let burst = texts(vela, prefix: "burst")
+        try #require(burst.count >= 50, "Only \(burst.count) of the burst came")
         #expect(burst == ((131 - burst.count)...130).map { "burst \($0)" })
-        #expect(burst.count >= 50)
         #expect(vela.historyGapFloor == nil)
         let pages = Array(soju.requests.dropFirst(asked)).filter { $0.contains(" #vela ") }
         #expect(Set(pages).count == pages.count, "Asked again: \(pages)")
