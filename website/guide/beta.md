@@ -21,7 +21,7 @@ A beta uses your real networks, settings and saved history. It can change how th
 
 ## Getting Betas
 
-Open **Settings → Updates** (<kbd>⌘,</kbd>) and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in the [command palette](/guide/command-palette).
+Open **Settings → Updates** (<kbd>⌘,</kbd>) and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in [Search or Commands](/guide/command-palette#run-a-command).
 
 The next time Vela checks, it offers the newest beta. Choose **Vela → Check for Updates…** to get it now. From then on, Vela offers each new beta, and each stable version too, whichever is newer, at the same moments it offers any update.
 
@@ -29,7 +29,7 @@ The next time Vela checks, it offers the newest beta. Choose **Vela → Check fo
 
 ## Going Back to Stable {#going-back-to-stable}
 
-Set **Get updates** back to **Stable**, or choose **Updates: Switch to Stable** in the command palette. Vela never updates to an older version, so it stays on the beta you have until a stable version newer than it comes out, usually the final release of that same version. Then Vela offers it as usual. You don't get any more betas in the meantime.
+Set **Get updates** back to **Stable**, or choose **Updates: Switch to Stable** in Search or Commands. Vela never updates to an older version, so it stays on the beta you have until a stable version newer than it comes out, usually the final release of that same version. Then Vela offers it as usual. You don't get any more betas in the meantime.
 
 To go back sooner, install the stable version by hand: choose **Download Stable Version** in **Settings → Updates** (or get **Vela.dmg** from the [Install](/guide/install) page), quit Vela and drag the new one into **Applications**, replacing the beta. Keep in mind the warning above: if the beta changed how your saved data is stored, the older version may not be able to use it.
 

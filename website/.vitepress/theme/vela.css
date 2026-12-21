@@ -965,6 +965,11 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   margin: 0;
 }
 
+/* An iPhone's picture, narrower than the row's column, sits in its middle. */
+.vela-shot--showcase.vela-shot--iphone {
+  margin-inline: auto;
+}
+
 .theme-mosaic {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

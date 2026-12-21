@@ -1,9 +1,9 @@
 ---
-title: Command Palette & Quick Switcher
+title: Search or Commands
 description: Search messages or run any command from one field (⇧⌘F, or ⇧⌘P for commands), find words in a conversation (⌘F), jump to any conversation (⌘P), and preview themes live (⌃⌘T).
 ---
 
-# Command Palette & Quick Switcher
+# Search or Commands {#command-palette-quick-switcher}
 
 Vela has a [VS Code](https://code.visualstudio.com)-style **Search or Commands** field for your messages and every command, and a palette that floats at the top of the window for going to a conversation and picking a theme (and, from AI commands, a [model](#choose-a-model)):
 

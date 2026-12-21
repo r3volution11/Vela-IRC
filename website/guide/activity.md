@@ -41,12 +41,12 @@ To open Activity:
 ::: device mac
 - click the bell;
 - choose **Go → Activity** (<kbd>⇧⌘A</kbd>), which also closes it;
-- or open the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+- or open [Search or Commands](/guide/command-palette#run-a-command) (<kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
 :::
 
 ::: device iphone
 - tap the bell: Activity opens under it, over the conversation;
-- or open the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+- or open [Search or Commands](/guide/command-palette#run-a-command) (touch and hold the conversation's name and choose **Commands…**) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
 
 When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), **Activity** is in it, with its count, and a dot on the **More** button says there's something new. Activity then opens at the top of the screen.
 
@@ -56,7 +56,7 @@ With a keyboard, <kbd>⇧⌘A</kbd> opens and closes it.
 ::: device ipad
 - tap the bell: Activity opens under it;
 - with a keyboard, choose **Go → Activity** in the menu bar, or press <kbd>⇧⌘A</kbd>, which also closes it;
-- or open the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**, or press <kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
+- or open [Search or Commands](/guide/command-palette#run-a-command) (touch and hold the conversation's name and choose **Commands…**, or press <kbd>⇧⌘P</kbd>) and type "activity" for **Activity**, **Mark All Activity as Read** and **Clear Activity**.
 
 In a window too narrow for the title bar's buttons, they fold into a **More** menu, as on iPhone: **Activity** is in it, with its count, and a dot on **More** says there's something new.
 :::
@@ -89,7 +89,7 @@ The **Unread / All** filter shows just the entries you haven't read, or every en
 - <Device mac>**Right-click an entry**</Device><Device touch>**Touch and hold an entry**</Device> for **Mark as Read** (or **Mark as Unread**), **Copy Message** and **Remove**.
 - **Mark All Read**, at the bottom, marks every entry read.
 - **Recap…**, at the bottom too, opens a [Recap](/guide/recap) of every network since your first unread message: what was said around your mentions, and the rest. It's there while **Recap** is on in **Settings → Intelligence**.
-- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and <Device mac>clicking</Device><Device touch>tapping</Device> it again clears the list. **Clear Activity** in the command palette clears without asking.
+- **Clear All**, beside it, empties Activity. It asks first, right there: the button becomes **Clear All?** for a few seconds, and <Device mac>clicking</Device><Device touch>tapping</Device> it again clears the list. **Clear Activity** in Search or Commands clears without asking.
 
 ::: device mac
 - **Changed your mind?** **Edit → Undo** (<kbd>⌘Z</kbd>) puts back what **Clear All**, **Clear Activity** or **Remove** took out, read or unread as it was, and **Redo** (<kbd>⇧⌘Z</kbd>) takes it out again. It works with Activity open, too.
@@ -130,7 +130,7 @@ Marking a read mention unread stops its clock, until you read it again.
 
 <Device mac>Choose **View → Show Activity Button** to hide the bell, and again to bring it back, or turn off **Show Activity button** in **Settings → Notifications**.</Device><Device iphone>Turn off **Show Activity button** in **Settings → Notifications** to hide the bell, and on again to bring it back.</Device><Device ipad>Turn off **Show Activity button** in **Settings → Notifications** to hide the bell, and on again to bring it back. With a keyboard, **View → Show Activity Button** in the menu bar does it too.</Device> In settings.json it's [`activity.showButton`](/reference/settings#activity.showButton), on by default.
 
-With the bell hidden, **Activity** in the command palette<Device mac>, or <kbd>⇧⌘A</kbd>,</Device><Device touch>, or <kbd>⇧⌘A</kbd> with a keyboard,</Device> still opens Activity, as a panel at the top of the <Device mac>window</Device><Device touch>screen</Device>.
+With the bell hidden, **Activity** in Search or Commands<Device mac>, or <kbd>⇧⌘A</kbd>,</Device><Device touch>, or <kbd>⇧⌘A</kbd> with a keyboard,</Device> still opens Activity, as a panel at the top of the <Device mac>window</Device><Device touch>screen</Device>.
 
 ## Replies Count as Mentions {#replies}
 
@@ -154,7 +154,7 @@ Activity keeps the newest 500 entries, and [mentions leave on their own](#expiry
 
 Entries also go when what they point to does:
 
-- **Removing or hiding a channel**, or removing a network, removes its entries. Bringing the channel back with <Device mac>**Edit → Undo** or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>)</Device><Device touch>**Reopen Closed Channel**, in the command palette (or <kbd>⇧⌘T</kbd> with a keyboard),</Device> brings its entries back too. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
+- **Removing or hiding a channel**, or removing a network, removes its entries. Bringing the channel back with <Device mac>**Edit → Undo** or **File → Reopen Closed Channel** (<kbd>⇧⌘T</kbd>)</Device><Device touch>**Reopen Closed Channel**, in Search or Commands (or <kbd>⇧⌘T</kbd> with a keyboard),</Device> brings its entries back too. [Leaving a channel](/guide/joining-channels#leave-or-remove), or detaching it through a bouncer, keeps them: the channel stays in the list, dimmed, so its entries still open it.
 - **A message its sender deletes** (on servers that support [message deletion](/guide/reactions-replies-typing#deleting-your-messages)) disappears from Activity.
 
 See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history) and [Privacy](/help/privacy#what-s-stored-on-your-device).

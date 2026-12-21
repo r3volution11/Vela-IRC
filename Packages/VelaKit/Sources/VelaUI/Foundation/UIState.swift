@@ -228,7 +228,8 @@ public final class UIState {
     }
     /// The command palette, when open, and which mode it opened in.
     public var commandPalette: CommandPaletteMode?
-    /// A nick to put in a buffer's message box (Mention in a user menu).
+    /// A nick to put in a buffer's message box (Mention in a user menu,
+    /// through `mention(_:in:)`).
     public var mentionRequest: MentionRequest?
     /// The "Kick with Reason…" sheet, when open.
     public var kickRequest: KickRequest?
@@ -442,6 +443,16 @@ public final class UIState {
         let requests = requests(for: target)
         if forTyping { requests.typing &+= 1 }
         requests.focus &+= 1
+    }
+
+    /// Mention in a user menu: `nick` goes into `bufferID`'s message box,
+    /// which takes the keyboard (`InputBar`). In a compact layout, the
+    /// panel over the conversation (the members', where the menu was)
+    /// goes, rather than covering what's being written; the member list
+    /// beside the conversation, on the Mac and an iPad with room, stays.
+    public func mention(_ nick: String, in bufferID: BufferID) {
+        if isCompactLayout { compactPanel = nil }
+        mentionRequest = MentionRequest(bufferID: bufferID, nick: nick)
     }
 
     /// ⇧⌘E: the active tile's message box opens its picker, or closes it.

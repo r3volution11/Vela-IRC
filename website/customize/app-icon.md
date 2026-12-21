@@ -39,7 +39,7 @@ Open **Settings** from the gear at the bottom of the sidebar, or at the end of t
 
 Hover an icon for its name. A ring marks the one in use, and the row's description names it.
 
-From the [command palette](/guide/command-palette): **Appearance: Next App Icon** steps through the six (after Vivid, it's back to Vela), and **Appearance: App Icon: Vela**, **Midnight**, **Graphite**, **Sunrise**, **Paper** or **Vivid** picks one.
+From [Search or Commands](/guide/command-palette#run-a-command): **Appearance: Next App Icon** steps through the six (after Vivid, it's back to Vela), and **Appearance: App Icon: Vela**, **Midnight**, **Graphite**, **Sunrise**, **Paper** or **Vivid** picks one.
 :::
 
 ::: device iphone

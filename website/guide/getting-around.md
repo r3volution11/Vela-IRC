@@ -33,7 +33,7 @@ On iPhone, the conversation has the whole screen. Your networks and channels, an
 
 - **Swipe right** on the conversation for the sidebar, and **swipe left** for the member list (in a channel). The panel follows your finger, and a quick flick is enough. A drag that's mostly up or down scrolls the messages instead.
 - **Or tap a button.** The sidebar button is at the left of the conversation's title bar, and the **people** button at its right.
-- **Pick a channel or conversation** in the sidebar and the panel goes, showing it. In the member list, double-tap someone to open a private conversation with them.
+- **Pick a channel or conversation** in the sidebar and the panel goes, showing it. In the member list, double-tap someone to open a private conversation with them, or touch and hold them and choose **Mention**: the panel goes, and their nick is in the message box with the keyboard up.
 - **To put a panel away,** swipe it back, tap the dimmed conversation, or tap the button at its top (**Hide Networks and Channels** or **Hide Members**). With a keyboard, press <kbd>Esc</kbd>.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-sidebar.webp" alt="The sidebar panel over the conversation on iPhone: networks with their channels and private conversations, unread counts and mention badges, Discover at the top, and + and the Settings gear at the bottom" caption="The sidebar, swiped in from the left." />
@@ -59,7 +59,7 @@ An iPad window too narrow for the panes side by side, beside another app or in a
 At the top of the conversation are its name, how many people are in it and its topic:
 
 - **Tap the name or the topic** to read the whole topic, or to change it when you may. See [The Conversation](/guide/the-window#the-conversation).
-- **Touch and hold the name** for **Commands…** and **Go to Conversation…** (the [command palette](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
+- **Touch and hold the name** for **Commands…**, **Go to Conversation…** and **Find in Conversation…** (see [Search or Commands](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
 
 ::: device iphone
 The buttons on the right are the magnifying glass for [Search or Commands](/guide/command-palette#search-or-commands) (search your messages, or type <kbd>></kbd> first for commands and settings), [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…**, **Search Messages**, **Find in Conversation…** and **Turn Off Inline Media** too.
@@ -151,7 +151,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 ## Settings {#settings}
 
-Tap the gear at the bottom of the sidebar or the rail, or with [tabs](#tabs) or in [Focus](#focus), the gear at the end of the [title bar](#title-bar). Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it.
+Tap the gear at the bottom of the sidebar or the rail, or with [tabs](#tabs) or in [Focus](#focus), the gear at the end of the [title bar](#title-bar) (and of Discover's header). Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-settings.webp" alt="Settings on iPhone: Set Up Vela… and Customize Appearance… at the top, then a list of panes, Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications and the rest, with Done at the top right" caption="Settings, from the gear." />
 
@@ -178,6 +178,6 @@ Choose Vela's icon in **Settings → Appearance → App Icon**: the same six as 
 
 ## iPad with a Keyboard <Badge text="iPad" /> {#keyboard}
 
-With a keyboard, iPad has Vela's menus in its menu bar (**File**, **Edit**, **View**, **Theme**, **Go**, **Network** and the rest) and the same keyboard shortcuts as the Mac: hold <kbd>⌘</kbd> to see them. <kbd>⌘P</kbd> goes to any conversation, <kbd>⇧⌘P</kbd> opens the command palette, <kbd>⌘,</kbd> opens Settings, and <kbd>F6</kbd> moves between the sidebar, the messages, the message box and the member list.
+With a keyboard, iPad has Vela's menus in its menu bar (**File**, **Edit**, **View**, **Theme**, **Go**, **Network** and the rest) and the same keyboard shortcuts as the Mac: hold <kbd>⌘</kbd> to see them. <kbd>⌘P</kbd> goes to any conversation, <kbd>⇧⌘P</kbd> opens the commands in Search or Commands, <kbd>⌘,</kbd> opens Settings, and <kbd>F6</kbd> moves between the sidebar, the messages, the message box and the member list.
 
 In the message box, <kbd>Return</kbd> sends, <kbd>⇧Return</kbd> starts a new line, <kbd>Tab</kbd> completes and <kbd>↑</kbd> brings back what you sent, as on the Mac. See [Keyboard Shortcuts](/reference/keyboard-shortcuts#iphone-and-ipad) for the ones that differ.

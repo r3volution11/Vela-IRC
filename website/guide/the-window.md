@@ -60,7 +60,7 @@ Drag a network, channel or conversation to put it where you want it. This works 
 - **New channels and conversations** go at the end of their group, like a new browser tab.
 - **Auto-join follows.** Reordering a network's channels reorders its **Channels** list (the ones Vela joins when it connects) to match.
 
-To put a network's channels and conversations back in alphabetical order, right-click the network and choose **Sort Channels A–Z** (it's also in the **Network** menu), or run **Network: Sort Channels A–Z** from the [command palette](/guide/command-palette) (<kbd>⇧⌘P</kbd>) for the network you're in.
+To put a network's channels and conversations back in alphabetical order, right-click the network and choose **Sort Channels A–Z** (it's also in the **Network** menu), or run **Network: Sort Channels A–Z** from [Search or Commands](/guide/command-palette#run-a-command) (<kbd>⇧⌘P</kbd>) for the network you're in.
 
 With VoiceOver or Full Keyboard Access, use the **Move Up** and **Move Down** actions (**Move Left** and **Move Right** on tabs) instead of dragging.
 

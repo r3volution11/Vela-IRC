@@ -33,7 +33,7 @@ On iPhone and iPad, the settings editor is this list; the JSON view is on the Ma
 :::
 
 - **Show in Settings Editor**, beside the title of the Appearance, Layout, Messages, Media, Networks, Notifications, Intelligence, AI Providers, iCloud Sync<Device mac> and Updates</Device> panes, shows just that pane's settings. The Spotlight settings on <Device mac>**Integrations**</Device><Device touch>**Siri & Spotlight**</Device> are `intelligence` settings, so they're listed with Intelligence's. **AI Privacy** has no settings of its own: whether a provider may be sent messages is its `consent` in `intelligence.providers`, on AI Providers.
-- **Settings: Search…** in the [command palette](/guide/command-palette)<Device mac>, or **Vela → Search Settings…**,</Device><Device ipad>, or **Vela → Search Settings…** in the iPad's menu bar,</Device> opens Advanced with the search field ready, keeping your last search.
+- **Settings: Search…** in [Search or Commands](/guide/command-palette#run-a-command)<Device mac>, or **Vela → Search Settings…**,</Device><Device ipad>, or **Vela → Search Settings…** in the iPad's menu bar,</Device> opens Advanced with the search field ready, keeping your last search.
 
 ::: device mac
 At the top right, the **UI** | **JSON** switch changes views, and the **⋯** menu has **Open settings.json in External Editor**, **Reveal Data Folder** and [Reset All Settings…](#reset-all).

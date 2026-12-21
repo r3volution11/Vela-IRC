@@ -33,7 +33,7 @@ Any command Vela doesn't know is **sent to the server as typed**, so `/list`, `/
 | `/part [#channel] [reason]` | Leaves the current (or named) channel, like **Leave Channel** on a network without a bouncer: it stays in the list, dimmed, and comes off the auto-join list, so Vela stops rejoining it. Through a bouncer it really parts too, so the bouncer forgets the channel; to keep it on the bouncer, use **Leave Channel**, which detaches it. It never asks first. <Device mac><kbd>⌘Z</kbd> joins it again.</Device><Device touch>To join it again, choose **Join Channel** in its menu.</Device> Alias: `/leave`. |
 | `/topic [#channel] [new topic]` | Shows the topic, or sets it if you add text. |
 | `/invite <nick> [#channel]` | Invites someone to the current (or named) channel. |
-| `/close` | Removes the current channel, like **Remove Channel…** (leaving it, and taking it off the network's auto-join list; a bouncer forgets it too), or closes the current conversation. It never asks first. <Device mac><kbd>⌘Z</kbd> or <kbd>⇧⌘T</kbd> brings it back.</Device><Device touch>**Reopen Closed Channel**, in the command palette, brings it back.</Device> Alias: `/wc`. |
+| `/close` | Removes the current channel, like **Remove Channel…** (leaving it, and taking it off the network's auto-join list; a bouncer forgets it too), or closes the current conversation. It never asks first. <Device mac><kbd>⌘Z</kbd> or <kbd>⇧⌘T</kbd> brings it back.</Device><Device touch>**Reopen Closed Channel**, in Search or Commands, brings it back.</Device> Alias: `/wc`. |
 | `/clear` | Clears the messages shown in this channel. Your stored history isn't deleted. |
 
 ## You

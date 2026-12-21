@@ -48,12 +48,14 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// The demo in `theme` (Vela Night unless it's Vela Day), on #vela with
     /// the Mac shots' Modern preset, with its clock at the status bar's
     /// 9:41, the Simulator's appearance to match and an iPad in landscape.
+    /// It's dated a day with no holiday touches (as screenshots-ios.sh's
+    /// shots are), so the welcome scene has no December snow or Santa.
     /// Waits for the message box unless `waitsForComposer` is false.
     private func launch(_ arguments: [String] = [], theme: String = dark, waitsForComposer: Bool = true) {
         XCUIDevice.shared.appearance = theme == Self.light ? .light : .dark
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--theme", theme, "--preset", "modern"] + arguments
+        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--theme", theme, "--preset", "modern"] + arguments
         app.launch()
         self.app = app
         if waitsForComposer {
@@ -193,10 +195,11 @@ final class WebsiteScreenshotTests: XCTestCase {
             try pickAccent()
 
         case "settings-app-icon", "app-icon":
-            // The end of Appearance: the Home Screen icon picker with
-            // Sunrise picked (and put on the Home Screen), then Vela's icon
-            // again after the shot.
-            launch(["--settings-pane", "appearance", "--settings-scroll", "9999"], waitsForComposer: false)
+            // Near the end of Appearance, scrolled to App Icon's heading
+            // (Holidays and Details are below it): the Home Screen icon
+            // picker with Sunrise picked (and put on the Home Screen), then
+            // Vela's icon again after the shot.
+            launch(["--settings-pane", "appearance", "--settings-scroll", isPad ? "3223" : "4560"], waitsForComposer: false)
             let sunrise = try need(app.buttons["Sunrise icon"], "App Icon picker", timeout: 20)
             settle(2)
             try pickIcon(sunrise)

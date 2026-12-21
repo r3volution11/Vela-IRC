@@ -46,8 +46,10 @@ mkdir -p "$out"
 # Every shot's demo starts its clock at 9:41, as the iPhone and iPad shots
 # do (screenshots-ios.sh): the messages show the same times in every shot,
 # however long the run takes, and #vela never crosses midnight into a Today
-# divider, whatever the time of day.
-clock=(--demo-clock 9:41)
+# divider, whatever the time of day. They're dated a day with no holiday
+# touches too (--holiday-date), so the welcome scene looks as it does most
+# of the year, with no December snow or Santa, whatever the month.
+clock=(--demo-clock 9:41 --holiday-date 2026-05-12)
 
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
@@ -66,9 +68,18 @@ shot() {
   printf '%-28s %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)"
 }
 
-# Home page: the hero in the default dark and light themes.
+# Home page: the Inline Media row, in the default dark and light themes.
 shot home-night 1400x900 1600 --theme "Vela Night" --preset modern
 shot home-day   1400x900 1600 --theme "Vela Day"  --preset modern
+
+# The hero with Vela 2.5's tiles, in the same window: #vela on the left and
+# #swift over #vela-offtopic on its right (--tile-splits: Split Right, then
+# Split Down), at the widest space between the tiles (navigation.tileGap
+# 12: above 0, each tile is a rounded panel over the theme's tile.gap
+# color), with #vela the active tile. home-night and home-day stay for the
+# Inline Media row.
+shot hero-tiles-night 1400x900 1600 --theme "Vela Night" --preset modern --set "navigation.tileGap=12" --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --tile-splits trailing,bottom --active-tile 1
+shot hero-tiles-day   1400x900 1600 --theme "Vela Day"   --preset modern --set "navigation.tileGap=12" --tile "#vela" --tile "#swift" --tile "#vela-offtopic" --tile-splits trailing,bottom --active-tile 1
 
 # First launch: the welcome screen (Find Your People) before any network is
 # added, at night in the default dark theme and by day in the light one;
@@ -277,12 +288,12 @@ pane settings-siri         820x604 integrations --settings-scroll 452
 pane settings-automation   820x593 integrations --settings-scroll 9999
 # Timestamps, with Position for the current layout (Modern) and Other
 # layouts, and the first rows of Conversation.
-pane settings-timestamps   820x606 messages --settings-scroll 962
+pane settings-timestamps   820x606 messages --settings-scroll 1156
 # Typing and Memory; then the end of Typing, Memory and History (Save message
 # history, off as for a new install); Chat logs follows them at the end of
 # the pane.
-pane settings-typing       820x633 messages --settings-scroll 2033
-pane settings-history      820x560 messages --settings-scroll 2381
+pane settings-typing       820x633 messages --settings-scroll 2178
+pane settings-history      820x560 messages --settings-scroll 2528
 pane settings-chat-logs    820x575 messages --settings-scroll 9999 --set logging.enabled=true
 # Scrolled past Your Nickname, to the networks, Connection and Channels.
 pane settings-channels     820x736 networks --settings-scroll 400
@@ -293,14 +304,14 @@ pane settings-accent       820x952 appearance --accent Cyan
 # The last two rows of theme cards, drawn from each theme's colors, down to
 # the end of "Make Your Own".
 pane settings-themes       820x725 appearance --settings-scroll 1628
-pane settings-app-icon     820x632 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
+pane settings-app-icon     820x748 appearance --settings-scroll 9999 --set appearance.appIcon=sunrise
 pane settings-dock         820x580 notifications --settings-scroll 262
 # The whole of Settings → Accessibility, in Vela's default theme.
 shot settings-accessibility 820x900 1200 --theme "Vela Night" --preset modern --settings-pane accessibility
 # A theme file with typos (screenshot-themes/harbor.json, copied into the
 # demo's own Themes folder): what Settings → Appearance says about it.
 pane settings-theme-problems 820x580 appearance --themes-dir "$root/website/scripts/screenshot-themes" \
-  --settings-scroll 2306
+  --settings-scroll 2792
 
 # The settings editor (Settings → Advanced): the UI view, filtered to
 # @modified, and the JSON view of a small settings.json with a typo and a

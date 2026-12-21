@@ -214,6 +214,35 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(composer.waitForExistence(timeout: 5), "the conversation is back")
     }
 
+    /// Mention in a member's menu puts their nick in the message box and
+    /// brings the keyboard up there: the panel goes, rather than staying
+    /// over the conversation being written in.
+    func testMentionPutsTheMembersPanelAway() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--panel", "members"]
+        app.launch()
+        self.app = app
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Members of'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 20), "the members' panel")
+        let kenji = panel.buttons["kenji"]
+        XCTAssertTrue(kenji.waitForExistence(timeout: 5), "kenji in #vela's members")
+        kenji.press(forDuration: 1.2)
+        let mention = app.buttons["Mention"]
+        XCTAssertTrue(mention.waitForExistence(timeout: 5), "kenji's menu")
+        shot("kenji's menu")
+        mention.tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "the panel went away")
+        XCTAssertFalse(closeButton.exists, "nothing dims the conversation")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 5)
+        XCTAssertEqual(composer.value as? String, "kenji: ", "kenji's nick in the message box")
+        XCTAssertTrue(composer.isHittable, "uncovered")
+        shot("mentioned")
+    }
+
     /// The members panel follows the finger, as iOS's own panels do: a
     /// short, slow drag lets it spring back; past halfway it goes; a drag
     /// in from the edge brings it back.

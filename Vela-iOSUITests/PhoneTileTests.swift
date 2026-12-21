@@ -243,6 +243,99 @@ final class PhoneTileTests: XCTestCase {
         XCTAssertTrue(tile(2).staticTexts["#swift"].exists, "#swift still below")
     }
 
+    // MARK: The members' panel
+
+    /// Members from #swift's tile, with #vela's active: the panel shows
+    /// #swift's members. Mention in one's menu puts their nick in #swift's
+    /// message box, not #vela's, with the keyboard there, and the panel
+    /// goes rather than covering the tiles.
+    func testMentionFromTheMembersPanelGoesToItsTilesMessageBox() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        let first = tile(1), second = tile(2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        waitForSelected(first, "#vela's tile is active")
+        let opener = second.buttons["Members"]
+        XCTAssertTrue(opener.exists, "#swift's tile has the members' button")
+        opener.tap()
+        waitForSelected(second, "the button makes #swift's tile active")
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Members of #swift'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "#swift's members")
+        let mina = panel.buttons["mina"]
+        XCTAssertTrue(mina.waitForExistence(timeout: 5), "mina in #swift's members")
+        mina.press(forDuration: 1.2)
+        let mention = app.buttons["Mention"]
+        XCTAssertTrue(mention.waitForExistence(timeout: 5), "mina's menu")
+        mention.tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "the panel went away")
+        let box = second.textViews["composer"]
+        waitUntil(box.exists && (box.value as? String) == "mina: ", "mina's nick in #swift's message box: \(box.value ?? "")")
+        let focused = second.textViews.matching(NSPredicate(format: "identifier == 'composer' AND hasKeyboardFocus == true")).firstMatch
+        waitUntil(focused.exists, "the keyboard in #swift's message box")
+        waitUntil(box.isHittable, "uncovered")
+        // (With the on-screen keyboard up, #vela folds to its header.)
+        let other = first.textViews["composer"]
+        if other.exists {
+            XCTAssertNotEqual(other.value as? String, "mina: ", "not in #vela's")
+        }
+        shot("mentioned in #swift's tile")
+    }
+
+    /// The members' panel is over both tiles, so a touch in it is the
+    /// panel's: a row over the other tile is picked there, without making
+    /// that tile active, which would put the panel away under the finger.
+    func testATouchInTheMembersPanelStaysInThePanel() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        let first = tile(1), second = tile(2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        waitForSelected(first, "#vela's tile is active")
+        let lowerTile = second.frame
+        first.buttons["Members"].tap()
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Members of #vela'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "#vela's members")
+        let wren = panel.buttons["wren"]
+        XCTAssertTrue(wren.waitForExistence(timeout: 5), "wren in #vela's members")
+        XCTAssertGreaterThan(wren.frame.midY, lowerTile.minY, "wren's row over #swift's tile: \(wren.frame), #swift \(lowerTile)")
+        wren.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertTrue(panel.exists, "the panel stayed")
+        XCTAssertTrue(wren.isSelected, "wren picked in it")
+        shot("wren picked over #swift's tile")
+        // Put away, #vela's tile is still the active one.
+        app.buttons["Hide Members"].tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+        waitForSelected(tile(1), "#vela's tile still active")
+    }
+
+    /// A conversation picked in the sidebar's panel where its row is over
+    /// the other tile still goes into the tile whose button opened it: the
+    /// touch is the panel's, not the tile's under it.
+    func testTheSidebarsPanelFillsItsTileFromARowOverTheOther() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "2"])
+        let first = tile(1), second = tile(2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        let lowerTile = second.frame
+        first.buttons["Show Networks and Channels"].tap()
+        waitForSelected(first, "the touch makes #vela's tile active")
+        XCTAssertTrue(app.buttons["Hide Networks and Channels"].waitForExistence(timeout: 5), "the sidebar's panel")
+        let candidates = ["#ergo", "#debian", "#vela-offtopic", "#media", "#macdev"]
+        let rows = candidates.map { name in
+            (name, app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch)
+        }
+        // Touched near its foot, well over #swift's tile.
+        let inset: CGFloat = 4
+        guard let (name, row) = rows.first(where: { $0.1.exists && $0.1.isHittable && $0.1.frame.maxY - inset > lowerTile.minY + 8 }) else {
+            let seen = rows.map { "\($0.0): \($0.1.exists ? "\($0.1.frame)" : "missing")" }.joined(separator: "; ")
+            XCTFail("no conversation in the sidebar over #swift's tile (\(lowerTile)): \(seen)")
+            return
+        }
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: (row.frame.height - inset) / row.frame.height)).tap()
+        XCTAssertTrue(app.buttons["Hide Networks and Channels"].waitForNonExistence(timeout: 5), "the panel goes")
+        waitUntil(tile(1).staticTexts[name].exists, "\(name) in the top tile, whose button opened the sidebar")
+        XCTAssertTrue(tile(2).staticTexts["#swift"].exists, "#swift still below")
+    }
+
     // MARK: Typing
 
     /// A tap in the other tile's message box makes it active and puts the

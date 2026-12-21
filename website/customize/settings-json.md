@@ -15,7 +15,7 @@ On every device, the [settings editor](/customize/settings-editor) in **Settings
 To open settings.json in your default editor for JSON files:
 
 - **Theme → Open settings.json**
-- In the [command palette](/guide/command-palette): **Settings: Open settings.json**
+- In [Search or Commands](/guide/command-palette#run-a-command): **Settings: Open settings.json**
 - In **Settings → Advanced**: **⋯ → Open settings.json in External Editor**, or **Open in External Editor** in the JSON view's toolbar
 
 The file is at:

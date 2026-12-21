@@ -16,15 +16,15 @@ Searching other networks is thanks to erkstats.info, which shares what it tracks
 **Discover** shows channels in place of the conversation. The compass stays highlighted while it does, and choosing any conversation leaves it.
 
 ::: device mac
-Click the compass at the top of the sidebar, beside the button that collapses it (on the rail, it's under that button). It's also in the sidebar's **+** menu, in **File → Discover** and in the [command palette](/guide/command-palette).
+Click the compass at the top of the sidebar, beside the button that collapses it (on the rail, it's under that button). It's also in the sidebar's **+** menu, in **File → Discover** and in [Search or Commands](/guide/command-palette#run-a-command).
 :::
 
 ::: device iphone
-Swipe right on the conversation for the sidebar (or tap the sidebar button at the top left), and tap the compass at its top. With **Sidebar: Rail**, in **Settings → Layout**, the compass is at the bottom of the rail, with **+** and the gear. It's also in the **+** menu and the [command palette](/guide/command-palette).
+Swipe right on the conversation for the sidebar (or tap the sidebar button at the top left), and tap the compass at its top. With **Sidebar: Rail**, in **Settings → Layout**, the compass is at the bottom of the rail, with **+** and the gear. It's also in the **+** menu and [Search or Commands](/guide/command-palette#run-a-command).
 :::
 
 ::: device ipad
-Tap the compass at the top of the sidebar, beside the button that collapses it. On the collapsed rail it's under that button, and with **Rail and Channels**, in **Settings → Layout**, it's at the bottom of the rail, with **+** and the gear. It's also in the **+** menu, the [command palette](/guide/command-palette) and, with a keyboard, the menu bar's **File → Discover**.
+Tap the compass at the top of the sidebar, beside the button that collapses it. On the collapsed rail it's under that button, and with **Rail and Channels**, in **Settings → Layout**, it's at the bottom of the rail, with **+** and the gear. It's also in the **+** menu, [Search or Commands](/guide/command-palette#run-a-command) and, with a keyboard, the menu bar's **File → Discover**.
 :::
 
 ::: device touch
@@ -66,7 +66,7 @@ Right-click a network and choose **All Channels on …** (or **Network → All C
 :::
 
 ::: device touch
-Touch and hold a network and choose **All Channels on …** (or **Network: All Channels on …** in the [command palette](/guide/command-palette)) to see every channel it lists. It opens in a sheet, busiest first, with a filter for names and topics. Tap a channel to join it, and the sheet closes on it; **Done** closes it otherwise.
+Touch and hold a network and choose **All Channels on …** (or **Network: All Channels on …** in [Search or Commands](/guide/command-palette#run-a-command)) to see every channel it lists. It opens in a sheet, busiest first, with a filter for names and topics. Tap a channel to join it, and the sheet closes on it; **Done** closes it otherwise.
 :::
 
 Vela asks the network for its list once and keeps it for 15 minutes; **Refresh** asks again. A big network such as Libera.Chat lists thousands of channels in a few seconds, and some networks make you wait a minute after you connect before they'll list them.
