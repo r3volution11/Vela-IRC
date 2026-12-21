@@ -431,11 +431,16 @@ private struct TabRoundnessPreview: View {
             Spacer(minLength: 0)
         }
         .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // As wide as the row, whatever the tabs need: at the largest text
+        // sizes four tabs don't fit an iPhone's row, and made Tabs wider
+        // than the screen. What doesn't fit runs under the box's edge, as
+        // tabs do in a full tab bar.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(theme[ThemeKey.titleBarBackground])
         )
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(theme[ThemeKey.settingsBorder])

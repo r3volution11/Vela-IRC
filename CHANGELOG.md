@@ -5,6 +5,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 ## 2.5.1 - Unreleased
 
 - **The theme filter fits on every iPhone.** In **Settings → Appearance**, the **All**, **Dark**, **Light** and **High Contrast** filter beside **Theme** was wider than an iPhone's screen, and on a 375-point one, such as an iPhone 12 mini or SE, **High Contrast** was almost all off its edge, with **Theme** off the other. Each choice is now as wide as its words, so the filter fits beside **Theme**, and where it doesn't (at the larger text sizes) it goes under it, every choice whole.
+- **Tabs and GIFs settings fit at the largest text sizes.** On an iPhone at the accessibility text sizes, **Settings → Layout → Tabs** and **Settings → Media → GIFs** were wider than the screen, so their choices, switches and values ran off its edge. The sample tabs now stay in their box, the key field gets narrower beside **Save**, and the link to get a key goes under the steps.
 
 ## 2.5 - 2026-12-20
 
