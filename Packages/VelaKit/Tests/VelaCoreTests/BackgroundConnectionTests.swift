@@ -182,6 +182,50 @@ struct BackgroundConnectionTests {
         #expect(session.isConnected)
     }
 
+    /// Vela can hear of the network while it thaws for a moment in the
+    /// background. That leaves the networks kept open alone, the live ones
+    /// and the ones that closed: a connection checked or made then would
+    /// have no time to finish. Coming back checks each, or connects it
+    /// again, once.
+    @Test func aNetworkChangeWhileSuspendedWaitsForVelaToBeBack() async throws {
+        let fixture = try await connected(server(Answers()))
+        let (app, session) = (fixture.app, fixture.session)
+        defer { session.shutdown() }
+
+        app.systemWillSuspend()
+        // A live connection isn't checked.
+        let pings = fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count
+        app.networkPathUpdated(changed: true)
+        try await Task.sleep(for: .seconds(1))   // What would have gone out by now.
+        #expect(fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count == pings)
+        // One that closed doesn't connect.
+        fixture.first.finish(throwing: IRCTransportError.connectionFailed("Software caused connection abort"))
+        try await waitUntil { session.connectionState == .disconnected }
+        app.networkPathUpdated(changed: false)
+        app.networkPathUpdated(changed: true)
+        try await Task.sleep(for: .seconds(1))
+        #expect(fixture.factory.transports.count == 1)
+
+        app.systemDidResume()
+        try await waitUntil { session.isConnected }
+        try await Task.sleep(for: .seconds(1))
+        #expect(fixture.factory.transports.count == 2, "once")
+    }
+
+    /// Away from a suspension, a network change still checks each
+    /// connection, as it always did.
+    @Test func aNetworkChangeInTheForegroundChecksTheConnection() async throws {
+        let fixture = try await connected(server(Answers()))
+        let (app, session) = (fixture.app, fixture.session)
+        defer { session.shutdown() }
+
+        let pings = fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count
+        app.networkPathUpdated(changed: true)
+        try await waitUntil { fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count > pings }
+        #expect(session.isConnected)
+        #expect(fixture.factory.transports.count == 1)
+    }
+
     /// A drop Vela heard about before it was suspended reconnects as any
     /// drop does, and coming back doesn't add a second connection.
     @Test func aDropBeforeTheSuspensionReconnectsAsUsual() async throws {

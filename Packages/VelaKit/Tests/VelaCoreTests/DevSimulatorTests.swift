@@ -85,7 +85,9 @@ struct DevSimulatorTests {
         #expect(fixture.session.lastError?.contains("simulated") == true)
         #expect(!fixture.channel.isJoined)
         #expect(fixture.channel.memberCount == 0)
-        #expect(fixture.channel.lines.last?.text == "Disconnected")
+        // The console says so; the channel has the connection bubble.
+        #expect(fixture.session.serverBuffer.lines.last?.text == "Disconnected: Connection reset by peer (simulated)")
+        let before = fixture.channel.lines.count
         // It doesn't reconnect by itself.
         #expect(!fixture.session.isAwaitingConnection)
 
@@ -96,6 +98,9 @@ struct DevSimulatorTests {
         fixture.simulator.goOnline()
         #expect(fixture.session.connectionState == .connected)
         #expect(fixture.channel.isJoined)
+        // Rejoined quietly: only the note that what was said meanwhile may
+        // be missing (the simulator has no chat history).
+        #expect(fixture.channel.lines.dropFirst(before).map(\.text) == [NetworkSession.reconnectedNote(after: 0)])
         // Its people come back.
         #expect(fixture.channel.memberCount == 37)
         // The real network never noticed.

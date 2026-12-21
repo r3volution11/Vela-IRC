@@ -326,8 +326,15 @@ struct HistorySavingTests {
         // they come back full).
         #expect(channelHistory(transport) == ["CHATHISTORY LATEST #vela timestamp=\(IRCTime.format(Self.savedTime)) 50"])
         // And who messaged you since then, with no conversation open here.
+        // TARGETS goes out as Vela registers, after a read from the
+        // database, which can finish before the server's ISUPPORT (with its
+        // CHATHISTORY=50) is in: then it asks for Vela's own 100. Either
+        // works: UnrealIRCd, which says 50, sends up to as many as asked
+        // for, and soju, which refuses a limit over its own, allows 1000.
         try await waitUntil { transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS") } }
-        #expect(transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS ") && $0.hasSuffix(" timestamp=\(IRCTime.format(Self.savedTime)) 50") })
+        let targets = try #require(transport.sentLines.first { $0.hasPrefix("CHATHISTORY TARGETS ") })
+        let since = " timestamp=\(IRCTime.format(Self.savedTime)) "
+        #expect(targets.hasSuffix(since + "50") || targets.hasSuffix(since + "100"), "\(targets)")
     }
 
     @Test func keptHistoryDoesntHoldBackTheLatestMessages() async throws {
