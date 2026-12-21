@@ -56,6 +56,13 @@ struct NetworksPane: View {
                     detail: Platform.isMac ? "Retry after a dropped connection, and after your Mac wakes." : "Retry after a dropped connection, and when you come back to Vela.",
                     isOn: $settings[.connectionAutoReconnect]
                 )
+                #if os(iOS)
+                SettingsToggle(
+                    "Keep connections open in the background",
+                    detail: "Stay in your channels while Vela is in the background, and carry on where you left off when you come back. Until a server notices you're away, people see you as there; then you leave with a ping timeout. Off, Vela quits every network after 25 seconds.",
+                    isOn: $settings[.connectionKeepOpenInBackground]
+                )
+                #endif
             }
 
             SettingsSection(

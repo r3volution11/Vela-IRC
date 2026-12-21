@@ -244,6 +244,7 @@ public enum SettingsMetadata {
         "translation.language": "Translate Into",
         "input.spellCheck": "Check Spelling",
         "input.grammarCheck": "Check Grammar",
+        "connection.keepOpenInBackground": "Keep Connections Open in the Background",
         "history.save": "Save Message History",
         "history.retentionDays": "Keep Messages (Days)",
         "dock.showOffline": "Show Offline Mark",
