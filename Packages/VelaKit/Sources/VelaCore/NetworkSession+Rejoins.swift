@@ -29,14 +29,24 @@ import Foundation
 /// bouncer joins it into, less the ones you asked to join while
 /// disconnected (`pendingJoins`).
 extension NetworkSession {
-    /// The connection ended. One that had registered remembers when, and
-    /// which channels it was in (a try that never registered changes
-    /// nothing, so the time counts from the connection that worked).
-    /// Nothing is rejoined until the next one registers.
+    /// The connection ended. One that had registered remembers which
+    /// channels it was in, and when it ended (``lostAt``). A channel still
+    /// waiting to be joined again from an earlier connection keeps its
+    /// earlier time: it has missed everything since. A try that never
+    /// registered changes nothing. Nothing is rejoined until the next
+    /// connection registers.
+    ///
+    /// One kept open while iOS suspended Vela, and not checked since,
+    /// ended at some point after the suspension: Vela only hears so as it
+    /// thaws. When the server let it go isn't known, so the time is when
+    /// Vela was suspended (``suspendedAt``), the most that can be missing.
     func connectionEnded(wasRegistered: Bool) {
         if wasRegistered {
-            connectionLostAt = Date()
-            joinedWhenLost = Set(channels.lazy.filter(\.isJoined).map(\.id.foldedName))
+            let now = gapClock()
+            let ended = keptThroughSuspension ? (suspendedAt ?? now) : now
+            for channel in channels where channel.isJoined && lostAt[channel.id.foldedName] == nil {
+                lostAt[channel.id.foldedName] = ended
+            }
         }
         quietRejoins = []
         quietJoinTopics = []
@@ -60,11 +70,11 @@ extension NetworkSession {
     /// due. Its topic, next, shows only if it changed.
     func noteOwnJoin(_ buffer: BufferModel) -> Bool {
         let folded = buffer.id.foldedName
-        let wasIn = joinedWhenLost.remove(folded) != nil
+        let lost = lostAt.removeValue(forKey: folded)
         guard quietRejoins.remove(folded) != nil else { return false }
         quietJoinTopics.insert(folded)
-        if wasIn, let lost = connectionLostAt, !fetchesWhatWasMissed {
-            info(Self.reconnectedNote(after: Date().timeIntervalSince(lost)), in: buffer)
+        if let lost, !fetchesWhatWasMissed {
+            info(Self.reconnectedNote(after: gapClock().timeIntervalSince(lost)), in: buffer)
         }
         return true
     }

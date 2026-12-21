@@ -19,6 +19,7 @@ final class FakeIRCd: Sendable {
     private struct State {
         var topics: [String: String] = [:]
         var banned: Set<String> = []
+        var answersPings = true
         var live: MockTransport?
         var nextBatch = 0
         /// Every line Vela sent, across connections.
@@ -58,6 +59,11 @@ final class FakeIRCd: Sendable {
 
     func unban(from channel: String) {
         box.state.withLock { _ = $0.banned.remove(channel.lowercased()) }
+    }
+
+    /// The connection dies without a word: PING goes unanswered.
+    func stopAnsweringPings() {
+        box.state.withLock { $0.answersPings = false }
     }
 
     /// A line from the server on the live connection.
@@ -112,7 +118,7 @@ final class FakeIRCd: Sendable {
             }
         }
         if words.first == "PING", words.count >= 2 {
-            return [":irc.test PONG irc.test :\(words[1])"]
+            return box.state.withLock { $0.answersPings } ? [":irc.test PONG irc.test :\(words[1])"] : []
         }
         if words.first == "MODE", words.count == 2, words[1].hasPrefix("#") {
             return [":irc.test 324 \(nick) \(words[1]) +nt", ":irc.test 329 \(nick) \(words[1]) 1600000000"]
@@ -154,7 +160,8 @@ struct QuietRejoinTests {
         func drop(away: TimeInterval = 125) async throws {
             server.cut()
             try await waitUntil { session.connectionState == .disconnected }
-            session.connectionLostAt = Date().addingTimeInterval(-away)
+            let lost = Date().addingTimeInterval(-away)
+            for channel in session.lostAt.keys { session.lostAt[channel] = lost }
         }
 
         /// Connects again and waits for `channels` to be joined, with their
@@ -246,6 +253,54 @@ struct QuietRejoinTests {
             #expect(try await wired.lines(in: vela, after: starts.0, through: "v\(away)").map(\.text) == [note])
             #expect(try await wired.lines(in: swift, after: starts.1, through: "s\(away)").map(\.text) == [note])
         }
+    }
+
+    /// A connection that drops again before every channel is back: a
+    /// channel that wasn't rejoined in between counts from the first drop,
+    /// since it has missed everything since, and one that was counts from
+    /// the second.
+    @Test func eachChannelCountsFromWhenItWasLost() async throws {
+        let server = FakeIRCd()
+        let wired = try await connect(server, autoJoin: ["#a", "#b"])
+        let session = wired.session
+        defer { session.shutdown() }
+        let a = try wired.channel("#a"), b = try wired.channel("#b")
+        let first = Date()
+        session.gapClock = { first }
+        server.cut()
+        try await waitUntil { session.connectionState == .disconnected }
+
+        // The next connection gets #a back, but not #b, and drops too.
+        server.ban(from: "#b")
+        session.gapClock = { first.addingTimeInterval(60) }
+        try await wired.reconnect(["#a"])
+        try await waitUntil { session.serverBuffer.lines.contains { $0.kind == .error && $0.text.contains("banned") } }
+        #expect(!b.isJoined)
+        session.gapClock = { first.addingTimeInterval(120) }
+        server.cut()
+        try await waitUntil { session.connectionState == .disconnected }
+
+        server.unban(from: "#b")
+        session.gapClock = { first.addingTimeInterval(600) }
+        let starts = (a.lines.count, b.lines.count)
+        try await wired.reconnect(["#a", "#b"])
+        #expect(try await wired.lines(in: a, after: starts.0, through: "a").map(\.text) == [NetworkSession.reconnectedNote(after: 480)])
+        #expect(try await wired.lines(in: b, after: starts.1, through: "b").map(\.text) == [NetworkSession.reconnectedNote(after: 600)])
+        #expect(session.lostAt.isEmpty)
+    }
+
+    /// Leaving or removing a channel forgets when it was lost: joined
+    /// again later, by hand, it shows its join and no note.
+    @Test func aChannelYouLeaveForgetsWhenItWasLost() async throws {
+        let server = FakeIRCd()
+        let wired = try await connect(server, autoJoin: ["#a", "#b"])
+        let session = wired.session
+        defer { session.shutdown() }
+        try await wired.drop()
+        #expect(Set(session.lostAt.keys) == ["#a", "#b"])
+        session.leave(try wired.channel("#a"))
+        session.close(try wired.channel("#b"))
+        #expect(session.lostAt.isEmpty)
     }
 
     /// A topic changed while Vela was away shows, once, as on a first join;
@@ -365,7 +420,7 @@ struct QuietRejoinTests {
 
         soju.cut()
         try await waitUntil { session.connectionState == .disconnected }
-        session.connectionLostAt = Date().addingTimeInterval(-125)
+        for channel in session.lostAt.keys { session.lostAt[channel] = Date().addingTimeInterval(-125) }
         let start = vela.lines.count
         soju.say("ada", in: "#vela", "missed")
         session.connect()
@@ -511,26 +566,41 @@ struct QuietRejoinTests {
         #expect(server.sent.filter { $0.hasPrefix("JOIN ") }.count == 1, "no rejoin")
     }
 
-    /// The connection closed while Vela was suspended, so it's replaced as
-    /// Vela comes back: that's a reconnect, rejoined quietly, with the
-    /// note where what was said meanwhile can't be fetched.
-    @Test func aConnectionReplacedAfterASuspensionRejoinsQuietly() async throws {
+    /// The connection died while Vela was suspended: it closed meanwhile
+    /// (heard as Vela thaws), or it doesn't answer the check. It's
+    /// replaced as Vela comes back, rejoined with only the note, which
+    /// counts from when Vela was suspended (when the server let it go
+    /// isn't known), not from when Vela found out.
+    @Test(arguments: [true, false])
+    func aConnectionThatDiedWhileSuspendedCountsFromTheSuspension(closedMeanwhile: Bool) async throws {
         let server = FakeIRCd(topics: ["#vela": "Welcome"])
         let wired = try await connect(server)
-        defer { wired.session.shutdown() }
+        let session = wired.session
+        defer { session.shutdown() }
         let vela = try wired.channel("#vela")
+        session.resumeCheckTimeout = .milliseconds(300)
+        wired.host.behavior.autoReconnect = true
+        let suspended = Date()
+        session.gapClock = { suspended }
+        session.stayConnectedWhileSuspended()
 
-        wired.session.stayConnectedWhileSuspended()
-        try await wired.drop()
+        // Ten minutes later.
+        session.gapClock = { suspended.addingTimeInterval(600) }
         let start = vela.lines.count
         vela.isTopicProtected = nil
-        wired.host.behavior.autoReconnect = true
-        wired.session.checkConnectionAfterSuspension()
+        if closedMeanwhile {
+            server.cut()
+            try await waitUntil { session.connectionState == .disconnected }
+        } else {
+            server.stopAnsweringPings()
+        }
+        session.checkConnectionAfterSuspension()
+        try await waitUntil { server.sent.filter { $0.hasPrefix("JOIN ") }.count == 2 }
         try await wired.settle()
 
         let added = try await wired.lines(in: vela, after: start, through: "back")
-        #expect(added.map(\.text) == [Self.gapNote])
-        #expect(server.sent.filter { $0.hasPrefix("JOIN ") }.count == 2)
+        #expect(added.map(\.text) == ["Reconnected after 10 minutes; messages from then may be missing"])
+        #expect(session.suspendedAt == nil)
     }
 
     // MARK: Launching

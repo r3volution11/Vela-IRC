@@ -216,12 +216,14 @@ public final class NetworkSession: Identifiable {
     /// Channels joined quietly whose topic hasn't come yet (folded names):
     /// it shows only if it isn't the one Vela knew.
     @ObservationIgnored var quietJoinTopics: Set<String> = []
-    /// When the last connection that registered ended, and the channels it
-    /// was in (folded names), for the note a channel rejoined quietly gets
-    /// when what was missed can't be fetched. Nil until a connection this
-    /// run ends, so a launch has none.
-    @ObservationIgnored var connectionLostAt: Date?
-    @ObservationIgnored var joinedWhenLost: Set<String> = []
+    /// Channels a connection that registered was in when it ended, and
+    /// since when (folded names), until each is joined again: for the note
+    /// a channel rejoined quietly gets when what was missed can't be
+    /// fetched. Empty until a connection this run ends, so a launch has
+    /// none.
+    @ObservationIgnored var lostAt: [String: Date] = [:]
+    /// The time ``lostAt`` and the note count with. Tests move it.
+    @ObservationIgnored var gapClock: () -> Date = Date.init
     /// Channels you asked for the modes of with `/mode` (folded names),
     /// until the creation time that ends the answer. Only these answers
     /// show: a bouncer replays the same numerics on its own.
@@ -611,7 +613,13 @@ public final class NetworkSession: Identifiable {
     /// waited in the socket while Vela couldn't run. It counts as unread
     /// and goes in Activity as a live line does, but never notifies, as
     /// replayed history doesn't: you're opening Vela to read it.
-    @ObservationIgnored private(set) var keptThroughSuspension = false
+    @ObservationIgnored private(set) var keptThroughSuspension = false {
+        didSet { if !keptThroughSuspension { suspendedAt = nil } }
+    }
+    /// When iOS suspended Vela with this connection open, while
+    /// ``keptThroughSuspension``: a connection found dead as Vela comes
+    /// back counts as lost from then (``lostAt``).
+    @ObservationIgnored private(set) var suspendedAt: Date?
     /// A connection that ends now, while it's checked after a suspension,
     /// connects again at once, without the backoff after a drop: it died
     /// while Vela couldn't run, and you're back.
@@ -627,6 +635,7 @@ public final class NetworkSession: Identifiable {
     public func stayConnectedWhileSuspended() {
         flushPendingRecords()
         guard connectionState != .disconnected else { return }
+        suspendedAt = suspendedAt ?? gapClock()
         keptThroughSuspension = true
         if let client { Task { await client.pauseKeepalive() } }
     }
@@ -2115,6 +2124,7 @@ public final class NetworkSession: Identifiable {
             cancelDetach(folded)
             pendingJoins.remove(folded)
             quietRejoins.remove(folded)
+            lostAt.removeValue(forKey: folded)
             if isConnected, buffer.isJoined || bouncerHasIt {
                 send(IRCMessage(command: "PART", params: [buffer.name]))
                 partingChannels.insert(folded)
@@ -2154,6 +2164,7 @@ public final class NetworkSession: Identifiable {
         let bouncerHasIt = isBouncer && (isIn(channel) || channel.isDetached)
         autoRejoin[folded] = false
         pendingJoins.remove(folded)
+        lostAt.removeValue(forKey: folded)
         cancelDetach(folded)
         if let removed = removeAutoJoin(folded) {
             leftAutoJoin[folded] = LeftAutoJoin(entry: removed.entry, index: removed.index)
