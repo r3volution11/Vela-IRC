@@ -98,6 +98,8 @@ In settings.json these are [`chat.timestampPosition.classic`](/reference/setting
 
 The same choices are in<Device mac> **View → Message Style** and</Device> Search or Commands (**Chat: Show Join/Part Messages**, **Collapse** and **Hide**). In settings.json it's [`chat.showJoinPart`](/reference/settings#chat.showJoinPart): `"show"`, `"collapse"` or `"hide"`.
 
+Whichever you choose, your own rejoins stay out of the way. When Vela joins a channel again by itself, after a reconnect or as it starts, there's no line for your join, and the topic shows only if it changed. See [Join Automatically](/guide/joining-channels#join-automatically).
+
 ## Colors and Formatting
 
 - **Colored nicknames** gives everyone a color from your theme's nick palette, worked out from their nick: a nick has the same color in every channel, in the member list and Activity, and on every device using the same theme. Nobody else is given a color that looks like your own nick's.

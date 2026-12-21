@@ -163,9 +163,11 @@ extension NetworkSession {
     /// Before joining `folded` on purpose: whatever was waiting for the
     /// bouncer (a part, a detach) is off, a part on its way no longer
     /// matters, and a channel you left goes back on the auto-join list.
+    /// Its join shows, even if Vela was rejoining it by itself.
     /// Returns true when an unsent detach was dropped.
     @discardableResult
     func prepareToJoin(_ folded: String) -> Bool {
+        quietRejoins.remove(folded)
         removePending(folded, from: \.pendingParts)
         partingChannels.remove(folded)
         let droppedUnsentDetach = cancelDetach(folded)
