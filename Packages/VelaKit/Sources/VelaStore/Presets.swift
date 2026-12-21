@@ -43,13 +43,6 @@ public enum PresetAxis: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The choices Set Up Vela offers: all but Custom, whose format is
-    /// picked in Settings → Messages, which Presets and the menus still
-    /// offer.
-    public var setupGuideChoices: [PresetChoice] {
-        choices.filter { $0 != .custom }
-    }
-
     /// Every setting this axis's choices write, in the order they first
     /// appear. Nothing outside these keys is ever written by the axis.
     public var keys: [String] {

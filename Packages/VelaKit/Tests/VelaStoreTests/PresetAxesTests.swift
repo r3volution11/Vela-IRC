@@ -59,14 +59,6 @@ struct PresetAxesTests {
         #expect(PresetAxis.density.choices.map(\.name) == ["Compact", "Standard", "Comfortable"])
     }
 
-    /// Set Up Vela offers every choice but Custom, whose format is picked in
-    /// Settings → Messages.
-    @Test func setUpVelaLeavesOutCustom() {
-        #expect(PresetAxis.messageStyle.setupGuideChoices.map(\.name) == ["Modern", "Classic IRC", "Columns"])
-        #expect(PresetAxis.windowLayout.setupGuideChoices == PresetAxis.windowLayout.choices)
-        #expect(PresetAxis.density.setupGuideChoices == PresetAxis.density.choices)
-    }
-
     @Test func axesOwnSeparateKnownSettings() {
         var seen: Set<String> = []
         for axis in PresetAxis.allCases {
