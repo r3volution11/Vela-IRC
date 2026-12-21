@@ -254,10 +254,36 @@ public final class BufferModel: Identifiable, Hashable {
     internal var reactionMap: [String: [(emoji: String, nicks: [String])]] = [:]
     @ObservationIgnored internal var typingExpiry: [String: Date] = [:]
     @ObservationIgnored internal var selfNick: () -> String = { "" }
-    /// The newest line received here since launch (live or replayed, not
-    /// loaded from disk), where missed messages are fetched from while
+    /// The newest message received here since launch (live or replayed,
+    /// not loaded from disk; never Vela's own notes, such as
+    /// "Disconnected"), where missed messages are fetched from while
     /// history isn't saved.
     @ObservationIgnored internal var newestReceivedAt: Date?
+    /// Lines missed while away that are on the server but not here: what
+    /// catching up didn't fetch, between this time (the newest message Vela
+    /// had) and the oldest line here. Older history loaded by scrolling up
+    /// comes from the server until it reaches this, never from what's
+    /// saved, which would skip them. Nil when there's no such gap.
+    @ObservationIgnored internal var historyGapFloor: Date?
+    /// Where the next page of that gap ends: the oldest line fetched above
+    /// it, whatever older history has loaded above that since.
+    @ObservationIgnored internal var historyGapTop: Date?
+    /// That line's msgid, for a server that takes msgids as references.
+    @ObservationIgnored internal var historyGapTopMsgid: String?
+    /// A page asked for from this time (a millisecond on, by timestamp)
+    /// brought nothing older: more lines are stamped alike there than a
+    /// page holds. The next page from it asks for what's before it, past
+    /// the ones that didn't fit, which a timestamp can't ask for.
+    @ObservationIgnored internal var historySkipsMillisecond: Date?
+    /// Where a catch-up that hasn't finished started: the newest message
+    /// Vela had before it. A catch-up cut short (the connection dropped
+    /// again) brought the newest lines first, so the next one starts here
+    /// too, not after them.
+    @ObservationIgnored internal var unfinishedCatchUpFloor: Date?
+    /// The oldest line that unfinished catch-up brought, every line from
+    /// it to the newest being here: the next one picks up from it once it
+    /// has what came since, rather than fetching the newest pages again.
+    @ObservationIgnored internal var unfinishedCatchUpOldest: Date?
 
     public init(id: BufferID, name: String, kind: BufferKind) {
         self.id = id
@@ -311,27 +337,143 @@ public final class BufferModel: Identifiable, Hashable {
         lines.last { $0.msgid == msgid }
     }
 
+    /// The same, among the lines of a history page still landing too.
+    func currentLine(withMsgid msgid: String) -> ChatLine? {
+        currentLines.last { $0.msgid == msgid }
+    }
+
+    // MARK: A history page lands as one change
+
+    /// While a history page lands: the lines with what it has brought so
+    /// far. They become `lines` in one change when it ends
+    /// (``publishStagedLines()``), so the list on screen takes in a page
+    /// at once, not a line at a time.
+    @ObservationIgnored private var stagedLines: [ChatLine]?
+    @ObservationIgnored private var stagedLinesChanged = false
+
+    /// The lines as they stand, with those of a page still landing.
+    var currentLines: [ChatLine] { stagedLines ?? lines }
+
+    /// Changes to the lines gather out of sight until
+    /// ``publishStagedLines()``.
+    func stageLines() {
+        guard stagedLines == nil else { return }
+        stagedLines = lines
+        stagedLinesChanged = false
+    }
+
+    /// What was staged lands, as one change.
+    func publishStagedLines() {
+        guard let staged = stagedLines else { return }
+        stagedLines = nil
+        if stagedLinesChanged { lines = staged }
+    }
+
+    private func changeLines(_ change: (inout [ChatLine]) -> Void) {
+        if stagedLines != nil {
+            change(&stagedLines!)
+            stagedLinesChanged = true
+        } else {
+            change(&lines)
+        }
+    }
+
     public var isChannel: Bool { kind == .channel }
     public var isServer: Bool { kind == .server }
 
     // MARK: Internal mutation
 
     /// Adds a line in time order. Returns false, adding nothing, for a
-    /// copy of a line already here (see `isCopy(_:of:)`).
+    /// copy of a line already here (see `isCopy(_:of:)`). `page`: the
+    /// history batch it came in, whose lines keep the server's order among
+    /// lines stamped alike.
     @discardableResult
-    func append(_ line: ChatLine, limit: Int) -> Bool {
-        if let msgid = line.msgid, lines.suffix(200).contains(where: { $0.msgid == msgid }) { return false }
+    func append(_ line: ChatLine, limit: Int, page: String? = nil) -> Bool {
+        // Anything else lands after the page so far.
+        if page == nil { publishStagedLines() }
+        if let msgid = line.msgid, currentLines.suffix(200).contains(where: { $0.msgid == msgid }) { return false }
         if line.isHistory, line.msgid == nil, containsCopy(of: line) { return false }
-        if let last = lines.last, last.time > line.time {
-            insertSorted([line])
+        if currentLines.last.map({ $0.time > line.time }) ?? false {
+            guard let position = place(for: line, page: page) else { return false }
+            changeLines { $0.insert(line, at: position) }
         } else {
-            lines.append(line)
-        }
-        if lines.count > limit + 200 {
-            lines.removeFirst(lines.count - limit)
-            hasMoreHistory = true
+            changeLines { $0.append(line) }
+            trim(to: limit)
         }
         return true
+    }
+
+    /// Lets go of the oldest lines past `limit` (they're saved, and on the
+    /// server) once there are 200 more, as a line arrives at the end. Never
+    /// as older lines go in above the rest: that would take lines from
+    /// between them and the ones on screen. Nor while a catch-up brings
+    /// lines (``unfinishedCatchUpFloor``): its next page goes in above the
+    /// ones it brought.
+    private func trim(to limit: Int) {
+        guard currentLines.count > limit + 200, unfinishedCatchUpFloor == nil else { return }
+        changeLines { $0.removeFirst($0.count - limit) }
+        hasMoreHistory = true
+        // A gap's next page ends at the oldest line left.
+        if let top = historyGapTop, let first = currentLines.first, first.time > top {
+            historyGapTop = first.time
+            historyGapTopMsgid = first.msgid
+        }
+    }
+
+    /// Where the last line of a history page went in, so the page's next
+    /// line stamped the same goes after it.
+    @ObservationIgnored private var lastPageInsert: (page: String, index: Int, id: UUID)?
+
+    /// Where one line older than the newest goes, without sorting every
+    /// line again: catching up after a reconnect brings missed lines a page
+    /// at a time, each older than the lines already here. Nil when the line
+    /// is already here (by id, or by msgid further back than `append`
+    /// looks: a copy from the server has the same stamp, so only lines
+    /// stamped within a millisecond of it are looked at). `append` has
+    /// already looked for copies without a msgid.
+    ///
+    /// A live line goes after any stamped the same. A history page's lines
+    /// are older than the pages fetched after them, so the page's first
+    /// goes before lines stamped the same, and each after it follows the
+    /// one before: a burst in one second, split across two pages (servers
+    /// that keep whole seconds), stays in order.
+    /// (It reads the lines in here, so the caller's change to them doesn't
+    /// copy them.)
+    private func place(for line: ChatLine, page: String?) -> Int? {
+        let lines = currentLines
+        let near = Self.index(in: lines) { $0.time < line.time.addingTimeInterval(-0.001) }
+        let past = Self.index(in: lines) { $0.time <= line.time.addingTimeInterval(0.001) }
+        if lines[near..<past].contains(where: { $0.id == line.id || (line.msgid != nil && $0.msgid == line.msgid) }) { return nil }
+        // The first after any stamped the same, and the first of them.
+        let after = Self.index(in: lines) { $0.time <= line.time }
+        var position = after
+        if let page {
+            position = Self.index(in: lines) { $0.time < line.time }
+            if let last = lastPageInsert, last.page == page, last.index < lines.count, lines[last.index].id == last.id {
+                position = min(max(position, last.index + 1), after)
+            }
+            lastPageInsert = (page, position, line.id)
+        }
+        return position
+    }
+
+    /// The first index whose line doesn't satisfy `isBefore` (lines are in
+    /// time order, so those that do come first).
+    private static func index(in lines: [ChatLine], where isBefore: (ChatLine) -> Bool) -> Int {
+        var low = 0, high = lines.count
+        while low < high {
+            let mid = (low + high) / 2
+            if isBefore(lines[mid]) { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+
+    /// Forgets the lines older than `time` (they're still saved, and on the
+    /// server): what's left starts where older history loads from.
+    func dropLines(before time: Date) {
+        guard let first = currentLines.firstIndex(where: { $0.time >= time }), first > 0 else { return }
+        changeLines { $0.removeFirst(first) }
+        hasMoreHistory = true
     }
 
     /// Merges lines (any order), skipping lines already here (by id or
@@ -340,6 +482,7 @@ public final class BufferModel: Identifiable, Hashable {
     /// out of order are never taken for copies.
     func insertSorted(_ newLines: [ChatLine]) {
         guard !newLines.isEmpty else { return }
+        publishStagedLines()
         let knownMsgids = Set(lines.compactMap(\.msgid))
         let knownIDs = Set(lines.map(\.id))
         var fresh: [ChatLine] = []
@@ -542,6 +685,7 @@ public final class BufferModel: Identifiable, Hashable {
     /// only those within `copyWindow` of it are compared.
     func containsCopy(of line: ChatLine) -> Bool {
         guard line.kind.isConversation else { return false }
+        let lines = currentLines
         let start = line.time.addingTimeInterval(-Self.copyWindow)
         // First line at or after `start`.
         var low = 0, high = lines.count

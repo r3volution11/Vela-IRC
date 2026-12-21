@@ -399,6 +399,7 @@ public final class AppModel: SessionHost {
             return
         }
 
+        removeNetworksListedUnderBouncerNetworks()
         for config in networkStore.networks {
             let session = makeSession(for: config)
             sessions.append(session)
@@ -580,6 +581,9 @@ public final class AppModel: SessionHost {
     }
 
     public func session(_ session: NetworkSession, didUpdateBouncerNetworks networks: [BouncerNetwork]) {
+        // Only the control connection lists the bouncer's networks: a
+        // network's own would add itself again, under itself.
+        guard session.config.parentNetworkID == nil, session.config.bouncerNetworkID == nil else { return }
         let existing = networkStore.networks.filter { $0.parentNetworkID == session.id }
         // Add or update children.
         for network in networks {
@@ -821,6 +825,7 @@ public final class AppModel: SessionHost {
             lastError = networkStore.lastError ?? "Couldn't read networks.json: \(error.localizedDescription)"
             return
         }
+        removeNetworksListedUnderBouncerNetworks()
         let configs = networkStore.networks
         let ids = Set(configs.map(\.id))
         for session in sessions where !ids.contains(session.id) {
@@ -961,6 +966,22 @@ public final class AppModel: SessionHost {
         // their copies in step so they don't write an old position back.
         for session in sessions {
             if let stored = networkStore.network(id: session.id) { session.config.sortOrder = stored.sortOrder }
+        }
+    }
+
+    /// Removes networks saved under one of a bouncer's networks rather than
+    /// under the bouncer. soju lists its networks to a network's own
+    /// connection too, and Vela 2.5 took that list as the network's, adding
+    /// the network again under itself (and the copy's connection could add
+    /// another under that). They're copies of a network you still have, so
+    /// they go with what they saved, at launch and when another device's
+    /// networks.json (iCloud) brings one.
+    func removeNetworksListedUnderBouncerNetworks() {
+        let bouncerNetworks = Set(networkStore.networks.filter { $0.parentNetworkID != nil }.map(\.id))
+        let copies = networkStore.networks.filter { $0.parentNetworkID.map(bouncerNetworks.contains) == true }
+        // Removing a copy removes the copies under it too.
+        for copy in copies where networkStore.network(id: copy.id) != nil {
+            removeNetwork(id: copy.id)
         }
     }
 

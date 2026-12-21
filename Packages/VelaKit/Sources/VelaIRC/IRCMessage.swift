@@ -235,8 +235,17 @@ public enum IRCTime {
         (try? fractional.parse(string)) ?? (try? whole.parse(string))
     }
 
+    /// `date` to the nearest millisecond. A time parsed from a server's
+    /// stamp says that stamp again: the system's formatter cuts the
+    /// fraction off instead, so `.999Z` read and written again said
+    /// `.998Z`, a millisecond early. CHATHISTORY and MARKREAD go by these.
     public static func format(_ date: Date) -> String {
-        fractional.format(date)
+        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+        let seconds = (milliseconds / 1000).rounded(.down)
+        let fraction = Int(milliseconds - seconds * 1000)
+        // Whole seconds are exact, so the formatter has nothing to cut.
+        let stamp = whole.format(Date(timeIntervalSince1970: seconds))
+        return stamp.dropLast() + "." + (fraction < 10 ? "00" : fraction < 100 ? "0" : "") + String(fraction) + "Z"
     }
 }
 
