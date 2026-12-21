@@ -85,9 +85,13 @@ struct AppearancePane: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                // As wide as the screen at the largest text sizes, rather
-                // than running off it.
-                .fixedSize(horizontal: !isLargeText, vertical: true)
+                // On iPhone and iPad the section's header gives it its own
+                // width beside the title, or the whole width under it where
+                // the two don't fit (a narrow iPhone, the largest text
+                // sizes), rather than running off the screen.
+                #if os(macOS)
+                .fixedSize()
+                #endif
                 .accessibilityLabel("Show themes")
             }
 
