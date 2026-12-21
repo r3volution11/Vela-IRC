@@ -21,9 +21,11 @@ import VelaTheme
 // time formatted once, as classic does), and the format's text, built
 // once, appended. The message's own rendering comes from
 // `MessageTextCache`, untouched. No view, formatter, Markdown or HTML
-// parsing per row. With `{mode}` or `{account}`, the row looks its sender
-// up in the channel's members once, by case-folded nick
-// (`MessageListController.sender(of:)`): never a search of the list.
+// parsing per row. With `{mode}` or `{account}`, the row reads the status
+// and account its line came with, and looks its sender up in the
+// channel's members, once by case-folded nick, only for what the line
+// didn't record (`MessageListController.sender(of:)`): never a search of
+// the list.
 //
 // What people send never goes through a parser: the nick and the account
 // go in as plain strings, the time is Vela's, and `{text}` is the message
@@ -84,7 +86,8 @@ struct MessageTemplateParts {
 /// What a custom-layout row's `{mode}` and `{account}` show of its sender,
 /// looked up when the format has them (`MessageListController.sender(of:)`).
 struct MessageSender: Equatable {
-    /// Their highest status prefix in the channel (`@`), or "".
+    /// Their highest status prefix in the channel (`@`) when the message
+    /// came, or now when it didn't record one; or "".
     var mode = ""
     /// That status said as a word, for VoiceOver ("operator"), as the
     /// member list says it.

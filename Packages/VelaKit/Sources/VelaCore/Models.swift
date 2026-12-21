@@ -83,6 +83,16 @@ nonisolated public struct ChatLine: Identifiable, Hashable, Sendable {
     public var tags: [String: String]
     /// True for lines loaded from history (playback/chathistory/DB) rather than live.
     public var isHistory: Bool
+    /// The sender's highest status in the channel when the line came, as
+    /// the network writes it (`@`, `+`, from ISUPPORT `PREFIX`), or "" for
+    /// none: what the custom layout's `{mode}` shows, as `account` is for
+    /// `{account}`. Recorded only for what's said live in a channel whose
+    /// members Vela knows
+    /// (`NetworkSession.senderStatus(of:in:serverTime:)`). Nil for the
+    /// rest: history a bouncer brings, private conversations, lines saved
+    /// before 2.6 and lines from before NAMES. They show the status the
+    /// sender has now.
+    public var senderStatus: String?
 
     public init(
         id: UUID = UUID(),
@@ -98,7 +108,8 @@ nonisolated public struct ChatLine: Identifiable, Hashable, Sendable {
         replyTo: String? = nil,
         isRedacted: Bool = false,
         tags: [String: String] = [:],
-        isHistory: Bool = false
+        isHistory: Bool = false,
+        senderStatus: String? = nil
     ) {
         self.id = id
         self.msgid = msgid
@@ -114,10 +125,21 @@ nonisolated public struct ChatLine: Identifiable, Hashable, Sendable {
         self.isRedacted = isRedacted
         self.tags = tags
         self.isHistory = isHistory
+        self.senderStatus = senderStatus
     }
 
+    /// Where saved history keeps `senderStatus`: in the line's tags, under
+    /// a key of Vela's own. Lines keep only the client tags they came with,
+    /// which start with `+`, so no server's tag can take its place. In the
+    /// tags it needs no new column, and so no migration: a version before
+    /// 2.6 opens the same database and loads the lines as before, ignoring
+    /// the key.
+    static let senderStatusTag = "vela/status"
+
     func record(networkID: UUID, bufferName: String) -> MessageRecord {
-        MessageRecord(
+        var tags = tags
+        if let senderStatus { tags[Self.senderStatusTag] = senderStatus }
+        return MessageRecord(
             id: id,
             networkID: networkID,
             bufferName: bufferName,
@@ -137,6 +159,8 @@ nonisolated public struct ChatLine: Identifiable, Hashable, Sendable {
     }
 
     init(record: MessageRecord) {
+        var tags = record.tags
+        let senderStatus = tags.isEmpty ? nil : tags.removeValue(forKey: Self.senderStatusTag)
         self.init(
             id: record.id,
             msgid: record.msgid,
@@ -150,8 +174,9 @@ nonisolated public struct ChatLine: Identifiable, Hashable, Sendable {
             isHighlight: record.isHighlight,
             replyTo: record.replyTo,
             isRedacted: record.isRedacted,
-            tags: record.tags,
-            isHistory: true
+            tags: tags,
+            isHistory: true,
+            senderStatus: senderStatus
         )
     }
 }
@@ -249,6 +274,14 @@ public final class BufferModel: Identifiable, Hashable {
     @ObservationIgnored private var membersDirty = true
     @ObservationIgnored private var sortedMembersCache: [Member] = []
     @ObservationIgnored internal var memberRank: (Member) -> Int = { _ in 0 }
+    /// Whether the members are known: a NAMES reply came since you joined,
+    /// and you haven't left. Until then, what's said here records no
+    /// sender's status (`ChatLine.senderStatus`).
+    @ObservationIgnored internal private(set) var hasMemberList = false
+    /// When you last joined (the JOIN's server time): lines stamped before
+    /// it, which a bouncer can replay without a batch, record no sender's
+    /// status.
+    @ObservationIgnored internal var joinedAt: Date?
 
     /// msgid → emoji → nicks (insertion ordered).
     internal var reactionMap: [String: [(emoji: String, nicks: [String])]] = [:]
@@ -399,6 +432,7 @@ public final class BufferModel: Identifiable, Hashable {
 
     /// Everyone left (we parted, were kicked or disconnected).
     func removeAllMembers() {
+        hasMemberList = false
         guard !memberMap.isEmpty else { return }
         memberMap = [:]
         resetNickChanges()
@@ -411,6 +445,7 @@ public final class BufferModel: Identifiable, Hashable {
     func replaceMembers(_ members: [String: Member]) {
         let old = memberMap
         memberMap = members
+        hasMemberList = true
         var changed: [String] = []
         for (key, member) in members where old[key] == nil {
             changed.append(member.nick)
@@ -482,7 +517,9 @@ public final class BufferModel: Identifiable, Hashable {
     /// show of the people here: their modes (`@`, `+`…), their accounts,
     /// and their coming, going and changing nick. Observed only by the
     /// message list, and only while its format shows either: it then runs
-    /// again just those people's rows (`memberStatusChanges(since:)`).
+    /// again just those people's rows that show them as they are now
+    /// (`memberStatusChanges(since:)`): a line that recorded what the
+    /// format shows (`ChatLine.senderStatus`, `account`) stays as it is.
     /// Away doesn't count.
     public private(set) var memberStatusCount = 0
     /// The nicks behind the latest changes, as sent, oldest first.
