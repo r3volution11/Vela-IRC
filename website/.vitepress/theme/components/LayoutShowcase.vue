@@ -244,10 +244,9 @@ const tweakPictures = (tweak: (typeof tweaks)[number]) => {
                 <path d="M10 5h7M10 8h6M10 11h7" class="line" />
               </template>
               <template v-else-if="choice.id === 'custom'">
-                <!-- Name Above: <nick> [time], the message below, for every message. -->
-                <path d="M4 4.5h3M4 9.5h2" class="line accent" />
-                <path d="M9 4.5h3M8 9.5h3" class="line faint" />
-                <path d="M4 7h12M4 12h9" class="line" />
+                <!-- Curly braces, the symbol the app uses for Custom's formats. -->
+                <path d="M8 4.5h-.8c-.8 0-1.2.4-1.2 1.2v.9c0 .7-.3 1.1-1 1.4.7.3 1 .7 1 1.4v.9c0 .8.4 1.2 1.2 1.2H8M14 4.5h.8c.8 0 1.2.4 1.2 1.2v.9c0 .7.3 1.1 1 1.4-.7.3-1 .7-1 1.4v.9c0 .8-.4 1.2-1.2 1.2H14" class="line" />
+                <path d="M9.8 8h2.4" class="line accent" />
               </template>
             </svg>
             <span>{{ choice.name }}</span>
