@@ -180,13 +180,17 @@ public struct IRCBatch: Sendable, Hashable {
     public var parentID: String?
     /// Tags of the `BATCH +id` line (e.g. `label` for labeled-response).
     public var tags: [String: String]
+    /// It ended because the connection did, before the server closed it:
+    /// what it brought may be only part of it.
+    public var isCutShort: Bool
 
-    public init(id: String, type: String, params: [String] = [], parentID: String? = nil, tags: [String: String] = [:]) {
+    public init(id: String, type: String, params: [String] = [], parentID: String? = nil, tags: [String: String] = [:], isCutShort: Bool = false) {
         self.id = id
         self.type = type
         self.params = params
         self.parentID = parentID
         self.tags = tags
+        self.isCutShort = isCutShort
     }
 }
 
@@ -509,7 +513,10 @@ public actor IRCClient {
         // Close dangling batches innermost-first so consumers can flush.
         let dangling = batches.values.sorted { depth(of: $0) > depth(of: $1) }
         batches = [:]
-        for batch in dangling { emit(.batchEnded(batch)) }
+        for var batch in dangling {
+            batch.isCutShort = true
+            emit(.batchEnded(batch))
+        }
 
         // A login cut short: the server ended the connection during the
         // SASL exchange (some do on a wrong password, rather than 904),
