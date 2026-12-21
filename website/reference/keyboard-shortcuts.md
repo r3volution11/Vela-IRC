@@ -323,6 +323,16 @@ In the [JSON view](/customize/settings-editor#json-view), on a Mac:
 | Show suggestions | <kbd>⌃Space</kbd>, <kbd>⌥Esc</kbd> or <kbd>F5</kbd> |
 | Indent / outdent | <kbd>Tab</kbd> / <kbd>⇧Tab</kbd> |
 
+## The Message Format Editor {#message-format-editor}
+
+In **Settings → Messages**, with the Custom layout's **Write Your Own…**. See [Write Your Own](/guide/messages-and-layouts#write-your-own).
+
+| Action | Shortcut |
+| --- | --- |
+| Bold, italic or underline, around what's selected or at the cursor | <kbd>⌘B</kbd>, <kbd>⌘I</kbd>, <kbd>⌘U</kbd> |
+| A line break (`<br>`) | <kbd>⇧⌘Return</kbd> |
+| Close the editor <Badge text="Mac" /> | <kbd>Esc</kbd> |
+
 ## Images and the Theme Editor
 
 | Action | Shortcut |

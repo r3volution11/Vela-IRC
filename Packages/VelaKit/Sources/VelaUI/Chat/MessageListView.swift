@@ -100,6 +100,24 @@ struct MessageListView: View {
         _controller = State(initialValue: MessageListController(buffer: buffer, session: session))
     }
 
+    /// How rows look senders up for the custom layout's `{mode}` and
+    /// `{account}`; nil when its format shows neither, so nothing about
+    /// the members or the session is observed for them.
+    private var senderLookup: MessageListController.SenderLookup? {
+        guard style.layout == .custom else { return nil }
+        let templates = style.customTemplates
+        let showsMode = templates.contains(.mode), showsAccount = templates.contains(.account)
+        guard showsMode || showsAccount else { return nil }
+        let isupport = session.isupport
+        return MessageListController.SenderLookup(
+            showsMode: showsMode,
+            showsAccount: showsAccount,
+            caseMapping: isupport.caseMapping,
+            modes: showsMode ? Dictionary(isupport.prefixes.map { ($0.symbol, $0.mode) }, uniquingKeysWith: { first, _ in first }) : [:],
+            selfAccount: showsAccount ? session.account : nil
+        )
+    }
+
     var body: some View {
         let options = MessageDisplayOptions(
             joinPart: style.joinPart,
@@ -129,6 +147,11 @@ struct MessageListView: View {
             // re-renders the lines that mention them (and only those).
             nickChangeCount: buffer.nickChangeCount
         )
+        // The custom layout's `{mode}` and `{account}`: only while its
+        // format shows one is who's an operator, or logged in, observed,
+        // and only the rows of the people whose status changed run again.
+        let senderLookup = senderLookup
+        let _ = controller.prepareSenders(senderLookup, statusCount: senderLookup == nil ? 0 : buffer.memberStatusCount)
         // Observed here only: a new selection runs this body, and the two
         // rows whose `selection` changed (the rest compare equal).
         let selection = controller.selection

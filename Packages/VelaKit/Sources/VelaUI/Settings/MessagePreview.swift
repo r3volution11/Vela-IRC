@@ -97,6 +97,12 @@ struct MessageSamplePreview: View {
             VStack(alignment: .leading, spacing: style.messageSpacing) {
                 ForEach(groups, id: \.first?.id) { group in groupedBlock(group) }
             }
+        case .custom:
+            // Every message has the whole format, so the same space above
+            // each.
+            VStack(alignment: .leading, spacing: style.messageSpacing) {
+                ForEach(rows) { row in customRow(row) }
+            }
         }
     }
 
@@ -309,15 +315,81 @@ struct MessageSamplePreview: View {
         }
     }
 
+    /// A message in the custom layout's format, made as the list makes it
+    /// (`MessageTemplateRenderer`), or an event with its time after it.
+    @ViewBuilder
+    private func customRow(_ line: Line) -> some View {
+        let metrics = CustomMetrics(style: style)
+        if line.isEvent || line.id == -1 {
+            let text = style.showTimestamps ? Text("\(eventText(line))\(inlineTime(line))") : eventText(line)
+            text
+                .font(style.metaFont)
+                .padding(.leading, metrics.textX)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            let parts = MessageTemplateRenderer.parts(
+                kind: .message, nick: line.nick, time: Self.baseDate.addingTimeInterval(Double(line.minute) * 60),
+                nickColor: nickColor(line), templates: style.customTemplates, style: style, theme: theme
+            )
+            let message = Text(parts.composed(with: messageAttributed(line)))
+                .font(style.bodyFont)
+                .lineSpacing(style.lineSpacing)
+                .foregroundStyle(theme[ThemeKey.chatForeground])
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .top, spacing: metrics.spacing) {
+                if style.showAvatars {
+                    AvatarView(nick: line.nick, size: metrics.gutter, isSelf: line.isSelf)
+                }
+                message
+            }
+            .background(highlight(line))
+        }
+    }
+
+    /// `messageText(_:)` as attributed text, for the custom layout's one
+    /// `Text` with the format around it.
+    private func messageAttributed(_ line: Line) -> AttributedString {
+        switch line.kind {
+        case .mention:
+            var mention = AttributedString("doug")
+            mention.foregroundColor = theme[ThemeKey.chatMention]
+            mention.inlinePresentationIntent = .stronglyEmphasized
+            return mention + AttributedString(String(line.text.dropFirst(4)))
+        case .link:
+            var link = AttributedString("vela.chat/themes")
+            link.foregroundColor = theme[ThemeKey.chatLink]
+            if underlinesLinks { link.underlineStyle = .single }
+            return AttributedString(line.text) + link
+        case .formatted:
+            guard style.renderFormatting else { return AttributedString("Vela 0.1 is out 🚀") }
+            var bold = AttributedString("Vela 0.1")
+            bold.inlinePresentationIntent = .stronglyEmphasized
+            var colored = AttributedString("out")
+            colored.foregroundColor = theme.ircColor(4)?.color ?? theme[ThemeKey.chatError]
+            colored.inlinePresentationIntent = .emphasized
+            return bold + AttributedString(" is ") + colored + AttributedString(" 🚀")
+        case .emoji:
+            var emoji = AttributedString(line.text)
+            emoji.font = style.font(size: style.largeEmoji ? style.fontSize * 2.2 : style.fontSize)
+            return emoji
+        default:
+            return AttributedString(line.text)
+        }
+    }
+
     // MARK: Pieces
 
     private func timestamp(_ line: Line) -> String {
-        let text = plainTimestamp(line)
-        return style.layout == .classic ? "[\(text)]" : text
+        style.layout == .classic ? style.bracketedTimestamp(Self.date(of: line)) : plainTimestamp(line)
     }
 
     private func plainTimestamp(_ line: Line) -> String {
-        style.timestamp(Self.baseDate.addingTimeInterval(Double(line.minute) * 60))
+        style.timestamp(Self.date(of: line))
+    }
+
+    private static func date(of line: Line) -> Date {
+        baseDate.addingTimeInterval(Double(line.minute) * 60)
     }
 
     /// Where the message list would draw this line's time.

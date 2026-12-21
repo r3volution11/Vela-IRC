@@ -131,12 +131,12 @@ import VelaFoundation
         #expect(position.prefix == "c")
         #expect(position.isInsideQuotes)
         let items = SettingsCompletion.items(for: .value(position))
-        #expect(items.map(\.label) == [#""classic""#, #""grouped""#, #""columns""#])
-        #expect(items.map(\.isDefault) == [false, true, false])
-        #expect(items.map(\.filterText) == ["classic", "grouped", "columns"])
+        #expect(items.map(\.label) == [#""classic""#, #""grouped""#, #""columns""#, #""custom""#])
+        #expect(items.map(\.isDefault) == [false, true, false, false])
+        #expect(items.map(\.filterText) == ["classic", "grouped", "columns", "custom"])
         let (result, _) = accept(items[2], in: text)
         #expect(result == #"{"chat.layout": "columns"}"#)
-        #expect(SettingsCompletion.filter(items, matching: "c").map(\.label) == [#""classic""#, #""columns""#])
+        #expect(SettingsCompletion.filter(items, matching: "c").map(\.label) == [#""classic""#, #""columns""#, #""custom""#])
     }
 
     @Test func booleanValues() throws {

@@ -808,6 +808,123 @@ final class MessageListController {
         }
     }
 
+    // MARK: Senders in the custom layout
+
+    // The custom layout's `{mode}` and `{account}` show a message's
+    // sender as they were when it came: the status they had in this
+    // channel (`ChatLine.senderStatus`) and the account it came with
+    // (`ChatLine.account`), as irssi, WeeChat and HexChat do. A line that
+    // recorded neither (history a bouncer brought, lines saved before 2.6,
+    // lines from before NAMES) shows what's known of them now.
+    //
+    // - A row reads what its line recorded, and looks its sender up in the
+    //   members by case-folded nick (`sender(of:)`) only for what it
+    //   didn't: one hash lookup, observing nothing, and only while the
+    //   format shows either field.
+    // - The buffer counts and logs whose modes, account or presence
+    //   changed (`BufferModel.memberStatusChanges(since:)`); the list reads
+    //   the count only while the format shows either field.
+    // - Here, once per list update, those people's lines that show what's
+    //   known of them now get a new stamp (`textStamp(for:)`), so only
+    //   their rows run again. A line with a status of its own (and an
+    //   account, while the format shows one) never does. After a burst too
+    //   big to sort out (a NAMES reply, leaving the channel), every such
+    //   line is stamped. The renderings of the messages themselves are
+    //   untouched.
+
+    /// What a row's sender is looked up with, while the custom layout's
+    /// format shows `{mode}` or `{account}`.
+    struct SenderLookup: Equatable {
+        var showsMode: Bool
+        var showsAccount: Bool
+        var caseMapping: CaseMapping
+        /// Mode letters by prefix symbol (`@` → `o`), for VoiceOver's rank.
+        var modes: [Character: Character]
+        /// Yours, for your own lines without an account tag.
+        var selfAccount: String?
+
+        /// Whether `line`'s row shows something of its sender as the
+        /// members have it now, which changes with them: a status it didn't
+        /// record, or an account it didn't come with.
+        func showsMembersNow(for line: ChatLine) -> Bool {
+            (showsMode && line.senderStatus == nil) || (showsAccount && line.account == nil)
+        }
+    }
+
+    /// Kept current by the list (`prepareSenders(_:statusCount:)`), so rows
+    /// read neither the session nor the members' observed storage.
+    @ObservationIgnored private var senderLookup: SenderLookup?
+    /// `buffer.memberStatusCount` when the rows last caught up.
+    @ObservationIgnored private var memberStatusSeen = 0
+
+    /// Points the rows' sender lookups at `lookup` (nil: the format shows
+    /// neither field) and runs again the rows of the people whose status
+    /// changed since the last update (`statusCount`, the buffer's
+    /// `BufferModel.memberStatusCount`, read by the list).
+    func prepareSenders(_ lookup: SenderLookup?, statusCount: Int) {
+        let previous = senderLookup
+        senderLookup = lookup
+        guard let lookup else { return }
+        guard previous == lookup else {
+            // Shown anew (with the format, which runs every row anyway), or
+            // looked up differently: another case mapping, other prefixes,
+            // your account. Every row runs again with it.
+            memberStatusSeen = statusCount
+            if previous != nil { textGeneration &+= 1 }
+            return
+        }
+        guard statusCount != memberStatusSeen else { return }
+        let seen = memberStatusSeen
+        memberStatusSeen = statusCount
+        // Whose status changed; nil when anyone's may have.
+        let keys = buffer.memberStatusChanges(since: seen).flatMap { nicks in
+            nicks.count <= Self.nickChangesSortedOut ? Set(nicks.map(lookup.caseMapping.fold)) : nil
+        }
+        var changed: [UUID] = []
+        for line in buffer.lines where line.kind.isConversation && lookup.showsMembersNow(for: line) {
+            guard let keys else {
+                changed.append(line.id)
+                continue
+            }
+            if let nick = line.nick, keys.contains(lookup.caseMapping.fold(nick)) { changed.append(line.id) }
+        }
+        guard !changed.isEmpty else { return }
+        textStampCount &+= 1
+        for id in changed { textStamps[id] = textStampCount }
+        if textStamps.count > textCache.capacity {
+            textStamps.removeAll()
+            textGeneration &+= 1
+        }
+    }
+
+    /// What the custom layout's `{mode}` and `{account}` show of `line`'s
+    /// sender: their highest status in this channel when it came
+    /// (`ChatLine.senderStatus`), else theirs now, and the account the line
+    /// came with (its `account` tag), else the one Vela knows they're
+    /// logged in to (`extended-join`, `account-notify`; in a private
+    /// conversation, from a channel you share). VoiceOver's rank is the
+    /// status shown. Nothing when the format shows neither. The members
+    /// are looked up, by case-folded nick, only for what the line didn't
+    /// record: never a search.
+    func sender(of line: ChatLine) -> MessageSender {
+        guard let lookup = senderLookup, line.kind.isConversation, let nick = line.nick, !nick.isEmpty else { return .unknown }
+        let member = buffer.kind == .channel && lookup.showsMembersNow(for: line)
+            ? buffer.member(foldedNick: lookup.caseMapping.fold(nick)) : nil
+        var sender = MessageSender()
+        if lookup.showsMode {
+            let symbol: Character? = if let recorded = line.senderStatus { recorded.first } else { member?.topPrefix }
+            if let symbol {
+                sender.mode = String(symbol)
+                sender.rank = MemberGroup.rankName(mode: lookup.modes[symbol] ?? symbol, symbol: symbol)
+            }
+        }
+        if lookup.showsAccount {
+            sender.account = line.account ?? member?.account ?? (line.isSelf ? lookup.selfAccount : nil)
+                ?? (buffer.kind == .query ? session.knownAccount(forFoldedNick: lookup.caseMapping.fold(nick)) : nil)
+        }
+        return sender
+    }
+
     // MARK: Find in Conversation
 
     /// What Find in Conversation highlights now (`applyFind`).
@@ -1046,7 +1163,7 @@ enum TimestampMetrics {
             calendar.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: hour, minute: minute, second: second))
         }
         let widest = samples.map { date -> CGFloat in
-            let text = bracketed ? "[\(style.timestamp(date))]" : style.timestamp(date)
+            let text = bracketed ? style.bracketedTimestamp(date) : style.timestamp(date)
             return (text as NSString).size(withAttributes: [.font: font]).width
         }.max() ?? 36
         let width = ceil(widest) + 1

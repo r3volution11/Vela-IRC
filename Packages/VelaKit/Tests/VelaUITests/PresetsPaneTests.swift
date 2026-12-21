@@ -13,7 +13,9 @@ import VelaTheme
 @testable import VelaUI
 
 /// Settings → Presets in an offscreen window: the Settings window with the
-/// pane open, in a theme, never shown or made key.
+/// pane open, in a theme, never shown or made key. With `guidePage`, one of
+/// the setup guide's look pages instead (`GuideStepContent`), as Set Up Vela
+/// and Customize Appearance show it.
 @MainActor
 final class PresetsPaneHost {
     private static let paneKey = "Vela.settingsPane"
@@ -29,7 +31,8 @@ final class PresetsPaneHost {
         size: CGSize = CGSize(width: 820, height: 1250),
         configure: (SettingsStore) -> Void = { _ in },
         increasesContrast: Bool = false,
-        pane: SettingsPane = .presets
+        pane: SettingsPane = .presets,
+        guidePage: SetupGuideStep? = nil
     ) async throws {
         savedPane = UserDefaults.standard.string(forKey: Self.paneKey)
         themesDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("VelaPresets-\(UUID().uuidString)")
@@ -41,8 +44,9 @@ final class PresetsPaneHost {
         configure(app.settings)
         let themeStore = ThemeStore(userThemesDirectory: themesDirectory, settings: ThemeSettings(settings: app.settings))
         themeStore.reload()
+        let content = guidePage.map { AnyView(GuideStepContent(step: $0).padding(24)) } ?? AnyView(SettingsRootView(initialPane: pane))
         let view = AnyView(
-            SettingsRootView(initialPane: pane)
+            content
                 // Inside the Vela environment, which sets it from the theme
                 // and the system's Increase Contrast.
                 .environment(\.increasesContrast, increasesContrast)
@@ -316,7 +320,7 @@ struct PresetsPaneLogicTests {
         let commands = VelaCommandCatalog.presetCommands(makeSettings())
         #expect(commands.map(\.paletteTitle) == [
             "Layout: Sidebar", "Layout: Tabs on Top", "Layout: Tabs in Title Bar", "Layout: Focus",
-            "Message Style: Modern", "Message Style: Classic IRC", "Message Style: Columns",
+            "Message Style: Modern", "Message Style: Classic IRC", "Message Style: Columns", "Message Style: Custom",
             "Density: Compact", "Density: Standard", "Density: Comfortable",
         ])
         #expect(Set(commands.map(\.id)).count == commands.count)
@@ -509,6 +513,58 @@ extension LinkSelectionTests {
             #expect(settings[.chatLineSpacing] == 6)
             #expect(settings[.chatMessageSpacing] == 18)
             #expect(settings.currentChoice(for: .windowLayout) == .tabsOnTop)
+        }
+
+        /// Set Up Vela's Layout page, which Customize Appearance shows too,
+        /// offers every window layout and message style, Custom with them.
+        /// Picking Custom there sets the custom layout and leaves its format
+        /// as it was (Name Above, for someone new), as Presets does, and the
+        /// row then has Custom selected, not "Customized".
+        @Test func setUpVelasLayoutPageOffersCustom() async throws {
+            let host = try await PresetsPaneHost(theme: "Vela Night", size: CGSize(width: 640, height: 720), guidePage: .layout)
+            defer { host.close() }
+            let settings = host.app.settings
+            for axis in [PresetAxis.windowLayout, .messageStyle] {
+                _ = try #require(host.element(labeled: axis.title), "\(axis.title)")
+                #expect(!host.saysCustomized(axis))
+                for choice in axis.choices {
+                    let picture = try #require(host.element(labeled: choice.name), "\(choice.name)")
+                    #expect(host.isSelected(picture) == ["sidebar", "modern"].contains(choice.id), "\(choice.name)")
+                }
+            }
+
+            let before = settings.values
+            let custom = try #require(host.element(labeled: "Custom"))
+            #expect(custom.accessibilityPerformPress?() == true)
+            #expect(settings[.chatLayout] == .custom)
+            #expect(settings[.chatCustomFormat] == .nameAbove)
+            #expect(settings.currentChoice(for: .messageStyle) == .custom)
+            let changed = Set(before.keys).union(settings.values.keys).filter { before[$0] != settings.values[$0] }
+            #expect(changed.isSubset(of: PresetAxis.messageStyle.keys))
+
+            try await host.settle()
+            #expect(!host.saysCustomized(.messageStyle))
+            #expect(host.isSelected(try #require(host.element(labeled: "Custom"))))
+            #expect(!host.isSelected(try #require(host.element(labeled: "Modern"))))
+        }
+
+        /// A format chosen in Settings → Messages stays when Custom is
+        /// picked on the Layout page, and a custom layout set there reads as
+        /// Custom on the page.
+        @Test func setUpVelasCustomKeepsTheFormatYouChose() async throws {
+            let host = try await PresetsPaneHost(theme: "Vela Day", size: CGSize(width: 640, height: 720), configure: { settings in
+                settings[.chatCustomFormat] = .logFile
+            }, guidePage: .layout)
+            defer { host.close() }
+            let settings = host.app.settings
+            let custom = try #require(host.element(labeled: "Custom"))
+            #expect(!host.isSelected(custom))
+            #expect(custom.accessibilityPerformPress?() == true)
+            #expect(settings[.chatLayout] == .custom)
+            #expect(settings[.chatCustomFormat] == .logFile)
+            try await host.settle()
+            #expect(host.isSelected(try #require(host.element(labeled: "Custom"))))
+            #expect(!host.saysCustomized(.messageStyle))
         }
 
         /// A hand-edited row reads Customized, and picking a choice resets
