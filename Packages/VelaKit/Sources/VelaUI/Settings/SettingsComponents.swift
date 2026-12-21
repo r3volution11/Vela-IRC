@@ -261,24 +261,8 @@ struct SettingsSection<Content: View, Accessory: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if title != nil || Accessory.self != EmptyView.self {
-                // The accessory (a link, a picker) under the title at the
-                // accessibility text sizes on iPhone and iPad: beside it,
-                // the two don't fit, and the title was squeezed to a
-                // letter a line.
-                let layout = isLargeText
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-                layout {
-                    if let title {
-                        Text(title)
-                            .font(.ui(size: 13, weight: .semibold))
-                            .foregroundStyle(theme[ThemeKey.settingsForeground])
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    if !isLargeText { Spacer(minLength: 8) }
-                    accessory
-                }
-                .padding(.horizontal, 4)
+                header
+                    .padding(.horizontal, 4)
             }
             SettingsCard { content }
             if let footer {
@@ -294,6 +278,144 @@ struct SettingsSection<Content: View, Accessory: View>: View {
             tokens: [ThemeKey.settingsForeground, ThemeKey.settingsSecondaryForeground],
             font: .system(size: 13, weight: .semibold)
         )
+    }
+
+    @ViewBuilder
+    private var titleText: some View {
+        if let title {
+            Text(title)
+                .font(.ui(size: 13, weight: .semibold))
+                .foregroundStyle(theme[ThemeKey.settingsForeground])
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// The title, and the accessory (a link, a picker) at the trailing end
+    /// of its line. On iPhone and iPad the accessory goes under the title
+    /// where the two don't fit side by side: at the accessibility text
+    /// sizes, where the title was squeezed to a letter a line, and on a
+    /// narrow iPhone, where Appearance's theme filter ran off the screen
+    /// (`SettingsSectionHeaderLayout`).
+    @ViewBuilder
+    private var header: some View {
+        #if os(iOS)
+        SettingsSectionHeaderLayout(hasTitle: title != nil, stacks: isLargeText) {
+            titleText
+            accessory
+        }
+        #else
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            titleText
+            Spacer(minLength: 8)
+            accessory
+        }
+        #endif
+    }
+}
+
+/// A settings section's title and its accessory. Side by side, the
+/// accessory at its own width at the line's trailing end, their first lines
+/// of text on one baseline, where both fit at the widths they'd like;
+/// otherwise the accessory under the title, offered the whole width, as a
+/// segmented picker then fills it. With no title, the accessory alone at
+/// the trailing end (or, stacked, the leading one).
+nonisolated struct SettingsSectionHeaderLayout: Layout {
+    /// Whether the first subview is the title. A section can have an
+    /// accessory and no title, so one subview alone could be either.
+    var hasTitle: Bool
+    /// One under the other whatever the width (the accessibility text
+    /// sizes, where the title grows past the room a picker leaves it).
+    var stacks = false
+    /// The least room between the title and the accessory beside it: the
+    /// spacing either side of a `Spacer(minLength: 8)` in an `HStack` with
+    /// a spacing of 8, as the header was.
+    var gap: CGFloat = 24
+    /// Between the title and the accessory under it.
+    var lineSpacing: CGFloat = 6
+
+    enum Arrangement: Equatable {
+        case beside
+        case stacked
+    }
+
+    /// Whether the title and the accessory go side by side in `width`,
+    /// from the widths they'd like: a pure function, for the tests.
+    static func arrangement(titleWidth: CGFloat, accessoryWidth: CGFloat, in width: CGFloat?, gap: CGFloat, stacks: Bool) -> Arrangement {
+        if stacks { return .stacked }
+        guard let width, width.isFinite else { return .beside }
+        return titleWidth + gap + accessoryWidth <= width ? .beside : .stacked
+    }
+
+    private struct Placement {
+        var size: CGSize
+        var frames: [CGRect]
+        var proposals: [ProposedViewSize]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        placement(proposal: proposal, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let placed = placement(proposal: ProposedViewSize(width: bounds.width, height: bounds.height), subviews: subviews)
+        for (index, subview) in subviews.enumerated() where index < placed.frames.count {
+            let frame = placed.frames[index]
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading, proposal: placed.proposals[index])
+        }
+    }
+
+    private func placement(proposal: ProposedViewSize, subviews: Subviews) -> Placement {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let line = ProposedViewSize(width: width, height: nil)
+        switch subviews.count {
+        case 0:
+            return Placement(size: CGSize(width: width ?? 0, height: 0), frames: [], proposals: [])
+        case 1:
+            let only = subviews[0]
+            let isAccessory = !hasTitle
+            // An accessory alone keeps its own width, at the trailing end
+            // unless stacked; a title alone has the line.
+            let ask = isAccessory ? ProposedViewSize(width: min(only.sizeThatFits(.unspecified).width, width ?? .infinity), height: nil) : line
+            let size = only.sizeThatFits(ask)
+            let lineWidth = width ?? size.width
+            let x = isAccessory && !stacks ? max(0, lineWidth - size.width) : 0
+            return Placement(size: CGSize(width: lineWidth, height: size.height), frames: [CGRect(origin: CGPoint(x: x, y: 0), size: size)], proposals: [ask])
+        default:
+            let title = subviews[0], accessory = subviews[1]
+            let titleIdeal = title.sizeThatFits(.unspecified)
+            let accessoryIdeal = accessory.sizeThatFits(.unspecified)
+            switch Self.arrangement(titleWidth: titleIdeal.width, accessoryWidth: accessoryIdeal.width, in: width, gap: gap, stacks: stacks) {
+            case .beside:
+                let titleAsk = ProposedViewSize(width: titleIdeal.width, height: nil)
+                let accessoryAsk = ProposedViewSize(width: accessoryIdeal.width, height: nil)
+                let titleDimensions = title.dimensions(in: titleAsk)
+                let accessoryDimensions = accessory.dimensions(in: accessoryAsk)
+                let lineWidth = width ?? (titleDimensions.width + gap + accessoryDimensions.width)
+                // On one baseline, as `HStack(alignment: .firstTextBaseline)`.
+                let titleBaseline = titleDimensions[VerticalAlignment.firstTextBaseline]
+                let accessoryBaseline = accessoryDimensions[VerticalAlignment.firstTextBaseline]
+                let baseline = max(titleBaseline, accessoryBaseline)
+                let titleFrame = CGRect(x: 0, y: baseline - titleBaseline, width: titleDimensions.width, height: titleDimensions.height)
+                let accessoryFrame = CGRect(
+                    x: max(titleFrame.maxX + gap, lineWidth - accessoryDimensions.width), y: baseline - accessoryBaseline,
+                    width: accessoryDimensions.width, height: accessoryDimensions.height
+                )
+                return Placement(
+                    size: CGSize(width: lineWidth, height: max(titleFrame.maxY, accessoryFrame.maxY)),
+                    frames: [titleFrame, accessoryFrame],
+                    proposals: [titleAsk, accessoryAsk]
+                )
+            case .stacked:
+                let titleSize = title.sizeThatFits(line)
+                let accessorySize = accessory.sizeThatFits(line)
+                let accessoryFrame = CGRect(origin: CGPoint(x: 0, y: titleSize.height + lineSpacing), size: accessorySize)
+                return Placement(
+                    size: CGSize(width: width ?? max(titleSize.width, accessorySize.width), height: accessoryFrame.maxY),
+                    frames: [CGRect(origin: .zero, size: titleSize), accessoryFrame],
+                    proposals: [line, line]
+                )
+            }
+        }
     }
 }
 
@@ -518,6 +640,97 @@ struct SettingsSliderRow: View {
     }
 }
 
+/// A segmented picker whose segments are each as wide as their words, not
+/// all as wide as the widest, on iPhone and iPad: there UIKit's own control
+/// with `apportionsSegmentWidthsByContent`, which SwiftUI's segmented
+/// picker doesn't offer, so it looks and reads as that picker does (each
+/// segment a button to VoiceOver, saying which is selected, and in reach of
+/// the keyboard). Where one short choice sits beside a long one (All, Dark,
+/// Light and High Contrast), equal segments are wider than a 375-point
+/// iPhone, or cut the long one short. It takes its own width beside a
+/// section's title and fills the width it's offered under it. On the Mac,
+/// SwiftUI's segmented picker at its own width.
+struct WordWidthSegmentedPicker<Value: Hashable>: View {
+    let label: String
+    /// What VoiceOver says after a segment's name, as a row's detail.
+    var hint: String?
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+
+    init(_ label: String, hint: String? = nil, selection: Binding<Value>, options: [(value: Value, label: String)]) {
+        self.label = label
+        self.hint = hint
+        self._selection = selection
+        self.options = options
+    }
+
+    var body: some View {
+        #if os(iOS)
+        WordWidthSegmentedControl(label: label, hint: hint, options: options, selection: $selection)
+        #else
+        Picker(label, selection: $selection) {
+            ForEach(options, id: \.value) { option in
+                Text(option.label).tag(option.value)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel(label)
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct WordWidthSegmentedControl<Value: Hashable>: UIViewRepresentable {
+    let label: String
+    let hint: String?
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+
+    final class Coordinator: NSObject {
+        var control: WordWidthSegmentedControl
+
+        init(_ control: WordWidthSegmentedControl) {
+            self.control = control
+        }
+
+        @objc func changed(_ sender: UISegmentedControl) {
+            let index = sender.selectedSegmentIndex
+            guard control.options.indices.contains(index) else { return }
+            control.selection = control.options[index].value
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: options.map(\.label))
+        control.apportionsSegmentWidthsByContent = true
+        control.accessibilityLabel = label
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.control = self
+        control.accessibilityHint = hint
+        // `.disabled` (a row's `themedDisabled`) reaches UIKit only this way.
+        control.isEnabled = context.environment.isEnabled
+        let index = options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
+        if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
+    }
+
+    /// Its own width unless it's offered a width (under a section's title),
+    /// which it fills; its own height.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView control: UISegmentedControl, context: Context) -> CGSize? {
+        let ideal = control.intrinsicContentSize
+        guard let width = proposal.width, width.isFinite else { return ideal }
+        return CGSize(width: width, height: ideal.height)
+    }
+}
+#endif
+
 /// A segmented picker row.
 struct SettingsSegmentedRow<Value: Hashable>: View {
     @CompactWidth private var isCompactWidth
@@ -528,17 +741,33 @@ struct SettingsSegmentedRow<Value: Hashable>: View {
 
     var body: some View {
         SettingsRow(title, detail: detail, labelsControl: true) {
-            Picker(title, selection: $selection) {
-                ForEach(options, id: \.value) { option in
-                    Text(option.label).tag(option.value)
-                }
+            #if os(iOS)
+            // Segments all as wide as the widest where that fits, and
+            // otherwise each as wide as its words: under the title on a
+            // 375-point iPhone, a third of the row cut "Accent when typing"
+            // to "Accent when t…", where None and Subtle had room to spare.
+            ViewThatFits(in: .horizontal) {
+                picker
+                WordWidthSegmentedPicker(title, hint: detail, selection: $selection, options: options)
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             // Under the title on an iPhone: as wide as the row.
             .fixedSize(horizontal: !isCompactWidth, vertical: true)
-            .accessibilityHint(detail ?? "")
+            #else
+            picker
+                .fixedSize(horizontal: !isCompactWidth, vertical: true)
+            #endif
         }
+    }
+
+    private var picker: some View {
+        Picker(title, selection: $selection) {
+            ForEach(options, id: \.value) { option in
+                Text(option.label).tag(option.value)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .accessibilityHint(detail ?? "")
     }
 }
 
