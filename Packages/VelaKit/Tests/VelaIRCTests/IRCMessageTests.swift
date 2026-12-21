@@ -266,6 +266,22 @@ func parsesSources(raw: String, nick: String, user: String?, host: String?) {
         #expect(abs(try #require(IRCTime.parse(IRCTime.format(time))).timeIntervalSince(time)) < 0.001)
     }
 
+    /// A server's stamp, read and written again, says the same millisecond
+    /// (CHATHISTORY and MARKREAD send them back).
+    @Test func serverTimeRoundTripsToTheMillisecond() throws {
+        for stamp in ["2026-12-20T10:00:00.123Z", "2026-12-20T10:00:00.999Z", "2026-12-20T10:00:00.001Z",
+                      "2026-12-20T10:00:00.567Z", "2026-12-20T10:00:00.000Z", "2026-12-20T23:59:59.999Z"] {
+            #expect(IRCTime.format(try #require(IRCTime.parse(stamp))) == stamp)
+        }
+        // A millisecond later is the next millisecond, never the same one.
+        let time = try #require(IRCTime.parse("2026-12-20T10:00:00.567Z"))
+        #expect(IRCTime.format(time.addingTimeInterval(0.001)) == "2026-12-20T10:00:00.568Z")
+        #expect(IRCTime.format(time.addingTimeInterval(-0.001)) == "2026-12-20T10:00:00.566Z")
+        // Rounded to the nearest, carrying into the next second.
+        #expect(IRCTime.format(Date(timeIntervalSince1970: 1_797_760_800.9996)) == "2026-12-20T10:00:01.000Z")
+        #expect(IRCTime.format(Date(timeIntervalSince1970: 1_797_760_800.1234)) == "2026-12-20T10:00:00.123Z")
+    }
+
     @Test func numericDetection() throws {
         #expect(try #require(IRCMessage(line: ":s 001 n :hi")).isNumeric)
         #expect(try #require(IRCMessage(line: ":s PRIVMSG n :hi")).isNumeric == false)
