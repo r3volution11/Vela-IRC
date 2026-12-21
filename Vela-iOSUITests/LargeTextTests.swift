@@ -10,7 +10,8 @@ import XCTest
 /// Activity, Discover, the tab overview, a Recap, message search, the
 /// rail's channels, the emoji picker, What's New, the member list, tiles
 /// and the sidebar's card with no networks, each with a screenshot to look
-/// over for text that's cut off or overlapping. Written for iPhone, and they
+/// over for text that's cut off or overlapping; and Customize Appearance's
+/// pages, read off the screen whole. Written for iPhone, and they
 /// pass on an iPad too, where the sidebar is beside the conversation, wider
 /// by the member list's room: at this size the list starts hidden, and
 /// shown, the sidebar steps back to its rail (`PadSidebarTests`).
@@ -354,5 +355,183 @@ final class LargeTextTests: XCTestCase {
         row.tap()
         XCTAssertTrue(element(beginningWith: "What's New in Vela").waitForExistence(timeout: 10), "What's New")
         shot("whats new")
+    }
+
+    // MARK: Customize Appearance, read whole
+
+    /// Customize Appearance's pages (Set Up Vela, as the welcome screen
+    /// opens them), read off the screen from top to bottom: no text cut
+    /// short or cut off. The accessibility audit's clipped-text check is
+    /// left out on these pages (it tries 12 text sizes, and Vela builds the
+    /// guide again for each, which ran past the audit's time on CI's slow
+    /// runners), so this is what catches it, at the size where it happens.
+    ///
+    /// Two checks, a screen at a time as the page scrolls: each line of
+    /// text shows its first and last words (a line cut off at a frame's
+    /// edge loses one), and no line ends in "…" unless something on the
+    /// screen is named with one ("Customize…"), which catches a name cut
+    /// short inside a card or a button too, whose text VoiceOver reads as
+    /// one label.
+    func testCustomizeAppearanceTheme() throws { try readWhole(page: "theme", title: "Choose a Theme") }
+    func testCustomizeAppearanceLayout() throws { try readWhole(page: "layout", title: "Choose a Layout") }
+    func testCustomizeAppearanceText() throws { try readWhole(page: "text", title: "Text and Spacing") }
+    func testCustomizeAppearanceSidebar() throws { try readWhole(page: "sidebar", title: "Sidebar and Panels") }
+
+    private func readWhole(page: String, title: String) throws {
+        launch(["--no-networks", "--setup-guide", page], waitForComposer: false)
+        XCTAssertTrue(element(beginningWith: title).waitForExistence(timeout: 20), title)
+        // Until the page has slid in.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        let window = app.windows.firstMatch.frame
+        var startsRead = Set<String>(), endsRead = Set<String>(), onScreen = Set<String>()
+        var problems: [String] = []
+        var previous: [CGRect] = []
+        for step in 0..<30 {
+            let tree = try app.snapshot()
+            let guide = try XCTUnwrap(
+                Self.nodes(in: tree).filter { $0.node.label == "Set Up Vela" }.max { $0.node.frame.width < $1.node.frame.width },
+                "Set Up Vela"
+            )
+            // The page's own scroll view, between the title and the step
+            // and buttons pinned above and below it.
+            let scroller = try XCTUnwrap(Self.nodes(in: guide.node).first { $0.node.elementType == .scrollView }, "the page's scroll view").node
+            let scrolled = Set(Self.nodes(in: scroller).map { Self.key($0.node) })
+            // Clear of its edges, where it fades what's under the bars
+            // (only below at first: nothing is under the bar above yet).
+            let visible = scroller.frame.intersection(window)
+            let inView = CGRect(x: visible.minX, y: visible.minY + (step == 0 ? 0 : 16), width: visible.width, height: visible.height - (step == 0 ? 16 : 32))
+            let all = Self.nodes(in: guide.node)
+            let texts = all.filter { $0.node.elementType == .staticText && !$0.inPicture && $0.node.label.contains(where: \.isLetter) }
+            let frames = texts.map(\.node.frame)
+            // At the end, a drag moves nothing.
+            if step > 0, frames == previous { break }
+            previous = frames
+            let pictures = all.filter { $0.node.elementType == .image }.map(\.node.frame)
+            let screen = XCUIScreen.main.screenshot().image
+            shot("customize \(page), largest text, \(step + 1)")
+
+            for text in texts {
+                let label = Self.drawn(text.node.label)
+                guard !startsRead.contains(label) || !endsRead.contains(label) else { continue }
+                let frame = text.node.frame
+                if frame.minX >= window.minX - 1, frame.maxX <= window.maxX + 1, frame.intersects(inView), frame.height >= 20 { onScreen.insert(label) }
+                // In the scroll view, or pinned above or below it.
+                let region = scrolled.contains(Self.key(text.node)) ? inView : window
+                let shown = frame.intersection(region)
+                // At least a line of it (or all of it) on the screen: a
+                // sliver of a line can't be read.
+                guard !shown.isNull, shown.width >= frame.width - 1, frame.height >= 20,
+                      shown.height >= min(frame.height, Self.line) else { continue }
+                let topShown = frame.minY >= region.minY, bottomShown = frame.maxY <= region.maxY
+                guard topShown || bottomShown else { continue }
+                let lines = try Self.recognizedText(in: shown.insetBy(dx: -6, dy: topShown && bottomShown ? -4 : 0), of: screen).map(\.text)
+                let seen = Self.letters(lines.joined())
+                let words = label.split(separator: " ").map { Self.letters(String($0)) }.filter { !$0.isEmpty }
+                guard let first = words.first, let last = words.last else { continue }
+                if topShown, !startsRead.contains(label) {
+                    startsRead.insert(label)
+                    if !seen.contains(first) { problems.append("\"\(label)\" starts \"\(lines.joined(separator: " / "))\"") }
+                }
+                if bottomShown, !endsRead.contains(label) {
+                    endsRead.insert(label)
+                    if !seen.contains(last) || (lines.joined().contains("…") && !label.contains("…")) {
+                        problems.append("\"\(label)\" ends \"\(lines.joined(separator: " / "))\"")
+                    }
+                }
+            }
+
+            // Anything on the screen cut short with "…", whatever it's in
+            // (a card's or a button's name, which VoiceOver reads as one
+            // label), but the pictures of Vela, whose lines are cut short
+            // as a window's would be.
+            let named = all.map(\.node.label).filter { $0.contains("…") }.map(Self.letters)
+            let page = guide.node.frame.intersection(window)
+            for line in try Self.recognizedText(in: page, of: screen) where line.text.contains("…") || line.text.contains("...") {
+                let center = CGPoint(x: line.frame.midX, y: line.frame.midY)
+                guard !pictures.contains(where: { $0.contains(center) }), !scroller.frame.contains(center) || inView.contains(center) else { continue }
+                let before = Self.letters(String(line.text.prefix { $0 != "…" && $0 != "." }))
+                if !named.contains(where: { !before.isEmpty && $0.contains(before) }) {
+                    problems.append("a line cut short: \"\(line.text)\"")
+                }
+            }
+
+            let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: (inView.maxY - 20) / window.height))
+            let to = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: (inView.maxY - 20 - inView.height * 0.75) / window.height))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
+        // A text that was on the screen but never shown whole enough to
+        // read: cut to less than a line, say.
+        for label in onScreen.subtracting(startsRead).subtracting(endsRead).sorted() {
+            problems.append("\"\(label)\" never shown enough to read")
+        }
+        print("Customize Appearance, \(page): read \(startsRead.union(endsRead).count) texts")
+        XCTAssertGreaterThanOrEqual(endsRead.count, 5, "\(title): texts read off the screen: \(endsRead.sorted())")
+        XCTAssertTrue(problems.isEmpty, "\(title) at the largest text size: \(problems.joined(separator: "; "))")
+    }
+
+    /// A line of text at the largest text size, in points, and then some.
+    private static let line: CGFloat = 72
+
+    /// An element as a snapshot names it, the same from one walk of the
+    /// tree to the next.
+    private static func key(_ node: any XCUIElementSnapshot) -> String {
+        "\(node.elementType.rawValue)|\(node.label)|\(node.frame)"
+    }
+
+    /// Every element under `root`, and whether it's inside a picture (an
+    /// image, such as the preview of Vela, whose lines are drawn as a
+    /// window's would be and are hidden from VoiceOver).
+    private static func nodes(in root: any XCUIElementSnapshot) -> [(node: any XCUIElementSnapshot, inPicture: Bool)] {
+        var found: [(node: any XCUIElementSnapshot, inPicture: Bool)] = []
+        var queue: [(node: any XCUIElementSnapshot, inPicture: Bool)] = root.children.map { ($0, false) }
+        while !queue.isEmpty {
+            let next = queue.removeFirst()
+            found.append(next)
+            let inPicture = next.inPicture || next.node.elementType == .image
+            queue.append(contentsOf: next.node.children.map { ($0, inPicture) })
+        }
+        return found
+    }
+
+    /// The words a label's text shows. A page's title is heard with its
+    /// step ("Choose a Theme, step 1 of 4"), and the step shows only its
+    /// numbers ("1 of 4").
+    private static func drawn(_ label: String) -> String {
+        if let step = label.range(of: #", step \d+ of \d+$"#, options: .regularExpression) {
+            return String(label[..<step.lowerBound])
+        }
+        if label.range(of: #"^Step \d+ of \d+$"#, options: .regularExpression) != nil {
+            return String(label.dropFirst("Step ".count))
+        }
+        return label
+    }
+
+    /// Letters and digits only, lowercased: what text recognition and a
+    /// label have in common, whatever the punctuation and spacing.
+    private static func letters(_ text: String) -> String {
+        String(text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+    }
+
+    /// The lines of text in `frame` of `image`, top to bottom, each with
+    /// where it is on the screen.
+    private static func recognizedText(in frame: CGRect, of image: UIImage) throws -> [(text: String, frame: CGRect)] {
+        let scale = image.scale
+        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale).integral
+        guard let crop = image.cgImage?.cropping(to: pixels), crop.width > 2, crop.height > 2 else { return [] }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: crop).perform([request])
+        let cropped = CGRect(x: pixels.minX / scale, y: pixels.minY / scale, width: CGFloat(crop.width) / scale, height: CGFloat(crop.height) / scale)
+        return (request.results ?? [])
+            .sorted { $0.boundingBox.minY > $1.boundingBox.minY }
+            .compactMap { result in
+                guard let text = result.topCandidates(1).first?.string else { return nil }
+                let box = result.boundingBox
+                return (text, CGRect(
+                    x: cropped.minX + box.minX * cropped.width, y: cropped.minY + (1 - box.maxY) * cropped.height,
+                    width: box.width * cropped.width, height: box.height * cropped.height
+                ))
+            }
     }
 }
