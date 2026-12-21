@@ -152,7 +152,8 @@ shot tiles-tabs         1440x900 1600 --theme "Vela Night" --preset tabbed --til
 
 # The home page's layout showcase (.vitepress/theme/layoutShowcase.json):
 # every window layout, message style and density in each of its themes
-# (layouts/), then each option of its "Make It Yours" cards (tweaks/). These
+# (layouts/; Custom in its first format, Name Above, as on a new install),
+# then each option of its "Make It Yours" cards (tweaks/). These
 # run four at a time (set VELA_SHOT_JOBS to change that): each demo run is
 # its own instance of Vela, with its own settings and Themes folder. Name
 # "layouts" or "tweaks", or single shots such as
@@ -188,7 +189,7 @@ showcase_shot() {
 
 for entry in "${showcase_themes[@]}"; do
   for layout in sidebar tabsOnTop tabsInTitleBar focus; do
-    for style in modern classic columns; do
+    for style in modern classic columns custom; do
       for density in compact standard comfortable; do
         showcase_shot "layouts/${entry%%:*}-$layout-$style-$density" layouts 1280x800 1600 \
           --snapshot-delay 8 --select "#vela" --theme "${entry#*:}" --preset modern \
