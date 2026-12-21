@@ -591,6 +591,86 @@ public final class NetworkSession: Identifiable {
     /// How long a connection has to show it survived a network change.
     static let networkChangeCheck: Duration = .seconds(8)
 
+    // MARK: Suspended with the connection open (iPhone and iPad)
+
+    /// How long the server has to answer after Vela comes back from being
+    /// suspended with the connection open, and after each line that comes
+    /// in meanwhile. A phone's radio can take a second or two to wake, and
+    /// on a weak signal a lost packet costs another second, then two, then
+    /// four before TCP sends it again: 10 seconds covers that, and the
+    /// answer usually comes in well under one. A dead connection is
+    /// replaced after those 10 seconds, rather than when the keepalive
+    /// gives up, minutes later.
+    public static let resumeCheck: Duration = .seconds(10)
+    /// ``resumeCheck``, shorter in tests.
+    @ObservationIgnored var resumeCheckTimeout = NetworkSession.resumeCheck
+
+    /// iOS suspended Vela with this connection open
+    /// (`connection.keepOpenInBackground`), and it hasn't been checked
+    /// since: what comes in until the server answers the check is what
+    /// waited in the socket while Vela couldn't run. It counts as unread
+    /// and goes in Activity as a live line does, but never notifies, as
+    /// replayed history doesn't: you're opening Vela to read it.
+    @ObservationIgnored private(set) var keptThroughSuspension = false
+    /// A connection that ends now, while it's checked after a suspension,
+    /// connects again at once, without the backoff after a drop: it died
+    /// while Vela couldn't run, and you're back.
+    @ObservationIgnored private var reconnectsAtOnce = false
+
+    /// iOS is about to suspend Vela with this connection open: the
+    /// keepalive stops, so it can't end the connection the moment Vela
+    /// runs again (``checkConnectionAfterSuspension()`` starts it again),
+    /// and what's waiting is written to the history now, in case iOS
+    /// closes Vela while it's suspended. If the connection turns out to
+    /// have closed meanwhile, it waits for Vela to be back to connect
+    /// again.
+    public func stayConnectedWhileSuspended() {
+        flushPendingRecords()
+        guard connectionState != .disconnected else { return }
+        keptThroughSuspension = true
+        if let client { Task { await client.pauseKeepalive() } }
+    }
+
+    /// Vela is back from being suspended with this connection open.
+    /// - Connected, it checks at once with a PING (``resumeCheck``): with
+    ///   an answer, it carries on as if Vela had never left, with what was
+    ///   said meanwhile coming in from the socket. Without one, it
+    ///   connects again.
+    /// - Closed while Vela couldn't run (the server timed it out, or iOS
+    ///   took the socket back), it connects again at once.
+    /// - Still connecting, it goes on, and connects again at once if that
+    ///   fails.
+    ///
+    /// Each follows **Reconnect automatically**, as waking from sleep does.
+    public func checkConnectionAfterSuspension() {
+        guard !userRequestedDisconnect else {
+            keptThroughSuspension = false
+            return
+        }
+        switch connectionState {
+        case .connected:
+            guard let client else { return }
+            reconnectsAtOnce = true
+            let timeout = resumeCheckTimeout
+            Task { await client.verifyConnection(within: timeout) }
+        case .connecting, .registering:
+            keptThroughSuspension = false
+            reconnectsAtOnce = true
+        case .disconnected:
+            keptThroughSuspension = false
+            guard reconnectsAfterDrop else { return }
+            reconnectAttempt = 0
+            connect()
+        }
+    }
+
+    /// A dropped connection is tried again: not one you disconnected, one
+    /// stopped at a login or waiting for a nickname, or with **Reconnect
+    /// automatically** off.
+    private var reconnectsAfterDrop: Bool {
+        !userRequestedDisconnect && stoppedAtLogin == nil && nickRequest == nil && (host?.behavior.autoReconnect ?? true)
+    }
+
     /// The network changed (Wi-Fi to cellular, another Wi-Fi, a VPN): a
     /// connection made on the old one may be dead without knowing it. A
     /// connected session checks at once, and reconnects (catching up on
@@ -679,13 +759,29 @@ public final class NetworkSession: Identifiable {
             }
             // Only the console says so: the channels have the connection
             // bubble, and are rejoined quietly.
-            scheduleReconnectIfNeeded()
+            let droppedWhileSuspended = keptThroughSuspension
+            keptThroughSuspension = false
+            if reconnectsAtOnce {
+                reconnectsAtOnce = false
+                if reconnectsAfterDrop {
+                    reconnectAttempt = 0
+                    connect()
+                }
+            } else if !droppedWhileSuspended {
+                scheduleReconnectIfNeeded()
+            }
+            // Dropped while iOS had Vela suspended, and heard as it thaws
+            // (or runs in the background for a moment): it connects again
+            // the moment Vela is back (`checkConnectionAfterSuspension()`),
+            // not after a backoff, which could fire with no time to finish.
             host?.sessionDidChangeConnection(self)
         case .registered(let nick):
             self.nick = nick
             nickRequest = nil
             connectedAt = Date()
             reconnectAttempt = 0
+            keptThroughSuspension = false
+            reconnectsAtOnce = false
             rebuildMatchers()
             info("Connected as \(nick)", in: serverBuffer)
             afterRegistration()
@@ -733,13 +829,18 @@ public final class NetworkSession: Identifiable {
             handle(message, batch: batch)
         case .sent(let message):
             handleSent(message)
+        case .connectionVerified:
+            // Back from a suspension, and the server answered: what comes
+            // next is live.
+            keptThroughSuspension = false
+            reconnectsAtOnce = false
         }
     }
 
     private func scheduleReconnectIfNeeded() {
         // A login the server turned down would only be turned down again,
         // and nicknames all taken would be taken again: they wait for you.
-        guard !userRequestedDisconnect, stoppedAtLogin == nil, nickRequest == nil, host?.behavior.autoReconnect ?? true else { return }
+        guard reconnectsAfterDrop else { return }
         reconnectAttempt += 1
         let base = min(120.0, pow(2.0, Double(min(reconnectAttempt, 7))))
         let delay = base * Double.random(in: 0.8...1.2)
@@ -2469,6 +2570,9 @@ public final class NetworkSession: Identifiable {
             // switch away (`draft/read-marker`).
             keepReadMarkerCurrent(for: buffer)
         }
+        // What waited in the socket while iOS had Vela suspended is old
+        // news by the time you see it: no banners or sounds for it.
+        guard !keptThroughSuspension else { return }
         if line.isHighlight || (buffer.kind == .query && line.kind.isConversation) {
             if !buffer.isMuted || line.isHighlight {
                 host?.session(self, didReceiveNotable: line, in: buffer)

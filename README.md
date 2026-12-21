@@ -143,7 +143,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 - **iPad has the Mac's menus** in its menu bar and the same keyboard shortcuts, down to picking a message with the arrow keys.
 - **Room for the conversation:** where an iPad window is too narrow for the sidebar, the member list and lines you can read, the member list starts hidden, and showing it steps the sidebar back to a strip of icons.
 - **Your Home Screen icon:** the same six as the Mac's Dock icon, with a badge counting what you haven't read.
-- **Best with a bouncer.** iPhone and iPad don't let apps stay connected in the background, so Vela leaves its networks politely after about 25 seconds and reconnects when you're back. A soju or ZNC bouncer stays in your channels and keeps what you miss, and **Add Network** offers one first.
+- **Best with a bouncer.** iPhone and iPad suspend apps in the background, about 25 seconds after you leave. Vela keeps its connections open and checks them when you're back, rather than leaving and rejoining every network, but a suspended app can't stay in your channels for long. A soju or ZNC bouncer stays in them and keeps what you miss, and **Add Network** offers one first.
 
 ### Find your people
 
