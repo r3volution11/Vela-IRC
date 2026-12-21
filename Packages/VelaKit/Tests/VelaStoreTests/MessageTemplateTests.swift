@@ -31,6 +31,8 @@ struct MessageTemplateTests {
             switch segment {
             case .literal(let text, _): text
             case .field(.nick, _): "{nick}"
+            case .field(.mode, _): "{mode}"
+            case .field(.account, _): "{account}"
             case .field(.text, _): "{text}"
             case .field(.time(let pattern), _): pattern.map { "{time:\($0)}" } ?? "{time}"
             case .lineBreak: "|"
@@ -53,11 +55,33 @@ struct MessageTemplateTests {
         ])
         let template = try MessageTemplate.parse("{nick}: {text}").get()
         #expect(template.contains(.nick) && template.contains(.text) && !template.contains(.time))
+        #expect(!template.contains(.mode) && !template.contains(.account))
+    }
+
+    /// `{mode}` and `{account}`: the sender's status in the channel and
+    /// their account, styled like any field.
+    @Test func readsTheModeAndAccountFields() throws {
+        #expect(try segments("<{mode}{nick}> ({account}) {text}") == [
+            .literal("<", .plain), .field(.mode, .plain), .field(.nick, .plain), .literal("> (", .plain),
+            .field(.account, .plain), .literal(") ", .plain), .field(.text, .plain),
+        ])
+        #expect(try segments("**{mode}**<small>{account}</small>{text}") == [
+            .field(.mode, Self.bold), .field(.account, Style(small: true)), .field(.text, .plain),
+        ])
+        let template = try MessageTemplate.parse("{mode}{nick} {text}").get()
+        #expect(template.contains(.mode) && !template.contains(.account))
+        #expect(MessageTemplateSet(sources: MessageTemplateSources(message: "{nick} {text}", notice: "{account} {text}")).contains(.account))
+        #expect(!MessageTemplateSet(sources: MessageTemplateSources(message: "{nick} {text}")).contains(.mode))
+        // Escaped, they're text.
+        #expect(try segments(#"\{mode\} {text}"#) == [.literal("{mode} ", .plain), .field(.text, .plain)])
     }
 
     @Test func refusesFieldsItDoesntKnow() {
-        #expect(problem("{user} {text}") == "There's no field called {user}. Use {nick}, {time} or {text}.")
+        #expect(problem("{user} {text}") == "There's no field called {user}. Use {nick}, {mode}, {account}, {time} or {text}.")
+        #expect(problem("{prefix} {text}") == "There's no field called {prefix}. Use {nick}, {mode}, {account}, {time} or {text}.")
         #expect(problem("{Nick} {text}") == "Fields are lowercase: write {nick}.")
+        #expect(problem("{MODE} {text}") == "Fields are lowercase: write {mode}.")
+        #expect(problem("{Account} {text}") == "Fields are lowercase: write {account}.")
         #expect(problem("{TIME:HH} {text}") == "Fields are lowercase: write {time:HH}.")
         #expect(problem("{time:} {text}") == "{time:} needs a pattern after the colon, like {time:HH:mm}.")
         #expect(problem("{nick {text}") == "A { isn't closed. Write \\{ for a brace.")
@@ -191,6 +215,17 @@ struct MessageTemplateTests {
         #expect(try without(.nick, "<{nick}> [{time}]<br>{text}") == "[{time}]|{text}")
         #expect(try without(.nick, "-{nick}- {text}") == "{text}")
         #expect(try without(.nick, "{time} {nick} {text}") == "{time} {text}")
+        // An account that isn't known goes with its brackets, and only
+        // them: what follows them stays.
+        #expect(try without(.account, "<{mode}{nick}> ({account}) {text}") == "<{mode}{nick}> {text}")
+        #expect(try without(.account, "{nick} [{account}]<br>{text}") == "{nick}|{text}")
+        #expect(try without(.account, "{nick} ({account}): {text}") == "{nick}: {text}")
+        #expect(try without(.account, "{nick}({account}){text}") == "{nick}{text}")
+        #expect(try without(.account, "x({account}) {text}") == "x {text}")
+        #expect(try without(.account, "({account}) {nick}: {text}") == "{nick}: {text}")
+        // Without brackets, the word stuck to it.
+        #expect(try without(.account, "{nick}@{account}: {text}") == "{nick} {text}")
+        #expect(try without(.time, "{nick} ({time}): {text}") == "{nick}: {text}")
         // The text never goes.
         #expect(try without(.text, "<{nick}> {text}") == "<{nick}> {text}")
         // Nothing to leave out.

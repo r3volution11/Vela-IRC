@@ -160,7 +160,9 @@ struct MessageRow: View {
         case .columns:
             ColumnsMessageContent(item: item, rendered: rendered, isHovered: isHovered)
         case .custom:
-            CustomMessageContent(item: item, rendered: rendered, isHovered: isHovered)
+            // Looked up here, so a new stamp for a change in the sender's
+            // status runs the content again with it.
+            CustomMessageContent(item: item, rendered: rendered, isHovered: isHovered, sender: controller.sender(of: item.line))
         }
     }
 
@@ -621,10 +623,12 @@ struct CustomMessageContent: View {
     let item: LineItem
     let rendered: RenderedText?
     let isHovered: Bool
+    /// What `{mode}` and `{account}` show, when the format has them.
+    var sender: MessageSender = .unknown
 
     var body: some View {
         let line = item.line
-        let parts = MessageTemplateRenderer.parts(for: line, buffer: controller.buffer, style: style, theme: theme)
+        let parts = MessageTemplateRenderer.parts(for: line, sender: sender, buffer: controller.buffer, style: style, theme: theme)
         VStack(alignment: .leading, spacing: 2) {
             if let reply = item.reply {
                 ReplyQuoteView(reply: reply)
@@ -657,7 +661,7 @@ struct CustomMessageContent: View {
                     formatLines(footer, of: line, opensUserMenu: false)
                 }
             }
-            .messageAccessibility(item: item, rendered: rendered)
+            .messageAccessibility(item: item, rendered: rendered, sender: sender)
             MessageTranslationView(line: line)
             MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
         }

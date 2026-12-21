@@ -5,7 +5,7 @@
 import AppKit
 import SwiftUI
 import Testing
-import VelaCore
+@testable import VelaCore
 import VelaStore
 import VelaTestKit
 @testable import VelaUI
@@ -125,6 +125,43 @@ extension LinkSelectionTests {
             #expect(redrawn, "\(text)")
         }
 
+        /// `{mode}` and `{account}` in the window, from the demo's members
+        /// (wren is logged in with no status; you're #vela's owner), and a
+        /// row drawn again when its sender's status changes.
+        @Test func modeAndAccountShowEachSendersStatus() async throws {
+            let hosted = try await show { settings in
+                settings[.chatLayout] = .custom
+                settings[.chatCustomFormat] = .custom
+                settings[.chatMessageTemplate] = "{mode}{nick} ({account}): {text}"
+            }
+            defer { hosted.close() }
+            let mention = try #require(await drawn(Self.mention, in: hosted))
+            #expect(mention.text == "wren (wren): " + Self.mention)
+            let next = try #require(await drawn(Self.next, in: hosted))
+            #expect(next.text == "~doug (doug): " + Self.next)
+
+            func redraws(to expected: String) async -> (Bool, String) {
+                var text = ""
+                let done = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(100)) {
+                    text = currentlyDrawn(Self.mention, in: hosted)?.text ?? text
+                    return text == expected
+                }
+                return (done, text)
+            }
+            // wren is made an operator, then logs out of services.
+            let session = try #require(hosted.app.sessions.first { $0.displayName == "Libera.Chat" })
+            let vela = try #require(session.buffer(named: "#vela"))
+            vela.updateMember(forKey: "wren") { $0.prefixes = "@" }
+            let opped = await redraws(to: "@wren (wren): " + Self.mention)
+            #expect(opped.0, "\(opped.1)")
+            vela.updateMember(forKey: "wren") { $0.account = nil }
+            let loggedOut = await redraws(to: "@wren: " + Self.mention)
+            #expect(loggedOut.0, "\(loggedOut.1)")
+            // VoiceOver says the status in words, never "at".
+            #expect(spoken(in: hosted).contains { $0.hasPrefix("wren, operator, " + Self.mention) }, "\(spoken(in: hosted).sorted())")
+            #expect(spoken(in: hosted).contains { $0.hasPrefix("You, owner, " + Self.next) && $0.contains("logged in as doug") })
+        }
+
         // MARK: The editor
 
         /// Every label, title and value in the window, as VoiceOver finds
@@ -175,7 +212,9 @@ extension LinkSelectionTests {
             )
             defer { hosted.close() }
             let texts = spoken(in: hosted)
-            for label in ["Message format", "Insert the nick field", "Insert the time field", "Insert the text field, where the message goes",
+            for label in ["Message format", "Insert the nick field", "Insert the mode field, the sender's status in the channel",
+                          "Insert the account field, the account the sender is logged in to",
+                          "Insert the time field", "Insert the text field, where the message goes",
                           "Bold", "Italic", "Underline", "Insert a line break", "Done", "Preview"] {
                 #expect(texts.contains(label), "\(label): \(texts.sorted())")
             }
@@ -202,6 +241,12 @@ extension LinkSelectionTests {
             #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
                 spoken(in: hosted).contains { $0.contains("Add {text}, where the message goes.") }
             }, "\(spoken(in: hosted).sorted())")
+            // The samples' status, in words: "<@alice>" reads "operator alice".
+            hosted.app.settings[.chatMessageTemplate] = "<{mode}{nick}> ({account}) {text}"
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                spoken(in: hosted).contains { $0.hasPrefix("< operator alice> (alice) has anyone") }
+            }, "\(spoken(in: hosted).sorted())")
+            #expect(!spoken(in: hosted).contains { $0.contains("<@alice>") })
         }
     }
 }

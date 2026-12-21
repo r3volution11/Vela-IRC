@@ -360,21 +360,29 @@ public final class BufferModel: Identifiable, Hashable {
 
     /// Adds `member` under `key`, their case-folded nick, or updates them.
     func setMember(_ member: Member, forKey key: String) {
-        if memberMap.updateValue(member, forKey: key) == nil { noteNickChange(member.nick) }
+        if let old = memberMap.updateValue(member, forKey: key) {
+            if old.prefixes != member.prefixes || old.account != member.account { noteStatusChange(member.nick) }
+        } else {
+            noteNickChange(member.nick)
+            noteStatusChange(member.nick)
+        }
     }
 
     /// Changes the member under `key`, if there is one: modes, away,
     /// account. Nobody comes or goes.
     func updateMember(forKey key: String, _ update: (inout Member) -> Void) {
         guard var member = memberMap[key] else { return }
+        let (prefixes, account) = (member.prefixes, member.account)
         update(&member)
         memberMap[key] = member
+        if member.prefixes != prefixes || member.account != account { noteStatusChange(member.nick) }
     }
 
     @discardableResult
     func removeMember(forKey key: String) -> Member? {
         guard let removed = memberMap.removeValue(forKey: key) else { return nil }
         noteNickChange(removed.nick)
+        noteStatusChange(removed.nick)
         return removed
     }
 
@@ -382,9 +390,11 @@ public final class BufferModel: Identifiable, Hashable {
     func renameMember(from oldKey: String, to newKey: String, nick: String) {
         guard var member = memberMap.removeValue(forKey: oldKey) else { return }
         noteNickChange(member.nick)
+        noteStatusChange(member.nick)
         member.nick = nick
         memberMap[newKey] = member
         noteNickChange(nick)
+        noteStatusChange(nick)
     }
 
     /// Everyone left (we parted, were kicked or disconnected).
@@ -392,6 +402,7 @@ public final class BufferModel: Identifiable, Hashable {
         guard !memberMap.isEmpty else { return }
         memberMap = [:]
         resetNickChanges()
+        resetStatusChanges()
     }
 
     /// The members from a NAMES reply, keyed by case-folded nick. Only the
@@ -416,6 +427,9 @@ public final class BufferModel: Identifiable, Hashable {
         } else {
             changed.forEach(noteNickChange)
         }
+        // Anyone's modes may have changed too (a NAMES reply after joining,
+        // or /names): rare enough to start over.
+        resetStatusChanges()
     }
 
     // MARK: Nick changes
@@ -460,6 +474,47 @@ public final class BufferModel: Identifiable, Hashable {
         guard missed > 0 else { return [] }
         guard count >= nickChangesResetAt, missed <= nickChangeLog.count else { return nil }
         return Array(nickChangeLog.suffix(missed))
+    }
+
+    // MARK: Member status
+
+    /// Counts changes to what the custom layout's `{mode}` and `{account}`
+    /// show of the people here: their modes (`@`, `+`…), their accounts,
+    /// and their coming, going and changing nick. Observed only by the
+    /// message list, and only while its format shows either: it then runs
+    /// again just those people's rows (`memberStatusChanges(since:)`).
+    /// Away doesn't count.
+    public private(set) var memberStatusCount = 0
+    /// The nicks behind the latest changes, as sent, oldest first.
+    @ObservationIgnored private var memberStatusLog: [String] = []
+    /// Changes up to here can't be told apart: everyone left, or came at
+    /// once.
+    @ObservationIgnored private var memberStatusResetAt = 0
+
+    func noteStatusChange(_ nick: String) {
+        memberStatusLog.append(nick)
+        // Trimmed in batches, as the nick change log is.
+        if memberStatusLog.count > Self.nickChangeLogLimit * 2 {
+            memberStatusLog.removeFirst(memberStatusLog.count - Self.nickChangeLogLimit)
+        }
+        memberStatusCount += 1
+    }
+
+    private func resetStatusChanges() {
+        memberStatusLog.removeAll()
+        memberStatusCount += 1
+        memberStatusResetAt = memberStatusCount
+    }
+
+    /// The nicks (as sent) whose status here may have changed since
+    /// `memberStatusCount` was `count`, repeats included. Nil when that
+    /// can't be told (too long ago, or everyone came or went at once),
+    /// and anyone's may have.
+    public func memberStatusChanges(since count: Int) -> [String]? {
+        let missed = memberStatusCount - count
+        guard missed > 0 else { return [] }
+        guard count >= memberStatusResetAt, missed <= memberStatusLog.count else { return nil }
+        return Array(memberStatusLog.suffix(missed))
     }
 
     // MARK: Nick color clashes

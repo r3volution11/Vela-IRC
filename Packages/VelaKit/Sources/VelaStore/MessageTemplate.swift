@@ -12,7 +12,9 @@ import Foundation
 //
 // What a template understands, and nothing more:
 //
-// - Fields in braces: `{nick}`, `{time}` (in chat's timestamp format),
+// - Fields in braces: `{nick}`, `{mode}` (the sender's status in the
+//   channel, as its prefix: `@`, `+`…), `{account}` (the services account
+//   they're logged in to), `{time}` (in chat's timestamp format),
 //   `{time:HH:mm:ss}` (a Unicode date pattern of its own) and `{text}`,
 //   which a template has exactly once.
 // - Markdown: `**bold**` (or `__bold__`), `*italic*` (or `_italic_`) and
@@ -26,8 +28,8 @@ import Foundation
 //
 // There are no raw colors, sizes or CSS, so every theme, Increase Contrast
 // and the contrast checks keep working. Only the template is ever parsed:
-// what people send goes into `{nick}` and `{text}` as text, whatever it
-// holds.
+// what people send goes into `{nick}`, `{account}` and `{text}` as text,
+// whatever it holds.
 
 /// A Custom layout template, parsed (``parse(_:)``).
 public struct MessageTemplate: Hashable, Sendable {
@@ -35,6 +37,14 @@ public struct MessageTemplate: Hashable, Sendable {
     public enum Field: Hashable, Sendable {
         /// `{nick}`: who sent it.
         case nick
+        /// `{mode}`: the sender's status in the channel, as its prefix
+        /// (`~`, `&`, `@`, `%`, `+`), the highest one they have. Empty in
+        /// private conversations and for people with none.
+        case mode
+        /// `{account}`: the services account the sender is logged in to,
+        /// from the message's `account` tag or what Vela knows of them.
+        /// Empty, with what's stuck to it, when that's not known.
+        case account
         /// `{time}`: when, in chat's timestamp format (`chat.clock`,
         /// `chat.timestampSeconds`, `chat.timestampFormat`), or with
         /// `{time:HH:mm:ss}`, in a Unicode date pattern of its own.
@@ -180,6 +190,8 @@ extension MessageTemplate.Field {
     public var kind: MessageTemplate.FieldKind {
         switch self {
         case .nick: .nick
+        case .mode: .mode
+        case .account: .account
         case .time: .time
         case .text: .text
         }
@@ -189,8 +201,12 @@ extension MessageTemplate.Field {
 extension MessageTemplate {
     /// A field, whatever its options.
     public enum FieldKind: Hashable, Sendable {
-        case nick, time, text
+        case nick, mode, account, time, text
     }
+
+    /// The fields' names, for saying what a template can have.
+    static let fieldList = "{nick}, {mode}, {account}, {time} or {text}"
+
 }
 
 /// Reads a template character by character. Markdown runs are found by
@@ -336,6 +352,8 @@ private struct TemplateParser {
         index = close + 1
         switch name {
         case "nick": return .nick
+        case "mode": return .mode
+        case "account": return .account
         case "text": return .text
         case "time": return .time(pattern: nil)
         default:
@@ -347,14 +365,14 @@ private struct TemplateParser {
                 return .time(pattern: pattern)
             }
             let lowered = name.lowercased()
-            if ["nick", "text", "time"].contains(lowered) {
+            if ["nick", "mode", "account", "text", "time"].contains(lowered) {
                 throw MessageTemplateProblem("Fields are lowercase: write {\(lowered)}.", at: start)
             }
             if lowered.hasPrefix("time:") {
                 // The pattern keeps its case: HH and hh differ.
                 throw MessageTemplateProblem("Fields are lowercase: write {time:\(name.dropFirst(5))}.", at: start)
             }
-            throw MessageTemplateProblem("There's no field called {\(name)}. Use {nick}, {time} or {text}.", at: start)
+            throw MessageTemplateProblem("There's no field called {\(name)}. Use \(MessageTemplate.fieldList).", at: start)
         }
     }
 
@@ -522,11 +540,15 @@ private extension Array {
 extension MessageTemplate {
     /// The template without `kind`'s fields, nor the text stuck to them:
     /// `[{time}]` goes whole with chat.showTimestamps off, `<{nick}>` for a
-    /// line without a nick. Of the spaces either side, one stays.
+    /// line without a nick, `({account})` when the account isn't known. Of
+    /// the spaces either side, one stays. (An empty `{mode}` is just empty:
+    /// it's stuck to the nick, as in `<{mode}{nick}>`.)
     ///
-    /// A field's word is the text touching it up to the nearest space,
-    /// line break or other field: `<{nick}> [{time}]<br>{text}` without
-    /// its time is `<{nick}><br>{text}`.
+    /// A field right inside brackets goes with just them: `<{nick}>
+    /// [{time}]<br>{text}` without its time is `<{nick}><br>{text}`, and
+    /// `{nick} ({account}): {text}` without an account `{nick}: {text}`.
+    /// Otherwise a field's word goes: the text touching it up to the
+    /// nearest space, line break or other field (`-{nick}-`).
     public func removing(_ kind: FieldKind) -> MessageTemplate {
         guard kind != .text else { return self }
         var segments = self.segments
@@ -534,12 +556,49 @@ extension MessageTemplate {
             if case .field(let field, _) = segment { return field.kind == kind }
             return false
         }) {
-            Self.removeWord(around: index, in: &segments)
+            if !Self.removeBracketed(index, in: &segments) {
+                Self.removeWord(around: index, in: &segments)
+            }
         }
         return MessageTemplate(segments: segments.filter { segment in
             if case .literal(let text, _) = segment { return !text.isEmpty }
             return true
         })
+    }
+
+    /// Brackets that a field can sit right inside.
+    private static let closers: [Character: Character] = ["(": ")", "[": "]", "<": ">", "{": "}"]
+
+    /// The field at `index` and the brackets right around it, if it has
+    /// some; false, changing nothing, if it hasn't. Of the spaces either
+    /// side, one stays; none against an edge (the start, the end, a line
+    /// break) or before punctuation that followed the brackets.
+    private static func removeBracketed(_ index: Int, in segments: inout [Segment]) -> Bool {
+        guard index > 0, index + 1 < segments.count,
+              case .literal(let before, let beforeStyle) = segments[index - 1],
+              let opener = before.last, let closer = closers[opener],
+              case .literal(let after, let afterStyle) = segments[index + 1], after.first == closer
+        else { return false }
+        var left = String(before.dropLast())
+        var right = String(after.dropFirst())
+        func isEdge(_ position: Int) -> Bool {
+            guard segments.indices.contains(position) else { return true }
+            return segments[position] == .lineBreak
+        }
+        let spaceLeft = left.last?.isWhitespace == true
+        let spaceRight = right.first?.isWhitespace == true
+        let edgeLeft = left.isEmpty && isEdge(index - 2)
+        let edgeRight = right.isEmpty && isEdge(index + 2)
+        let punctuationRight = right.first.map { !$0.isWhitespace } ?? false
+        if spaceLeft, spaceRight || punctuationRight || edgeRight {
+            left.removeLast()
+        } else if spaceRight, edgeLeft {
+            right.removeFirst()
+        }
+        segments[index - 1] = .literal(left, beforeStyle)
+        segments[index + 1] = .literal(right, afterStyle)
+        segments[index] = .literal("", .plain)
+        return true
     }
 
     private static func removeWord(around index: Int, in segments: inout [Segment]) {

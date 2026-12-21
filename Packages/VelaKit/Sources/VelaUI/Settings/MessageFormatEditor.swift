@@ -234,6 +234,8 @@ struct TemplateInsertion: Identifiable, Hashable {
 
     static let fields: [TemplateInsertion] = [
         TemplateInsertion(id: "nick", title: "{nick}", systemImage: nil, spoken: "Insert the nick field", before: "{nick}", after: ""),
+        TemplateInsertion(id: "mode", title: "{mode}", systemImage: nil, spoken: "Insert the mode field, the sender's status in the channel", before: "{mode}", after: ""),
+        TemplateInsertion(id: "account", title: "{account}", systemImage: nil, spoken: "Insert the account field, the account the sender is logged in to", before: "{account}", after: ""),
         TemplateInsertion(id: "time", title: "{time}", systemImage: nil, spoken: "Insert the time field", before: "{time}", after: ""),
         TemplateInsertion(id: "timePattern", title: "{time:HH:mm:ss}", systemImage: nil, spoken: "Insert the time field with a pattern of its own", before: "{time:HH:mm:ss}", after: ""),
         TemplateInsertion(id: "text", title: "{text}", systemImage: nil, spoken: "Insert the text field, where the message goes", before: "{text}", after: ""),
@@ -451,13 +453,18 @@ struct MessageFormatSamples: View {
         /// Before the preview's clock.
         let minutesAgo: Int
         var mentionsYou = false
+        /// `{mode}`, with the rank VoiceOver says for it.
+        var mode = ""
+        var rank: String?
+        /// `{account}`: some are logged in, some aren't.
+        var account: String?
     }
 
     private static let samples: [Sample] = [
-        Sample(id: 0, kind: .message, nick: "alice", text: "has anyone tried the new tiles?", minutesAgo: 4),
-        Sample(id: 1, kind: .action, nick: "bob", text: "waves at everyone", minutesAgo: 3),
+        Sample(id: 0, kind: .message, nick: "alice", text: "has anyone tried the new tiles?", minutesAgo: 4, mode: "@", rank: "operator", account: "alice"),
+        Sample(id: 1, kind: .action, nick: "bob", text: "waves at everyone", minutesAgo: 3, mode: "+", rank: "voiced", account: "bobby"),
         Sample(id: 2, kind: .notice, nick: "NickServ", text: "This nickname is registered.", minutesAgo: 3),
-        Sample(id: 3, kind: .message, nick: "carol", text: "doug: could you look at the build?", minutesAgo: 2, mentionsYou: true),
+        Sample(id: 3, kind: .message, nick: "carol", text: "doug: could you look at the build?", minutesAgo: 2, mentionsYou: true, account: "carol"),
         Sample(id: 4, kind: .message, nick: "a_rather_long_nickname", text: "a longer message, so you can see where it wraps onto a second line and how the format sits beside it", minutesAgo: 1),
     ]
 
@@ -485,15 +492,21 @@ struct MessageFormatSamples: View {
 
     private func row(_ sample: Sample, palette: MessageTextPalette, options: MessageTextOptions, now: Date) -> some View {
         let time = now.addingTimeInterval(Double(-sample.minutesAgo * 60))
-        let parts = MessageTemplateRenderer.parts(
-            kind: sample.kind, nick: sample.nick, time: time,
-            nickColor: theme.nickDisplayColor(sample.nick, isSelf: false, colorNicks: style.colorNicks, in: nil),
-            templates: templates, style: style, theme: theme
-        )
+        func parts(mode: String) -> MessageTemplateParts {
+            MessageTemplateRenderer.parts(
+                kind: sample.kind, nick: sample.nick, mode: mode, account: sample.account, time: time,
+                nickColor: theme.nickDisplayColor(sample.nick, isSelf: false, colorNicks: style.colorNicks, in: nil),
+                templates: templates, style: style, theme: theme
+            )
+        }
         // The message as the list renders one: Vela's renderer, never the
         // template's parser.
         let message = MessageTextRenderer.render(sample.text, palette: palette, options: options).attributed
-        let composed = parts.composed(with: message)
+        let composed = parts(mode: sample.mode).composed(with: message)
+        // Read as it's drawn, but a status in words: "@" would be "at".
+        let spoken = templates[sample.kind].contains(.mode) && !sample.mode.isEmpty
+            ? parts(mode: " \(sample.rank ?? sample.mode) ").composed(with: message)
+            : composed
         let baseColor = switch sample.kind {
         case .message: ThemeKey.chatForeground
         case .action: ThemeKey.chatAction
@@ -516,7 +529,7 @@ struct MessageFormatSamples: View {
             }
             // As it reads, punctuation and all: what the format looks like.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(composed.characters).replacingOccurrences(of: "\n", with: ", "))
+            .accessibilityLabel(String(spoken.characters).replacingOccurrences(of: "\n", with: ", "))
     }
 }
 

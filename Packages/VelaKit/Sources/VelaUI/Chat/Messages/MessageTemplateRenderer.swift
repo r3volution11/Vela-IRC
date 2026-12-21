@@ -21,11 +21,13 @@ import VelaTheme
 // time formatted once, as classic does), and the format's text, built
 // once, appended. The message's own rendering comes from
 // `MessageTextCache`, untouched. No view, formatter, Markdown or HTML
-// parsing per row.
+// parsing per row. With `{mode}` or `{account}`, the row looks its sender
+// up in the channel's members once, by case-folded nick
+// (`MessageListController.sender(of:)`): never a search of the list.
 //
-// What people send never goes through a parser: the nick goes in as a
-// plain string, the time is Vela's, and `{text}` is the message as
-// `MessageTextRenderer` drew it.
+// What people send never goes through a parser: the nick and the account
+// go in as plain strings, the time is Vela's, and `{text}` is the message
+// as `MessageTextRenderer` drew it.
 
 /// A template with its fonts and colors worked out for one style and theme:
 /// text ready to append, and the attributes each field is drawn in.
@@ -35,6 +37,9 @@ struct ResolvedMessageTemplate {
         /// color (`<span class="nick">`), given per row.
         case literal(AttributedString, nickColored: Bool)
         case nick(AttributeContainer, nickColored: Bool)
+        /// The sender's status prefix (`@`), drawn like the nick.
+        case mode(AttributeContainer, nickColored: Bool)
+        case account(AttributeContainer, nickColored: Bool)
         /// The time, in `formatter`'s pattern (`{time:HH:mm:ss}`) or chat's.
         case time(AttributeContainer, formatter: DateFormatter?)
     }
@@ -76,29 +81,50 @@ struct MessageTemplateParts {
     }
 }
 
+/// What a custom-layout row's `{mode}` and `{account}` show of its sender,
+/// looked up when the format has them (`MessageListController.sender(of:)`).
+struct MessageSender: Equatable {
+    /// Their highest status prefix in the channel (`@`), or "".
+    var mode = ""
+    /// That status said as a word, for VoiceOver ("operator"), as the
+    /// member list says it.
+    var rank: String?
+    /// The account they're logged in to, when it's known.
+    var account: String?
+
+    static let unknown = MessageSender()
+}
+
 @MainActor
 enum MessageTemplateRenderer {
-    /// The format's text around `line`'s message, in `buffer`'s nick
-    /// colors.
-    static func parts(for line: ChatLine, buffer: BufferModel?, style: ChatStyle, theme: ResolvedTheme) -> MessageTemplateParts {
-        let kind: MessageTemplateKind = switch line.kind {
+    /// The kind of template `line` draws with.
+    static func kind(of line: ChatLine) -> MessageTemplateKind {
+        switch line.kind {
         case .action: .action
         case .notice: .notice
         default: .message
         }
-        return parts(
-            kind: kind, nick: line.nick, time: line.time,
+    }
+
+    /// The format's text around `line`'s message, in `buffer`'s nick
+    /// colors, with what's known of its `sender`.
+    static func parts(for line: ChatLine, sender: MessageSender = .unknown, buffer: BufferModel?, style: ChatStyle, theme: ResolvedTheme) -> MessageTemplateParts {
+        parts(
+            kind: kind(of: line), nick: line.nick, mode: sender.mode, account: sender.account, time: line.time,
             nickColor: theme.nickDisplayColor(line.nick, isSelf: line.isSelf, colorNicks: style.colorNicks, in: buffer),
             templates: style.customTemplates, style: style, theme: theme
         )
     }
 
     /// The format's text around a message: `templates[kind]` filled with
-    /// `nick` and `time`. `nickColor` is asked for only when the format
-    /// shows the nick.
+    /// `nick`, `mode`, `account` and `time`. `nickColor` is asked for only
+    /// when the format shows the nick (or the mode, drawn like it). An
+    /// `account` that's nil or empty goes with the text stuck to it.
     static func parts(
         kind: MessageTemplateKind,
         nick: String?,
+        mode: String = "",
+        account: String? = nil,
         time: Date,
         nickColor: @autoclosure () -> Color,
         templates: MessageTemplateSet,
@@ -106,7 +132,8 @@ enum MessageTemplateRenderer {
         theme: ResolvedTheme
     ) -> MessageTemplateParts {
         let nick = nick ?? ""
-        let resolved = self.resolved(kind: kind, hasNick: !nick.isEmpty, templates: templates, style: style, theme: theme)
+        let account = account ?? ""
+        let resolved = self.resolved(kind: kind, hasNick: !nick.isEmpty, hasAccount: !account.isEmpty, templates: templates, style: style, theme: theme)
         var color: Color?
         func nickColorOnce() -> Color {
             if let color { return color }
@@ -129,6 +156,15 @@ enum MessageTemplateRenderer {
                     }
                 case .nick(let attributes, let nickColored):
                     var run = AttributedString(nick, attributes: attributes)
+                    if nickColored { run.foregroundColor = nickColorOnce() }
+                    result.append(run)
+                case .mode(let attributes, let nickColored):
+                    guard !mode.isEmpty else { continue }
+                    var run = AttributedString(mode, attributes: attributes)
+                    if nickColored { run.foregroundColor = nickColorOnce() }
+                    result.append(run)
+                case .account(let attributes, let nickColored):
+                    var run = AttributedString(account, attributes: attributes)
                     if nickColored { run.foregroundColor = nickColorOnce() }
                     result.append(run)
                 case .time(let attributes, let formatter):
@@ -170,6 +206,7 @@ enum MessageTemplateRenderer {
         var kind: MessageTemplateKind
         var showsTime: Bool
         var hasNick: Bool
+        var hasAccount: Bool
     }
 
     private final class Entry {
@@ -182,7 +219,7 @@ enum MessageTemplateRenderer {
     /// format editor is open, its draft's beside them.
     private static var entries: [Entry] = []
 
-    static func resolved(kind: MessageTemplateKind, hasNick: Bool, templates: MessageTemplateSet, style: ChatStyle, theme: ResolvedTheme) -> ResolvedMessageTemplate {
+    static func resolved(kind: MessageTemplateKind, hasNick: Bool, hasAccount: Bool = true, templates: MessageTemplateSet, style: ChatStyle, theme: ResolvedTheme) -> ResolvedMessageTemplate {
         let inputs = Inputs(
             templates: templates, theme: theme, fontFamily: style.fontFamily, fontSize: style.fontSize,
             monospace: style.monospace, monospaceFontFamily: style.monospaceFontFamily,
@@ -199,7 +236,7 @@ enum MessageTemplateRenderer {
             entries.insert(entry, at: 0)
             if entries.count > 3 { entries.removeLast() }
         }
-        let variant = Variant(kind: kind, showsTime: style.showTimestamps, hasNick: hasNick)
+        let variant = Variant(kind: kind, showsTime: style.showTimestamps, hasNick: hasNick, hasAccount: hasAccount)
         if let made = entry.variants[variant] { return made }
         var template = templates[kind]
         if !variant.showsTime {
@@ -210,6 +247,7 @@ enum MessageTemplateRenderer {
             template = template.unbracketingTime()
         }
         if !variant.hasNick { template = template.removing(.nick) }
+        if !variant.hasAccount { template = template.removing(.account) }
         let made = resolve(template, kind: kind, style: style, theme: theme)
         entry.variants[variant] = made
         return made
@@ -272,6 +310,12 @@ enum MessageTemplateRenderer {
             case .field(.nick, let segmentStyle):
                 let (attributes, colored) = Self.attributes(segmentStyle, role: .nick, kind: kind, style: style, theme: theme)
                 add(.nick(attributes, nickColored: colored))
+            case .field(.mode, let segmentStyle):
+                let (attributes, colored) = Self.attributes(segmentStyle, role: .mode, kind: kind, style: style, theme: theme)
+                add(.mode(attributes, nickColored: colored))
+            case .field(.account, let segmentStyle):
+                let (attributes, colored) = Self.attributes(segmentStyle, role: .account, kind: kind, style: style, theme: theme)
+                add(.account(attributes, nickColored: colored))
             case .field(.time(let pattern), let segmentStyle):
                 let (attributes, _) = Self.attributes(segmentStyle, role: .time, kind: kind, style: style, theme: theme)
                 var formatter: DateFormatter?
@@ -286,7 +330,11 @@ enum MessageTemplateRenderer {
     }
 
     enum Role {
-        case literal, nick, time
+        /// The format's own text, and `{account}`, drawn like it.
+        case literal, account
+        /// `{mode}` is drawn like the nick it sits beside.
+        case nick, mode
+        case time
     }
 
     /// The font, color and underline a piece is drawn with. A `nick`
@@ -311,9 +359,9 @@ enum MessageTemplateRenderer {
             }
         } else {
             switch role {
-            case .nick: nickColored = true
+            case .nick, .mode: nickColored = true
             case .time: container.foregroundColor = theme[ThemeKey.chatTimestamp]
-            case .literal:
+            case .literal, .account:
                 // As classic draws its punctuation: `<` and `>` dimmed,
                 // an action's `*` and a notice's `-` in their colors.
                 container.foregroundColor = theme[defaultTextKey(kind)]
@@ -327,9 +375,9 @@ enum MessageTemplateRenderer {
     static func font(_ segment: MessageTemplate.Style, role: Role, style: ChatStyle) -> Font {
         let size: Double = switch role {
         case .time: segment.small ? style.gutterTimestampSize : max(9, style.fontSize - 2)
-        case .literal, .nick: segment.small ? max(9, style.fontSize - 2) : style.fontSize
+        case .literal, .account, .nick, .mode: segment.small ? max(9, style.fontSize - 2) : style.fontSize
         }
-        let weight: Font.Weight = segment.bold ? .bold : (role == .nick ? .semibold : .regular)
+        let weight: Font.Weight = segment.bold ? .bold : (role == .nick || role == .mode ? .semibold : .regular)
         var font: Font
         if segment.code {
             font = style.monospaceFont(size: size).weight(weight)

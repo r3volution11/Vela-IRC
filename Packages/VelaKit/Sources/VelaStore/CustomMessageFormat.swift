@@ -156,6 +156,12 @@ public struct MessageTemplateSet: Hashable, Sendable {
         }
     }
 
+    /// Whether any of the three has `kind`: `{mode}` and `{account}` are
+    /// looked up for a row only when one does.
+    public func contains(_ kind: MessageTemplate.FieldKind) -> Bool {
+        message.contains(kind) || action.contains(kind) || notice.contains(kind)
+    }
+
     /// The fallback format's templates, which always parse.
     public static let fallback = MessageTemplateSet(sources: CustomMessageFormat.fallback.templates!)
 

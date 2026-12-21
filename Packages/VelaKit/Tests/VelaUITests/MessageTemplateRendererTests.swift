@@ -51,10 +51,11 @@ struct MessageTemplateRendererTests {
     }
 
     private func fill(
-        _ style: ChatStyle, kind: MessageTemplateKind = .message, nick: String? = "alice", nickColor: Color = .pink
+        _ style: ChatStyle, kind: MessageTemplateKind = .message, nick: String? = "alice", mode: String = "", account: String? = nil,
+        nickColor: Color = .pink
     ) -> Filled {
         let parts = MessageTemplateRenderer.parts(
-            kind: kind, nick: nick, time: Self.time, nickColor: nickColor,
+            kind: kind, nick: nick, mode: mode, account: account, time: Self.time, nickColor: nickColor,
             templates: style.customTemplates, style: style, theme: theme
         )
         func plain(_ text: AttributedString?) -> String? { text.map { String($0.characters) } }
@@ -112,6 +113,54 @@ struct MessageTemplateRendererTests {
         #expect(oneLine.header == "[\(Self.hm)]")
         #expect(oneLine.prefix == "alice: ")
         #expect(!oneLine.parts.headerHasNick)
+    }
+
+    /// `{mode}` is the sender's status prefix, `{account}` their account:
+    /// an empty mode is nothing, an unknown account goes with what's stuck
+    /// to it.
+    @Test func modeAndAccountFillIn() {
+        let custom = style(.custom, custom: MessageTemplateSources(message: "<{mode}{nick}> ({account}) {text}"))
+        #expect(fill(custom, mode: "@", account: "alice_dev").prefix == "<@alice> (alice_dev) ")
+        #expect(fill(custom, mode: "+", account: nil).prefix == "<+alice> ")
+        #expect(fill(custom, mode: "", account: "").prefix == "<alice> ")
+        #expect(fill(custom, mode: "~", account: "doug").prefix == "<~alice> (doug) ")
+        // On a line of its own, before the message.
+        let above = style(.custom, custom: MessageTemplateSources(message: "{mode}{nick} [{account}]<br>{text}"))
+        #expect(fill(above, mode: "%", account: "a").header == "%alice [a]")
+        #expect(fill(above).header == "alice")
+        // In an action's and a notice's own template too.
+        let kinds = style(.custom, custom: MessageTemplateSources(message: "{text}", action: "* {mode}{nick} {text}", notice: "-{nick}@{account}- {text}"))
+        #expect(fill(kinds, kind: .action, mode: "@").prefix == "* @alice ")
+        #expect(fill(kinds, kind: .notice, nick: "NickServ", account: "NickServ").prefix == "-NickServ@NickServ- ")
+        #expect(fill(kinds, kind: .notice, nick: "NickServ").prefix == "-NickServ ")
+    }
+
+    /// The mode is drawn like the nick beside it, in its color; the account
+    /// like the format's own text. Both follow the template's markup.
+    @Test func modeAndAccountDrawInTheThemesColors() throws {
+        // (A space between the mode and the nick, so they're runs of their
+        // own: drawn alike, they'd merge.)
+        let custom = style(.custom, custom: MessageTemplateSources(message: "{mode} {nick} <small>{account}</small> **{account}** {text}"))
+        let prefix = try #require(fill(custom, mode: "@", account: "acct", nickColor: .mint).parts.prefix)
+        let mode = try #require(prefix.runs.first { String(prefix[$0.range].characters) == "@" })
+        #expect(mode.foregroundColor == .mint)
+        #expect(mode.font == style().font(size: style().fontSize, weight: .semibold))
+        let accounts = prefix.runs.filter { String(prefix[$0.range].characters) == "acct" }
+        #expect(accounts.count == 2)
+        #expect(accounts.allSatisfy { $0.foregroundColor == theme[ThemeKey.chatSecondaryForeground] })
+        #expect(accounts.first?.font == style().font(size: max(9, style().fontSize - 2), weight: .regular))
+        #expect(accounts.last?.font == style().font(size: style().fontSize, weight: .bold))
+        // In a span, the span's color.
+        let spanned = style(.custom, custom: MessageTemplateSources(message: #"<span class="accent">{mode}</span>{nick} {text}"#))
+        let accent = try #require(fill(spanned, mode: "+").parts.prefix)
+        #expect(accent.runs.first?.foregroundColor == theme[ThemeKey.accentText])
+    }
+
+    /// An account is text, whatever it holds.
+    @Test func anAccountIsNeverMarkup() {
+        let custom = style(.custom, custom: MessageTemplateSources(message: "{nick} ({account}) {text}"))
+        #expect(fill(custom, account: "**x**").prefix == "alice (**x**) ")
+        #expect(fill(custom, account: "<br>{text}").prefix == "alice (<br>{text}) ")
     }
 
     /// A timestamp format with brackets of its own: `[{time}]` doesn't draw
@@ -212,6 +261,12 @@ struct MessageTemplateRendererTests {
         let twice = style(.custom, custom: MessageTemplateSources(message: "{nick} <span class=\"nick\">»</span> {text}"))
         _ = MessageTemplateRenderer.parts(kind: .message, nick: "alice", time: Self.time, nickColor: color(), templates: twice.customTemplates, style: twice, theme: theme)
         #expect(asked == 1, "once per row, however often it's used")
+        // A mode is drawn in it, but an empty one asks for nothing.
+        let mode = style(.custom, custom: MessageTemplateSources(message: "[{mode}] {text}"))
+        _ = MessageTemplateRenderer.parts(kind: .message, nick: "alice", time: Self.time, nickColor: color(), templates: mode.customTemplates, style: mode, theme: theme)
+        #expect(asked == 1)
+        _ = MessageTemplateRenderer.parts(kind: .message, nick: "alice", mode: "@", time: Self.time, nickColor: color(), templates: mode.customTemplates, style: mode, theme: theme)
+        #expect(asked == 2)
     }
 
     /// The templates resolve once per style and theme: a row only fills
@@ -271,6 +326,11 @@ struct MessageTemplateRendererTests {
         let wrapped = TemplateInsertion.apply(bold, to: text, selection: .selection(nick))
         #expect(wrapped.text == "<**{nick}**> {text}")
         #expect(wrapped.text.distance(from: wrapped.text.startIndex, to: wrapped.selection.lowerBound) == 9)
+        #expect(TemplateInsertion.fields.map(\.before) == ["{nick}", "{mode}", "{account}", "{time}", "{time:HH:mm:ss}", "{text}"])
+        #expect(TemplateInsertion.fields.allSatisfy { MessageTemplate.parse($0.before + ($0.id == "text" ? "" : "{text}")).isSuccess })
+        let mode = try #require(TemplateInsertion.fields.first { $0.id == "mode" })
+        #expect(TemplateInsertion.apply(mode, to: "<{nick}> {text}", selection: .selection(text.index(after: text.startIndex)..<text.index(after: text.startIndex))).text
+            == "<{mode}{nick}> {text}")
         let time = try #require(TemplateInsertion.fields.first { $0.id == "time" })
         let typed = TemplateInsertion.apply(time, to: "{text}", selection: nil)
         #expect(typed.text == "{text}{time}")
@@ -304,7 +364,14 @@ struct MessageTemplateRendererTests {
         let messages = diagnostics.filter { $0.kind == .extraCheck }.map { "\($0.key ?? ""): \($0.message)" }.sorted()
         #expect(messages == [
             "chat.messageTemplate: <b> isn't closed: add </b>. The format draws Name Above's until it's fixed.",
-            "chat.noticeTemplate: There's no field called {user}. Use {nick}, {time} or {text}. The format draws Name Above's until it's fixed.",
+            "chat.noticeTemplate: There's no field called {user}. Use {nick}, {mode}, {account}, {time} or {text}. The format draws Name Above's until it's fixed.",
         ])
+    }
+}
+
+private extension Result {
+    var isSuccess: Bool {
+        if case .success = self { return true }
+        return false
     }
 }

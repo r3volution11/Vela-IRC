@@ -327,6 +327,18 @@ public final class NetworkSession: Identifiable {
         bufferIndex[fold(name)]
     }
 
+    /// The account Vela knows the person whose case-folded nick is `key` is
+    /// logged in to, from a channel you share with them (`extended-join`,
+    /// `account-notify`): for a private conversation's `{account}`. A
+    /// lookup by nick in each channel, read without observing anything, so
+    /// a row can ask in its body.
+    public func knownAccount(forFoldedNick key: String) -> String? {
+        for buffer in _buffers where buffer.kind == .channel {
+            if let account = buffer.member(foldedNick: key)?.account { return account }
+        }
+        return nil
+    }
+
     public func buffer(id: BufferID) -> BufferModel? {
         if id == serverBuffer.id { return serverBuffer }
         return bufferIndex[id.foldedName]

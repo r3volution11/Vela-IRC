@@ -191,10 +191,12 @@ enum DemoContent {
         ChatLine(time: time(minutesAgo), kind: kind, nick: nick, userHost: "\(nick)@user/\(nick)", text: text, isHistory: true)
     }
 
-    private static func members(_ names: [(String, String)], in buffer: BufferModel, session: NetworkSession) {
+    /// `names`' members, with their prefixes; `accounts`, by nick, are
+    /// the ones logged in (the custom layout's `{account}`).
+    private static func members(_ names: [(String, String)], accounts: [String: String] = [:], in buffer: BufferModel, session: NetworkSession) {
         var map: [String: Member] = [:]
         for (prefix, nick) in names {
-            map[session.fold(nick)] = Member(nick: nick, prefixes: prefix, userHost: "\(nick)@user/\(nick)", isAway: nick.hasSuffix("_away"))
+            map[session.fold(nick)] = Member(nick: nick, prefixes: prefix, userHost: "\(nick)@user/\(nick)", account: accounts[nick], isAway: nick.hasSuffix("_away"))
         }
         buffer.replaceMembers(map)
         buffer.isJoined = true
@@ -211,6 +213,10 @@ enum DemoContent {
         members([
             ("~", "doug"), ("@", "marisol"), ("@", "kenji"), ("+", "ada"), ("+", "theo"),
             ("", "priya"), ("", "lukas"), ("", "nadia"), ("", "oskar_away"), ("", "wren"),
+        ], accounts: [
+            // Logged in to services, some under another name; the rest
+            // aren't, as on any network.
+            "doug": "doug", "marisol": "marisol", "kenji": "kenji", "ada": "ada", "theo": "theodore", "wren": "wren",
         ], in: vela, session: session)
 
         let lines: [ChatLine] = [
