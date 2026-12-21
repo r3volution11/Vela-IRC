@@ -640,6 +640,90 @@ struct SettingsSliderRow: View {
     }
 }
 
+/// A segmented picker whose segments are each as wide as their words, not
+/// all as wide as the widest, on iPhone and iPad: there UIKit's own control
+/// with `apportionsSegmentWidthsByContent`, which SwiftUI's segmented
+/// picker doesn't offer, so it looks and reads as that picker does (each
+/// segment a button to VoiceOver, saying which is selected, and in reach of
+/// the keyboard). Where one short choice sits beside a long one (All, Dark,
+/// Light and High Contrast), equal segments are wider than a 375-point
+/// iPhone, or cut the long one short. It takes its own width beside a
+/// section's title and fills the width it's offered under it. On the Mac,
+/// SwiftUI's segmented picker at its own width.
+struct WordWidthSegmentedPicker<Value: Hashable>: View {
+    let label: String
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+
+    init(_ label: String, selection: Binding<Value>, options: [(value: Value, label: String)]) {
+        self.label = label
+        self._selection = selection
+        self.options = options
+    }
+
+    var body: some View {
+        #if os(iOS)
+        WordWidthSegmentedControl(label: label, options: options, selection: $selection)
+        #else
+        Picker(label, selection: $selection) {
+            ForEach(options, id: \.value) { option in
+                Text(option.label).tag(option.value)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel(label)
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct WordWidthSegmentedControl<Value: Hashable>: UIViewRepresentable {
+    let label: String
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+
+    final class Coordinator: NSObject {
+        var control: WordWidthSegmentedControl
+
+        init(_ control: WordWidthSegmentedControl) {
+            self.control = control
+        }
+
+        @objc func changed(_ sender: UISegmentedControl) {
+            let index = sender.selectedSegmentIndex
+            guard control.options.indices.contains(index) else { return }
+            control.selection = control.options[index].value
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: options.map(\.label))
+        control.apportionsSegmentWidthsByContent = true
+        control.accessibilityLabel = label
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.control = self
+        let index = options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
+        if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
+    }
+
+    /// Its own width unless it's offered a width (under a section's title),
+    /// which it fills; its own height.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView control: UISegmentedControl, context: Context) -> CGSize? {
+        let ideal = control.intrinsicContentSize
+        guard let width = proposal.width, width.isFinite else { return ideal }
+        return CGSize(width: width, height: ideal.height)
+    }
+}
+#endif
+
 /// A segmented picker row.
 struct SettingsSegmentedRow<Value: Hashable>: View {
     @CompactWidth private var isCompactWidth

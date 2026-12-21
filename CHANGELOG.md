@@ -2,6 +2,10 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
+## 2.5.1 - Unreleased
+
+- **The theme filter fits on every iPhone.** In **Settings → Appearance**, the **All**, **Dark**, **Light** and **High Contrast** filter beside **Theme** was wider than an iPhone's screen, and on a 375-point one, such as an iPhone 12 mini or SE, **High Contrast** was almost all off its edge, with **Theme** off the other. Each choice is now as wide as its words, so the filter fits beside **Theme**, and where it doesn't (at the larger text sizes) it goes under it, every choice whole.
+
 ## 2.5 - 2026-12-20
 
 Vela 2.5's big new feature is tiles: several conversations at once, up to six on the Mac, four on iPad and two on iPhone. It also brings Search or Commands, Find in Conversation and a little less space between messages, and fixes much of what 2.0 shipped with.

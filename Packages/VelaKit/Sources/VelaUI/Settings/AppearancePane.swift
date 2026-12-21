@@ -80,19 +80,16 @@ struct AppearancePane: View {
                 }
                 gallery
             } accessory: {
-                Picker("Show", selection: $filter) {
-                    ForEach(KindFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                // On iPhone and iPad the section's header gives it its own
+                // Each segment as wide as its words: all four as wide as
+                // High Contrast don't fit a 375-point iPhone, beside the
+                // title or under it. The section's header gives it its own
                 // width beside the title, or the whole width under it where
-                // the two don't fit (a narrow iPhone, the largest text
-                // sizes), rather than running off the screen.
-                #if os(macOS)
-                .fixedSize()
-                #endif
-                .accessibilityLabel("Show themes")
+                // the two don't fit (the larger text sizes).
+                WordWidthSegmentedPicker(
+                    "Show themes",
+                    selection: $filter,
+                    options: KindFilter.allCases.map { (value: $0, label: $0.rawValue) }
+                )
             }
 
             DayNightSection()

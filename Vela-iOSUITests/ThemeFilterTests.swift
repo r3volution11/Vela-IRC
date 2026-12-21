@@ -1,0 +1,106 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Vision
+import XCTest
+
+/// Settings → Appearance's theme filter (All, Dark, Light, High Contrast).
+/// Beside "Theme" at its own width it was wider than every iPhone in
+/// portrait: on a 375-point one (a 12 mini, an SE), most of High Contrast
+/// ran off the screen's edge, and the title off the other. Each choice is
+/// on the screen, its words whole, and a button VoiceOver names that says
+/// when it's selected, at the standard and the largest text size. Written
+/// for the narrowest iPhones, and true on any:
+///
+///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
+///       -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)' \
+///       -only-testing:Vela-iOSUITests/ThemeFilterTests
+@MainActor
+final class ThemeFilterTests: XCTestCase {
+    private static let choices = ["All", "Dark", "Light", "High Contrast"]
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    func testEveryFilterIsOnTheScreenAndWhole() throws {
+        try checkTheFilter(largestText: false)
+    }
+
+    func testEveryFilterIsOnTheScreenAndWholeAtTheLargestTextSize() throws {
+        try checkTheFilter(largestText: true)
+    }
+
+    private func checkTheFilter(largestText: Bool) throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--settings-pane", "appearance"] + (largestText ? Self.largestText : [])
+        app.launch()
+        let bar = app.navigationBars["Appearance"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 20), "Settings → Appearance")
+
+        // The filter is the segmented control with High Contrast in it (the
+        // message box's border has one too).
+        let filter = app.segmentedControls.containing(NSPredicate(format: "label == 'High Contrast'")).firstMatch
+        XCTAssertTrue(filter.waitForExistence(timeout: 10), "the theme filter")
+        scrollIntoView(filter, below: bar, in: app)
+
+        let window = app.windows.firstMatch.frame
+        for choice in Self.choices {
+            let button = filter.buttons[choice]
+            XCTAssertTrue(button.exists, "\(choice), a button in the filter")
+            XCTAssertGreaterThanOrEqual(button.frame.minX, window.minX, "\(choice) starts on the screen: \(button.frame) in \(window)")
+            XCTAssertLessThanOrEqual(button.frame.maxX, window.maxX, "\(choice) ends on the screen: \(button.frame) in \(window)")
+        }
+        let title = app.staticTexts["Theme"]
+        XCTAssertTrue(title.exists && title.frame.minX >= window.minX, "the section's title, on the screen")
+        shot(largestText ? "filter, largest text" : "filter")
+
+        // Whole, not cut short ("High Contr…"): read off the screen, as the
+        // segments' labels are their titles whatever is drawn.
+        let lines = try recognizedLines(in: filter.frame)
+        let read = lines.joined(separator: " ")
+        for choice in Self.choices {
+            XCTAssertTrue(lines.contains { $0.contains(choice.replacingOccurrences(of: " ", with: "")) }, "\(choice) whole in the filter, which reads: \(read)")
+        }
+        XCTAssertFalse(read.contains("…") || read.contains("..."), "nothing cut short in the filter, which reads: \(read)")
+
+        // Selectable, and saying so.
+        XCTAssertTrue(filter.buttons["All"].isSelected, "All, selected as Appearance opens")
+        filter.buttons["High Contrast"].tap()
+        XCTAssertTrue(filter.buttons["High Contrast"].isSelected, "High Contrast, selected")
+        XCTAssertFalse(filter.buttons["All"].isSelected, "All, no longer selected")
+    }
+
+    /// Drags the page up, a part of a screen at a time with no fling, until
+    /// `element` is in full view under the navigation bar.
+    private func scrollIntoView(_ element: XCUIElement, below bar: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        for _ in 0..<12 {
+            let frame = element.frame
+            if frame.minY >= bar.frame.maxY + 8, frame.maxY <= window.frame.maxY - 120 { return }
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: frame.minY < bar.frame.maxY ? 0.95 : 0.45))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTFail("the theme filter never came into view: \(element.frame)")
+    }
+
+    /// The lines of text on the screen in `frame`, spaces taken out.
+    private func recognizedLines(in frame: CGRect) throws -> [String] {
+        let image = XCUIScreen.main.screenshot().image
+        let scale = image.scale
+        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
+        let crop = try XCTUnwrap(image.cgImage?.cropping(to: pixels.integral), "the screen in \(frame)")
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: crop).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.replacingOccurrences(of: " ", with: "") }
+    }
+
+    private func shot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
