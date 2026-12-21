@@ -152,6 +152,9 @@ public final class NetworkSession: Identifiable {
     /// The message being handled came in this history batch (its id): its
     /// lines keep the server's order among lines stamped alike.
     @ObservationIgnored private var handlingPage: String?
+    /// Buffers a history page's lines are landing in, out of sight until
+    /// the page ends (``BufferModel/stageLines()``).
+    @ObservationIgnored private var stagedBuffers: [BufferModel] = []
     /// CHATHISTORY commands sent and not answered yet, oldest first: a
     /// server answers a connection's commands in order (see
     /// NetworkSession+CatchUp.swift).
@@ -796,7 +799,10 @@ public final class NetworkSession: Identifiable {
         if let batch, let historyBatch, let time = message.serverTime {
             historyBatches[batch.id]?.count += 1
             if time < (historyBatch.oldest ?? .distantFuture) {
+                // The first of those stamped alike: the oldest, in the
+                // server's order.
                 historyBatches[batch.id]?.oldest = time
+                historyBatches[batch.id]?.oldestMsgid = message.msgid
             }
             // News: a message from someone else after where you'd read.
             if !historyBatch.hasNews, message.command == "PRIVMSG" || message.command == "NOTICE",
@@ -980,7 +986,7 @@ public final class NetworkSession: Identifiable {
     /// the reply is then a mention only if it says your nick or a word.
     private func isReplyToSelf(_ parent: String?, in buffer: BufferModel?) -> Bool {
         guard let parent, let buffer, host?.behavior.highlightReplies ?? true else { return false }
-        return buffer.line(withMsgid: parent)?.isSelf == true
+        return buffer.currentLine(withMsgid: parent)?.isSelf == true
     }
 
     private func handleTagMessage(_ message: IRCMessage, isHistory: Bool) {
@@ -1207,7 +1213,9 @@ public final class NetworkSession: Identifiable {
     private func handleRedact(_ message: IRCMessage, isHistory: Bool) {
         guard let target = message.param(0), let msgid = message.param(1) else { return }
         let name = isupport.isChannel(target) || !(message.source.map { !isSelf($0.nick) } ?? false) ? target : (message.source?.nick ?? target)
-        guard let buffer = buffer(named: name), let index = buffer.lines.lastIndex(where: { $0.msgid == msgid }) else { return }
+        guard let buffer = buffer(named: name) else { return }
+        buffer.publishStagedLines()
+        guard let index = buffer.lines.lastIndex(where: { $0.msgid == msgid }) else { return }
         let wasRedacted = buffer.lines[index].isRedacted
         buffer.lines[index].isRedacted = true
         if !wasRedacted {
@@ -1398,10 +1406,19 @@ public final class NetworkSession: Identifiable {
         let request: HistoryRequest?
         /// Its conversation, found with TARGETS, opens with its first message.
         let opens: Bool
+        /// Where it was asked to end, for a page before a line
+        /// (CHATHISTORY BEFORE).
+        let from: HistoryBound?
+        /// Lines asked for, when Vela asked for it.
+        let asked: Int?
         /// Lines it has brought so far.
         var count = 0
+        /// Lines it has added: not copies of lines already here.
+        var kept = 0
         /// The oldest line it brought: where the next page ends.
         var oldest: Date?
+        /// That line's msgid (the first of those stamped alike).
+        var oldestMsgid: String?
         /// Where the buffer was read up to when it started: lines after it
         /// are news.
         let readAt: Date?
@@ -1423,7 +1440,8 @@ public final class NetworkSession: Identifiable {
         case "chathistory":
             guard let target = batch.params.first else { return }
             let folded = fold(target)
-            let request = takeHistoryAnswer(for: target)?.request
+            let answered = takeHistoryAnswer(for: target)
+            let request = answered?.request
             var buffer = self.buffer(named: target)
             // A catch-up's page (not one a rejoin replaced) knows what it
             // brings that's news.
@@ -1435,7 +1453,10 @@ public final class NetworkSession: Identifiable {
             if buffer == nil, request == nil {
                 buffer = ensureBuffer(name: target, kind: isupport.isChannel(target) ? .channel : .query)
             }
-            historyBatches[batch.id] = HistoryBatch(target: folded, buffer: buffer, request: request, opens: opens, readAt: buffer?.lastReadAt, floor: floor)
+            historyBatches[batch.id] = HistoryBatch(
+                target: folded, buffer: buffer, request: request, opens: opens,
+                from: answered?.from, asked: answered?.asked, readAt: buffer?.lastReadAt, floor: floor
+            )
         case "draft/chathistory-targets", "chathistory-targets":
             missedConversationsStarted(batch)
         case "soju.im/bouncer-networks":
@@ -1446,6 +1467,8 @@ public final class NetworkSession: Identifiable {
     }
 
     private func handleBatchEnd(_ batch: IRCBatch) {
+        // A page's lines land, as one change, before anything follows from it.
+        publishStagedLines()
         if let entry = historyBatches.removeValue(forKey: batch.id) {
             switch entry.request {
             case .catchUp(let id):
@@ -1454,7 +1477,7 @@ public final class NetworkSession: Identifiable {
                 olderHistoryEnded(entry, cutShort: batch.isCutShort)
             case .gap:
                 entry.buffer?.isLoadingHistory = false
-                if !batch.isCutShort { gapHistoryEnded(entry, asked: historyLimit) }
+                if !batch.isCutShort { gapHistoryEnded(entry) }
             case .discarded, .targets:
                 entry.buffer?.isLoadingHistory = false
             case nil:
@@ -1477,6 +1500,16 @@ public final class NetworkSession: Identifiable {
         guard !cutShort else { return }
         if entry.count == 0, buffer.historyGapFloor == nil {
             buffer.hasMoreHistory = false
+        } else if let from = entry.from, !from.wentBack(entry) {
+            // Nothing older than where it was asked from: asking again
+            // would bring the same page.
+            if from.reference == .millisecondOn {
+                // More lines stamped alike than a page holds: the next page
+                // goes on past them.
+                buffer.historySkipsMillisecond = from.time
+            } else {
+                serverHistoryUnavailable.insert(entry.target)
+            }
         }
     }
 
@@ -1545,7 +1578,7 @@ public final class NetworkSession: Identifiable {
             return
         }
         buffer.isLoadingHistory = true
-        let oldest = buffer.lines.first?.time ?? Date()
+        let oldest = buffer.currentLines.first?.time ?? Date()
         let pageSize = 150
         if let database = historyReader, let records = try? await database.messages(in: buffer.id.storeKey, before: oldest, limit: pageSize), !records.isEmpty {
             buffer.insertSorted(records.map(ChatLine.init(record:)))
@@ -1556,7 +1589,9 @@ public final class NetworkSession: Identifiable {
             }
         }
         if canAskServer {
-            requestOlderHistory(for: buffer, before: buffer.lines.first?.time ?? oldest)
+            let first = buffer.currentLines.first
+            // By msgid, a message's: the server's history has those.
+            requestOlderHistory(for: buffer, before: first?.time ?? oldest, msgid: first.flatMap { $0.kind.isConversation ? $0.msgid : nil })
             // `isLoadingHistory` is cleared when the batch ends.
         } else {
             buffer.isLoadingHistory = false
@@ -1565,10 +1600,12 @@ public final class NetworkSession: Identifiable {
         }
     }
 
-    /// Asks the server for the lines before `time` (CHATHISTORY BEFORE).
+    /// Asks the server for the lines before the one at `time`, `msgid`
+    /// its msgid (CHATHISTORY BEFORE; see ``pageBound(before:msgid:skipping:)``).
     /// The batch that answers is older history: it never counts as unread.
-    func requestOlderHistory(for buffer: BufferModel, before time: Date) {
-        sendHistory("BEFORE \(buffer.name) timestamp=\(IRCTime.format(time)) \(historyLimit)", target: buffer.name, as: .older)
+    func requestOlderHistory(for buffer: BufferModel, before time: Date, msgid: String? = nil) {
+        let bound = pageBound(before: time, msgid: msgid, skipping: buffer.historySkipsMillisecond == time)
+        sendHistory("BEFORE \(buffer.name) \(bound.argument) \(historyLimit)", target: buffer.name, as: .older, from: bound, asked: historyLimit)
     }
 
     private func loadReactions(for msgids: [String], in buffer: BufferModel) async {
@@ -1759,6 +1796,7 @@ public final class NetworkSession: Identifiable {
         case .close:
             if let requestClose { requestClose(buffer) } else { close(buffer) }
         case .clear:
+            buffer.publishStagedLines()
             buffer.lines.removeAll()
         case .ignore(let mask):
             if !config.ignoreMasks.contains(mask) {
@@ -1933,7 +1971,7 @@ public final class NetworkSession: Identifiable {
         }
         if buffer.kind == .query {
             // TARGETS won't open it again for what it already had.
-            closedConversations[folded] = buffer.lines.last { $0.kind.isConversation }?.time ?? Date()
+            closedConversations[folded] = buffer.currentLines.last { $0.kind.isConversation }?.time ?? Date()
         }
         bufferIndex.removeValue(forKey: folded)
         buffers.removeAll { $0.id == buffer.id }
@@ -2113,7 +2151,7 @@ public final class NetworkSession: Identifiable {
     /// Clears the unread counts and moves the read position to the newest
     /// line, including lines that arrived while the buffer was on screen.
     public func markRead(_ buffer: BufferModel) {
-        let readTo = [buffer.lastReadAt, buffer.lines.last?.time].compactMap { $0 }.max() ?? Date()
+        let readTo = [buffer.lastReadAt, buffer.currentLines.last?.time].compactMap { $0 }.max() ?? Date()
         // Activity hears either way: a mention can be unread there while the
         // channel's own counts are clear.
         noteRead(buffer, upTo: readTo)
@@ -2347,7 +2385,9 @@ public final class NetworkSession: Identifiable {
     func add(_ line: ChatLine, to buffer: BufferModel, repliesToSelf: Bool = false) {
         // A copy of a line already shown (a bouncer replaying what we saw
         // live) is neither shown nor stored again.
+        if handlingPage != nil { stageLines(of: buffer) }
         guard buffer.append(line, limit: host?.behavior.scrollbackInMemory ?? 1000, page: handlingPage) else { return }
+        if let page = handlingPage { historyBatches[page]?.kept += 1 }
         host?.session(self, didAdd: line, to: buffer)
         if buffer.kind != .server || line.kind.isConversation {
             noteReceived(line, in: buffer)
@@ -2440,10 +2480,25 @@ public final class NetworkSession: Identifiable {
         host.session(self, didReceiveActivity: line, in: buffer, reason: reason, matchedWord: word)
     }
 
+    /// A history page's lines land in `buffer` out of sight, all at once
+    /// when the page ends: the list on screen takes in a page as one
+    /// change, rather than laying itself out again for every line.
+    private func stageLines(of buffer: BufferModel) {
+        buffer.stageLines()
+        if !stagedBuffers.contains(where: { $0 === buffer }) { stagedBuffers.append(buffer) }
+    }
+
+    /// The staged lines land.
+    func publishStagedLines() {
+        guard !stagedBuffers.isEmpty else { return }
+        for buffer in stagedBuffers { buffer.publishStagedLines() }
+        stagedBuffers = []
+    }
+
     /// The time of the line just before `line` in `buffer`. Replayed lines
     /// land at or near the end, so the search from there is short.
     private func timeOfLine(before line: ChatLine, in buffer: BufferModel) -> Date? {
-        let lines = buffer.lines
+        let lines = buffer.currentLines
         guard let index = lines.lastIndex(where: { $0.id == line.id }), index > lines.startIndex else { return nil }
         return lines[index - 1].time
     }

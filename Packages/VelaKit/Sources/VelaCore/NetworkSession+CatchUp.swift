@@ -29,6 +29,51 @@ struct PendingHistory {
     /// Its target, folded; nil for TARGETS.
     let target: String?
     var request: HistoryRequest
+    /// Where a page before a line was asked to end.
+    var from: HistoryBound?
+    /// Lines asked for.
+    var asked: Int?
+}
+
+/// Where a page of the lines before one (`CHATHISTORY BEFORE`) was asked
+/// to end, to tell whether it brought anything older
+/// (``NetworkSession/pageBound(before:msgid:skipping:)``).
+struct HistoryBound: Equatable {
+    enum Reference: Equatable {
+        /// By the line's msgid: exactly the lines before it, in the
+        /// server's order, however many are stamped alike.
+        case msgid(String)
+        /// By its time, a millisecond on: lines stamped alike with it that
+        /// a page cut off come too (it comes again, and copies are dropped).
+        case millisecondOn
+        /// By its time, before it: past lines stamped alike that a page
+        /// couldn't hold (``BufferModel/historySkipsMillisecond``).
+        case before
+    }
+
+    /// The line's time.
+    let time: Date
+    let reference: Reference
+
+    /// As CHATHISTORY takes it.
+    var argument: String {
+        switch reference {
+        case .msgid(let msgid): "msgid=\(msgid)"
+        case .millisecondOn: "timestamp=\(IRCTime.format(time.addingTimeInterval(0.001)))"
+        case .before: "timestamp=\(IRCTime.format(time))"
+        }
+    }
+
+    /// Whether `page`, asked for this way, brought anything from before
+    /// the line. Asked by time a millisecond on, a page of lines all
+    /// stamped like it (more than a page holds) didn't, and the next asked
+    /// the same way would bring the same.
+    func wentBack(_ page: NetworkSession.HistoryBatch) -> Bool {
+        switch reference {
+        case .msgid(let msgid): page.count > 0 && page.oldestMsgid != msgid
+        case .millisecondOn, .before: page.oldest.map { $0 < time } ?? false
+        }
+    }
 }
 
 /// A conversation catching up after connecting.
@@ -52,10 +97,18 @@ struct CatchUp {
     /// Picking up a catch-up cut short: once the pages reach `stop`, they
     /// go on from the oldest line it had brought.
     var resume: Date?
-    /// Lines its pages have brought.
-    var received = 0
+    /// Lines its pages have added (not copies of lines already here): at
+    /// ``NetworkSession/catchUpLineCap`` it stops.
+    var kept = 0
+    /// Lines its pages have brought, copies too.
+    var fetched = 0
     /// The oldest line they brought: the next page ends there.
     var oldest: Date?
+    /// That line's msgid.
+    var oldestMsgid: String?
+    /// A page asked for from this time brought nothing older: the next goes
+    /// past lines stamped alike (``HistoryBound/Reference/before``).
+    var skipsMillisecond: Date?
     /// A page brought something newer than where you'd read.
     var hasNews = false
     /// The page in flight took one of ``NetworkSession/catchUpQueue``'s turns.
@@ -108,6 +161,19 @@ struct MissedConversations {
 /// - **Cut short.** A catch-up the connection drops in the middle picks up
 ///   next time: what came since, then on from the oldest line it had
 ///   brought, down to where it started (``BufferModel/unfinishedCatchUpFloor``).
+/// - **Pages by msgid, where the server takes them.** A page before the
+///   oldest line so far names it by msgid where the server says it can
+///   (`MSGREFTYPES`, as Ergo does), which is exact. soju 0.11 takes only
+///   timestamps: the page asks from a millisecond after the line, so lines
+///   stamped alike that the last page cut off come too (copies are
+///   dropped). When more lines share that millisecond than a page holds, a
+///   page brings nothing older; the next goes on from before that
+///   millisecond, and the lines in it that didn't fit can't be asked for.
+///   A page never asks the same thing twice.
+/// - **One change a page.** A page's lines land in the conversation out of
+///   sight, and show all at once when it ends
+///   (``BufferModel/stageLines()``), so the list on screen lays itself out
+///   once a page, not once a line.
 /// - **Unread, never notified.** What's fetched after where you'd read
 ///   counts as unread, and mentions go to Activity, like any replayed line
 ///   (`countReplayed`); nothing fetched notifies.
@@ -148,11 +214,11 @@ extension NetworkSession {
     // MARK: Requests and answers
 
     /// Sends `CHATHISTORY <command>`, which asks for `request` (for
-    /// `target`, nil for TARGETS).
-    func sendHistory(_ command: String, target: String?, as request: HistoryRequest) {
+    /// `target`, nil for TARGETS): `asked` lines, before `from`.
+    func sendHistory(_ command: String, target: String?, as request: HistoryRequest, from: HistoryBound? = nil, asked: Int? = nil) {
         nextHistorySerial &+= 1
         let serial = nextHistorySerial
-        historyRequests.append(PendingHistory(serial: serial, target: target.map(fold), request: request))
+        historyRequests.append(PendingHistory(serial: serial, target: target.map(fold), request: request, from: from, asked: asked))
         guard let client else { return }
         let line = "CHATHISTORY \(command)"
         let timeout = historyAnswerTimeout
@@ -268,6 +334,7 @@ extension NetworkSession {
     /// under way pick up next time (their buffers keep where), and so does
     /// asking who messaged you.
     func catchUpsInterrupted() {
+        publishStagedLines()
         for pending in historyRequests {
             if let target = pending.target { bufferIndex[target]?.isLoadingHistory = false }
         }
@@ -332,7 +399,7 @@ extension NetworkSession {
             catchUpQueue.append(folded)
             sendNextCatchUpPages()
         } else {
-            sendHistory(pageCommand(for: state), target: name, as: .catchUp(state.id))
+            sendPage(for: state)
         }
     }
 
@@ -347,18 +414,32 @@ extension NetworkSession {
         completeMissedConversationsIfDone()
     }
 
-    /// The page `state` asks for next: the newest lines after where it
-    /// stops, then the page before the oldest line so far.
-    private func pageCommand(for state: CatchUp) -> String {
+    /// How to ask for the page before the line at `time` (`msgid` its
+    /// msgid): by msgid where the server takes them (`MSGREFTYPES`), which
+    /// is exact; else by time, a millisecond on, or, `skipping` that
+    /// millisecond (a page asked that way brought nothing older), before it.
+    func pageBound(before time: Date, msgid: String?, skipping: Bool) -> HistoryBound {
+        if let msgid, isupport.messageReferenceTypes.contains("msgid") {
+            return HistoryBound(time: time, reference: .msgid(msgid))
+        }
+        return HistoryBound(time: time, reference: skipping ? .before : .millisecondOn)
+    }
+
+    /// Asks for the page `state` needs next: the newest lines after where
+    /// it stops, then the page before the oldest line so far. A page asks
+    /// for no more than the lines left before the limit.
+    private func sendPage(for state: CatchUp) {
+        let room = max(1, catchUpLineCap - state.kept)
         if let oldest = state.oldest {
-            // The oldest line's own millisecond too, in case lines stamped
-            // alike were cut off at the page's end (copies are dropped).
-            return "BEFORE \(state.name) timestamp=\(IRCTime.format(oldest.addingTimeInterval(0.001))) \(state.pageSize)"
+            let bound = pageBound(before: oldest, msgid: state.oldestMsgid, skipping: state.skipsMillisecond == oldest)
+            // Asked by time a millisecond on, the oldest line comes again.
+            let size = min(state.pageSize, room + (bound.reference == .millisecondOn ? 1 : 0))
+            sendHistory("BEFORE \(state.name) \(bound.argument) \(size)", target: state.name, as: .catchUp(state.id), from: bound, asked: size)
+            return
         }
-        if let stop = state.stop {
-            return "LATEST \(state.name) timestamp=\(IRCTime.format(stop)) \(state.pageSize)"
-        }
-        return "LATEST \(state.name) * \(state.pageSize)"
+        let size = min(state.pageSize, room)
+        let after = state.stop.map { "timestamp=\(IRCTime.format($0))" } ?? "*"
+        sendHistory("LATEST \(state.name) \(after) \(size)", target: state.name, as: .catchUp(state.id), asked: size)
     }
 
     /// A catch-up's page arrived: the conversation is caught up, or at its
@@ -391,28 +472,46 @@ extension NetworkSession {
             return
         }
         missedConversations?.waiting.remove(page.target)
-        state.received += page.count
+        state.kept += page.kept
+        state.fetched += page.count
         state.hasNews = state.hasNews || page.hasNews
-        let previous = state.oldest
-        if let oldest = page.oldest { state.oldest = min(previous ?? oldest, oldest) }
-        let wentBack = state.oldest.map { oldest in previous.map { oldest < $0 } ?? true } ?? false
+        let wentBack = page.from.map { $0.wentBack(page) } ?? (page.oldest != nil)
+        if wentBack, let oldest = page.oldest, oldest <= (state.oldest ?? .distantFuture) {
+            state.oldest = oldest
+            state.oldestMsgid = page.oldestMsgid
+        }
         // Where the next catch-up picks up, if this one's cut short: every
         // line from here to the newest is here.
         if state.resume == nil { buffer?.unfinishedCatchUpOldest = state.oldest }
         let reachedStop = state.stop.map { stop in page.oldest.map { $0 <= stop } ?? true } ?? true
-        if reachedStop || !isFullPage(page.count, asked: state.pageSize) {
+        if reachedStop || !isFullPage(page.count, asked: page.asked ?? state.pageSize) {
             if let resume = state.resume {
                 // Caught up on what came since; on from where the last one stopped.
                 state.resume = nil
                 state.stop = state.floor
-                state.oldest = min(resume, state.oldest ?? resume)
+                if resume < (state.oldest ?? .distantFuture) {
+                    state.oldest = resume
+                    state.oldestMsgid = nil
+                }
                 buffer?.unfinishedCatchUpOldest = state.oldest
                 catchingUp[page.target] = state
                 catchUpQueue.append(page.target)
             } else {
                 finishCatchUp(state, leavesGap: false)
             }
-        } else if !wentBack || state.received >= catchUpLineCap {
+        } else if !wentBack {
+            if page.from?.reference == .millisecondOn {
+                // More lines stamped alike than a page holds: on past them.
+                state.skipsMillisecond = state.oldest
+                catchingUp[page.target] = state
+                catchUpQueue.append(page.target)
+            } else {
+                // Nothing older comes back: what's left waits for scrolling up.
+                finishCatchUp(state, leavesGap: true)
+            }
+        } else if state.kept >= catchUpLineCap || state.fetched >= 2 * catchUpLineCap {
+            // At the limit (or, with most of what came already here or
+            // left out, twice as many fetched).
             finishCatchUp(state, leavesGap: true)
         } else {
             catchingUp[page.target] = state
@@ -437,6 +536,8 @@ extension NetworkSession {
             buffer.dropLines(before: oldest)
             buffer.historyGapFloor = min(buffer.historyGapFloor ?? floor, floor)
             buffer.historyGapTop = oldest
+            buffer.historyGapTopMsgid = state.oldestMsgid
+            if state.skipsMillisecond == oldest { buffer.historySkipsMillisecond = oldest }
             // Older history asked for before this lands above the gap.
             for index in historyRequests.indices where historyRequests[index].target == folded && historyRequests[index].request == .older {
                 historyRequests[index].request = .discarded
@@ -463,7 +564,7 @@ extension NetworkSession {
             state.tookTurn = true
             catchingUp[folded] = state
             catchUpPagesSent += 1
-            sendHistory(pageCommand(for: state), target: state.name, as: .catchUp(state.id))
+            sendPage(for: state)
         }
     }
 
@@ -473,22 +574,41 @@ extension NetworkSession {
     /// oldest line the catch-up brought, or the last page of the gap,
     /// whatever has been loaded above it since.
     func requestGapHistory(for buffer: BufferModel) {
-        guard let top = buffer.historyGapTop ?? buffer.lines.first?.time else { return }
+        let top: Date, msgid: String?
+        if let gapTop = buffer.historyGapTop {
+            (top, msgid) = (gapTop, buffer.historyGapTopMsgid)
+        } else if let first = buffer.currentLines.first {
+            (top, msgid) = (first.time, first.kind.isConversation ? first.msgid : nil)
+        } else {
+            return
+        }
         buffer.isLoadingHistory = true
-        // The line's own millisecond too, in case lines stamped alike were
-        // cut off at a page's end (copies are dropped).
-        sendHistory("BEFORE \(buffer.name) timestamp=\(IRCTime.format(top.addingTimeInterval(0.001))) \(historyLimit)", target: buffer.name, as: .gap)
+        let bound = pageBound(before: top, msgid: msgid, skipping: buffer.historySkipsMillisecond == top)
+        sendHistory("BEFORE \(buffer.name) \(bound.argument) \(historyLimit)", target: buffer.name, as: .gap, from: bound, asked: historyLimit)
     }
 
     /// A page of the gap arrived: filled once a page reaches back to where
     /// it starts, or there's no more.
-    func gapHistoryEnded(_ page: HistoryBatch, asked: Int) {
+    func gapHistoryEnded(_ page: HistoryBatch) {
         guard let buffer = page.buffer, let floor = buffer.historyGapFloor else { return }
-        if let oldest = page.oldest, oldest > floor, isFullPage(page.count, asked: asked) {
-            buffer.historyGapTop = min(buffer.historyGapTop ?? oldest, oldest)
-        } else {
+        guard let oldest = page.oldest, oldest > floor, isFullPage(page.count, asked: page.asked ?? historyLimit) else {
             buffer.historyGapFloor = nil
             buffer.historyGapTop = nil
+            buffer.historyGapTopMsgid = nil
+            return
+        }
+        if page.from.map({ $0.wentBack(page) }) ?? true {
+            if oldest <= (buffer.historyGapTop ?? .distantFuture) {
+                buffer.historyGapTop = oldest
+                buffer.historyGapTopMsgid = page.oldestMsgid
+            }
+        } else if let from = page.from, from.reference == .millisecondOn {
+            // More lines stamped alike than a page holds: on past them.
+            buffer.historySkipsMillisecond = from.time
+        } else {
+            // Nothing older comes back: asking again would bring the same.
+            // The gap waits for the next connection.
+            serverHistoryUnavailable.insert(page.target)
         }
     }
 
