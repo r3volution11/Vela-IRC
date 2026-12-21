@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Under the home page hero: Vela on a Mac, an iPad and an iPhone together,
-// the Mac's window behind and the iPad and iPhone in front of its corners,
+// the Mac's window behind, its conversations in tiles with space between
+// them (screenshots.sh's hero-tiles shots), and the iPad and iPhone in front
+// of its corners,
 // each in Vela Night in dark mode and Vela Day in light mode, like the app's
 // own defaults. The iPad and iPhone are just their screens, with rounded corners and the Mac window's hairline and shadow (vela.css), not
 // Apple's device artwork. At phone width the iPad steps aside, leaving the
@@ -12,9 +14,9 @@ import { withBase } from 'vitepress'
 import { imageSize } from '../imageSizes'
 
 const mac = {
-  dark: '/screenshots/home-night.webp',
-  light: '/screenshots/home-day.webp',
-  alt: 'Vela on a Mac with the Modern Chat preset: networks and channels in the sidebar, grouped messages with an inline GIF, reactions and a link card, and the member list',
+  dark: '/screenshots/hero-tiles-night.webp',
+  light: '/screenshots/hero-tiles-day.webp',
+  alt: 'Vela on a Mac with three conversations in tiles, rounded panels with space between them: #vela on the left, with an inline GIF, reactions and a link card, and #swift above #vela-offtopic, with translated lines, on the right. The sidebar lists networks and channels, and the member list is beside the tiles',
 }
 const ipad = {
   dark: '/screenshots/ios/hero-ipad.webp',

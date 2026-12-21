@@ -18,7 +18,7 @@ A **Recap** is a report of what was said while you were away, in a window of its
 - **In [Activity](/guide/activity)**, under the bell, **Recap…** at the bottom recaps every network since your first unread message.
 - <Device mac>**Right-click**</Device><Device touch>**Touch and hold**</Device> a channel or conversation in the sidebar, the rail or the tabs and choose **Recap…**, or a network and choose **Recap Network…**.
 - <Device mac>**Right-click a person**</Device><Device touch>**Touch and hold a person**</Device> in the member list, or <Device mac>a nick in a message</Device><Device touch>the name above their message</Device>, and choose **Recap Conversations with alice…**.
-- In the [command palette](/guide/command-palette) (<Device mac><kbd>⇧⌘P</kbd></Device><Device touch>touch and hold the conversation's name and choose **Commands…**</Device>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
+- In [Search or Commands](/guide/command-palette#run-a-command) (<Device mac><kbd>⇧⌘P</kbd></Device><Device touch>touch and hold the conversation's name and choose **Commands…**</Device>): **Buffer: Recap…**, **Buffer: Recap Conversations with…** (it asks who), **Network: Recap Libera.Chat…** and **Network: Recap All Networks…**.
 - On a [Catch Me Up card](/guide/apple-intelligence#catch-me-up), choose **Open Full Recap**.
 - Ask Siri: "Recap #vela in Vela", "Recap today in Vela" or "Open a recap in Vela". See [Siri, Shortcuts & Spotlight](/guide/siri-shortcuts).
 
@@ -114,7 +114,7 @@ A summary can misread a conversation or leave out something that matters. Follow
 
 ## Another Model {#models}
 
-Recap uses the **Default model** in **Settings → AI Providers**, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The footer of a finished Recap says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change Model** writes it again with another; **More Detail** asks the model that wrote it. **Buffer: Recap With…** in the command palette picks the model first. A hosted model reads far more at once than the one on your device, so a long Recap usually takes one pass. See [AI providers](/guide/ai-models).
+Recap uses the **Default model** in **Settings → AI Providers**, or the **Model** in its own section of **Settings → Intelligence** (there once you've added a provider). The footer of a finished Recap says which model wrote it, such as "Summarized by Claude Opus 5.5 (Anthropic).", and once you've added a provider, **Change Model** writes it again with another; **More Detail** asks the model that wrote it. **Buffer: Recap With…** in Search or Commands picks the model first. A hosted model reads far more at once than the one on your device, so a long Recap usually takes one pass. See [AI providers](/guide/ai-models).
 
 The first time a Recap would use a provider you haven't allowed, Vela shows what it would be sent and waits for your OK. Until you give it, the Recap says so, with **Review…**, **Use Apple Intelligence** (where it can run) and **Show Log**. If the provider fails, the Recap says why, with **Try Again**, **Try with Apple Intelligence** (where it can run), **Open Settings** when Settings can fix it, and **Show Log**: Vela never switches to another provider on its own. See [When something goes wrong](/guide/ai-models#problems).
 

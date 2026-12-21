@@ -7,7 +7,7 @@ description: Use Vela with VoiceOver, the keyboard, larger text, Reduce Motion, 
 
 Vela works with VoiceOver, with the keyboard alone, at large text sizes, and with your system's motion, contrast and color settings, on Mac, iPhone and iPad. It follows your system's accessibility settings, and **Settings → Accessibility** has a few choices of its own, for Vela alone.
 
-This page is organized by need. The settings it names are also in the [command palette](/guide/command-palette#change-a-setting) and in [settings.json](/customize/settings-json); see [Settings → Accessibility](#settings).
+This page is organized by need. The settings it names are also among the commands in [Search or Commands](/guide/command-palette#change-a-setting) and in [settings.json](/customize/settings-json); see [Settings → Accessibility](#settings).
 
 ## VoiceOver {#voiceover}
 
@@ -118,13 +118,13 @@ The sidebar and the members are panels over the conversation. With a keyboard, <
 :::
 
 ::: device touch
-With VoiceOver, a two-finger scrub closes a panel. At the top of the sidebar's panel, **Discover** is beside **Hide Networks and Channels**; **Settings** is at the bottom.
+With VoiceOver, a two-finger scrub closes a panel. While one is open, VoiceOver reads only the panel, and the dimmed conversation beside it as one **Close** button. At the top of the sidebar's panel, **Discover** is beside **Hide Networks and Channels**; **Settings** is at the bottom.
 :::
 
 ## Text Size {#text-size}
 
 ::: device touch
-Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the welcome screen and the setup guide, the command palette, Activity, message search, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar (the **Settings** gear and **More** too), the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail) and the tab rows' (**+**, **All Conversations** and **»**), show their name large when you touch and hold them (the Large Content Viewer). The tab rows' buttons take a full-size touch, a little beyond where they're drawn. When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open. Where a word is wider than its column at the largest sizes, as in the sidebar's card with no networks on iPad, it's drawn a little smaller rather than broken in two. Chat text keeps the size set in **Settings → Messages → Size**, and grows and shrinks with your text size from there.
+Vela follows your text size (**Settings → Display & Brightness → Text Size**, or **Settings → Accessibility → Display & Text Size → Larger Text** for bigger sizes), up to the largest accessibility sizes. That includes the conversation, the welcome screen and the setup guide, Search or Commands and the palette, Activity, Discover, Recap, the tab overview, Settings, What's New, the emoji picker and the rail's channels. Small buttons that keep their size, like those in the title bar (the **Settings** gear and **More** too), the sidebar's (the sidebar button, **Discover**, **+** and **Settings**, open or on the rail) and the tab rows' (**+**, **All Conversations** and **»**), show their name large when you touch and hold them (the Large Content Viewer). The tab rows' buttons take a full-size touch, a little beyond where they're drawn. When the title bar runs short of room, its buttons fold into one **More** menu. Small controls, such as the links between Settings panes, **Advanced**'s **⚙** menus, list fields and the conversation's topic, take a full-size touch, and **Find Channels** follows a text size change while it's open. Where a word is wider than its column at the largest sizes, as in the sidebar's card with no networks on iPad, it's drawn a little smaller rather than broken in two. The bubbles about connecting or a nickname put their words above their buttons, the member list's title, headings, counts, marks and **Filter** all show whole, and the initials on the collapsed sidebar's rail stop growing at the edge of their tile. Chat text keeps the size set in **Settings → Messages → Size**, and grows and shrinks with your text size from there.
 :::
 
 ::: device ipad
@@ -146,6 +146,9 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - counts change without rolling;
 - themes switch at once, without fading;
 - GIFs and animated images show their first frame and wait for you to play them;
+- [Find in Conversation](/guide/command-palette#find-in-conversation) goes to each match without gliding;
+- the [tiles](/guide/tiles) you aren't typing in hold still, such as the dots that show someone typing;
+- in December, the welcome scene's snow is a still picture, and Santa rests, small, in front of the moon or the sun, with no flash or sparkle ([Holidays](/customize/themes#holidays));
 - the clips at the top of **What's New** show a still and wait for you to press **Play**;
 - a connecting network's dot is half filled instead of pulsing.
 
@@ -163,7 +166,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - soft borders draw at full strength;
 - focus rings and the edges between panes are a point thicker;
 - the conversation's edge over a sidebar that has [stepped back](/guide/member-list#no-room) gets a solid line, and its shadow is a little stronger;
-- notes in Settings are at full brightness (on a Mac, so are each pane's description, the notes under its sections and the explanation under each setting), and the command palette's selected row is outlined.
+- notes in Settings are at full brightness (on a Mac, so are each pane's description, the notes under its sections and the explanation under each setting), and the selected row in Search or Commands and the palette is outlined.
 
 **Vela checks every built-in theme's contrast.** Every color that carries text or meaning is checked against what it's drawn on: text at 4.5:1, secondary text at 3:1, text that's dim on purpose (timestamps, offline networks) at 2.5:1, and focus rings, status dots and other marks at 3:1. High-contrast themes are held to 7:1 for text and nick colors, and always pass. The other themes look as their authors made them: Vela nudges a color only where a change too small to notice is enough, and leaves bigger gaps as designed, such as Dracula's dim offline networks on its tabs. For more contrast, use a high-contrast theme, which Increase Contrast picks for you. The [theme editor](/customize/theme-editor) shows the same warnings for your own themes. Apple's accessibility audit also checks Vela with every change: on iPhone at the standard and largest text sizes, and on the Mac.
 
@@ -209,7 +212,7 @@ Some marks are there whatever the setting: **Settings → Networks** shows a war
 
 **Same as macOS** under a switch (or **Same as iOS** or **Same as iPadOS**) means it follows your system's setting. Change it, and **Use macOS Setting** (**Use iOS Setting** or **Use iPadOS Setting** on iPhone and iPad) appears, to follow the system again. In settings.json, **Differentiate without color** and **Reduce motion** take `true`, `false` or `"system"`.
 
-**In the command palette,** type "accessibility": **Accessibility: Differentiate Without Color…** and **Accessibility: Reduce Motion…** list **Same as macOS** (**Same as iOS** on iPhone and iPad), **On** and **Off**, and **Accessibility: Underline Links**, **Accessibility: Color-Blind-Friendly Nick Colors** and **Accessibility: Speak New Mentions** turn on and off. The high-contrast choice is **Theme: High Contrast Theme**.
+**In Search or Commands,** type `>accessibility`: **Accessibility: Differentiate Without Color…** and **Accessibility: Reduce Motion…** list **Same as macOS** (**Same as iOS** on iPhone and iPad), **On** and **Off**, and **Accessibility: Underline Links**, **Accessibility: Color-Blind-Friendly Nick Colors** and **Accessibility: Speak New Mentions** turn on and off. The high-contrast choice is **Theme: High Contrast Theme**.
 
 **With [iCloud Sync](/guide/icloud-sync),** the `accessibility` settings sync as their own group, **Accessibility**, under **Settings That Sync**; turn it off to keep a device's choices to itself. The high-contrast choice syncs with **Themes**, and the chat text size with **Messages**.
 

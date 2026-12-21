@@ -22,7 +22,7 @@ On each device you want to share with, do one of these:
 
 - Open **Settings → iCloud Sync** and turn on **Sync with iCloud**. <Device mac>Settings is **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Settings is the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus.</Device>
 - On the welcome screen of a new install, choose **Sync with iCloud**, under **Add a Network or Bouncer…**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
-- In the [command palette](/guide/command-palette)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **iCloud: Sync with iCloud**.
+- In [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **iCloud: Sync with iCloud**.
 
 The device needs to be signed in to iCloud, with iCloud Drive on: see <Device mac>**System Settings → *your name* → iCloud**</Device><Device touch>**Settings → *your name* → iCloud**</Device>.
 
@@ -41,6 +41,7 @@ Some things never sync:
 - **Channels waiting to be left on a bouncer.** When you leave or remove a channel while Vela isn't connected to the bouncer, the device you did it on tells the bouncer when it next connects.
 - **The iCloud Sync and Updates settings.** Each device chooses for itself what it syncs, and how it updates.
 - **Chat logs.** Each device writes its own, if you turn them on.
+- **Tiles.** Each device reopens the [tiles](/guide/tiles#restore) it had. Their settings are in the **Layout** group below.
 - **Where the setup guide got to.** Each device remembers for itself whether it asked [Choose a Nickname](/guide/first-launch#choose-a-nickname) at first launch, and where [Customize Appearance](/guide/first-launch#make-it-yours) was left. The nickname and the choices you made in it are settings, and sync with their groups.
 
 ## Choosing What Syncs {#choosing}
@@ -69,7 +70,7 @@ All three are on when you turn on sync.
 | **Notifications and Activity** | Notifications, highlight words and Activity | Syncs |
 | **Connections and Channels** | [Your Nickname](/guide/adding-a-network#your-nickname), reconnecting, channels and moderation | Syncs |
 | **Intelligence and Translation** | Apple Intelligence, AI providers and translation | Syncs |
-| **Layout** | Navigation, the sidebar, tabs and the member list | Stays on each device |
+| **Layout** | Navigation, the sidebar, tabs, tiles and the member list | Stays on each device |
 | **Dock and Badge** | The Dock or Home Screen badge, bounces and the offline mark | Stays on each device |
 | **Typing** | Autocorrect, spelling, the send button and typing indicators | Stays on each device |
 | **App Icon** | The app icon in the Dock or on the Home Screen | Stays on each device |
@@ -135,12 +136,12 @@ While sync is on, **Settings → iCloud Sync** shows how it's going, under **Syn
 | --- | --- |
 | **Up to date** | Everything here is in iCloud, and iCloud's changes are here. It says when it last synced. |
 | **Synced, with problems** | Something couldn't sync, and Settings says what, under **Some things didn't sync**. |
-| **Syncing…** | Syncing now. |
+| **Syncing…** | Syncing now. It shows as soon as you turn sync on, before the first sync starts. |
 | **Downloading from iCloud…** | iCloud is still bringing over what another device shared. It syncs once it's here. |
 | **iCloud Drive is off** | Sign in to iCloud and turn on iCloud Drive, then Vela syncs. |
 | **Not available in this build** | This copy of Vela isn't signed by Vela's team, so it can't use Vela's iCloud: a copy you built yourself, say. Get Vela from the [Install](/guide/install) page to sync. |
 
-Vela syncs when it opens, when you come back to it, a couple of seconds after you change something, and when iCloud brings a change from another device. To sync right away, <Device mac>click</Device><Device touch>tap</Device> **Sync Now**, or choose **iCloud: Sync Now** in the command palette. **iCloud: Show Sync Settings** opens **Settings → iCloud Sync**.
+Vela syncs when it opens, when you come back to it, a couple of seconds after you change something, and when iCloud brings a change from another device. To sync right away, <Device mac>click</Device><Device touch>tap</Device> **Sync Now**, or choose **iCloud: Sync Now** in Search or Commands. **iCloud: Show Sync Settings** opens **Settings → iCloud Sync**.
 
 ## In settings.json {#settings-json}
 

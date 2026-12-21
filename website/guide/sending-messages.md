@@ -128,13 +128,13 @@ Turn one off in Vela and the message field doesn't do it, whatever the keyboard'
 
 ### The Edit Menu <Badge text="Mac & iPad" /> {#edit-menu}
 
-The same switches are in **Edit → Spelling and Grammar** (**Check Spelling While Typing**, **Check Grammar With Spelling**, **Correct Spelling Automatically**) and **Edit → Substitutions** (**Smart Quotes**, **Smart Dashes**, **Text Replacement**), on a Mac and in an iPad's menu bar with a keyboard, which leaves out **Check Grammar With Spelling** and **Text Replacement**. On iPhone, use **Settings → Messages → Typing** or the command palette. On a Mac, they're also in the **Spelling and Grammar** and **Substitutions** submenus when you right-click the message field. Whichever you use:
+The same switches are in **Edit → Spelling and Grammar** (**Check Spelling While Typing**, **Check Grammar With Spelling**, **Correct Spelling Automatically**) and **Edit → Substitutions** (**Smart Quotes**, **Smart Dashes**, **Text Replacement**), on a Mac and in an iPad's menu bar with a keyboard, which leaves out **Check Grammar With Spelling** and **Text Replacement**. On iPhone, use **Settings → Messages → Typing** or Search or Commands. On a Mac, they're also in the **Spelling and Grammar** and **Substitutions** submenus when you right-click the message field. Whichever you use:
 
 - **The change is saved to your settings,** so it applies in every channel and is still set the next time you open Vela.
 - **It's always an explicit on or off.** To follow the system again, <Device mac>click **Use macOS Setting**</Device><Device touch>tap **Use iOS Setting**</Device> in **Settings → Messages → Typing**.
 - **Smart Quotes and Smart Dashes share one setting,** so switching either one switches both.
 
-On a Mac, the Edit menu also has **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Show Substitutions**. In the [command palette](/guide/command-palette), type "typing" for **Typing: Check Spelling While Typing**, **Check Grammar**, **Correct Spelling Automatically**, **Use Text Replacements**, **Use Smart Quotes and Dashes** and **Use Writing Tools** (**Check Grammar** and **Use Text Replacements** on a Mac only).
+On a Mac, the Edit menu also has **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Show Substitutions**. In [Search or Commands](/guide/command-palette#run-a-command), type `>typing` for **Typing: Check Spelling While Typing**, **Check Grammar**, **Correct Spelling Automatically**, **Use Text Replacements**, **Use Smart Quotes and Dashes** and **Use Writing Tools** (**Check Grammar** and **Use Text Replacements** on a Mac only).
 
 ### What's Never Corrected {#irc-safe}
 

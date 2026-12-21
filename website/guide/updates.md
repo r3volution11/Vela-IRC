@@ -35,7 +35,7 @@ You can also check from:
 
 - **Vela → About Vela**, which shows your version, whether you're up to date and when Vela last checked, with a **Check for Updates** button.
 - **Settings → Updates** (<kbd>⌘,</kbd>).
-- The [command palette](/guide/command-palette): **Help: Check for Updates…**.
+- [Search or Commands](/guide/command-palette#run-a-command): **Help: Check for Updates…**.
 
 The first time a new version opens, **What's New in Vela** shows what changed in it, starting with short clips of the release's headline features when it has them. See [Install](/guide/install#updating).
 
@@ -69,7 +69,7 @@ Vela has two kinds of version:
 - **Stable** versions are finished, for everyday use. Unless you choose otherwise, Vela offers only these.
 - **Betas** are the next version early, before it's finished, so you can try what's coming and help find problems. A beta has a label after its version, such as **1.6.1 Beta 2**, and it can have bugs.
 
-To get betas too, open **Settings → Updates** and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in the [command palette](/guide/command-palette), which asks first. It counts from the next check, without restarting Vela: choose **Check for Updates…**, or, with **Check for updates automatically** on, Vela checks again shortly after you switch. A beta updates itself like any version, to the next beta and then to the final release, and you keep your networks, settings and history.
+To get betas too, open **Settings → Updates** and set **Get updates**, under **Update Channel**, to **Beta**. Or choose **Updates: Switch to Beta** in [Search or Commands](/guide/command-palette#run-a-command), which asks first. It counts from the next check, without restarting Vela: choose **Check for Updates…**, or, with **Check for updates automatically** on, Vela checks again shortly after you switch. A beta updates itself like any version, to the next beta and then to the final release, and you keep your networks, settings and history.
 
 The **About** window shows the channel while you get betas or use one, as in "Version 1.6.1 Beta 2 (7) · Beta channel". For more about betas, and the newest one, see [Beta Versions](/guide/beta).
 
@@ -79,7 +79,7 @@ A beta can change your data, such as your message history, in ways an older stab
 
 ### Going Back to Stable
 
-Set **Get updates** back to **Stable**, or choose **Updates: Switch to Stable** in the command palette. Vela never installs an older version, so it keeps the beta you have until a stable version newer than it comes out, usually the final release of that same version, and then updates to it as usual. While you're on a beta, **Settings → Updates** says so.
+Set **Get updates** back to **Stable**, or choose **Updates: Switch to Stable** in Search or Commands. Vela never installs an older version, so it keeps the beta you have until a stable version newer than it comes out, usually the final release of that same version, and then updates to it as usual. While you're on a beta, **Settings → Updates** says so.
 
 To leave the beta right away, choose **Download Stable Version** in **Settings → Updates**, or download the latest **[Vela.dmg](https://github.com/r3volution11/Vela-IRC/releases/latest/download/Vela.dmg)**, then drag Vela into **Applications** and choose **Replace**. If the beta changed your message history, the stable version leaves it alone, as the warning above says.
 

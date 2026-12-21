@@ -206,7 +206,7 @@ Each color in a theme belongs to a **token**: a name for one part of the window,
 | [Member List](/reference/theme-tokens#member-list) | 7 | The channel's member list. |
 | [Embeds](/reference/theme-tokens#embeds) | 7 | Link previews and media cards. |
 | [Reactions, Replies & Typing](/reference/theme-tokens#reactions-replies-typing) | 9 | Reactions, reply quotes and "is typing" lines. |
-| [Controls](/reference/theme-tokens#controls) | 16 | The accent, buttons, focus rings, popovers such as the command palette, and the count on the Activity bell. |
+| [Controls](/reference/theme-tokens#controls) | 16 | The accent, buttons, focus rings, popovers such as Search or Commands, and the count on the Activity bell. |
 | [Status](/reference/theme-tokens#status) | 3 | Success, warning and error colors, such as connection states. |
 | [Settings Window](/reference/theme-tokens#settings-window) | 6 | The Settings window and the theme editor. |
 
@@ -450,7 +450,7 @@ The theme editor checks your theme's text against its backgrounds as you edit, u
 | --- | --- |
 | **4.5:1** | Message text (also on mention and your own messages' backgrounds), links, your nick, mentions, notices, actions, errors and code; the title, sidebar, member list, message field, link preview titles and descriptions, reactions, buttons, popovers and Settings text; text on the accent. |
 | **3:1** | Secondary text: hostnames, topics, server names, section headers, events such as joins and parts, server messages, day dividers, badges, the rail, reply quotes, typing lines, link preview site names, Settings captions and every nick color. |
-| **2.5:1** | Timestamps, the message field's placeholder and members who are away. |
+| **2.5:1** | Timestamps, the placeholders of the message field and Search or Commands, members who are away, and what's dimmed on purpose: offline networks, and offline, muted and parted channels in the sidebar, the rail and the tabs (on the tab bar, the network row, and the title bar and its group of networks). |
 
 In the [theme editor](/customize/theme-editor):
 
@@ -513,7 +513,7 @@ A theme has to work with every layout, so try yours in more than one. With your 
 5. **States.** Look at the selected channel, unread and mention badges, a disconnected network, a message that mentions you, your own messages, the New line, day dividers, notices, `/me` actions and errors.
 6. **Selection, hover and the keyboard.** Select text in a message, and hover messages and sidebar rows. Press <kbd>⌥⌘1</kbd>, <kbd>⌥⌘2</kbd> and <kbd>⌥⌘4</kbd> to see the `focusBorder` ring on a sidebar row or tab, a message and a person in the member list, and the selected message in `chat.selectionBackground`.
 7. **Media and IRCv3.** Look at link previews, images and videos, and, on a network that supports them, reactions, replies and typing lines.
-8. **Popovers.** Open the command palette (<kbd>⇧⌘P</kbd>) and the emoji picker.
+8. **Popovers.** Open Search or Commands (<kbd>⇧⌘P</kbd>) and the emoji picker.
 9. **The Settings window.** It uses the `settings.*` colors; open a few panes, including **Advanced**.
 10. **Translucency.** If your theme sets `vibrancy`, look at it over a light and a dark desktop picture, with the window in front and behind other windows. See [Translucency](#translucency).
 11. **Contrast.** In the theme editor, check that **Contrast Issues** is empty, or that you're happy with what's left.

@@ -77,7 +77,7 @@ Choose **Unmute** to undo it.
 - Messages a [bouncer](/guide/bouncers) replays when Vela connects count too, in these badges and the <Device mac>Dock icon's</Device><Device touch>app icon's</Device>, when they're newer than where you stopped reading. They're counted quietly: no banners, sounds<Device mac> or Dock bounces</Device> for old messages. Mentions among them go in [Activity](/guide/activity), so you can find them.
 - The <Device mac>Dock icon</Device><Device touch>app icon on your Home Screen</Device> shows a badge too: see [The Badge](#dock-badge).
 - **Mark as Read** (<Device mac>right-click</Device><Device touch>touch and hold</Device> a channel) clears one channel.
-- **Mark All as Read** clears them all. <Device mac>It's in the **Go** menu and the [command palette](/guide/command-palette).</Device><Device iphone>It's in the [command palette](/guide/command-palette): touch and hold the conversation's name and choose **Commands…**.</Device><Device ipad>It's in the [command palette](/guide/command-palette) (touch and hold the conversation's name and choose **Commands…**), and with a keyboard, in the **Go** menu.</Device>
+- **Mark All as Read** clears them all. <Device mac>It's in the **Go** menu and [Search or Commands](/guide/command-palette#run-a-command).</Device><Device iphone>It's in [Search or Commands](/guide/command-palette#run-a-command): touch and hold the conversation's name and choose **Commands…**.</Device><Device ipad>It's in [Search or Commands](/guide/command-palette#run-a-command) (touch and hold the conversation's name and choose **Commands…**), and with a keyboard, in the **Go** menu.</Device>
 - Ask Siri "Check my Vela mentions" to hear where you're mentioned, or run **Check Mentions** in [Shortcuts](/guide/siri-shortcuts#shortcuts).
 - <Device touch>With a keyboard, </Device><kbd>⌥⇧⌘↓</kbd> jumps to the next channel with unread messages, and <kbd>⌥⇧⌘↑</kbd> to the previous one.
 
@@ -119,7 +119,7 @@ The default, **Mentions and highlight words** plus **Private messages**, is what
 The app icon's badge is always the number. It shows once notifications are allowed for Vela, which Vela asks for with its first notification.
 :::
 
-Turn the badge off or on from the [command palette](/guide/command-palette) too, with **Notifications: Show Dock Badge**<Device touch> (on iPhone and iPad, it's the app icon's)</Device>.
+Turn the badge off or on from [Search or Commands](/guide/command-palette#run-a-command) too, with **Notifications: Show Dock Badge**<Device touch> (on iPhone and iPad, it's the app icon's)</Device>.
 
 ::: tip Badge not showing?
 <Device mac>macOS can hide app badges. If Vela's never appears, check that **Badge application icon** is on for Vela in **System Settings → Notifications**.</Device><Device touch>The badge needs notifications allowed for Vela. If it never appears, check that **Badges** is on for Vela in the Settings app's **Notifications**: **Open Notification Settings…**, in Vela's **Settings → Notifications**, takes you there.</Device>

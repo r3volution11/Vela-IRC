@@ -15,7 +15,7 @@ Open **Settings → Messages**<Device mac> (<kbd>⌘,</kbd>)</Device><Device tou
 
 <Screenshot src="/screenshots/settings-chat-logs.webp" alt="Settings → Messages: the end of the History section, then the Chat Logs section, with Save chat logs on, the folder set to Vela's folder with Choose… and Reveal in Finder buttons, Start a new file at 10 MB (recommended), Files to keep 5 files (recommended), Include channel events on and Include server messages off" alt-iphone="Settings → Messages on iPhone: the Chat Logs section, with Save chat logs on, the folder set to Vela's folder, On My iPhone › Vela › Logs, with Choose… and Show in Files buttons under it, then Start a new file at, Files to keep, Include channel events and Include server messages" alt-ipad="Settings → Messages on iPad: the Chat Logs section, with Save chat logs on, the folder set to Vela's folder, On My iPad › Vela › Logs, with Choose… and Show in Files buttons, then Start a new file at, Files to keep, Include channel events and Include server messages" caption="The Chat logs section of Settings → Messages." />
 
-You can also run **Chat: Save Chat Logs** from the [command palette](/guide/command-palette), or set [`logging.enabled`](/reference/settings#logging.enabled) in settings.json.
+You can also run **Chat: Save Chat Logs** from [Search or Commands](/guide/command-palette#run-a-command), or set [`logging.enabled`](/reference/settings#logging.enabled) in settings.json.
 
 ## Where Logs Go
 
@@ -43,7 +43,7 @@ To use another folder, such as one in iCloud Drive or on a connected drive, tap 
 
 Vela remembers the folder you choose, and keeps permission to use it across restarts. **Use Vela's Folder**, under the folder's name, goes back to the default. Logs already written stay where they are; Vela doesn't move them.
 
-To open the folder, <Device mac>click **Reveal in Finder**, choose **File → Show Chat Logs**, or run **Chat: Show Chat Logs** from the command palette.</Device><Device touch>tap **Show in Files**: the Files app opens on it.</Device>
+To open the folder, <Device mac>click **Reveal in Finder**, choose **File → Show Chat Logs**, or run **Chat: Show Chat Logs** from Search or Commands.</Device><Device touch>tap **Show in Files**: the Files app opens on it.</Device>
 
 If the folder you chose isn't available when Vela starts (it was deleted or moved, or it's on a disk that isn't connected), Vela saves logs in its own folder instead and says so in Settings. Connect the disk and restart Vela, or <Device mac>click</Device><Device touch>tap</Device> **Choose…** to pick the folder again.
 
@@ -123,7 +123,7 @@ A new size applies from the next line Vela writes; a smaller number of files app
 
 ## Leaving a Channel Out
 
-To stop logging a channel or conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose **Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in the command palette does the same for the channel you're in.
+To stop logging a channel or conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose **Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in Search or Commands does the same for the channel you're in.
 
 Settings → Messages → **Chat Logs** shows how many channels and networks aren't logged, with **Clear** to log them all again. In settings.json they're listed in [`logging.excludedBuffers`](/reference/settings#logging.excludedBuffers).
 
