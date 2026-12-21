@@ -2,6 +2,8 @@
 
 Almost all of Vela's code lives here: nine modules, two command-line tools and their tests. [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) maps the modules and follows a message from the socket to the screen. This file is what to keep in mind while changing them; the root [AGENTS.md](../../AGENTS.md) applies too.
 
+A code change that people can see or configure isn't done until velairc.app says so. Update the [website](../../website/AGENTS.md) and `CHANGELOG.md` in the same pull request ([Done Means](../../AGENTS.md#done-means), item 5).
+
 ## Concurrency
 
 - **Swift 6, strict concurrency.** VelaCore, VelaIntelligence, VelaIntents and VelaUI default to `@MainActor`. Protocol, storage and media code is nonisolated or actor-based.

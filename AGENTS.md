@@ -54,7 +54,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 2. **It builds for every platform it touches.** VelaKit compiles for the Mac and for iOS. After changing shared code, build both: `swift build` for the Mac, and for iOS the `VelaKit-Core` scheme, or the `Vela-iOS` app when VelaUI changed (`VelaKit-Core` doesn't build VelaUI). Code only the Mac has goes behind `#if os(macOS)`.
 3. **It's accessible.** It works with VoiceOver on the Mac and on iOS, with the keyboard alone and at the largest text sizes. It respects Reduce Motion, Reduce Transparency, Differentiate Without Color and Increase Contrast, and never tells anything by color alone ([Accessibility](CONTRIBUTING.md#accessibility)).
 4. **It's fast enough for the slowest supported Mac.** Know what runs per row and per frame, what's cached, and what leaves the main thread. A change to the message list, its rows or inline media gets a scroll benchmark before and after. A real cost goes in the commit message, and a feature with one gets a cheaper alternative offered first.
-5. **It's documented.** Anything that adds, changes or removes a feature or a setting updates:
+5. **It's documented, always, in the same pull request.** velairc.app is Vela's user manual, and it stays true. Anything that adds, changes or removes a feature, a setting, a command, a shortcut or behavior people can see updates it. So does a fix that changes what people see or do, and anything else people would need to know: a limit, a new requirement, a new connection (the [Privacy](website/help/privacy.md) page). When you notice something people need that the site doesn't say, add it, even if your change didn't cause the gap. The docs never wait for a later change, and a pull request with nothing to document says so. Update:
    - velairc.app (`website/guide`, `customize` and `help`, and the hand-written reference pages, such as slash commands, keyboard shortcuts and IRCv3; search every page for the old names);
    - the generated reference (`npm run generate` in `website/`);
    - `CHANGELOG.md` (the newest section, a bold lead per entry);
@@ -99,6 +99,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 - **Keep pull requests focused:** one feature or fix each. The [template](.github/pull_request_template.md) lists the checks.
 - **Coding agents:**
   - Commit verified work in small steps.
+  - Put a docs step in every plan and every brief you hand another agent, with the whole site as its scope, not a list of pages ([Done Means](#done-means), item 5).
   - Never force-push or rewrite published history, and push to `main` or `next` only when the maintainer asks.
   - After pushing, check that CI passed (`gh run list --branch <branch>`), and fix or explain a failure before moving on. CI runs on pushes to `main`, `next` and `vela-2`, and on pull requests, so open a draft pull request to test another branch.
 
