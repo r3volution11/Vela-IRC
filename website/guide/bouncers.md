@@ -108,9 +108,11 @@ Each network provided by soju uses the bouncer's server, identity and login: if 
 
 ### History
 
-soju supports `chathistory`, so Vela fetches the messages you missed when it connects, and scrolling up past the oldest message Vela has loads older history from the bouncer.
+soju supports `chathistory`, so each time Vela connects it fetches what was said while it was away, in every channel and private conversation, from the newest message it has there. That includes what was said while a connection that dropped without warning (when Wi-Fi goes away, say) still looked connected. People who messaged you while you were away get a conversation, even if you had none with them.
 
-With **Save message history** off (the default for new installs), Vela keeps messages only in memory, so after a restart soju fills your channels in again with what it has kept. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
+Up to 1,000 messages come back for each conversation, or **Messages kept in memory**, if that's fewer. After a longer absence, the newest come first, and scrolling up fetches the rest from soju. Busy channels take turns, a page at a time, so what you type isn't held up behind them. Scrolling up past the oldest message Vela has loads older history from the bouncer.
+
+With **Save message history** off (the default for new installs), Vela keeps messages only in memory, so after a restart soju fills each channel in again with its latest messages, and older ones as you scroll up. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
 
 ### What You've Read {#read-markers}
 

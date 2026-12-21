@@ -68,6 +68,8 @@ Two command-line tools build on these. `vela-theme-tool` writes the theme schema
 
 A new or restored buffer loads its newest 200 saved lines. Scrolling near the top calls `loadOlderHistory`, which reads the database first and then sends `CHATHISTORY BEFORE`.
 
+On a server with `chathistory`, each conversation catches up after connecting ([`NetworkSession+CatchUp.swift`](../Packages/VelaKit/Sources/VelaCore/NetworkSession+CatchUp.swift)): from the newest message Vela has there (never its own notes, such as "Disconnected"), it asks for the newest page (`LATEST <target> timestamp=…`), then the page before the oldest so far (`BEFORE`), until a page reaches that message or comes back short, up to 1,000 lines. `CHATHISTORY TARGETS` finds private conversations that aren't open. Pages after a channel's first take turns, two at a time per connection, so the flood-control queue stays free for what you type. A catch-up that stops at its limit leaves `historyGapFloor` on the buffer, and `loadOlderHistory` then asks the server first, since the database doesn't have those lines.
+
 ### From a Buffer to the Screen
 
 `AppModel`, `NetworkSession` and `BufferModel` are `@Observable` classes. Views read them directly; there is no view-model layer.

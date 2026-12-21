@@ -19,7 +19,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`echo-message`](https://ircv3.net/specs/extensions/echo-message) | Shows your messages as the server received them. |
 | [`batch`](https://ircv3.net/specs/extensions/batch) | Groups history and bouncer responses. |
 | [`labeled-response`](https://ircv3.net/specs/extensions/labeled-response) | Matches replies to the requests that caused them. |
-| [`chathistory`](https://ircv3.net/specs/extensions/chathistory) (and `draft/chathistory`) | Fetches messages you missed when you connect, and older history as you scroll up. |
+| [`chathistory`](https://ircv3.net/specs/extensions/chathistory) (and `draft/chathistory`) | Fetches messages you missed when you connect, in every channel and private conversation (`TARGETS` finds conversations you didn't have open), and older history as you scroll up. |
 | [`away-notify`](https://ircv3.net/specs/extensions/away-notify) | Dims people in the member list when they go away. |
 | [`account-notify`](https://ircv3.net/specs/extensions/account-notify), [`account-tag`](https://ircv3.net/specs/extensions/account-tag), [`extended-join`](https://ircv3.net/specs/extensions/extended-join) | Keeps track of which account each person is logged in to. |
 | [`multi-prefix`](https://ircv3.net/specs/extensions/multi-prefix) | Knows every rank someone holds (for example both `@` and `+`). |

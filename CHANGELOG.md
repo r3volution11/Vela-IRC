@@ -2,6 +2,10 @@
 
 All notable changes to Vela are listed here. Vela follows [Semantic Versioning](https://semver.org/): breaking changes to settings or theme files come only in major versions, and they're always called out here.
 
+## 2.5.1 - Unreleased
+
+- **Reconnecting to a bouncer fetches everything you missed.** With [soju](https://velairc.app/guide/bouncers#soju), or a server with chat history (`chathistory`), Vela asked each conversation for at most 100 messages after the newest one it had, and quietly skipped the rest: after a long or busy absence, there was a hole between what it fetched and what came next, and scrolling up didn't fill it. Now it fetches everything said since then, a page at a time, up to 1,000 messages a conversation (or **Messages kept in memory**, if that's fewer). After a longer absence the newest come first, and scrolling up loads the rest from the bouncer. It also fetches what was said while a connection that dropped without warning, say when Wi-Fi went away, still looked connected, and private messages from people you had no conversation with, which open one. A catch-up cut short by another dropped connection starts again where it started. Busy channels take turns, so what you type isn't held up behind them. As before, what's fetched counts as unread when it's newer than where you stopped reading, mentions in it go in Activity, and none of it posts a notification.
+
 ## 2.5 - 2026-12-20
 
 Vela 2.5's big new feature is tiles: several conversations at once, up to six on the Mac, four on iPad and two on iPhone. It also brings Search or Commands, Find in Conversation and a little less space between messages, and fixes much of what 2.0 shipped with.
