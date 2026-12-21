@@ -318,6 +318,9 @@ struct BouncerChannelTests {
         let (app, session) = (wired.app, wired.session)
         let vela = try wired.channel("#vela")
         #expect(session.isIn(vela))
+        wired.transport.receive(":ada!a@host PRIVMSG #vela :see you later")
+        try await waitUntil { vela.lines.last?.text == "see you later" }
+        let saidAt = try #require(vela.lines.last?.time)
 
         app.detach(vela)
         try await waitUntil { vela.isDetached }
@@ -334,14 +337,15 @@ struct BouncerChannelTests {
         #expect(session.buffer(named: "*status") == nil)
 
         // Join Channel: a JOIN reattaches it, and ZNC's playback module is
-        // asked for what was missed: everything after the newest line Vela
-        // has from the channel (here, "You left #vela here").
-        let leftAt = try #require(vela.newestReceivedAt)
+        // asked for what was missed: everything after the newest message
+        // Vela has from the channel (ada's, not Vela's own "You left #vela
+        // here", which came after it).
+        #expect(vela.newestReceivedAt == saidAt)
         app.rejoin(vela)
         try await waitUntil { vela.isJoined }
         #expect(!vela.isDetached)
         #expect(wired.sent.contains("JOIN #vela"))
-        try await waitUntil { wired.sent.contains("PRIVMSG *playback :PLAY #vela \(Int(leftAt.timeIntervalSince1970))") }
+        try await waitUntil { wired.sent.contains("PRIVMSG *playback :PLAY #vela \(Int(saidAt.timeIntervalSince1970))") }
         #expect(!wired.sent.contains { $0.hasPrefix("PART") })
     }
 

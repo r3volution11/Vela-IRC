@@ -145,6 +145,26 @@ public final class NetworkSession: Identifiable {
     /// The message being handled came in a batch of older history, asked
     /// for by scrolling up: it never counts as unread.
     @ObservationIgnored private var handlingOlderHistory = false
+    /// The message being handled came in a catch-up's page, which brings
+    /// what's newer than this as missed: older lines (the last page reaches
+    /// back past it) were there before, and never count as unread.
+    @ObservationIgnored private var handlingCatchUpFloor: Date?
+    /// CHATHISTORY commands sent and not answered yet, by folded target, in
+    /// the order sent: a server answers a connection's commands in order,
+    /// so each batch answers the first (see NetworkSession+CatchUp.swift).
+    @ObservationIgnored var historyRequests: [String: [HistoryRequest]] = [:]
+    /// Conversations catching up after connecting, by folded name.
+    @ObservationIgnored var catchingUp: [String: CatchUp] = [:]
+    /// Conversations whose next catch-up page waits its turn, by folded
+    /// name (``catchUpPagesAtOnce``).
+    @ObservationIgnored var catchUpQueue: [String] = []
+    /// Pages from `catchUpQueue` sent and not answered yet.
+    @ObservationIgnored var catchUpPagesSent = 0
+    /// The last ``CatchUp/id`` given.
+    @ObservationIgnored var nextCatchUpID: UInt64 = 0
+    /// Who messaged you while you were away (`CHATHISTORY TARGETS`): what
+    /// was asked and what the answer has named so far.
+    @ObservationIgnored var missedConversations: MissedConversations?
     /// The Dock badge and other unread totals are due an update (replayed
     /// history updates them a few times a second, not once a line).
     @ObservationIgnored private var unreadCountsChangeScheduled = false
@@ -154,9 +174,9 @@ public final class NetworkSession: Identifiable {
     /// The latest database write; each waits for the one before (see
     /// `writeBuffer`).
     @ObservationIgnored private var bufferWrites: Task<Void, Never>?
-    /// The newest line received since launch that history would save, in
-    /// any buffer (see ``catchUpPoint(for:received:)``).
-    @ObservationIgnored private var newestReceivedAt: Date?
+    /// The newest message received since launch, in any buffer (see
+    /// ``catchUpPoint(for:received:)``).
+    @ObservationIgnored private(set) var newestReceivedAt: Date?
     /// Channels Vela sent PART for (removed, or parted on a bouncer after
     /// connecting) whose PART the server hasn't confirmed yet (folded
     /// names). A bouncer's join into one meanwhile is ignored, and what was
@@ -589,8 +609,9 @@ public final class NetworkSession: Identifiable {
                 buffer.isJoined = false
                 buffer.removeAllMembers()
             }
-            historyBatches.values.forEach { $0.buffer.isLoadingHistory = false }
+            historyBatches.values.forEach { $0.buffer?.isLoadingHistory = false }
             historyBatches = [:]
+            catchUpsInterrupted()
             partingChannels = []
             modeQueries = []
             requeueUnconfirmedDetaches()
@@ -732,7 +753,8 @@ public final class NetworkSession: Identifiable {
             }
         }
         if supportsChatHistory {
-            for query in queries { fetchLatestHistory(for: query) }
+            for query in queries { catchUp(query) }
+            requestMissedConversations()
         }
         requestReadMarkers()
     }
@@ -741,18 +763,33 @@ public final class NetworkSession: Identifiable {
 
     private func handle(_ message: IRCMessage, batch: IRCBatch?) {
         let historyBatch = batch.flatMap { historyBatches[$0.id] }
+        // Asked for a conversation closed since: its lines would open it
+        // again. (One found with TARGETS opens with its first message, and
+        // a service's notices go to the server console.)
+        if let historyBatch, historyBatch.request != nil,
+           historyBatch.buffer.map({ bufferIndex[historyBatch.target] !== $0 }) ?? !historyBatch.opens {
+            return
+        }
         let isHistory = historyBatch != nil || isPlayback(message)
         if let batch, let historyBatch {
             historyBatches[batch.id]?.count += 1
+            if let time = message.serverTime, time < (historyBatch.oldest ?? .distantFuture) {
+                historyBatches[batch.id]?.oldest = time
+            }
             // News: a message from someone else after where you'd read.
             if !historyBatch.hasNews, message.command == "PRIVMSG" || message.command == "NOTICE",
                let time = message.serverTime, time > (historyBatch.readAt ?? .distantFuture),
+               time > (historyBatch.floor ?? .distantPast),
                let nick = message.source?.nick, !isSelf(nick) {
                 historyBatches[batch.id]?.hasNews = true
             }
         }
         handlingOlderHistory = historyBatch?.isOlder ?? false
-        defer { handlingOlderHistory = false }
+        handlingCatchUpFloor = historyBatch?.floor
+        defer {
+            handlingOlderHistory = false
+            handlingCatchUpFloor = nil
+        }
 
         switch message.command {
         case "PRIVMSG", "NOTICE": handleChat(message, isHistory: isHistory)
@@ -788,7 +825,13 @@ public final class NetworkSession: Identifiable {
             handleReadMarker(message)
         case "ERROR":
             error(message.param(0) ?? "Server error", in: serverBuffer)
+        case "CHATHISTORY":
+            // A TARGETS answer's lines: who messaged you while you were away.
+            if let batch, message.param(0) == "TARGETS", let target = message.param(1) {
+                missedConversationNamed(target, in: batch)
+            }
         case "FAIL", "WARN", "NOTE":
+            if message.command == "FAIL", message.param(0) == "CHATHISTORY" { historyRequestFailed(message) }
             let description = message.params.last ?? ""
             let code = message.param(1).map { " [\($0)]" } ?? ""
             let text = "\(message.param(0) ?? "")\(code): \(description)"
@@ -963,7 +1006,7 @@ public final class NetworkSession: Identifiable {
             if reattached { buffer.isDetached = false }
             persistBuffer(buffer)
             if supportsChatHistory {
-                fetchLatestHistory(for: buffer)
+                catchUp(buffer)
             } else if reattached {
                 requestPlayback(for: buffer)
             }
@@ -1300,27 +1343,56 @@ public final class NetworkSession: Identifiable {
     // MARK: Batches & history
 
     /// An open `chathistory` batch.
-    private struct HistoryBatch {
-        let buffer: BufferModel
+    struct HistoryBatch {
+        /// Its target, folded.
+        let target: String
+        /// Its conversation. Nil for one a catch-up found with TARGETS that
+        /// isn't open yet: its first message opens it.
+        let buffer: BufferModel?
+        /// The request it answers; nil when none was asked for.
+        let request: HistoryRequest?
+        /// Its conversation, found with TARGETS, opens with its first message.
+        let opens: Bool
         /// Lines it has brought so far.
         var count = 0
+        /// The oldest line it brought: where the next page ends.
+        var oldest: Date?
         /// Where the buffer was read up to when it started: lines after it
         /// are news.
         let readAt: Date?
-        /// It brought a message from someone else after `readAt`.
+        /// For a catch-up's page, the newest message Vela had before: only
+        /// lines after it were missed.
+        let floor: Date?
+        /// It brought a message from someone else after `readAt` (and `floor`).
         var hasNews = false
+
         /// It answers CHATHISTORY BEFORE (scrolling up): older lines, never
         /// unread, rather than ones missed while away.
-        let isOlder: Bool
+        var isOlder: Bool {
+            if case .older = request { true } else { false }
+        }
     }
 
     private func handleBatchStart(_ batch: IRCBatch) {
         switch batch.type {
         case "chathistory":
             guard let target = batch.params.first else { return }
-            let kind: BufferKind = isupport.isChannel(target) ? .channel : .query
-            let buffer = self.buffer(named: target) ?? ensureBuffer(name: target, kind: kind)
-            historyBatches[batch.id] = HistoryBatch(buffer: buffer, readAt: buffer.lastReadAt, isOlder: pendingBeforeRequests.contains(buffer.id))
+            let folded = fold(target)
+            let request = takeHistoryRequest(for: target)
+            var buffer = self.buffer(named: target)
+            // A catch-up's page (not one a rejoin replaced) knows what it
+            // brings that's news.
+            var floor: Date?
+            if case .catchUp(let id) = request, let state = catchingUp[folded], state.id == id { floor = state.floor }
+            let opens = catchingUp[folded]?.opensByMessage == true
+            // One asked for opens its conversation only when that's how it
+            // was found (see `handle`); one not asked for, as ever.
+            if buffer == nil, request == nil {
+                buffer = ensureBuffer(name: target, kind: isupport.isChannel(target) ? .channel : .query)
+            }
+            historyBatches[batch.id] = HistoryBatch(target: folded, buffer: buffer, request: request, opens: opens, readAt: buffer?.lastReadAt, floor: floor)
+        case "draft/chathistory-targets", "chathistory-targets":
+            missedConversationsStarted(batch)
         case "soju.im/bouncer-networks":
             bouncerBatchIDs.insert(batch.id)
         default:
@@ -1330,36 +1402,37 @@ public final class NetworkSession: Identifiable {
 
     private func handleBatchEnd(_ batch: IRCBatch) {
         if let entry = historyBatches.removeValue(forKey: batch.id) {
-            entry.buffer.isLoadingHistory = false
-            // Caught up on lines missed while away: the list lands on them.
-            if !entry.isOlder, entry.hasNews {
-                entry.buffer.catchUps &+= 1
+            switch entry.request {
+            case .catchUp(let id):
+                catchUpPageEnded(entry, id: id, cutShort: batch.isCutShort)
+            case .older:
+                olderHistoryEnded(entry, cutShort: batch.isCutShort)
+            case nil:
+                // Not asked for: news, as a catch-up's would be.
+                if entry.hasNews, !batch.isCutShort { entry.buffer?.catchUps &+= 1 }
             }
-            if entry.count == 0 && pendingBeforeRequests.remove(entry.buffer.id) != nil {
-                entry.buffer.hasMoreHistory = false
-            }
-            pendingBeforeRequests.remove(entry.buffer.id)
+        }
+        if missedConversations?.batchID == batch.id {
+            missedConversationsEnded(cutShort: batch.isCutShort)
         }
         if bouncerBatchIDs.remove(batch.id) != nil {
             host?.session(self, didUpdateBouncerNetworks: bouncerNetworks)
         }
     }
 
-    @ObservationIgnored private var pendingBeforeRequests: Set<BufferID> = []
-
-    private func fetchLatestHistory(for buffer: BufferModel) {
-        guard supportsChatHistory, buffer.kind != .server else { return }
-        let limit = historyLimit
-        let target = buffer.name
-        // Read before your own JOIN line is added (see catchUpPoint(for:received:)).
-        let received = buffer.newestReceivedAt
-        Task { [weak self] in
-            guard let self else { return }
-            if let newest = await self.catchUpPoint(for: buffer, received: received) {
-                self.sendRaw("CHATHISTORY AFTER \(target) timestamp=\(IRCTime.format(newest)) \(limit)")
-            } else {
-                self.sendRaw("CHATHISTORY LATEST \(target) * \(limit)")
+    /// Older history (scrolling up) arrived.
+    private func olderHistoryEnded(_ entry: HistoryBatch, cutShort: Bool) {
+        guard let buffer = entry.buffer else { return }
+        buffer.isLoadingHistory = false
+        guard !cutShort else { return }
+        if let floor = buffer.historyGapFloor {
+            // Filling the gap a catch-up left: it's filled once a page
+            // reaches back to where it starts, or there's no more.
+            if entry.count < historyLimit || (entry.oldest.map { $0 <= floor } ?? true) {
+                buffer.historyGapFloor = nil
             }
+        } else if entry.count == 0 {
+            buffer.hasMoreHistory = false
         }
     }
 
@@ -1380,16 +1453,20 @@ public final class NetworkSession: Identifiable {
         }
     }
 
-    /// Where to fetch missed messages from after connecting: the newest line
-    /// of `buffer` (of the whole network when nil) that Vela saved or
-    /// received. While history isn't saved, only lines received since
-    /// launch count, so a relaunch asks for the latest messages rather than
-    /// for those after what was saved long ago. Nil asks for the latest.
+    /// Where to fetch missed messages from after connecting: the newest
+    /// message in `buffer` (in the whole network when nil) that Vela saved
+    /// or received. Only what someone said counts, never Vela's own notes:
+    /// the "Disconnected" written when a dead connection finally timed out
+    /// comes after messages that never arrived. While history isn't saved,
+    /// only messages received since launch count, so a relaunch asks for
+    /// the latest messages rather than for those after what was saved long
+    /// ago. A catch-up cut short (the connection dropped again) starts
+    /// again where it started. Nil asks for the latest.
     ///
     /// `received` is the buffer's (or network's) `newestReceivedAt`, read
-    /// before adding the line that prompted the fetch: your own JOIN mustn't
-    /// count, or the messages you missed while away would be skipped.
-    private func catchUpPoint(for buffer: BufferModel?, received: Date?) async -> Date? {
+    /// before adding the line that prompted the fetch.
+    func catchUpPoint(for buffer: BufferModel?, received: Date?) async -> Date? {
+        if let unfinished = buffer?.unfinishedCatchUpFloor { return unfinished }
         guard historyStorage.saves, let database else { return received }
         let saved: Date?
         if let buffer {
@@ -1400,16 +1477,28 @@ public final class NetworkSession: Identifiable {
         return [saved, received].compactMap { $0 }.max()
     }
 
-    private var historyLimit: Int {
+    var historyLimit: Int {
         let preferred = host?.behavior.historyFetchLimit ?? 100
         if let max = isupport.chatHistoryLimit, max > 0 { return min(preferred, max) }
         return preferred
     }
 
     /// Loads older scrollback: first from the local database, then from the
-    /// server via CHATHISTORY BEFORE when supported.
+    /// server via CHATHISTORY BEFORE when supported. Lines a catch-up left
+    /// on the server (``BufferModel/historyGapFloor``) come from the server
+    /// first: what's saved doesn't have them, and would skip over them.
     public func loadOlderHistory(for buffer: BufferModel) async {
         guard !buffer.isLoadingHistory, buffer.hasMoreHistory else { return }
+        let canAskServer = supportsChatHistory && isConnected && client != nil && buffer.kind != .server
+        if buffer.historyGapFloor != nil {
+            // Not connected: they wait, rather than being skipped.
+            guard canAskServer, let oldest = buffer.lines.first?.time else { return }
+            buffer.isLoadingHistory = true
+            // The oldest line's own millisecond too, in case lines stamped
+            // alike were cut off at a page's end (copies are dropped).
+            requestOlderHistory(for: buffer, before: oldest.addingTimeInterval(0.001))
+            return
+        }
         buffer.isLoadingHistory = true
         let oldest = buffer.lines.first?.time ?? Date()
         let pageSize = 150
@@ -1421,7 +1510,7 @@ public final class NetworkSession: Identifiable {
                 return
             }
         }
-        if supportsChatHistory, isConnected, client != nil, buffer.kind != .server {
+        if canAskServer {
             requestOlderHistory(for: buffer, before: buffer.lines.first?.time ?? oldest)
             // `isLoadingHistory` is cleared when the batch ends.
         } else {
@@ -1433,8 +1522,7 @@ public final class NetworkSession: Identifiable {
     /// Asks the server for the lines before `time` (CHATHISTORY BEFORE).
     /// The batch that answers is older history: it never counts as unread.
     func requestOlderHistory(for buffer: BufferModel, before time: Date) {
-        pendingBeforeRequests.insert(buffer.id)
-        sendRaw("CHATHISTORY BEFORE \(buffer.name) timestamp=\(IRCTime.format(time)) \(historyLimit)")
+        sendHistory("BEFORE \(buffer.name) timestamp=\(IRCTime.format(time)) \(historyLimit)", target: buffer.name, as: .older)
     }
 
     private func loadReactions(for msgids: [String], in buffer: BufferModel) async {
@@ -1800,6 +1888,7 @@ public final class NetworkSession: Identifiable {
         bufferIndex.removeValue(forKey: folded)
         buffers.removeAll { $0.id == buffer.id }
         autoRejoin.removeValue(forKey: folded)
+        stopCatchingUp(folded)
         let key = buffer.id.storeKey
         writeBuffer { try await $0.deleteBuffer(key, keepMessages: true) }
         host?.sessionDidChangeUnreadCounts(self)
@@ -2265,11 +2354,14 @@ public final class NetworkSession: Identifiable {
     /// (no read position yet) stay read.
     private func countReplayed(_ line: ChatLine, in buffer: BufferModel, repliesToSelf: Bool) {
         guard line.kind.isConversation, !handlingOlderHistory,
+              line.time > (handlingCatchUpFloor ?? .distantPast),
               let lastRead = buffer.lastReadAt, line.time > lastRead else { return }
         if host?.isBufferVisible(buffer.id) ?? false {
             // On screen, so nothing to count, but the New line goes above
-            // what was replayed, below what the reader has already seen.
-            if buffer.unreadMarkerAfter == nil {
+            // what was replayed, below what the reader has already seen. A
+            // catch-up brings its newest page first, so a later page can
+            // land above the line: it moves up.
+            if buffer.unreadMarkerAfter.map({ line.time <= $0 }) ?? true {
                 buffer.unreadMarkerAfter = max(lastRead, timeOfLine(before: line, in: buffer) ?? lastRead)
             }
             return
@@ -2336,8 +2428,14 @@ public final class NetworkSession: Identifiable {
     /// The database, while saved history may be read from it.
     private var historyReader: VelaDatabase? { historyStorage.loads ? database : nil }
 
-    /// Remembers the newest line that would be saved (see ``catchUpPoint(for:received:)``).
+    /// Remembers the newest message (see ``catchUpPoint(for:received:)``).
+    /// Vela's own notes don't count: they're stamped by this device's
+    /// clock, the "Disconnected" one when Vela noticed, which can be a
+    /// couple of minutes after the connection died. Nor do your own
+    /// messages that the server doesn't echo, stamped as they're sent
+    /// (perhaps into a connection that had died).
     private func noteReceived(_ line: ChatLine, in buffer: BufferModel) {
+        guard line.kind.isConversation, !line.isSelf || supports("echo-message") else { return }
         if buffer.newestReceivedAt.map({ line.time > $0 }) ?? true { buffer.newestReceivedAt = line.time }
         if newestReceivedAt.map({ line.time > $0 }) ?? true { newestReceivedAt = line.time }
     }

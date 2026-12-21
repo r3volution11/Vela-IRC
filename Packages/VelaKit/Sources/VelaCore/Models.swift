@@ -254,10 +254,22 @@ public final class BufferModel: Identifiable, Hashable {
     internal var reactionMap: [String: [(emoji: String, nicks: [String])]] = [:]
     @ObservationIgnored internal var typingExpiry: [String: Date] = [:]
     @ObservationIgnored internal var selfNick: () -> String = { "" }
-    /// The newest line received here since launch (live or replayed, not
-    /// loaded from disk), where missed messages are fetched from while
+    /// The newest message received here since launch (live or replayed,
+    /// not loaded from disk; never Vela's own notes, such as
+    /// "Disconnected"), where missed messages are fetched from while
     /// history isn't saved.
     @ObservationIgnored internal var newestReceivedAt: Date?
+    /// Lines missed while away that are on the server but not here: what
+    /// catching up didn't fetch, between this time (the newest message Vela
+    /// had) and the oldest line here. Older history loaded by scrolling up
+    /// comes from the server until it reaches this, never from what's
+    /// saved, which would skip them. Nil when there's no such gap.
+    @ObservationIgnored internal var historyGapFloor: Date?
+    /// Where a catch-up that hasn't finished started: the newest message
+    /// Vela had before it. A catch-up cut short (the connection dropped
+    /// again) brought the newest lines first, so the next one starts here
+    /// too, not after them.
+    @ObservationIgnored internal var unfinishedCatchUpFloor: Date?
 
     public init(id: BufferID, name: String, kind: BufferKind) {
         self.id = id
@@ -323,7 +335,7 @@ public final class BufferModel: Identifiable, Hashable {
         if let msgid = line.msgid, lines.suffix(200).contains(where: { $0.msgid == msgid }) { return false }
         if line.isHistory, line.msgid == nil, containsCopy(of: line) { return false }
         if let last = lines.last, last.time > line.time {
-            insertSorted([line])
+            guard insertInPlace(line) else { return false }
         } else {
             lines.append(line)
         }
@@ -332,6 +344,33 @@ public final class BufferModel: Identifiable, Hashable {
             hasMoreHistory = true
         }
         return true
+    }
+
+    /// Puts one line older than the newest where it goes, as
+    /// `insertSorted([line])` would, without sorting every line again:
+    /// catching up after a reconnect brings missed lines a page at a time,
+    /// each older than the lines already here. Returns false, adding
+    /// nothing, when the line is already here (by id, or by msgid further
+    /// back than `append` looks). `append` has already looked for copies.
+    private func insertInPlace(_ line: ChatLine) -> Bool {
+        if lines.contains(where: { $0.id == line.id }) { return false }
+        if let msgid = line.msgid, lines.contains(where: { $0.msgid == msgid }) { return false }
+        // After any line stamped the same, as a stable sort leaves it.
+        var low = 0, high = lines.count
+        while low < high {
+            let mid = (low + high) / 2
+            if lines[mid].time <= line.time { low = mid + 1 } else { high = mid }
+        }
+        lines.insert(line, at: low)
+        return true
+    }
+
+    /// Forgets the lines older than `time` (they're still saved, and on the
+    /// server): what's left starts where older history loads from.
+    func dropLines(before time: Date) {
+        guard let first = lines.firstIndex(where: { $0.time >= time }), first > 0 else { return }
+        lines.removeFirst(first)
+        hasMoreHistory = true
     }
 
     /// Merges lines (any order), skipping lines already here (by id or

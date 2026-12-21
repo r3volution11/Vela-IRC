@@ -297,8 +297,13 @@ struct HistorySavingTests {
         session.connect()
         try await waitUntil { factory.latest != nil }
         let transport = try #require(factory.latest)
-        try await waitUntil { transport.sentLines.contains { $0.hasPrefix("CHATHISTORY") } }
+        try await waitUntil { !channelHistory(transport).isEmpty }
         return (session, transport)
+    }
+
+    /// The CHATHISTORY requests for a channel's lines (not TARGETS).
+    private func channelHistory(_ transport: MockTransport) -> [String] {
+        transport.sentLines.filter { $0.hasPrefix("CHATHISTORY") && !$0.hasPrefix("CHATHISTORY TARGETS") }
     }
 
     private static let savedTime = Date(timeIntervalSince1970: 1_700_000_000)
@@ -316,8 +321,12 @@ struct HistorySavingTests {
         defer { scratch.cleanup() }
         let (session, transport) = try await historyRequests(.saveAndLoad, database: try await databaseWithOldHistory(scratch))
         defer { session.shutdown() }
-        #expect(transport.sentLines.filter { $0.hasPrefix("CHATHISTORY") }
-            == ["CHATHISTORY AFTER #vela timestamp=\(IRCTime.format(Self.savedTime)) 50"])
+        // The newest page after it first (pages before it follow while
+        // they come back full).
+        #expect(channelHistory(transport) == ["CHATHISTORY LATEST #vela timestamp=\(IRCTime.format(Self.savedTime)) 50"])
+        // And who messaged you since then, with no conversation open here.
+        try await waitUntil { transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS") } }
+        #expect(transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS ") && $0.hasSuffix(" timestamp=\(IRCTime.format(Self.savedTime)) 50") })
     }
 
     @Test func keptHistoryDoesntHoldBackTheLatestMessages() async throws {
@@ -326,7 +335,7 @@ struct HistorySavingTests {
         // Saving is off: what was saved long ago isn't where to catch up from.
         let (session, transport) = try await historyRequests(.loadOnly, database: try await databaseWithOldHistory(scratch))
         defer { session.shutdown() }
-        #expect(transport.sentLines.filter { $0.hasPrefix("CHATHISTORY") } == ["CHATHISTORY LATEST #vela * 50"])
+        #expect(channelHistory(transport) == ["CHATHISTORY LATEST #vela * 50"])
     }
 
     @Test func offCatchesUpFromWhatArrivedThisSession() async throws {
@@ -334,17 +343,19 @@ struct HistorySavingTests {
         defer { scratch.cleanup() }
         let (session, transport) = try await historyRequests(.memoryOnly, database: try scratch.open())
         defer { session.shutdown() }
-        #expect(transport.sentLines.filter { $0.hasPrefix("CHATHISTORY") } == ["CHATHISTORY LATEST #vela * 50"])
+        #expect(channelHistory(transport) == ["CHATHISTORY LATEST #vela * 50"])
+        // Nothing to go by for who messaged you: nothing's asked.
+        #expect(!transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS") })
 
         // Rejoining (after a kick, say) asks for what came after the newest
-        // line received, not after the new JOIN.
+        // line received, not after the new JOIN, even with the first
+        // catch-up never answered.
         let vela = try #require(session.buffer(named: "#vela"))
         feed(session, ":ada!a@host PRIVMSG #vela :still here")
         let newest = try #require(vela.newestReceivedAt)
         feed(session, ":doug!d@host JOIN #vela")
-        try await waitUntil { transport.sentLines.filter { $0.hasPrefix("CHATHISTORY") }.count == 2 }
-        #expect(transport.sentLines.filter { $0.hasPrefix("CHATHISTORY") }.last
-            == "CHATHISTORY AFTER #vela timestamp=\(IRCTime.format(newest)) 50")
+        try await waitUntil { channelHistory(transport).count == 2 }
+        #expect(channelHistory(transport).last == "CHATHISTORY LATEST #vela timestamp=\(IRCTime.format(newest)) 50")
     }
 
     // MARK: Link previews
