@@ -30,9 +30,8 @@ const { isDark } = useData()
 type Choice = (typeof presets)[number]
 const rows = [
   { axis: 'windowLayout', title: 'Window Layout', choices: presets.filter((c) => c.axis === 'windowLayout') },
-  // Not Custom: scripts/screenshots.sh makes the showcase's shots in
-  // Modern, Classic IRC and Columns only.
-  { axis: 'messageStyle', title: 'Message Style', choices: presets.filter((c) => c.axis === 'messageStyle' && c.id !== 'custom') },
+  // Custom's shots show its first format, Name Above, as a new install has it.
+  { axis: 'messageStyle', title: 'Message Style', choices: presets.filter((c) => c.axis === 'messageStyle') },
 ] as const
 const densities = presets.filter((c) => c.axis === 'density')
 
@@ -243,6 +242,12 @@ const tweakPictures = (tweak: (typeof tweaks)[number]) => {
               <template v-else-if="choice.id === 'columns'">
                 <path d="M6 5h2M5 8h3M7 11h1" class="line accent" />
                 <path d="M10 5h7M10 8h6M10 11h7" class="line" />
+              </template>
+              <template v-else-if="choice.id === 'custom'">
+                <!-- Name Above: <nick> [time], the message below, for every message. -->
+                <path d="M4 4.5h3M4 9.5h2" class="line accent" />
+                <path d="M9 4.5h3M8 9.5h3" class="line faint" />
+                <path d="M4 7h12M4 12h9" class="line" />
               </template>
             </svg>
             <span>{{ choice.name }}</span>

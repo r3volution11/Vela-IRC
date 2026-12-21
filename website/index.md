@@ -103,7 +103,7 @@ Your themes, layouts and channels, laid out for the screen in your hand.
 **Settings → Presets** sets up Vela in three picks that combine freely. Try them below:
 
 - **A window layout.** A sidebar for lots of networks, **[Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks)** for a few (networks in one row, that network's channels in the next), or **[Focus](/guide/presets#focus)**: nothing but the conversation, and <kbd>⌘P</kbd> takes you anywhere.
-- **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), or Columns like [WeeChat](https://weechat.org).
+- **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), Columns like [WeeChat](https://weechat.org), or [Custom](/guide/messages-and-layouts#custom): a format you pick or write, like `<nick> [12:01]` above the message.
 - **A density**, from Compact to Comfortable.
 
 Presets never change your theme, and the same picks work on iPhone and iPad, [fitted to the screen](/guide/getting-around).
