@@ -63,6 +63,50 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+  # The feature map's tests (website/scripts/features.test.ts), and on a
+  # pull request, which docs it touches (npm run impact), in this job's
+  # summary. Linux and Node only, with no npm install and no file contents
+  # but those it reads (a blobless clone): well under a minute. The report
+  # never fails the job; a stale feature map does.
+  docs-impact:
+    name: Docs impact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Feature map
+        run: node --test scripts/features.test.ts
+
+      - name: Docs to check
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/impact.mjs --range "$BASE..$HEAD" > "$RUNNER_TEMP/impact.txt"
+          cat "$RUNNER_TEMP/impact.txt"
+          {
+            echo '## Docs to check'
+            echo
+            echo 'From `npm run impact` in `website/` (see [The Feature Map](https://github.com/${{ github.repository }}/blob/next/CONTRIBUTING.md#the-feature-map)).'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/impact.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # The modules that also run on iOS (the VelaKit-Core scheme), built and
   # tested on an iPhone Simulator. The simulator is booted first, so its
   # start-up (several seconds on a 3-core runner) doesn't eat into the
