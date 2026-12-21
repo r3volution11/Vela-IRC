@@ -30,7 +30,9 @@ const { isDark } = useData()
 type Choice = (typeof presets)[number]
 const rows = [
   { axis: 'windowLayout', title: 'Window Layout', choices: presets.filter((c) => c.axis === 'windowLayout') },
-  { axis: 'messageStyle', title: 'Message Style', choices: presets.filter((c) => c.axis === 'messageStyle') },
+  // Not Custom: scripts/screenshots.sh makes the showcase's shots in
+  // Modern, Classic IRC and Columns only.
+  { axis: 'messageStyle', title: 'Message Style', choices: presets.filter((c) => c.axis === 'messageStyle' && c.id !== 'custom') },
 ] as const
 const densities = presets.filter((c) => c.axis === 'density')
 

@@ -90,7 +90,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 - **Every pixel is themable.** You can import [VS Code](https://code.visualstudio.com) themes, edit themes live on the Mac and override any color from `settings.json`.
 - **Navigation is your choice.** Use a sidebar (or a thin rail) if you're on many networks, [Vivaldi](https://vivaldi.com)-style tab stacks if you're on a few, or Focus for nothing but the conversation.
 - **Several conversations at once.** Tiles show up to six conversations side by side in one window on the Mac, four on iPad and two on iPhone, each with its own message box.
-- **Three message styles.** Pick Modern (grouped under each name), Classic IRC one-liners, or Columns.
+- **Four message styles.** Pick Modern (grouped under each name), Classic IRC one-liners, Columns, or Custom: each message in a format you pick or write.
 - **Presets get you started.** Pick a window layout, a message style and a density, in any combination, without getting into the weeds.
 - **The same Vela on every device.** iCloud sync can bring your networks, passwords, themes and settings to your Macs, iPhones and iPads, and through soju or Ergo, what you read on one is read on the others.
 - **It works with the rest of your devices.** Siri, Shortcuts, Spotlight and `vela://` links on every device, and Alfred, Raycast and AppleScript on the Mac, can all reach your conversations.
@@ -132,7 +132,8 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 - **Message layouts:**
   - **Modern** — one name header per run of messages
   - **Classic** — `[12:01] <nick> text`
-  - **Compact columns** — time, right-aligned nick, then text
+  - **Columns** — time, right-aligned nick, then text
+  - **Custom** — each message in a format: `<nick> [time]` above the message (the default), an instant messenger's, the time after the text, a log file's, or one you write with `{nick}`, `{time}`, `{text}`, a little Markdown and a few HTML tags
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.
 
@@ -159,7 +160,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 | Choice | Options |
 |---|---|
 | **Window Layout** | **Sidebar**, **Tabs on Top**, **Tabs in Title Bar**, or **Focus** (no navigation at all: switch with ⌘P or ⌘1–⌘9) |
-| **Message Style** | **Modern** (grouped under each name), **Classic IRC** (`[time] <nick> message`, monospaced) or **Columns** |
+| **Message Style** | **Modern** (grouped under each name), **Classic IRC** (`[time] <nick> message`, monospaced), **Columns** or **Custom** (a format you pick or write) |
 | **Density** | **Compact**, **Standard** or **Comfortable** line and message spacing (never your font size) |
 
 ### Messages and media

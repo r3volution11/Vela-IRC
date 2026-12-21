@@ -362,7 +362,7 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 1. Start from an existing theme in `Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`, or export one from Vela's theme editor.
 2. Check contrast: chat text should meet WCAG AA against the chat background.
 3. If your theme ports someone else's palette, confirm the license allows it and add attribution to `docs/THEME-CREDITS.md`.
-4. Open a PR using the *Theme submission* template, with screenshots of all three message layouts.
+4. Open a PR using the *Theme submission* template, with screenshots of the message layouts: Classic, Modern, Columns and Custom.
 
 ## Reporting bugs
 

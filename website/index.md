@@ -21,7 +21,7 @@ features:
     link: /customize/themes
     linkText: Choosing a Theme
   - title: Your Layout, Your Rules
-    details: A sidebar, tab stacks or nothing but the conversation, and tiles for several at once. Modern, Classic IRC or Columns messages, at the density you like. Mix them freely; your theme never changes.
+    details: A sidebar, tab stacks or nothing but the conversation, and tiles for several at once. Modern, Classic IRC or Columns messages, or a format of your own, at the density you like. Mix them freely; your theme never changes.
     link: /guide/presets
     linkText: Presets
   - title: Modern IRC

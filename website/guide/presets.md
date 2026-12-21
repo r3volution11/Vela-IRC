@@ -1,6 +1,6 @@
 ---
 title: Presets
-description: Pick Vela's window layout, message style (Modern, Classic IRC or Columns) and density, each on its own. Presets never change your theme.
+description: Pick Vela's window layout, message style (Modern, Classic IRC, Columns or Custom) and density, each on its own. Presets never change your theme.
 ---
 
 # Presets
@@ -15,7 +15,7 @@ To go through these with the theme and text size, a page at a time, use [Customi
 
 Pick any layout with any style and any density. Each row changes only its own settings, in one go, so choosing a layout never touches your message style, your font, your media settings or anything else you've set. **Presets never change your theme.**
 
-<Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: Set Up Vela… and Customize Appearance… at the top, then four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-iphone="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-ipad="Settings → Presets: four window layout cards, three message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
+<Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: Set Up Vela… and Customize Appearance… at the top, then four window layout cards, four message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-iphone="Settings → Presets: four window layout cards, four message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-ipad="Settings → Presets: four window layout cards, four message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
 
 Each card has a little 8-bit picture of what it changes, in your theme's colors: the whole window for a layout, a few messages for a style or a density. The **Preview** under them is your chat as it looks now, with your theme, font and other message settings. **Make It Yours**, at the bottom, links to **Layout**, **Messages**, **Media** and **Themes** for everything else.
 
@@ -82,8 +82,9 @@ Tabs can also sit at the bottom, above the message box (<Device mac>**View → L
 | **Modern** | The name and time on one line, the message below, and one name for a run of messages from the same person, like Slack or Discord. Vela's default. |
 | **Classic IRC** | `[time] <nick> message` on one line, in a monospaced font, like [Textual](https://www.textualapp.com) or [irssi](https://irssi.org). |
 | **Columns** | The time, a right-aligned column of names, then the message, like [WeeChat](https://weechat.org). |
+| **Custom** | Each message in a format you pick or write, such as `<nick> [time]` above the message. See [Custom](/guide/messages-and-layouts#custom). |
 
-A style sets the [message layout](/guide/messages-and-layouts) and whether chat uses the monospaced font. Classic IRC turns the monospaced font on; Modern and Columns turn it off. Everything else about messages, like timestamps, avatars, nick colors and join and part messages, stays as you have it.
+A style sets the [message layout](/guide/messages-and-layouts) and whether chat uses the monospaced font. Classic IRC turns the monospaced font on; Modern, Columns and Custom turn it off. Custom keeps the format you chose in **Settings → Messages**. Everything else about messages, like timestamps, avatars, nick colors and join and part messages, stays as you have it.
 
 The **Layout** cards in **Settings → Messages** change only the layout, not the font. So the Classic layout without the monospaced font, or Modern with it, shows as a customized message style.
 

@@ -112,6 +112,13 @@ shot layout-focus 1280x800 1400 --theme "Vela Night" --preset modern --layout fo
 # Message layouts (the grouped layout is preset-modern).
 shot layout-classic 1280x800 1400 --theme "Vela Night" --preset modern --set chat.layout=classic
 shot layout-columns 1280x800 1400 --theme "Vela Night" --preset modern --set chat.layout=columns
+# Custom, in its default format (Name Above); and its format editor, a
+# sheet drawn on its own (--format-editor), with the templates Name Above
+# starts Write Your Own… from.
+shot layout-custom  1280x800 1400 --theme "Vela Night" --preset modern --set chat.layout=custom
+shot message-format-editor 620x640 1240 --theme "Vela Night" --preset modern --set chat.layout=custom \
+  --set chat.customFormat=custom --set "chat.actionTemplate=* {nick} [{time}]<br>{text}" \
+  --set "chat.noticeTemplate=-{nick}- [{time}]<br>{text}" --format-editor
 # Modern with each group's time at the right edge (chat.timestampPosition.grouped).
 shot timestamps-right 1280x800 1400 --theme "Vela Night" --preset modern --set chat.timestampPosition.grouped=right
 
@@ -269,7 +276,7 @@ pane() {
 }
 # Settings → Presets: the window layouts, message styles and densities, down
 # to the preview.
-pane settings-presets      820x1060 presets
+pane settings-presets      820x1337 presets
 # The Presets rows at the top of Settings → Appearance.
 pane settings-appearance-presets 820x560 appearance
 # The whole Intelligence pane: Catch Me Up, Recap, Translation, Writing
@@ -288,12 +295,12 @@ pane settings-siri         820x604 integrations --settings-scroll 452
 pane settings-automation   820x593 integrations --settings-scroll 9999
 # Timestamps, with Position for the current layout (Modern) and Other
 # layouts, and the first rows of Conversation.
-pane settings-timestamps   820x606 messages --settings-scroll 1156
+pane settings-timestamps   820x606 messages --settings-scroll 1146
 # Typing and Memory; then the end of Typing, Memory and History (Save message
 # history, off as for a new install); Chat logs follows them at the end of
 # the pane.
-pane settings-typing       820x633 messages --settings-scroll 2178
-pane settings-history      820x560 messages --settings-scroll 2528
+pane settings-typing       820x633 messages --settings-scroll 2182
+pane settings-history      820x560 messages --settings-scroll 2532
 pane settings-chat-logs    820x575 messages --settings-scroll 9999 --set logging.enabled=true
 # Scrolled past Your Nickname, to the networks, Connection and Channels.
 pane settings-channels     820x736 networks --settings-scroll 400
