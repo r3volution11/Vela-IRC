@@ -505,6 +505,30 @@ struct TileActionOriginTests {
         #expect(app.tileGroup?.layout.tile(showing: vela.id) != nil, "#vela kept its tile")
     }
 
+    /// Mention in the members panel on iPhone, showing #swift's members:
+    /// the nick is for #swift's message box, in #swift's tile, and the
+    /// panel goes as the keyboard comes up there. Where the member list is
+    /// beside the conversation (the Mac, an iPad with room), it stays.
+    @Test func mentionFromTheMembersPanelPutsItAway() throws {
+        let (app, session, _, swift) = try tiles()
+        let uiState = UIState()
+        uiState.isCompactLayout = true
+        uiState.compactPanel = .members
+        let actions = UserMenuActions(app: app, uiState: uiState, session: session, buffer: swift)
+        actions.perform(.mention, on: [actions.target(nick: "mina")])
+        #expect(uiState.compactPanel == nil, "the panel went")
+        #expect(uiState.mentionRequest?.nick == "mina")
+        #expect(uiState.mentionRequest?.bufferID == swift.id, "for #swift's message box")
+        #expect(app.selectedBuffer === swift, "in #swift's tile, the active one")
+
+        let wide = UIState()
+        let shown = app.settings.memberListShown
+        UserMenuActions(app: app, uiState: wide, session: session, buffer: swift)
+            .perform(.mention, on: [actions.target(nick: "mina")])
+        #expect(wide.mentionRequest?.nick == "mina")
+        #expect(app.settings.memberListShown == shown, "the member list beside the conversation stays")
+    }
+
     /// Members from #swift's header on iPhone (its button, the More menu's
     /// Members, VoiceOver's Show Members), with #vela active: the panel
     /// shows the active tile's channel, so #swift's tile becomes active and

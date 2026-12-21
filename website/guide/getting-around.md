@@ -33,7 +33,7 @@ On iPhone, the conversation has the whole screen. Your networks and channels, an
 
 - **Swipe right** on the conversation for the sidebar, and **swipe left** for the member list (in a channel). The panel follows your finger, and a quick flick is enough. A drag that's mostly up or down scrolls the messages instead.
 - **Or tap a button.** The sidebar button is at the left of the conversation's title bar, and the **people** button at its right.
-- **Pick a channel or conversation** in the sidebar and the panel goes, showing it. In the member list, double-tap someone to open a private conversation with them.
+- **Pick a channel or conversation** in the sidebar and the panel goes, showing it. In the member list, double-tap someone to open a private conversation with them, or touch and hold them and choose **Mention**: the panel goes, and their nick is in the message box with the keyboard up.
 - **To put a panel away,** swipe it back, tap the dimmed conversation, or tap the button at its top (**Hide Networks and Channels** or **Hide Members**). With a keyboard, press <kbd>Esc</kbd>.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-sidebar.webp" alt="The sidebar panel over the conversation on iPhone: networks with their channels and private conversations, unread counts and mention badges, Discover at the top, and + and the Settings gear at the bottom" caption="The sidebar, swiped in from the left." />

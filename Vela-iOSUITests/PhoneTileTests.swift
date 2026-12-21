@@ -243,6 +243,44 @@ final class PhoneTileTests: XCTestCase {
         XCTAssertTrue(tile(2).staticTexts["#swift"].exists, "#swift still below")
     }
 
+    // MARK: The members' panel
+
+    /// Members from #swift's tile, with #vela's active: the panel shows
+    /// #swift's members. Mention in one's menu puts their nick in #swift's
+    /// message box, not #vela's, with the keyboard there, and the panel
+    /// goes rather than covering the tiles.
+    func testMentionFromTheMembersPanelGoesToItsTilesMessageBox() {
+        launch(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        let first = tile(1), second = tile(2)
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        waitForSelected(first, "#vela's tile is active")
+        let opener = second.buttons["Members"]
+        XCTAssertTrue(opener.exists, "#swift's tile has the members' button")
+        opener.tap()
+        waitForSelected(second, "the button makes #swift's tile active")
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Members of #swift'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "#swift's members")
+        let mina = panel.buttons["mina"]
+        XCTAssertTrue(mina.waitForExistence(timeout: 5), "mina in #swift's members")
+        mina.press(forDuration: 1.2)
+        let mention = app.buttons["Mention"]
+        XCTAssertTrue(mention.waitForExistence(timeout: 5), "mina's menu")
+        mention.tap()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "the panel went away")
+        let box = second.textViews["composer"]
+        waitUntil(box.exists && (box.value as? String) == "mina: ", "mina's nick in #swift's message box: \(box.value ?? "")")
+        let focused = second.textViews.matching(NSPredicate(format: "identifier == 'composer' AND hasKeyboardFocus == true")).firstMatch
+        waitUntil(focused.exists, "the keyboard in #swift's message box")
+        waitUntil(box.isHittable, "uncovered")
+        // (With the on-screen keyboard up, #vela folds to its header.)
+        let other = first.textViews["composer"]
+        if other.exists {
+            XCTAssertNotEqual(other.value as? String, "mina: ", "not in #vela's")
+        }
+        shot("mentioned in #swift's tile")
+    }
+
     // MARK: Typing
 
     /// A tap in the other tile's message box makes it active and puts the

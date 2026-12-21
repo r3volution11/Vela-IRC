@@ -19,7 +19,7 @@ The menu only shows what you can actually do. If your rank in the channel doesn'
 | Item | Does |
 | --- | --- |
 | **Message** | Opens a private conversation. |
-| **Mention** | Puts their nick in the message box: `wren: ` at the start of a message, `wren ` after other text. |
+| **Mention** | Puts their nick in the message box: `wren: ` at the start of a message, `wren ` after other text.<Device touch> The keyboard comes up there, and where the member list slides over the conversation (on iPhone, or in a narrow iPad window), it goes away.</Device> |
 | **Whois** | Shows who they are: host, real name, channels and account. |
 | **Ping** | Sends a CTCP PING. When they answer, Vela shows how long it took, such as "Ping reply from wren: 84 ms". |
 | **CTCP** | **Version** (which client they use), **Time** (their clock) and **Client Info** (which CTCP requests their client answers). |
