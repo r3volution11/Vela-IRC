@@ -21,7 +21,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`labeled-response`](https://ircv3.net/specs/extensions/labeled-response) | Matches replies to the requests that caused them. |
 | [`chathistory`](https://ircv3.net/specs/extensions/chathistory) (and `draft/chathistory`) | Fetches messages you missed when you connect, and older history as you scroll up. |
 | [`away-notify`](https://ircv3.net/specs/extensions/away-notify) | Dims people in the member list when they go away. |
-| [`account-notify`](https://ircv3.net/specs/extensions/account-notify), [`account-tag`](https://ircv3.net/specs/extensions/account-tag), [`extended-join`](https://ircv3.net/specs/extensions/extended-join) | Keeps track of which account each person is logged in to. |
+| [`account-notify`](https://ircv3.net/specs/extensions/account-notify), [`account-tag`](https://ircv3.net/specs/extensions/account-tag), [`extended-join`](https://ircv3.net/specs/extensions/extended-join) | Keeps track of which account each person is logged in to, which a [custom format](/guide/messages-and-layouts#template-syntax)'s `{account}` shows. |
 | [`multi-prefix`](https://ircv3.net/specs/extensions/multi-prefix) | Knows every rank someone holds (for example both `@` and `+`). |
 | [`userhost-in-names`](https://ircv3.net/specs/extensions/userhost-in-names) | Knows everyone's host from the start, for the details shown about each person and for `/ban`. |
 | [`chghost`](https://ircv3.net/specs/extensions/chghost), [`setname`](https://ircv3.net/specs/extensions/setname) | Updates hosts and real names without a fake quit and rejoin. |

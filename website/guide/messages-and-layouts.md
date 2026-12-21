@@ -51,7 +51,7 @@ Custom draws each message in a format: one of Vela's, or one you write. Choose *
 
 Actions read `* alice waves` and notices `-NickServ- message`, in the same format. Each format draws the time in your [timestamp](#timestamps) settings (Log File has a date pattern of its own), and leaves it out, with its brackets, when **Show timestamps** is off. Messages are never grouped: each has its own nick and time, and with **Avatars** on, its own avatar. Joins, parts and other events stay one compact line, with their time after the text.
 
-What people send is never part of a format: their message and their nick show as they sent them, with [mIRC formatting](#colors-and-formatting), links, mentions, [inline media](/guide/inline-media), [replies](/guide/reactions-replies-typing) and [translations](/guide/apple-intelligence#translate-messages) as in the other layouts. A mention of you is highlighted, the nick opens the [person's menu](/guide/user-menu), selecting text and the message's menu work as everywhere else, and VoiceOver reads each message as it reads them in Modern.
+What people send is never part of a format: their message and their nick show as they sent them, with [mIRC formatting](#colors-and-formatting), links, mentions, [inline media](/guide/inline-media), [replies](/guide/reactions-replies-typing) and [translations](/guide/apple-intelligence#translate-messages) as in the other layouts. A mention of you is highlighted, the nick opens the [person's menu](/guide/user-menu), selecting text and the message's menu work as everywhere else, and VoiceOver reads each message as it reads them in Modern, with a sender's [status and account](#template-syntax) when the format shows them.
 
 In settings.json, the format is [`chat.customFormat`](/reference/settings#chat.customFormat): `"nameAbove"`, `"instantMessage"`, `"timeAfter"`, `"logFile"` or `"custom"`. **Custom** is a [message style](/guide/presets#message-style) in **Settings → Presets** too.
 
@@ -76,6 +76,8 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 | Field | What it shows |
 | --- | --- |
 | `{nick}` | Who sent it, in their [nick color](#colors-and-formatting) |
+| `{mode}` | Their status in the channel, the highest they have, as the network writes it: `@` for an operator, `+` for voiced and the like, in their nick color. It's empty for someone with no status and in private conversations. It's their status now, from the member list, so on older lines it can differ from what it was when they wrote, and it's empty for someone who has left. |
+| `{account}` | The account they're logged in to, from the message itself (with the IRCv3 `account-tag`) or what Vela knows of them: the server's `account-notify` and `extended-join`, your own account, and in a private conversation a channel you share. It's empty when no one knows. |
 | `{time}` | When, as your **Clock**, **Show seconds** and **Custom format** settings write it |
 | `{time:HH:mm:ss}` | When, in a [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table) of its own, such as `{time:yyyy-MM-dd HH:mm}` |
 | `{text}` | The message. Every template has it exactly once. |
@@ -84,6 +86,8 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 - **HTML:** `<br>` starts a new line, and `<b>`, `<i>`, `<u>` (underline) and `<small>` style what's between them. `<span class="nick">…</span>` colors what's in it with one of your theme's colors: `foreground`, `secondary`, `timestamp`, `nick` (the sender's), `accent`, `link`, `highlight`, `action`, `notice` or `event`.
 - **Everything else is text,** so `<{nick}>` is the nick in angle brackets. There are no other tags, colors or CSS, so a format follows every theme, and Increase Contrast. A backslash makes a character text: `\*`, `\{`, `\<`.
 - **Fields are lowercase,** and styling around `{text}` is left out: a message keeps its own formatting.
+- **An empty field takes its brackets with it.** With no account, `<{mode}{nick}> ({account}) {text}` reads `<alice> hello`, and with **Show timestamps** off, `[{time}]` goes too.
+- **VoiceOver says a status in words,** after the name ("alice, operator, hello"), rather than reading `@` as "at", as the member list does. An account comes last, before the time: "logged in as alice".
 
 ## Text and Spacing
 
@@ -110,7 +114,7 @@ Turn timestamps on or off, move them (see [Timestamp position](#timestamp-positi
 
 - **Clock**: **System** (the default) follows the <Device mac>**24-hour time** setting in System Settings → General → Date & Time</Device><Device touch>**24-Hour Time** setting in Settings → General → Date & Time</Device>, and updates as soon as you change it. **12-hour** (`2:47 PM`) and **24-hour** (`14:47`) override it for Vela.
 - **Show seconds** adds seconds (`2:47:09 PM`, `14:47:09`).
-- **Custom format** lets you write any [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), such as `HH.mm` or `EEE HH:mm`. It starts from the format you had; turn it off to go back to the clock settings.
+- **Custom format** lets you write any [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), such as `HH.mm` or `EEE HH:mm`. It starts from the format you had; turn it off to go back to the clock settings. A format with brackets of its own, such as `[HH:mm:ss]`, isn't bracketed twice: Classic, and a custom format's `[{time}]`, leave theirs out.
 
 Below the settings, a sample shows what your timestamps look like.
 
