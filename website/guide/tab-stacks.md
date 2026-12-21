@@ -1,6 +1,7 @@
 ---
 title: Tab Stacks
 description: Use Vivaldi-style two-level tab stacks instead of the sidebar, at the top, in the title bar or above the message field, with corners from square to pill, and every tab as a card on iPhone.
+covers: [tiles]
 ---
 
 # Tab Stacks

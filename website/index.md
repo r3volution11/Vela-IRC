@@ -28,6 +28,7 @@ features:
     details: IRCv3 reactions, replies, typing and history, SASL and client certificates, and first-class ZNC and soju support.
     link: /reference/ircv3
     linkText: IRCv3 Support
+covers: [tiles, themes, touch-layout, presets, messages, inline-media, ircv3, bouncers, apple-intelligence, integrations, privacy]
 ---
 
 <script setup>

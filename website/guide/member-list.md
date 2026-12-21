@@ -1,6 +1,7 @@
 ---
 title: Member List
 description: Vela's channel member list, grouped by rank, with filtering, away status, selecting several people, and the user menu for messages, whois and moderation.
+covers: [user-menu, report-and-hide]
 ---
 
 # Member List

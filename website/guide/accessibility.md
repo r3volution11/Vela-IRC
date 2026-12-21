@@ -1,6 +1,7 @@
 ---
 title: Accessibility
 description: Use Vela with VoiceOver, the keyboard, larger text, Reduce Motion, Increase Contrast and Differentiate Without Color on Mac, iPhone and iPad, and the choices in Settings → Accessibility.
+covers: [themes, messages, inline-media, keyboard-shortcuts]
 ---
 
 # Accessibility

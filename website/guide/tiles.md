@@ -1,6 +1,7 @@
 ---
 title: Tiles
 description: Show several conversations at once in one window, side by side, stacked or in a grid, each with its own message box. Up to six tiles on a Mac, four on iPad and two on iPhone.
+covers: [tab-stacks]
 ---
 
 # Tiles

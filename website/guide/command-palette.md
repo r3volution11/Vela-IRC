@@ -1,6 +1,7 @@
 ---
 title: Search or Commands
 description: Search messages or run any command from one field (⇧⌘F, or ⇧⌘P for commands), find words in a conversation (⌘F), jump to any conversation (⌘P), and preview themes live (⌃⌘T).
+covers: [themes, ai-providers, settings-file]
 ---
 
 # Search or Commands {#command-palette-quick-switcher}

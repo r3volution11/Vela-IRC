@@ -1,6 +1,7 @@
 ---
 title: Troubleshooting & FAQ
 description: Fix common Vela problems on Mac, iPhone and iPad, such as connecting, TLS errors, ZNC logins, link previews, notifications, Catch Me Up, AI providers, Siri and links, and find or reset Vela's files.
+covers: [networks, background, inline-media, reactions-replies-typing, notifications, window, tiles, message-box, apple-intelligence, ai-providers, siri-shortcuts, automation, theme-files, settings-file, history-and-logs, keyboard-shortcuts, install, updates, search-or-commands, sync]
 ---
 
 # Troubleshooting & FAQ

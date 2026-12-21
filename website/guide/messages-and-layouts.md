@@ -1,6 +1,7 @@
 ---
 title: Messages & Layouts
 description: Vela's message layouts (Classic, Modern, Columns and Custom formats), fonts and spacing, timestamps, join/part display, nick colors, mIRC formatting, hidden messages, unread messages and scrollback.
+covers: [history-and-logs]
 ---
 
 # Messages & Layouts

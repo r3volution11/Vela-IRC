@@ -5,6 +5,7 @@ devices: [mac]
 alternative:
   text: Getting Around on iPhone and iPad
   link: /guide/getting-around
+covers: [tab-stacks, tiles, presets, notifications, accessibility]
 ---
 
 # The Window

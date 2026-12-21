@@ -1,6 +1,7 @@
 ---
 title: User Menu & Moderation
 description: Vela's user menu for a nick, in the member list and in messages, with Message, Mention, Whois, Ping, CTCP, Ignore, Report, and the op, voice, kick, ban and quiet your rank allows.
+covers: [slash-commands]
 ---
 
 # User Menu & Moderation

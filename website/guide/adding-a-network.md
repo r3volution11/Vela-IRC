@@ -1,6 +1,7 @@
 ---
 title: Adding a Network
 description: Add an IRC network to Vela, with presets for Libera.Chat, OFTC and others, TLS, SASL or client-certificate login, auto-join channels and perform commands.
+covers: [bouncers, notifications, report-and-hide]
 ---
 
 # Adding a Network

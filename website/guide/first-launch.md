@@ -1,6 +1,7 @@
 ---
 title: First Launch
 description: Choose a nickname (or skip it), then Find Your People. Search channels by what you're into, join with Quick Connect, add your own network or bouncer, and customize Vela's look.
+covers: [finding-channels, networks, sync, themes, presets]
 ---
 
 # First Launch
