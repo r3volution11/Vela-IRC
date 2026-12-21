@@ -161,7 +161,7 @@ You can also touch and hold the conversation's name and choose **Settings…**. 
 
 iOS gives an app only a short while in the background. When you switch to another app or lock the screen, Vela stays connected for about 25 seconds, so a quick look at something else doesn't drop you from every channel. Then it leaves IRC politely, saying goodbye to each network, and connects again as soon as you come back.
 
-While Vela is away, it isn't in your channels: what's said meanwhile reaches it only if a [bouncer](/guide/bouncers#why-a-bouncer), or a server with chat history, keeps it. With one, Vela catches up as it reconnects, and the New line shows where you stopped. Vela has no push notifications, so it notifies you only while it's open or in those seconds after you leave. See [Notifications](/guide/notifications#iphone-and-ipad).
+While Vela is away, it isn't in your channels: what's said meanwhile reaches it only if a [bouncer](/guide/bouncers#why-a-bouncer), or a server with chat history, keeps it. With one, Vela catches up as it reconnects, and the New line shows where you stopped. Without one, each channel says how long Vela was away ("Reconnected after 2 minutes; messages from then may be missing"). Either way, Vela rejoins your channels [quietly](/guide/joining-channels#join-automatically). Vela has no push notifications, so it notifies you only while it's open or in those seconds after you leave. See [Notifications](/guide/notifications#iphone-and-ipad).
 
 ## Files {#files}
 
