@@ -112,6 +112,13 @@ struct MessageFormatEditor: View {
             resetMenu
             #endif
         }
+        #if os(iOS)
+        // Opened to type in: the message template has the keyboard, with the
+        // insert buttons above it on an iPhone. Not on the Mac, where a
+        // focused field selects all of its text and the first insert
+        // button would replace it.
+        .task { focused = .message }
+        #endif
     }
 
     // MARK: Layout A
