@@ -24,7 +24,7 @@ The cards work from the keyboard: <kbd>Tab</kbd> goes from row to row, <kbd>←<
 You can also choose from:
 
 - [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>: **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type `>layout`, `>message style` or `>density` to list them.
-- the **Presets** section at the top of **Settings → Appearance**: a row each for **Window Layout**, **Message Style** and **Density**, with the same pictures, smaller, and **Customized** beside a row when no choice matches. They work from the keyboard like the cards. **All Presets** brings you here.
+- the **Presets** section at the top of **Settings → Appearance**: a row each for **Window Layout**, **Message Style** and **Density**, with the same pictures, smaller, and **Customized** beside a row when no choice matches.<Device touch> At the accessibility text sizes, each row's choices are a list, every picture with its name beside it, so no name is cut off.</Device> They work from the keyboard like the cards. **All Presets** brings you here.
 
 ::: device mac ipad
 The **View** menu<Device ipad>, in the menu bar with a keyboard,</Device> has them too: **View → Layout**, **View → Message Style** and **View → Density**, with a checkmark next to the choice your settings match. **View → Layout** also has **Tabs at Bottom** and **Always Show Server Row** (with tabs only), and **View → Message Style** has **Show**, **Collapse** and **Hide Join/Part Messages**.

@@ -153,7 +153,7 @@ Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for
 3. **Text and Spacing:** the size of messages, and a density.
 4. **Sidebar and Panels:** how your networks and channels show on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>:<Device mac> the full sidebar or its icon rail, and the member list shown or hidden</Device><Device iphone> a sidebar that slides in or a rail at the edge, and the sidebar and member buttons</Device><Device ipad> the tree or a rail and channels, and panels edge to edge or floating</Device>.
 
-**Next** goes on, **Back** goes back, and **Done**, on the last page, brings you back where you were. **Not Now**, at the top, stops at any page and keeps what you chose; next time, Customize Appearance starts where you left off, on this device. <Device touch>With a keyboard, </Device><kbd>Return</kbd> is **Next**, <kbd>⌘[</kbd> is **Back** and <kbd>Esc</kbd> is **Not Now**.
+**Next** goes on, **Back** goes back, and **Done**, on the last page, brings you back where you were. Between them, dots and "2 of 4" say where you are<Device touch>; where they don't fit beside the buttons, as on a small iPhone at the larger text sizes, they go above them</Device>. **Not Now**, at the top, stops at any page and keeps what you chose; next time, Customize Appearance starts where you left off, on this device. <Device touch>With a keyboard, </Device><kbd>Return</kbd> is **Next**, <kbd>⌘[</kbd> is **Back** and <kbd>Esc</kbd> is **Not Now**.
 
 **Set Up Vela…** goes through both, [Choose a Nickname](#choose-a-nickname) and then the four pages. On its nickname page, **Skip** goes on to the theme. It's here:
 
