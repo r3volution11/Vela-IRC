@@ -197,6 +197,26 @@ struct MessageTemplateTests {
         #expect(try without(.time, "<{nick}> {text}") == "<{nick}> {text}")
     }
 
+    // MARK: A time with brackets of its own
+
+    /// For a timestamp format that writes its own brackets: the pair right
+    /// around `{time}` goes, so Name Above doesn't draw `[[12:34:56]]`.
+    @Test func leavesOutTheBracketsAroundTheTime() throws {
+        func unbracketed(_ source: String) throws -> String {
+            plain(try MessageTemplate.parse(source).get().unbracketingTime())
+        }
+        #expect(try unbracketed("<{nick}> [{time}]<br>{text}") == "<{nick}> {time}|{text}")
+        #expect(try unbracketed("<small>[{time}]</small> {text}") == "{time} {text}")
+        #expect(try unbracketed("[{time}][{time}] {text}") == "{time}{time} {text}")
+        // Only a pair, only around chat's time, and only right around it.
+        #expect(try unbracketed("[{time} {text}") == "[{time} {text}")
+        #expect(try unbracketed("({time}) {text}") == "({time}) {text}")
+        #expect(try unbracketed("[{time:HH:mm}] {text}") == "[{time:HH:mm}] {text}")
+        #expect(try unbracketed("[ {time} ] {text}") == "[ {time} ] {text}")
+        // Name Above's templates themselves are as they were.
+        #expect(CustomMessageFormat.nameAbove.templates?.message == "<{nick}> [{time}]<br>{text}")
+    }
+
     // MARK: Built-in formats
 
     @Test func builtInFormatsParseAndDiffer() throws {

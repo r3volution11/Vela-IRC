@@ -606,3 +606,30 @@ extension MessageTemplate {
         segments[index] = .literal(String(text.dropFirst()), style)
     }
 }
+
+// MARK: - A time with brackets of its own
+
+extension MessageTemplate {
+    /// The template without the `[` and `]` right around each `{time}`
+    /// (chat's format; a `{time:…}` has its own): for when chat's timestamp
+    /// format already writes the time in brackets (`[HH:mm:ss]`), so Name
+    /// Above's `[{time}]` draws `[12:34:56]`, not `[[12:34:56]]`, as
+    /// Classic leaves out its own (`TimestampFormat.bracketed(_:)`). Only a
+    /// pair goes: a bracket on one side stays.
+    public func unbracketingTime() -> MessageTemplate {
+        var segments = self.segments
+        for index in segments.indices {
+            guard case .field(.time(pattern: nil), _) = segments[index],
+                  index > 0, index + 1 < segments.count,
+                  case .literal(let before, let beforeStyle) = segments[index - 1], before.hasSuffix("["),
+                  case .literal(let after, let afterStyle) = segments[index + 1], after.hasPrefix("]")
+            else { continue }
+            segments[index - 1] = .literal(String(before.dropLast()), beforeStyle)
+            segments[index + 1] = .literal(String(after.dropFirst()), afterStyle)
+        }
+        return MessageTemplate(segments: segments.filter { segment in
+            if case .literal(let text, _) = segment { return !text.isEmpty }
+            return true
+        })
+    }
+}

@@ -114,6 +114,23 @@ struct MessageTemplateRendererTests {
         #expect(!oneLine.parts.headerHasNick)
     }
 
+    /// A timestamp format with brackets of its own: `[{time}]` doesn't draw
+    /// them twice. Other brackets and a pattern of the template's own are
+    /// as written.
+    @Test func aTimeWithItsOwnBracketsIsntBracketedTwice() {
+        var bracketed = style(.nameAbove)
+        bracketed.timestampPattern = "[HH:mm:ss]"
+        let written = Self.at("[HH:mm:ss]")
+        #expect(fill(bracketed).header == "<alice> \(written)")
+        #expect(fill(bracketed, kind: .action, nick: "bob").header == "* bob \(written)")
+        bracketed.customTemplates = MessageTemplateSet(format: .instantMessage, custom: MessageTemplateSources(message: ""))
+        #expect(fill(bracketed).prefix == "(\(written)) alice: ")
+        bracketed.customTemplates = MessageTemplateSet(format: .logFile, custom: MessageTemplateSources(message: ""))
+        #expect(fill(bracketed).prefix == "[\(Self.at("yyyy-MM-dd HH:mm:ss"))] <alice> ")
+        // Without brackets of its own, the format's stay.
+        #expect(fill(style(.nameAbove)).header == "<alice> [\(Self.hm)]")
+    }
+
     /// `{time:…}` has a pattern of its own; `{time}` follows chat's.
     @Test func timeFieldsFollowTheirPattern() {
         let custom = style(.custom, custom: MessageTemplateSources(message: "{time} {time:HH:mm:ss} {time:h a} {text}"))

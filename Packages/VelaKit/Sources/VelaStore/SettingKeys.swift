@@ -510,7 +510,7 @@ extension SettingKey where Value == String {
     }
     public static var chatTimestampFormat: SettingKey<String> {
         .init("chat.timestampFormat", default: "",
-              summary: "Custom timestamp format (Unicode date pattern, e.g. \"HH:mm:ss\"). Empty uses chat.clock and chat.timestampSeconds.")
+              summary: "Custom timestamp format (Unicode date pattern, e.g. \"HH:mm:ss\"). Empty uses chat.clock and chat.timestampSeconds. Classic and custom formats with [{time}] put the time in square brackets; one that has its own, such as \"[HH:mm:ss]\", isn't bracketed twice.")
     }
     /// Its default is Name Above's (`CustomMessageFormat.nameAbove`),
     /// written out for the website's generated reference.

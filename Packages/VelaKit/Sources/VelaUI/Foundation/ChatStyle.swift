@@ -288,6 +288,13 @@ public struct ChatStyle: Equatable {
         Self.formatter(pattern: timestampPattern, localeIdentifier: timestampLocaleIdentifier).string(from: date)
     }
 
+    /// The time as Classic writes it, in square brackets (`[14:47]`),
+    /// unless the timestamp format already has its own (`[HH:mm:ss]`), so
+    /// it never reads `[[14:47:09]]`.
+    public func bracketedTimestamp(_ date: Date) -> String {
+        TimestampFormat.bracketed(timestamp(date))
+    }
+
     private struct FormatterKey: Hashable {
         var pattern: String
         var localeIdentifier: String

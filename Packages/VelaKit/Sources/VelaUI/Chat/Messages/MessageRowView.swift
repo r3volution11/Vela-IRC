@@ -266,7 +266,9 @@ struct MessageRow: View {
 
 // MARK: Layouts
 
-/// `[12:01] <nick> text`, wrapped lines hanging after the timestamp column.
+/// `[12:01] <nick> text`, wrapped lines hanging after the timestamp column
+/// (a timestamp format with brackets of its own, `[HH:mm:ss]`, gets no
+/// more: `ChatStyle.bracketedTimestamp(_:)`).
 /// `chat.timestampPosition.classic` can move the time to the right edge or
 /// onto its own line above or below (without brackets there).
 struct ClassicMessageContent: View {
@@ -297,7 +299,7 @@ struct ClassicMessageContent: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if placement.slot == .leadingColumn {
-                    Text("[\(style.timestamp(line.time))]")
+                    Text(style.bracketedTimestamp(line.time))
                         .font(style.timestampFont)
                         .foregroundStyle(theme[ThemeKey.chatTimestamp])
                         .frame(width: timeWidth, alignment: .leading)

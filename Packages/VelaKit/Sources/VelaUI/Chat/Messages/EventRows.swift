@@ -118,7 +118,7 @@ struct EventRowLayout<Content: View>: View {
         let timeWidth = TimestampMetrics.columnWidth(style: style, bracketed: true)
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             if placement.slot == .leadingColumn {
-                Text("[\(style.timestamp(time))]")
+                Text(style.bracketedTimestamp(time))
                     .font(style.timestampFont)
                     .foregroundStyle(theme[ThemeKey.chatTimestamp])
                     .frame(width: timeWidth, alignment: .leading)

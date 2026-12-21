@@ -1046,7 +1046,7 @@ enum TimestampMetrics {
             calendar.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: hour, minute: minute, second: second))
         }
         let widest = samples.map { date -> CGFloat in
-            let text = bracketed ? "[\(style.timestamp(date))]" : style.timestamp(date)
+            let text = bracketed ? style.bracketedTimestamp(date) : style.timestamp(date)
             return (text as NSString).size(withAttributes: [.font: font]).width
         }.max() ?? 36
         let width = ceil(widest) + 1

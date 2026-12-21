@@ -381,12 +381,15 @@ struct MessageSamplePreview: View {
     // MARK: Pieces
 
     private func timestamp(_ line: Line) -> String {
-        let text = plainTimestamp(line)
-        return style.layout == .classic ? "[\(text)]" : text
+        style.layout == .classic ? style.bracketedTimestamp(Self.date(of: line)) : plainTimestamp(line)
     }
 
     private func plainTimestamp(_ line: Line) -> String {
-        style.timestamp(Self.baseDate.addingTimeInterval(Double(line.minute) * 60))
+        style.timestamp(Self.date(of: line))
+    }
+
+    private static func date(of line: Line) -> Date {
+        baseDate.addingTimeInterval(Double(line.minute) * 60)
     }
 
     /// Where the message list would draw this line's time.

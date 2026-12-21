@@ -202,12 +202,22 @@ enum MessageTemplateRenderer {
         let variant = Variant(kind: kind, showsTime: style.showTimestamps, hasNick: hasNick)
         if let made = entry.variants[variant] { return made }
         var template = templates[kind]
-        if !variant.showsTime { template = template.removing(.time) }
+        if !variant.showsTime {
+            template = template.removing(.time)
+        } else if TimestampFormat.isBracketed(style.timestamp(Self.sampleTime)) {
+            // A timestamp format with brackets of its own (`[HH:mm:ss]`):
+            // `[{time}]` doesn't draw them twice, as Classic doesn't.
+            template = template.unbracketingTime()
+        }
         if !variant.hasNick { template = template.removing(.nick) }
         let made = resolve(template, kind: kind, style: style, theme: theme)
         entry.variants[variant] = made
         return made
     }
+
+    /// A time to see whether chat's format brackets its times: once per
+    /// resolution, never per row.
+    private static let sampleTime = Date(timeIntervalSinceReferenceDate: 0)
 
     /// `template`'s pieces with their fonts and colors.
     static func resolve(_ template: MessageTemplate, kind: MessageTemplateKind, style: ChatStyle, theme: ResolvedTheme) -> ResolvedMessageTemplate {
