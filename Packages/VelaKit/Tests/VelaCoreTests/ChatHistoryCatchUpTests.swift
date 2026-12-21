@@ -709,7 +709,8 @@ struct ChatHistoryCatchUpTests {
         try await wired.drop()
         soju.message(from: "alice", "still there?")
         try await wired.reconnect()
-        try await waitUntil { session.buffer(named: "alice") != nil }
+        // (It opens with the page's first line, which lands with the page.)
+        try await waitUntil { session.buffer(named: "alice").map { texts($0, prefix: "still there?").count == 1 } == true }
         #expect(try texts(wired.channel("alice"), prefix: "still there?").count == 1)
     }
 
