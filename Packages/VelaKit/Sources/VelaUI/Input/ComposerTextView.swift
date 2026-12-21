@@ -1443,6 +1443,11 @@ struct ComposerTextView: UIViewRepresentable {
             }
             replace(textView.selectedRange, with: string)
             focus()
+            // Mention, from a menu (on iPhone, in the members panel that
+            // goes for it): VoiceOver goes where the keyboard went.
+            if insertion.isMention {
+                UIAccessibility.post(notification: .layoutChanged, argument: textView)
+            }
         }
 
         /// Replaces `range` as an undoable user edit and puts the caret
