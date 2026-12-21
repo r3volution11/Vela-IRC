@@ -273,24 +273,39 @@ public final class VelaDatabase: Sendable {
         ).first
     }
 
+    /// What someone said (`ChatLineKind.isConversation`): the lines a
+    /// server's history holds, stamped by the server. Vela's own notes,
+    /// such as "Disconnected", are stamped by this device's clock when they
+    /// happen, which can be well after the last line that arrived, and so
+    /// are your own messages with no msgid (a server that doesn't echo
+    /// them).
+    private static let conversationKinds = "kind IN ('message', 'action', 'notice') AND NOT (is_self = 1 AND msgid IS NULL)"
+
+    /// When the newest message in `buffer` was said (its `CHATHISTORY`
+    /// catch-up point after reconnecting). Only what someone said counts,
+    /// never Vela's own notes: a "Disconnected" stamped once a dead
+    /// connection timed out would skip what was said before it.
     public func newestMessageTime(in buffer: BufferKey) async throws -> Date? {
         try await writer.read { db in
             try Double.fetchOne(
                 db,
-                sql: "SELECT MAX(time) FROM messages WHERE network_id = ? AND buffer_name = ?",
+                sql: "SELECT time FROM messages WHERE network_id = ? AND buffer_name = ? AND \(Self.conversationKinds) ORDER BY time DESC LIMIT 1",
                 arguments: [buffer.networkID.uuidString, buffer.foldedName]
             ).map(Date.init(timeIntervalSince1970:))
         }
     }
 
-    /// The newest message time across all of a network's buffers (the
-    /// `CHATHISTORY` catch-up point after reconnecting).
-    public func newestMessageTime(networkID: UUID) async throws -> Date? {
+    /// When the newest message across all of a network's buffers was said
+    /// (where to look for conversations missed after reconnecting), as
+    /// ``newestMessageTime(in:)`` counts them, leaving out the buffer named
+    /// `excluded` (folded; the server console, whose notices greet a
+    /// connection before anything's fetched).
+    public func newestMessageTime(networkID: UUID, excludingBuffer excluded: String? = nil) async throws -> Date? {
         try await writer.read { db in
             try Double.fetchOne(
                 db,
-                sql: "SELECT MAX(time) FROM messages WHERE network_id = ?",
-                arguments: [networkID.uuidString]
+                sql: "SELECT time FROM messages WHERE network_id = ? AND buffer_name != ? AND \(Self.conversationKinds) ORDER BY time DESC LIMIT 1",
+                arguments: [networkID.uuidString, excluded ?? ""]
             ).map(Date.init(timeIntervalSince1970:))
         }
     }

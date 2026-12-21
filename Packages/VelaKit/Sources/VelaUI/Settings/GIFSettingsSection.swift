@@ -20,6 +20,9 @@ struct GIFSettingsSection: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.gifSearchServices) private var injectedServices
+    /// At the accessibility text sizes the link to a key goes under how to
+    /// get one.
+    @LargeText private var isLargeText
 
     /// Where a key is entered (never shown back).
     @State private var keyDraft = ""
@@ -107,7 +110,10 @@ struct GIFSettingsSection: View {
                         ThemedTextField("Paste your key", text: $keyDraft, isSecure: true, monospaced: true, accessibilityName: "Your \(name) key") {
                             saveKey(keyDraft, for: service)
                         }
-                        .frame(width: 190)
+                        // 190 points where there's room, less beside Save
+                        // at the largest text sizes on an iPhone, where 190
+                        // pushed GIFs wider than the screen.
+                        .frame(minWidth: 0, idealWidth: 190, maxWidth: 190)
                         Button("Save") { saveKey(keyDraft, for: service) }
                             .buttonStyle(ThemedButtonStyle(prominent: true))
                             .themedDisabled(keyDraft.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -126,18 +132,29 @@ struct GIFSettingsSection: View {
 
     @ViewBuilder
     private func howToGetAKey(_ service: GIFService) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(service == .klipy
-                ? "Get a free KLIPY key: sign in at partner.klipy.com, choose Add Platform, and copy the key it shows."
-                : "Get a GIPHY key: create an app (choose API) on GIPHY's developer dashboard, and copy its key.")
-                .font(.ui(size: 11.5))
-                .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            SettingsLinkButton(service == .klipy ? "partner.klipy.com" : "GIPHY Developers", systemImage: "arrow.up.right.square") {
-                Platform.open(service == .klipy ? Self.klipyKeyURL : Self.giphyKeyURL)
+        let steps = Text(service == .klipy
+            ? "Get a free KLIPY key: sign in at partner.klipy.com, choose Add Platform, and copy the key it shows."
+            : "Get a GIPHY key: create an app (choose API) on GIPHY's developer dashboard, and copy its key.")
+            .font(.ui(size: 11.5))
+            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+            .fixedSize(horizontal: false, vertical: true)
+        let link = SettingsLinkButton(service == .klipy ? "partner.klipy.com" : "GIPHY Developers", systemImage: "arrow.up.right.square") {
+            Platform.open(service == .klipy ? Self.klipyKeyURL : Self.giphyKeyURL)
+        }
+        if isLargeText {
+            // Under the steps, and wrapping if it must: beside them on one
+            // line, the link alone was wider than an iPhone's row, and
+            // pushed GIFs off the screen's edge.
+            VStack(alignment: .leading, spacing: 8) {
+                steps
+                link.fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize()
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                steps
+                Spacer(minLength: 4)
+                link.fixedSize()
+            }
         }
     }
 

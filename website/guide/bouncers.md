@@ -19,7 +19,7 @@ Tap **+** at the bottom of the sidebar, choose **Add Network…**, then **Throug
 
 Without a bouncer, you're in a channel only while Vela is connected to it. Whatever's said while you're away is missed, and people who message you get no answer.
 
-That matters most on iPhone and iPad. iOS and iPadOS give an app only a short while in the background, so Vela leaves IRC 25 seconds after you switch to another app or lock the screen (its quit message says "Vela went to the background"), and rejoins when you come back. A bouncer is a small server that stays in your channels all the time and keeps what's said. When Vela comes back, it catches up from the bouncer: the conversations fill in, the New line marks where you stopped, and mentions go in [Activity](/guide/activity). With soju or Ergo, what you read on one device is read on the others too (see [What You've Read](#read-markers)).
+That matters most on iPhone and iPad. iOS and iPadOS give an app only a short while in the background, and then suspend it: about 25 seconds after you switch to another app or lock the screen, Vela stops running until you come back. Its connections stay open meanwhile, but a suspended Vela can't answer the server, which lets it go after a few minutes, and nothing notifies you of what's said (see [When You Leave Vela](/guide/getting-around#background)). A bouncer is a small server that stays in your channels all the time and keeps what's said. When Vela comes back, it catches up from the bouncer: the conversations fill in, the New line marks where you stopped, and mentions go in [Activity](/guide/activity). With soju or Ergo, what you read on one device is read on the others too (see [What You've Read](#read-markers)).
 
 On the Mac, a bouncer helps whenever your Mac sleeps or is off.
 
@@ -108,9 +108,11 @@ Each network provided by soju uses the bouncer's server, identity and login: if 
 
 ### History
 
-soju supports `chathistory`, so Vela fetches the messages you missed when it connects, and scrolling up past the oldest message Vela has loads older history from the bouncer.
+soju supports `chathistory`, so each time Vela connects it fetches what was said while it was away, in every channel and private conversation, from the newest message it has there. That includes what was said while a connection that dropped without warning (when Wi-Fi goes away, say) still looked connected. People who messaged you while you were away get a conversation, even if you had none with them: Vela asks soju who messaged you since the newest message it has on the network. A conversation you closed opens again only for something new.
 
-With **Save message history** off (the default for new installs), Vela keeps messages only in memory, so after a restart soju fills your channels in again with what it has kept. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
+Up to 1,000 messages come back for each conversation, or **Messages kept in memory**, if that's fewer. After a longer absence, the newest come first, and scrolling up fetches the rest from soju. With **Save message history** on, if Vela quits before then<Device touch>, or iOS closes it in the background</Device>, the messages in between stay on soju, but after a restart Vela doesn't know they're missing: scrolling up shows what Vela saved before them. Busy channels take turns, a page at a time, so what you type isn't held up behind them. Scrolling up past the oldest message Vela has loads older history from the bouncer.
+
+With **Save message history** off (the default for new installs), Vela keeps messages only in memory, so after a restart it has no messages to go by. Each channel and private conversation then fetches what was said since you stopped reading it, the same way: up to 1,000 messages, the newest first, and the rest as you scroll up. A private conversation you've never read fetches its latest messages, and older ones as you scroll up. (A channel counts as read up to when Vela first joined it.) Vela asks who messaged you since the last time you read anything on that network. See [Scrollback and history](/guide/messages-and-layouts#scrollback-and-history).
 
 ### What You've Read {#read-markers}
 

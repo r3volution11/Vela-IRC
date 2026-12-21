@@ -107,7 +107,7 @@ They never include:
 - Link previews, images, GIFs and videos: only the link someone posted.
 - Translations, Catch Me Up summaries, reactions and typing indicators.
 - Colors, bold and other mIRC formatting: the text is kept, the formatting codes are removed.
-- Vela's own notes in a channel, such as "Disconnected".
+- Vela's own notes in a channel, such as "Reconnected after 2 minutes; messages from then may be missing".
 
 **Deleted messages** (on servers with IRCv3 message deletion) stay in the log as they were written. Vela adds a line saying who deleted the message, when it was sent, and why, if a reason was given. Logs are a record; Vela never rewrites them.
 

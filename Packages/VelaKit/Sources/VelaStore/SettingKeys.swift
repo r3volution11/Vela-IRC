@@ -766,6 +766,12 @@ extension SettingKey where Value == Bool {
     public static var connectionAutoReconnect: SettingKey<Bool> {
         .init("connection.autoReconnect", default: true, summary: "Reconnect automatically after a dropped connection.")
     }
+    /// iPhone and iPad: whether Vela's connections stay open when iOS
+    /// suspends it, or Vela quits every network first.
+    public static var connectionKeepOpenInBackground: SettingKey<Bool> {
+        .init("connection.keepOpenInBackground", default: true,
+              summary: "On iPhone and iPad: keep your networks connected while Vela is suspended in the background, from about 25 seconds after you leave it, and check each connection as soon as you come back. What was said meanwhile comes in without a reconnect, and Vela reconnects only a network whose connection died. While Vela is suspended, people see you as still there; if you're away long enough for the server to notice, usually a few minutes, they see you leave with a ping timeout instead of your quit message. Through a bouncer they see neither. Off, Vela quits every network politely after 25 seconds (\"Vela went to the background\") and reconnects when you come back. The Mac ignores it.")
+    }
     public static var channelsConfirmLeave: SettingKey<Bool> {
         .init("channels.confirmLeave", default: true,
               summary: "Ask before leaving a channel from its menu or the command palette, or from its tab through a bouncer. A channel you leave stays in the list so you can join it again; through a bouncer (ZNC or soju), the bouncer stays in it and keeps its history. /part never asks.")
@@ -1176,6 +1182,7 @@ public enum SettingsCatalog {
             SettingKey.identityUsername.descriptor,
             SettingKey.identityRealName.descriptor,
             SettingKey.connectionAutoReconnect.descriptor,
+            SettingKey.connectionKeepOpenInBackground.descriptor,
             SettingKey.channelsConfirmLeave.descriptor,
             SettingKey.channelsConfirmRemove.descriptor,
             SettingKey.channelsBouncerCloseRemoves.descriptor,

@@ -159,9 +159,13 @@ You can also touch and hold the conversation's name and choose **Settings…**. 
 
 ## When You Leave Vela {#background}
 
-iOS gives an app only a short while in the background. When you switch to another app or lock the screen, Vela stays connected for about 25 seconds, so a quick look at something else doesn't drop you from every channel. Then it leaves IRC politely, saying goodbye to each network, and connects again as soon as you come back.
+iOS gives an app only a short while in the background. When you switch to another app or lock the screen, Vela keeps going for about 25 seconds, so a quick look at something else doesn't drop you from every channel. Then iOS suspends it, and nothing in Vela runs until you come back.
 
-While Vela is away, it isn't in your channels: what's said meanwhile reaches it only if a [bouncer](/guide/bouncers#why-a-bouncer), or a server with chat history, keeps it. With one, Vela catches up as it reconnects, and the New line shows where you stopped. Vela has no push notifications, so it notifies you only while it's open or in those seconds after you leave. See [Notifications](/guide/notifications#iphone-and-ipad).
+With **Keep connections open in the background** on, as it is by default, Vela's connections stay open while it's suspended. When you come back, it checks each one at once, with a `PING`. If the server answers, you carry on where you were: no reconnecting, no rejoining, and what was said meanwhile comes in. If it doesn't answer within about 10 seconds, or the connection closed while Vela was away, Vela connects again. A suspended Vela can't answer the server's own checks, so after a few minutes the server lets it go: people in your channels see you as still there until then, and then see you leave with a ping timeout. Through a [bouncer](/guide/bouncers#why-a-bouncer), only Vela's connection to the bouncer closes.
+
+With the setting off, in **Settings → Networks → Connection** ([`connection.keepOpenInBackground`](/reference/settings#connection.keepOpenInBackground)), Vela leaves IRC politely after those 25 seconds instead, saying goodbye to each network ("Vela went to the background"), and connects again as soon as you come back.
+
+What's said after a connection closes reaches Vela only if a bouncer, or a server with chat history, keeps it. With one, Vela catches up as it reconnects, and the New line shows where you stopped. Without one, each channel says how long Vela was away ("Reconnected after 2 minutes; messages from then may be missing"). Either way, Vela rejoins your channels [quietly](/guide/joining-channels#join-automatically). Vela has no push notifications, so it notifies you only while it's open or in those seconds after you leave: what came in while it was suspended counts as unread and goes in [Activity](/guide/activity), without banners. See [Notifications](/guide/notifications#iphone-and-ipad).
 
 ## Files {#files}
 

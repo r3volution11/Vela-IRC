@@ -588,6 +588,168 @@ private func config(
         #expect(await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") }) != nil)
     }
 
+    // MARK: Back from a suspension
+
+    private func disconnected(_ harness: Harness) -> Bool {
+        harness.events.all.contains { if case .disconnected = $0 { true } else { false } }
+    }
+
+    /// Back from an iOS suspension, only the server's answer passes the
+    /// check: lines that waited in the socket may be from before the
+    /// connection died.
+    @Test func aResumeCheckPassesOnTheAnswerAlone() async {
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        await harness.client.pauseKeepalive()
+
+        await harness.client.verifyConnection(within: .seconds(30))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        #expect(ping?.hasPrefix("PING vela-ping-") == true)
+        harness.mock.receive(":alice!a@host PRIVMSG #vela :said while Vela was suspended")
+        _ = await harness.events.next { if case .message(let m, _) = $0, m.command == "PRIVMSG" { true } else { nil } }
+        #expect(!harness.events.all.contains(.connectionVerified))
+
+        let token = ping.map { String($0.dropFirst(5)) } ?? ""
+        harness.mock.receive(":irc.test PONG irc.test :\(token)")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
+        #expect(!disconnected(harness))
+        #expect(!harness.events.messages.contains { $0.0.command == "PONG" })
+    }
+
+    /// No answer: the connection ends as a ping timeout does, within the
+    /// check's time, and what waited in the socket didn't count.
+    @Test func aResumeCheckWithoutAnAnswerEndsTheConnection() async {
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        await harness.client.pauseKeepalive()
+
+        let started = ContinuousClock.now
+        await harness.client.verifyConnection(within: .milliseconds(200))
+        harness.mock.receive(":alice!a@host PRIVMSG #vela :said before the connection died")
+        let reason = await harness.events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason?.hasPrefix("Ping timeout") == true)
+        #expect(!harness.events.all.contains(.connectionVerified))
+        // A guard against a hang, not a measure of speed: far short of the
+        // keepalive's hours.
+        #expect(ContinuousClock.now - started < .seconds(60))
+    }
+
+    /// The check works with the keepalive off too.
+    @Test func aResumeCheckWithoutAKeepalive() async {
+        let harness = Harness(config(pingInterval: .zero, pingTimeout: .zero))
+        await harness.connectAndRegister()
+
+        await harness.client.verifyConnection(within: .milliseconds(200))
+        let reason = await harness.events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason?.hasPrefix("Ping timeout") == true)
+    }
+
+    /// A backlog still coming in (the server held it while the socket's
+    /// buffer was full) gives the answer more time.
+    @Test func linesStillComingInGiveTheAnswerMoreTime() async {
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        await harness.client.pauseKeepalive()
+
+        await harness.client.verifyConnection(within: .seconds(2))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        // 3 seconds of lines, longer than the check's 2.
+        for index in 0..<10 {
+            harness.mock.receive(":alice!a@host PRIVMSG #vela :backlog \(index)")
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        #expect(!disconnected(harness))
+        harness.mock.receive(":irc.test PONG irc.test :\(ping.map { String($0.dropFirst(5)) } ?? "")")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
+        #expect(!disconnected(harness))
+    }
+
+    /// The answer to a keepalive PING sent just before iOS suspended Vela
+    /// can wait in the socket and come first on return: it doesn't pass
+    /// the check, which still ends the connection without its own answer.
+    @Test func anOlderPingsAnswerDoesntPassTheCheck() async {
+        let harness = Harness(config(pingInterval: .milliseconds(50), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        let keepalive = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        let older = keepalive.map { String($0.dropFirst(5)) } ?? ""
+        #expect(older.hasPrefix("vela-ping-"))
+        await harness.client.pauseKeepalive()
+
+        await harness.client.verifyConnection(within: .milliseconds(300))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") && $0 != keepalive })
+        #expect(ping != nil && ping != keepalive)
+        harness.mock.receive(":irc.test PONG irc.test :\(older)")
+        let reason = await harness.events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason?.hasPrefix("Ping timeout") == true)
+        #expect(!harness.events.all.contains(.connectionVerified))
+        // Still Vela's own: the stale answer isn't shown as a message.
+        #expect(!harness.events.messages.contains { $0.0.command == "PONG" })
+    }
+
+    /// An older PING's answer first, then the check's own: the check passes
+    /// on the second.
+    @Test func theCheckPassesOnItsOwnAnswerAfterAnOlderOne() async {
+        let harness = Harness(config(pingInterval: .milliseconds(50), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        let keepalive = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        let older = keepalive.map { String($0.dropFirst(5)) } ?? ""
+        await harness.client.pauseKeepalive()
+
+        await harness.client.verifyConnection(within: .seconds(30))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") && $0 != keepalive })
+        harness.mock.receive(":irc.test PONG irc.test :\(older)")
+        harness.mock.receive(":alice!a@host PRIVMSG #vela :after the older answer")
+        _ = await harness.events.next { if case .message(let m, _) = $0, m.command == "PRIVMSG" { true } else { nil } }
+        #expect(!harness.events.all.contains(.connectionVerified), "not on the older answer")
+
+        harness.mock.receive(":irc.test PONG irc.test :\(ping.map { String($0.dropFirst(5)) } ?? "")")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
+        #expect(harness.events.all.filter { $0 == .connectionVerified }.count == 1)
+        #expect(!disconnected(harness))
+    }
+
+    /// A server that doesn't echo PING tokens as sent: its PONG passes the
+    /// check, with no token of Vela's in it.
+    @Test func aServerThatDoesntEchoTheTokenPassesTheCheck() async {
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        await harness.client.pauseKeepalive()
+
+        await harness.client.verifyConnection(within: .seconds(30))
+        _ = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        harness.mock.receive(":irc.test PONG irc.test")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
+        #expect(!disconnected(harness))
+    }
+
+    /// A keepalive PING that went out just before iOS suspended Vela
+    /// doesn't end the connection the moment Vela runs again, long past
+    /// its timeout: the keepalive was paused, and the check starts it
+    /// again, waiting for its own PING.
+    @Test func aPausedKeepaliveWaitsForTheCheck() async {
+        let harness = Harness(config(pingInterval: .milliseconds(50), pingTimeout: .seconds(2)))
+        await harness.connectAndRegister()
+        // The keepalive's PING, and the suspension before its answer.
+        _ = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        await harness.client.pauseKeepalive()
+        try? await Task.sleep(for: .milliseconds(2500))
+        #expect(!disconnected(harness), "the keepalive is paused")
+
+        // Back: the check's PING, answered a moment later, once its timer
+        // has started again.
+        await harness.client.verifyConnection(within: .seconds(30))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING ") })
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(!disconnected(harness), "the PING from before the suspension is forgotten")
+        harness.mock.setResponder { line in line.hasPrefix("PING ") ? [":irc.test PONG irc.test :\(line.dropFirst(5))"] : [] }
+        let pings = harness.mock.sentLines.filter { $0.hasPrefix("PING ") }.count
+        harness.mock.receive(":irc.test PONG irc.test :\(ping.map { String($0.dropFirst(5)) } ?? "")")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
+        // The keepalive runs again: another PING after 50 ms of quiet.
+        #expect(await eventually { harness.mock.sentLines.filter { $0.hasPrefix("PING ") }.count > pings })
+        #expect(!disconnected(harness))
+    }
+
     @Test func batchTracking() async {
         let harness = Harness(config())
         let (mock, events) = (harness.mock, harness.events)
@@ -626,8 +788,21 @@ private func config(
         harness.mock.receive(":irc.test BATCH +b1 chathistory #vela")
         _ = await harness.events.next { if case .batchStarted = $0 { true } else { nil } }
         harness.mock.finish()
-        #expect(await harness.events.next { if case .batchEnded(let b) = $0 { b.id } else { nil } } == "b1")
+        // Said to be cut short, so what it brought isn't taken for all of it.
+        let ended = await harness.events.next { if case .batchEnded(let b) = $0 { b } else { nil } }
+        #expect(ended?.id == "b1")
+        #expect(ended?.isCutShort == true)
         #expect(await harness.events.next { if case .disconnected(let r) = $0 { r } else { nil } } == "Connection closed by server")
+    }
+
+    @Test func batchesTheServerEndsAreWhole() async {
+        let harness = Harness(config())
+        await harness.connectAndRegister(caps: "batch")
+        harness.mock.receive(":irc.test BATCH +b1 chathistory #vela")
+        harness.mock.receive(":irc.test BATCH -b1")
+        let ended = await harness.events.next { if case .batchEnded(let b) = $0 { b } else { nil } }
+        #expect(ended?.id == "b1")
+        #expect(ended?.isCutShort == false)
     }
 
     @Test func ctcpVersionReply() async {

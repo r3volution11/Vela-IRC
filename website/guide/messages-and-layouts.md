@@ -152,6 +152,8 @@ In settings.json these are [`chat.timestampPosition.classic`](/reference/setting
 
 The same choices are in<Device mac> **View → Message Style** and</Device> Search or Commands (**Chat: Show Join/Part Messages**, **Collapse** and **Hide**). In settings.json it's [`chat.showJoinPart`](/reference/settings#chat.showJoinPart): `"show"`, `"collapse"` or `"hide"`.
 
+Whichever you choose, your own rejoins stay out of the way. When Vela joins a channel again by itself, after a reconnect or as it starts, there's no line for your join, and the topic shows only if it changed. See [Join Automatically](/guide/joining-channels#join-automatically).
+
 ## Colors and Formatting
 
 - **Colored nicknames** gives everyone a color from your theme's nick palette, worked out from their nick: a nick has the same color in every channel, in the member list and Activity, and on every device using the same theme. Nobody else is given a color that looks like your own nick's.
@@ -213,13 +215,13 @@ In settings.json these are [`chat.openAt`](/reference/settings#chat.openAt) (`"f
 
 ## Scrollback and History
 
-Each channel keeps the most recent **1,000** messages in memory (**Messages kept in memory**). Scroll up and older messages load from disk, if you save history, then from the server if it supports [`chathistory`](/reference/ircv3).
+Each channel keeps the most recent **1,000** messages in memory (**Messages kept in memory**). Scroll up and older messages load from disk, if you save history, then from the server if it supports [`chathistory`](/reference/ircv3). After a long absence, what a [bouncer](/guide/bouncers) kept that Vela hasn't fetched yet comes from the bouncer first, while Vela stays open.
 
 <Screenshot src="/screenshots/settings-history.webp" alt="Settings → Messages, from the last rows of the Typing section: the Memory section, with Messages kept in memory set to 1,000, then the History section with Save message history off, Keep messages dimmed at Forever, and Saved history reading Nothing is saved on this Mac beside a dimmed Delete Saved History… button" alt-iphone="Settings → Messages on iPhone: the Memory section, with Messages kept in memory set to 1,000, then the History section with Save message history off, Keep messages dimmed at Forever, and Saved history reading Nothing is saved on this iPhone beside a dimmed Delete Saved History… button" alt-ipad="Settings → Messages on iPad: the Memory section, with Messages kept in memory set to 1,000, then the History section with Save message history off, Keep messages dimmed at Forever, and Saved history reading Nothing is saved on this iPad beside a dimmed Delete Saved History… button" caption="Memory and History in Settings → Messages, as a new install has them." />
 
 **Save message history**, in **Settings → Messages → History**, decides whether messages are kept on your device:
 
-- **Off** (the default for new installs): messages, reactions, link previews and [Activity](/guide/activity) live in memory while Vela is open. When you connect again, a [bouncer](/guide/bouncers) or a server with `chathistory` sends the latest messages, and older ones as you scroll up. Without one, a channel starts empty after a restart.
+- **Off** (the default for new installs): messages, reactions, link previews and [Activity](/guide/activity) live in memory while Vela is open. When you connect again after a restart, a [bouncer](/guide/bouncers) or a server with `chathistory` sends what was said in each conversation since you stopped reading it, up to 1,000 messages (the latest, in a private conversation you've never read), and older ones as you scroll up. Without one, a channel starts empty after a restart.
 - **On:** they're saved in a local database on your device, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed, and a card in the corner of the main window, **Your Chat History Is Still Saved**, says so, with **Open History Settings** and **OK**, until you answer it. Activity is saved too, so it's still there after a restart.
 
 Either way, Vela saves your channels and conversations, where you stopped reading, and whether each is muted, so unread counts, the **New** line and [Catch Me Up](/guide/apple-intelligence#catch-me-up) still work with what a bouncer replays. In settings.json it's [`history.save`](/reference/settings#history.save); in [Search or Commands](/guide/command-palette#run-a-command), **Chat: Save Message History**.

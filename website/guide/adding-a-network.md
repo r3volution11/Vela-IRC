@@ -140,7 +140,7 @@ Perform commands are saved in `networks.json` as plain text. Don't put passwords
 Whether Vela reconnects after a dropped connection<Device mac>, and after your Mac wakes,</Device> is one setting for all networks: **Reconnect automatically** in **Settings → Networks → Connection** ([`connection.autoReconnect`](/reference/settings#connection.autoReconnect)). It's on by default.
 
 ::: device touch
-On iPhone and iPad, Vela leaves IRC 25 seconds after you switch to another app, and connects again when you come back. See [Why a Bouncer?](/guide/bouncers#why-a-bouncer)
+On iPhone and iPad, iOS suspends Vela 25 seconds after you switch to another app. With **Keep connections open in the background**, in the same section ([`connection.keepOpenInBackground`](/reference/settings#connection.keepOpenInBackground)), Vela's connections stay open meanwhile, and coming back checks them rather than reconnecting. It's on by default; off, Vela leaves IRC after those 25 seconds and connects again when you come back. See [When You Leave Vela](/guide/getting-around#background) and [Why a Bouncer?](/guide/bouncers#why-a-bouncer)
 :::
 
 **Settings → Networks → Channels** decides whether Vela asks before you leave or remove a channel, and whether a tab's **×** removes a channel from a bouncer. See [Leave or remove](/guide/joining-channels#leave-or-remove).

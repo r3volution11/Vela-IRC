@@ -229,6 +229,10 @@ public final class AppModel: SessionHost {
     /// Sleep and wake, and app activation (``AppLifecycle``).
     @ObservationIgnored private var lifecycleObservation: AppLifecycle.Observation?
     @ObservationIgnored private var sessionsConnectedBeforeSleep: Set<UUID> = []
+    /// The networks left connected when iOS suspended Vela
+    /// (`connection.keepOpenInBackground`): each checks its connection
+    /// when Vela is back.
+    @ObservationIgnored private var sessionsKeptThroughSuspension: Set<UUID> = []
     @ObservationIgnored private var started = false
     @ObservationIgnored private var readyWaiters: [CheckedContinuation<Void, Never>] = []
     /// `siteRules` parsed from the settings value it was parsed from.
@@ -399,6 +403,7 @@ public final class AppModel: SessionHost {
             return
         }
 
+        removeNetworksListedUnderBouncerNetworks()
         for config in networkStore.networks {
             let session = makeSession(for: config)
             sessions.append(session)
@@ -580,6 +585,9 @@ public final class AppModel: SessionHost {
     }
 
     public func session(_ session: NetworkSession, didUpdateBouncerNetworks networks: [BouncerNetwork]) {
+        // Only the control connection lists the bouncer's networks: a
+        // network's own would add itself again, under itself.
+        guard session.config.parentNetworkID == nil, session.config.bouncerNetworkID == nil else { return }
         let existing = networkStore.networks.filter { $0.parentNetworkID == session.id }
         // Add or update children.
         for network in networks {
@@ -821,6 +829,7 @@ public final class AppModel: SessionHost {
             lastError = networkStore.lastError ?? "Couldn't read networks.json: \(error.localizedDescription)"
             return
         }
+        removeNetworksListedUnderBouncerNetworks()
         let configs = networkStore.networks
         let ids = Set(configs.map(\.id))
         for session in sessions where !ids.contains(session.id) {
@@ -961,6 +970,22 @@ public final class AppModel: SessionHost {
         // their copies in step so they don't write an old position back.
         for session in sessions {
             if let stored = networkStore.network(id: session.id) { session.config.sortOrder = stored.sortOrder }
+        }
+    }
+
+    /// Removes networks saved under one of a bouncer's networks rather than
+    /// under the bouncer. soju lists its networks to a network's own
+    /// connection too, and Vela 2.5 took that list as the network's, adding
+    /// the network again under itself (and the copy's connection could add
+    /// another under that). They're copies of a network you still have, so
+    /// they go with what they saved, at launch and when another device's
+    /// networks.json (iCloud) brings one.
+    func removeNetworksListedUnderBouncerNetworks() {
+        let bouncerNetworks = Set(networkStore.networks.filter { $0.parentNetworkID != nil }.map(\.id))
+        let copies = networkStore.networks.filter { $0.parentNetworkID.map(bouncerNetworks.contains) == true }
+        // Removing a copy removes the copies under it too.
+        for copy in copies where networkStore.network(id: copy.id) != nil {
+            removeNetwork(id: copy.id)
         }
     }
 
@@ -1124,8 +1149,13 @@ public final class AppModel: SessionHost {
     private func observeSystem() {
         lifecycleObservation = AppLifecycle.observe { [weak self] event in
             switch event {
+            #if os(macOS)
             case .suspending: self?.systemWillSleep()
             case .resuming: self?.systemDidWake()
+            #else
+            case .suspending: self?.systemWillSuspend()
+            case .resuming: self?.systemDidResume()
+            #endif
             // Switching to Vela stops a Dock bounce, and connects a network
             // whose password has come since it stopped for want of it.
             case .becameActive:
@@ -1146,9 +1176,7 @@ public final class AppModel: SessionHost {
                 defer { last = interfaces }
                 return last.map { $0 != interfaces } ?? false
             }
-            Task { @MainActor in
-                self?.sessions.forEach { changed ? $0.networkPathChanged() : $0.networkPathBecameAvailable() }
-            }
+            Task { @MainActor in self?.networkPathUpdated(changed: changed) }
         }
         monitor.start(queue: DispatchQueue(label: "vela.path-monitor"))
         pathMonitor = monitor
@@ -1157,6 +1185,19 @@ public final class AppModel: SessionHost {
             self?.notificationClicked(bufferID, line: line)
         }
 
+    }
+
+    /// The network is there (`changed`: a different one than before). Each
+    /// network checks its connection, or connects if it's disconnected,
+    /// except those left open while iOS suspended Vela: Vela can hear of a
+    /// path while it thaws for a moment in the background, and a connection
+    /// made then would have no time to finish. Those wait for
+    /// ``systemDidResume()``, which checks each at once, or connects it
+    /// again if it closed meanwhile.
+    func networkPathUpdated(changed: Bool) {
+        for session in sessions where !sessionsKeptThroughSuspension.contains(session.id) {
+            if changed { session.networkPathChanged() } else { session.networkPathBecameAvailable() }
+        }
     }
 
     /// A notification was clicked: shows its message. The scene layer
@@ -1194,6 +1235,33 @@ public final class AppModel: SessionHost {
             try? await Task.sleep(for: .seconds(2))
             for session in sessions where toReconnect.contains(session.id) { session.connect() }
         }
+    }
+
+    /// iOS is about to suspend Vela, 25 seconds after it went to the
+    /// background (`BackgroundGrace` in VelaUI). With
+    /// `connection.keepOpenInBackground` on, its connections stay open:
+    /// iOS usually leaves a suspended app's sockets alone for a few
+    /// minutes, so a longer trip to another app doesn't mean leaving and
+    /// rejoining every network. Off, Vela quits every network, as it does
+    /// when a Mac sleeps.
+    func systemWillSuspend() {
+        guard settings[.connectionKeepOpenInBackground] else {
+            systemWillSleep()
+            return
+        }
+        let kept = sessions.filter { $0.connectionState != .disconnected }
+        sessionsKeptThroughSuspension = Set(kept.map(\.id))
+        for session in kept { session.stayConnectedWhileSuspended() }
+    }
+
+    /// Back in the foreground after iOS suspended Vela: the networks left
+    /// connected check their connections at once, and those that quit
+    /// connect again (``systemDidWake()``).
+    func systemDidResume() {
+        let kept = sessionsKeptThroughSuspension
+        sessionsKeptThroughSuspension = []
+        for session in sessions where kept.contains(session.id) { session.checkConnectionAfterSuspension() }
+        systemDidWake()
     }
 
     /// Flush pending writes and quit politely.

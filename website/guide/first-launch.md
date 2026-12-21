@@ -117,7 +117,7 @@ Or press <kbd>⇧⌘N</kbd>. Choose a well-known network such as Libera.Chat or 
 :::
 
 ::: device touch
-Vela asks first how to connect: **Through a Bouncer**, recommended because Vela [leaves IRC while it's in the background](/guide/bouncers#why-a-bouncer), or **Directly to a Network**. Fill in the form and tap **Add Bouncer** or **Add Network**, and Vela connects right away. With a keyboard, <kbd>⇧⌘N</kbd> opens it too.
+Vela asks first how to connect: **Through a Bouncer**, recommended because Vela [can't stay in your channels while it's in the background](/guide/bouncers#why-a-bouncer), or **Directly to a Network**. Fill in the form and tap **Add Bouncer** or **Add Network**, and Vela connects right away. With a keyboard, <kbd>⇧⌘N</kbd> opens it too.
 :::
 
 [Adding a network](/guide/adding-a-network) explains every field, and [Connecting through a bouncer](/guide/bouncers) covers [ZNC](https://znc.in) and [soju](https://soju.im).

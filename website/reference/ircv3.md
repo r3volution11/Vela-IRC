@@ -19,7 +19,7 @@ Vela follows the [Modern IRC Client Protocol](https://modern.ircdocs.horse) and 
 | [`echo-message`](https://ircv3.net/specs/extensions/echo-message) | Shows your messages as the server received them. |
 | [`batch`](https://ircv3.net/specs/extensions/batch) | Groups history and bouncer responses. |
 | [`labeled-response`](https://ircv3.net/specs/extensions/labeled-response) | Matches replies to the requests that caused them. |
-| [`chathistory`](https://ircv3.net/specs/extensions/chathistory) (and `draft/chathistory`) | Fetches messages you missed when you connect, and older history as you scroll up. |
+| [`chathistory`](https://ircv3.net/specs/extensions/chathistory) (and `draft/chathistory`) | Fetches messages you missed when you connect, in every channel and private conversation (`TARGETS` finds conversations you didn't have open), and older history as you scroll up. |
 | [`away-notify`](https://ircv3.net/specs/extensions/away-notify) | Dims people in the member list when they go away. |
 | [`account-notify`](https://ircv3.net/specs/extensions/account-notify), [`account-tag`](https://ircv3.net/specs/extensions/account-tag), [`extended-join`](https://ircv3.net/specs/extensions/extended-join) | Keeps track of which account each person is logged in to, which a [custom format](/guide/messages-and-layouts#template-syntax)'s `{account}` shows. |
 | [`multi-prefix`](https://ircv3.net/specs/extensions/multi-prefix) | Knows every rank someone holds (for example both `@` and `+`). |
@@ -56,10 +56,10 @@ See [Connecting through a bouncer](/guide/bouncers).
 ## Also Supported
 
 - **TLS** with certificate validation, an opt-in **Allow invalid certificates** for self-signed bouncers, and **client certificates** (CertFP).
-- **`ISUPPORT`**: the network name, channel types, member prefixes, case mapping (so `Nick[a]` and `nick{a}` are the same person), history limits and `CLIENTTAGDENY`.
+- **`ISUPPORT`**: the network name, channel types, member prefixes, case mapping (so `Nick[a]` and `nick{a}` are the same person), history limits, what history pages can start from (`MSGREFTYPES`, so a page starts from a message's ID where the server allows) and `CLIENTTAGDENY`.
 - **CTCP**: `ACTION` (`/me`), and automatic replies to `VERSION`, `PING`, `TIME` and `CLIENTINFO`.
 - **[mIRC](https://www.mirc.com) formatting**: bold, italic, underline, strikethrough, monospace, colors 0–98, hex colors and reverse.
-- **Reconnection** with backoff, after a dropped connection, a network change, your Mac waking up, or Vela coming back from the background on iPhone and iPad. When the network changes under a connection (Wi-Fi to cellular, another Wi-Fi network, a VPN), Vela checks it at once with a `PING`, and reconnects within about 8 seconds if nothing answers, rather than when the keepalive gives up minutes later.
+- **Reconnection** with backoff, after a dropped connection, a network change, your Mac waking up, or Vela coming back from the background on iPhone and iPad. When the network changes under a connection (Wi-Fi to cellular, another Wi-Fi network, a VPN), Vela checks it at once with a `PING`, and reconnects within about 8 seconds if nothing answers, rather than when the keepalive gives up minutes later. Back from the background with its connections kept open ([`connection.keepOpenInBackground`](/reference/settings#connection.keepOpenInBackground)), Vela checks each the same way, and only the server's `PONG` counts, not lines that waited in the socket: with no answer within about 10 seconds, or a connection that closed while Vela was suspended, it reconnects at once.
 
 ## Requested, Not Used Yet
 

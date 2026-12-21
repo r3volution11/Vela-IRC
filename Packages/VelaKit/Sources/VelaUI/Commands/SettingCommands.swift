@@ -198,6 +198,8 @@ enum SettingCommands {
     static let touchOnly: Set<String> = [
         "sidebar.compactStyle", "sidebar.wideStyle", "navigation.panes", "navigation.panelButtons",
         "sidebar.touchRowHeight",
+        // A Mac isn't suspended: it disconnects when it sleeps.
+        "connection.keepOpenInBackground",
     ]
 
     /// Settings that only mean something on iPad. The settings reference
@@ -230,6 +232,7 @@ enum SettingCommands {
         "dock.showOffline": "Offline Mark on the Dock Icon",
         "dock.bounce": "Bounce the Dock Icon",
         "connection.autoReconnect": "Reconnect Automatically",
+        "connection.keepOpenInBackground": "Keep Connections Open in the Background",
         "channels.confirmLeave": "Ask Before Leaving a Channel",
         "channels.confirmRemove": "Ask Before Removing a Channel",
         "channels.bouncerCloseRemoves": "Closing a Channel Removes It from the Bouncer",
@@ -291,6 +294,7 @@ enum SettingCommands {
         "input.showSendButton": "Shows a send button at the end of the message box",
         "input.sendTypingIndicators": "Tells people in a conversation when you're typing",
         "connection.autoReconnect": "Reconnects on its own when a network's connection drops",
+        "connection.keepOpenInBackground": "Keeps networks connected in the background instead of quitting them",
         "channels.confirmLeave": "Asks before you leave a channel",
         "channels.confirmRemove": "Asks before you remove a channel from your list",
         "channels.bouncerCloseRemoves": "Removes a channel from your bouncer too when you close its tab",

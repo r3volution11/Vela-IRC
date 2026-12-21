@@ -107,6 +107,17 @@ import Testing
         #expect(isupport.chatHistoryLimit == 50)
     }
 
+    @Test func messageReferenceTypes() {
+        var isupport = ISupport()
+        #expect(isupport.messageReferenceTypes.isEmpty)
+        isupport.apply(["MSGREFTYPES=timestamp"])  // soju 0.11
+        #expect(isupport.messageReferenceTypes == ["timestamp"])
+        isupport.apply(["MSGREFTYPES=msgid,timestamp"])  // Ergo
+        #expect(isupport.messageReferenceTypes == ["msgid", "timestamp"])
+        isupport.apply(["-MSGREFTYPES"])
+        #expect(isupport.messageReferenceTypes.isEmpty)
+    }
+
     @Test func valueEscapes() {
         var isupport = ISupport()
         isupport.apply(["NETWORK=Example\\x20Net", "TRUNC=ab\\x2", "UTF=caf\\xC3\\xA9", "BAD=\\xZZ"])
