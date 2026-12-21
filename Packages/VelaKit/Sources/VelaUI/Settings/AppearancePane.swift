@@ -25,6 +25,7 @@ struct AppearancePane: View {
 
     @State private var filter: KindFilter = .all
     @LargeText private var isLargeText
+    @CompactWidth private var isCompactWidth
     @State private var importResult: ImportResult?
     #if os(iOS)
     @State private var isImportingThemes = false
@@ -80,19 +81,31 @@ struct AppearancePane: View {
                 }
                 gallery
             } accessory: {
-                Picker("Show", selection: $filter) {
+                let picker = Picker("Show themes", selection: $filter) {
                     ForEach(KindFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                // On iPhone and iPad the section's header gives it its own
-                // width beside the title, or the whole width under it where
-                // the two don't fit (a narrow iPhone, the largest text
-                // sizes), rather than running off the screen.
-                #if os(macOS)
-                .fixedSize()
-                #endif
-                .accessibilityLabel("Show themes")
+                if isCompactWidth {
+                    // On an iPhone's width a menu: the four segments, each
+                    // as wide as High Contrast, are wider than its screen,
+                    // and under the title still cut High Contrast short.
+                    // VoiceOver reads its name and the choice it shows.
+                    picker
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        .fixedSize()
+                } else {
+                    picker
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        // On iPad the section's header gives it its own
+                        // width beside the title, or the whole width under
+                        // it where the two don't fit (the largest text
+                        // sizes), rather than running off the screen.
+                        #if os(macOS)
+                        .fixedSize()
+                        #endif
+                        .accessibilityLabel("Show themes")
+                }
             }
 
             DayNightSection()
