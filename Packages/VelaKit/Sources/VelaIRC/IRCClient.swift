@@ -224,6 +224,11 @@ public enum IRCClientEvent: Sendable, Equatable {
     /// Every outbound message, after it was written. Secrets (PASS,
     /// AUTHENTICATE payloads, OPER passwords) are redacted.
     case sent(IRCMessage)
+    /// The server answered ``IRCClient/verifyConnection(within:)``'s PING:
+    /// the connection works. It comes after every line that arrived before
+    /// the answer. Without an answer, the connection ends instead
+    /// (`.disconnected`, "Ping timeout").
+    case connectionVerified
 }
 
 /// One IRC connection: transport, registration, capability negotiation,
@@ -318,6 +323,14 @@ public actor IRCClient {
     private var lastReceived = ContinuousClock.now
     private var pingSentAt: ContinuousClock.Instant?
     private var pingCounter = 0
+    /// A check only the server's answer passes (``verifyConnection(within:)``).
+    private var verification: Verification?
+
+    private struct Verification {
+        /// How long it waits after the PING, or after the latest line.
+        var timeout: Duration
+        var deadline: ContinuousClock.Instant
+    }
 
     // Flood control
     private struct Outbound {
@@ -471,6 +484,7 @@ public actor IRCClient {
         quitting = false
         batches = [:]
         pingSentAt = nil
+        verification = nil
         floodTokens = Double(config.floodPolicy.burst)
         floodLastRefill = .now
         ctcpReplyTimes = []
@@ -501,6 +515,7 @@ public actor IRCClient {
         nickAnswerTask?.cancel()
         readTask = nil
         pingTask = nil
+        verification = nil
         connectTimeoutTask = nil
         pumpTask = nil
         nickAnswerTask = nil
@@ -766,6 +781,9 @@ public actor IRCClient {
         guard gen == generation else { return }
         lastReceived = .now
         pingSentAt = nil
+        // Lines still coming in, such as a backlog the server held while
+        // the socket's buffer was full, give the answer more time.
+        if let timeout = verification?.timeout { verification?.deadline = lastReceived + timeout }
         guard let message = IRCMessage(line: line) else { return }
         await process(message, gen)
     }
@@ -776,6 +794,12 @@ public actor IRCClient {
             await write(IRCMessage(command: "PONG", params: message.params), gen)
             return
         case "PONG":
+            // Any PONG answers the check: a client only gets one for a PING
+            // it sent, and not every server echoes the token as sent.
+            if verification != nil {
+                verification = nil
+                emit(.connectionVerified)
+            }
             if message.params.last?.hasPrefix(Self.pingTokenPrefix) == true { return }
         case "CAP":
             await handleCap(message, gen)
@@ -918,10 +942,12 @@ public actor IRCClient {
 
     // MARK: Keepalive
 
+    private var keepsAlive: Bool { config.pingInterval > .zero && config.pingTimeout > .zero }
+
     private func startPingTimer(_ gen: Int) {
         pingTask?.cancel()
         pingTask = nil
-        guard config.pingInterval > .zero, config.pingTimeout > .zero else { return }
+        guard keepsAlive || verification != nil else { return }
         pingTask = Task { [weak self] in
             while true {
                 guard let deadline = await self?.pingDeadline(gen) else { return }
@@ -933,8 +959,43 @@ public actor IRCClient {
 
     private func pingDeadline(_ gen: Int) -> ContinuousClock.Instant? {
         guard gen == generation, registered else { return nil }
-        if let sent = pingSentAt { return sent + config.pingTimeout }
-        return lastReceived + config.pingInterval
+        var deadlines: [ContinuousClock.Instant] = []
+        if let verification { deadlines.append(verification.deadline) }
+        if keepsAlive { deadlines.append(pingSentAt.map { $0 + config.pingTimeout } ?? lastReceived + config.pingInterval) }
+        return deadlines.min()
+    }
+
+    /// Stops the keepalive until ``verifyConnection(within:)`` starts it
+    /// again: for when iOS suspends Vela with the connection open. Its
+    /// timer would otherwise fire the moment Vela runs again, minutes
+    /// late, and could end the connection for a PING that went out just
+    /// before the suspension, with no time to answer. Lines are still read
+    /// and the server's PINGs answered whenever Vela runs.
+    public func pauseKeepalive() {
+        pingTask?.cancel()
+        pingTask = nil
+    }
+
+    /// Checks that the connection still works, as after iOS suspended Vela
+    /// with it open: sends a PING and starts the keepalive again. Only an
+    /// answer (a PONG) passes, reported as `.connectionVerified`, since the
+    /// lines that come first may have waited in the socket since before
+    /// the connection died. Each line that arrives gives the answer
+    /// `timeout` more, so a backlog still coming in isn't taken for a dead
+    /// connection. With no answer in time, the connection ends as a ping
+    /// timeout does. Does nothing until registered.
+    public func verifyConnection(within timeout: Duration) async {
+        guard registered, timeout > .zero else { return }
+        let gen = generation
+        let now = ContinuousClock.now
+        verification = Verification(timeout: timeout, deadline: now + timeout)
+        // The keepalive's PING too: one sent before the suspension is
+        // forgotten, and the keepalive waits for this one.
+        pingSentAt = now
+        pingCounter += 1
+        await write(IRCMessage(command: "PING", params: ["\(Self.pingTokenPrefix)\(pingCounter)"]), gen)
+        guard gen == generation else { return }
+        startPingTimer(gen)
     }
 
     /// Checks now that the connection still works, rather than at the next
@@ -966,6 +1027,12 @@ public actor IRCClient {
     private func pingTick(_ gen: Int) async {
         guard gen == generation else { return }
         let now = ContinuousClock.now
+        if let verification, now >= verification.deadline {
+            let seconds = Int((now - lastReceived).components.seconds)
+            await teardown(gen, reason: "Ping timeout (\(seconds) seconds)")
+            return
+        }
+        guard keepsAlive else { return }
         if let sent = pingSentAt {
             if now - sent >= config.pingTimeout {
                 let seconds = Int((now - lastReceived).components.seconds)
