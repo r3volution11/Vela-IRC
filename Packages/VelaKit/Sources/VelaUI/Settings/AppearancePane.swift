@@ -833,9 +833,6 @@ struct QuickPresetRow: View {
     @Environment(\.increasesContrast) private var increasesContrast
     let axis: PresetAxis
     let current: PresetChoice?
-    /// Fewer than the axis's choices: Set Up Vela's
-    /// (`PresetAxis.setupGuideChoices`).
-    var choices: [PresetChoice]? = nil
     let choose: (PresetChoice) -> Void
 
     private static let spacing: CGFloat = 8
@@ -890,7 +887,7 @@ struct QuickPresetRow: View {
     }
 
     private var pictures: some View {
-        PresetChoicePicker(axis: axis, current: current, arrangement: HStackLayout(alignment: .top, spacing: Self.spacing), choices: choices, choose: choose) { choice, state in
+        PresetChoicePicker(axis: axis, current: current, arrangement: HStackLayout(alignment: .top, spacing: Self.spacing), choose: choose) { choice, state in
             PresetPictureTile(choice: choice, state: state)
         }
     }

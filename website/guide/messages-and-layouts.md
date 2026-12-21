@@ -53,7 +53,7 @@ Actions read `* alice waves` and notices `-NickServ- message`, in the same forma
 
 What people send is never part of a format: their message and their nick show as they sent them, with [mIRC formatting](#colors-and-formatting), links, mentions, [inline media](/guide/inline-media), [replies](/guide/reactions-replies-typing) and [translations](/guide/apple-intelligence#translate-messages) as in the other layouts. A mention of you is highlighted, the nick opens the [person's menu](/guide/user-menu), selecting text and the message's menu work as everywhere else, and VoiceOver reads each message as it reads them in Modern, with a sender's [status and account](#template-syntax) when the format shows them.
 
-In settings.json, the format is [`chat.customFormat`](/reference/settings#chat.customFormat): `"nameAbove"`, `"instantMessage"`, `"timeAfter"`, `"logFile"` or `"custom"`. **Custom** is a [message style](/guide/presets#message-style) in **Settings → Presets** too.
+In settings.json, the format is [`chat.customFormat`](/reference/settings#chat.customFormat): `"nameAbove"`, `"instantMessage"`, `"timeAfter"`, `"logFile"` or `"custom"`. **Custom** is a [message style](/guide/presets#message-style) in **Settings → Presets** too, and on **Choose a Layout** in [Set Up Vela and Customize Appearance](/guide/first-launch#make-it-yours).
 
 ### Write Your Own
 
