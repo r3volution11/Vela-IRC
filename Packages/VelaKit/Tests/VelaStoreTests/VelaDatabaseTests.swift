@@ -19,7 +19,8 @@ import Testing
         in buffer: BufferKey? = nil,
         msgid: String? = nil,
         nick: String = "alice",
-        kind: String = "privmsg"
+        kind: String = "privmsg",
+        isSelf: Bool = false
     ) -> MessageRecord {
         let buffer = buffer ?? channel
         return MessageRecord(
@@ -29,7 +30,8 @@ import Testing
             time: base.addingTimeInterval(offset),
             kind: kind,
             nick: nick,
-            text: text
+            text: text,
+            isSelf: isSelf
         )
     }
 
@@ -137,6 +139,19 @@ import Testing
         #expect(try await db.newestMessageTime(in: query) == base.addingTimeInterval(9))
         #expect(try await db.newestMessageTime(networkID: network) == base.addingTimeInterval(9))
         #expect(try await db.newestMessageTime(networkID: UUID()) == nil)
+
+        // Your own messages count when the server sent them back (they have
+        // a msgid), not when they were stamped as they were sent.
+        try await db.append([message("sent into a dead connection", at: 20, kind: "message", isSelf: true)])
+        #expect(try await db.newestMessageTime(in: channel) == base.addingTimeInterval(5))
+        try await db.append([message("echoed", at: 6, msgid: "e1", kind: "message", isSelf: true)])
+        #expect(try await db.newestMessageTime(in: channel) == base.addingTimeInterval(6))
+
+        // The console's notices (a server's greeting) can be left out.
+        let console = BufferKey(networkID: network, foldedName: "*server*")
+        try await db.append([message("*** Looking up your hostname...", at: 30, in: console, kind: "notice")])
+        #expect(try await db.newestMessageTime(networkID: network) == base.addingTimeInterval(30))
+        #expect(try await db.newestMessageTime(networkID: network, excludingBuffer: "*server*") == base.addingTimeInterval(9))
     }
 
     @Test func redaction() async throws {
