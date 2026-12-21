@@ -160,9 +160,60 @@ struct GuideProgress: View {
     }
 }
 
+/// Back (or Skip), where the page is and Next in a row: the buttons at the
+/// bar's ends and the step in its middle. Its ideal width is what that
+/// takes with the step centered (twice the wider button's, and the step's),
+/// so `ViewThatFits` takes it only where "2 of 4" shows whole.
+///
+/// An `HStack` with the buttons' frames as wide as they could be offered
+/// the step only a third of the bar first: on a 375-point iPhone that's
+/// 106 points, and the dots with "2 of 4" need 113, so it read "2…" with
+/// room to spare between the buttons.
+struct GuideBarRow: Layout {
+    var spacing: CGFloat
+
+    /// The ends' widths twice over (the wider one's), with the middle's.
+    private func idealWidth(_ sizes: [CGSize]) -> CGFloat {
+        guard let first = sizes.first, let last = sizes.last, sizes.count > 1 else { return sizes.first?.width ?? 0 }
+        let middle = sizes.dropFirst().dropLast().map(\.width).reduce(0, +)
+        return 2 * max(first.width, last.width) + middle + spacing * CGFloat(sizes.count - 1)
+    }
+
+    func makeCache(subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+
+    func updateCache(_ cache: inout [CGSize], subviews: Subviews) {
+        cache = makeCache(subviews: subviews)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) -> CGSize {
+        let ideal = idealWidth(cache)
+        let height = cache.map(\.height).max() ?? 0
+        if let width = proposal.width, width.isFinite { return CGSize(width: max(width, ideal), height: height) }
+        return CGSize(width: ideal, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGSize]) {
+        for (index, subview) in subviews.enumerated() {
+            let size = ProposedViewSize(cache[index])
+            if index == 0 {
+                subview.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: size)
+            } else if index == subviews.count - 1 {
+                subview.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: size)
+            } else {
+                subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: size)
+            }
+        }
+    }
+}
+
 /// Back, where the page is, and Next (Continue on Choose a Nickname, Done
-/// on the last page). `onNext` comes first and can hold the page there
-/// (Choose a Nickname, with something wrong).
+/// on the last page), in a row where "2 of 4" fits between the buttons, and
+/// where it doesn't (a small iPhone at the larger text sizes, and every
+/// iPhone and iPad at the accessibility sizes), the step above them.
+/// `onNext` comes first and can hold the page there (Choose a Nickname,
+/// with something wrong).
 ///
 /// On the first launch's Choose a Nickname, the ways straight past it sit
 /// beside Continue (`NickPageExit`): always in view, the keyboard up or
@@ -192,21 +243,15 @@ struct GuideBottomBar: View {
                     }
                 }
             } else if isLargeText {
-                VStack(spacing: 10) {
-                    GuideProgress()
-                    HStack(spacing: 12) {
-                        leading(guide)
+                stacked(guide)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    GuideBarRow(spacing: 12) {
+                        if guide.canGoBack || skipsStep(guide) { leading(guide) } else { Color.clear.frame(width: 1, height: 1) }
+                        GuideProgress()
                         next(guide)
                     }
-                }
-            } else {
-                HStack(spacing: 12) {
-                    Group {
-                        if guide.canGoBack || skipsStep(guide) { leading(guide) } else { Color.clear.frame(width: 1, height: 1) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    GuideProgress()
-                    next(guide).frame(maxWidth: .infinity, alignment: .trailing)
+                    stacked(guide)
                 }
             }
         }
@@ -218,6 +263,17 @@ struct GuideBottomBar: View {
             Rectangle().fill(theme[ThemeKey.titleBarBorder]).frame(height: 1)
         }
         .devTag("Setup guide bar", tokens: [ThemeKey.inputContainerBackground, ThemeKey.titleBarBorder])
+    }
+
+    /// Where the page is, above Back and Next.
+    private func stacked(_ guide: SetupGuide) -> some View {
+        VStack(spacing: 10) {
+            GuideProgress()
+            HStack(spacing: 12) {
+                leading(guide)
+                next(guide)
+            }
+        }
     }
 
     /// Set Up Vela's Choose a Nickname: Skip, on to the look pages.
