@@ -102,6 +102,12 @@ public struct ISupport: Sendable, Hashable {
     }
 
     public var chatHistoryLimit: Int? { tokens["CHATHISTORY"].flatMap(Int.init) }
+    /// What `CHATHISTORY` takes to say where a page starts (`MSGREFTYPES`,
+    /// in the server's order of preference): `timestamp`, `msgid`. Empty
+    /// when it doesn't say.
+    public var messageReferenceTypes: [String] {
+        tokens["MSGREFTYPES"].map { $0.split(separator: ",").map { $0.lowercased() } } ?? []
+    }
     public var botMode: Character? { tokens["BOT"]?.first }
     public var nickLength: Int? { tokens["NICKLEN"].flatMap(Int.init) }
     public var utf8Only: Bool { tokens["UTF8ONLY"] != nil }
