@@ -137,15 +137,19 @@ struct MissedConversations {
 ///
 /// - **Channels** as they're joined, and **private conversations** open
 ///   here once connected, ask for what was said after the newest message
-///   Vela has there (``catchUpPoint(for:received:)``): first the newest page
-///   (`LATEST <target> timestamp=…`), then, while pages come back full, the
-///   page before the oldest so far (`BEFORE`), until a page reaches that
-///   message or comes back short. With nothing to go by, the newest page
-///   (`LATEST <target> *`) is all, and older ones load as you scroll up.
+///   Vela has there, or, with none (after a relaunch with history off),
+///   after where you'd read
+///   (``catchUpPoint(for:received:readAt:)``): first the newest
+///   page (`LATEST <target> timestamp=…`), then, while pages come back
+///   full, the page before the oldest so far (`BEFORE`), until a page
+///   reaches that point or comes back short. With nothing to go by (never
+///   read), the newest page (`LATEST <target> *`) is all, and older ones
+///   load as you scroll up.
 /// - **Private conversations not open here**: `CHATHISTORY TARGETS` lists
-///   who messaged you since the newest message Vela has on the network, and
-///   each catches up the same way, opening with its first message. One you
-///   closed stays closed unless there's something newer than what it had.
+///   who messaged you since the newest message Vela has on the network (or,
+///   with none, the newest read position there), and each catches up the
+///   same way, opening with its first message. One you closed stays closed
+///   unless there's something newer than what it had.
 /// - **Taking turns.** A channel's first page goes as it's joined, as it
 ///   always has. The pages after it, and the first pages of conversations
 ///   TARGETS found, take turns, ``catchUpPagesAtOnce`` at a time per
@@ -353,13 +357,14 @@ extension NetworkSession {
 
     /// Catches `buffer` up on what was said while Vela was away: a channel
     /// as it's joined, a private conversation once connected.
-    func catchUp(_ buffer: BufferModel) {
+    /// `readAt`: its read position before your JOIN (which starts one).
+    func catchUp(_ buffer: BufferModel, readAt: Date?) {
         guard supportsChatHistory, buffer.kind != .server else { return }
-        // Read before your own JOIN line is added (see catchUpPoint(for:received:)).
+        // Read before your own JOIN line is added (see catchUpPoint(for:received:readAt:)).
         let received = buffer.newestReceivedAt
         Task { [weak self] in
             guard let self else { return }
-            let floor = await self.catchUpPoint(for: buffer, received: received)
+            let floor = await self.catchUpPoint(for: buffer, received: received, readAt: readAt)
             self.startCatchUp(buffer.name, floor: floor, opensByMessage: false, received: received)
         }
     }
@@ -617,8 +622,9 @@ extension NetworkSession {
     /// Once connected: asks who messaged you since the newest message Vela
     /// has on the network (`CHATHISTORY TARGETS`). Each one with no
     /// conversation open here catches up (open ones already do), opening
-    /// with its first message. With nothing to go by (just launched, with
-    /// history not saved), there's nothing to ask.
+    /// with its first message. With no message to go by (just launched,
+    /// with history not saved), it asks from the newest read position on
+    /// the network; with none of those either, there's nothing to ask.
     func requestMissedConversations() {
         guard supportsChatHistory, asksForMissedConversations, !isBouncerControl else { return }
         let received = newestReceivedAt

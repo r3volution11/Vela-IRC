@@ -274,7 +274,7 @@ struct HistorySavingTests {
 
     /// Connects to a scripted server with `chathistory`, joining #vela, and
     /// returns what Vela asked for when it joined.
-    private func historyRequests(_ storage: HistoryStorage, database: VelaDatabase) async throws -> (NetworkSession, MockTransport) {
+    private func historyRequests(_ storage: HistoryStorage, database: VelaDatabase, restores: Bool = false) async throws -> (NetworkSession, MockTransport) {
         let factory = MockTransportFactory { transport, _ in
             transport.setResponder { line in
                 if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time batch message-tags draft/chathistory"] }
@@ -294,6 +294,7 @@ struct HistorySavingTests {
         config.autoJoin = [AutoJoinChannel(name: "#vela")]
         let session = NetworkSession(config: config, database: database, transportFactory: factory.makeTransport)
         session.host = host
+        if restores { await session.restoreBuffers() }
         session.connect()
         try await waitUntil { factory.latest != nil }
         let transport = try #require(factory.latest)
@@ -336,6 +337,33 @@ struct HistorySavingTests {
         let (session, transport) = try await historyRequests(.loadOnly, database: try await databaseWithOldHistory(scratch))
         defer { session.shutdown() }
         #expect(channelHistory(transport) == ["CHATHISTORY LATEST #vela * 50"])
+    }
+
+    /// Where you'd read #vela and a private conversation, as a previous
+    /// launch saved them (history off saves no messages, but read
+    /// positions).
+    private func saveReadPositions(_ database: VelaDatabase, vela: Date, ada: Date) async throws {
+        try await database.upsertBuffer(BufferRecord(networkID: config.id, name: "#vela", foldedName: "#vela", kind: "channel", lastReadAt: vela))
+        try await database.upsertBuffer(BufferRecord(networkID: config.id, name: "ada", foldedName: "ada", kind: "query", lastReadAt: ada))
+    }
+
+    /// After a relaunch with history off, nothing saved says where the
+    /// messages stopped: each conversation catches up from where you'd
+    /// read it, and who messaged you is looked for from the newest of
+    /// those.
+    @Test(arguments: [HistoryStorage.memoryOnly, .loadOnly])
+    func offCatchesUpFromWhereYouReadAfterARelaunch(_ storage: HistoryStorage) async throws {
+        let scratch = try ScratchDatabase()
+        defer { scratch.cleanup() }
+        let database = storage == .loadOnly ? try await databaseWithOldHistory(scratch) : try scratch.open()
+        let vela = Date(timeIntervalSince1970: 1_800_000_000), ada = Date(timeIntervalSince1970: 1_800_000_500)
+        try await saveReadPositions(database, vela: vela, ada: ada)
+        let (session, transport) = try await historyRequests(storage, database: database, restores: true)
+        defer { session.shutdown() }
+        try await waitUntil { channelHistory(transport).count == 2 && transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS") } }
+        #expect(channelHistory(transport).contains("CHATHISTORY LATEST #vela timestamp=\(IRCTime.format(vela)) 50"))
+        #expect(channelHistory(transport).contains { $0.hasPrefix("CHATHISTORY LATEST ada timestamp=\(IRCTime.format(ada)) ") })
+        #expect(transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS ") && $0.contains(" timestamp=\(IRCTime.format(ada)) ") })
     }
 
     @Test func offCatchesUpFromWhatArrivedThisSession() async throws {

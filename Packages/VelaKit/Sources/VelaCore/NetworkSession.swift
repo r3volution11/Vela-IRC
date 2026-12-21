@@ -199,7 +199,7 @@ public final class NetworkSession: Identifiable {
     /// `writeBuffer`).
     @ObservationIgnored private var bufferWrites: Task<Void, Never>?
     /// The newest message received since launch, in any buffer (see
-    /// ``catchUpPoint(for:received:)``).
+    /// ``catchUpPoint(for:received:readAt:)``).
     @ObservationIgnored private(set) var newestReceivedAt: Date?
     /// Channels Vela sent PART for (removed, or parted on a bouncer after
     /// connecting) whose PART the server hasn't confirmed yet (folded
@@ -427,6 +427,9 @@ public final class NetworkSession: Identifiable {
     }
 
     @ObservationIgnored private var hasRestoredBuffers = false
+    /// The newest read position saved in the network's conversations, as
+    /// they were restored: about when Vela was last there.
+    @ObservationIgnored private(set) var savedReadPosition: Date?
 
     private func applyRestoredBuffers(_ records: [BufferRecord]) {
         guard !hasRestoredBuffers else { return }
@@ -437,6 +440,9 @@ public final class NetworkSession: Identifiable {
             if record.isHidden {
                 hiddenChannels.append(HiddenChannel(record: record, id: BufferID(networkID: id, foldedName: folded)))
                 continue
+            }
+            if let read = record.lastReadAt, read > .distantPast, read > (savedReadPosition ?? .distantPast) {
+                savedReadPosition = read
             }
             let kind = BufferKind(rawValue: record.kind) ?? .channel
             let buffer = ensureBuffer(name: record.name, kind: kind, persist: false)
@@ -777,7 +783,7 @@ public final class NetworkSession: Identifiable {
             }
         }
         if supportsChatHistory {
-            for query in queries { catchUp(query) }
+            for query in queries { catchUp(query, readAt: query.lastReadAt) }
             requestMissedConversations()
         }
         requestReadMarkers()
@@ -1033,6 +1039,8 @@ public final class NetworkSession: Identifiable {
             buffer.removeAllMembers()
             buffer.memberRank = { [isupport] in isupport.rank(ofSymbol: $0.topPrefix) }
             autoRejoin[buffer.id.foldedName] = true
+            // Where it catches up from, with nothing else to go by.
+            let readBefore = buffer.lastReadAt
             // Never read before (a first join): start reading here. History
             // from before it stays read, and what a bouncer replays after
             // it next time counts as unread, even if you never open it.
@@ -1047,7 +1055,7 @@ public final class NetworkSession: Identifiable {
             if reattached { buffer.isDetached = false }
             persistBuffer(buffer)
             if supportsChatHistory {
-                catchUp(buffer)
+                catchUp(buffer, readAt: readBefore)
             } else if reattached {
                 requestPlayback(for: buffer)
             }
@@ -1514,7 +1522,7 @@ public final class NetworkSession: Identifiable {
     }
 
     /// Asks ZNC's playback module for what was said in `channel` after the
-    /// newest line Vela has from it (see ``catchUpPoint(for:received:)``).
+    /// newest line Vela has from it (see ``catchUpPoint(for:received:readAt:)``).
     /// ZNC doesn't play a channel back by itself when it reattaches one for
     /// a client with `znc.in/playback`.
     private func requestPlayback(for channel: BufferModel) {
@@ -1535,23 +1543,37 @@ public final class NetworkSession: Identifiable {
     /// or received. Only what someone said counts, never Vela's own notes:
     /// the "Disconnected" written when a dead connection finally timed out
     /// comes after messages that never arrived. While history isn't saved,
-    /// only messages received since launch count, so a relaunch asks for
-    /// the latest messages rather than for those after what was saved long
-    /// ago. A catch-up cut short (the connection dropped again) starts
-    /// again where it started. Nil asks for the latest.
+    /// only messages received since launch count, so a relaunch doesn't ask
+    /// for those after what was saved long ago. With no message to go by
+    /// (after a relaunch with history off, say), where you'd read: the
+    /// conversation's read position, or for the network the newest one,
+    /// which is about when Vela was last there (anyone who messaged you
+    /// before that has a conversation, which catches up itself). A catch-up
+    /// cut short (the connection dropped again) starts again where it
+    /// started. Nil, with none of those, asks for the latest.
     ///
     /// `received` is the buffer's (or network's) `newestReceivedAt`, read
-    /// before adding the line that prompted the fetch.
-    func catchUpPoint(for buffer: BufferModel?, received: Date?) async -> Date? {
+    /// before adding the line that prompted the fetch, and `readAt` the
+    /// buffer's read position before it (your JOIN starts one). ZNC's
+    /// playback, which has only what ZNC kept, plays all of it without a
+    /// message to go by, as before (no `readAt`).
+    func catchUpPoint(for buffer: BufferModel?, received: Date?, readAt: Date? = nil) async -> Date? {
         if let unfinished = buffer?.unfinishedCatchUpFloor { return unfinished }
-        guard historyStorage.saves, let database else { return received }
-        let saved: Date?
-        if let buffer {
-            saved = try? await database.newestMessageTime(in: buffer.id.storeKey)
-        } else {
-            saved = try? await database.newestMessageTime(networkID: id, excludingBuffer: BufferID.serverBufferName)
+        var newest = received
+        if historyStorage.saves, let database {
+            let saved: Date?
+            if let buffer {
+                saved = try? await database.newestMessageTime(in: buffer.id.storeKey)
+            } else {
+                saved = try? await database.newestMessageTime(networkID: id, excludingBuffer: BufferID.serverBufferName)
+            }
+            newest = [saved, received].compactMap { $0 }.max()
         }
-        return [saved, received].compactMap { $0 }.max()
+        if let newest { return newest }
+        // (A conversation history opened, with everything in it unread, has
+        // no real position.)
+        if buffer != nil { return readAt.flatMap { $0 > .distantPast ? $0 : nil } }
+        return savedReadPosition
     }
 
     var historyLimit: Int {
@@ -2533,7 +2555,7 @@ public final class NetworkSession: Identifiable {
     /// The database, while saved history may be read from it.
     private var historyReader: VelaDatabase? { historyStorage.loads ? database : nil }
 
-    /// Remembers the newest message (see ``catchUpPoint(for:received:)``).
+    /// Remembers the newest message (see ``catchUpPoint(for:received:readAt:)``).
     /// Vela's own notes don't count: they're stamped by this device's
     /// clock, the "Disconnected" one when Vela noticed, which can be a
     /// couple of minutes after the connection died. Nor do your own

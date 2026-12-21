@@ -28,6 +28,8 @@ final class FakeHost: SessionHost {
     var pingTimeout: Duration = .zero
     /// How long registration waits for a nickname to be chosen.
     var nickAnswerTimeout: Duration = .seconds(600)
+    /// Whether history is saved and loaded (`history.save`).
+    var historyStorage: HistoryStorage = .saveAndLoad
 
     func clientConfig(for session: NetworkSession) -> IRCClientConfig {
         var config = IRCClientConfig(host: "irc.test", port: 6667, useTLS: false, nick: session.config.nick)

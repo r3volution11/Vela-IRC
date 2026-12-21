@@ -482,14 +482,21 @@ struct ChatHistoryCatchUpTests {
         }
     }
 
-    private func connect(_ soju: FakeSoju, database: VelaDatabase? = nil, scrollback: Int = 1000) async throws -> Wired {
+    /// `config`, with `database` and `storage`: the same network launched
+    /// again, its conversations restored from the database (`restores`).
+    private func connect(
+        _ soju: FakeSoju, config: NetworkConfig? = nil, database: VelaDatabase? = nil, scrollback: Int = 1000,
+        storage: HistoryStorage = .saveAndLoad, restores: Bool = false
+    ) async throws -> Wired {
         let host = FakeHost()
         host.factory = soju.factory
+        host.historyStorage = storage
         // The test reconnects by hand, when it's ready.
         host.behavior.autoReconnect = false
         host.behavior.scrollbackInMemory = scrollback
-        let session = NetworkSession(config: Self.config, database: database, transportFactory: soju.factory.makeTransport)
+        let session = NetworkSession(config: config ?? Self.config, database: database, transportFactory: soju.factory.makeTransport)
         session.host = host
+        if restores { await session.restoreBuffers() }
         session.connect()
         try await waitUntil { soju.channels.allSatisfy { session.buffer(named: $0)?.isJoined == true } }
         return Wired(session: session, host: host, soju: soju)
@@ -1365,5 +1372,83 @@ struct ChatHistoryCatchUpTests {
         try await wired.reconnect()
         try await waitUntil { wired.session.catchingUp.isEmpty && vela.historyGapFloor != nil }
         #expect(texts(vela, prefix: "missed") == (201...1200).map { "missed \($0)" })
+    }
+
+    // MARK: A relaunch with history off
+
+    /// History off, Vela quits and opens again: with no message saved to go
+    /// by, each conversation catches up from where you'd read, a page at a
+    /// time and up to the limit, the rest left for scrolling up, and anyone
+    /// who messaged you since the newest read position gets a conversation.
+    @Test func aRelaunchWithHistoryOffCatchesUpFromWhereYouRead() async throws {
+        let soju = FakeSoju(limit: 50)
+        let database = try VelaDatabase.inMemory()
+        let config = Self.config
+        let readTo: FakeSoju.Message
+        do {
+            let wired = try await connect(soju, config: config, database: database, storage: .memoryOnly)
+            let vela = try wired.channel("#vela")
+            for index in 1...2 { soju.say("ada", in: "#vela", "read \(index)") }
+            readTo = soju.say("ada", in: "#vela", "read 3")
+            try await waitUntil { texts(vela, prefix: "read").count == 3 }
+            wired.session.markRead(vela)
+            // Heard, never read.
+            soju.say("ada", in: "#vela", "unread")
+            try await waitUntil { texts(vela, prefix: "unread").count == 1 }
+            await wired.session.flushPendingRecordsNow()
+            wired.session.shutdown()
+        }
+        // While Vela's closed.
+        for index in 1...1100 { soju.say("ada", in: "#vela", "missed \(index)") }
+        soju.message(from: "erin", "are you there?")
+        let asked = soju.requests.count
+
+        let wired = try await connect(soju, config: config, database: database, storage: .memoryOnly, restores: true)
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let vela = try wired.channel("#vela")
+        try await waitUntil {
+            session.catchingUp.isEmpty && session.missedConversations == nil && session.buffer(named: "erin")?.lines.isEmpty == false
+        }
+        let requests = Array(soju.requests.dropFirst(asked))
+        #expect(requests.first { $0.contains(" #vela ") } == "CHATHISTORY LATEST #vela timestamp=\(FakeSoju.stamp(readTo.ms)) 50")
+        // (Asked as soon as Vela's welcomed, before the server says its limit.)
+        #expect(requests.contains { $0.hasPrefix("CHATHISTORY TARGETS ") && $0.contains(" timestamp=\(FakeSoju.stamp(readTo.ms)) ") })
+        // The newest 1,000; what's older waits for scrolling up.
+        #expect(texts(vela, prefix: "missed") == (101...1100).map { "missed \($0)" })
+        #expect(vela.historyGapFloor.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) } == readTo.ms)
+        #expect(vela.unreadCount == 1000)
+        #expect(try texts(wired.channel("erin"), prefix: "are you") == ["are you there?"])
+
+        for _ in 0..<10 where vela.historyGapFloor != nil {
+            await session.loadOlderHistory(for: vela)
+            try await waitUntil { !vela.isLoadingHistory }
+        }
+        #expect(texts(vela, prefix: "missed") == (1...1100).map { "missed \($0)" })
+        #expect(texts(vela, prefix: "unread") == ["unread"])
+    }
+
+    /// A conversation with no read position (a private one someone
+    /// opened, never looked at): its newest page, as before.
+    @Test func aRelaunchWithHistoryOffAndNothingReadFetchesTheNewest() async throws {
+        let soju = FakeSoju(limit: 50)
+        let database = try VelaDatabase.inMemory()
+        let config = Self.config
+        do {
+            let wired = try await connect(soju, config: config, database: database, storage: .memoryOnly)
+            soju.message(from: "erin", "hello")
+            try await waitUntil { wired.session.buffer(named: "erin")?.lines.isEmpty == false }
+            #expect(try wired.channel("erin").lastReadAt == nil)
+            await wired.session.flushPendingRecordsNow()
+            wired.session.shutdown()
+        }
+        for index in 1...80 { soju.message(from: "erin", "missed \(index)") }
+        let asked = soju.requests.count
+        let wired = try await connect(soju, config: config, database: database, storage: .memoryOnly, restores: true)
+        defer { wired.session.shutdown() }
+        try await waitUntil { wired.session.catchingUp.isEmpty && wired.session.missedConversations == nil }
+        let requests = Array(soju.requests.dropFirst(asked))
+        #expect(requests.first { $0.contains(" erin ") }?.hasPrefix("CHATHISTORY LATEST erin * ") == true)
+        #expect(try texts(wired.channel("erin"), prefix: "missed") == (31...80).map { "missed \($0)" })
     }
 }
