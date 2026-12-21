@@ -125,6 +125,14 @@ struct MessageAccessibilityTests {
         #expect(label(topic, showsTime: true) == "alice changed the topic to Release day, \(spokenTime)")
     }
 
+    /// The note a channel gets when it's rejoined on a network that can't
+    /// send what was missed reads as the sentence it is.
+    @Test func theReconnectNoteReadsAsItsWritten() {
+        let note = line(nil, NetworkSession.reconnectedNote(after: 125), kind: .info)
+        #expect(label(note) == "Reconnected after 2 minutes; messages from then may be missing")
+        #expect(label(note, showsTime: true) == "Reconnected after 2 minutes; messages from then may be missing, \(spokenTime)")
+    }
+
     // MARK: The label for a row
 
     @Test func theControllerAddsTheReplyReactionsAndTranslation() {

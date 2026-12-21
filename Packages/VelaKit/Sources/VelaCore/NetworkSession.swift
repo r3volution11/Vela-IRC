@@ -210,6 +210,18 @@ public final class NetworkSession: Identifiable {
     /// (folded names), joined after connecting: Vela doesn't send JOINs to
     /// bouncers otherwise, and the bouncer may have left them.
     @ObservationIgnored var pendingJoins: Set<String> = []
+    /// Channels Vela joins again by itself as this connection starts (folded
+    /// names): their JOIN comes quietly (NetworkSession+Rejoins.swift).
+    @ObservationIgnored var quietRejoins: Set<String> = []
+    /// Channels joined quietly whose topic hasn't come yet (folded names):
+    /// it shows only if it isn't the one Vela knew.
+    @ObservationIgnored var quietJoinTopics: Set<String> = []
+    /// When the last connection that registered ended, and the channels it
+    /// was in (folded names), for the note a channel rejoined quietly gets
+    /// when what was missed can't be fetched. Nil until a connection this
+    /// run ends, so a launch has none.
+    @ObservationIgnored var connectionLostAt: Date?
+    @ObservationIgnored var joinedWhenLost: Set<String> = []
     /// Channels you asked for the modes of with `/mode` (folded names),
     /// until the creation time that ends the answer. Only these answers
     /// show: a bouncer replays the same numerics on its own.
@@ -632,6 +644,8 @@ public final class NetworkSession: Identifiable {
             }
             host?.sessionDidChangeConnection(self)
         case .disconnected(let reason):
+            // Before the channels below are marked as not joined.
+            connectionEnded(wasRegistered: connectedAt != nil)
             connectionState = .disconnected
             connectedAt = nil
             failChannelLists("\(displayName) disconnected.")
@@ -663,7 +677,8 @@ public final class NetworkSession: Identifiable {
             } else {
                 info("Disconnected", in: serverBuffer)
             }
-            for buffer in channels { info("Disconnected", in: buffer) }
+            // Only the console says so: the channels have the connection
+            // bubble, and are rejoined quietly.
             scheduleReconnectIfNeeded()
             host?.sessionDidChangeConnection(self)
         case .registered(let nick):
@@ -757,6 +772,7 @@ public final class NetworkSession: Identifiable {
         // What you did on a bouncer while disconnected goes to it now: parts
         // of channels you removed and detaches of channels you left.
         sendPendingBouncerChanges()
+        noteQuietRejoins(toJoin.map(\.0))
         if config.bouncerKind == .none {
             for (channel, key) in toJoin {
                 send(IRCMessage(command: "JOIN", params: key.map { [channel, $0] } ?? [channel]))
@@ -1059,6 +1075,8 @@ public final class NetworkSession: Identifiable {
             } else if reattached {
                 requestPlayback(for: buffer)
             }
+            // Joined again by itself: no line (NetworkSession+Rejoins.swift).
+            if noteOwnJoin(buffer) { return }
         } else if !isHistory {
             buffer.setMember(Member(nick: source.nick, userHost: source.userHost, account: account ?? message.account, realname: realname), forKey: fold(source.nick))
         }
@@ -1325,11 +1343,19 @@ public final class NetworkSession: Identifiable {
             let own = self.buffer(named: channel)
             info(own == nil ? "\(channel) was created \(created)" : "Created \(created)", in: own ?? active, kind: .mode)
         case "331":
-            if let channel = params.first, let buffer = buffer(named: channel) { buffer.topic = nil }
+            if let channel = params.first, let buffer = buffer(named: channel) {
+                quietJoinTopics.remove(buffer.id.foldedName)
+                buffer.topic = nil
+            }
         case "332":   // RPL_TOPIC
             if params.count >= 2, let buffer = buffer(named: params[0]) {
+                let known = buffer.topic
                 buffer.topic = params[1]
-                info("Topic: \(params[1])", in: buffer, kind: .topic)
+                // Rejoined quietly: only a topic that changed meanwhile, or
+                // one Vela didn't know (after a launch).
+                if quietJoinTopics.remove(buffer.id.foldedName) == nil || known != params[1] {
+                    info("Topic: \(params[1])", in: buffer, kind: .topic)
+                }
             }
         case "333":
             if params.count >= 2, let buffer = buffer(named: params[0]) {
@@ -1360,6 +1386,12 @@ public final class NetworkSession: Identifiable {
                     }
                     return member
                 })
+                // Rejoined quietly with no topic before the member list:
+                // it was cleared while Vela was away.
+                if quietJoinTopics.remove(buffer.id.foldedName) != nil {
+                    buffer.topic = nil
+                    buffer.topicSetBy = nil
+                }
             }
             pendingNames.removeValue(forKey: key)
         case "433":
@@ -1981,6 +2013,7 @@ public final class NetworkSession: Identifiable {
             let bouncerHasIt = isBouncer && (buffer.isJoined || buffer.isDetached || rejoins(buffer))
             cancelDetach(folded)
             pendingJoins.remove(folded)
+            quietRejoins.remove(folded)
             if isConnected, buffer.isJoined || bouncerHasIt {
                 send(IRCMessage(command: "PART", params: [buffer.name]))
                 partingChannels.insert(folded)
