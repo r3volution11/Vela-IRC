@@ -10,8 +10,8 @@ import VelaIRC
 import VelaStore
 
 /// An IRC server over `MockTransport`, without a bouncer: it answers JOIN
-/// with the channel's topic and members, and MODE with its modes and
-/// creation time, as servers do. With `chathistory` it offers
+/// with the channel's topic and members, MODE with its modes and creation
+/// time, and PING with PONG, as servers do. With `chathistory` it offers
 /// `draft/chathistory` and answers every request with an empty page.
 /// With `joinsYouIn`, it's a bouncer like ZNC: it joins you into those
 /// channels as you connect.
@@ -110,6 +110,9 @@ final class FakeIRCd: Sendable {
             return box.state.withLock { state in
                 words[1].split(separator: ",").flatMap { burst(joining: String($0), nick: nick, state: &state) }
             }
+        }
+        if words.first == "PING", words.count >= 2 {
+            return [":irc.test PONG irc.test :\(words[1])"]
         }
         if words.first == "MODE", words.count == 2, words[1].hasPrefix("#") {
             return [":irc.test 324 \(nick) \(words[1]) +nt", ":irc.test 329 \(nick) \(words[1]) 1600000000"]
@@ -483,6 +486,51 @@ struct QuietRejoinTests {
         // it, as it was above "Disconnected" before.
         let note = try #require(vela.lines.first { $0.text == Self.gapNote })
         #expect(note.time > readAt)
+    }
+
+    // MARK: Kept open in the background
+
+    /// iOS suspended Vela with the connection open, and the server answers
+    /// the check when Vela is back: that's no reconnect, so no note, and
+    /// what was said meanwhile comes in as it was said.
+    @Test func aConnectionThatAnswersAfterASuspensionAddsNothing() async throws {
+        let server = FakeIRCd(topics: ["#vela": "Welcome"])
+        let wired = try await connect(server)
+        defer { wired.session.shutdown() }
+        let vela = try wired.channel("#vela")
+        let start = vela.lines.count
+
+        wired.session.stayConnectedWhileSuspended()
+        server.send(":alice!a@host PRIVMSG #vela :said while you were away")
+        wired.session.checkConnectionAfterSuspension()
+        try await waitUntil { !wired.session.keptThroughSuspension }
+
+        let added = try await wired.lines(in: vela, after: start, through: "back")
+        #expect(added.map(\.text) == ["said while you were away"])
+        #expect(!server.sent.contains { $0.hasPrefix("QUIT") })
+        #expect(server.sent.filter { $0.hasPrefix("JOIN ") }.count == 1, "no rejoin")
+    }
+
+    /// The connection closed while Vela was suspended, so it's replaced as
+    /// Vela comes back: that's a reconnect, rejoined quietly, with the
+    /// note where what was said meanwhile can't be fetched.
+    @Test func aConnectionReplacedAfterASuspensionRejoinsQuietly() async throws {
+        let server = FakeIRCd(topics: ["#vela": "Welcome"])
+        let wired = try await connect(server)
+        defer { wired.session.shutdown() }
+        let vela = try wired.channel("#vela")
+
+        wired.session.stayConnectedWhileSuspended()
+        try await wired.drop()
+        let start = vela.lines.count
+        vela.isTopicProtected = nil
+        wired.host.behavior.autoReconnect = true
+        wired.session.checkConnectionAfterSuspension()
+        try await wired.settle()
+
+        let added = try await wired.lines(in: vela, after: start, through: "back")
+        #expect(added.map(\.text) == [Self.gapNote])
+        #expect(server.sent.filter { $0.hasPrefix("JOIN ") }.count == 2)
     }
 
     // MARK: Launching
