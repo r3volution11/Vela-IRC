@@ -76,7 +76,7 @@ struct TimestampPositionRows: View {
         )
     }
 
-    /// "Classic: Left · Compact columns: Left".
+    /// "Classic: Left · Columns: Left".
     private func summary(of layouts: [ChatLayout]) -> String {
         layouts.compactMap { layout in
             guard let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout) else { return nil }
@@ -100,7 +100,7 @@ struct TimestampPositionRows: View {
         switch layout {
         case .classic: "Classic"
         case .grouped: "Modern"
-        case .columns: "Compact columns"
+        case .columns: "Columns"
         case .custom: "Custom"
         }
     }
@@ -111,7 +111,7 @@ struct TimestampPositionRows: View {
         case .grouped: Platform.isMac
             ? "Where times go in Modern: on a group's first message. Hover the others to see theirs."
             : "Where times go in Modern: on a group's first message. Point at the others with a trackpad or mouse to see theirs."
-        case .columns: "Where times go in Compact columns. Each layout keeps its own."
+        case .columns: "Where times go in Columns. Each layout keeps its own."
         case .custom: "In Custom, the message format says where the time goes."
         }
     }

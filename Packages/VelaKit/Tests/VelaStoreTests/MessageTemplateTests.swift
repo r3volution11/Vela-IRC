@@ -257,6 +257,8 @@ struct MessageTemplateTests {
         #expect(SettingsCatalog.descriptor(forKey: "chat.customFormat")?.enumValues == ["nameAbove", "instantMessage", "timeAfter", "logFile", "custom"])
         #expect(SettingsCatalog.descriptor(forKey: "chat.layout")?.enumValues?.contains("custom") == true)
         #expect(MessageTemplateKind.allCases.map(\.settingKey.key) == ["chat.messageTemplate", "chat.actionTemplate", "chat.noticeTemplate"])
+        // Written out in SettingKeys for the website's reference: Name Above's.
+        #expect(SettingKey.chatMessageTemplate.defaultValue == CustomMessageFormat.nameAbove.templates?.message)
     }
 
     /// The JSON editor's warnings for a template with a problem.

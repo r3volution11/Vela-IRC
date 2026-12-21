@@ -281,9 +281,9 @@ final class AppInstances {
             }
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
-            // --format-editor a|b: the custom layout's format editor, opened
-            // by Settings → Messages (with --settings-pane messages).
-            uiState.demoFormatEditor = DemoArguments.formatEditorLayout(from: arguments)
+            // --format-editor: the custom layout's format editor, opened by
+            // Settings → Messages (with --settings-pane messages).
+            uiState.demoFormatEditor = DemoArguments.opensFormatEditor(from: arguments)
             // --palette buffers: Go to Conversation open over the window;
             // --palette commands: Search or Commands on its commands (⇧⌘P);
             // --command-field <text>: Search or Commands with <text> typed.

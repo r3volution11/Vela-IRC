@@ -140,7 +140,7 @@ enum DemoArguments {
                 guard let id = iterator.next(), let choice = PresetChoice.named(id, on: axis) else { continue }
                 settings.choose(choice)
             case "--select", "--tile", "--tile-arrangement", "--tile-splits", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
-                 "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument, "--format-editor",
+                 "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
                  "--santa", "--santa-still":
@@ -244,15 +244,13 @@ enum DemoArguments {
         return DiscoveryTopic.all.first { $0.id == id || $0.title.caseInsensitiveCompare(id) == .orderedSame }
     }
 
-    /// `--quick-connect "##programming"`: the demo channel Quick Connect
-    /// opens for.
-    /// `--format-editor a` or `b`: the custom layout's format editor, in
-    /// that layout (`MessageFormatEditorLayout`).
-    static func formatEditorLayout(from arguments: [String]) -> MessageFormatEditorLayout? {
-        guard let index = arguments.firstIndex(of: "--format-editor"), arguments.indices.contains(index + 1) else { return nil }
-        return MessageFormatEditorLayout(rawValue: arguments[index + 1].lowercased())
+    /// `--format-editor`: the custom layout's format editor, open.
+    static func opensFormatEditor(from arguments: [String]) -> Bool {
+        arguments.contains("--format-editor")
     }
 
+    /// `--quick-connect "##programming"`: the demo channel Quick Connect
+    /// opens for.
     static func quickConnectChannel(from arguments: [String]) -> DiscoveredChannel? {
         guard let index = arguments.firstIndex(of: "--quick-connect"), arguments.indices.contains(index + 1) else { return nil }
         return ChannelDiscovery.demoChannel(arguments[index + 1])

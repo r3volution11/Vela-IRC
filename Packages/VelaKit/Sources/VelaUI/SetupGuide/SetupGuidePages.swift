@@ -417,7 +417,10 @@ struct GuideLayoutContent: View {
             GuidePreview(step: .layout)
             SettingsCard {
                 ForEach([PresetAxis.windowLayout, .messageStyle]) { axis in
-                    QuickPresetRow(axis: axis, current: settings.currentChoice(for: axis)) { settings.choose($0) }
+                    // Custom, left out, reads as Customized.
+                    let choices = axis.setupGuideChoices
+                    let current = settings.currentChoice(for: axis).flatMap { choices.contains($0) ? $0 : nil }
+                    QuickPresetRow(axis: axis, current: current, choices: choices) { settings.choose($0) }
                 }
             }
             GuideFootnote("Settings → Presets and Layout have these, and more.")

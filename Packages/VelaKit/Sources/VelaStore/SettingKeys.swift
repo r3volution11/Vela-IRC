@@ -512,8 +512,10 @@ extension SettingKey where Value == String {
         .init("chat.timestampFormat", default: "",
               summary: "Custom timestamp format (Unicode date pattern, e.g. \"HH:mm:ss\"). Empty uses chat.clock and chat.timestampSeconds.")
     }
+    /// Its default is Name Above's (`CustomMessageFormat.nameAbove`),
+    /// written out for the website's generated reference.
     public static var chatMessageTemplate: SettingKey<String> {
-        .init("chat.messageTemplate", default: CustomMessageFormat.nameAbove.templates?.message ?? "",
+        .init("chat.messageTemplate", default: "<{nick}> [{time}]<br>{text}",
               summary: "Your own message format, for the custom layout with chat.customFormat custom. Fields: {nick}, {time} (in the timestamp format), {time:HH:mm:ss} (a date pattern of its own) and {text}, once. Markdown: **bold**, *italic*, `code`. HTML: <br>, <b>, <i>, <u>, <small> and <span class=\"…\"> with a theme color (foreground, secondary, timestamp, nick, accent, link, highlight, action, notice, event). Anything else is text. A format with a problem draws nameAbove's instead.")
     }
     public static var chatActionTemplate: SettingKey<String> {

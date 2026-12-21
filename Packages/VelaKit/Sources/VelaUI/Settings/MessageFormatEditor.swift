@@ -14,35 +14,17 @@ import VelaTheme
 // what's wrong with a template that has a problem. Edits are saved as
 // they're typed, as Settings always saves; a template with a problem draws
 // Name Above's until it's fixed.
-//
-// Two layouts, while the maintainer picks one (`MessageFormatEditorLayout`).
-
-/// How the format editor is laid out.
-enum MessageFormatEditorLayout: String, CaseIterable, Sendable {
-    /// A: one template at a time, picked above it (Message, Action,
-    /// Notice), the insert buttons under it, and the preview below.
-    case oneAtATime = "a"
-    /// B: the preview on top, all three templates under it, and a list of
-    /// what to insert beside them (under them on an iPhone).
-    case allThree = "b"
-
-    /// The one the editor opens with.
-    static let current = MessageFormatEditorLayout.oneAtATime
-}
 
 struct MessageFormatEditor: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @CompactWidth private var isCompactWidth
-    var layout = MessageFormatEditorLayout.current
 
-    /// Layout A's template.
+    /// The template being edited, picked above it.
     @State private var kind: MessageTemplateKind = .message
     @State private var selections: [MessageTemplateKind: TextSelection] = [:]
     @FocusState private var focused: MessageTemplateKind?
-    /// The template the insert buttons type into: the one last typed in.
-    @State private var target: MessageTemplateKind = .message
 
     var body: some View {
         #if os(iOS)
@@ -85,7 +67,7 @@ struct MessageFormatEditor: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
         }
-        .frame(width: layout == .allThree ? 760 : 620)
+        .frame(width: 620)
         .frame(minHeight: 560, idealHeight: 680)
         .sheetBackground(theme[ThemeKey.settingsBackground])
         #endif
@@ -104,10 +86,7 @@ struct MessageFormatEditor: View {
                 .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                 .fixedSize(horizontal: false, vertical: true)
-            switch layout {
-            case .oneAtATime: oneAtATime
-            case .allThree: allThree
-            }
+            editor
             #if os(iOS)
             resetMenu
             #endif
@@ -121,9 +100,11 @@ struct MessageFormatEditor: View {
         #endif
     }
 
-    // MARK: Layout A
+    // MARK: The template
 
-    private var oneAtATime: some View {
+    /// One template at a time (Message, Action, Notice), picked above it,
+    /// the insert buttons under it, and the preview below.
+    private var editor: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Format for", selection: $kind) {
                 ForEach(MessageTemplateKind.allCases, id: \.self) { kind in
@@ -132,10 +113,7 @@ struct MessageFormatEditor: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .onChange(of: kind) { _, kind in
-                target = kind
-                focused = kind
-            }
+            .onChange(of: kind) { _, kind in focused = kind }
             TemplateTextField(kind: kind, text: source(kind), selection: selection(kind), focused: $focused)
             TemplateProblemLine(kind: kind, source: app.settings[kind.settingKey])
             // On an iPhone they're above the keyboard instead.
@@ -148,73 +126,7 @@ struct MessageFormatEditor: View {
         }
     }
 
-    // MARK: Layout B
-
-    private var allThree: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("Preview")
-            MessageFormatSamples(templates: templates)
-            let fields = VStack(alignment: .leading, spacing: 12) {
-                ForEach(MessageTemplateKind.allCases, id: \.self) { kind in
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(kind.title)
-                            .font(.ui(size: 12, weight: .semibold))
-                            .foregroundStyle(theme[ThemeKey.settingsForeground])
-                            .accessibilityHidden(true)
-                        TemplateTextField(kind: kind, text: source(kind), selection: selection(kind), focused: $focused)
-                        TemplateProblemLine(kind: kind, source: app.settings[kind.settingKey])
-                    }
-                }
-            }
-            if isCompactWidth {
-                fields
-                insertList
-            } else {
-                HStack(alignment: .top, spacing: 18) {
-                    fields
-                        .frame(maxWidth: .infinity)
-                    insertList
-                        .frame(width: 220)
-                }
-            }
-        }
-        .onChange(of: focused) { _, kind in
-            if let kind { target = kind }
-        }
-    }
-
-    /// Layout B's insert buttons: a list by what they insert.
-    private var insertList: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Insert into \(target.title)")
-            insertGroup("Fields", TemplateInsertion.fields)
-            insertGroup("Style", TemplateInsertion.markup)
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Colors")
-                    .font(.ui(size: 11))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                FlowChips(items: MessageTemplate.ColorName.allCases.map(TemplateInsertion.color)) { insertion in
-                    InsertChip(insertion: insertion, compact: false) { insert(insertion) }
-                }
-            }
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme[ThemeKey.settingsControlBackground]))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(theme[ThemeKey.settingsBorder]))
-    }
-
-    private func insertGroup(_ title: String, _ items: [TemplateInsertion]) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title)
-                .font(.ui(size: 11))
-                .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-            FlowChips(items: items) { insertion in
-                InsertChip(insertion: insertion, compact: false) { insert(insertion) }
-            }
-        }
-    }
-
-    // MARK: Shared
+    // MARK: Inserting and resetting
 
     @ViewBuilder
     private func insertButtons(compact: Bool) -> some View {
@@ -271,16 +183,26 @@ struct MessageFormatEditor: View {
         Binding(get: { selections[kind] }, set: { selections[kind] = $0 })
     }
 
-    /// Types `insertion` where the cursor is in the target template, around
-    /// what's selected for a tag, and puts the cursor after it (inside the
-    /// tag when nothing was selected).
+    /// Types `insertion` where the cursor is in the template, around what's
+    /// selected for a tag, and puts the cursor after it (inside the tag when
+    /// nothing was selected).
     private func insert(_ insertion: TemplateInsertion) {
-        let kind = layout == .oneAtATime ? kind : target
         let binding = source(kind)
         let edit = TemplateInsertion.apply(insertion, to: binding.wrappedValue, selection: selections[kind]?.indices)
         binding.wrappedValue = edit.text
         selections[kind] = TextSelection(range: edit.selection)
+        #if os(macOS)
+        // A Mac field that takes the focus selects all its text, and the
+        // next button would wrap or replace it: the cursor goes back where
+        // the insertion left it once the field has the focus.
+        if focused != kind {
+            focused = kind
+            let kind = kind
+            Task { @MainActor in selections[kind] = TextSelection(range: edit.selection) }
+        }
+        #else
         focused = kind
+        #endif
     }
 
     private func reset(to format: CustomMessageFormat) {
@@ -404,18 +326,6 @@ private struct OptionalShortcut: ViewModifier {
             content.keyboardShortcut(shortcut)
         } else {
             content
-        }
-    }
-}
-
-/// Chips that wrap onto as many lines as they need.
-private struct FlowChips<Item: Identifiable, Chip: View>: View {
-    let items: [Item]
-    @ViewBuilder let chip: (Item) -> Chip
-
-    var body: some View {
-        ChipFlowLayout(spacing: 6, lineSpacing: 6, centered: false) {
-            ForEach(items) { item in chip(item) }
         }
     }
 }
@@ -619,7 +529,6 @@ struct CustomFormatRow: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @State private var editing = false
-    @State private var editorLayout = MessageFormatEditorLayout.current
 
     var body: some View {
         let settings = app.settings
@@ -657,14 +566,13 @@ struct CustomFormatRow: View {
             }
         }
         .sheet(isPresented: $editing) {
-            MessageFormatEditor(layout: editorLayout)
+            MessageFormatEditor()
                 .sheetCorners()
         }
         .onAppear {
-            // Demo mode's --format-editor a|b opens the editor.
-            if let layout = uiState.demoFormatEditor {
-                uiState.demoFormatEditor = nil
-                editorLayout = layout
+            // Demo mode's --format-editor opens the editor.
+            if uiState.demoFormatEditor {
+                uiState.demoFormatEditor = false
                 editing = true
             }
         }

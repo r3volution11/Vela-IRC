@@ -148,6 +148,18 @@ extension LinkSelectionTests {
             return texts
         }
 
+        /// A key equivalent, as AppKit offers one to the window before its
+        /// menus: whether something took it.
+        private func shortcut(_ characters: String, keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, in hosted: KeyboardHostedWindow) -> Bool {
+            let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: hosted.window.windowNumber, context: nil,
+                characters: characters, charactersIgnoringModifiers: characters,
+                isARepeat: false, keyCode: keyCode
+            )!
+            return hosted.window.performKeyEquivalent(with: event)
+        }
+
         /// The editor, with the keyboard and VoiceOver: every button has a
         /// name, inserting types into the template, and the line under it
         /// says what's wrong.
@@ -159,7 +171,7 @@ extension LinkSelectionTests {
                     app.settings[.chatCustomFormat] = .custom
                     app.settings[.chatMessageTemplate] = "<{nick}> {text}"
                 },
-                content: { AnyView(MessageFormatEditor(layout: .oneAtATime)) }
+                content: { AnyView(MessageFormatEditor()) }
             )
             defer { hosted.close() }
             let texts = spoken(in: hosted)
@@ -176,6 +188,14 @@ extension LinkSelectionTests {
             // With nothing selected, a field goes at the end.
             try await hosted.click("Insert the nick field")
             #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.app.settings[.chatMessageTemplate] == "<{nick}> {text}{nick}" },
+                    "\(hosted.app.settings[.chatMessageTemplate])")
+            // The shortcuts the guide lists: ⌘B puts bold's ** where the
+            // cursor is, ⇧⌘Return a line break.
+            #expect(shortcut("b", keyCode: 11, [.command], in: hosted))
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.app.settings[.chatMessageTemplate] == "<{nick}> {text}{nick}****" },
+                    "\(hosted.app.settings[.chatMessageTemplate])")
+            #expect(shortcut("\r", keyCode: 36, [.shift, .command], in: hosted))
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.app.settings[.chatMessageTemplate].hasSuffix("<br>**") },
                     "\(hosted.app.settings[.chatMessageTemplate])")
             // The problem line says what's wrong, in words.
             hosted.app.settings[.chatMessageTemplate] = "{nick}"
