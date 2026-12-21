@@ -886,7 +886,7 @@ public final class NetworkSession: Identifiable {
         let mayMention = !fromSelf && (destination?.kind ?? .channel) == .channel
         let repliesToSelf = mayMention && isReplyToSelf(message.replyTo, in: destination)
         let isHighlight = mayMention && (repliesToSelf || highlightMatcher.matches(text))
-        let line = ChatLine(
+        var line = ChatLine(
             msgid: message.msgid,
             time: message.serverTime ?? Date(),
             kind: kind,
@@ -900,11 +900,29 @@ public final class NetworkSession: Identifiable {
             tags: message.tags.filter { $0.key.hasPrefix("+") },
             isHistory: isHistory
         )
+        line.senderStatus = senderStatus(of: line, in: destination, serverTime: message.serverTime)
         guard let destination else {
             enqueue(line.record(networkID: id, bufferName: fold(target)))
             return
         }
         add(line, to: destination, repliesToSelf: repliesToSelf)
+    }
+
+    /// The status `line`'s sender has in `buffer` as it comes, for the
+    /// custom layout's `{mode}` (`ChatLine.senderStatus`): their highest
+    /// prefix symbol, or "" for none, and yours for your own lines (sent,
+    /// or echoed back). One lookup by case-folded nick. Nil, recording
+    /// nothing, for anything but what's said live in a channel whose
+    /// members are known: a `chathistory` batch or a bouncer's playback
+    /// (`isHistory`), a line whose `serverTime` is from before you joined
+    /// (a bouncer replaying a channel you attach again), one from before
+    /// the NAMES reply, and private conversations. Those show the status
+    /// the sender has now.
+    private func senderStatus(of line: ChatLine, in buffer: BufferModel?, serverTime: Date?) -> String? {
+        guard let buffer, buffer.kind == .channel, line.kind.isConversation, !line.isHistory, buffer.hasMemberList,
+              let nick = line.nick, !nick.isEmpty else { return nil }
+        if let serverTime, let joinedAt = buffer.joinedAt, serverTime < joinedAt { return nil }
+        return buffer.member(foldedNick: fold(nick))?.topPrefix.map(String.init) ?? ""
     }
 
     /// Whether a reply to `parent` (a msgid) answers one of your own lines
@@ -959,6 +977,7 @@ public final class NetworkSession: Identifiable {
         if fromSelf, !isHistory {
             buffer.isJoined = true
             buffer.removeAllMembers()
+            buffer.joinedAt = message.serverTime
             buffer.memberRank = { [isupport] in isupport.rank(ofSymbol: $0.topPrefix) }
             autoRejoin[buffer.id.foldedName] = true
             // Never read before (a first join): start reading here. History
@@ -1475,7 +1494,10 @@ public final class NetworkSession: Identifiable {
             if target.hasPrefix("*") { return }   // bouncer control messages
             if isOwnBouncerCommand(to: target, text: text) { return }
             let buffer = isupport.isChannel(target) ? ensureBuffer(name: target, kind: .channel) : ensureBuffer(name: target, kind: .query)
-            add(ChatLine(kind: kind, nick: nick, text: text, isSelf: true, replyTo: message.replyTo, tags: message.tags.filter { $0.key.hasPrefix("+") }), to: buffer)
+            var line = ChatLine(kind: kind, nick: nick, text: text, isSelf: true, replyTo: message.replyTo, tags: message.tags.filter { $0.key.hasPrefix("+") })
+            // Sent just now, by this device's clock: no server time to compare.
+            line.senderStatus = senderStatus(of: line, in: buffer, serverTime: nil)
+            add(line, to: buffer)
         case "TAGMSG":
             guard let msgid = message.replyTo, let buffer = buffer(named: target) else { return }
             if let emoji = message.tags["+draft/react"] { applyReaction(emoji: emoji, msgid: msgid, nick: nick, active: true, in: buffer) }

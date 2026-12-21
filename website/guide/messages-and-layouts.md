@@ -76,7 +76,7 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 | Field | What it shows |
 | --- | --- |
 | `{nick}` | Who sent it, in their [nick color](#colors-and-formatting) |
-| `{mode}` | Their status in the channel, the highest they have, as the network writes it: `@` for an operator, `+` for voiced and the like, in their nick color. It's empty for someone with no status and in private conversations. It's their status now, from the member list, so on older lines it can differ from what it was when they wrote, and it's empty for someone who has left. |
+| `{mode}` | Their status in the channel when they wrote, the highest they had, as the network writes it: `@` for an operator, `+` for voiced and the like, in their nick color. It's empty for someone who had none, and in private conversations. Each message keeps the status it came with, as in irssi, WeeChat and HexChat, so it stays when their status changes or they leave. A few show their status now, from the member list, or nothing for someone who has left: messages a bouncer fetched or replayed, messages saved before Vela 2.6, and any that came as you joined, before the member list. |
 | `{account}` | The account they're logged in to, from the message itself (with the IRCv3 `account-tag`) or what Vela knows of them: the server's `account-notify` and `extended-join`, your own account, and in a private conversation a channel you share. It's empty when no one knows. |
 | `{time}` | When, as your **Clock**, **Show seconds** and **Custom format** settings write it |
 | `{time:HH:mm:ss}` | When, in a [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table) of its own, such as `{time:yyyy-MM-dd HH:mm}` |

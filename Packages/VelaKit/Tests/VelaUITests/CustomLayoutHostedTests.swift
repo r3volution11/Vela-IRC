@@ -6,6 +6,7 @@ import AppKit
 import SwiftUI
 import Testing
 @testable import VelaCore
+import VelaIRC
 import VelaStore
 import VelaTestKit
 @testable import VelaUI
@@ -160,6 +161,37 @@ extension LinkSelectionTests {
             // VoiceOver says the status in words, never "at".
             #expect(spoken(in: hosted).contains { $0.hasPrefix("wren, operator, " + Self.mention) }, "\(spoken(in: hosted).sorted())")
             #expect(spoken(in: hosted).contains { $0.hasPrefix("You, owner, " + Self.next) && $0.contains("logged in as doug") })
+        }
+
+        /// A line said live records its sender's status as it came
+        /// (`ChatLine.senderStatus`) and keeps it: when wren is made an
+        /// operator, the demo's mention (history, which recorded nothing)
+        /// shows her status now, and what she said live stays as it was.
+        @Test func aLiveLineKeepsTheStatusItCameWith() async throws {
+            let hosted = try await show { settings in
+                settings[.chatLayout] = .custom
+                settings[.chatCustomFormat] = .custom
+                settings[.chatMessageTemplate] = "{mode}{nick} ({account}): {text}"
+            }
+            defer { hosted.close() }
+            let session = try #require(hosted.app.sessions.first { $0.displayName == "Libera.Chat" })
+            let vela = try #require(session.buffer(named: "#vela"))
+            let said = "said with no status"
+            session.handle(.message(IRCMessage(line: "@time=\(IRCTime.format(DemoClock.now)) :wren!wren@user/wren PRIVMSG #vela :\(said)")!, batch: nil))
+            #expect(vela.lines.last { $0.text == said }?.senderStatus == "")
+            let live = try #require(await drawn(said, in: hosted))
+            #expect(live.text == "wren (wren): " + said)
+
+            vela.updateMember(forKey: "wren") { $0.prefixes = "@" }
+            var text = ""
+            let opped = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(100)) {
+                text = currentlyDrawn(Self.mention, in: hosted)?.text ?? text
+                return text == "@wren (wren): " + Self.mention
+            }
+            #expect(opped, "\(text)")
+            #expect(currentlyDrawn(said, in: hosted)?.text == "wren (wren): " + said)
+            #expect(spoken(in: hosted).contains { $0.hasPrefix("wren, operator, " + Self.mention) })
+            #expect(spoken(in: hosted).contains { $0.hasPrefix("wren, " + said) }, "\(spoken(in: hosted).sorted())")
         }
 
         // MARK: The editor

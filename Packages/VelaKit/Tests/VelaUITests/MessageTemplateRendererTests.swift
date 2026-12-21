@@ -135,6 +135,30 @@ struct MessageTemplateRendererTests {
         #expect(fill(kinds, kind: .notice, nick: "NickServ").prefix == "-NickServ ")
     }
 
+    /// A row's `{mode}` is the status its line came with
+    /// (`ChatLine.senderStatus`), before its sender's now: "" when they had
+    /// none. A line that recorded nothing shows theirs now.
+    @Test func aRowDrawsTheStatusItsLineCameWith() {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let buffer = BufferModel(id: BufferID(networkID: UUID(), foldedName: "#vela"), name: "#vela", kind: .channel)
+        buffer.setMember(Member(nick: "alice", prefixes: "+"), forKey: "alice")
+        let controller = MessageListController(buffer: buffer, session: session)
+        controller.prepareSenders(
+            MessageListController.SenderLookup(showsMode: true, showsAccount: false, caseMapping: .rfc1459, modes: ["@": "o", "+": "v"], selfAccount: nil),
+            statusCount: buffer.memberStatusCount
+        )
+        let custom = style(.custom, custom: MessageTemplateSources(message: "<{mode}{nick}> {text}", action: "* {mode}{nick} {text}"))
+        func prefix(_ status: String?, kind: ChatLineKind = .message) -> String? {
+            let line = ChatLine(time: Self.time, kind: kind, nick: "alice", text: "hello", senderStatus: status)
+            let parts = MessageTemplateRenderer.parts(for: line, sender: controller.sender(of: line), buffer: buffer, style: custom, theme: theme)
+            return parts.prefix.map { String($0.characters) }
+        }
+        #expect(prefix("@") == "<@alice> ")
+        #expect(prefix("@", kind: .action) == "* @alice ")
+        #expect(prefix("") == "<alice> ")
+        #expect(prefix(nil) == "<+alice> ")
+    }
+
     /// The mode is drawn like the nick beside it, in its color; the account
     /// like the format's own text. Both follow the template's markup.
     @Test func modeAndAccountDrawInTheThemesColors() throws {
