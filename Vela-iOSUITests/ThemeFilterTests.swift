@@ -10,8 +10,13 @@ import XCTest
 /// portrait: on a 375-point one (a 12 mini, an SE), most of High Contrast
 /// ran off the screen's edge, and the title off the other. Each choice is
 /// on the screen, its words whole, and a button VoiceOver names that says
-/// when it's selected, at the standard and the largest text size. Written
-/// for the narrowest iPhones, and true on any:
+/// when it's selected, at the standard and the largest text size.
+///
+/// And every other segmented row in Settings, read whole off the screen
+/// the same way: under its title on an iPhone, the row's width was shared
+/// equally among its choices, and a third of a 375-point one cut Message
+/// Box's "Accent when typing" to "Accent when t…". Written for the
+/// narrowest iPhones, and true on any:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)' \
@@ -68,6 +73,116 @@ final class ThemeFilterTests: XCTestCase {
         filter.buttons["High Contrast"].tap()
         XCTAssertTrue(filter.buttons["High Contrast"].isSelected, "High Contrast, selected")
         XCTAssertFalse(filter.buttons["All"].isSelected, "All, no longer selected")
+    }
+
+    // MARK: Every segmented row
+
+    func testEverySegmentedRowIsWhole() throws {
+        try checkEverySegmentedRow(largestText: false)
+    }
+
+    func testEverySegmentedRowIsWholeAtTheLargestTextSize() throws {
+        try checkEverySegmentedRow(largestText: true)
+    }
+
+    /// The panes with segmented rows on iPhone and iPad, each with choices
+    /// that have to be among those read, so that a row that moves or goes is
+    /// noticed. (Notifications' is the Mac's Dock, and Updates isn't in App
+    /// Store builds.)
+    private static let panes: [(id: String, title: String, expected: [String])] = [
+        ("appearance", "Appearance", ["Accent when typing", "High Contrast"]),
+        ("layout", "Layout", ["Rail and Channels", "Edge to Edge", "Hidden", "Title bar", "Always", "Header", "Show a line"]),
+        ("messages", "Messages", ["24-hour", "Bottom", "Collapse", "Plus shades", "Jump to first unread"]),
+        ("media", "Media", ["Thumbnail"]),
+    ]
+
+    private func checkEverySegmentedRow(largestText: Bool) throws {
+        var problems: [String] = []
+        for pane in Self.panes {
+            let app = XCUIApplication()
+            app.launchArguments = ["--demo", "--settings-pane", pane.id] + (largestText ? Self.largestText : [])
+            app.launch()
+            let bar = app.navigationBars[pane.title]
+            XCTAssertTrue(bar.waitForExistence(timeout: 20), "Settings → \(pane.title)")
+            let read = try readSegmentedRows(in: app, below: bar, pane: pane.title, problems: &problems)
+            print("Segmented rows, \(pane.title)\(largestText ? ", largest text" : ""): read \(read.sorted())")
+            for choice in pane.expected where !read.contains(choice) {
+                problems.append("\(pane.title): no segmented row with \(choice) came into view to read")
+            }
+            app.terminate()
+        }
+        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
+    }
+
+    /// Scrolls the pane from its top to its end, a part of a screen at a
+    /// time, and reads each segmented control the first time it's in full
+    /// view: every choice a button on the screen, and its words whole where
+    /// it's drawn. Opens Timestamps' other layouts on the way, whose rows are
+    /// a little narrower. Returns the choices read.
+    private func readSegmentedRows(in app: XCUIApplication, below bar: XCUIElement, pane: String, problems: inout [String]) throws -> Set<String> {
+        let window = app.windows.firstMatch.frame
+        let top = bar.frame.maxY + 4
+        let bottom = window.maxY - 40
+        var read = Set<String>()
+        var checked = Set<String>()
+        var openedOtherLayouts = false
+        var lastPage: [CGRect] = []
+        for _ in 0..<80 {
+            let snapshot = try app.snapshot()
+            let all = Self.descendants(of: snapshot)
+            let page = all.filter { $0.elementType == .staticText }.map(\.frame)
+            if page == lastPage { return read }
+            lastPage = page
+
+            for control in all where control.elementType == .segmentedControl {
+                let frame = control.frame
+                let buttons = Self.descendants(of: control).filter { $0.elementType == .button }
+                let labels = buttons.map(\.label)
+                let key = labels.joined(separator: "|") + " at \(Int(frame.minX)), \(Int(frame.width))"
+                guard !labels.isEmpty, !checked.contains(key), frame.minY >= top, frame.maxY <= bottom else { continue }
+                checked.insert(key)
+                var wrong: [String] = []
+                for button in buttons where button.frame.minX < window.minX || button.frame.maxX > window.maxX {
+                    wrong.append("\(button.label) runs off the screen (\(button.frame))")
+                }
+                let drawn = try recognizedLines(in: frame).joined(separator: " ")
+                for label in labels where !Self.letters(drawn).contains(Self.letters(label)) {
+                    wrong.append("\(label) isn't whole")
+                }
+                if drawn.contains("…") || drawn.contains("...") { wrong.append("something is cut short") }
+                if wrong.isEmpty {
+                    read.formUnion(labels)
+                } else {
+                    problems.append("\(pane): \(labels.joined(separator: ", ")), which reads \"\(drawn)\": \(wrong.joined(separator: "; "))")
+                    shot("\(pane), \(labels.joined(separator: ", "))")
+                }
+            }
+
+            let showOthers = app.buttons["Show other layouts' timestamp positions"]
+            if !openedOtherLayouts, showOthers.exists, showOthers.frame.minY >= top, showOthers.frame.maxY <= bottom {
+                showOthers.tap()
+                openedOtherLayouts = true
+                lastPage = []
+                continue
+            }
+            // Up by a little over half a screen, in which every control is
+            // in full view at least once, with no fling.
+            let start = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+            let end = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTFail("\(pane) never came to its end")
+        return read
+    }
+
+    private static func descendants(of node: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        node.children.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    /// Just the letters and digits, lowercased: what text recognition reads
+    /// the same whatever it makes of spaces and hyphens.
+    private static func letters(_ text: String) -> String {
+        String(text.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
     }
 
     /// Drags the page up, a part of a screen at a time with no fling, until

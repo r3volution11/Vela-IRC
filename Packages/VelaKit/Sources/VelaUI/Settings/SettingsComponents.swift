@@ -652,18 +652,21 @@ struct SettingsSliderRow: View {
 /// SwiftUI's segmented picker at its own width.
 struct WordWidthSegmentedPicker<Value: Hashable>: View {
     let label: String
+    /// What VoiceOver says after a segment's name, as a row's detail.
+    var hint: String?
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
 
-    init(_ label: String, selection: Binding<Value>, options: [(value: Value, label: String)]) {
+    init(_ label: String, hint: String? = nil, selection: Binding<Value>, options: [(value: Value, label: String)]) {
         self.label = label
+        self.hint = hint
         self._selection = selection
         self.options = options
     }
 
     var body: some View {
         #if os(iOS)
-        WordWidthSegmentedControl(label: label, options: options, selection: $selection)
+        WordWidthSegmentedControl(label: label, hint: hint, options: options, selection: $selection)
         #else
         Picker(label, selection: $selection) {
             ForEach(options, id: \.value) { option in
@@ -681,6 +684,7 @@ struct WordWidthSegmentedPicker<Value: Hashable>: View {
 #if os(iOS)
 private struct WordWidthSegmentedControl<Value: Hashable>: UIViewRepresentable {
     let label: String
+    let hint: String?
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
 
@@ -710,6 +714,9 @@ private struct WordWidthSegmentedControl<Value: Hashable>: UIViewRepresentable {
 
     func updateUIView(_ control: UISegmentedControl, context: Context) {
         context.coordinator.control = self
+        control.accessibilityHint = hint
+        // `.disabled` (a row's `themedDisabled`) reaches UIKit only this way.
+        control.isEnabled = context.environment.isEnabled
         let index = options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
         if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
     }
@@ -734,17 +741,33 @@ struct SettingsSegmentedRow<Value: Hashable>: View {
 
     var body: some View {
         SettingsRow(title, detail: detail, labelsControl: true) {
-            Picker(title, selection: $selection) {
-                ForEach(options, id: \.value) { option in
-                    Text(option.label).tag(option.value)
-                }
+            #if os(iOS)
+            // Segments all as wide as the widest where that fits, and
+            // otherwise each as wide as its words: under the title on a
+            // 375-point iPhone, a third of the row cut "Accent when typing"
+            // to "Accent when t…", where None and Subtle had room to spare.
+            ViewThatFits(in: .horizontal) {
+                picker
+                WordWidthSegmentedPicker(title, hint: detail, selection: $selection, options: options)
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             // Under the title on an iPhone: as wide as the row.
             .fixedSize(horizontal: !isCompactWidth, vertical: true)
-            .accessibilityHint(detail ?? "")
+            #else
+            picker
+                .fixedSize(horizontal: !isCompactWidth, vertical: true)
+            #endif
         }
+    }
+
+    private var picker: some View {
+        Picker(title, selection: $selection) {
+            ForEach(options, id: \.value) { option in
+                Text(option.label).tag(option.value)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .accessibilityHint(detail ?? "")
     }
 }
 
