@@ -18,7 +18,8 @@ import Testing
         at offset: TimeInterval,
         in buffer: BufferKey? = nil,
         msgid: String? = nil,
-        nick: String = "alice"
+        nick: String = "alice",
+        kind: String = "privmsg"
     ) -> MessageRecord {
         let buffer = buffer ?? channel
         return MessageRecord(
@@ -26,7 +27,7 @@ import Testing
             bufferName: buffer.foldedName,
             msgid: msgid,
             time: base.addingTimeInterval(offset),
-            kind: "privmsg",
+            kind: kind,
             nick: nick,
             text: text
         )
@@ -124,7 +125,14 @@ import Testing
         #expect(try await db.newestMessageTime(in: channel) == nil)
         #expect(try await db.newestMessageTime(networkID: network) == nil)
 
-        try await db.append([message("a", at: 5), message("b", at: 9, in: query), message("c", at: 2)])
+        try await db.append([
+            message("a", at: 5, kind: "message"), message("b", at: 9, in: query, kind: "action"), message("c", at: 2, kind: "notice"),
+            // Vela's own notes, stamped by this device's clock (a
+            // "Disconnected" once a dead connection timed out), and events
+            // the server's history doesn't hold don't count.
+            message("Disconnected", at: 7, kind: "info"), message("Disconnected: Ping timeout", at: 12, kind: "error"),
+            message("ada joined", at: 11, in: query, kind: "join"),
+        ])
         #expect(try await db.newestMessageTime(in: channel) == base.addingTimeInterval(5))
         #expect(try await db.newestMessageTime(in: query) == base.addingTimeInterval(9))
         #expect(try await db.newestMessageTime(networkID: network) == base.addingTimeInterval(9))
