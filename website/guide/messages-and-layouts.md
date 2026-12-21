@@ -165,7 +165,7 @@ Each channel keeps the most recent **1,000** messages in memory (**Messages kept
 
 **Save message history**, in **Settings → Messages → History**, decides whether messages are kept on your device:
 
-- **Off** (the default for new installs): messages, reactions, link previews and [Activity](/guide/activity) live in memory while Vela is open. When you connect again, a [bouncer](/guide/bouncers) or a server with `chathistory` sends the latest messages, and older ones as you scroll up. Without one, a channel starts empty after a restart.
+- **Off** (the default for new installs): messages, reactions, link previews and [Activity](/guide/activity) live in memory while Vela is open. When you connect again after a restart, a [bouncer](/guide/bouncers) or a server with `chathistory` sends what was said in each conversation since you stopped reading it, up to 1,000 messages (the latest, in a private conversation you've never read), and older ones as you scroll up. Without one, a channel starts empty after a restart.
 - **On:** they're saved in a local database on your device, as Vela always did before this setting existed. If you used Vela then, it's on for you, so nothing changed. Activity is saved too, so it's still there after a restart.
 
 Either way, Vela saves your channels and conversations, where you stopped reading, and whether each is muted, so unread counts, the **New** line and [Catch Me Up](/guide/apple-intelligence#catch-me-up) still work with what a bouncer replays. In settings.json it's [`history.save`](/reference/settings#history.save); in the [command palette](/guide/command-palette), **Chat: Save Message History**.
