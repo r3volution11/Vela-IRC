@@ -44,6 +44,7 @@ struct PresetAxesTests {
             "messageStyle.modern": ["chat.layout": "grouped", "chat.monospace": false],
             "messageStyle.classic": ["chat.layout": "classic", "chat.monospace": true],
             "messageStyle.columns": ["chat.layout": "columns", "chat.monospace": false],
+            "messageStyle.custom": ["chat.layout": "custom", "chat.monospace": false],
             "density.compact": ["chat.lineSpacing": 2, "chat.messageSpacing": 4],
             "density.standard": ["chat.lineSpacing": 3, "chat.messageSpacing": 10],
             "density.comfortable": ["chat.lineSpacing": 6, "chat.messageSpacing": 18],
@@ -54,7 +55,7 @@ struct PresetAxesTests {
             #expect(choice.values == expected[choice.qualifiedID], "\(choice.qualifiedID)")
         }
         #expect(PresetAxis.windowLayout.choices.map(\.name) == ["Sidebar", "Tabs on Top", "Tabs in Title Bar", "Focus"])
-        #expect(PresetAxis.messageStyle.choices.map(\.name) == ["Modern", "Classic IRC", "Columns"])
+        #expect(PresetAxis.messageStyle.choices.map(\.name) == ["Modern", "Classic IRC", "Columns", "Custom"])
         #expect(PresetAxis.density.choices.map(\.name) == ["Compact", "Standard", "Comfortable"])
     }
 

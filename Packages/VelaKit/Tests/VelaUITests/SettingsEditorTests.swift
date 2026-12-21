@@ -153,7 +153,7 @@ struct SettingsEditorSearchTests {
         }
         #expect(kind("chat.showTimestamps") == .toggle)
         #expect(kind("input.autocorrect") == .followsSystem)
-        #expect(kind("chat.layout") == .menu(["classic", "grouped", "columns"]))
+        #expect(kind("chat.layout") == .menu(["classic", "grouped", "columns", "custom"]))
         #expect(kind("chat.fontSize") == .number(range: 9...28, integer: false))
         #expect(kind("history.retentionDays") == .number(range: 0...3650, integer: true))
         #expect(kind("chat.fontFamily") == .suggestedString(.fontFamilies))

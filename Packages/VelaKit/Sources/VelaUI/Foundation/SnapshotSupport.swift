@@ -103,6 +103,14 @@ enum SnapshotSupport {
                     .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
             )
             defaultSize = CGSize(width: 760, height: 680)
+        } else if let layout = DemoArguments.formatEditorLayout(from: arguments), value(after: "--settings-pane") == nil {
+            // The custom layout's format editor, a sheet, drawn on its own.
+            uiState.demoFormatEditor = nil
+            content = AnyView(
+                SheetSnapshot(content: MessageFormatEditor(layout: layout))
+                    .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: services, isPrimary: false)
+            )
+            defaultSize = CGSize(width: layout == .allThree ? 760 : 620, height: 720)
         } else if arguments.contains("--recap") {
             content = AnyView(
                 RecapSnapshotView(scope: recapScope(app: app), expandsDetail: arguments.contains("--recap-detail"))

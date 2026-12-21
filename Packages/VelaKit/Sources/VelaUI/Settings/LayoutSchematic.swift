@@ -959,6 +959,7 @@ struct SchematicPainter {
         case .classic: drawClassic(in: &layer, rect: rect, bleed: bleed)
         case .grouped: drawGrouped(in: &layer, rect: rect, bleed: bleed)
         case .columns: drawColumns(in: &layer, rect: rect, bleed: bleed)
+        case .custom: drawCustom(in: &layer, rect: rect, bleed: bleed)
         }
     }
 
@@ -1085,6 +1086,63 @@ struct SchematicPainter {
                 if height > 0 { y += height + 3 }
             }
             y += 7
+        }
+    }
+
+    /// Name Above, the custom layout's first format: every message its own
+    /// `<nick> [time]` line, dimmed brackets around the nick, the message
+    /// below.
+    private func drawCustom(in context: inout GraphicsContext, rect: CGRect, bleed: Double) {
+        let messages: [Int] = [1, 2, 1, 1, 2, 1, 1]
+        let linkMessage = 1, mentionMessage = 3, unreadMessage = 3
+        let punctuation = color(ThemeKey.chatSecondaryForeground).opacity(0.8)
+        var y = rect.minY + 1
+        for (message, lines) in messages.enumerated() {
+            if message == unreadMessage {
+                guard y + 18 <= rect.maxY else { break }
+                unreadMarker(&context, rect: rect, y: y - 1.5)
+                y += 5
+            }
+            // Only messages whose name line and first line fit.
+            guard y + 12 <= rect.maxY else { break }
+            if message == mentionMessage {
+                mentionBand(&context, rect: rect, bleed: bleed, y: y - 2.5, height: 8 + Double(lines) * 7 + 1)
+            }
+            let textX = rect.minX + (config.showAvatars ? 17 : 0)
+            if config.showAvatars {
+                let avatar = CGRect(x: rect.minX, y: y, width: 13, height: 13)
+                context.fill(Path(ellipseIn: avatar), with: .color(nickColor(message).opacity(0.35)))
+                context.stroke(Path(ellipseIn: avatar.insetBy(dx: 0.4, dy: 0.4)), with: .color(nickColor(message).opacity(0.6)), lineWidth: 0.8)
+            }
+            var x = textX
+            bar(&context, x, y + 0.75, 2, 3.5, punctuation)
+            x += 3.5
+            let nickWidth = [16.0, 21, 13, 19][message % 4]
+            bar(&context, x, y + 0.5, nickWidth, 4, nickColor(message))
+            x += nickWidth + 1.5
+            bar(&context, x, y + 0.75, 2, 3.5, punctuation)
+            x += 5
+            if config.showTimestamps {
+                bar(&context, x, y + 1.25, 16, 3, color(ThemeKey.chatTimestamp))
+            }
+            y += 8
+            for line in 0..<lines {
+                let seed = message * 3 + line
+                let width = (rect.maxX - textX) * Self.widths[seed % Self.widths.count]
+                if message == linkMessage && line == 0 {
+                    textWithLink(&context, x: textX, y: y, width: max(width, 60), seed: seed)
+                } else if message == mentionMessage && line == 0 {
+                    textWithMention(&context, x: textX, y: y, width: width, seed: seed)
+                } else {
+                    text(&context, x: textX, y: y, width: width, height: 4, color: bodyText, seed: seed)
+                }
+                y += 7
+            }
+            if message < Self.attachments.count {
+                let height = drawAttachment(message, in: &context, x: textX, y: y + 1, maxWidth: rect.maxX - textX, maxY: rect.maxY)
+                if height > 0 { y += height + 3 }
+            }
+            y += 5
         }
     }
 

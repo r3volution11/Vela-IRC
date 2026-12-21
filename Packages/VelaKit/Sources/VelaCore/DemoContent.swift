@@ -393,4 +393,26 @@ extension AppModel {
         libera.add(ChatLine(time: DemoClock.now, kind: .error, text: NickPrompt.explanation(request, network: libera.displayName)), to: libera.serverBuffer)
         if selectsConsole { select(libera.serverBuffer) }
     }
+
+    /// Demo mode's `--format-samples`: a notice and a message from a long
+    /// nick in the conversation that's open, among its last lines, for
+    /// pictures of the custom layout's formats (#vela has messages, an
+    /// action and a mention of you already).
+    public func addFormatSamplesForDemo() {
+        guard isDemo, let buffer = selectedBuffer else { return }
+        let now = DemoClock.now
+        buffer.insertSorted([
+            ChatLine(
+                msgid: "demo-format-notice", time: now.addingTimeInterval(-4.5 * 60), kind: .notice,
+                nick: "ChanServ", userHost: "ChanServ@services.libera.chat",
+                text: "[\(buffer.name)] Welcome! Be kind, and the topic has the links.", isHistory: true
+            ),
+            ChatLine(
+                msgid: "demo-format-long", time: now.addingTimeInterval(-3.5 * 60), kind: .message,
+                nick: "a_rather_long_nickname", userHost: "a_rather_long_nickname@user/a_rather_long_nickname",
+                text: "a long nick and a longer message, so you can see how the format sits beside a name like this one and where the text goes when it wraps past the edge",
+                isHistory: true
+            ),
+        ])
+    }
 }

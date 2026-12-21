@@ -32,6 +32,10 @@ public struct ChatStyle: Equatable {
     public var classicTimestampPosition: TimestampPosition = .left
     public var groupedTimestampPosition: TimestampPosition = .top
     public var columnsTimestampPosition: TimestampPosition = .left
+    /// What the custom layout draws each message with (`chat.customFormat`
+    /// and, for your own, `chat.messageTemplate`, `chat.actionTemplate`
+    /// and `chat.noticeTemplate`), parsed once.
+    public var customTemplates: MessageTemplateSet = .fallback
     public var joinPart: JoinPartDisplay = .collapse
     public var colorNicks = true
     /// Color the nicks of people here where messages mention them
@@ -110,6 +114,14 @@ public struct ChatStyle: Equatable {
         classicTimestampPosition = settings[.chatTimestampPositionClassic]
         groupedTimestampPosition = settings[.chatTimestampPositionGrouped]
         columnsTimestampPosition = settings[.chatTimestampPositionColumns]
+        customTemplates = Self.customTemplates(
+            format: settings[.chatCustomFormat],
+            custom: MessageTemplateSources(
+                message: settings[.chatMessageTemplate],
+                action: settings[.chatActionTemplate],
+                notice: settings[.chatNoticeTemplate]
+            )
+        )
         joinPart = settings[.chatShowJoinPart]
         colorNicks = settings[.chatColorNicks]
         colorNicksInText = settings[.chatColorNicksInText]
@@ -240,13 +252,33 @@ public struct ChatStyle: Equatable {
 
     // MARK: Timestamps
 
-    /// Where `layout` draws times.
+    /// Where `layout` draws times. The custom layout has no position of
+    /// its own: its format puts the time in the message, and events show
+    /// theirs after their text (`TimestampPlacement`), so it reads Top.
     public func timestampPosition(for layout: ChatLayout) -> TimestampPosition {
         switch layout {
         case .classic: classicTimestampPosition
         case .grouped: groupedTimestampPosition
         case .columns: columnsTimestampPosition
+        case .custom: .top
         }
+    }
+
+    // MARK: Custom layout
+
+    /// The templates last parsed, and what they came from: the style is
+    /// made again on every settings change, and the templates only parse
+    /// again when one of theirs does.
+    @MainActor private static var templateMemo: (format: CustomMessageFormat, custom: MessageTemplateSources, templates: MessageTemplateSet)?
+
+    @MainActor
+    static func customTemplates(format: CustomMessageFormat, custom: MessageTemplateSources) -> MessageTemplateSet {
+        if let memo = templateMemo, memo.format == format, format != .custom || memo.custom == custom {
+            return memo.templates
+        }
+        let templates = MessageTemplateSet(format: format, custom: custom)
+        templateMemo = (format, custom, templates)
+        return templates
     }
 
     /// Where the current layout draws times.

@@ -95,6 +95,7 @@ struct EventRowLayout<Content: View>: View {
             case .classic: classic(placement)
             case .grouped: grouped(placement)
             case .columns: columns(placement)
+            case .custom: custom(placement)
             }
         }
         .padding(.leading, style.layout == .grouped ? GroupedMetrics(style: style).leading : style.rowHorizontalPadding)
@@ -161,6 +162,17 @@ struct EventRowLayout<Content: View>: View {
                 .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
             textAndTime(placement)
                 .trailingTimestamp(time, placement)
+        }
+    }
+
+    /// The custom layout: the icon, then the text and its time. With
+    /// avatars, the icon sits in their gutter, so the text lines up with
+    /// the messages'.
+    private func custom(_ placement: TimestampPlacement) -> some View {
+        let metrics = CustomMetrics(style: style)
+        return HStack(alignment: .firstTextBaseline, spacing: metrics.gutter > 0 ? metrics.spacing : 6) {
+            icon.frame(width: metrics.gutter > 0 ? metrics.gutter : nil)
+            textAndTime(placement)
         }
     }
 

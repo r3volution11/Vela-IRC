@@ -326,6 +326,8 @@ public enum SettingsMetadata {
         "12h": "12-hour",
         "24h": "24-hour",
         "textOnly": "Text only",
+        // chat.customFormat
+        "timeAfter": "Time after the text",
         "titleBar": "Title bar",
         "allow": "Everything",
         "block": "Nothing",

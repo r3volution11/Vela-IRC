@@ -48,6 +48,9 @@ public final class UIState {
     /// Demo mode's `--quick-connect-login`: that Quick Connect with its
     /// login open.
     var demoQuickConnectShowsLogin: Bool?
+    /// Demo mode's `--format-editor a|b`: the custom layout's format editor
+    /// in that layout, opened by Settings → Messages (`CustomFormatRow`).
+    var demoFormatEditor: MessageFormatEditorLayout?
     /// Demo mode's `--topic <id>`: the topic the welcome screen or Discover
     /// starts on, taken by the first to appear (`takeDemoTopic()`).
     var demoTopic: DiscoveryTopic?

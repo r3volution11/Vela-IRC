@@ -18,9 +18,11 @@ struct TimestampPositionSettingTests {
         #expect(SettingKey.chatTimestampPositionClassic.defaultValue == .left)
         #expect(SettingKey.chatTimestampPositionGrouped.defaultValue == .top)
         #expect(SettingKey.chatTimestampPositionColumns.defaultValue == .left)
-        for layout in ChatLayout.allCases {
-            #expect(SettingKey<TimestampPosition>.chatTimestampPosition(for: layout).key == "chat.timestampPosition.\(layout.rawValue)")
+        for layout in ChatLayout.allCases where layout != .custom {
+            #expect(SettingKey<TimestampPosition>.chatTimestampPosition(for: layout)?.key == "chat.timestampPosition.\(layout.rawValue)")
         }
+        // The custom layout's format says where the time goes.
+        #expect(SettingKey<TimestampPosition>.chatTimestampPosition(for: .custom) == nil)
     }
 
     @Test func decodesEveryPositionAndFallsBackOnBadValues() {

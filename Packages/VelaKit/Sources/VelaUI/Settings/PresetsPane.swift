@@ -162,6 +162,7 @@ enum PresetCustomization {
             case .grouped: "the Modern layout"
             case .classic: "the Classic IRC layout"
             case .columns: "the Columns layout"
+            case .custom: "the Custom layout"
             }
             let font = settings[.chatMonospace] ? "in a monospaced font" : "without the monospaced font"
             return "Customized: \(layout) \(font). Picking a style sets both the layout and the font."

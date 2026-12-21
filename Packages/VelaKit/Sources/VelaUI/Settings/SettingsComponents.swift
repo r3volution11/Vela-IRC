@@ -1079,10 +1079,13 @@ struct SettingsChoiceCard<Preview: View>: View {
     /// The title, the selection mark and the subtitle.
     private var text: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // Wraps rather than cut off where four cards share a row
+                // (Settings → Messages' layouts).
                 Text(title)
                     .font(.ui(size: 13, weight: .semibold))
                     .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.ui(size: 14))

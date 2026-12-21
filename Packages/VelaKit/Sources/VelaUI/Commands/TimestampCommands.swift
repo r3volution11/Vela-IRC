@@ -12,14 +12,16 @@ extension VelaCommandCatalog {
     /// Static so tests can build them from a bare settings store. Each
     /// layout keeps its own position, so these set the current one's.
     /// Choosing one also turns timestamps on.
+    /// None in the custom layout, whose format says where the time goes.
     static func timestampPositionCommands(_ settings: SettingsStore) -> [VelaCommand] {
         let layout = settings[.chatLayout]
-        let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout)
+        guard let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout) else { return [] }
         let current = settings[.chatShowTimestamps] ? settings[key] : nil
         let layoutWords: [String] = switch layout {
         case .classic: ["classic"]
         case .grouped: ["modern", "grouped"]
         case .columns: ["compact", "columns"]
+        case .custom: ["custom"]
         }
         func command(_ position: TimestampPosition, _ title: String, summary: String, keywords: [String]) -> VelaCommand {
             VelaCommand(

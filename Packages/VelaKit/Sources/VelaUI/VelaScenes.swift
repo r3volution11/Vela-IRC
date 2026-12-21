@@ -241,6 +241,9 @@ final class AppInstances {
             DemoArguments.apply(arguments, to: app.settings)
             DemoArguments.joinChannels(from: arguments, in: app)
             DemoArguments.selectBuffer(from: arguments, in: app)
+            // --format-samples: a notice and a long nick in it, for the
+            // custom layout's pictures.
+            if arguments.contains("--format-samples") { app.addFormatSamplesForDemo() }
             DemoArguments.applyTiles(from: arguments, to: app)
             // --icloud: iCloud sync available, with a temporary folder
             // standing in for iCloud Drive (the welcome screen's offer,
@@ -278,6 +281,9 @@ final class AppInstances {
             }
             uiState.demoQuickConnect = DemoArguments.quickConnectChannel(from: arguments)
             uiState.demoQuickConnectShowsLogin = DemoArguments.quickConnectShowsLogin(from: arguments)
+            // --format-editor a|b: the custom layout's format editor, opened
+            // by Settings → Messages (with --settings-pane messages).
+            uiState.demoFormatEditor = DemoArguments.formatEditorLayout(from: arguments)
             // --palette buffers: Go to Conversation open over the window;
             // --palette commands: Search or Commands on its commands (⇧⌘P);
             // --command-field <text>: Search or Commands with <text> typed.

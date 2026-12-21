@@ -316,7 +316,7 @@ struct PresetsPaneLogicTests {
         let commands = VelaCommandCatalog.presetCommands(makeSettings())
         #expect(commands.map(\.paletteTitle) == [
             "Layout: Sidebar", "Layout: Tabs on Top", "Layout: Tabs in Title Bar", "Layout: Focus",
-            "Message Style: Modern", "Message Style: Classic IRC", "Message Style: Columns",
+            "Message Style: Modern", "Message Style: Classic IRC", "Message Style: Columns", "Message Style: Custom",
             "Density: Compact", "Density: Standard", "Density: Comfortable",
         ])
         #expect(Set(commands.map(\.id)).count == commands.count)

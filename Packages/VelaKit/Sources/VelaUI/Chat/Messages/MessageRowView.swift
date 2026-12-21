@@ -159,6 +159,8 @@ struct MessageRow: View {
             GroupedMessageContent(item: item, rendered: rendered, isHovered: isHovered)
         case .columns:
             ColumnsMessageContent(item: item, rendered: rendered, isHovered: isHovered)
+        case .custom:
+            CustomMessageContent(item: item, rendered: rendered, isHovered: isHovered)
         }
     }
 
@@ -605,6 +607,79 @@ struct ColumnsMessageContent: View {
     }
 }
 
+/// Each message drawn from a format (`chat.customFormat`): Name Above's
+/// `<nick> [time]` with the message on the line below, or your own. The
+/// format's text and the message are one `Text`, as classic's `<nick> `
+/// and its message are, so they select, wrap and copy as one. Every message
+/// gets the whole format: there are no groups.
+struct CustomMessageContent: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.chatStyle) private var style
+    @Environment(MessageListController.self) private var controller
+    let item: LineItem
+    let rendered: RenderedText?
+    let isHovered: Bool
+
+    var body: some View {
+        let line = item.line
+        let parts = MessageTemplateRenderer.parts(for: line, buffer: controller.buffer, style: style, theme: theme)
+        VStack(alignment: .leading, spacing: 2) {
+            if let reply = item.reply {
+                ReplyQuoteView(reply: reply)
+                    .padding(.leading, style.showAvatars ? CustomMetrics(style: style).textX : 0)
+            }
+            if style.showAvatars {
+                let metrics = CustomMetrics(style: style)
+                HStack(alignment: .top, spacing: metrics.spacing) {
+                    AvatarView(nick: line.nick ?? "?", size: metrics.gutter, buffer: controller.buffer, isSelf: line.isSelf)
+                        .nickContextMenu(line.nick, userHost: line.userHost)
+                        .padding(.top, 1)
+                    message(line, parts)
+                }
+            } else {
+                message(line, parts)
+            }
+        }
+    }
+
+    private func message(_ line: ChatLine, _ parts: MessageTemplateParts) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            // One element for VoiceOver, read as every layout reads it,
+            // never the format's punctuation.
+            VStack(alignment: .leading, spacing: 1) {
+                if let header = parts.header {
+                    formatLines(header, of: line, opensUserMenu: parts.headerHasNick)
+                }
+                MessageBodyText(line: line, rendered: rendered, prefix: parts.prefix, suffix: parts.suffix)
+                if let footer = parts.footer {
+                    formatLines(footer, of: line, opensUserMenu: false)
+                }
+            }
+            .messageAccessibility(item: item, rendered: rendered)
+            MessageTranslationView(line: line)
+            MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
+        }
+    }
+
+    /// The format's lines before or after the message's (Name Above's
+    /// `<alice> [9:41]`). With the nick, they open the user menu, as
+    /// Modern's name does.
+    @ViewBuilder
+    private func formatLines(_ text: AttributedString, of line: ChatLine, opensUserMenu: Bool) -> some View {
+        let lines = Text(text)
+            .font(style.bodyFont)
+            .italic(line.kind == .action)
+            .foregroundStyle(theme[ThemeKey.chatForeground])
+            .lineSpacing(style.lineSpacing)
+            .fixedSize(horizontal: false, vertical: true)
+        if opensUserMenu {
+            lines.nickContextMenu(line.nick, userHost: line.userHost)
+        } else {
+            lines
+        }
+    }
+}
+
 /// Column positions for the columns layout, measured from the row's content edge.
 struct ColumnsMetrics {
     /// The time column before the nicks; 0 unless times are on the left.
@@ -647,7 +722,8 @@ struct ColumnsSeparator: View {
 // MARK: Shared pieces
 
 /// The message text itself (or "Message deleted"), with an optional prefix
-/// such as `<nick> ` in the classic layout.
+/// such as `<nick> ` in the classic layout, and in the custom layout the
+/// format's text before and after it.
 struct MessageBodyText: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -657,6 +733,9 @@ struct MessageBodyText: View {
     let line: ChatLine
     let rendered: RenderedText?
     var prefix: AttributedString?
+    /// After the text: the custom layout's format, such as Time After the
+    /// Text's time.
+    var suffix: AttributedString?
 
     var body: some View {
         if let rendered {
@@ -703,13 +782,26 @@ struct MessageBodyText: View {
 
     #if os(macOS)
     /// Right-clicking a nick in the text: the author's `<nick>` in the
-    /// prefix, or anyone in the channel, opens their user menu.
+    /// prefix (or a custom format's text after the message), or anyone in
+    /// the channel, opens their user menu.
     private var nickMenu: WordContextMenu {
         let actions = UserMenuActions(app: app, uiState: uiState, session: controller.session, buffer: controller.buffer)
         let line = line
         let prefixLength = prefix.map { String($0.characters).utf16.count } ?? 0
+        guard suffix != nil else {
+            return WordContextMenu { word, range in
+                actions.menu(forWord: word, range: range, in: line, prefixLength: prefixLength).map(actions.nsMenu)
+            }
+        }
+        // Where the format's text after the message starts: counted when
+        // a word is right-clicked, not on every draw.
+        let rendered = rendered
+        let deletedLength = String(deletedText.characters).utf16.count
         return WordContextMenu { word, range in
-            actions.menu(forWord: word, range: range, in: line, prefixLength: prefixLength).map(actions.nsMenu)
+            let textLength = rendered.map { String($0.attributed.characters).utf16.count } ?? deletedLength
+            return actions.menu(
+                forWord: word, range: range, in: line, prefixLength: prefixLength, suffixStart: prefixLength + textLength
+            ).map(actions.nsMenu)
         }
     }
     #endif
@@ -722,8 +814,12 @@ struct MessageBodyText: View {
     }
 
     private func compose(_ text: AttributedString) -> AttributedString {
-        guard let prefix else { return text }
-        return prefix + text
+        switch (prefix, suffix) {
+        case (nil, nil): text
+        case (let prefix?, nil): prefix + text
+        case (nil, let suffix?): text + suffix
+        case (let prefix?, let suffix?): prefix + text + suffix
+        }
     }
 
     private var baseColorKey: String {

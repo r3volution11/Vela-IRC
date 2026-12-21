@@ -216,7 +216,7 @@ import VelaFoundation
     @Test func catalogIsCompleteAndUnique() {
         let keys = SettingKey.allKnownKeys.map(\.key)
         // Tiling's six are listed only while it's on (Vela Dev, --tiles).
-        #expect(keys.count == 151 + (TilingFeature.isEnabled ? 6 : 0))
+        #expect(keys.count == 155 + (TilingFeature.isEnabled ? 6 : 0))
         #expect(keys.contains("navigation.activeTile") == TilingFeature.isEnabled)
         #expect(Set(keys).count == keys.count)
         #expect(keys.allSatisfy { $0.contains(".") })
@@ -227,7 +227,7 @@ import VelaFoundation
         #expect(theme?.category == "appearance")
         #expect(SettingsCatalog.descriptor(forKey: "appearance.dayTheme")?.defaultValue == .string("Vela Day"))
         #expect(SettingsCatalog.descriptor(forKey: "chat.layout")?.schema["enum"]
-            == .array([.string("classic"), .string("grouped"), .string("columns")]))
+            == .array([.string("classic"), .string("grouped"), .string("columns"), .string("custom")]))
         #expect(SettingsCatalog.descriptor(forKey: "history.retentionDays")?.schema["type"] == .string("integer"))
         // The compact layout's (iPhone, narrow iPad windows).
         #expect(SettingsCatalog.descriptor(forKey: "sidebar.compactStyle")?.schema["enum"]

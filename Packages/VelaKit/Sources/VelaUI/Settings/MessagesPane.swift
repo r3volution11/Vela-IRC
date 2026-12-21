@@ -38,6 +38,10 @@ struct MessagesPane: View {
                     layoutCard(.classic, title: "Classic", subtitle: "One line per message, like a terminal client.")
                     layoutCard(.grouped, title: "Modern", subtitle: "Messages grouped under a name and avatar.")
                     layoutCard(.columns, title: "Compact columns", subtitle: "Time, name and text in aligned columns.")
+                    layoutCard(.custom, title: "Custom", subtitle: "Each message in a format you pick or write.")
+                }
+                if settings[.chatLayout] == .custom {
+                    CustomFormatRow()
                 }
             }
 
@@ -150,7 +154,7 @@ struct MessagesPane: View {
                     isOn: $settings[.chatColorNicksInText]
                 )
                 .themedDisabled(!settings[.chatColorNicks])
-                SettingsToggle("Avatars", detail: "Show initials avatars next to message groups in the Modern layout.", isOn: $settings[.chatShowAvatars])
+                SettingsToggle("Avatars", detail: "Show initials avatars next to message groups in the Modern layout, and beside each message in Custom.", isOn: $settings[.chatShowAvatars])
                 SettingsSliderRow(
                     title: "Name column width",
                     detail: "Used by the Compact columns layout.",

@@ -40,6 +40,10 @@ nonisolated enum TimestampSlot: Equatable, Sendable {
 /// - Event rows: Left and Right are the same columns as messages. Top and
 ///   Bottom would give every join its own extra line, so the time follows
 ///   the text instead, as the grouped layout always showed events.
+/// - Custom: a message's format puts its time in the text
+///   (`MessageTemplateRenderer`), so the row keeps no place for one, and
+///   events show theirs after their text: the layout has no time column
+///   for them to line up with.
 nonisolated struct TimestampPlacement: Equatable, Sendable {
     /// Nil when the row draws no time and keeps no room for one.
     var slot: TimestampSlot?
@@ -77,6 +81,8 @@ nonisolated struct TimestampPlacement: Equatable, Sendable {
             case .bottom: .below
             }
             return TimestampPlacement(slot: slot, isVisible: true)
+        case .custom:
+            return .hidden
         case .grouped:
             if isContinuation {
                 guard canHover else { return .hidden }
@@ -98,6 +104,7 @@ nonisolated struct TimestampPlacement: Equatable, Sendable {
     static func event(layout: ChatLayout, position: TimestampPosition, showTimestamps: Bool) -> TimestampPlacement {
         guard showTimestamps else { return .hidden }
         let slot: TimestampSlot = switch (layout, position) {
+        case (.custom, _): .inline
         case (_, .right): .trailingColumn
         case (.classic, .left), (.columns, .left): .leadingColumn
         // Grouped events keep their icon in the margin, so their time

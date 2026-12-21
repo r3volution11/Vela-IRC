@@ -218,6 +218,7 @@ enum SettingCommands {
     /// command (the settings editor's name otherwise).
     static let titles: [String: String] = [
         "chat.clock": "Clock Format",
+        "chat.customFormat": "Custom Message Format",
         "chat.timestampSeconds": "Show Seconds in Timestamps",
         "chat.nickColorSource": "Nick Color Shades",
         "chat.hiddenWords": "Hidden Words…",
@@ -266,6 +267,7 @@ enum SettingCommands {
         "accessibility.colorBlindNickColors": "Colors nicks from a palette made for color blindness",
         "accessibility.announceMentions": "Has VoiceOver speak new mentions in the conversations on screen",
         "chat.clock": "Chooses a 12-hour or 24-hour clock for message times",
+        "chat.customFormat": "Chooses the format the Custom message style draws each message in",
         "chat.timestampSeconds": "Adds seconds to the time next to each message",
         "chat.nickColorSource": "Chooses whether people who share a name color get shades of it",
         "chat.largeEmoji": "Shows a bigger emoji when a message is only emoji",
