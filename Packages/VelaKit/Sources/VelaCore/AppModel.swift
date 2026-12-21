@@ -1176,9 +1176,7 @@ public final class AppModel: SessionHost {
                 defer { last = interfaces }
                 return last.map { $0 != interfaces } ?? false
             }
-            Task { @MainActor in
-                self?.sessions.forEach { changed ? $0.networkPathChanged() : $0.networkPathBecameAvailable() }
-            }
+            Task { @MainActor in self?.networkPathUpdated(changed: changed) }
         }
         monitor.start(queue: DispatchQueue(label: "vela.path-monitor"))
         pathMonitor = monitor
@@ -1187,6 +1185,19 @@ public final class AppModel: SessionHost {
             self?.notificationClicked(bufferID, line: line)
         }
 
+    }
+
+    /// The network is there (`changed`: a different one than before). Each
+    /// network checks its connection, or connects if it's disconnected,
+    /// except those left open while iOS suspended Vela: Vela can hear of a
+    /// path while it thaws for a moment in the background, and a connection
+    /// made then would have no time to finish. Those wait for
+    /// ``systemDidResume()``, which checks each at once, or connects it
+    /// again if it closed meanwhile.
+    func networkPathUpdated(changed: Bool) {
+        for session in sessions where !sessionsKeptThroughSuspension.contains(session.id) {
+            if changed { session.networkPathChanged() } else { session.networkPathBecameAvailable() }
+        }
     }
 
     /// A notification was clicked: shows its message. The scene layer
