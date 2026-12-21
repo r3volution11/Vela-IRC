@@ -38,6 +38,10 @@ private struct SystemEventsReporter: ViewModifier {
                     grace.enterForeground()
                     AppLifecycle.report(.becameActive)
                 case .inactive:
+                    // On screen again, if it was in the background, though
+                    // not yet active (an alert over it, say): the open
+                    // connections check themselves now.
+                    grace.enterForeground()
                     AppLifecycle.report(.resignedActive)
                 case .background:
                     grace.enterBackground()
@@ -54,8 +58,9 @@ private struct SystemEventsReporter: ViewModifier {
 /// gives Vela time to act on it (`AppModel.systemWillSuspend()`): it leaves
 /// its connections open for iOS to suspend, or, with
 /// `connection.keepOpenInBackground` off, quits every network politely.
-/// Back in the foreground, `.resuming` checks the open connections, or
-/// reconnects, but only if it got that far.
+/// Back in the foreground, on screen (`.inactive`) or active, `.resuming`
+/// checks the open connections, or reconnects, but only if it got that
+/// far.
 @MainActor
 private final class BackgroundGrace {
     /// How long Vela runs in the background: within the time iOS grants a
@@ -82,6 +87,8 @@ private final class BackgroundGrace {
         }
     }
 
+    /// Back on screen; nothing to do if Vela never left (or is leaving:
+    /// `.inactive` comes on the way to the background too).
     func enterForeground() {
         task?.cancel()
         task = nil

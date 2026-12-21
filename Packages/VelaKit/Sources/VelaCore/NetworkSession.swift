@@ -609,7 +609,9 @@ public final class NetworkSession: Identifiable {
     /// keepalive stops, so it can't end the connection the moment Vela
     /// runs again (``checkConnectionAfterSuspension()`` starts it again),
     /// and what's waiting is written to the history now, in case iOS
-    /// closes Vela while it's suspended.
+    /// closes Vela while it's suspended. If the connection turns out to
+    /// have closed meanwhile, it waits for Vela to be back to connect
+    /// again.
     public func stayConnectedWhileSuspended() {
         flushPendingRecords()
         guard connectionState != .disconnected else { return }
@@ -742,6 +744,7 @@ public final class NetworkSession: Identifiable {
                 info("Disconnected", in: serverBuffer)
             }
             for buffer in channels { info("Disconnected", in: buffer) }
+            let droppedWhileSuspended = keptThroughSuspension
             keptThroughSuspension = false
             if reconnectsAtOnce {
                 reconnectsAtOnce = false
@@ -749,9 +752,13 @@ public final class NetworkSession: Identifiable {
                     reconnectAttempt = 0
                     connect()
                 }
-            } else {
+            } else if !droppedWhileSuspended {
                 scheduleReconnectIfNeeded()
             }
+            // Dropped while iOS had Vela suspended, and heard as it thaws
+            // (or runs in the background for a moment): it connects again
+            // the moment Vela is back (`checkConnectionAfterSuspension()`),
+            // not after a backoff, which could fire with no time to finish.
             host?.sessionDidChangeConnection(self)
         case .registered(let nick):
             self.nick = nick

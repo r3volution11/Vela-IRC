@@ -154,8 +154,9 @@ struct BackgroundConnectionTests {
     }
 
     /// The server timed Vela out, or iOS took the socket back, while Vela
-    /// was suspended: the first read fails, and Vela connects again as soon
-    /// as it's back, without waiting out the backoff that drop started.
+    /// was suspended: the first read or write fails as Vela thaws, before
+    /// it's told it's back. It waits for that, with no backoff (which could
+    /// fire with no time to finish), and then connects again at once, once.
     @Test func aConnectionThatDiedWhileSuspendedReconnectsAtOnce() async throws {
         let fixture = try await connected(server(Answers()))
         let (app, session) = (fixture.app, fixture.session)
@@ -165,19 +166,38 @@ struct BackgroundConnectionTests {
         fixture.first.finish(throwing: IRCTransportError.connectionFailed("Software caused connection abort"))
         try await waitUntil { session.connectionState == .disconnected }
         #expect(session.lastError == "Software caused connection abort")
-        #expect(session.isAwaitingConnection, "the backoff's retry is due")
+        #expect(!session.serverBuffer.lines.contains { $0.text.hasPrefix("Reconnecting in") })
+        // Past the backoff's 2 seconds or so: nothing connects until Vela
+        // is back.
+        try await Task.sleep(for: .seconds(3))
+        #expect(fixture.factory.transports.count == 1)
 
         app.systemDidResume()
-        // Connecting clears the error at once, rather than after the
-        // backoff's 2 seconds or so.
+        // Connecting clears the error at once.
         #expect(session.lastError == nil)
         try await waitUntil { session.isConnected }
         #expect(fixture.factory.transports.count == 2)
-        // The backoff's retry was called off: no second connection when it
-        // would have come.
+        try await Task.sleep(for: .seconds(3))
+        #expect(fixture.factory.transports.count == 2, "once")
+        #expect(session.isConnected)
+    }
+
+    /// A drop Vela heard about before it was suspended reconnects as any
+    /// drop does, and coming back doesn't add a second connection.
+    @Test func aDropBeforeTheSuspensionReconnectsAsUsual() async throws {
+        let fixture = try await connected(server(Answers()))
+        let (app, session) = (fixture.app, fixture.session)
+        defer { session.shutdown() }
+
+        fixture.first.finish(throwing: IRCTransportError.connectionFailed("Connection reset by peer"))
+        try await waitUntil { session.connectionState == .disconnected }
+        #expect(session.serverBuffer.lines.contains { $0.text.hasPrefix("Reconnecting in") })
+        app.systemWillSuspend()
+        app.systemDidResume()
+
+        try await waitUntil { session.isConnected }
         try await Task.sleep(for: .seconds(3))
         #expect(fixture.factory.transports.count == 2)
-        #expect(session.isConnected)
     }
 
     /// The check and a network change's check both find the connection
