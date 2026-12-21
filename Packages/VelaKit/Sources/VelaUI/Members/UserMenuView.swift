@@ -56,7 +56,7 @@ struct UserMenuActions {
             // Opens the conversation here, so it shows in this window.
             app.select(session.ensureBuffer(name: first.nick, kind: .query))
         case .mention:
-            uiState.mentionRequest = MentionRequest(bufferID: buffer.id, nick: first.nick)
+            uiState.mention(first.nick, in: buffer.id)
         case .copyNick:
             copy(targets.map(\.nick).joined(separator: " "))
         case .copyHostMask:

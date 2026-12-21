@@ -325,8 +325,10 @@ struct TileArea: View {
         return false
         #else
         // Activity's panel; a sheet, which UIKit puts beside the tiles'
-        // view anyway (`TileTouchMonitor`).
-        return uiState.isActivityShown || uiState.coversConversation
+        // view anyway (`TileTouchMonitor`); the sidebar's or the members'
+        // panel over the tiles on iPhone. (A member picked over the other
+        // tile made it the active one, and the panel went under the finger.)
+        return uiState.isActivityShown || uiState.coversConversation || uiState.compactPanel != nil
         #endif
     }
 

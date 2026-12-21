@@ -121,6 +121,21 @@ final class AccessibilityAuditTests: XCTestCase {
         !screen.hasPrefix("customize") && !screen.contains("sidebar stepped back")
     }
 
+    /// Screens whose clipped-text pass is left out: Customize Appearance's
+    /// pages, for the reason their Dynamic Type pass is. The check tries 12
+    /// text sizes in place, and Vela builds the guide again for each one, so
+    /// a page took about 3 s on a Mac and 9 to 15 s or more on CI's slow
+    /// runners, past the audit's 15 s: Choose a Theme ran out of time on
+    /// three tries running in runs 50540986628, 50573432647 and 50664030691,
+    /// and the other pages now and then, each finding nothing when it got
+    /// through. (Not what's behind the guide: over a console in place of the
+    /// welcome screen it took as long.) Their text is read whole at the
+    /// largest size instead (`LargeTextTests`' `testCustomizeAppearance…`), and
+    /// their largest-text audits here run every other check.
+    private static func checksClippedText(_ screen: String) -> Bool {
+        !screen.hasPrefix("customize")
+    }
+
     /// Audits what's on screen now, with a screenshot to go with what it
     /// finds. Issues `AuditExemption.all` excuses are logged, not failed.
     ///
@@ -164,10 +179,9 @@ final class AccessibilityAuditTests: XCTestCase {
         // CI's slow runner a contrast check after them measured Customize
         // Appearance's preview mid-animation, its rows drawn over each other
         // (run 49028540816).
-        let passes: [XCUIAccessibilityAuditType] = opening + [
-            .contrast,
-            .textClipped,
-        ] + (Self.checksDynamicType(name) ? [.dynamicType] : [])
+        let passes: [XCUIAccessibilityAuditType] = opening + [.contrast]
+            + (Self.checksClippedText(name) ? [.textClipped] : [])
+            + (Self.checksDynamicType(name) ? [.dynamicType] : [])
         // A busy machine (CI's runner has 3 cores) can take longer than the
         // audit allows on a long screen: it then throws "Audit failed to
         // complete in time" (-56) without checking anything, so that pass

@@ -9,6 +9,11 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **A timestamp format with brackets of its own isn't bracketed twice.** With a **Custom format** such as `[HH:mm:ss]`, Classic drew `[[12:34:56]]`, in messages, joins and parts and the preview. It now leaves its own brackets out when the time already has them, and a custom format's `[{time}]`, such as Name Above's, does the same.
 - **Compact columns is now Columns** in **Settings → Messages**, as Presets calls it, so the four layout cards' names fit on one line. `chat.layout` is still `"columns"`.
 
+## 2.5.1 - Unreleased
+
+- **Mention puts the member list away on iPhone.** Choosing **Mention** in someone's menu in the member list put their nick in the message box and brought up the keyboard, but the member list stayed over the conversation. Now it slides away, and the keyboard and VoiceOver are in the message box, ready to write. The same goes for an iPad window narrow enough that the member list slides over the conversation; where it's beside the conversation, on the Mac and an iPad with room, it stays open. With two tiles, the nick goes in the message box of the tile whose members you were looking at.
+- **Touches in the iPhone's panels stay in the panel.** With two tiles on iPhone, tapping or touching and holding someone in the member list, where their row was over the other tile, made that tile the one you type in, and the member list went away under your finger. A conversation picked in the sidebar's panel over the other tile opened there, not in the tile whose button opened the sidebar. Now the panels are over both tiles, and what you touch in them is theirs.
+
 ## 2.5 - 2026-12-20
 
 Vela 2.5's big new feature is tiles: several conversations at once, up to six on the Mac, four on iPad and two on iPhone. It also brings Search or Commands, Find in Conversation and a little less space between messages, and fixes much of what 2.0 shipped with.

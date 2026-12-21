@@ -12,7 +12,7 @@ It's on the right of the window. Show or hide it with <kbd>⇧⌘M</kbd>, **View
 :::
 
 ::: device iphone
-On iPhone, it slides over the conversation: tap the **people** icon at the right of the title bar, or swipe left on the conversation, and it follows your finger. To put it away, tap **Hide Members** at its top left, swipe it back to the right, or tap the dimmed conversation. See [Getting Around](/guide/getting-around#iphone-panels).
+On iPhone, it slides over the conversation: tap the **people** icon at the right of the title bar, or swipe left on the conversation, and it follows your finger. To put it away, tap **Hide Members** at its top left, swipe it back to the right, or tap the dimmed conversation. Choosing **Mention** in someone's [user menu](/guide/user-menu) puts it away too, with their nick in the message box. See [Getting Around](/guide/getting-around#iphone-panels).
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-members.webp" alt="The member list panel over the conversation on iPhone: Hide Members at the top left, a Filter field, and people grouped by rank, Operators then Members" caption="The member list on iPhone." />
 :::
@@ -22,7 +22,7 @@ On iPad, it sits on the right, beside the conversation, as on a Mac. Show or hid
 
 Where the window is a little narrow for it beside the sidebar and a conversation you can read, or at the largest text sizes, it starts hidden, and showing it [steps the sidebar back](#no-room).
 
-In a window narrower still, beside another app, it slides over the conversation instead, as on iPhone: tap the **people** icon or swipe left on the conversation, and tap **Hide Members** or the dimmed conversation to put it away.
+In a window narrower still, beside another app, it slides over the conversation instead, as on iPhone: tap the **people** icon or swipe left on the conversation, and tap **Hide Members** or the dimmed conversation to put it away. **Mention** puts it away too. Beside the conversation, it stays open when you choose **Mention**.
 :::
 
 ## When There's No Room for Both Lists <Badge text="Mac & iPad" /> {#no-room}
