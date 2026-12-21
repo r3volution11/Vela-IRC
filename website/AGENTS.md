@@ -12,6 +12,7 @@ The website is VitePress, built from this folder, and it's Vela's user manual. D
 | Build (regenerates first, and fails on dead links) | `npm run docs:build` |
 | Check the built site | `npm run docs:check` (add `-- --strict-media` to fail on missing screenshots and clips) |
 | Run the scripts' tests | `npm test` |
+| See which docs a change touches | `npm run impact -- --diff`, `--range next..HEAD` or file paths (add `--json` for scripts) |
 | Preview a build | `npm run docs:preview` (other devices on your network can open it too) |
 
 ## Writing
@@ -22,6 +23,22 @@ The website is VitePress, built from this folder, and it's Vela's user manual. D
 - **Don't edit generated pages by hand.** The settings reference, theme tables and presets come from the Swift sources through `scripts/generate.mjs` (into `_generated/`). The Supported Media Sites page comes from `vela-media-tool` (see [Media sites](../CONTRIBUTING.md#media-sites)).
 - **Search every page for old names** when a feature or setting changes, help and troubleshooting pages included.
 - **The changelog page** shows `CHANGELOG.md` from the repository root; edit that file.
+
+## Features and Impact
+
+`scripts/features.mjs` is the feature map: about 45 features, one per thing a person would name (`tiles`, `message-box`, `recap`), each with:
+
+- `home`: the pages about it ("guide/tiles");
+- `code`: globs for the files that make it, from the repository root;
+- `settings`: the settings.json key prefixes that belong to it ("tabs.");
+- `changelog`: patterns for its CHANGELOG.md leads;
+- `dev`: developer docs about it, as "docs/ARCHITECTURE.md#anchor".
+
+A page with a section or steps about a feature it isn't the home of says so in its frontmatter, `covers: [tiles, tab-stacks]`; a passing link doesn't count. An unknown id fails the build, with the list of valid ones.
+
+`npm run impact` reads a change (`--diff`, `--range A..B` or file paths) and lists the features it touches, the pages to review (homes, then pages that cover them), the screenshots and clips on those pages with the commands that retake them, the developer docs, what to regenerate and the settings keys changed, what docs the change already updates, the features with code changes that no new CHANGELOG lead names, and the files in no feature. It only reports. It finds what a change is about, so still search the pages for a renamed button's or setting's old name.
+
+When you add a feature, give it an entry: home, code, settings and changelog, and `dev` where a developer doc covers it. New code in an existing feature goes in that feature's `code`; plumbing with no user docs goes in `INTERNAL`. `npm test` (`features.test.ts`) fails when the map goes stale: a home that isn't a page, a glob that matches nothing, a Swift file, module or VelaUI folder no feature claims, a guide, customize or help page with no feature (or not in `GENERAL_PAGES`), or a setting with no feature.
 
 ## Screenshots and Clips
 

@@ -40,7 +40,7 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
   - `CHANGELOG.md`, the README and the ROADMAP where they mention it;
   - the screenshots it changes.
 
-  Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
+  `npm run impact -- --diff` in `website/` lists what to look at (see [The Feature Map](#the-feature-map)). Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
 - Keep pull requests focused. One feature or fix per PR is easiest to review.
 
 ### Notices
@@ -364,6 +364,22 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 - **Never rename a page or change an anchor that something outside the site links to.** The apps link to `guide/alfred-and-raycast` (`#alfred`, `#raycast`), `guide/automation` (`#errors`), `guide/beta`, `guide/bouncers#why-a-bouncer`, `guide/icloud-sync`, `guide/install`, `guide/integrations#irc-links`, `guide/siri-shortcuts` (`#spotlight`), `guide/updates`, `help/license` (`#built-with`), `help/privacy` (`#updates`), `/changelog`, `/support`, `/terms` and `/join/`, and every copy of Vela checks `/appcast.xml` for updates. The Alfred workflow and the Raycast extension also link to `guide/automation#applescript` and `#links`. To find them all again: `grep -rhoE 'velairc\.app/[A-Za-z0-9_./#-]*' Vela Vela-iOS Packages/VelaKit/Sources | sort -u`, and the same in the extensions' repositories. Pin a changed heading's old anchor with `{#id}`.
 - **Search engines, visitors on other computers and browsers without JavaScript** see every device's steps, screenshots and clips, each labeled, so a page must read well that way too.
 
+## The Feature Map
+
+`website/scripts/features.mjs` ties each of Vela's features to the site pages about it, the code that makes it, its settings keys, its CHANGELOG entries and its developer docs, so a change can be traced to every doc it touches. From `website/`:
+
+```sh
+npm run impact -- --diff                  # your uncommitted changes
+npm run impact -- --range next..HEAD      # your branch
+npm run impact -- Packages/VelaKit/Sources/VelaUI/Tabs/TabFit.swift
+```
+
+It lists the features the change touches, the pages to review, the screenshots and clips on them (with the commands that retake them), the developer docs, what to regenerate, and the features no new CHANGELOG entry names. Pull requests get the same report in CI's summary. It only reports: read the pages it lists against your change.
+
+- **A page with a section about a feature** it isn't the home of says so in its frontmatter: `covers: [tiles]`. A misspelled id fails the build.
+- **A new feature gets an entry:** its home pages, code, settings and changelog patterns. New files in an existing feature go in its `code`.
+- **`npm test` fails when the map goes stale,** such as a glob that matches nothing or a Swift file, page or setting no feature claims. The details are in [website/AGENTS.md](website/AGENTS.md#features-and-impact).
+
 ## Contributing a theme
 
 1. Start from an existing theme in `Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`, or export one from Vela's theme editor.
@@ -373,7 +389,15 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 
 ## Reporting bugs
 
-Questions are best asked in **#vela** on Libera.Chat ([web chat](https://web.libera.chat/#vela)). For bugs, use the bug report template. Include your macOS version, Vela version, and (if relevant) the IRC network or bouncer you were using. **Never paste passwords, SASL credentials or private logs.**
+Questions are best asked in **#vela** on Libera.Chat ([web chat](https://web.libera.chat/#vela)). For bugs, open an issue with the bug report template. A good one says:
+
+- **Vela's version,** and on a Mac whether it's the download or the Mac App Store edition;
+- **the device and its system,** such as "MacBook Pro, macOS 26.4" or "iPad Air, iPadOS 27.2", and anything unusual about the setup, like an external display;
+- **the steps,** from the start, that make it happen;
+- **what you expected,** and what happened instead;
+- the IRC network, server software or bouncer, if it's involved.
+
+**Never paste passwords, SASL credentials or private logs.** Maintainers label each issue `bug` or `enhancement` and with its feature's id from the [feature map](#the-feature-map), and the pull request that fixes it closes it ("Fixes #n").
 
 ## License
 

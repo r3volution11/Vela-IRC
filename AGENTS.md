@@ -42,6 +42,7 @@ Each area has more rules of its own, which agents load as they work there: [Pack
 | Run on iPhone or iPad | `scripts/run-ios.sh --demo`, or `--device "<name>"` |
 | Check theme contrast | `swift run --package-path Packages/VelaKit vela-theme-tool check` |
 | Build and check the site | `cd website && npm run docs:build && npm run docs:check && npm test` |
+| See which docs a change touches | `cd website && npm run impact -- --diff` (or `--range next..HEAD`) |
 | Measure scrolling | `scripts/benchmark-scroll.sh` (about 12 minutes, and it never takes the focus) |
 
 Debug builds are **Vela Dev**, a separate app with its own data, so they never touch the Vela someone uses every day. Don't leave a Release `build/Vela.app` lying around: two apps with one bundle id confuse Siri, Shortcuts and Spotlight.
@@ -60,6 +61,8 @@ A change is done when all of these hold. Say in the commit or pull request what 
    - `CHANGELOG.md` (the newest section, a bold lead per entry);
    - the README or ROADMAP where they mention it;
    - screenshots, when the UI they show changes.
+
+   To find them, run `npm run impact -- --diff` (or `--range next..HEAD`) in `website/`: it maps the change through the feature map (`website/scripts/features.mjs`) to the pages, screenshots, clips and developer docs to review, and says which features no CHANGELOG entry names. A new feature gets an entry in the map: its home pages, code, settings and changelog patterns ([Features and Impact](website/AGENTS.md#features-and-impact)).
 6. **It works on older systems too.** A bug that shows only on an older supported version (macOS 26.0, say) gets fixed, not shipped as a known issue.
 
 ## Rules That Always Apply
@@ -97,6 +100,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 - **The maintainer's name in full.** Write it as "Doug C. Hardester" (or "the maintainer") in commits, pull requests, issues, code comments, docs and anything public: never a first name alone. Sample nicks in tests and demo chat, like `doug`, are nicks and stay as they are.
 - **No tool credits** in commits or pull requests: no co-author trailers for AI tools, no "generated with" lines. The project says once, in the README and on velairc.app, that it was made with the help of AI.
 - **Keep pull requests focused:** one feature or fix each. The [template](.github/pull_request_template.md) lists the checks.
+- **Issues track bugs and agreed follow-ups.** Each reported bug, and each follow-up the maintainer agrees to, is a GitHub issue, labelled `bug` or `enhancement` and with its feature's id from the feature map (`tiles`, `message-box`). The pull request that fixes it closes it with "Fixes #n". Plans that haven't been announced aren't issues.
 - **Coding agents:**
   - Commit verified work in small steps.
   - Put a docs step in every plan and every brief you hand another agent, with the whole site as its scope, not a list of pages ([Done Means](#done-means), item 5).
