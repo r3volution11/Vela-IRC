@@ -328,8 +328,9 @@ struct HistorySavingTests {
         // And who messaged you since then, with no conversation open here.
         // TARGETS goes out as Vela registers, after a read from the
         // database, which can finish before the server's ISUPPORT (with its
-        // CHATHISTORY=50) is in: then it asks for Vela's own 100, and the
-        // server answers with no more than its 50. Either is right.
+        // CHATHISTORY=50) is in: then it asks for Vela's own 100. Either
+        // works: UnrealIRCd, which says 50, sends up to as many as asked
+        // for, and soju, which refuses a limit over its own, allows 1000.
         try await waitUntil { transport.sentLines.contains { $0.hasPrefix("CHATHISTORY TARGETS") } }
         let targets = try #require(transport.sentLines.first { $0.hasPrefix("CHATHISTORY TARGETS ") })
         let since = " timestamp=\(IRCTime.format(Self.savedTime)) "
