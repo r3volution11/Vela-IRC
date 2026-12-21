@@ -626,8 +626,21 @@ private func config(
         harness.mock.receive(":irc.test BATCH +b1 chathistory #vela")
         _ = await harness.events.next { if case .batchStarted = $0 { true } else { nil } }
         harness.mock.finish()
-        #expect(await harness.events.next { if case .batchEnded(let b) = $0 { b.id } else { nil } } == "b1")
+        // Said to be cut short, so what it brought isn't taken for all of it.
+        let ended = await harness.events.next { if case .batchEnded(let b) = $0 { b } else { nil } }
+        #expect(ended?.id == "b1")
+        #expect(ended?.isCutShort == true)
         #expect(await harness.events.next { if case .disconnected(let r) = $0 { r } else { nil } } == "Connection closed by server")
+    }
+
+    @Test func batchesTheServerEndsAreWhole() async {
+        let harness = Harness(config())
+        await harness.connectAndRegister(caps: "batch")
+        harness.mock.receive(":irc.test BATCH +b1 chathistory #vela")
+        harness.mock.receive(":irc.test BATCH -b1")
+        let ended = await harness.events.next { if case .batchEnded(let b) = $0 { b } else { nil } }
+        #expect(ended?.id == "b1")
+        #expect(ended?.isCutShort == false)
     }
 
     @Test func ctcpVersionReply() async {
