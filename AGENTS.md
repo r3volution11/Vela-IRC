@@ -101,7 +101,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
   - Commit verified work in small steps.
   - Put a docs step in every plan and every brief you hand another agent, with the whole site as its scope, not a list of pages ([Done Means](#done-means), item 5).
   - Never force-push or rewrite published history, and push to `main` or `next` only when the maintainer asks.
-  - After pushing, check that CI passed (`gh run list --branch <branch>`), and fix or explain a failure before moving on. CI runs on pushes to `main`, `next` and `vela-2`, and on pull requests, so open a draft pull request to test another branch.
+  - After pushing, check that CI passed (`gh run list --branch <branch>`), and fix or explain a failure before moving on. CI runs on pushes to `main`, `next` and `vela-2`, and on pull requests, so open a draft pull request to test another branch. A pull request runs only the jobs its files need: docs alone skip the Mac jobs ([What CI Runs](CONTRIBUTING.md#what-ci-runs)).
 
 ## Maintainer Only
 

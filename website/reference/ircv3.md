@@ -44,7 +44,7 @@ These ride on `message-tags`. Vela respects the server's `CLIENTTAGDENY`, so a f
 
 | Capability | What Vela does with it |
 | --- | --- |
-| `soju.im/bouncer-networks`, `soju.im/bouncer-networks-notify` | Lists the networks on your [soju](https://soju.im) bouncer, adds each one to the sidebar, and keeps the list in sync. |
+| `soju.im/bouncer-networks`, `soju.im/bouncer-networks-notify` | Lists the networks on your [soju](https://soju.im) bouncer, adds each one to the sidebar, and keeps the list in sync. It takes the list only from the bouncer's own connection, not from each network's, so no network is added twice. |
 | `znc.in/playback` | Asks [ZNC](https://znc.in) only for messages Vela doesn't have yet, when you connect and when you join a channel you left on the bouncer. |
 | `znc.in/self-message` | Shows messages you sent from your other clients. |
 | `znc.in/server-time-iso`, `znc.in/batch` | ZNC's older names for `server-time` and `batch`. |
