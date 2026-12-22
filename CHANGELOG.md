@@ -4,7 +4,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ## 2.6.1 - Unreleased
 
-- **Scrolling up past a GIF no longer keeps the iPhone busy.** After a drag up a conversation that left a tall row at the bottom of the list, such as a GIF or a video's player, the list could lay out the rows below that row and drop them again, without end, at full CPU, until the next scroll. It was seen in about one launch of the demo in six under UI tests, which read the screen as VoiceOver does, and 2.5 did it too. It came from the scroll view's bottom alignment, which is there so that a short conversation sits on the message box. On iPhone and iPad the list no longer uses it: a short conversation is laid out at the bottom of the list itself, and looks as it did.
+- **Scrolling up past a GIF no longer keeps the iPhone busy.** After a drag up a conversation that left a tall row at the bottom of the list, such as a GIF or a video's player, the list could lay out the rows below that row and drop them again, without end, at full CPU, until the next scroll. It was seen in about one launch of the demo in five under UI tests, which read the screen as VoiceOver does, and 2.5 did it too. It came from the scroll view's bottom alignment, which is there so that a short conversation sits on the message box. On iPhone and iPad the list no longer uses it: a short conversation is laid out at the bottom of the list itself, and looks as it did.
 
 ## 2.6 - Unreleased
 
