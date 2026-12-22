@@ -21,6 +21,8 @@ This page is organized by need. The settings it names are also among the command
 
 **Events say what happened first,** without the user@host: "dee joined #vela, 10:42 AM". Link previews are items of their own, after the message.
 
+**[Custom](/guide/messages-and-layouts#custom) formats are read the same way,** whatever the format draws. Where it shows a sender's status or account, VoiceOver says the status in words after the name, and the account last, before the time: "alice, operator, hello, logged in as alice". See [Template Syntax](/guide/messages-and-layouts#template-syntax).
+
 **A message's actions are what its menu has:**
 
 - **Reply**.
