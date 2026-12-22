@@ -131,7 +131,7 @@ Prefer less? Switch to **compact** previews, turn media off for a channel, or al
   eyebrow="IRCv3 & Bouncers"
   title="IRC, Done Properly"
   src="/screenshots/preset-focus.webp"
-  alt="Pill tabs in the title bar and compact columns of time, nick and message"
+  alt="Pill tabs in the title bar and the Columns layout: time, nick and message in aligned columns"
   link="/guide/bouncers"
   linkText="Connecting Through a Bouncer"
 >
