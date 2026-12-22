@@ -18,7 +18,7 @@ public enum PresetAxis: String, CaseIterable, Identifiable, Sendable {
     /// Where things live: the sidebar, tabs at the top or in the title
     /// bar, or no navigation at all.
     case windowLayout
-    /// How a message is laid out: Modern, Classic IRC or Columns.
+    /// How a message is laid out: Modern, Classic IRC, Columns or Custom.
     case messageStyle
     /// How much room messages get: Compact, Standard or Comfortable.
     case density
@@ -38,7 +38,7 @@ public enum PresetAxis: String, CaseIterable, Identifiable, Sendable {
     public var choices: [PresetChoice] {
         switch self {
         case .windowLayout: [.sidebar, .tabsOnTop, .tabsInTitleBar, .focus]
-        case .messageStyle: [.modern, .classicIRC, .columns]
+        case .messageStyle: [.modern, .classicIRC, .columns, .custom]
         case .density: [.compact, .standard, .comfortable]
         }
     }
@@ -161,6 +161,17 @@ extension PresetChoice {
         summary: "The time, a right-aligned column of names, then the message.",
         systemImage: "text.alignright",
         values: ["chat.layout": "columns", "chat.monospace": false]
+    )
+
+    /// The custom layout, in whichever format `chat.customFormat` picks
+    /// (it isn't part of the preset, so your own templates stay).
+    public static let custom = PresetChoice(
+        axis: .messageStyle,
+        id: "custom",
+        name: "Custom",
+        summary: "A format you pick or write, like <nick> [time] above the message.",
+        systemImage: "curlybraces",
+        values: ["chat.layout": "custom", "chat.monospace": false]
     )
 }
 

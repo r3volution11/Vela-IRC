@@ -1,13 +1,13 @@
 ---
 title: Messages & Layouts
-description: Vela's three message layouts (Classic, Modern and Compact columns), fonts and spacing, timestamps, join/part display, nick colors, mIRC formatting, hidden messages, unread messages and scrollback.
+description: Vela's message layouts (Classic, Modern, Columns and Custom formats), fonts and spacing, timestamps, join/part display, nick colors, mIRC formatting, hidden messages, unread messages and scrollback.
 ---
 
 # Messages & Layouts
 
-Vela can lay out a conversation three ways. Switch with the **Layout** cards at the top of **Settings → Messages**, or pick a [message style](/guide/presets#message-style) in **Settings → Presets**, <Device mac>**View → Message Style**</Device><Device ipad>the menu bar's **View → Message Style**</Device> or [Search or Commands](/guide/command-palette#run-a-command) (type `>message style`). The change applies instantly.
+Vela can lay out a conversation four ways. Switch with the **Layout** cards at the top of **Settings → Messages**, or pick a [message style](/guide/presets#message-style) in **Settings → Presets**, <Device mac>**View → Message Style**</Device><Device ipad>the menu bar's **View → Message Style**</Device> or [Search or Commands](/guide/command-palette#run-a-command) (type `>message style`). The change applies instantly.
 
-A message style also sets the monospaced font: **Classic IRC** turns it on, **Modern** and **Columns** turn it off. The cards in **Settings → Messages** change only the layout. In settings.json it's [`chat.layout`](/reference/settings#chat.layout): `"classic"`, `"grouped"` (Modern, the default) or `"columns"`.
+A message style also sets the monospaced font: **Classic IRC** turns it on, **Modern**, **Columns** and **Custom** turn it off. The cards in **Settings → Messages** change only the layout. In settings.json it's [`chat.layout`](/reference/settings#chat.layout): `"classic"`, `"grouped"` (Modern, the default), `"columns"` or `"custom"`.
 
 ## Classic
 
@@ -29,11 +29,65 @@ With no pointer to hover, follow-up messages show no time, and on iPhone they ke
 
 Messages are grouped when they arrive within **5 minutes** of each other (**Group messages within** in Settings, `chat.groupingInterval` in settings.json), with no space between them unless you set [**Grouped message spacing**](#text-and-spacing). Turn on **Avatars** to show initials next to each group; they're off by default.
 
-## Compact Columns
+## Columns {#compact-columns}
 
-<Screenshot src="/screenshots/layout-columns.webp" alt="The Compact columns layout: time, a right-aligned nick column and the message text in aligned columns" />
+<Screenshot src="/screenshots/layout-columns.webp" alt="The Columns layout: time, a right-aligned nick column and the message text in aligned columns" />
 
 Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, in tidy columns divided by a thin rule. Adjust the **Name column width** to fit the nicks you see most.
+
+## Custom
+
+<Screenshot src="/screenshots/layout-custom.webp" alt="The Custom layout in its Name Above format: each message has the nick in angle brackets and the time in square brackets on a line of its own, with the message on the line below" />
+
+Custom draws each message in a format: one of Vela's, or one you write. Choose **Custom** among the **Layout** cards, then a **Format** under them:
+
+| Format | How a message reads |
+| --- | --- |
+| **Name Above** (the default) | `<alice> [9:41]` on a line of its own, the message on the line below |
+| **Instant Message** | `(9:41) alice: message`, the nick in bold |
+| **Time After the Text** | `<alice> message`, then the time, small, after the last word |
+| **Log File** | `[2026-12-20 09:41:07] <alice> message`, with the date on every message, for reading back through days of history |
+| **Write Your Own…** | Your own format, in the [format editor](#write-your-own) |
+
+Actions read `* alice waves` and notices `-NickServ- message`, in the same format. Each format draws the time in your [timestamp](#timestamps) settings (Log File has a date pattern of its own), and leaves it out, with its brackets, when **Show timestamps** is off. Messages are never grouped: each has its own nick and time, and with **Avatars** on, its own avatar. Joins, parts and other events stay one compact line, with their time after the text.
+
+What people send is never part of a format: their message and their nick show as they sent them, with [mIRC formatting](#colors-and-formatting), links, mentions, [inline media](/guide/inline-media), [replies](/guide/reactions-replies-typing) and [translations](/guide/apple-intelligence#translate-messages) as in the other layouts. A mention of you is highlighted, the nick opens the [person's menu](/guide/user-menu), selecting text and the message's menu work as everywhere else, and VoiceOver reads each message as it reads them in Modern, with a sender's [status and account](#template-syntax) when the format shows them.
+
+In settings.json, the format is [`chat.customFormat`](/reference/settings#chat.customFormat): `"nameAbove"`, `"instantMessage"`, `"timeAfter"`, `"logFile"` or `"custom"`. **Custom** is a [message style](/guide/presets#message-style) in **Settings → Presets** too, and on **Choose a Layout** in [Set Up Vela and Customize Appearance](/guide/first-launch#make-it-yours).
+
+### Write Your Own
+
+<Screenshot src="/screenshots/message-format-editor.webp" alt="The Message Format editor: Message, Action and Notice above the template field, buttons that insert each field and style, a Color menu, and a preview of a message, an action, a notice, a mention and a long nick in the format" />
+
+Choose **Write Your Own…** in the **Format** menu and the format editor opens. The first time, its templates are the format you were using, to change as you like. **Edit…** beside the menu opens it again later. It has:
+
+- **Message**, **Action** and **Notice**, to pick which template you're writing. Leave **Action** or **Notice** empty and they use the message's template.
+- the template's field, with buttons that insert each field and style where the cursor is (or around what you've selected): **Bold** (<kbd>⌘B</kbd>), **Italic** (<kbd>⌘I</kbd>), **Code**, **Underline** (<kbd>⌘U</kbd>), **Small**, **Line Break** (<kbd>⇧⌘Return</kbd>) and a **Color** menu. <Device touch>On iPhone and iPad the buttons sit above the keyboard.</Device>
+- a line under the field that says, in words, what's wrong with a template, such as "Add {text}, where the message goes." VoiceOver says it once you stop typing.
+- a **Preview** of a message, an action, a notice, a mention of you and a long nick with a message that wraps, in your theme, font and timestamp settings.
+- **Reset to**, which puts one of Vela's formats back in all three templates.
+
+Your templates are saved as you type, in [`chat.messageTemplate`](/reference/settings#chat.messageTemplate), [`chat.actionTemplate`](/reference/settings#chat.actionTemplate) and [`chat.noticeTemplate`](/reference/settings#chat.noticeTemplate). A template with a problem draws Name Above until it's fixed, and **Settings → Messages** says which one has a problem, as the [settings editor's JSON view](/customize/settings-editor#json-view) does.
+
+### Template Syntax
+
+A template is text with **fields** in braces, and a little Markdown and HTML to style it. Name Above's message template is `<{nick}> [{time}]<br>{text}`.
+
+| Field | What it shows |
+| --- | --- |
+| `{nick}` | Who sent it, in their [nick color](#colors-and-formatting) |
+| `{mode}` | Their status in the channel when they wrote, the highest they had, as the network writes it: `@` for an operator, `+` for voiced and the like, in their nick color. It's empty for someone who had none, and in private conversations. Each message keeps the status it came with, as in irssi, WeeChat and HexChat, so it stays when their status changes or they leave. A few show their status now, from the member list, or nothing for someone who has left: messages a bouncer fetched or replayed, messages saved before Vela 2.6, and any that came as you joined, before the member list. |
+| `{account}` | The account they're logged in to, from the message itself (with the IRCv3 `account-tag`) or what Vela knows of them: the server's `account-notify` and `extended-join`, your own account, and in a private conversation a channel you share. It's empty when no one knows. |
+| `{time}` | When, as your **Clock**, **Show seconds** and **Custom format** settings write it |
+| `{time:HH:mm:ss}` | When, in a [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table) of its own, such as `{time:yyyy-MM-dd HH:mm}` |
+| `{text}` | The message. Every template has it exactly once. |
+
+- **Markdown:** `**bold**` (or `__bold__`), `*italic*` (or `_italic_`) and `` `code` ``, in the monospace font. A `*` or `_` that isn't closed is just a character, so `* {nick} {text}` starts with a star.
+- **HTML:** `<br>` starts a new line, and `<b>`, `<i>`, `<u>` (underline) and `<small>` style what's between them. `<span class="nick">…</span>` colors what's in it with one of your theme's colors: `foreground`, `secondary`, `timestamp`, `nick` (the sender's), `accent`, `link`, `highlight`, `action`, `notice` or `event`.
+- **Everything else is text,** so `<{nick}>` is the nick in angle brackets. There are no other tags, colors or CSS, so a format follows every theme, and Increase Contrast. A backslash makes a character text: `\*`, `\{`, `\<`.
+- **Fields are lowercase,** and styling around `{text}` is left out: a message keeps its own formatting.
+- **An empty field takes its brackets with it.** With no account, `<{mode}{nick}> ({account}) {text}` reads `<alice> hello`, and with **Show timestamps** off, `[{time}]` goes too.
+- **VoiceOver says a status in words,** after the name ("alice, operator, hello"), rather than reading `@` as "at", as the member list does. An account comes last, before the time: "logged in as alice".
 
 ## Text and Spacing
 
@@ -60,7 +114,7 @@ Turn timestamps on or off, move them (see [Timestamp position](#timestamp-positi
 
 - **Clock**: **System** (the default) follows the <Device mac>**24-hour time** setting in System Settings → General → Date & Time</Device><Device touch>**24-Hour Time** setting in Settings → General → Date & Time</Device>, and updates as soon as you change it. **12-hour** (`2:47 PM`) and **24-hour** (`14:47`) override it for Vela.
 - **Show seconds** adds seconds (`2:47:09 PM`, `14:47:09`).
-- **Custom format** lets you write any [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), such as `HH.mm` or `EEE HH:mm`. It starts from the format you had; turn it off to go back to the clock settings.
+- **Custom format** lets you write any [Unicode date pattern](https://www.unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), such as `HH.mm` or `EEE HH:mm`. It starts from the format you had; turn it off to go back to the clock settings. A format with brackets of its own, such as `[HH:mm:ss]`, isn't bracketed twice: Classic, and a custom format's `[{time}]`, leave theirs out.
 
 Below the settings, a sample shows what your timestamps look like.
 
@@ -70,7 +124,7 @@ Below the settings, a sample shows what your timestamps look like.
 
 <Screenshot src="/screenshots/timestamps-right.webp" alt="The Modern layout with timestamps on the right: each group's time sits at the right edge, level with the name" />
 
-| Position | Classic | Modern | Compact columns |
+| Position | Classic | Modern | Columns |
 | --- | --- | --- | --- |
 | **Left** | Before the nick, `[12:01] <nick> text` (the default) | In the margin, level with the name (under the avatar, with avatars on) | The time column before the nicks (the default) |
 | **Right** | At the right edge, level with the first line | At the right edge, level with the name | A time column at the right edge |
@@ -83,7 +137,7 @@ A few details:
 
 - Times on the right line up in one column, and the hover toolbar moves to their left so it never covers them.
 - A time at the bottom comes right after the message and its [translation](/guide/apple-intelligence#translate-messages), above link previews, images and reactions.
-- Joins, parts and other events stay one compact line. With **Right**, and with **Left** in Classic and Compact columns, their time is in the same column as the messages'. Otherwise it follows the event's text, as Modern has always shown it, rather than taking a line of its own.
+- Joins, parts and other events stay one compact line. With **Right**, and with **Left** in Classic and Columns, their time is in the same column as the messages'. Otherwise it follows the event's text, as Modern has always shown it, rather than taking a line of its own.
 - Turning **Show timestamps** off hides them in every position. Copying a message never includes its time, and VoiceOver reads the time with the message wherever it's drawn.
 
 In settings.json these are [`chat.timestampPosition.classic`](/reference/settings#chat.timestampPosition.classic), [`chat.timestampPosition.grouped`](/reference/settings#chat.timestampPosition.grouped) and [`chat.timestampPosition.columns`](/reference/settings#chat.timestampPosition.columns), each `"left"`, `"right"`, `"top"` or `"bottom"`. In [Search or Commands](/guide/command-palette#run-a-command), **Chat: Timestamps on the Left**, **on the Right**, **at the Top** and **at the Bottom** set the layout you're using, and turn timestamps on if they're off.

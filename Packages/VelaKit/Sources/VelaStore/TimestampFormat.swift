@@ -46,4 +46,18 @@ public enum TimestampFormat {
         formatter.dateFormat = pattern
         return formatter
     }
+
+    /// Whether `time`, as chat's timestamp format wrote it, is already in
+    /// square brackets (`[HH:mm:ss]` makes `[14:47:09]`), spaces either
+    /// side aside.
+    public static func isBracketed(_ time: String) -> Bool {
+        time.first(where: { !$0.isWhitespace }) == "[" && time.last(where: { !$0.isWhitespace }) == "]"
+    }
+
+    /// `time` in square brackets, as Classic writes it (`[14:47]`), unless
+    /// the timestamp format already put it in some: `[HH:mm:ss]` draws
+    /// `[14:47:09]`, not `[[14:47:09]]`.
+    public static func bracketed(_ time: String) -> String {
+        isBracketed(time) ? time : "[\(time)]"
+    }
 }

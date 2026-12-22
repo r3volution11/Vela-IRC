@@ -58,6 +58,13 @@ nonisolated struct MessageAccessibility: Equatable, Sendable {
     var selfNick = ""
     /// When it was sent, while times are shown; nil otherwise.
     var time: Date?
+    /// The sender's status in the channel as a word ("operator"), while
+    /// the custom layout's format shows `{mode}`: said after their name, as
+    /// the member list says it, never its symbol ("@" would be "at").
+    var rank: String?
+    /// The account they're logged in to, while the format shows
+    /// `{account}`: said after what goes with the message, before the time.
+    var account: String?
 
     /// `line` with nothing around it: no reply, translation or reactions.
     init(line: ChatLine, showsTime: Bool) {
@@ -79,26 +86,30 @@ nonisolated struct MessageAccessibility: Equatable, Sendable {
         if let reply { parts.append(Self.replyPhrase(reply)) }
         if let translation { parts.append(Self.translationPhrase(translation)) }
         if let reactions = Self.reactionsPhrase(reactions, selfNick: selfNick) { parts.append(reactions) }
+        if let account, !account.isEmpty { parts.append("logged in as \(account)") }
         if let time { parts.append(Self.spokenTime(time)) }
         return parts.joined(separator: ", ")
     }
 
     /// Who said what: "alice, hello", "You, hello", "alice waves",
-    /// "Notice from alice, hello", "alice, message deleted".
+    /// "Notice from alice, hello", "alice, message deleted". With a rank,
+    /// it follows the name: "alice, operator, hello", "alice, operator,
+    /// waves".
     private var said: String {
         let who = isSelf ? "You" : (nick ?? "")
-        guard let text else { return who.isEmpty ? "Message deleted" : "\(who), message deleted" }
+        let rank = self.rank.map { ", \($0)" } ?? ""
+        guard let text else { return who.isEmpty ? "Message deleted" : "\(who)\(rank), message deleted" }
         let plain = IRCFormatting.strip(text)
         switch kind {
         case .action:
             // The nick is part of the sentence ("alice waves"), yours too.
             guard let nick, !nick.isEmpty else { return plain }
-            return "\(nick) \(plain)"
+            return rank.isEmpty ? "\(nick) \(plain)" : "\(nick)\(rank), \(plain)"
         case .notice:
             guard !who.isEmpty else { return "Notice, \(plain)" }
-            return "Notice from \(isSelf ? "you" : who), \(plain)"
+            return "Notice from \(isSelf ? "you" : who)\(rank), \(plain)"
         default:
-            return who.isEmpty ? plain : "\(who), \(plain)"
+            return who.isEmpty ? plain : "\(who)\(rank), \(plain)"
         }
     }
 
@@ -175,9 +186,11 @@ extension MessageListController {
     /// replies to, `translation` (when it's showing) and its reactions.
     /// Reading the reactions makes whoever asks depend on them, so only a
     /// view of its own asks (`MessageAccessibilityModifier`), not the row.
-    func accessibility(for item: LineItem, translation: LineTranslationState?, showsTime: Bool) -> MessageAccessibility {
+    func accessibility(for item: LineItem, translation: LineTranslationState?, showsTime: Bool, sender: MessageSender = .unknown) -> MessageAccessibility {
         let line = item.line
         var description = MessageAccessibility(line: line, showsTime: showsTime)
+        description.rank = sender.rank
+        description.account = sender.account
         guard !line.isRedacted else { return description }
         description.reply = item.reply
         switch translation {
@@ -194,8 +207,8 @@ extension MessageListController {
     }
 
     /// `item`'s label, made once until something it says changes.
-    func accessibilityLabel(for item: LineItem, translation: LineTranslationState?, showsTime: Bool) -> String {
-        accessibilityLabel(accessibility(for: item, translation: translation, showsTime: showsTime), for: item.line.id)
+    func accessibilityLabel(for item: LineItem, translation: LineTranslationState?, showsTime: Bool, sender: MessageSender = .unknown) -> String {
+        accessibilityLabel(accessibility(for: item, translation: translation, showsTime: showsTime, sender: sender), for: item.line.id)
     }
 
     /// Shows the message `parent` that a reply quotes, as clicking the
@@ -212,8 +225,8 @@ extension View {
     /// Makes the message's text (with its name, in the Modern layout) the
     /// one VoiceOver element for the message, with everything its menus
     /// offer as actions (`MessageAccessibility`).
-    func messageAccessibility(item: LineItem, rendered: RenderedText?) -> some View {
-        modifier(MessageAccessibilityModifier(item: item, rendered: rendered))
+    func messageAccessibility(item: LineItem, rendered: RenderedText?, sender: MessageSender = .unknown) -> some View {
+        modifier(MessageAccessibilityModifier(item: item, rendered: rendered, sender: sender))
     }
 }
 
@@ -226,10 +239,13 @@ private struct MessageAccessibilityModifier: ViewModifier {
     @Environment(\.messageRotorNamespace) private var rotorNamespace
     let item: LineItem
     let rendered: RenderedText?
+    /// The custom layout's `{mode}` and `{account}`, when its format shows
+    /// them (`MessageListController.sender(of:)`).
+    let sender: MessageSender
 
     func body(content: Content) -> some View {
         let line = item.line
-        let label = controller.accessibilityLabel(for: item, translation: translations.state(for: line.id), showsTime: style.showTimestamps)
+        let label = controller.accessibilityLabel(for: item, translation: translations.state(for: line.id), showsTime: style.showTimestamps, sender: sender)
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)

@@ -57,6 +57,27 @@ nonisolated enum JSONReveal {
 
 // MARK: - Diagnostics
 
+/// Checks for the custom layout's message formats, plugged into
+/// ``SettingsValidator`` as extra checks: the problem the format editor's
+/// helper names, so a format written in the JSON editor says what's wrong
+/// too. An empty action or notice format is fine (it uses the message one).
+nonisolated enum JSONTemplateChecks {
+    static var extraChecks: [String: (JSONValue) -> [String]] {
+        var checks: [String: (JSONValue) -> [String]] = [:]
+        for kind in MessageTemplateKind.allCases {
+            checks[kind.settingKey.key] = { value in
+                guard let source = value.stringValue else { return [] }
+                if kind != .message, source.allSatisfy(\.isWhitespace) { return [] }
+                if case .failure(let problem) = MessageTemplate.parse(source) {
+                    return [problem.message + " The format draws Name Above's until it's fixed."]
+                }
+                return []
+            }
+        }
+        return checks
+    }
+}
+
 /// Theme checks for `appearance.colorCustomizations`, plugged into
 /// ``SettingsValidator`` as an extra check.
 nonisolated enum JSONColorChecks {

@@ -149,11 +149,11 @@ Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for
 <Screenshot src="/screenshots/customize-appearance.webp" alt="Customize Appearance's first page, Choose a Theme, in Vela Night: the valley scene behind the title, a preview of a conversation, When It Changes with Stays as chosen, Matches the system and Sunrise and sunset, and Vela's themes as cards; at the bottom, the step dots, 1 of 4 and Next, with Not Now at the top" caption="Customize Appearance, at its first page." caption-iphone="Customize Appearance on iPhone." caption-ipad="Customize Appearance on iPad." />
 
 1. **Choose a Theme:** one of Vela's themes, and whether it changes between day and night. See [Choosing a theme](/customize/themes).
-2. **Choose a Layout:** a window layout and a message style, as in [Presets](/guide/presets).
+2. **Choose a Layout:** a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus) and a message style (Modern, Classic IRC, Columns or [Custom](/guide/messages-and-layouts#custom)), as in [Presets](/guide/presets).
 3. **Text and Spacing:** the size of messages, and a density.
 4. **Sidebar and Panels:** how your networks and channels show on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>:<Device mac> the full sidebar or its icon rail, and the member list shown or hidden</Device><Device iphone> a sidebar that slides in or a rail at the edge, and the sidebar and member buttons</Device><Device ipad> the tree or a rail and channels, and panels edge to edge or floating</Device>.
 
-**Next** goes on, **Back** goes back, and **Done**, on the last page, brings you back where you were. **Not Now**, at the top, stops at any page and keeps what you chose; next time, Customize Appearance starts where you left off, on this device. <Device touch>With a keyboard, </Device><kbd>Return</kbd> is **Next**, <kbd>⌘[</kbd> is **Back** and <kbd>Esc</kbd> is **Not Now**.
+**Next** goes on, **Back** goes back, and **Done**, on the last page, brings you back where you were. Between them, dots and "2 of 4" say where you are<Device touch>; where they don't fit beside the buttons, as on a small iPhone at the larger text sizes, they go above them</Device>. **Not Now**, at the top, stops at any page and keeps what you chose; next time, Customize Appearance starts where you left off, on this device. <Device touch>With a keyboard, </Device><kbd>Return</kbd> is **Next**, <kbd>⌘[</kbd> is **Back** and <kbd>Esc</kbd> is **Not Now**.
 
 **Set Up Vela…** goes through both, [Choose a Nickname](#choose-a-nickname) and then the four pages. On its nickname page, **Skip** goes on to the theme. It's here:
 
@@ -165,7 +165,7 @@ If you used Vela 1 on this device, Vela 2 offers it once, in a card in the corne
 
 Or change things in Settings yourself:
 
-- **Pick a layout and a style.** Open **Settings** (<Device mac><kbd>⌘,</kbd></Device><Device touch>the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus</Device>) → **Presets** and choose a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus), a message style (Modern, Classic IRC or Columns) and a density (Compact, Standard or Comfortable), in any combination. Presets never change your theme. See [Presets](/guide/presets).
+- **Pick a layout and a style.** Open **Settings** (<Device mac><kbd>⌘,</kbd></Device><Device touch>the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus</Device>) → **Presets** and choose a window layout (Sidebar, Tabs on Top, Tabs in Title Bar or Focus), a message style (Modern, Classic IRC, Columns or Custom) and a density (Compact, Standard or Comfortable), in any combination. Presets never change your theme. See [Presets](/guide/presets).
 - **Pick a theme.** <Device mac>Press <kbd>⌃⌘T</kbd> and move through the list with the arrow keys. Each theme previews live; Return keeps it.</Device><Device touch>Tap one in the gallery in **Settings → Appearance**: it applies at once.</Device> Then try a different [accent color](/customize/themes#accent-color) or a quieter [message box border](/customize/themes#message-box-border) in **Settings → Appearance**. See [Choosing a theme](/customize/themes).
 - **Fine-tune anything** in Settings. Every change applies immediately, and every option is also a key in [settings.json](/customize/settings-json). To find a setting fast, type in the **Search** field <Device mac>at the top of the Settings sidebar</Device><Device touch>in **Settings → Advanced**</Device>.
 

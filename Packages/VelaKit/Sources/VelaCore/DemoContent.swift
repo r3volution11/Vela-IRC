@@ -191,10 +191,12 @@ enum DemoContent {
         ChatLine(time: time(minutesAgo), kind: kind, nick: nick, userHost: "\(nick)@user/\(nick)", text: text, isHistory: true)
     }
 
-    private static func members(_ names: [(String, String)], in buffer: BufferModel, session: NetworkSession) {
+    /// `names`' members, with their prefixes; `accounts`, by nick, are
+    /// the ones logged in (the custom layout's `{account}`).
+    private static func members(_ names: [(String, String)], accounts: [String: String] = [:], in buffer: BufferModel, session: NetworkSession) {
         var map: [String: Member] = [:]
         for (prefix, nick) in names {
-            map[session.fold(nick)] = Member(nick: nick, prefixes: prefix, userHost: "\(nick)@user/\(nick)", isAway: nick.hasSuffix("_away"))
+            map[session.fold(nick)] = Member(nick: nick, prefixes: prefix, userHost: "\(nick)@user/\(nick)", account: accounts[nick], isAway: nick.hasSuffix("_away"))
         }
         buffer.replaceMembers(map)
         buffer.isJoined = true
@@ -211,6 +213,10 @@ enum DemoContent {
         members([
             ("~", "doug"), ("@", "marisol"), ("@", "kenji"), ("+", "ada"), ("+", "theo"),
             ("", "priya"), ("", "lukas"), ("", "nadia"), ("", "oskar_away"), ("", "wren"),
+        ], accounts: [
+            // Logged in to services, some under another name; the rest
+            // aren't, as on any network.
+            "doug": "doug", "marisol": "marisol", "kenji": "kenji", "ada": "ada", "theo": "theodore", "wren": "wren",
         ], in: vela, session: session)
 
         let lines: [ChatLine] = [
@@ -392,5 +398,27 @@ extension AppModel {
         libera.nickRequest = request
         libera.add(ChatLine(time: DemoClock.now, kind: .error, text: NickPrompt.explanation(request, network: libera.displayName)), to: libera.serverBuffer)
         if selectsConsole { select(libera.serverBuffer) }
+    }
+
+    /// Demo mode's `--format-samples`: a notice and a message from a long
+    /// nick in the conversation that's open, among its last lines, for
+    /// pictures of the custom layout's formats (#vela has messages, an
+    /// action and a mention of you already).
+    public func addFormatSamplesForDemo() {
+        guard isDemo, let buffer = selectedBuffer else { return }
+        let now = DemoClock.now
+        buffer.insertSorted([
+            ChatLine(
+                msgid: "demo-format-notice", time: now.addingTimeInterval(-4.5 * 60), kind: .notice,
+                nick: "ChanServ", userHost: "ChanServ@services.libera.chat",
+                text: "[\(buffer.name)] Welcome! Be kind, and the topic has the links.", isHistory: true
+            ),
+            ChatLine(
+                msgid: "demo-format-long", time: now.addingTimeInterval(-3.5 * 60), kind: .message,
+                nick: "a_rather_long_nickname", userHost: "a_rather_long_nickname@user/a_rather_long_nickname",
+                text: "a long nick and a longer message, so you can see how the format sits beside a name like this one and where the text goes when it wraps past the edge",
+                isHistory: true
+            ),
+        ])
     }
 }

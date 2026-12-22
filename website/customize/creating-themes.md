@@ -24,12 +24,12 @@ How Vela looks is split between the theme and your settings:
 | A theme decides | Your settings decide |
 | --- | --- |
 | Every color: backgrounds, text, borders, badges, buttons, highlights, link previews, the Settings window | [Sidebar or tab stacks](/guide/the-window#sidebar-or-tabs), tab placement and roundness |
-| The palette nicknames are colored from | The [message layout](/guide/messages-and-layouts): Classic, Modern or Compact columns |
+| The palette nicknames are colored from | The [message layout](/guide/messages-and-layouts): Classic, Modern, Columns or Custom |
 | The 99 [mIRC](https://www.mirc.com) colors other people's colored text uses | Fonts, text size, line spacing and density |
 | Whether it's a dark or a light theme, which macOS follows for menus and alerts | Avatars, timestamps and their format, and whether nicks are colored at all |
 | Translucency (`vibrancy`) | The member list, link previews, images and videos |
 
-So a theme you design with the sidebar and Modern messages also looks right with tabs, Focus, Classic IRC or Columns, and trying a new theme never resets your fonts or layout. Think of a Vela theme as a palette: your settings decide the shape of the window, the theme decides its colors.
+So a theme you design with the sidebar and Modern messages also looks right with tabs, Focus, Classic IRC, Columns or Custom, and trying a new theme never resets your fonts or layout. Think of a Vela theme as a palette: your settings decide the shape of the window, the theme decides its colors.
 
 Theme files have no keys for anything else. If a file has one anyway (say, `"font": "Menlo"`), Vela loads the theme, ignores that key and says so in **Settings → Appearance**: "“font” isn't a theme key, so it's ignored. Themes only contain colors: fonts, sizes and layout are settings." (See [Typos and skipped values](#problems).) To change layout or type, use **Settings** (<kbd>⌘,</kbd>), the [settings reference](/reference/settings) or [Settings → Presets](/guide/presets).
 
@@ -506,7 +506,7 @@ A card is a summary. It doesn't show selections, hover colors, link previews, th
 
 A theme has to work with every layout, so try yours in more than one. With your theme in use and the file open in your editor:
 
-1. **All three message styles.** Switch between **Modern**, **Classic IRC** and **Columns** in **View → Message Style**, and try each **Density** too. Also try **Use a monospace font** in **Settings → Messages** with Modern or Columns.
+1. **All four message styles.** Switch between **Modern**, **Classic IRC**, **Columns** and **Custom** in **View → Message Style**, and try each **Density** too. Also try **Use a monospace font** in **Settings → Messages** with Modern or Columns.
 2. **The window layouts.** Try **Sidebar**, **Tabs on Top**, **Tabs in Title Bar** and **Focus** from **View → Layout**. Tabs on Top is the easiest way to check the `tab.*` colors. A layout changes only where things live (never your theme), and picking yours again puts it back.
 3. **The sidebar's other forms.** Collapse the sidebar to the rail with <kbd>⌃⌘S</kbd>, and try tab stacks at the top, in the title bar and at the bottom (**Settings → Layout**).
 4. **Light and dark.** If you made a pair, switch macOS between Dark Mode and Light Mode, and check that menus and alerts match each theme.
@@ -544,7 +544,7 @@ To propose a theme for Vela's built-in collection, open a [theme submission](htt
 
 1. **No contrast issues.** It passes every [check](#checking-contrast).
 2. **An `author` and a one-sentence `description`**, which appears on the [Built-in themes](/reference/built-in-themes) page.
-3. **Screenshots** of all three message layouts: Classic, Modern and Compact columns.
+3. **Screenshots** of the message layouts: Classic, Modern, Columns and Custom (its Name Above format is enough).
 4. **For a port of someone else's theme, a license that allows it**, and attribution in [THEME-CREDITS.md](https://github.com/r3volution11/Vela-IRC/blob/main/docs/THEME-CREDITS.md).
 
 A pull request adds the file to `Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/` and a row to the built-in themes table in [THEMES.md](https://github.com/r3volution11/Vela-IRC/blob/main/docs/THEMES.md#built-in-themes). See [CONTRIBUTING.md](https://github.com/r3volution11/Vela-IRC/blob/main/CONTRIBUTING.md).

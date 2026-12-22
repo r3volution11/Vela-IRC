@@ -34,6 +34,13 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
 - **Tests use Swift Testing** (`import Testing`), and they make no sound (see [Tests](#tests)). Protocol code should be covered by `MockTransport`-driven tests.
 - **Scrolling has a budget.** Vela must scroll smoothly on the slowest Macs it supports (2019–2020 Intel Macs, an 8 GB M1). If you change the message list, its rows or inline media, run `scripts/benchmark-scroll.sh` before and after: it scrolls a big, fixed channel in a Release build and compares the numbers with `benchmarks/scroll-baseline.json`. Its window is invisible and never takes the focus or the pointer, so you can keep working while it runs (about 12 minutes). On iPhone and iPad, `scripts/benchmark-scroll-ios.sh --device <name>` does the same on your own device, against `benchmarks/scroll-baseline-ios.json`. See [docs/RELEASING.md](docs/RELEASING.md#scroll-benchmark). A change to the sidebar's or the tabs' rows gets `SidebarAndTabsBenchmark` before and after, in an optimized test build (the command is in the suite's comment): it resizes and scrolls a sidebar of 300 conversations and a row of 40 tabs offscreen, and reports each step's wall time, main-thread CPU, instructions retired and how many rows were built and laid out.
 - **The message list mustn't freeze.** On macOS 26, SwiftUI's lazy stack could lock up the main thread for good when the list kept its bottom in place through size changes (see `sizeChangeAnchor` in `MessageListView.swift`), and when a short conversation's rows ran just past the list's height, in a tile, which is why such a conversation is laid out whole there (see `ListStackChoice` in `ScrollPinning.swift`). If you change how the list scrolls (its scroll position, anchors or stack), run `scripts/fuzz-message-list.sh --stress --hours 2` on macOS 26, in a VM: it drives the real list as fast as it goes, a few runs at a time, and samples any run that stops. Before the fix it froze about once every dozen runs of 45 seconds. The test behind it, `MessageListFuzzTests`, runs only with `VELA_LIST_FUZZ=1`.
+- **Document it on velairc.app, in the same pull request.** The website is Vela's user manual. Whenever a feature, setting, command, shortcut or visible behavior is added, changed or removed, update:
+  - the pages that mention it in `website/` (search every page for the old names);
+  - the generated reference (`npm run generate` in `website/`);
+  - `CHANGELOG.md`, the README and the ROADMAP where they mention it;
+  - the screenshots it changes.
+
+  Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
 - Keep pull requests focused. One feature or fix per PR is easiest to review.
 
 ### Notices
@@ -84,6 +91,18 @@ To check that a run is silent, watch the alert sounds macOS plays while it runs.
 ```sh
 /usr/bin/log stream --style compact --predicate 'process == "systemsoundserverd" AND eventMessage CONTAINS "Incoming Request"'
 ```
+
+### What CI Runs
+
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on a small, slow virtual Mac: Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour. So a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
+
+| Job | On a pull request, it runs when the change touches |
+| --- | --- |
+| Build & test, iOS core, Mac accessibility audit | Anything but docs no test reads. A change only to `website/` pages, `AGENTS.md` files, `CONTRIBUTING.md` and other Markdown skips them. |
+| iOS accessibility audit | Screen code (`VelaUI`, `VelaTheme`), the iOS app and its UI tests, the Xcode project, the package manifest, `Config/` and the workflows |
+| Website | `website/`, `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
+
+Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `CHANGELOG.md` (What's New), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
 
 ## Running on iPhone and iPad
 
@@ -155,7 +174,7 @@ How the code does it:
 - **Say what changes out of sight** with `StatusAnnouncement` (a network dropping, a search's result count), and where the keyboard went with `KeyboardAnnouncement`. Both speak only while VoiceOver runs; post once per change, never for what's there at launch or loaded from history.
 - **Check themes' contrast** with `swift run --package-path Packages/VelaKit vela-theme-tool check`. It checks every color that carries text or meaning, and holds high-contrast themes to 7:1. A built-in theme that fails it fails `BuiltInThemeTests` too, except for a pair kept as designed, which is a warning: contrast fixes to a built-in theme are subtle, and `vela-theme-tool changes v2.0` shows how far a change moved its colors ([Contrast and Themes as Designed](docs/THEMES.md#contrast-and-themes-as-designed)).
 - **Apple's accessibility audit runs in CI.**
-  - **iPhone:** `Vela-iOSUITests/AccessibilityAuditTests` audits the main screens, every Settings pane and the palette, at the standard and the largest text size, with Increase Contrast on (the standard themes keep secondary text and timestamps under 4.5:1 on purpose; `vela-theme-tool check` holds those). The "iOS accessibility audit" job runs it on every push. To run it yourself, on a Simulator you've booted (it takes about 7 minutes; never open Simulator.app for it):
+  - **iPhone:** `Vela-iOSUITests/AccessibilityAuditTests` audits the main screens, every Settings pane and the palette, at the standard and the largest text size, with Increase Contrast on (the standard themes keep secondary text and timestamps under 4.5:1 on purpose; `vela-theme-tool check` holds those). The "iOS accessibility audit" job runs it on every push, and on pull requests that change screen code ([What CI Runs](#what-ci-runs)). To run it yourself, on a Simulator you've booted (it takes about 7 minutes; never open Simulator.app for it):
     ```sh
     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
@@ -362,7 +381,7 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 1. Start from an existing theme in `Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`, or export one from Vela's theme editor.
 2. Check contrast: chat text should meet WCAG AA against the chat background.
 3. If your theme ports someone else's palette, confirm the license allows it and add attribution to `docs/THEME-CREDITS.md`.
-4. Open a PR using the *Theme submission* template, with screenshots of all three message layouts.
+4. Open a PR using the *Theme submission* template, with screenshots of the message layouts: Classic, Modern, Columns and Custom.
 
 ## Reporting bugs
 

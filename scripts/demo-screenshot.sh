@@ -8,7 +8,7 @@
 #
 # Demo args: --theme <name>,
 #            --layout sidebar|tabsOnTop|tabsInTitleBar|focus,
-#            --message-style modern|classic|columns,
+#            --message-style modern|classic|columns|custom,
 #            --density compact|standard|comfortable (Settings → Presets),
 #            --preset classic|modern|tabbed|focus (Vela 1.0–1.4's whole setups),
 #            --set key=value (any settings.json key), --size WxH,

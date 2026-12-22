@@ -8,8 +8,9 @@ import VelaStore
 import VelaTheme
 
 /// Settings → Messages → Timestamps: where times go in the current layout,
-/// and a disclosure with the other two layouts, since each layout keeps
-/// its own position (`chat.timestampPosition.*`).
+/// and a disclosure with the other layouts, since each layout keeps its
+/// own position (`chat.timestampPosition.*`). The custom layout has none:
+/// its format says where the time goes.
 struct TimestampPositionRows: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -19,13 +20,19 @@ struct TimestampPositionRows: View {
 
     var body: some View {
         let current = app.settings[.chatLayout]
-        let others = ChatLayout.allCases.filter { $0 != current }
-        SettingsSegmentedRow(
-            title: "Position",
-            detail: Self.detail(for: current),
-            selection: binding(for: current),
-            options: Self.options
-        )
+        let others = ChatLayout.allCases.filter { $0 != current && $0 != .custom }
+        if current == .custom {
+            SettingsRow("Position", detail: Self.detail(for: current)) {
+                EmptyView()
+            }
+        } else {
+            SettingsSegmentedRow(
+                title: "Position",
+                detail: Self.detail(for: current),
+                selection: binding(for: current),
+                options: Self.options
+            )
+        }
         // The summary goes while the rows below show the same thing.
         SettingsRow("Other layouts", detail: showsOtherLayouts ? nil : summary(of: others)) {
             Button {
@@ -60,7 +67,7 @@ struct TimestampPositionRows: View {
 
     private func binding(for layout: ChatLayout) -> Binding<TimestampPosition> {
         let settings = app.settings
-        let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout)
+        let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout) ?? .chatTimestampPositionClassic
         return Binding(
             get: { settings[key] },
             // Not animated: every message lays out again once, not on
@@ -69,11 +76,11 @@ struct TimestampPositionRows: View {
         )
     }
 
-    /// "Classic: Left · Compact columns: Left".
+    /// "Classic: Left · Columns: Left".
     private func summary(of layouts: [ChatLayout]) -> String {
-        layouts.map { layout in
-            let position = app.settings[SettingKey<TimestampPosition>.chatTimestampPosition(for: layout)]
-            return "\(Self.name(of: layout)): \(Self.label(of: position))"
+        layouts.compactMap { layout in
+            guard let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout) else { return nil }
+            return "\(Self.name(of: layout)): \(Self.label(of: app.settings[key]))"
         }.joined(separator: " · ")
     }
 
@@ -93,7 +100,8 @@ struct TimestampPositionRows: View {
         switch layout {
         case .classic: "Classic"
         case .grouped: "Modern"
-        case .columns: "Compact columns"
+        case .columns: "Columns"
+        case .custom: "Custom"
         }
     }
 
@@ -103,7 +111,8 @@ struct TimestampPositionRows: View {
         case .grouped: Platform.isMac
             ? "Where times go in Modern: on a group's first message. Hover the others to see theirs."
             : "Where times go in Modern: on a group's first message. Point at the others with a trackpad or mouse to see theirs."
-        case .columns: "Where times go in Compact columns. Each layout keeps its own."
+        case .columns: "Where times go in Columns. Each layout keeps its own."
+        case .custom: "In Custom, the message format says where the time goes."
         }
     }
 }

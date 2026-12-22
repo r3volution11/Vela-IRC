@@ -1,6 +1,6 @@
 # velairc.app
 
-The website is VitePress, built from this folder, and it's Vela's user manual. Docs are part of every change that people can see or configure. The root [AGENTS.md](../AGENTS.md) applies too.
+The website is VitePress, built from this folder, and it's Vela's user manual. Docs are part of every change that people can see or configure, and they go in the same pull request as the change. That covers adding, changing or removing a feature, a setting, a command or a shortcut, and fixes that change behavior. When you find something people need that no page says, write it then. The root [AGENTS.md](../AGENTS.md) applies too.
 
 ## Commands
 

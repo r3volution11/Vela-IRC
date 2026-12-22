@@ -91,14 +91,16 @@ struct UserMenuActions {
 
     /// The menu for a word right-clicked in `line`'s text, when it's a
     /// nick: the author's, in the `<nick>` (or `* nick`) before the text,
-    /// which is the first `prefixLength` UTF-16 characters; anyone in the
+    /// which is the first `prefixLength` UTF-16 characters, or in a custom
+    /// format's text after it, from `suffixStart` on; anyone in the
     /// channel, or the person a conversation is with, elsewhere (the nicks
     /// `chat.colorNicksInText` colors). Nil for other words, which get the
     /// message's menu.
-    func menu(forWord word: String, range: Range<Int>, in line: ChatLine, prefixLength: Int) -> UserMenu.Resolved? {
+    func menu(forWord word: String, range: Range<Int>, in line: ChatLine, prefixLength: Int, suffixStart: Int? = nil) -> UserMenu.Resolved? {
         let mapping = session.isupport.caseMapping
         let target: UserMenuTarget
-        if range.lowerBound < prefixLength, let author = line.nick, mapping.equal(word, author) {
+        let inAuthorText = range.lowerBound < prefixLength || suffixStart.map { range.lowerBound >= $0 } == true
+        if inAuthorText, let author = line.nick, mapping.equal(word, author) {
             target = self.target(nick: author, userHost: line.userHost)
         } else if buffer.kind == .channel, let member = buffer.member(named: word, caseMapping: mapping) {
             target = self.target(nick: member.nick)
