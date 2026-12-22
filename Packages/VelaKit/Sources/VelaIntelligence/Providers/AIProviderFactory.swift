@@ -34,13 +34,17 @@ nonisolated public final class AIProviderFactory: Sendable {
 
     /// Requests through `configuration` (its `protocolClasses`), hosted
     /// providers at `baseURLs`, retries recorded by `sleep` instead of
-    /// waited for.
+    /// waited for. Stubs answer at once, so the limits only catch a hang.
+    /// They're a minute because every stub `URLProtocol` in a process
+    /// answers on one CFNetwork thread, and a request's clock runs while
+    /// it waits for that thread: on CI's 3-core runner, with the tests
+    /// running side by side, one request waited out a 10-second limit.
     static func stubbed(
         configuration: URLSessionConfiguration,
         baseURLs: [AIProviderKind: URL] = [:],
         sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }
     ) -> AIProviderFactory {
-        var client = AIHTTPClient(session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 30, configuration: configuration))
+        var client = AIHTTPClient(session: AIHTTPClient.makeSession(requestTimeout: 60, resourceTimeout: 120, configuration: configuration))
         client.sleep = sleep
         return AIProviderFactory(hostedClient: client, customClient: client, hostedBaseURLs: baseURLs)
     }

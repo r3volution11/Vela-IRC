@@ -4,18 +4,18 @@
 # Vela Dev's demo mode, inside the vela-27.0 macOS VM, so nothing appears
 # or takes the focus on your own Mac. The iPhone's and iPad's are videos.sh.
 #
-#   website/scripts/videos-mac.sh                      # build Vela Dev, then record all thirteen
+#   website/scripts/videos-mac.sh                      # build Vela Dev, then record all fifteen
 #   website/scripts/videos-mac.sh recap themes         # only those flows
 #   website/scripts/videos-mac.sh --app build/DerivedData/Build/Products/Debug/Vela.app discover
 #                                                      # an existing Debug build
 #
 # The flows: quick-connect, discover, navigation, tabs, image-viewer,
-# catch-up, recap, command-palette, themes, activity, and What's New's for
-# 2.5, tiles, find-in-conversation and search-or-commands (each is a
-# function in video-tools/mac-flows.zsh, which runs in the VM). What's
-# New's show the input: Vela Dev's marks at the pointer and its caption of
-# the keys (--show-touches), with macOS's inline predictions off for that
-# launch.
+# catch-up, recap, command-palette, themes, activity, What's New's for
+# 2.5, tiles, find-in-conversation and search-or-commands, and 2.6's,
+# custom-formats and narrow-window (each is a function in
+# video-tools/mac-flows.zsh, which runs in the VM). What's New's show the
+# input: Vela Dev's marks at the pointer and its caption of the keys
+# (--show-touches), with macOS's inline predictions off for that launch.
 #
 # The VM (VELA_VIDEO_VM, vela-27.0 by default; see the Tart notes in
 # CONTRIBUTING) must be stopped, or already running with a 1440x900
@@ -56,12 +56,13 @@ display=1440x900
 source "$root/website/scripts/video-encode.zsh"
 
 all=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
-  tiles find-in-conversation search-or-commands)
+  tiles find-in-conversation search-or-commands custom-formats narrow-window)
 # A frame for each poster, in seconds into the clip.
 typeset -A poster=(
   quick-connect 6.8 discover 6.0 navigation 4.6 tabs 0.5 image-viewer 3.2
   catch-up 7.0 recap 4.5 command-palette 5.0 themes 2.6 activity 3.0
   tiles 13.5 find-in-conversation 4.0 search-or-commands 4.0
+  custom-formats 17.0 narrow-window 9.0
 )
 
 app=""
