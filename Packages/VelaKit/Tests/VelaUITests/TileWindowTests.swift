@@ -556,6 +556,41 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(!untiled.isPinnedToBottom)
     }
 
+    /// A tile folded away, the window too small for both, comes back at the
+    /// row it was reading, not as `chat.openAt` says (the newest line):
+    /// folding takes its list away, and unfolding makes it anew.
+    @Test func aTileFoldedAwayComesBackWhereItWasReading() async throws {
+        let hosted = try await hostTiles(["#vela", "#swift"], size: CGSize(width: 760, height: 560)) { app in
+            app.settings[.memberListVisible] = false
+            app.settings[.navigationStyle] = .focus
+        }
+        defer { hosted.close() }
+        #expect(!hosted.app.tilesFolded)
+        let vela = try #require(listController("#vela", in: hosted))
+        hosted.uiState.focusInput()
+        #expect(await waitForMessageBox(hosted, "Message #vela"))
+        try await hosted.press(.pageUp)
+        try await hosted.press(.pageUp)
+        let scrolled = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            !vela.isPinnedToBottom && vela.scrollDriver == .idle && vela.topVisibleID != nil
+        }
+        #expect(scrolled, "Page Up took #vela up from its newest lines")
+        let top = try #require(vela.topVisibleID)
+
+        // #swift the active tile, and the sidebar back: no room for two.
+        hosted.app.activateTile(number: 2)
+        hosted.app.settings[.navigationStyle] = .sidebar
+        let folded = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { hosted.app.tilesFolded }
+        #expect(folded)
+        let gone = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { listController("#vela", in: hosted) == nil }
+        #expect(gone, "folded away, #vela's list goes")
+
+        hosted.app.settings[.navigationStyle] = .focus
+        let back = try #require(await remadeList("#vela", replacing: vela, in: hosted), "unfolded, #vela's list is made anew")
+        #expect(back.topVisibleID == top, "unfolded: \(String(describing: back.topVisibleID)), was \(top)")
+        #expect(!back.isPinnedToBottom)
+    }
+
     /// Following the newest line, the remade list goes on following it,
     /// even where First unread would open it at the New line.
     @Test func splittingAtTheBottomStaysAtTheBottom() async throws {

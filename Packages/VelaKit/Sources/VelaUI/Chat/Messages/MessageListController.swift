@@ -63,6 +63,32 @@ final class MessageListController {
     /// controller every time the list's parent runs and keeps only the first.
     @ObservationIgnored var lineTracker: LineTracker?
     @ObservationIgnored var topVisibleID: DisplayItemID?
+    /// The row at the top as the list's width last held, while the reader
+    /// is up the conversation: where it goes back to when the width changes
+    /// (`MessageListView.widthChanged`).
+    @ObservationIgnored var readingRow: DisplayItemID?
+    /// The list's width at the last scroll geometry change.
+    @ObservationIgnored var listWidth: CGFloat = 0
+    #if os(iOS)
+    /// The row a landing is going to, which measures itself meanwhile
+    /// (`MessageListView.correctLanding`). Observed by the list's body, so
+    /// that row alone gets its probe.
+    var landingRow: DisplayItemID? {
+        didSet { if landingRow != oldValue { landingRowFrame = nil } }
+    }
+    /// `landingRow`'s frame in the list's content, once it's laid out.
+    @ObservationIgnored private(set) var landingRowFrame: CGRect?
+
+    func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
+        guard row == landingRow else { return }
+        landingRowFrame = frame
+    }
+
+    /// The landing on `row` is over: its probe goes.
+    func landingRowLanded(_ row: DisplayItemID) {
+        if landingRow == row { landingRow = nil }
+    }
+    #endif
     /// Where the space after the last row is (`ListEnd`).
     @ObservationIgnored var end = ListEnd()
     /// Every row laid out, or only those near what's shown
@@ -404,15 +430,28 @@ final class MessageListController {
         pinning.unpin()
     }
 
+    /// See `ScrollPinning.holdPlace()`.
+    func holdPlace() {
+        pinning.holdPlace()
+    }
+
+    /// Whether the list is holding the reader's place through a change of
+    /// width (`ScrollPinning.holdsPlace`).
+    var holdsPlace: Bool { pinning.holdsPlace }
+
     /// Marks a programmatic scroll as running for `seconds`: geometry
     /// changes meanwhile don't pin or unpin. Afterwards the pinned state is
     /// re-derived from where the list landed (`ScrollPinning.settle`) and
     /// `completion` is told whether it should still scroll to the bottom.
+    /// `holdsPlace`: it's the reader's own place being put back
+    /// (`ScrollPinning.holdPlace()`); any other scroll lets that go.
     func beginProgrammaticScroll(
         for seconds: TimeInterval = 0.6,
         followsNearBottom: Bool = true,
+        holdsPlace: Bool = false,
         completion: @escaping (Bool) -> Void
     ) {
+        if !holdsPlace { pinning.releasePlace() }
         programmaticScrollEnds = Date().addingTimeInterval(seconds)
         programmaticScrollGeneration &+= 1
         let generation = programmaticScrollGeneration
