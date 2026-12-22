@@ -122,9 +122,7 @@ struct WhatsNewView: View {
         .background {
             Button("Close", action: close)
                 .keyboardShortcut(.cancelAction)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
+                .shortcutOnly()
         }
     }
 

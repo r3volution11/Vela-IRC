@@ -249,19 +249,21 @@ private struct TouchImageViewerView: View {
         ZStack {
             Button("Close", action: onClose)
                 .keyboardShortcut(.cancelAction)
+                .shortcutOnly()
             Button("Zoom In") { setZoom(ViewerZoom.zoomedIn(from: zoom), fitted: fitted, in: size) }
                 .keyboardShortcut("=", modifiers: .command)
+                .shortcutOnly()
             Button("Zoom In") { setZoom(ViewerZoom.zoomedIn(from: zoom), fitted: fitted, in: size) }
                 .keyboardShortcut("+", modifiers: .command)
+                .shortcutOnly()
             Button("Zoom Out") { setZoom(ViewerZoom.zoomedOut(from: zoom), fitted: fitted, in: size) }
                 .keyboardShortcut("-", modifiers: .command)
+                .shortcutOnly()
             Button("Actual Size") { setZoom(actualSizeZoom(fitted: fitted), fitted: fitted, in: size) }
                 .keyboardShortcut("0", modifiers: .command)
+                .shortcutOnly()
         }
-        .opacity(0)
-        .frame(width: 0, height: 0)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func start() {

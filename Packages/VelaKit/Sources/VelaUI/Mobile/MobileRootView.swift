@@ -537,9 +537,7 @@ private struct CompactMobileLayout: View {
             if panel != nil {
                 Button("Close Panel") { close() }
                     .keyboardShortcut(.escape, modifiers: [])
-                    .frame(width: 0, height: 0)
-                    .opacity(0)
-                    .accessibilityHidden(true)
+                    .shortcutOnly()
             }
         }
         // With Reduce Motion the panels fade in and out rather than slide.

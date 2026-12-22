@@ -107,9 +107,9 @@ extension View {
         modifier(TitleBarFallbackTracking())
     }
 
-    /// On the title bar's channel row: measures the room its tabs get
-    /// (`room`, already less the row's insets and its + button), for
-    /// `UIState.titleBarFit`.
+    /// On the title bar's channel row, or the tiles' row while the tiles
+    /// show: measures the room its tabs get (`room`, already less the
+    /// row's insets and what else it holds), for `UIState.titleBarFit`.
     func measuresTitleBarTabRoom(isTitleBar: Bool, slot: CGFloat, room: @escaping (CGFloat) -> CGFloat) -> some View {
         modifier(TitleBarTabRoom(isTitleBar: isTitleBar, slot: slot, room: room))
     }
