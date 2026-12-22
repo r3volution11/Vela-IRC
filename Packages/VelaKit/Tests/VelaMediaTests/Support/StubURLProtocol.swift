@@ -13,9 +13,13 @@ struct StubResponse: Sendable {
     var redirectTo: URL?
     /// Delay before the response headers are sent.
     var delay: TimeInterval = 0
-    /// Body is delivered in chunks of this size, with `chunkDelay` between them.
+    /// Body is delivered in chunks of this size.
     var chunkSize = 16 * 1024
-    var chunkDelay: TimeInterval = 0
+    /// Sends only this many bytes of the body, then holds the connection
+    /// open: nothing more is sent and the load never finishes. A fetch that
+    /// still comes back stopped reading on its own, whatever the runner's
+    /// pace; one that waits for the rest fails on the request's time limit.
+    var holdsAfter: Int?
 
     static func html(_ html: String, status: Int = 200, contentType: String = "text/html; charset=utf-8") -> StubResponse {
         StubResponse(status: status, headers: ["Content-Type": contentType], body: Data(html.utf8))
@@ -190,26 +194,21 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
                 client?.urlProtocolDidFinishLoading(self)
                 return
             }
-            deliver(stub, from: 0, url: url.absoluteString, server: server, queue: queue)
+            deliver(stub, url: url.absoluteString, server: server)
         }
     }
 
-    private func deliver(_ stub: StubResponse, from offset: Int, url: String, server: StubServer, queue: DispatchQueue) {
-        guard !isStopped else { return }
-        let end = min(offset + max(1, stub.chunkSize), stub.body.count)
-        client?.urlProtocol(self, didLoad: stub.body.subdata(in: offset..<end))
-        server.noteChunkDelivered(for: url)
-        if end >= stub.body.count {
-            client?.urlProtocolDidFinishLoading(self)
-            return
+    private func deliver(_ stub: StubResponse, url: String, server: StubServer) {
+        let limit = min(stub.holdsAfter ?? stub.body.count, stub.body.count)
+        var offset = 0
+        while offset < limit, !isStopped {
+            let end = min(offset + max(1, stub.chunkSize), limit)
+            client?.urlProtocol(self, didLoad: stub.body.subdata(in: offset..<end))
+            server.noteChunkDelivered(for: url)
+            offset = end
         }
-        if stub.chunkDelay > 0 {
-            queue.asyncAfter(deadline: .now() + stub.chunkDelay) { [self] in
-                deliver(stub, from: end, url: url, server: server, queue: queue)
-            }
-        } else {
-            deliver(stub, from: end, url: url, server: server, queue: queue)
-        }
+        guard stub.holdsAfter == nil, !isStopped else { return }
+        client?.urlProtocolDidFinishLoading(self)
     }
 
     override func stopLoading() {
