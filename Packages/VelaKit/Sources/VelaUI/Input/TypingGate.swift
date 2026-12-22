@@ -48,11 +48,32 @@ struct TypingGate {
         guard let tile else { return nil }
         let active = app.activeTileID
         guard active != tile else { return nil }
-        if let stamp, stamp == app.tileActivations, app.tileGroup?.layout.tile(tile) != nil {
-            app.activateTile(tile)
-            return nil
-        }
-        return active
+        tookKeyboard(at: stamp)
+        return app.activeTileID == tile ? nil : active
+    }
+
+    /// The box took the keyboard at `stamp` and has it still: its tile
+    /// becomes the active one (Tab, F6, VoiceOver, a Mention in its
+    /// messages), unless a tile was made active since. Then the box took
+    /// the keyboard on the way to another tile (⌘] then ⌘[ ⌘[, faster than
+    /// it could say so), and making its tile active would take you back
+    /// there, with what you type next.
+    func tookKeyboard(at stamp: Int?) {
+        guard let tile, app.activeTileID != tile, let stamp, stamp == app.tileActivations,
+              app.tileGroup?.layout.tile(tile) != nil else { return }
+        app.activateTile(tile)
+    }
+
+    /// A focus request reached the box: whether it takes the keyboard. Yes
+    /// in the active tile, and in another while no tile was made active
+    /// since the request (VoiceOver's Reply in a tile that isn't active,
+    /// which becomes the active one). Otherwise another tile became active
+    /// after it, before the window updated (⌘[ ⌘[ back to back): that
+    /// tile's box answers its own request, and this one taking the
+    /// keyboard too, in the same update, could leave it here.
+    func answersFocusRequest() -> Bool {
+        guard let tile, app.activeTileID != tile else { return true }
+        return uiState.requests(for: tile).focusStamp == app.tileActivations
     }
 
     /// Puts the keyboard in `tile`'s view for what's typed, in `window`, and

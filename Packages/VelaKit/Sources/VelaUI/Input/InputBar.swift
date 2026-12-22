@@ -213,12 +213,10 @@ struct InputBar: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: replyTarget?.id)
         .onAppear(perform: restoreDraft)
         .onChange(of: text) { _, newValue in saveDraft(newValue) }
-        // For F6, which goes on from the area that has the focus.
+        // For F6, which goes on from the area that has the focus. (Its
+        // tile becoming the active one is the box's: `ComposerTextView`.)
         .onChange(of: isFocused) { _, focused in
             uiState.setFocused(.messageBox, focused, tile: tileID)
-            // Typing goes where the focus is: a message box taking it (a
-            // click, Tab, F6) makes its tile the active one.
-            if focused, let tileID, app.activeTileID != tileID { app.activateTile(tileID) }
         }
         // A draft put in from outside (Siri's "draft a message") while this
         // channel is already open.

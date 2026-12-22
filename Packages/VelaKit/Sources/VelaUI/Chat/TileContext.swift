@@ -118,6 +118,9 @@ final class TileRequests {
     var focus = 0
     var typing = 0
     var picker = 0
+    /// `AppModel.tileActivations` as the newest focus request was made:
+    /// whether another tile became active after it (`TypingGate`).
+    @ObservationIgnored var focusStamp = 0
 }
 
 /// A jump to a line (a reply's quote, a search result, a notification,
