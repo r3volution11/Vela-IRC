@@ -911,6 +911,9 @@ struct PresetPictureTile: View {
     @Environment(\.theme) private var theme
     @Environment(\.increasesContrast) private var increasesContrast
     @Environment(\.reducesMotion) private var reduceMotion
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
     let choice: PresetChoice
     let state: PresetItemState
     var nameBeside = false
@@ -936,12 +939,22 @@ struct PresetPictureTile: View {
             } else {
                 VStack(spacing: 5) {
                     picture
-                    Text(choice.name)
-                        .font(.ui(size: 11, weight: state.isSelected ? .semibold : .regular))
-                        .foregroundStyle(nameColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(width: Self.width)
+                    if namesWrap {
+                        // On two lines where one doesn't fit, broken only
+                        // between words.
+                        WholeWordsText(choice.name, size: 11, weight: state.isSelected ? .semibold : .regular)
+                            .foregroundStyle(nameColor)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .frame(width: Self.width)
+                    } else {
+                        Text(choice.name)
+                            .font(.ui(size: 11, weight: state.isSelected ? .semibold : .regular))
+                            .foregroundStyle(nameColor)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(width: Self.width)
+                    }
                 }
             }
         }
@@ -956,6 +969,18 @@ struct PresetPictureTile: View {
         )
     }
 
+    /// Above the default text size on iPhone and iPad, a name under its
+    /// picture may take two lines: on one, the longer names were cut off
+    /// ("Tabs in Title…" on an iPhone 12 mini from XL to XXXL). The Mac's
+    /// text keeps its size, and keeps its one line.
+    private var namesWrap: Bool {
+        #if os(iOS)
+        dynamicTypeSize > .large
+        #else
+        false
+        #endif
+    }
+
     private var nameColor: Color {
         theme[state.isSelected ? ThemeKey.accentText : ThemeKey.settingsForeground]
     }
@@ -963,10 +988,11 @@ struct PresetPictureTile: View {
     private var picture: some View {
         let highContrast = increasesContrast
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        // In a list, its own height too: the row offers it only the
-        // name's, which squashed it.
+        // In a list, and over a name that may take two lines, its own
+        // height too: the row offers it only what the name leaves, which
+        // squashed it.
         return PresetPixelPicture(choice: choice)
-            .frame(width: Self.width, height: nameBeside ? Self.height : nil)
+            .frame(width: Self.width, height: nameBeside || namesWrap ? Self.height : nil)
             .clipShape(shape)
             .overlay(shape.strokeBorder(borderColor(highContrast: highContrast), lineWidth: borderWidth(highContrast: highContrast)))
             .overlay {
