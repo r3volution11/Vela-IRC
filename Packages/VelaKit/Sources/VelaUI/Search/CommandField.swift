@@ -23,7 +23,8 @@ import VelaIntents
 //   of its own at the top.
 //
 // ⇧⌘F opens it on messages, as VS Code's Search does, and ⇧⌘P on commands,
-// with ">" filled in; Esc closes it. ⌘F is left for finding in the
+// with ">" filled in; Esc, its Close button (×) or a click elsewhere
+// closes it. ⌘F is left for finding in the
 // conversation. Message search's other ways in (vela://search, AppleScript's
 // `search`, Spotlight's "Search in Vela") open it too, on messages whatever
 // the words they bring start with: a ">" there is searched for.
@@ -56,6 +57,10 @@ nonisolated enum CommandField {
     static let accessibilityHint = "Searches messages. Type a greater-than sign first for commands and settings."
     /// The pointer's tooltip.
     static let help = "Search messages (⇧⌘F), or type > for commands and settings (⇧⌘P)"
+    /// The Close button (×) in its card: what VoiceOver calls it, and its
+    /// tooltip.
+    static let closeLabel = "Close"
+    static let closeHelp = "Close (Esc)"
     /// The shortcut the field shows: Search Messages… (⇧⌘F, as VS Code's
     /// Search). ⌘F is left for finding in the conversation.
     static let keyHint = "⇧⌘F"

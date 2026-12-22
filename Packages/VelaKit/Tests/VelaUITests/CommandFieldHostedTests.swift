@@ -157,6 +157,66 @@ extension LinkSelectionTests {
             #expect(hosted.uiState.commandField == nil)
         }
 
+        /// The element VoiceOver calls `label`, as a button.
+        private func button(labeled label: String, in hosted: KeyboardHostedWindow) -> AnyObject? {
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            func find(_ object: AnyObject) -> AnyObject? {
+                if (object.accessibilityLabel?() ?? nil) == label, (object.accessibilityRole?() ?? nil) == .button { return object }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] {
+                    if let found = find(child as AnyObject) { return found }
+                }
+                return nil
+            }
+            return find(hosted.window)
+        }
+
+        /// The card's Close button (×): VoiceOver finds it as a button
+        /// named Close, only while the card is open, and pressing it (as
+        /// VoiceOver does) or clicking it closes the card and gives the
+        /// message box the keys back, as Esc does. Under the title bar's
+        /// field, and in a narrow window's panel, beside its own field.
+        @Test(arguments: [false, true])
+        func theCloseButtonClosesIt(narrow: Bool) async throws {
+            let hosted = try await KeyboardHostedWindow.show(size: narrow ? CGSize(width: 760, height: 600) : CGSize(width: 1100, height: 700)) { app in
+                if narrow { app.settings[.memberListVisible] = true }
+            }
+            defer { hosted.close() }
+            #expect(try await hosted.waitForMessageBox())
+            #expect(hosted.accessibilityFrames()[CommandField.closeLabel] == nil, "nothing else is called Close")
+
+            // VoiceOver presses it.
+            catalog(hosted).searchMessages.perform()
+            try await hosted.settle()
+            #expect(await waitForField(hosted, text: ""))
+            let press = try #require(button(labeled: CommandField.closeLabel, in: hosted), "VoiceOver finds a Close button")
+            #expect(press.accessibilityPerformPress?() == true)
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.uiState.commandField == nil })
+            #expect(try await hosted.waitForMessageBox())
+
+            // A click, with results showing.
+            catalog(hosted).searchMessages.perform()
+            try await hosted.settle()
+            #expect(await waitForField(hosted, text: ""))
+            let field = try #require(textField(hosted))
+            let fieldTop = top(of: field, in: hosted)
+            #expect(narrow ? fieldTop > 52 : fieldTop < 52, "\(fieldTop)")
+            try await hosted.press(.text("release"))
+
+            // In the card, at its trailing edge: right of the field's
+            // middle, and no further down than the line under it.
+            let close = try #require(hosted.accessibilityFrames()[CommandField.closeLabel])
+            let fieldFrame = field.convert(field.bounds, to: nil)
+            #expect(close.midX > fieldFrame.midX, "\(close) beside \(fieldFrame)")
+            let closeTop = hosted.window.contentLayoutRect.height - close.maxY
+            #expect(closeTop < fieldTop + 80, "\(closeTop) under \(fieldTop)")
+
+            try await hosted.click(CommandField.closeLabel)
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.uiState.commandField == nil })
+            #expect(try await hosted.waitForMessageBox())
+            #expect(hosted.accessibilityFrames()[CommandField.closeLabel] == nil)
+        }
+
         /// Typing changes only the field's own model: what asks whether
         /// it's open (the window, the header) isn't told of each key.
         @Test func typingReachesOnlyTheField() async throws {
