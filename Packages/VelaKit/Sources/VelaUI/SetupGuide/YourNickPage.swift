@@ -425,6 +425,7 @@ struct NickField: View {
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .accessibilityHidden(true)
             TextField(label, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                .promptColor(placeholder, theme[ThemeKey.inputPlaceholder])
                 .textFieldStyle(.plain)
                 .font(.ui(size: isLarge ? 18 : 15, weight: isLarge ? .medium : .regular))
                 .foregroundStyle(theme[ThemeKey.inputForeground])
