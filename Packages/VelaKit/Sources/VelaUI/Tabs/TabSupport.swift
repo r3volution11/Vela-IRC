@@ -425,10 +425,8 @@ struct TabShortcutButtons: View {
                     if TabActions.selectShortcutTarget(number, app: app) { uiState.focusInput(tile: app.activeTileID) }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(number))), modifiers: .command)
+                .shortcutOnly()
             }
         }
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .accessibilityHidden(true)
     }
 }
