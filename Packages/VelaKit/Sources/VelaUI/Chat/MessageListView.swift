@@ -222,6 +222,8 @@ struct MessageListView: View {
                         .scrollTargetLayout()
                 }
             }
+            // A short conversation sits on the message box.
+            .modifier(ListBottomAlignment())
             // The stack's name, nothing per row.
             .macListName("Messages")
             .coordinateSpace(.named(Self.contentSpace))
@@ -245,7 +247,11 @@ struct MessageListView: View {
         // scrolling.
         .background { MessageKeyboard(controller: controller, scrolling: keyboardScrolling) }
         .modifier(ListScrollPosition(position: $position))
+        #if os(macOS)
+        // A short conversation sits on the message box (on iOS,
+        // `ListBottomAlignment`).
         .defaultScrollAnchor(.bottom, for: .alignment)
+        #endif
         // Loading history: rows inserted above don't move what's on screen.
         // Otherwise no anchor for size changes, even while following the
         // newest line (`sizeChangeAnchor`).
@@ -1171,6 +1177,42 @@ private struct MessageListMotionReader: View {
             .onChange(of: tileMotion, initial: true) { _, motion in
                 controller.tileMotion = motion
             }
+    }
+}
+
+/// A conversation shorter than the list sits at its bottom, on the message
+/// box, as in Messages: on iOS, the rows are laid out at the bottom of
+/// something as tall as the list, which a taller conversation outgrows.
+/// The Mac aligns them with the scroll view's own anchor instead
+/// (`defaultScrollAnchor(.bottom, for: .alignment)`).
+///
+/// Not that anchor on iOS. With it, on iOS 26, the lazy stack could keep
+/// from settling: after a drag up that left a tall row (a GIF, a video's
+/// player) at the list's bottom edge, it laid out the rows below that edge
+/// and dropped them again on every pass, at 100% CPU, until the next
+/// scroll. None of Vela's code ran, and the scroll geometry didn't change.
+/// It seems the stack placed its rows from the bottom of its estimated
+/// height, which changes with every row it measures; the same feedback
+/// froze macOS 26 in a short conversation (`ListStackChoice`). It spun in
+/// 9 of 46 launches of the demo with an accessibility client reading the
+/// screen (XCUITest), and in none of 47 without the anchor (27 with it
+/// switched off, 20 with this). Letting go of the anchor once the rows ran
+/// past the list wasn't enough: 1 of 31 still spun, perhaps because the
+/// stack was first laid out with it.
+///
+/// Nothing in it runs per row or per frame: it's laid out with the stack,
+/// and the empty space is as tall as the list, whatever the rows.
+private struct ListBottomAlignment: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        ZStack(alignment: .bottomLeading) {
+            Color.clear
+                .containerRelativeFrame(.vertical)
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 
