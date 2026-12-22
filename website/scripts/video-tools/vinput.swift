@@ -26,6 +26,10 @@
 //   vinput now                          the time, in seconds
 //   vinput display [<w> <h>]            the screen's size in points, or set
 //                                       it to that HiDPI size (this login only)
+//   vinput backdrop <#RRGGBB>           a plain color over the desktop's picture
+//                                       and widgets, behind every window, until
+//                                       it's stopped (kill): for a flow whose
+//                                       window gets smaller than what it records
 //
 // Options for an element: --role AXButton, --contains (a label containing
 // the text, not equal to it), --nth N (the Nth match, from 1), --window N
@@ -337,6 +341,33 @@ case "display":
     CGBeginDisplayConfiguration(&config)
     CGConfigureDisplayWithDisplayMode(config, display, mode, nil)
     guard CGCompleteDisplayConfiguration(config, .forSession) == .success else { fail("couldn't change the display") }
+case "backdrop":
+    // A borderless window over each screen, above the desktop's icons and
+    // widgets (the widgets are two levels over the icons) and below every
+    // app's windows, that takes no clicks and never the focus. It stays
+    // until the process is stopped.
+    let hex = (arguments.count > 2 ? arguments[2] : "").trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+    guard hex.count == 6, let rgb = UInt32(hex, radix: 16) else { fail("backdrop needs a color, like #282E3F") }
+    let color = NSColor(
+        srgbRed: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255,
+        blue: CGFloat(rgb & 0xFF) / 255, alpha: 1
+    )
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let windows = NSScreen.screens.map { screen in
+        let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.backgroundColor = color
+        window.isOpaque = true
+        window.hasShadow = false
+        window.ignoresMouseEvents = true
+        window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 20)
+        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        window.isReleasedWhenClosed = false
+        window.orderFrontRegardless()
+        return window
+    }
+    print("backdrop on \(windows.count) screen\(windows.count == 1 ? "" : "s")")
+    app.run()
 default:
     fail("unknown command \(arguments[1])")
 }

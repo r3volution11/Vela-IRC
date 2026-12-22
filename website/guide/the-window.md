@@ -104,6 +104,8 @@ Make the window narrower, beside another app or on a small screen, and Vela rear
 
 Make the window wider again, and everything is back as it was. Message style, density and text size stay as you set them at any size.
 
+<DeviceVideo name="narrow-window" devices="mac" alt="A window getting narrower on the Mac, with tabs in the title bar and the member list showing: its right edge is dragged slowly in. The tabs shrink, then move under the title bar, where Search or Commands shows as a field and then becomes a magnifying glass, and the tabs shrink again. Dragged back out, everything comes back as it was" />
+
 ## Moving Around
 
 <DeviceVideo name="navigation" alt="Moving around Vela's window on a Mac: picking channels in the sidebar, collapsing it to the rail and floating it open by resting the pointer on it, then going to a conversation with Go to Conversation (⌘P)" />

@@ -517,6 +517,114 @@ flow_search_or_commands() {
   finish 1.4
 }
 
+# What's New in 2.6, with the input shown, as 2.5's.
+
+backdrop=
+# plain_backdrop: the other apps hidden, and a plain backdrop in Vela
+# Night's window.background (vinput backdrop) over the VM's desktop
+# picture, for a flow whose window doesn't fill what it records. It goes
+# when the flow ends.
+plain_backdrop() {
+  osascript -e 'tell application "System Events" to set visible of every process whose visible is true and name is not "Vela" to false' >/dev/null 2>&1 || true
+  $V backdrop '#282E3F' >/dev/null &
+  backdrop=$!
+  sleep 1.5
+}
+
+# settings_window: the Settings window's title ("Messages — Vela Settings"),
+# once it's open (up to 10 s). By its title: with the input shown, window 1
+# is the panel the marks are drawn in.
+settings_window() {
+  local i title
+  for i in {1..40}; do
+    title=$(osascript -e 'tell application "System Events" to tell process "Vela" to get name of first window whose name contains "Vela Settings"' 2>/dev/null)
+    [[ -n $title ]] && { print -r -- "$title"; return 0 }
+    sleep 0.25
+  done
+  echo "$flow: no Settings window" >&2
+  return 1
+}
+
+# Custom formats: Settings → Messages, where themes has it, on its own.
+# The Custom layout and three of its formats (Name Above, Instant Message,
+# Time After the Text), each changing the preview, then Write Your Own…
+# and a format of one's own typed in its editor, a time in brackets before
+# the nick, in the editor's preview and then the pane's, and back to
+# Modern, where it began. The main window is closed, over a plain
+# backdrop: behind Settings, it laid its conversation out again at every
+# change of layout, and the recording froze each time (about 0.2 s).
+flow_custom_formats() {
+  launch_shown
+  $V key cmd+,
+  local title
+  title=$(settings_window)
+  osascript -e 'tell application "System Events" to tell process "Vela" to click (first button of window "Vela" whose subrole is "AXCloseButton")' >/dev/null
+  plain_backdrop
+  place_window "$title" 310 90 820 740
+  # The sidebar's Messages, not the Advanced pane's filter of that name.
+  local n box=()
+  for n in 1 2 3; do
+    box=($($V find Messages --role AXButton --nth $n))
+    (( ${#box} == 4 && box[1] < 310 + 200 )) && break
+    box=()
+  done
+  (( ${#box} == 4 )) || { echo "$flow: no Messages pane" >&2; return 1 }
+  $V click $(( box[1] + box[3] / 2 )) $(( box[2] + box[4] / 2 ))
+  $V wait-el Custom --role AXButton >/dev/null
+  park=(420 740)                   # Settings' sidebar, below its panes
+  rest
+  sleep 2.5                        # the caption of ⌘, gone
+  record
+  $V click-el Custom --role AXButton
+  hold 1.3
+  local format
+  for format in "Instant Message" "Time After the Text"; do
+    $V click-el "Message format" --role AXPopUpButton
+    hold 0.45
+    $V click-el "$format" --role AXMenuItem
+    hold 1.3
+  done
+  $V click-el "Message format" --role AXPopUpButton
+  hold 0.45
+  $V click-el "Write Your Own…" --role AXMenuItem
+  hold 1.1
+  # The editor opens with the message's template selected. The space
+  # before {text} hardly changes the picture (the cursor moves a letter,
+  # and the caption shows no space at its end), so it and the brace go
+  # together: apart, the screen is still for over 100 ms and then the
+  # line under the field changes, which cadence.zsh counts as a freeze.
+  $V key cmd+a
+  hold 0.3
+  $V type "[{time}] <{nick}>" 0.07
+  $V type " {" 0
+  $V type "text}" 0.07
+  hold 1.6
+  $V click-el Done --role AXButton
+  hold 1.5
+  $V click-el Modern --role AXButton
+  rest
+  finish 1.4
+}
+
+# The window getting narrower, then wider: tabs in the title bar, with the
+# member list. Its right edge dragged slowly in to the narrowest it goes
+# (640 points) and back out: the tabs shrink, move under the title bar once
+# fewer than three fit there, where Search or Commands appears and then
+# turns into a magnifying glass, and shrink again; wider, it all comes
+# back. Beside it, the plain backdrop.
+flow_narrow_window() {
+  park=(1270 720)                  # the member list, below its rows
+  launch_shown --layout tabsInTitleBar
+  plain_backdrop
+  local edge=$(( window[1] + window[3] )) y=$(( window[2] + 420 )) narrow=$(( window[1] + 640 ))
+  record
+  $V drag $edge $y $narrow $y 6
+  hold 1.2
+  $V drag $narrow $y $edge $y 5.5
+  rest
+  finish 1.4
+}
+
 flow=$1 out=${2:-}
 case $flow in
   setup) setup; exit ;;
@@ -527,7 +635,7 @@ fn=flow_${flow//-/_}
 [[ -n $out ]] || { echo "usage: mac-flows.zsh <flow> <out.mov>" >&2; exit 2 }
 # A step that fails (an element that never appears) ends the flow, and
 # the recording with it, rather than leaving a clip of the wrong thing.
-trap '[[ -n $recorder ]] && { kill -INT $recorder; sleep 1; kill -KILL $recorder } 2>/dev/null; quit_vela' EXIT
+trap '[[ -n $recorder ]] && { kill -INT $recorder; sleep 1; kill -KILL $recorder } 2>/dev/null; [[ -n $backdrop ]] && kill $backdrop 2>/dev/null; quit_vela' EXIT
 setopt err_exit
 $fn
 setopt no_err_exit
