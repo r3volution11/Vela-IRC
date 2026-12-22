@@ -44,7 +44,7 @@ struct TileTabRow: View {
                 TabStripLayout(
                     spacing: metrics.gap,
                     minWidth: metrics.minWidth,
-                    outsideWidth: leadingInset + 8,
+                    outsideWidth: leadingInset + Self.trailingPadding,
                     name: "tiles",
                     probe: probe
                 ) {
@@ -101,9 +101,16 @@ struct TileTabRow: View {
                     TabStripWidthProbe()
                 }
                 .padding(.leading, leadingInset)
-                .padding(.trailing, 8)
+                .padding(.trailing, Self.trailingPadding)
                 .frame(height: rowHeight, alignment: rowAlignment)
                 .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: activeID)
+            }
+            // In the title bar: the room the tiles' tabs get, less the
+            // row's insets, for whether they fit (`TitleBarFallback`), as
+            // the channel row's room does. Unmeasured, the tiles' tabs
+            // stayed in the title bar however narrow the window.
+            .measuresTitleBarTabRoom(isTitleBar: surface == .titleBar, slot: metrics.minWidth + metrics.gap) { [leadingInset] width in
+                width - leadingInset - Self.trailingPadding
             }
         }
         .frame(height: rowHeight)
@@ -114,6 +121,8 @@ struct TileTabRow: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tiles")
     }
+
+    private static let trailingPadding: CGFloat = 8
 
     private var rowAlignment: Alignment {
         switch appearance.attachedEdge {

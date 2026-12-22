@@ -395,6 +395,101 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(Set(tileFrames(hosted).keys) == ["#macdev, Libera.Chat", "#swift, Libera.Chat"])
     }
 
+    /// The tiles' row as VoiceOver finds it, the element called "Tiles"
+    /// that isn't the Tiles tab (a button), and its tabs by name, with
+    /// their frames in the window. A tab's frame is where it's laid out,
+    /// shown or not: the row's frame is what shows.
+    private func tileTabRow(_ hosted: KeyboardHostedWindow) -> (row: CGRect, tabs: [String: CGRect])? {
+        EnhancedAccessibility.begin()
+        defer { EnhancedAccessibility.end() }
+        func frame(of object: AnyObject) -> CGRect {
+            hosted.window.convertFromScreen(object.accessibilityFrame?() ?? .zero)
+        }
+        func children(_ object: AnyObject) -> [AnyObject] {
+            ((object.accessibilityChildren?() ?? nil) ?? []).map { $0 as AnyObject }
+        }
+        var tabs: [String: CGRect] = [:]
+        func collect(_ object: AnyObject) {
+            if let label = object.accessibilityLabel?() ?? nil, tabs[label] == nil { tabs[label] = frame(of: object) }
+            children(object).forEach(collect)
+        }
+        func find(_ object: AnyObject) -> AnyObject? {
+            if (object.accessibilityLabel?() ?? nil) == "Tiles", (object.accessibilityRole?() ?? nil) != .button { return object }
+            for child in children(object) {
+                if let row = find(child) { return row }
+            }
+            return nil
+        }
+        guard let row = find(hosted.window) else { return nil }
+        children(row).forEach(collect)
+        return (frame(of: row), tabs)
+    }
+
+    /// Tabs in the title bar, and a window too narrow for three of the
+    /// tiles' tabs beside the networks: as the channels' tabs do, they move
+    /// under the title bar (`TitleBarFallback`), each tile's tab whole. In
+    /// a wide window they stay in it. (Before, nothing measured the tiles'
+    /// row, so they stayed in the title bar however narrow the window,
+    /// cut short and then gone.)
+    @Test func tabsInTheTitleBarMoveUnderItWhenTheTilesTabsDontFit() async throws {
+        let names = ["#macdev", "#swift"]
+        func host(width: CGFloat) async throws -> KeyboardHostedWindow {
+            try await hostTiles(names, size: CGSize(width: width, height: 600)) { app in
+                app.settings[.navigationStyle] = .tabs
+                app.settings[.tabsPlacement] = .titleBar
+                app.settings[.tabsTitleBarFallback] = .top
+                app.settings[.memberListVisible] = false
+            }
+        }
+        // Under the title strip: the network row, above tiles with tabs on
+        // top.
+        func isUnderTheTitleBar(_ row: CGRect, in hosted: KeyboardHostedWindow) -> Bool {
+            row.maxY <= hosted.window.frame.height - StripTabStack.windowTopRowHeight + 1
+        }
+        // Each tile's tab shows whole in the tiles' row, which is under the
+        // title bar or in it.
+        func expectTabs(_ hosted: KeyboardHostedWindow, underTheTitleBar: Bool) throws {
+            let (row, tabs) = try #require(tileTabRow(hosted), "no tiles' row")
+            let top = hosted.window.frame.height
+            if underTheTitleBar {
+                #expect(isUnderTheTitleBar(row, in: hosted), "under the title strip: \(row)")
+            } else {
+                #expect(row.minY >= top - 52 - 1, "in the title bar: \(row)")
+            }
+            for name in names {
+                let tab = try #require(tabs[name], "no tab for \(name)'s tile in \(tabs.keys.sorted())")
+                #expect(tab.width >= 40, "\(name): \(tab)")
+                #expect(tab.minX >= row.minX - 0.5 && tab.maxX <= row.maxX + 0.5, "\(name) whole: \(tab) in \(row)")
+            }
+        }
+
+        do {
+            let hosted = try await host(width: 640)
+            defer { hosted.close() }
+            #expect(hosted.app.tilesOnScreen)
+            let gaveWay = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                hosted.uiState.titleBarFit.isActive
+            }
+            #expect(gaveWay, "fewer than three of the tiles' tabs fit: \(hosted.uiState.titleBarFit)")
+            // The tabs move a layout later.
+            _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(100)) {
+                tileTabRow(hosted).map { isUnderTheTitleBar($0.row, in: hosted) } == true
+            }
+            try expectTabs(hosted, underTheTitleBar: true)
+        }
+        do {
+            let hosted = try await host(width: 1400)
+            defer { hosted.close() }
+            #expect(hosted.app.tilesOnScreen)
+            let measured = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                hosted.uiState.titleBarFit.slot != nil
+            }
+            #expect(measured, "the tiles' row measures its room")
+            #expect(!hosted.uiState.titleBarFit.isActive, "\(hosted.uiState.titleBarFit)")
+            try expectTabs(hosted, underTheTitleBar: false)
+        }
+    }
+
     // MARK: Drag and drop
 
     /// The pointer over `tile`'s `edge` (or middle), in the window's
