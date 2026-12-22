@@ -195,6 +195,10 @@ public final class UIState {
     /// scene and the chat column. With none, only the counts above go up,
     /// which a message box outside a tile goes by.
     @ObservationIgnored var activeTile: @MainActor () -> TileID? = { nil }
+    /// What the window's tile activations stand at
+    /// (`AppModel.tileActivations`), the stamp on each tile's focus
+    /// request (`TileRequests.focusStamp`). Set with ``activeTile``.
+    @ObservationIgnored var tileActivations: @MainActor () -> Int = { 0 }
     /// Each tile's requests, made the first time it's asked for. Not
     /// observed itself: each tile's message box observes its own.
     @ObservationIgnored private var tileRequests: [TileID: TileRequests] = [:]
@@ -444,6 +448,7 @@ public final class UIState {
         focusInputToken &+= 1
         guard let target = tile ?? activeTile() else { return }
         let requests = requests(for: target)
+        requests.focusStamp = tileActivations()
         if forTyping { requests.typing &+= 1 }
         requests.focus &+= 1
     }
@@ -467,6 +472,7 @@ public final class UIState {
     /// Requests that name no tile go to `app`'s active one.
     func followActiveTile(of app: AppModel) {
         activeTile = { [weak app] in app?.activeTileID }
+        tileActivations = { [weak app] in app?.tileActivations ?? 0 }
     }
 
     /// `tile`'s requests, which its message box watches.

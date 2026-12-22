@@ -216,7 +216,7 @@ struct ComposerTextView: NSViewRepresentable {
         }
         if focusRequest != coordinator.lastFocusRequest {
             coordinator.lastFocusRequest = focusRequest
-            coordinator.focus(force: true)
+            if typingGate?.answersFocusRequest() ?? true { coordinator.focus(force: true) }
         }
     }
 
@@ -454,8 +454,20 @@ struct ComposerTextView: NSViewRepresentable {
             typingStamp = focused ? parent.typingGate?.stamp() : nil
             // Also before each check; this covers a draft checked on focus.
             if focused { refreshIgnoredWords() }
+            reportFocus(focused)
+        }
+
+        /// Typing goes where the focus is: the box taking it makes its tile
+        /// the active one, as it says it has it, if it has it still and no
+        /// tile was made active meanwhile (`TypingGate.tookKeyboard`).
+        private func reportFocus(_ focused: Bool) {
             let binding = parent.$isFocused
-            Task { @MainActor in binding.wrappedValue = focused }
+            let gate = parent.typingGate
+            let stamp = typingStamp
+            Task { @MainActor [weak self] in
+                binding.wrappedValue = focused
+                if focused, self?.reportedFocus == true { gate?.tookKeyboard(at: stamp) }
+            }
         }
 
         /// Before a key or a paste goes in: with several tiles, whether it's
@@ -1063,7 +1075,7 @@ struct ComposerTextView: UIViewRepresentable {
         if typingRequest != coordinator.lastTypingRequest {
             coordinator.lastTypingRequest = typingRequest
             coordinator.lastFocusRequest = focusRequest
-            coordinator.focus()
+            if typingGate?.answersFocusRequest() ?? true { coordinator.focus() }
         } else if focusRequest != coordinator.lastFocusRequest {
             coordinator.lastFocusRequest = focusRequest
             coordinator.focusIfKeyboardAttached()
@@ -1359,8 +1371,15 @@ struct ComposerTextView: UIViewRepresentable {
             reportedFocus = focused
             // Where the window's tiles stood as it took the keyboard.
             typingStamp = focused ? parent.typingGate?.stamp() : nil
+            // As on the Mac: its tile becomes the active one, unless
+            // another did meanwhile (`TypingGate.tookKeyboard`).
             let binding = parent.$isFocused
-            Task { @MainActor in binding.wrappedValue = focused }
+            let gate = parent.typingGate
+            let stamp = typingStamp
+            Task { @MainActor [weak self] in
+                binding.wrappedValue = focused
+                if focused, self?.reportedFocus == true { gate?.tookKeyboard(at: stamp) }
+            }
         }
 
         /// Before a key or a paste goes in: with several tiles, whether it's

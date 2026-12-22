@@ -411,6 +411,58 @@ extension LinkSelectionTests.TileHostedTests {
         }
         #expect(activated, "a click makes #vela's tile active")
     }
+
+    // MARK: Switching tiles quickly
+
+    /// ⌘] then ⌘[ ⌘[ back to back: the keyboard ends in #vela-offtopic's
+    /// box, its tile stays the active one, and what's typed goes there.
+    /// #swift's box, which took the keyboard for ⌘], made its tile the
+    /// active one again as it said so, after ⌘[ ⌘[ had moved on (#57): the
+    /// keys were in #vela-offtopic's box, the active tile was #swift's,
+    /// and typing went to #swift. And ⌘[ ⌘[ before the window updates
+    /// leave the keyboard in #vela's box, not in #swift's on the way. A
+    /// few rounds, since the first depends on when the box says so.
+    @Test func switchingTilesQuicklyKeepsTheKeyboardInTheActiveTile() async throws {
+        let hosted = try await hostKeyTiles(["#vela", "#swift", "#vela-offtopic"], active: 1)
+        defer { hosted.close() }
+        let (app, uiState) = (hosted.app, hosted.uiState)
+        let vela = try tile("#vela", in: hosted)
+        let offtopic = try tile("#vela-offtopic", in: hosted)
+        uiState.focusInput()
+        #expect(await waitForMessageBox(hosted, "Message #vela"))
+
+        for (round, letter) in ["a", "b", "c"].enumerated() {
+            TileActions.adjacent(forward: true, app: app, uiState: uiState)
+            #expect(await waitForMessageBox(hosted, "Message #swift"), "round \(round + 1): ⌘] to #swift")
+            TileActions.adjacent(forward: false, app: app, uiState: uiState)
+            TileActions.adjacent(forward: false, app: app, uiState: uiState)
+            #expect(await waitForMessageBox(hosted, "Message #vela-offtopic"), "round \(round + 1): ⌘[ ⌘[ round to #vela-offtopic")
+            // Long enough for #swift's box to have said it took the keyboard.
+            try await hosted.settle()
+            #expect(app.activeTileID == offtopic, "round \(round + 1): #vela-offtopic's tile is still the active one")
+            #expect(focusedMessageBox(hosted) == "Message #vela-offtopic", "round \(round + 1): with the keyboard")
+            try await hosted.press(.text(letter))
+            #expect(focusedMessageBox(hosted) == "Message #vela-offtopic", "round \(round + 1): typing left it there")
+            TileActions.activate(vela, app: app, uiState: uiState)
+            #expect(await waitForMessageBox(hosted, "Message #vela"))
+        }
+        #expect(messageBox("#vela-offtopic", in: hosted)?.string == "abc", "what was typed went to #vela-offtopic")
+        #expect(messageBox("#swift", in: hosted)?.string.isEmpty == true)
+        #expect(messageBox("#vela", in: hosted)?.string.isEmpty == true)
+
+        // From #vela-offtopic, ⌘[ ⌘[ in one go: #swift, then #vela.
+        TileActions.activate(offtopic, app: app, uiState: uiState)
+        #expect(await waitForMessageBox(hosted, "Message #vela-offtopic"))
+        TileActions.adjacent(forward: false, app: app, uiState: uiState)
+        TileActions.adjacent(forward: false, app: app, uiState: uiState)
+        #expect(await waitForMessageBox(hosted, "Message #vela"))
+        try await hosted.settle()
+        #expect(app.activeTileID == vela, "#vela's tile is the active one")
+        #expect(focusedMessageBox(hosted) == "Message #vela", "with the keyboard")
+        try await hosted.press(.text("d"))
+        #expect(messageBox("#vela", in: hosted)?.string == "d")
+        #expect(messageBox("#swift", in: hosted)?.string.isEmpty == true)
+    }
 }
 
 /// A finger on the tiles on iPhone and iPad: a tap makes its tile active,
