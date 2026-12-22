@@ -92,6 +92,18 @@ To check that a run is silent, watch the alert sounds macOS plays while it runs.
 /usr/bin/log stream --style compact --predicate 'process == "systemsoundserverd" AND eventMessage CONTAINS "Incoming Request"'
 ```
 
+### What CI Runs
+
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on a small, slow virtual Mac: Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour. So a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
+
+| Job | On a pull request, it runs when the change touches |
+| --- | --- |
+| Build & test, iOS core, Mac accessibility audit | Anything but docs no test reads. A change only to `website/` pages, `AGENTS.md` files, `CONTRIBUTING.md` and other Markdown skips them. |
+| iOS accessibility audit | Screen code (`VelaUI`, `VelaTheme`), the iOS app and its UI tests, the Xcode project, the package manifest, `Config/` and the workflows |
+| Website | `website/`, `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
+
+Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `CHANGELOG.md` (What's New), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
+
 ## Running on iPhone and iPad
 
 The iPhone and iPad app, coming in Vela 2.0, is the `Vela-iOS` scheme. Like the Mac's Debug builds, it's **Vela Dev**, a separate app from the App Store's Vela. `scripts/run-ios.sh` builds and runs it without opening Xcode:
@@ -162,7 +174,7 @@ How the code does it:
 - **Say what changes out of sight** with `StatusAnnouncement` (a network dropping, a search's result count), and where the keyboard went with `KeyboardAnnouncement`. Both speak only while VoiceOver runs; post once per change, never for what's there at launch or loaded from history.
 - **Check themes' contrast** with `swift run --package-path Packages/VelaKit vela-theme-tool check`. It checks every color that carries text or meaning, and holds high-contrast themes to 7:1. A built-in theme that fails it fails `BuiltInThemeTests` too, except for a pair kept as designed, which is a warning: contrast fixes to a built-in theme are subtle, and `vela-theme-tool changes v2.0` shows how far a change moved its colors ([Contrast and Themes as Designed](docs/THEMES.md#contrast-and-themes-as-designed)).
 - **Apple's accessibility audit runs in CI.**
-  - **iPhone:** `Vela-iOSUITests/AccessibilityAuditTests` audits the main screens, every Settings pane and the palette, at the standard and the largest text size, with Increase Contrast on (the standard themes keep secondary text and timestamps under 4.5:1 on purpose; `vela-theme-tool check` holds those). The "iOS accessibility audit" job runs it on every push. To run it yourself, on a Simulator you've booted (it takes about 7 minutes; never open Simulator.app for it):
+  - **iPhone:** `Vela-iOSUITests/AccessibilityAuditTests` audits the main screens, every Settings pane and the palette, at the standard and the largest text size, with Increase Contrast on (the standard themes keep secondary text and timestamps under 4.5:1 on purpose; `vela-theme-tool check` holds those). The "iOS accessibility audit" job runs it on every push, and on pull requests that change screen code ([What CI Runs](#what-ci-runs)). To run it yourself, on a Simulator you've booted (it takes about 7 minutes; never open Simulator.app for it):
     ```sh
     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \

@@ -21,6 +21,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `update-adult-domains.sh` | Refreshes the adult-domain list the preview filter uses |
 | `update-alfred-workflow.sh` | Refreshes the Alfred workflow Vela bundles |
 | `verify-release.sh`, `verify-appstore.sh` | Check a built disk image or store build |
+| `ci-changes.mjs` | Says which CI jobs a pull request needs, from the files it changes ([What CI Runs](../CONTRIBUTING.md#what-ci-runs)). `node scripts/ci-changes.mjs --help` |
 
 **Only the maintainer runs these,** or someone they ask: they sign, publish, use the maintainer's keys, or take over the screen.
 
@@ -37,7 +38,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 
 ## Writing a Script
 
-- **zsh, strict:** `#!/bin/zsh`, then `set -euo pipefail`, then `cd "${0:A:h}/.."` so paths start at the repository root.
+- **zsh, strict:** `#!/bin/zsh`, then `set -euo pipefail`, then `cd "${0:A:h}/.."` so paths start at the repository root. The exception is a script CI runs on Linux, which has no zsh: `ci-changes.mjs` is Node, with its tests beside it (`node --test`).
 - **The header comment is the manual.** It says what the script does, its options, its environment variables and its exit codes. `usage()` prints it for `--help`, which every new script handles before doing anything else. Unknown options stop the script, never pass through.
 - **The MPL-2.0 header** goes at the top, after the `#!` line, as in the Swift sources.
 - **Shared code goes in `lib/`:** `*.zsh` files are sourced, never run, and Swift helpers (`lib/*.swift`) run with `swift`. Scripts that run several checks report each with `check_pass`, `check_fail` or `check_skip` from `lib/release-checks.zsh`, and end with the summary.
