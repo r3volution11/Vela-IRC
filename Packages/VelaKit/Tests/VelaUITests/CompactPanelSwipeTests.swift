@@ -8,10 +8,10 @@ import Testing
 
 /// The swipes that move the panels over the conversation on iPhone (and a
 /// narrow iPad window), as far as the Mac can check them: which panel a
-/// drag moves as it gets going, and that one started on something that
-/// scrolls sideways, such as a row of tabs, moves none. What's under the
-/// finger, and the swipes themselves, are checked by the iOS UI tests
-/// (CompactPanelTests).
+/// drag moves as it gets going, that one started on something that keeps
+/// its drags (a row of tabs, text, a web video's player) moves none, and
+/// which things those are. What's under the finger, and the swipes
+/// themselves, are checked by the iOS UI tests (CompactPanelTests).
 @MainActor
 @Suite("Compact panel swipes")
 struct CompactPanelSwipeTests {
@@ -23,7 +23,7 @@ struct CompactPanelSwipeTests {
         CompactPanels.swipe(
             dx: dx, dy: dy, current: current,
             hasSidebarPanel: hasSidebarPanel, isChannel: isChannel, isDraggingDivider: isDraggingDivider,
-            startsOnSidewaysScroller: { onScroller }
+            startsOnDragKeeper: { onScroller }
         )
     }
 
@@ -62,7 +62,7 @@ struct CompactPanelSwipeTests {
         func swipe(dx: CGFloat, dy: CGFloat, current: CompactPanel? = nil, isChannel: Bool = true) -> CompactPanels.Swipe? {
             CompactPanels.swipe(
                 dx: dx, dy: dy, current: current, hasSidebarPanel: true, isChannel: isChannel, isDraggingDivider: false,
-                startsOnSidewaysScroller: { asked += 1; return false }
+                startsOnDragKeeper: { asked += 1; return false }
             )
         }
         _ = swipe(dx: 2, dy: -30)
@@ -85,5 +85,21 @@ struct CompactPanelSwipeTests {
         #expect(CompactPanels.scrollsSideways(contentWidth: 380, insets: 32, width: 393, isScrollEnabled: true))
         // Turned off, it doesn't scroll at all.
         #expect(!CompactPanels.scrollsSideways(contentWidth: 900, insets: 0, width: 393, isScrollEnabled: false))
+    }
+
+    @Test func whatKeepsItsDrags() {
+        func keeps(_ surface: CompactPanels.DragSurface) -> Bool { CompactPanels.keepsDrag(surface) }
+        // Rows of tabs, whether their tabs fit or not, and other sideways scrollers.
+        #expect(keeps(.scrollView(contentWidth: 393, width: 393, isScrollEnabled: true, isTabRow: true)))
+        #expect(keeps(.scrollView(contentWidth: 900, width: 393, isScrollEnabled: true, isTabRow: false)), "suggestions that don't fit")
+        #expect(!keeps(.scrollView(contentWidth: 393, width: 393, isScrollEnabled: true, isTabRow: false)), "the messages")
+        // Text, issue #90: the message box's cursor moves with a drag.
+        #expect(keeps(.text(isLive: true)), "the message box, a field")
+        #expect(!keeps(.text(isLive: false)), "text that can't be typed in or selected")
+        // A web video's player, issue #91: its timeline moves with a drag.
+        #expect(keeps(.webView), "YouTube's and Vimeo's players")
+        #expect(keeps(.slider), "a timeline")
+        // Everything else in the conversation moves the panels.
+        #expect(!keeps(.other))
     }
 }

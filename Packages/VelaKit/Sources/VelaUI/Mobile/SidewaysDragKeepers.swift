@@ -5,32 +5,31 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
+import WebKit
 
 /// Whether a drag across the compact layout started on something that
-/// scrolls sideways itself: a row of tabs, the suggestions over the
-/// message box once they don't fit. Such a drag is that's, not the panels'
-/// (`CompactPanels.swipe`).
+/// keeps its drags (`CompactPanels.keepsDrag`): a row of tabs, the
+/// suggestions over the message box once they don't fit, the message box's
+/// text, a YouTube or Vimeo video playing in a message. Such a drag is
+/// that's, not the panels' (`CompactPanels.swipe`).
 ///
 /// Asked once, as a drag across gets going, of what UIKit finds under
-/// where the finger went down. Nothing is noted as things scroll or move,
-/// so the messages, the tabs and their rows pay nothing for it, and it
-/// finds any scroller there is, in a message or anywhere else.
+/// where the finger went down and each view it's in. Nothing is noted as
+/// things scroll or move, so the messages, the tabs and their rows pay
+/// nothing for it, and it finds a keeper anywhere, in a message or not.
 @MainActor
-final class SidewaysScrollFinder {
+final class SidewaysDragFinder {
     /// The view the drags' points are in: the probe's, behind the view
     /// with the drag.
     fileprivate weak var view: UIView?
 
-    /// `point` is in the coordinates of the view `SidewaysScrollProbe` is
+    /// `point` is in the coordinates of the view `SidewaysDragProbe` is
     /// behind.
-    func startsOnSidewaysScroller(at point: CGPoint) -> Bool {
+    func startsOnDragKeeper(at point: CGPoint) -> Bool {
         guard let view, let window = view.window else { return false }
         var hit = window.hitTest(view.convert(point, to: window), with: nil)
         while let current = hit, current !== window {
-            if let scrollView = current as? UIScrollView,
-               scrollView.scrollsSideways || SidewaysDragKeepers.scrollViews.contains(scrollView) {
-                return true
-            }
+            if CompactPanels.keepsDrag(current.dragSurface) { return true }
             hit = current.superview
         }
         return false
@@ -39,8 +38,8 @@ final class SidewaysScrollFinder {
 
 /// Behind a view with a drag, so `finder` can look under its points. It
 /// draws nothing and takes no touches.
-struct SidewaysScrollProbe: UIViewRepresentable {
-    let finder: SidewaysScrollFinder
+struct SidewaysDragProbe: UIViewRepresentable {
+    let finder: SidewaysDragFinder
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
@@ -95,15 +94,31 @@ private struct SidewaysDragKeeperMark: UIViewRepresentable {
     func updateUIView(_ view: MarkView, context: Context) {}
 }
 
-extension UIScrollView {
-    /// On, and with content wider than it shows.
-    fileprivate var scrollsSideways: Bool {
-        CompactPanels.scrollsSideways(
-            contentWidth: contentSize.width,
-            insets: adjustedContentInset.left + adjustedContentInset.right,
-            width: bounds.width,
-            isScrollEnabled: isScrollEnabled
-        )
+extension UIView {
+    /// What this view is to the panels' drag. Text views come before scroll
+    /// views: a text view is one.
+    fileprivate var dragSurface: CompactPanels.DragSurface {
+        switch self {
+        case let text as UITextView:
+            return .text(isLive: text.isEditable || text.isSelectable)
+        case let field as UITextField:
+            return .text(isLive: field.isEnabled)
+        case is WKWebView:
+            return .webView
+        case is UISlider:
+            return .slider
+        case let scrollView as UIScrollView:
+            return .scrollView(
+                contentWidth: scrollView.contentSize.width + scrollView.adjustedContentInset.left + scrollView.adjustedContentInset.right,
+                width: scrollView.bounds.width,
+                isScrollEnabled: scrollView.isScrollEnabled,
+                isTabRow: SidewaysDragKeepers.scrollViews.contains(scrollView)
+            )
+        default:
+            // Any other text being typed or selected in.
+            if self is UITextInput, isFirstResponder { return .text(isLive: true) }
+            return .other
+        }
     }
 }
 #endif
