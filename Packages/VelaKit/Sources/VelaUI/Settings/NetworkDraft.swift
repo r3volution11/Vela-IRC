@@ -201,6 +201,12 @@ struct NetworkDraft: Equatable {
         Nickname.problem(nick)
     }
 
+    /// Perform on Connect's example: commands as you'd type them, which
+    /// `CommandHintTests` runs as a network connects.
+    var performPlaceholder: String {
+        "/mode \(nick.isEmpty ? "nick" : nick) +x\n/msg ChanServ op #vela"
+    }
+
     // MARK: Output
 
     /// Writes the draft's values into `config`.
