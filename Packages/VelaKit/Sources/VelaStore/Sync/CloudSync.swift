@@ -74,6 +74,17 @@ nonisolated public struct CloudSyncReport: Sendable, Equatable {
 ///   so its changes aren't lost, then removes its conflict version.
 /// - A file of this device's that changes during a sync is left for the
 ///   next one (`CloudSyncReport.needsAnotherSync`), never overwritten.
+/// - A new device can sync before iCloud has told it what's in the folder.
+///   A file iCloud lists (`listed`), or keeps a placeholder for, waits for
+///   its download rather than counting as missing; a device makes no shared
+///   copy it would have nothing in (an empty networks.json); and each shared
+///   copy a device makes gets an id (`sharedCopyKey`, `networksCopyKey`,
+///   `themesCopyFile`). If iCloud then keeps
+///   a new device's copy under the name and renames the person's, the
+///   devices that synced the old copy see another id and join the new copy
+///   like a first sync: what it lacks isn't taken as removed. Copies made
+///   before Vela 2.6 have no id, which is fine: no id is the copy a device
+///   last synced when it synced one without.
 nonisolated public final class CloudSync: Sendable {
     public let paths: CloudSyncPaths
     /// The shared folder: Vela's folder in its iCloud container.
@@ -82,6 +93,11 @@ nonisolated public final class CloudSync: Sendable {
     /// or nil when unknown.
     public let account: String?
     let conflicts: any CloudConflicts
+    /// What iCloud lists in the shared folder, downloaded or not: its
+    /// metadata query's items, as paths relative to `cloud` ("settings.json",
+    /// "Themes/Nord.json"). Nil when unknown, or for a folder outside iCloud
+    /// (tests, the demo), where what's on disk is everything.
+    public let listed: Set<String>?
 
     /// Which parts to sync (`sync.networks`, `sync.themes`); settings.json
     /// always syncs while sync is on.
@@ -95,18 +111,31 @@ nonisolated public final class CloudSync: Sendable {
         }
     }
 
-    public init(paths: CloudSyncPaths, cloud: URL, account: String? = nil, conflicts: any CloudConflicts = FileVersionConflicts()) {
+    public init(paths: CloudSyncPaths, cloud: URL, account: String? = nil, conflicts: any CloudConflicts = FileVersionConflicts(), listed: Set<String>? = nil) {
         self.paths = paths
         self.cloud = cloud
         self.account = account
         self.conflicts = conflicts
+        self.listed = listed
     }
+
+    /// Whether this device has never synced (or is joining another Apple
+    /// Account's iCloud): it has no last synced copies yet. Its first sync
+    /// waits until iCloud has listed the folder (`CloudSyncController`).
+    public var isFirstSync: Bool {
+        if let account, (try? String(contentsOf: accountFile, encoding: .utf8)) != account { return true }
+        return !Self.parts.contains { part in
+            FileManager.default.fileExists(atPath: paths.state.appending(path: "\(part).base.json").path(percentEncoded: false))
+        }
+    }
+
+    private static let parts = ["settings", "networks", "themes"]
 
     /// Syncs once. A part that can't sync (an invalid file on either side)
     /// is reported and skipped; the others go ahead.
     public func sync(_ parts: Parts = Parts()) throws -> CloudSyncReport {
         try FileManager.default.createDirectory(at: paths.state, withIntermediateDirectories: true)
-        try coordinatedCreateDirectory(cloud)
+        // The shared folder is made when something is first written to it.
         forgetCopiesIfAccountChanged()
         let resumed = FileManager.default.fileExists(atPath: Self.pausedMarker(paths).path(percentEncoded: false))
         var report = CloudSyncReport()
@@ -166,12 +195,19 @@ nonisolated public final class CloudSync: Sendable {
             }
             let lastUpload = try readState(baseSettings)
             var base = remote == nil ? nil : lastUpload
-            if let shared = remote, lastUpload != .object(shared),
+            // The copy last synced here names itself in the base too (before
+            // 2.6, devices kept no note of the copy).
+            let known = try knownCopy("settings") ?? lastUpload.map { $0.objectValue?[Self.sharedCopyKey]?.stringValue ?? "" }
+            if let shared = remote, known != nil, known != (shared[Self.sharedCopyKey]?.stringValue ?? "") {
+                // Another copy than the one synced here: what it lacks
+                // isn't taken as removed.
+                base = base?.objectValue.map { .object($0.filter { shared[$0.key] != nil }) }
+            } else if let shared = remote, lastUpload != .object(shared),
                lostWrite(of: remoteSettings, lastUpload: lastUpload, parse: { Self.object(String(decoding: $0, as: UTF8.self)).map(JSONValue.object) })
             {
                 base = try readState(parentSettings)
             }
-            let merged = SyncMerge.settings(
+            var merged = SyncMerge.settings(
                 base: base?.objectValue,
                 local: local,
                 remote: remote,
@@ -179,6 +215,12 @@ nonisolated public final class CloudSync: Sendable {
                 scope: SyncScope(settings: local),
                 restoresRemovals: resumed
             )
+            if remote == nil {
+                // Nothing to share yet: no shared copy, which iCloud could
+                // take for the person's from another device.
+                guard !merged.remote.isEmpty else { return }
+                merged.remote[Self.sharedCopyKey] = .string(UUID().uuidString)
+            }
             if merged.local != local {
                 let changed = Set(local.keys).union(merged.local.keys).filter { local[$0] != merged.local[$0] }
                 let changes: [SettingsFileWriter.Change] = changed.sorted().map { ($0, merged.local[$0]) }
@@ -203,6 +245,7 @@ nonisolated public final class CloudSync: Sendable {
                 report.uploaded = true
             }
             try writeState(.object(merged.remote), to: baseSettings)
+            try noteCopy(merged.remote[Self.sharedCopyKey]?.stringValue, "settings")
             resolveConflicts(of: remoteSettings, matching: [lastUpload, .object(merged.remote)]) {
                 Self.object(String(decoding: $0, as: UTF8.self)).map(JSONValue.object)
             }
@@ -218,7 +261,8 @@ nonisolated public final class CloudSync: Sendable {
     // Vela's settings, shared through iCloud by your Macs, iPhones and iPads
     // with iCloud sync on. Edit them here or in Vela on any device. A device
     // that keeps some settings for itself (Settings → iCloud Sync) ignores
-    // them here, and doesn't change them.
+    // them here, and doesn't change them. "sync.sharedCopy" tells Vela which
+    // copy this is: leave it as it is.
 
     """
 
@@ -248,7 +292,11 @@ nonisolated public final class CloudSync: Sendable {
             }
             let lastUpload = try readState(baseNetworks)
             var base = remoteFile == nil ? nil : lastUpload
-            if let shared = remoteFile, lastUpload != .array(shared.networks),
+            let known = try knownCopy("networks") ?? lastUpload.map { _ in "" }
+            // Another copy than the one synced here: joined like a first
+            // sync. (A missing network is never taken as removed anyway.)
+            let anotherCopy = remoteFile.map { known != nil && known != ($0.rest[Self.networksCopyKey]?.stringValue ?? "") } ?? false
+            if !anotherCopy, let shared = remoteFile, lastUpload != .array(shared.networks),
                lostWrite(of: remoteNetworks, lastUpload: lastUpload, parse: { Self.networksFile($0).map { .array($0.networks) } })
             {
                 base = try readState(parentNetworks)
@@ -260,8 +308,11 @@ nonisolated public final class CloudSync: Sendable {
                 remote: remoteFile?.networks,
                 removed: removed,
                 conflicts: winner(hasBase: base != nil, local: Self.modificationDate(paths.networks), remote: remoteDate),
-                restoresRemovals: resumed
+                restoresRemovals: resumed,
+                joinsDuplicates: anotherCopy
             )
+            // Nothing to share yet: no empty shared copy.
+            if remoteFile == nil, merged.remote.isEmpty, merged.removed.isEmpty, merged.local == localFile.networks { return }
             if merged.local != localFile.networks {
                 var object = localFile.rest
                 object["version"] = object["version"] ?? .number(Double(NetworkConfigStore.fileFormatVersion))
@@ -273,13 +324,16 @@ nonisolated public final class CloudSync: Sendable {
                 report.networksChanged = true
             }
             if remoteFile?.networks != merged.remote || removed != merged.removed {
-                var object = remoteFile?.rest ?? [:]
+                var object = remoteFile?.rest ?? [Self.networksCopyKey: .string(UUID().uuidString)]
                 object["version"] = .number(Double(NetworkConfigStore.fileFormatVersion))
                 object["networks"] = .array(merged.remote)
                 object[Self.removedKey] = merged.removed.isEmpty ? nil : .array(merged.removed)
                 try coordinatedWrite(Self.pretty(.object(object)), to: remoteNetworks)
                 try writeState(remoteFile.map { .array($0.networks) }, to: parentNetworks)
                 report.uploaded = true
+                try noteCopy(object[Self.networksCopyKey]?.stringValue, "networks")
+            } else {
+                try noteCopy(remoteFile?.rest[Self.networksCopyKey]?.stringValue, "networks")
             }
             try writeState(.array(merged.remote), to: baseNetworks)
             resolveConflicts(of: remoteNetworks, matching: [lastUpload, .array(merged.remote)]) {
@@ -330,14 +384,25 @@ nonisolated public final class CloudSync: Sendable {
             try FileManager.default.createDirectory(at: paths.themes, withIntermediateDirectories: true)
             // A shared Themes folder that's gone syncs like a first sync.
             let remoteExisted = FileManager.default.fileExists(atPath: remoteThemes.path(percentEncoded: false))
-            try coordinatedCreateDirectory(remoteThemes)
+            if !remoteExisted, isInICloud(remoteThemes) { throw NotDownloaded() }
             let local = try Self.hashes(in: paths.themes)
+            // No themes here or there: no empty shared folder.
+            if !remoteExisted, local.isEmpty { return }
+            try coordinatedCreateDirectory(remoteThemes)
             let remote = try coordinatedHashes(in: remoteThemes)
+            let copyFile = remoteThemes.appending(path: Self.themesCopyFile)
+            let copy = remoteExisted ? try coordinatedRead(copyFile).data.map { String(decoding: $0, as: UTF8.self) } : nil
             let lastUpload = Self.hashMap(try readState(baseThemes))
             var base = remoteExisted ? lastUpload : nil
-            // A theme whose last upload from here lost to another device's
-            // write at the same moment merges from what it started from.
-            if var known = base {
+            let knownID = try knownCopy("themes") ?? lastUpload.map { _ in "" }
+            if let knownID, remoteExisted, knownID != (copy ?? "") {
+                // Another folder than the one synced here: what it lacks
+                // isn't taken as removed.
+                base = base?.filter { remote[$0.key] != nil }
+            } else if var known = base {
+                // A theme whose last upload from here lost to another
+                // device's write at the same moment merges from what it
+                // started from.
                 let parent = Self.hashMap(try readState(parentThemes)) ?? [:]
                 for (name, hash) in known where remote[name] != nil && remote[name] != hash {
                     let url = remoteThemes.appending(path: name)
@@ -408,6 +473,13 @@ nonisolated public final class CloudSync: Sendable {
             if report.uploaded {
                 try writeState(.object(remote.mapValues { .string($0) }), to: parentThemes)
             }
+            var copyID = copy
+            if !remoteExisted {
+                let id = UUID().uuidString
+                try coordinatedWrite(Data(id.utf8), to: copyFile)
+                copyID = id
+            }
+            try noteCopy(copyID, "themes")
             var synced = try coordinatedHashes(in: remoteThemes)
             for name in skipped { synced[name] = lastUpload?[name] }
             try writeState(.object(synced.mapValues { .string($0) }), to: baseThemes)
@@ -456,9 +528,26 @@ nonisolated public final class CloudSync: Sendable {
     }
 
     private func coordinatedHashes(in folder: URL) throws -> [String: String] {
-        // Every theme here first, all asked for at once.
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-        let missing = files.filter { $0.pathExtension.lowercased() == "json" && !Self.isDownloaded($0) }
+        // Every theme here first, all asked for at once: those not
+        // downloaded, those with only a placeholder here, and those iCloud
+        // lists that aren't here at all.
+        let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [])) ?? []
+        let files = all.filter { !$0.lastPathComponent.hasPrefix(".") }
+        var missing = files.filter { $0.pathExtension.lowercased() == "json" && !Self.isDownloaded($0) }
+        for file in all {
+            let name = file.lastPathComponent
+            guard name.hasPrefix("."), name.hasSuffix(".json.icloud") else { continue }
+            missing.append(folder.appending(path: String(name.dropFirst().dropLast(".icloud".count))))
+        }
+        if let listed, let prefix = relativePath(folder) {
+            for path in listed where path.hasPrefix(prefix + "/") && path.lowercased().hasSuffix(".json") {
+                let name = String(path.dropFirst(prefix.count + 1))
+                let file = folder.appending(path: name)
+                if !name.contains("/"), !name.hasPrefix("."), !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) {
+                    missing.append(file)
+                }
+            }
+        }
         if !missing.isEmpty {
             for file in missing { try? FileManager.default.startDownloadingUbiquitousItem(at: file) }
             throw NotDownloaded()
@@ -556,8 +645,8 @@ nonisolated public final class CloudSync: Sendable {
         guard let account else { return }
         let stored = try? String(contentsOf: accountFile, encoding: .utf8)
         guard stored != account else { return }
-        for part in ["settings", "networks", "themes"] {
-            for kind in ["base", "parent"] {
+        for part in Self.parts {
+            for kind in ["base", "parent", "copy"] {
                 try? FileManager.default.removeItem(at: paths.state.appending(path: "\(part).\(kind).json"))
             }
         }
@@ -580,13 +669,60 @@ nonisolated public final class CloudSync: Sendable {
         conflicts.resolve(of: url) { data in parse(data).map(values.contains) ?? false }
     }
 
+    // MARK: Which shared copy
+
+    /// The key in the shared settings.json naming the copy: a random id a
+    /// device gives a shared copy it makes (a `sync.` key, so no device
+    /// takes it for a setting). Copies made before Vela 2.6 have none.
+    static let sharedCopyKey = "sync.sharedCopy"
+    /// The same in the shared networks.json.
+    static let networksCopyKey = "sharedCopy"
+    /// The Themes folder's id, in a hidden file in it.
+    static let themesCopyFile = ".sharedCopy"
+
+    /// The id of the shared copy this device last synced ("" for one
+    /// without), or nil when it hasn't noted one.
+    private func knownCopy(_ part: String) throws -> String? {
+        try readState(paths.state.appending(path: "\(part).copy.json"))?.stringValue
+    }
+
+    private func noteCopy(_ id: String?, _ part: String) throws {
+        try writeState(.string(id ?? ""), to: paths.state.appending(path: "\(part).copy.json"))
+    }
+
+    /// iCloud's placeholder for a file it hasn't downloaded, where the
+    /// system keeps one (".settings.json.icloud").
+    public static func placeholder(for url: URL) -> URL {
+        url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).icloud")
+    }
+
+    /// Whether iCloud has `url`, though it isn't on this device yet: a
+    /// placeholder is there, or iCloud lists it (or, for a folder,
+    /// something in it).
+    private func isInICloud(_ url: URL) -> Bool {
+        if FileManager.default.fileExists(atPath: Self.placeholder(for: url).path(percentEncoded: false)) { return true }
+        guard let listed, let path = relativePath(url) else { return false }
+        return listed.contains(path) || listed.contains { $0.hasPrefix(path + "/") }
+    }
+
+    /// `url`'s path in the shared folder ("Themes/Nord.json").
+    private func relativePath(_ url: URL) -> String? {
+        let root = cloud.path(percentEncoded: false).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let path = url.path(percentEncoded: false).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard path.hasPrefix(root + "/") else { return nil }
+        return String(path.dropFirst(root.count + 1))
+    }
+
     /// A file in iCloud, read through file coordination (which downloads it
     /// first if it was evicted), and when it was last changed. Nil data for
     /// a file that isn't there.
     private func coordinatedRead(_ url: URL) throws -> (data: Data?, date: Date?) {
         // A read would wait for the download (forever, offline): ask for
-        // it and sync once it's here instead.
-        if !Self.isDownloaded(url) {
+        // it and sync once it's here instead. One iCloud has but hasn't
+        // brought here at all yet is waited for too, never taken as missing.
+        if !Self.isDownloaded(url)
+            || (!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) && isInICloud(url))
+        {
             try? FileManager.default.startDownloadingUbiquitousItem(at: url)
             throw NotDownloaded()
         }
@@ -608,6 +744,7 @@ nonisolated public final class CloudSync: Sendable {
     }
 
     private func coordinatedWrite(_ data: Data, to url: URL) throws {
+        try coordinatedCreateDirectory(url.deletingLastPathComponent())
         var failure: Error?
         var coordinationError: NSError?
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { url in
