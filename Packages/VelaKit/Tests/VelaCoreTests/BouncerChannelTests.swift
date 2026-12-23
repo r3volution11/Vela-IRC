@@ -640,9 +640,9 @@ struct BouncerChannelTests {
 
     // MARK: A bouncer that comes back without your channels
 
-    /// Connects `wired` again (the bouncer restarted, say) and waits until
-    /// the bouncer has answered the PING that follows its joins, and Vela
-    /// has joined what it didn't. Returns the new connection.
+    /// Connects `wired` to ZNC again (ZNC restarted, say) and waits until
+    /// ZNC has answered the PING that follows its joins, and Vela has
+    /// joined what it didn't. Returns the new connection.
     private func reconnect(_ wired: Wired) async throws -> MockTransport {
         let count = wired.factory.transports.count
         wired.session.reconnect()
@@ -652,6 +652,23 @@ struct BouncerChannelTests {
             wired.session.isConnected && transport.sentLines.contains { $0.hasPrefix("PING vela-joins-") }
                 && wired.session.bouncerJoinsMarker == nil
         }
+        return transport
+    }
+
+    /// Connects `wired` to soju again and waits until soju's joins of
+    /// `rejoined` are in and a PING sent after them has gone out, so any
+    /// PING or JOIN Vela sent as it registered went out before it. Returns
+    /// the new connection.
+    private func reconnectToSoju(_ wired: Wired, rejoined: [String]) async throws -> MockTransport {
+        let count = wired.factory.transports.count
+        wired.session.reconnect()
+        try await waitUntil(timeout: .seconds(30)) { wired.factory.transports.count > count }
+        let transport = try #require(wired.factory.latest)
+        try await waitUntil(timeout: .seconds(30)) {
+            wired.session.isConnected && rejoined.allSatisfy { wired.session.buffer(named: $0)?.isJoined == true }
+        }
+        wired.session.sendRaw("PING settled")
+        try await waitUntil(timeout: .seconds(30)) { transport.sentLines.contains("PING settled") }
         return transport
     }
 
@@ -752,8 +769,8 @@ struct BouncerChannelTests {
     }
 
     /// A channel you parted from another client while Vela was connected:
-    /// the bouncer relays your PART, and Vela doesn't join it again when it
-    /// next connects.
+    /// ZNC relays your PART, and Vela doesn't join it again when it next
+    /// connects.
     @Test func aChannelPartedFromAnotherClientStaysParted() async throws {
         let wired = try await connect(Self.config(.znc), attached: ["#a", "#b"], reattached: ["#a"])
         defer { wired.session.shutdown() }
@@ -774,38 +791,59 @@ struct BouncerChannelTests {
         #expect(!b.isJoined)
     }
 
-    /// soju back without the network's channels: the same, after its joins.
-    @Test func sojuBackWithoutYourChannelsHasVelaJoinThem() async throws {
+    /// soju saves every channel it's in, so one it comes back without was
+    /// left or detached on purpose, from another client or by its
+    /// `-detach-after`. Vela joins none of them, and sends no PING to wait
+    /// for soju's joins either.
+    @Test func sojuBackWithoutYourChannelsJoinsNothing() async throws {
         let wired = try await connect(Self.config(.soju), attached: ["#vela", "#swift"], reattached: [])
         defer { wired.session.shutdown() }
         #expect(joins(wired.transport).isEmpty)
-        let vela = try wired.channel("#vela")
-        let start = vela.lines.count
+        let channels = try ["#vela", "#swift"].map { try wired.channel($0) }
 
-        let second = try await reconnect(wired)
-        try await waitUntil(timeout: .seconds(30)) { vela.isJoined && wired.session.buffer(named: "#swift")?.isJoined == true }
+        let second = try await reconnectToSoju(wired, rejoined: [])
         #expect(second.sentLines.contains("BOUNCER BIND libera"))
-        #expect(joins(second) == ["JOIN #vela", "JOIN #swift"])
-        #expect(ownJoins(in: vela, after: start) == 0)
+        #expect(!second.sentLines.contains { $0.hasPrefix("PING vela-joins-") })
+        #expect(joins(second).isEmpty)
+        #expect(channels.allSatisfy { !$0.isJoined })
     }
 
     /// soju back with some, one of the others detached and one hidden:
-    /// Vela joins only the one left.
-    @Test func sojuBackWithSomeHasVelaJoinTheRestButNotDetachedOrHidden() async throws {
+    /// Vela joins none, and the detached and hidden ones stay as they are.
+    @Test func sojuBackWithSomeJoinsNothingAndLeavesDetachedAndHiddenAlone() async throws {
         let wired = try await connect(Self.config(.soju), attached: ["#a", "#b", "#left", "#hidden"], reattached: ["#a"])
         defer { wired.session.shutdown() }
         let (app, session) = (wired.app, wired.session)
-        let left = try wired.channel("#left"), hidden = try wired.channel("#hidden")
+        let b = try wired.channel("#b"), left = try wired.channel("#left"), hidden = try wired.channel("#hidden")
         app.detach(left)
         app.detach(hidden)
         try await waitUntil(timeout: .seconds(30)) { left.isDetached && hidden.isDetached }
         app.hide(hidden)
 
-        let second = try await reconnect(wired)
-        try await waitUntil(timeout: .seconds(30)) { session.buffer(named: "#b")?.isJoined == true }
-        #expect(joins(second) == ["JOIN #b"])
+        let second = try await reconnectToSoju(wired, rejoined: ["#a"])
+        #expect(joins(second).isEmpty)
+        #expect(!b.isJoined)
         #expect(left.isDetached && !left.isJoined)
+        #expect(session.buffer(named: "#hidden") == nil)
         #expect(session.hiddenChannels.map(\.name) == ["#hidden"])
+    }
+
+    /// A channel that's open in Vela and set to rejoin, which soju came
+    /// back without (you left it from another client while Vela was away):
+    /// Vela doesn't join it, and keeps its tab, still set to rejoin, as it
+    /// was.
+    @Test func sojuBackWithoutAnOpenChannelSetToRejoinLeavesItLeft() async throws {
+        let wired = try await connect(Self.config(.soju), attached: ["#a", "#b"], reattached: ["#a"])
+        defer { wired.session.shutdown() }
+        let session = wired.session
+        let b = try wired.channel("#b")
+        #expect(session.rejoins(b))
+
+        let second = try await reconnectToSoju(wired, rejoined: ["#a"])
+        #expect(joins(second).isEmpty)
+        #expect(!b.isJoined)
+        #expect(session.buffer(named: "#b") === b)
+        #expect(session.rejoins(b))
     }
 
     // MARK: Across a relaunch

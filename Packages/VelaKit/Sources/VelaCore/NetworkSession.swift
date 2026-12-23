@@ -213,12 +213,12 @@ public final class NetworkSession: Identifiable {
     /// Channels Vela joins again by itself as this connection starts (folded
     /// names): their JOIN comes quietly (NetworkSession+Rejoins.swift).
     @ObservationIgnored var quietRejoins: Set<String> = []
-    /// On a bouncer, the channels in your list Vela expects it to join Vela
-    /// into as this connection starts (folded names, in list order), until
-    /// its joins are all in: Vela joins the ones it didn't itself
+    /// On ZNC, the channels in your list Vela expects it to join Vela into
+    /// as this connection starts (folded names, in list order), until its
+    /// joins are all in: Vela joins the ones it didn't itself
     /// (NetworkSession+Rejoins.swift).
     @ObservationIgnored var expectedBouncerJoins: [String] = []
-    /// The token of the PING whose answer comes after the bouncer's joins.
+    /// The token of the PING whose answer comes after ZNC's joins.
     @ObservationIgnored var bouncerJoinsMarker: String?
     @ObservationIgnored var bouncerJoinsMarkerCount = 0
     /// Channels joined quietly whose topic hasn't come yet (folded names):
@@ -910,8 +910,8 @@ public final class NetworkSession: Identifiable {
         } else {
             // Bouncers rejoin channels themselves. Channels you rejoined
             // while disconnected need a JOIN now (one the bouncer is still in
-            // ignores it); the others, once the bouncer's own joins are in,
-            // only if it didn't join them.
+            // ignores it); on ZNC the others, once its own joins are in, only
+            // if it didn't join them.
             for folded in pendingJoins.sorted() {
                 if let buffer = bufferIndex[folded] { sendJoin(buffer) }
             }
@@ -1262,9 +1262,10 @@ public final class NetworkSession: Identifiable {
                 info("You left \(buffer.name) here. \(bouncerName) stays in it and keeps its history; join it again to catch up.", in: buffer)
                 return
             }
-            // Parted through the bouncer, from another client too: Vela
-            // doesn't join it again when the bouncer comes back without it.
-            if isBouncer, rejoins(buffer) {
+            // Parted through ZNC, from another client too: Vela doesn't
+            // join it again when ZNC comes back without it. soju is left to
+            // rejoin its channels itself, so a part there changes nothing.
+            if bouncerKind == .znc, rejoins(buffer) {
                 autoRejoin[buffer.id.foldedName] = false
                 persistBuffer(buffer)
             }

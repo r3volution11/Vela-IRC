@@ -31,17 +31,17 @@ import VelaIRC
 /// disconnected (`pendingJoins`).
 ///
 /// A bouncer joins Vela into its channels as Vela connects, so Vela
-/// doesn't send its own joins. But a bouncer can come back without some:
-/// ZNC keeps a channel joined from a client only until it restarts, unless
+/// doesn't send its own joins. But ZNC can come back without some: it
+/// keeps a channel joined from a client only until it restarts, unless
 /// it's saved in its config (its `chansaver` module saves them). So once
-/// the bouncer's joins are all in, Vela joins the channels in your list it
+/// ZNC's joins are all in, Vela joins the channels in your list it
 /// expected and didn't get (set to rejoin, not detached, not hidden),
 /// quietly too. The end of the joins is the answer to a PING sent as Vela
 /// registers: ZNC attaches every channel in the same step that sends 001
-/// (`CIRCNetwork::ClientConnected`) and answers a client's PING itself,
-/// and soju welcomes a connection, with its channels' JOINs, before it
-/// reads anything else from it (`downstreamConn.welcome`), so the answer
-/// comes after both.
+/// (`CIRCNetwork::ClientConnected`) and answers a client's PING itself.
+/// soju saves every channel it's in, so one it comes back without was left
+/// or detached on purpose, from another client or by its `-detach-after`,
+/// and Vela leaves it that way.
 extension NetworkSession {
     /// The connection ended. One that had registered remembers which
     /// channels it was in, and when it ended (``lostAt``). A channel still
@@ -95,14 +95,15 @@ extension NetworkSession {
         return true
     }
 
-    // MARK: Channels the bouncer didn't join
+    // MARK: Channels ZNC didn't join
 
-    /// After registering with a bouncer: remembers the channels in your
-    /// list that it should join Vela into (set to rejoin, not detached; a
-    /// hidden channel isn't in the list), less those already being joined
-    /// or detached, and sends the PING whose answer comes after its joins.
+    /// After registering with ZNC: remembers the channels in your list that
+    /// it should join Vela into (set to rejoin, not detached; a hidden
+    /// channel isn't in the list), less those already being joined or
+    /// detached, and sends the PING whose answer comes after its joins.
+    /// Not on soju, which forgets no channel.
     func awaitBouncerJoins() {
-        guard !isBouncerControl else { return }
+        guard bouncerKind == .znc else { return }
         expectedBouncerJoins = channels.filter { channel in
             let folded = channel.id.foldedName
             return !channel.isDetached && rejoins(channel) && !pendingJoins.contains(folded) && detachRequests[folded] == nil
@@ -114,16 +115,16 @@ extension NetworkSession {
         send(IRCMessage(command: "PING", params: [marker]))
     }
 
-    /// Whether `pong` answers ``awaitBouncerJoins()``'s PING: the bouncer's
-    /// joins are in.
+    /// Whether `pong` answers ``awaitBouncerJoins()``'s PING: ZNC's joins
+    /// are in.
     func endsBouncerJoins(_ pong: IRCMessage) -> Bool {
         guard let marker = bouncerJoinsMarker, pong.params.last == marker else { return false }
         bouncerJoinsMarker = nil
         return true
     }
 
-    /// Joins the channels the bouncer was expected to join Vela into and
-    /// didn't, with their keys. Each is still rejoined quietly. One you
+    /// Joins the channels ZNC was expected to join Vela into and didn't,
+    /// with their keys. Each is still rejoined quietly. One you
     /// joined, left, detached or removed since isn't.
     func joinWhatTheBouncerDidNot() {
         let expected = expectedBouncerJoins
@@ -137,7 +138,7 @@ extension NetworkSession {
     }
 
     /// A JOIN Vela sends, for any reason: its channels are being joined,
-    /// so they aren't joined again once the bouncer's joins are in.
+    /// so they aren't joined again once ZNC's joins are in.
     func noteJoinSent(_ message: IRCMessage) {
         guard message.command == "JOIN", let names = message.param(0) else { return }
         let joining = Set(names.split(separator: ",").map { fold(String($0)) })
