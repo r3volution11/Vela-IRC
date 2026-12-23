@@ -332,6 +332,9 @@ struct MessageListView: View {
         .onDisappear {
             controller.isShown = false
             controller.bottomCheck?.cancel()
+            #if os(macOS)
+            controller.handoverLanding?.cancel()
+            #endif
             if let linkToken { messageListLink?.unregister(buffer.id, token: linkToken) }
             if let handoverToken {
                 // Still in the window: the layout around it changed, or its
@@ -592,6 +595,9 @@ struct MessageListView: View {
             // Sending a message always returns to the present: now, or once
             // the reader's gesture ends.
             controller.pin()
+            #if os(macOS)
+            controller.handoverLanding?.cancel()
+            #endif
             markAllSeen()
             updatePill()
             scrollToBottom()
@@ -804,8 +810,13 @@ struct MessageListView: View {
             scrollToBottom()
             return
         case .row(let id) where items.contains(where: { $0.id == id }):
-            // The same row at the top, as a jump goes: at once, no flash.
+            // The same row at the top, as a jump goes: at once, no flash
+            // (on the Mac, once the list is laid out).
+            #if os(macOS)
+            landOnceLaidOut(on: id)
+            #else
             scroll(to: id, at: 0, quietly: true, measuresRow: true)
+            #endif
             return
         case .row, nil:
             break
@@ -829,6 +840,33 @@ struct MessageListView: View {
             break
         }
     }
+
+    #if os(macOS)
+    /// On the Mac, a list made anew goes to the reader's row once it has
+    /// been laid out where it starts, at the newest line (its end laid out:
+    /// `ScrollMetrics.contentEnd`). That's a frame, a few at most. A jump
+    /// as the list appeared, before that first layout, missed: on macOS 26
+    /// the list stopped 6 to 11 rows above the row, or at its very top; on
+    /// macOS 27.0 it showed the row but reported another at the top
+    /// (`onScrollTargetVisibilityChange`), or in a long channel drew no
+    /// rows at all, and no scroll after it mended that. Unless something
+    /// else moved the list meanwhile: a jump asked for, End, Page Up, the
+    /// reader's own scroll, or a message sent.
+    private func landOnceLaidOut(on id: DisplayItemID) {
+        let begun = controller.programmaticScrollGeneration
+        controller.handoverLanding?.cancel()
+        controller.handoverLanding = Task {
+            var waits = 0
+            while controller.metrics?.contentEnd == nil, waits < 12, !Task.isCancelled {
+                waits += 1
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            guard !Task.isCancelled, controller.isShown, uiState.lineJump?.isFor(buffer.id) != true,
+                  controller.programmaticScrollGeneration == begun, !controller.isUserScrolling else { return }
+            scroll(to: id, at: 0, quietly: true)
+        }
+    }
+    #endif
 
     /// Coming back to Vela: with Show newest, settle on the newest line
     /// unless the reader scrolled up.
