@@ -115,7 +115,8 @@ The checks catch what can be checked. Deciding the version, writing the changelo
 7. **Try the Release build yourself:** `scripts/run.sh`, then use it for a bit. Release builds are optimized, and occasionally behave differently from the Debug build you develop with. *Not checked.*
 8. **Test on the older systems.** Run the package tests on the oldest macOS Vela supports (the newest 26.x) and on 27.0, in virtual machines ([Tart](https://tart.run) images come with Xcode), since your Mac and CI's runner have newer versions. A bug that shows only on an older version gets fixed before the release, not listed as a known issue. Never copy `Config/Secrets.xcconfig` into a VM. *Not checked.*
 9. **Do the [accessibility pass](#accessibility-pass-before-a-release)** on the Mac, an iPhone and an iPad. *Not checked.*
-10. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
+10. **Do the [real-device check](#real-device-check-before-a-release)** on an iPhone and an iPad, before the build goes to App Review. *Not checked.*
+11. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
    - *Checked:* before it builds anything, `--publish` checks that the changelog section has entries, or that the `--notes` file isn't empty.
 
 ## Accessibility pass before a release
@@ -128,6 +129,20 @@ The accessibility audit tests run in CI, but they can't tell whether Vela is ple
 4. **Reduce Motion and Increase Contrast on,** on the Mac and the iPhone. Open and close the panels and the member list, switch themes, and look at a GIF: nothing slides, fades or plays by itself. Check that the high-contrast theme stands in and the interface's borders and focus rings are stronger.
 
 Fix what fails before releasing, as for any other bug.
+
+## Real-Device Check Before a Release
+
+The UI tests run on the demo's sample content, in a simulator, on the Mac's network. Real phones have more channels than fit, real fingers, cellular networks and bouncers that restart, and that's where the bugs of December 2026 hid: a swipe on a full tab row opened the member list (#76), a server given by its IPv4 address never connected on T-Mobile's IPv6-only network (#72), and a bouncer restarted without saved channels left them closed (#74). Before a build goes to App Review, spend about 10 minutes with the TestFlight build on a real iPhone (the smallest you have) and an iPad, on your own networks:
+
+1. **A full tab row.** With tabs at the top and more tabs than fit, swipe the row both ways: it scrolls, and no panel opens. Then swipe in from each edge of the conversation: the sidebar and the member list open.
+2. **Turn the phone** with a conversation scrolled up: it keeps its place.
+3. **Leave and come back.** Leave Vela for about 2 minutes and about 10, on cellular and on Wi-Fi: after 2 minutes it's still connected, with no rejoin lines.
+4. **Cellular only.** With Wi-Fi off, connect to a network, and to your bouncer if you use one, given by its host name and by its IPv4 address.
+5. **Your bouncer restarts.** Restart it, or reconnect it: the channels you had open come back, and detached ones stay detached.
+6. **The message box's hints.** Leave a channel and type what the message box suggests (`/join`): it does what the hint says.
+7. **Type and send** in each layout you use, and in two tiles on the iPad: the message lands where you typed it.
+
+Each of these has, or is getting, an automated test ([#78](https://github.com/r3volution11/Vela-IRC/issues/78), [#80](https://github.com/r3volution11/Vela-IRC/issues/80), [#81](https://github.com/r3volution11/Vela-IRC/issues/81), [#82](https://github.com/r3volution11/Vela-IRC/issues/82)); the check on a real device stays, since a test can't hold a phone. A failure is a bug like any other: file it and fix it before the build goes to review.
 
 ## Building and publishing the release
 
@@ -822,8 +837,9 @@ It signs in with the same App Store Connect API key as `release-store.sh` (the A
 1. **Processing.** App Store Connect processes each build, usually within half an hour, and emails you when it's ready (or what's wrong with it, such as a missing privacy reason). It then shows under **TestFlight** for each platform. `release-store.sh` waits for it and sends it on ([TestFlight](#testflight)).
 2. **Export compliance** is already answered: `ITSAppUsesNonExemptEncryption` = false in both apps' `Info.plist` means App Store Connect doesn't ask, and the build doesn't wait on it.
 3. **Testers.** Vela Team (internal) can install a processed build right away. External testers need Beta App Review for the first build of a version.
-4. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
-5. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
+4. **The [real-device check](#real-device-check-before-a-release),** on the TestFlight build, before you submit it.
+5. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
+6. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
 
 ### App Store Screenshots
 
