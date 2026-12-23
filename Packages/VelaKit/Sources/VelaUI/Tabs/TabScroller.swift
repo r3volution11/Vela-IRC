@@ -66,6 +66,11 @@ struct TabScroller<ID: Hashable, Content: View>: View {
                 content
                     .environment(\.tabFrameStore, frames)
             }
+            #if os(iOS)
+            // A swipe along the row is for the tabs, never the panels
+            // over an iPhone's conversation, however many tabs there are.
+            .keepsSidewaysDrags()
+            #endif
         }
         .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
