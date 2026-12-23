@@ -486,4 +486,156 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(sidebarPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the sidebar")
         shot("sidebar")
     }
+
+    // MARK: Drags that are text's or a player's
+
+    /// Touching and holding the message box's text until the cursor lifts,
+    /// then dragging, moves the cursor: neither the members (to the left)
+    /// nor the sidebar (to the right) come in with it. One across the
+    /// conversation still brings the members. (Issue #90.)
+    func testMovingTheCursorInTheMessageBoxLeavesThePanels() throws {
+        try launchForSwipes([])
+        composer.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the on-screen keyboard")
+        // One line, so the drags are along it.
+        let text = "moving the cursor along this line"
+        composer.typeText(text)
+        XCTAssertEqual(value(of: composer), text)
+        shot("message box")
+
+        for (from, to, toward) in [(0.85, 0.15, "left"), (0.15, 0.85, "right")] {
+            composer.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.5)).press(
+                forDuration: 1,
+                thenDragTo: composer.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.5)),
+                withVelocity: XCUIGestureVelocity(rawValue: 300),
+                thenHoldForDuration: 0.2
+            )
+            XCTAssertFalse(membersPanel.waitForExistence(timeout: 1.5), "the members stay away, dragging the cursor \(toward)")
+            XCTAssertFalse(sidebarPanel.exists, "the sidebar stays away, dragging the cursor \(toward)")
+            XCTAssertFalse(closeButton.exists, "nothing over the conversation, dragging the cursor \(toward)")
+            if toward == "left" {
+                // The cursor went with the finger, away from the end.
+                composer.typeText("X")
+                let now = value(of: composer)
+                XCTAssertTrue(now.contains("X") && !now.hasSuffix("X"), "the cursor moved: \(now)")
+                shot("cursor moved")
+            }
+        }
+        XCTAssertEqual(value(of: composer).count, text.count + 1, "the text as it was, with what was typed")
+
+        let window = app.windows.firstMatch
+        swipe(
+            from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)),
+            to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3))
+        )
+        XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members")
+    }
+
+    /// A YouTube or Vimeo video playing in a message is a web page Vela
+    /// can't see into, so a drag that starts on the player is the player's:
+    /// along its timeline, about 22 points above its bottom edge, to the
+    /// right and to the left, it brings in neither the sidebar nor the
+    /// members. One across the messages still brings the members. (Issue
+    /// #91.) These need the network.
+    func testADragAlongAWebVideosTimelineLeavesThePanels() throws {
+        for (provider, channel) in [("YouTube", "#vela"), ("Vimeo", "#media")] {
+            try launchForSwipes(["--select", channel])
+            let play = app.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH 'Play video' AND label CONTAINS %@", provider)
+            ).firstMatch
+            XCTAssertTrue(play.waitForExistence(timeout: 20), "the \(provider) embed in \(channel)")
+            play.tap()
+            let player = app.webViews.matching(NSPredicate(format: "label BEGINSWITH %@", "\(provider) player")).firstMatch
+            XCTAssertTrue(player.waitForExistence(timeout: 15), "the \(provider) player")
+            XCTAssertTrue(app.buttons["Close player"].waitForExistence(timeout: 10), "\(provider) playing in its message")
+            // Loaded, then its controls shown.
+            sleep(4)
+            player.tap()
+            shot("\(provider) controls")
+
+            let frame = player.frame
+            let timeline = (frame.height - 22) / frame.height
+            for (from, to, toward) in [(0.1, 0.9, "right"), (0.9, 0.1, "left")] {
+                swipe(
+                    from: player.coordinate(withNormalizedOffset: CGVector(dx: from, dy: timeline)),
+                    to: player.coordinate(withNormalizedOffset: CGVector(dx: to, dy: timeline))
+                )
+                XCTAssertFalse(sidebarPanel.waitForExistence(timeout: 1.5), "the sidebar stays away, \(provider)'s timeline \(toward)")
+                XCTAssertFalse(membersPanel.exists, "the members stay away, \(provider)'s timeline \(toward)")
+                XCTAssertFalse(closeButton.exists, "nothing over the conversation, \(provider)'s timeline \(toward)")
+            }
+            shot("\(provider) timeline dragged")
+
+            // Across the messages, away from the player and the message box.
+            let window = app.windows.firstMatch
+            let height = window.frame.height
+            let y = [0.25, 0.4, 0.6, 0.75].first { dy in
+                let point = dy * height
+                return (point < frame.minY - 30 || point > frame.maxY + 30) && point < composer.frame.minY - 30
+            } ?? 0.25
+            swipe(
+                from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y)),
+                to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y))
+            )
+            XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the messages shows the members, \(provider)")
+        }
+    }
+
+    /// A video file plays in the system's player, whose timeline keeps its
+    /// own drags: along it, to the right and to the left, neither the
+    /// sidebar nor the members come in. One across the messages still
+    /// brings the members. It needs the network, for a short clip from
+    /// MDN's examples.
+    func testADragAlongAVideoFilesTimelineLeavesThePanels() throws {
+        try launchForSwipes([])
+        composer.tap()
+        composer.typeText("https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4\n")
+        let window = app.windows.firstMatch
+        // The keyboard away, and back to the newest message.
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
+        let jump = app.buttons["Jump to Present"]
+        if jump.waitForExistence(timeout: 2) { jump.tap() }
+        let play = app.buttons["Play video: flower.mp4"]
+        XCTAssertTrue(play.waitForExistence(timeout: 20), "the file's embed")
+        let frame = play.frame
+        play.tap()
+        sleep(1)
+        // Its controls shown, and paused, so they stay (the clip is only 5
+        // seconds long).
+        let middle = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+        middle.tap()
+        XCTAssertTrue(app.buttons["Go Forward 10 Seconds"].waitForExistence(timeout: 5), "AVKit's controls")
+        let pause = app.buttons["Pause"]
+        if pause.exists { pause.tap() }
+        // The timeline: the player's widest slider, along its bottom.
+        var timeline: XCUIElement?
+        XCTAssertTrue(waitUntil {
+            timeline = app.sliders.allElementsBoundByIndex.first {
+                frame.insetBy(dx: -2, dy: -2).contains($0.frame) && $0.frame.width > frame.width / 2
+            }
+            return timeline != nil
+        }, "the player's timeline: \(app.sliders.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }) in \(frame)")
+        guard let timeline else { return }
+        shot("video file's controls")
+
+        for (from, to, toward) in [(0.1, 0.9, "right"), (0.9, 0.1, "left")] {
+            if !timeline.isHittable { middle.tap() }
+            XCTAssertTrue(timeline.isHittable, "the timeline, \(toward)")
+            swipe(
+                from: timeline.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.5)),
+                to: timeline.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.5))
+            )
+            XCTAssertFalse(sidebarPanel.waitForExistence(timeout: 1.5), "the sidebar stays away, the timeline \(toward)")
+            XCTAssertFalse(membersPanel.exists, "the members stay away, the timeline \(toward)")
+            XCTAssertFalse(closeButton.exists, "nothing over the conversation, the timeline \(toward)")
+        }
+        shot("video file's timeline dragged")
+
+        swipe(
+            from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.25)),
+            to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.25))
+        )
+        XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the messages shows the members")
+    }
 }
