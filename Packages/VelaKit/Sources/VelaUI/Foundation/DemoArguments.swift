@@ -98,6 +98,10 @@ import VelaTheme
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
 ///
+/// `--window-sizes on` fits the layouts to the window (Vela 2.7, off until
+/// it ships: `WindowSizeFeature`), and `--window-size narrow,short` holds
+/// every size at one (`forcedWindowSize(from:)`).
+///
 /// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
 /// only, demo or not) draws touches, clicks and the keys pressed over the
 /// windows, for recordings (`ShowTouches`). It takes no value, so
@@ -151,14 +155,15 @@ enum DemoArguments {
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
-                 "--santa", "--santa-still":
+                 "--santa", "--santa-still", "--window-sizes", "--window-size":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
                 // `clock(from:)` before the demo starts, by
                 // `AppEdition.current`, by `SetupGuideDemo`, by What's
-                // New's headlines, (Debug builds) by `TileDemoArrivals`, and by
+                // New's headlines, (Debug builds) by `TileDemoArrivals`, by
                 // the holidays (`HolidayController`, `SnowOptions`,
-                // `SantaOptions`, `SnapshotSupport`).
+                // `SantaOptions`, `SnapshotSupport`), and by the window sizes
+                // (`WindowSizeFeature`, `forcedWindowSize(from:)`).
                 _ = iterator.next()
             case "--set":
                 guard let pair = iterator.next(), let eq = pair.firstIndex(of: "=") else { continue }
@@ -170,6 +175,20 @@ enum DemoArguments {
                 continue
             }
         }
+    }
+
+    /// `--window-size narrow`, `medium`, `wide`, or one of them with
+    /// `,short` (`narrow,short`): in demo mode, the size the window and
+    /// every tile commit, whatever their measure, for screenshots of a
+    /// size (`WindowSizes`). Only with the window sizes on (`--window-sizes
+    /// on` until they ship); `--window-sizes off` is Vela as 2.6 lays it
+    /// out, which the site's screenshots pin.
+    static func forcedWindowSize(from arguments: [String]) -> WindowSize? {
+        guard arguments.contains("--demo"), let value = value(after: "--window-size", in: arguments) else { return nil }
+        let parts = value.split(separator: ",").map(String.init)
+        guard let first = parts.first, let width = WidthClass(rawValue: first),
+              parts.dropFirst().allSatisfy({ $0 == "short" }), parts.count <= 2 else { return nil }
+        return WindowSize(width: width, isShort: parts.count == 2)
     }
 
     /// `--demo-busy`: the busy demo, with more networks, channels and

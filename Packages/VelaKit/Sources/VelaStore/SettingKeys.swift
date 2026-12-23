@@ -1219,7 +1219,9 @@ public enum SettingsCatalog {
             SettingKey.updatesChannel.descriptor,
         ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors
             // Tiling's, only while it's being built (TileSettings.swift).
-            + TileSettingsCatalog.descriptors).filter { descriptor in
+            + TileSettingsCatalog.descriptors
+            // The window sizes', only while they're on (WindowSizeSettings.swift).
+            + WindowSizeSettingsCatalog.descriptors).filter { descriptor in
             privateCloudComputeBuiltIn || descriptor.key != privateCloudComputeKey
         }
     }

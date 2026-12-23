@@ -57,6 +57,17 @@ public struct ChatStyle: Equatable {
     /// Draw the New line above the first unread message (`chat.showUnreadMarker`).
     public var showUnreadMarker = true
 
+    // Window sizes (`WindowSizeFeature`; empty while off)
+    /// The person's own choices for each window size (`chat.layoutBySize.*`,
+    /// `chat.densityBySize.short`, `navigation.layoutBySize.*`).
+    public var bySize = BySizeChoices()
+    /// The density of Settings → Presets the spacing matches
+    /// (`PresetChoice.id`), or nil when it's set by hand.
+    public var densityChoice: PresetChoice.ID?
+    /// How much bigger than the settings say the spacing is drawn: 1 on the
+    /// Mac; on iPhone and iPad, the text's scale (`touchTextScale(for:)`).
+    public var spacingScale: Double = 1
+
     // Navigation
     public var navigationStyle: NavigationStyle = .sidebar
     public var tabPlacement: TabStackPlacement = .top
@@ -145,8 +156,13 @@ public struct ChatStyle: Equatable {
         tabsShowUnreadBadges = settings[.tabsShowUnreadBadges]
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
         hidesPrefixWhenCut = settings[.navigationHidePrefixWhenCut]
+        if WindowSizeFeature.isActive {
+            bySize = BySizeChoices(settings: settings)
+            densityChoice = settings.currentChoice(for: .density)?.id
+        }
         #if !os(macOS)
         applyTouchSizes(textScale: textScale, padRowHeight: settings[.sidebarTouchRowHeight])
+        spacingScale = textScale
         #endif
         rowOpticalShift = Self.opticalShift(for: bodyPlatformFont)
     }

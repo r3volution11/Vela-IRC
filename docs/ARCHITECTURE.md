@@ -222,8 +222,10 @@ In Vela 2.7 the layouts fit the window, as a responsive website's do. It's built
   - otherwise a change commits after 150 ms without another;
   - the first measure, a tile coming or going, and a new text size commit at once.
 - **A turn is predicted.** Before an iPhone or iPad turns, `SizeTransitionProbe` hands the change in the window's size to `WindowSizes.predict(windowDelta:)`. It works out where the tiles will rest (`TileArea.restingSizes`) and commits at once, so the turn lays the new style out once. The measures after the turn put right anything predicted wrong.
+- **The person's choices.** `WindowSizeSettings.swift` holds the settings for each size: `chat.layoutBySize.narrow`, `.medium`, `.wide` and `.short` (the message style), `chat.densityBySize.short`, and `navigation.layoutBySize.*` (the window layout). Each is `automatic` by default, which leaves the pick to Vela. The `chat.` ones sync with the messages and the `navigation.` ones stay on the device, as their prefixes do elsewhere. `WindowSizeSettingsCatalog` lists them only while the feature is on for the run (`WindowSizeFeature.isActive`), so off, the editor, the validator and completion don't know them, and `website/scripts/generate.mjs` publishes them only once `isEnabled` is `true` in the source. `ChatStyle.bySize` carries them (empty while off).
+- **Demo sizes.** With `--demo`, `--window-size narrow,short` (any width, `short` optional) forces the size the window and every tile get, for screenshots and checks.
 
-`WindowSizeRulesTests` (VelaStore, so on iOS too) and `WindowSizesTests` cover the rules and the commits.
+`WindowSizeRulesTests` and `WindowSizeSettingsTests` (VelaStore, so on iOS too) and `WindowSizesTests` cover the rules, the settings and the commits.
 
 ## Concurrency and Performance
 

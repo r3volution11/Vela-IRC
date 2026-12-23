@@ -279,7 +279,7 @@ public final class UIState {
     /// The window's size and each tile's, Narrow, Medium or Wide, and
     /// Short, as last committed (`WindowSizes`): what the window's layouts
     /// fit, in Vela 2.7. Empty while that's off (`WindowSizeFeature`).
-    let windowSizes = WindowSizes()
+    let windowSizes = WindowSizes(forced: DemoArguments.forcedWindowSize(from: ProcessInfo.processInfo.arguments))
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?

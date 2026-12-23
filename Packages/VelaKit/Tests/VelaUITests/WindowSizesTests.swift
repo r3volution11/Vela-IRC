@@ -290,4 +290,34 @@ struct WindowSizesTests {
             #expect(sizes.tiles[tiles[0].id] == TileSize(size: WindowSize(width: .narrow), columnsFit: false))
         }
     }
+
+    // MARK: Demo arguments
+
+    /// `--window-size narrow,short` holds every size, in demo mode only;
+    /// `apply` steps over it and `--window-sizes`.
+    @Test func theDemosSizeArguments() {
+        #expect(DemoArguments.forcedWindowSize(from: ["Vela", "--demo", "--window-size", "narrow"]) == WindowSize(width: .narrow))
+        #expect(DemoArguments.forcedWindowSize(from: ["Vela", "--demo", "--window-size", "medium,short"]) == WindowSize(width: .medium, isShort: true))
+        #expect(DemoArguments.forcedWindowSize(from: ["Vela", "--demo", "--window-size", "wide,tall"]) == nil)
+        #expect(DemoArguments.forcedWindowSize(from: ["Vela", "--demo", "--window-size", "short"]) == nil)
+        #expect(DemoArguments.forcedWindowSize(from: ["Vela", "--demo", "--window-size"]) == nil)
+        #expect(DemoArguments.forcedWindowSize(from: ["Vela", "--window-size", "narrow"]) == nil, "demo mode's")
+        let settings = AppModel.demo().settings
+        DemoArguments.apply(["Vela", "--demo", "--window-sizes", "on", "--window-size", "narrow", "--theme", "Nord"], to: settings)
+        #expect(settings[.appearanceTheme] == "Nord")
+    }
+
+    /// Off, a chat style reads none of the choices: the same style as
+    /// 2.6's, whatever settings.json says.
+    @Test func offTheChatStyleHasNoChoices() throws {
+        let app = AppModel.demo()
+        app.settings[.chatLayoutBySizeNarrow] = .columns
+        app.settings[.chatDensityBySizeShort] = .compact
+        app.settings.choose(.comfortable)
+        let style = ChatStyle(settings: app.settings)
+        #expect(style.bySize == BySizeChoices())
+        #expect(style.densityChoice == nil)
+        #expect(style.spacingScale == 1)
+        #expect(BySizeChoices(settings: app.settings).messageStyle.narrow == .columns)
+    }
 }

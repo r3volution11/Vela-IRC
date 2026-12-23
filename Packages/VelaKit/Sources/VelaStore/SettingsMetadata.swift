@@ -151,7 +151,7 @@ extension SettingDescriptor {
 
     /// The part after the colon in ``title``: `"Font Size"`.
     public var name: String {
-        if let name = SettingsMetadata.nameOverrides[key] ?? TileSettingsCatalog.names[key] { return name }
+        if let name = SettingsMetadata.nameOverrides[key] ?? TileSettingsCatalog.names[key] ?? WindowSizeSettingsCatalog.names[key] { return name }
         let rest = key.drop(while: { $0 != "." }).dropFirst()
         return SettingsMetadata.humanize(String(rest))
     }
