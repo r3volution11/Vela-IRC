@@ -812,6 +812,9 @@ struct ThemedTextField: View {
     var isSecure = false
     var monospaced = false
     var keyboard = Keyboard.text
+    /// Kept as typed unless it's `.prose`: most of Vela's fields hold
+    /// nicks, servers, words to match or commands.
+    var typing = TextTyping.verbatim
     var accessibilityName: String?
     var onSubmit: () -> Void = {}
 
@@ -823,6 +826,7 @@ struct ThemedTextField: View {
         isSecure: Bool = false,
         monospaced: Bool = false,
         keyboard: Keyboard = .text,
+        typing: TextTyping = .verbatim,
         accessibilityName: String? = nil,
         onSubmit: @escaping () -> Void = {}
     ) {
@@ -831,6 +835,7 @@ struct ThemedTextField: View {
         self.isSecure = isSecure
         self.monospaced = monospaced
         self.keyboard = keyboard
+        self.typing = typing
         self.accessibilityName = accessibilityName
         self.onSubmit = onSubmit
     }
@@ -849,6 +854,7 @@ struct ThemedTextField: View {
         .textFieldStyle(.plain)
         .font(monospaced ? .ui(size: 12.5, design: .monospaced) : .ui(size: 13))
         .foregroundStyle(theme[ThemeKey.settingsForeground])
+        .typing(typing)
         .focused($isFocused)
         .onSubmit(onSubmit)
         #if os(iOS)
@@ -1092,8 +1098,8 @@ private struct UncheckedTextView: NSViewRepresentable {
 }
 
 #else
-/// A plain editor with autocorrect and capitalization off, for
-/// ``ThemedTextEditor``'s `checksText: false`.
+/// A plain editor with autocorrect, capitalization and smart punctuation
+/// off, for ``ThemedTextEditor``'s `checksText: false`.
 private struct UncheckedTextView: View {
     @Binding var text: String
     @Binding var isFocused: Bool
@@ -1105,8 +1111,7 @@ private struct UncheckedTextView: View {
         TextEditor(text: $text)
             .font(Font(font))
             .foregroundStyle(Color(platformColor: textColor))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
+            .typing(.verbatim)
             .scrollContentBackground(.hidden)
             .accessibilityLabel(accessibilityName)
     }
@@ -1237,9 +1242,8 @@ struct StringListEditor: View {
 
     private func add() {
         guard let value = normalize(newItem) else { return }
-        if !items.contains(where: { $0.caseInsensitiveCompare(value) == .orderedSame }) {
-            items.append(value)
-        }
+        let added = Self.adding(value, to: items)
+        if added != items { items = added }
         newItem = ""
     }
 
@@ -1252,6 +1256,19 @@ struct StringListEditor: View {
     private func removeSelected() {
         guard let index = selectedIndex else { return }
         remove(at: index)
+    }
+
+    /// `items` with `value` added at the end, or, where it's there already
+    /// in other capitals, written as typed this time: adding "r3v" turns an
+    /// "R3v" the keyboard capitalized (#106) into "r3v".
+    nonisolated static func adding(_ value: String, to items: [String]) -> [String] {
+        var items = items
+        if let index = items.firstIndex(where: { $0.caseInsensitiveCompare(value) == .orderedSame }) {
+            items[index] = value
+        } else {
+            items.append(value)
+        }
+        return items
     }
 
     nonisolated static func trimmed(_ text: String) -> String? {

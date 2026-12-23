@@ -27,7 +27,7 @@ With a keyboard, <kbd>⇧⌘F</kbd>, <kbd>⌘F</kbd>, <kbd>⇧⌘P</kbd>, <kbd>�
 - **In the More menu,** when the title bar's buttons fold into one (with big text, or on a narrow iPhone), **Commands…**, **Search Messages** and **Find in Conversation…** are there too.
 - **In the [Focus layout](/guide/presets#focus),** tap the conversation's name for **Go to Conversation…**.
 
-Tap a row to choose it, and tap outside the list to close it.
+Tap a row to choose it. To close the list, tap outside it, or in Search or Commands tap its **×**.
 :::
 
 ## Search or Commands
@@ -49,7 +49,8 @@ Tap the magnifying glass at the top of the conversation (or press <kbd>⇧⌘F</
 - **Type some words** to [search your messages](#search-messages).
 - **Type <kbd>></kbd> first** to list commands and settings instead, as VS Code's command palette does: `>unread` finds **Go: Next Unread** and **Layout: Show Unread Counts on Tabs**. A setting's switch is checked while it's on, and choosing it turns it on or off. See [Run a Command](#run-a-command) and [Change a Setting](#change-a-setting).
 - <kbd>⇧⌘P</kbd><Device touch> (or **Commands…**)</Device> opens it with `> ` filled in. Delete the `>` (one <kbd>Backspace</kbd> after `> `) to go back to messages.
-- Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>, and <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> to choose. <kbd>Esc</kbd><Device touch>, or a tap outside the list,</Device> closes it.
+- Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>, and <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> to choose.
+- **To close it,** <Device mac>click</Device><Device touch>tap</Device> the **×** at the end of the line at the top of the list (beside the field, when the list has one of its own), <Device mac>click</Device><Device touch>tap</Device> outside the list, or press <kbd>Esc</kbd><Device touch> with a keyboard</Device>.
 - Pressing <kbd>⇧⌘F</kbd> or <kbd>⇧⌘P</kbd> again closes it; the other one switches it to its own list.
 
 The line at the top of the list says which list it's showing, and how to get to the other one.<Device mac> In the Settings window, <kbd>⌘F</kbd> searches settings (and finds text in settings.json's view).</Device>
@@ -127,7 +128,7 @@ Settings that only mean something on the Mac, such as the Dock's, aren't listed 
 
 <Screenshot src="/screenshots/search-messages.webp" alt="Search or Commands in Vela Night: the field in the title bar reads release, and under it a list drops down, headed Messages, type > for commands and settings, with two messages found: nadia's reads the release notes in #vela on Libera.Chat, highlighted, and rafael's question about the upgrade notes and the release team in #debian on OFTC, each with where and when" alt-iphone="Search or Commands on iPhone, opened from the magnifying glass: a panel at the top of the screen with a field of its own reading release, above two messages found, nadia's in #vela and rafael's in #debian, each with where and when" alt-ipad="Search or Commands on iPad: the field in the title bar reads release, and under it two messages found drop down, nadia's in #vela and rafael's in #debian, each with where and when" caption="Searching messages (⇧⌘F)." caption-iphone="Searching messages on iPhone." caption-ipad="Searching messages on iPad." />
 
-Type a few words in [Search or Commands](#search-or-commands) (<kbd>⇧⌘F</kbd>, or <Device mac>click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation and <kbd>Esc</kbd> closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
+Type a few words in [Search or Commands](#search-or-commands) (<kbd>⇧⌘F</kbd>, or <Device mac>click the field</Device><Device ipad>tap the field</Device><Device iphone>tap the magnifying glass</Device>) to find messages in your [saved history](/guide/messages-and-layouts#scrollback-and-history) and in what your open channels and conversations hold, newest first. <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Return</kbd> shows the message in its conversation, and <kbd>Esc</kbd> or the **×** closes it. **Go: Search Messages…** among the commands opens it too. See [Message search](/guide/automation#message-search).
 
 <DeviceVideo name="search-or-commands" devices="mac" alt="Search or Commands on the Mac: a click in the title bar's field and release finds two messages, which drop down from it. Then, with > in front, toggle member finds View: Toggle Member List, and Return hides the member list" />
 

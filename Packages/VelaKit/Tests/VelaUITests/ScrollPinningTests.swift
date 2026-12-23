@@ -310,6 +310,58 @@ struct ScrollPinningTests {
         #expect(!atBottomFollows)
         #expect(atBottom.isPinned)
     }
+
+    // MARK: Holding the reader's place
+
+    /// An iPhone turning while the reader is up the conversation: the row
+    /// they were reading goes back to the top. Where that shows the newest
+    /// line, the list doesn't follow it again, so turned back it's at the
+    /// same row, not the newest line.
+    @Test func aHeldPlaceDoesntFollowTheNewestLineIntoView() {
+        var pinning = pinning(pinned: false, at: at(distance: 900))
+        pinning.holdPlace()
+        #expect(pinning.holdsPlace)
+        // Wider, the rows are shorter: the bottom comes into view.
+        let follows = pinning.update(at(distance: 0, content: 2400), driver: .idle)
+        #expect(!follows)
+        #expect(!pinning.isPinned)
+        // Nor once the scroll that put the row back has settled near it.
+        _ = pinning.update(at(distance: 20, content: 2400), driver: .programmatic)
+        let settles = pinning.settle()
+        #expect(!settles)
+        #expect(!pinning.isPinned)
+        // Let go, the bottom in view follows again.
+        pinning.releasePlace()
+        _ = pinning.update(at(distance: 0, content: 2400), driver: .idle)
+        #expect(pinning.isPinned)
+    }
+
+    /// The reader scrolling, a gesture ending, a send or Jump to Present:
+    /// the place is theirs to move again.
+    @Test func theReaderTakesAHeldPlaceBack() {
+        var scrolled = pinning(pinned: false, at: at(distance: 900))
+        scrolled.holdPlace()
+        _ = scrolled.update(at(distance: 880), driver: .user)
+        #expect(!scrolled.holdsPlace)
+
+        var gesture = pinning(pinned: false, at: at(distance: 900))
+        gesture.holdPlace()
+        _ = gesture.gestureEnded()
+        #expect(!gesture.holdsPlace)
+
+        var sent = pinning(pinned: false, at: at(distance: 900))
+        sent.holdPlace()
+        sent.pin()
+        #expect(!sent.holdsPlace)
+        #expect(sent.isPinned)
+    }
+
+    /// Following the newest line, there's no place to hold.
+    @Test func aListFollowingTheNewestLineHoldsNoPlace() {
+        var pinning = pinning(pinned: true, at: at(distance: 0))
+        pinning.holdPlace()
+        #expect(!pinning.holdsPlace)
+    }
 }
 
 @Suite("The clip view in step")
@@ -466,6 +518,21 @@ struct ListEndTests {
         let there = metrics(ScrollMetrics(visibleMinY: 3575, visibleMaxY: 4045, contentHeight: 4045, containerHeight: 470), end: end)
         let followsThere = pinning.update(there, driver: .idle)
         #expect(!followsThere)
+    }
+
+    /// An iPhone turned back upright: the rows were laid out again at the
+    /// new width, the space after the last row with them, unreported, and
+    /// its old frame was in view where it now ended 400 points further
+    /// down. Until it's laid out again, the estimate is the end.
+    @Test func aNewWidthLeavesTheFrameOutOfDate() {
+        var end = ListEnd()
+        end.laidOut(at: endFrame)
+        #expect(end.contentEnd(visibleMinY: 2575, visibleMaxY: 3045) == 3045)
+        end.widthChanged()
+        #expect(end.contentEnd(visibleMinY: 2575, visibleMaxY: 3045) == nil)
+        #expect(!ScrollPinning.isAtBottom(metrics(bottom, contentHeight: 3445, end: end)))
+        end.laidOut(at: CGRect(x: 0, y: 3435, width: 375, height: 10))
+        #expect(end.contentEnd(visibleMinY: 2975, visibleMaxY: 3445) == 3445)
     }
 
     /// The check a turn later: a space that's back in the stack by then was

@@ -101,7 +101,7 @@ struct NetworksPane: View {
                     options: BanMaskStyle.allCases.map { ($0, SettingsMetadata.enumLabel($0.rawValue)) }
                 )
                 SettingsRow("Kick reason", detail: "Leave it empty to give no reason.", labelsControl: true) {
-                    ThemedTextField("No reason", text: $settings[.moderationKickReason], accessibilityName: "Kick reason")
+                    ThemedTextField("No reason", text: $settings[.moderationKickReason], typing: .prose, accessibilityName: "Kick reason")
                         .frame(width: 220)
                 }
             }

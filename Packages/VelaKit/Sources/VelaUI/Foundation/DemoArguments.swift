@@ -86,6 +86,14 @@ import VelaTheme
 /// Motion shows, and `--santa-canvas` draws his whole flight frame by
 /// frame, to compare its cost (`SantaOptions`).
 ///
+/// `--demo-busy` fills the demo with more than fits: Libera.Chat, open on
+/// #vela as ever, has 32 channels (some with long names) and four private
+/// conversations, and three more networks follow Ergo Testnet (six in
+/// all), with unread lines and mentions spread across them
+/// (`DemoContent.populateBusy(libera:)`). With `--layout tabsOnTop`, the
+/// tab row runs past the window on every device, for tests of rows that
+/// scroll. On its own, without `--demo`, it does nothing.
+///
 /// Demo mode never reads or writes the real Themes folder: it gets a fresh
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
@@ -162,6 +170,13 @@ enum DemoArguments {
                 continue
             }
         }
+    }
+
+    /// `--demo-busy`: the busy demo, with more networks, channels and
+    /// private conversations than fit. It takes no value, so `apply(_:to:)`
+    /// passes over it with the other flags (`--no-networks`, `--no-selection`).
+    static func isBusy(_ arguments: [String]) -> Bool {
+        arguments.contains("--demo-busy")
     }
 
     /// The demo's Apple Intelligence, with canned summaries; with

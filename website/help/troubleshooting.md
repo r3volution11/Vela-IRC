@@ -37,6 +37,8 @@ Tap the network's name in the sidebar, or its first tab. In the [Focus layout](/
 
 **Your nickname is taken.** Vela tries your backups, then asks you for another, in the network's console. See [Nickname in Use](#nickname-in-use).
 
+**"Network is down".** Vela found no way to the server's address from the network you're on. Check that Wi-Fi or cellular data is on<Device touch>, and that cellular data is on for Vela in Settings</Device>. A bouncer at home with an address on your home network, such as `192.168.1.10` or `10.0.0.5`, can only be reached from that network: away from home, use the address or host name it has on the internet, or a VPN to your home network. Before Vela 2.6, a server added by its IPv4 address, such as `203.0.113.10`, couldn't be reached on networks with only IPv6, as many cellular networks are (T-Mobile's in the US among them), and said "Network is down" at once: update Vela, or use the server's host name.
+
 **A firewall or VPN is in the way.** Some workplace and public networks block IRC ports, and some IRC networks block VPN and Tor addresses (they usually explain how to connect anyway on their website).<Device mac> If you use an outgoing firewall such as Little Snitch or LuLu, allow Vela to connect.</Device>
 
 ::: device mac
@@ -162,6 +164,8 @@ When the window is too small for every [tile](/guide/tiles) to have room for a f
 :::
 
 **Some words are never corrected on purpose:** commands, nicks of people in the conversation, `#channels`, links, `:emoji:` codes and `` `code` ``. See [What's never corrected](/guide/sending-messages#irc-safe).
+
+**Fields in Settings keep what you type.** The ones for nicknames, servers, logins, channels, highlight words, commands and the like never <Device touch>add capitals, </Device>autocorrect<Device touch> or curl quotes</Device>, whatever your typing settings, so `r3v` stays `r3v`. A field for a sentence, such as the kick reason, <Device mac>follows macOS</Device><Device touch>starts with a capital, as your keyboard does</Device>.
 
 ## Catch Me Up Doesn't Appear {#catch-me-up}
 

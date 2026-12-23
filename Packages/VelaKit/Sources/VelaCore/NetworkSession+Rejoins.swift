@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import VelaIRC
 
 // MARK: - Rejoining quietly
 
@@ -28,6 +29,19 @@ import Foundation
 /// the channels it joins by itself (`autoRejoin`, not detached), or that a
 /// bouncer joins it into, less the ones you asked to join while
 /// disconnected (`pendingJoins`).
+///
+/// A bouncer joins Vela into its channels as Vela connects, so Vela
+/// doesn't send its own joins. But ZNC can come back without some: it
+/// keeps a channel joined from a client only until it restarts, unless
+/// it's saved in its config (its `chansaver` module saves them). So once
+/// ZNC's joins are all in, Vela joins the channels in your list it
+/// expected and didn't get (set to rejoin, not detached, not hidden),
+/// quietly too. The end of the joins is the answer to a PING sent as Vela
+/// registers: ZNC attaches every channel in the same step that sends 001
+/// (`CIRCNetwork::ClientConnected`) and answers a client's PING itself.
+/// soju saves every channel it's in, so one it comes back without was left
+/// or detached on purpose, from another client or by its `-detach-after`,
+/// and Vela leaves it that way.
 extension NetworkSession {
     /// The connection ended. One that had registered remembers which
     /// channels it was in, and when it ended (``lostAt``). A channel still
@@ -50,6 +64,8 @@ extension NetworkSession {
         }
         quietRejoins = []
         quietJoinTopics = []
+        expectedBouncerJoins = []
+        bouncerJoinsMarker = nil
     }
 
     /// As the connection registers: `names` are the channels Vela joins by
@@ -77,6 +93,56 @@ extension NetworkSession {
             info(Self.reconnectedNote(after: gapClock().timeIntervalSince(lost)), in: buffer)
         }
         return true
+    }
+
+    // MARK: Channels ZNC didn't join
+
+    /// After registering with ZNC: remembers the channels in your list that
+    /// it should join Vela into (set to rejoin, not detached; a hidden
+    /// channel isn't in the list), less those already being joined or
+    /// detached, and sends the PING whose answer comes after its joins.
+    /// Not on soju, which forgets no channel.
+    func awaitBouncerJoins() {
+        guard bouncerKind == .znc else { return }
+        expectedBouncerJoins = channels.filter { channel in
+            let folded = channel.id.foldedName
+            return !channel.isDetached && rejoins(channel) && !pendingJoins.contains(folded) && detachRequests[folded] == nil
+        }.map(\.id.foldedName)
+        guard !expectedBouncerJoins.isEmpty else { return }
+        bouncerJoinsMarkerCount += 1
+        let marker = "vela-joins-\(bouncerJoinsMarkerCount)"
+        bouncerJoinsMarker = marker
+        send(IRCMessage(command: "PING", params: [marker]))
+    }
+
+    /// Whether `pong` answers ``awaitBouncerJoins()``'s PING: ZNC's joins
+    /// are in.
+    func endsBouncerJoins(_ pong: IRCMessage) -> Bool {
+        guard let marker = bouncerJoinsMarker, pong.params.last == marker else { return false }
+        bouncerJoinsMarker = nil
+        return true
+    }
+
+    /// Joins the channels ZNC was expected to join Vela into and didn't,
+    /// with their keys. Each is still rejoined quietly. One you
+    /// joined, left, detached or removed since isn't.
+    func joinWhatTheBouncerDidNot() {
+        let expected = expectedBouncerJoins
+        expectedBouncerJoins = []
+        for folded in expected {
+            guard let channel = bufferIndex[folded], channel.kind == .channel, !channel.isJoined,
+                  !channel.isDetached, rejoins(channel), detachRequests[folded] == nil
+            else { continue }
+            sendJoin(channel)
+        }
+    }
+
+    /// A JOIN Vela sends, for any reason: its channels are being joined,
+    /// so they aren't joined again once ZNC's joins are in.
+    func noteJoinSent(_ message: IRCMessage) {
+        guard message.command == "JOIN", let names = message.param(0) else { return }
+        let joining = Set(names.split(separator: ",").map { fold(String($0)) })
+        expectedBouncerJoins.removeAll { joining.contains($0) }
     }
 
     /// Whether a reconnect gets what was said meanwhile: from a bouncer

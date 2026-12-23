@@ -505,9 +505,10 @@ import VelaStore
     }
 }
 
-/// What a list made anew as tiling starts or ends opens at
+/// What a list made anew as the layout around it changes opens at
 /// (`ListHandover`): where the list it replaces was reading, whichever of
-/// the two SwiftUI brings first, and only then.
+/// the two SwiftUI brings first, and only then; and a list folded away
+/// comes back where it was.
 @MainActor
 @Suite struct ListHandoverTests {
     private let vela = BufferID(networkID: UUID(), foldedName: "#vela")
@@ -551,6 +552,69 @@ import VelaStore
         let old = handover.appeared(vela, isTiled: true) { nil }
         handover.disappeared(vela, token: old.token, place: row)
         clock.now += ListHandover.window
+        #expect(handover.appeared(vela, isTiled: false) { nil }.place == nil)
+    }
+
+    /// The window's layout changing (a Pro Max turning) makes the list
+    /// anew, tiled as it was.
+    @Test func aNewLayoutTakesThePlaceOfTheListStillShown() {
+        let handover = ListHandover()
+        _ = handover.appeared(vela, isTiled: false) { row }
+        #expect(handover.appeared(vela, isTiled: false) { nil }.place == row)
+    }
+
+    @Test func aNewLayoutTakesThePlaceOfTheListJustGone() {
+        let handover = ListHandover()
+        let old = handover.appeared(vela, isTiled: false) { nil }
+        handover.disappeared(vela, token: old.token, place: .bottom, stays: true)
+        #expect(handover.appeared(vela, isTiled: false) { nil }.place == .bottom)
+    }
+
+    /// A tile folded away (the window too small for the tiles) comes back
+    /// at the row it was reading, however long it was folded.
+    @Test func aFoldedTileComesBackWhereItWas() {
+        let clock = Clock()
+        let handover = ListHandover { clock.now }
+        let old = handover.appeared(vela, isTiled: true) { nil }
+        handover.disappeared(vela, token: old.token, place: row, stays: true)
+        clock.now += .seconds(600)
+        handover.keepOnly([vela])
+        #expect(handover.appeared(vela, isTiled: true) { nil }.place == row)
+    }
+
+    /// As a Pro Max turns with two tiles, a list can be made for a layout in
+    /// between and folded away at once, before it has a place of its own:
+    /// it leaves the place it was handed, and the tile comes back there.
+    @Test func aListGoneBeforeItHasAPlaceLeavesTheOneItWasHanded() {
+        let handover = ListHandover()
+        let first = handover.appeared(vela, isTiled: true) { row }
+        let between = handover.appeared(vela, isTiled: true) { nil }
+        #expect(between.place == row)
+        // The first going now is the one replaced: nothing to leave.
+        handover.disappeared(vela, token: first.token, place: row, stays: true)
+        handover.disappeared(vela, token: between.token, place: nil, stays: true)
+        handover.keepOnly([vela])
+        #expect(handover.appeared(vela, isTiled: true) { nil }.place == row)
+    }
+
+    /// Following the newest line, it opens as `chat.openAt` says after a
+    /// moment: at what's new, with First unread.
+    @Test func theBottomIsKeptOnlyForAMoment() {
+        let clock = Clock()
+        let handover = ListHandover { clock.now }
+        let old = handover.appeared(vela, isTiled: true) { nil }
+        handover.disappeared(vela, token: old.token, place: .bottom, stays: true)
+        clock.now += ListHandover.window
+        #expect(handover.appeared(vela, isTiled: true) { nil }.place == nil)
+    }
+
+    /// Closed (or switched away from) while its tile was folded: opened
+    /// again, as `chat.openAt` says.
+    @Test func aConversationThatLeftTheWindowIsForgotten() {
+        let handover = ListHandover()
+        let old = handover.appeared(vela, isTiled: true) { nil }
+        handover.disappeared(vela, token: old.token, place: row, stays: true)
+        handover.keepOnly([])
         #expect(handover.appeared(vela, isTiled: false) { nil }.place == nil)
     }
 

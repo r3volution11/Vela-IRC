@@ -277,7 +277,7 @@ In [Search or Commands](/guide/command-palette#search-or-commands), where typing
 | Move through the results | <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>⌃P</kbd> <kbd>⌃N</kbd> |
 | Move a page at a time | <kbd>Page Up</kbd> <kbd>Page Down</kbd> |
 | Show the message in its conversation, or run the command | <kbd>Return</kbd> |
-| Close | <kbd>Esc</kbd> |
+| Close (or click its **×**) | <kbd>Esc</kbd> |
 
 ## Find in Conversation {#find-in-conversation}
 

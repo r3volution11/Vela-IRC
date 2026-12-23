@@ -369,8 +369,7 @@ struct NickFields: View {
                         placeholder: model.trimmedNick.isEmpty ? "Your nickname" : model.trimmedNick,
                         text: $model.realName,
                         focus: $focus, field: .realName,
-                        submitLabel: .done,
-                        capitalizes: true
+                        submitLabel: .done
                     ) { advance(from: .realName) }
                     GuideFootnote("Most people never change these. Networks show your real name when someone looks you up (/whois), so it needn't be your real one.")
                 }
@@ -414,7 +413,6 @@ struct NickField: View {
     let focus: FocusState<NickFields.Field?>.Binding
     let field: NickFields.Field
     var submitLabel: SubmitLabel = .next
-    var capitalizes = false
     let onSubmit: () -> Void
 
     var body: some View {
@@ -425,12 +423,14 @@ struct NickField: View {
                 .foregroundStyle(theme[ThemeKey.chatSecondaryForeground])
                 .accessibilityHidden(true)
             TextField(label, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                .promptColor(placeholder, theme[ThemeKey.inputPlaceholder])
                 .textFieldStyle(.plain)
                 .font(.ui(size: isLarge ? 18 : 15, weight: isLarge ? .medium : .regular))
                 .foregroundStyle(theme[ThemeKey.inputForeground])
-                .autocorrectionDisabled()
+                // As typed, the real name too: on IRC it's often a nick or
+                // a handle, not a name in capitals (#106).
+                .typing(.verbatim)
                 #if os(iOS)
-                .textInputAutocapitalization(capitalizes ? .words : .never)
                 .submitLabel(submitLabel)
                 #endif
                 .focused(focus, equals: field)

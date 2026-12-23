@@ -237,6 +237,7 @@ private struct HexField: View {
             .textFieldStyle(.plain)
             .font(.ui(size: 12, design: .monospaced))
             .foregroundStyle(theme[ThemeKey.settingsForeground])
+            .typing(.verbatim)
             .focused($isFocused)
             .onSubmit(commit)
             .padding(.horizontal, 7)

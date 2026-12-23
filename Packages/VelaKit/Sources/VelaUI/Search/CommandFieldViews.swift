@@ -366,22 +366,45 @@ struct CommandFieldOverlay: View {
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 if fieldInside {
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.ui(size: 13, weight: .semibold))
-                            .foregroundStyle(theme[ThemeKey.inputPlaceholder])
-                            .frame(width: Platform.uiSize(16))
-                            .accessibilityHidden(true)
-                        textField(font: .ui(size: 14), textKey: ThemeKey.inputForeground, placeholderKey: ThemeKey.inputPlaceholder)
-                            .frame(height: fieldHeight)
+                    // The panel's field, and its Close button beside it.
+                    HStack(spacing: 4) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.ui(size: 13, weight: .semibold))
+                                .foregroundStyle(theme[ThemeKey.inputPlaceholder])
+                                .frame(width: Platform.uiSize(16))
+                                .accessibilityHidden(true)
+                            textField(font: .ui(size: 14), textKey: ThemeKey.inputForeground, placeholderKey: ThemeKey.inputPlaceholder)
+                                .frame(height: fieldHeight)
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(height: fieldHeight + 14)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme[ThemeKey.inputBackground]))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: 1))
+                        CommandFieldCloseButton(action: close)
+                            #if os(iOS)
+                            // A finger's 44 points, reaching into the padding.
+                            .padding(.vertical, -6)
+                            #endif
                     }
-                    .padding(.horizontal, 10)
-                    .frame(height: fieldHeight + 14)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme[ThemeKey.inputBackground]))
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(theme[ThemeKey.inputFocusBorder], lineWidth: 1))
                     .padding(8)
+                    #if os(iOS)
+                    .padding(.trailing, -6)
+                    #endif
+                    CommandFieldHintLine(model: model, scopeName: scopeName)
+                } else {
+                    // Under the title bar's field: the line, and the Close
+                    // button at its end.
+                    HStack(spacing: 0) {
+                        CommandFieldHintLine(model: model, scopeName: scopeName)
+                        CommandFieldCloseButton(action: close)
+                            #if os(macOS)
+                            .padding(.trailing, 6)
+                            #else
+                            .padding(.vertical, -8)
+                            #endif
+                    }
                 }
-                CommandFieldHintLine(model: model, scopeName: scopeName)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
             CommandFieldList(model: model, room: max(80, room - chrome), run: run(_:), open: open(_:))
@@ -538,6 +561,59 @@ struct CommandFieldOverlay: View {
     private func close() {
         announcement?.cancel()
         CommandField.close(uiState: uiState)
+    }
+}
+
+/// The card's Close button (×): at the end of the line at its top, under
+/// the title bar's field, or beside the panel's own field. Esc and a click
+/// or tap elsewhere close the card too, but nothing on screen said so.
+/// A pointer's size on the Mac, lit up under it; on iPhone and iPad, a
+/// circle with a finger's 44 points around it, as the system's close
+/// buttons are, its glyph keeping its size at every text size, as toolbar
+/// buttons' do.
+private struct CommandFieldCloseButton: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
+    @State private var hovering = false
+    let action: () -> Void
+
+    #if os(macOS)
+    private static let size: CGFloat = 20
+    #else
+    /// The circle drawn; the button takes 44 points around it.
+    private static let size: CGFloat = 30
+    #endif
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.ui(size: 10, upTo: 15, weight: .bold))
+                .foregroundStyle(theme[ThemeKey.popoverForeground].dimmed(0.6, increasesContrast: increasesContrast))
+                .frame(width: Self.size, height: Self.size)
+                .background(Circle().fill(background))
+                #if os(iOS)
+                .frame(width: 44, height: 44)
+                #endif
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(CommandField.closeHelp)
+        #if os(iOS)
+        .accessibilityShowsLargeContentViewer {
+            Label(CommandField.closeLabel, systemImage: "xmark")
+        }
+        #endif
+        .accessibilityLabel(CommandField.closeLabel)
+        .onHover { hovering = $0 }
+        .devTag("Search or Commands Close button", tokens: [ThemeKey.popoverForeground, ThemeKey.chatHoverBackground])
+    }
+
+    private var background: Color {
+        #if os(macOS)
+        hovering ? theme[ThemeKey.chatHoverBackground] : .clear
+        #else
+        theme[ThemeKey.chatHoverBackground]
+        #endif
     }
 }
 

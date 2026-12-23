@@ -119,7 +119,7 @@ With [tiles](/guide/tiles), several conversations on screen at once, the tiles a
 
 ## Tabs on iPhone <Badge text="iPhone" /> {#iphone}
 
-On iPhone, a row shows only a few tabs. In place of the **»** menu, the channel row ends with a grid button, **All Conversations**, which opens **Conversations**: every open channel and conversation as a card, grouped by network, with its unread or mention badge and the last thing said in it. The one you're in is outlined in your accent color.
+On iPhone, a row shows only a few tabs: swipe along it for the others. A swipe on a row of tabs is always the tabs', never the member list's: swipe left on the conversation for that. In place of the **»** menu, the channel row ends with a grid button, **All Conversations**, which opens **Conversations**: every open channel and conversation as a card, grouped by network, with its unread or mention badge and the last thing said in it. The one you're in is outlined in your accent color.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-tab-overview.webp" alt="Conversations on iPhone: cards for each channel and private conversation under their network's name, each with its unread badge and the last message, the selected one outlined in the accent color, and Done at the top right" caption="All Conversations, from the grid button at the end of the tabs." />
 

@@ -13,20 +13,31 @@ enum ReadingPlace: Equatable, Sendable {
 }
 
 /// Hands a message list's reading place to the list made in its place when
-/// tiling starts or ends.
+/// the layout around it changes, and keeps it for a list folded away.
 ///
-/// Tiling starting (the first split) or ending (closing down to one tile)
-/// makes the remaining conversation's list anew: its tile's VoiceOver
-/// group comes and goes (`TileAccessibility`), and with it the list's
-/// identity. Rather than a group around every conversation, the list that
-/// goes leaves where it was, and the one that comes opens there
-/// (`MessageListView.listOpened`): the same row at the top, or the bottom.
+/// Several changes make a conversation's list anew while the conversation
+/// stays in the window:
+///
+/// - Tiling starting (the first split) or ending (closing down to one
+///   tile): its tile's VoiceOver group comes and goes
+///   (`TileAccessibility`), and with it the list's identity.
+/// - The window's layout changing, iPhone's for the Mac's, as a Pro Max
+///   turns (`MobileRootView`), or a new text size.
+/// - The tiles folding to one, when the window gets too small for them
+///   (`TileFit`), and unfolding again: the others' lists go meanwhile.
+///
+/// Rather than keep every list, the list that goes leaves where it was,
+/// and the one that comes opens there (`MessageListView.listOpened`): the
+/// same row at the top, or the bottom.
 ///
 /// SwiftUI can bring the new list before the old one goes, or after, so
 /// both are covered: a list still shown is asked, a list just gone left
-/// its place. Only a list that's tiled where the other wasn't (or the
-/// other way round), and only within a moment, takes it: a conversation
-/// opened again later opens as `chat.openAt` says.
+/// its place. A list that went with its conversation still in the window
+/// (`stays`) leaves a row it was reading for as long as the conversation
+/// is there (`keepOnly(_:)`), and the bottom for a moment. Otherwise only a
+/// list that's tiled where the other wasn't (or the other way round), and
+/// only within a moment, takes it: a conversation closed, or switched
+/// away from, opens again as `chat.openAt` says.
 ///
 /// One per window (``UIState/listHandover``); a list registers while it's
 /// on screen.
@@ -36,12 +47,24 @@ final class ListHandover {
         let token: UUID
         let isTiled: Bool
         let place: () -> ReadingPlace?
+        /// Where the list it replaced was reading.
+        let handed: ReadingPlace?
     }
 
     private struct Left {
         let isTiled: Bool
         let place: ReadingPlace
         let at: ContinuousClock.Instant
+        /// Its conversation stayed in the window as the list went.
+        let stays: Bool
+
+        /// Whether a list of the conversation, tiled or not, opens at
+        /// `place` at `now`.
+        func hands(to isTiled: Bool, at now: ContinuousClock.Instant) -> Bool {
+            let isRecent = now - at < ListHandover.window
+            if stays, case .row = place { return true }
+            return isRecent && (stays || isTiled != self.isTiled)
+        }
     }
 
     private var shown: [BufferID: Shown] = [:]
@@ -64,14 +87,15 @@ final class ListHandover {
         place: @escaping () -> ReadingPlace?
     ) -> (token: UUID, place: ReadingPlace?) {
         var handed: ReadingPlace?
-        if let old = shown[bufferID], old.isTiled != isTiled {
+        if let old = shown[bufferID] {
+            // Its list, still on screen: this one is taking its place.
             handed = old.place()
-        } else if let gone = left[bufferID], gone.isTiled != isTiled, now() - gone.at < Self.window {
+        } else if let gone = left[bufferID], gone.hands(to: isTiled, at: now()) {
             handed = gone.place
         }
         left[bufferID] = nil
         let token = UUID()
-        shown[bufferID] = Shown(token: token, isTiled: isTiled, place: place)
+        shown[bufferID] = Shown(token: token, isTiled: isTiled, place: place, handed: handed)
         return (token, handed)
     }
 
@@ -80,12 +104,23 @@ final class ListHandover {
         shown[bufferID]?.place() == .bottom
     }
 
-    /// The list with `token` left the screen, reading at `place`.
-    func disappeared(_ bufferID: BufferID, token: UUID, place: ReadingPlace?) {
+    /// The list with `token` left the screen, reading at `place`. `stays`:
+    /// its conversation is still in the window, on screen or in a tile.
+    /// A list that goes before it has a place of its own, its conversation
+    /// still in the window (made for a layout in between as a Pro Max
+    /// turns, and folded away at once), leaves the place it was handed.
+    func disappeared(_ bufferID: BufferID, token: UUID, place: ReadingPlace?, stays: Bool = false) {
         guard let list = shown[bufferID], list.token == token else { return }
         shown[bufferID] = nil
-        if let place {
-            left[bufferID] = Left(isTiled: list.isTiled, place: place, at: now())
+        if let place = place ?? (stays ? list.handed : nil) {
+            left[bufferID] = Left(isTiled: list.isTiled, place: place, at: now(), stays: stays)
         }
+    }
+
+    /// The conversations in the window now, on screen or in a tile: the
+    /// places of the others are forgotten, so a conversation closed while
+    /// its tile was folded away opens again as `chat.openAt` says.
+    func keepOnly(_ bufferIDs: Set<BufferID>) {
+        left = left.filter { bufferIDs.contains($0.key) }
     }
 }

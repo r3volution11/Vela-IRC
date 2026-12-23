@@ -127,6 +127,23 @@ struct LinkClickTrackerTests {
 
 // MARK: In a window
 
+extension Trait where Self == ConditionTrait {
+    /// Runs a test that finds message text by its `TextInteraction` view,
+    /// and clicks it with sent events, only on macOS 27 and later, as
+    /// `LinkCardSelectionTests` does. macOS 26's SwiftUI can draw
+    /// selectable text as a `SwiftUI.SelectionTextField` instead: there's
+    /// no `TextInteraction` view to find, and it takes a click in a
+    /// mouse-tracking loop of its own that sent events can't end. Clicks
+    /// there are handled by `LinkClickMonitor.finishTrackedPress` and
+    /// checked by hand.
+    static var needsTextInteraction: Self {
+        .disabled(
+            if: ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27,
+            "macOS 26's selectable text can be a SelectionTextField, which has no TextInteraction view and can't be clicked by sent events; checked by hand"
+        )
+    }
+}
+
 /// Selectable message text with links, hosted in an offscreen window and
 /// driven with synthetic mouse events, as AppKit delivers them.
 @MainActor
@@ -237,6 +254,8 @@ struct LinkSelectionTests {
         // is far off it).
         window.orderFrontRegardless()
         try await Task.sleep(for: .milliseconds(100))
+        // Only on macOS 27 and later: macOS 26 can draw the text as a
+        // SelectionTextField, with no TextInteraction view (`.needsTextInteraction`).
         let textView = try #require(Self.find(in: host) { NSStringFromClass(type(of: $0)).contains("TextInteraction") })
         // The test runner is never the active app, so AppKit only passes a
         // click on to a view that takes the first mouse.
@@ -322,7 +341,7 @@ struct LinkSelectionTests {
 
     // MARK: Why
 
-    @Test func swiftUIWontStartASelectionOnALink() async throws {
+    @Test(.needsTextInteraction) func swiftUIWontStartASelectionOnALink() async throws {
         // The bug: selectable SwiftUI text declines to begin a selection on
         // a `.link` run, so a drag that starts there selects nothing. (If
         // this ever fails, SwiftUI has changed and the workaround may no
@@ -344,7 +363,7 @@ struct LinkSelectionTests {
 
     // MARK: Selecting
 
-    @Test func aDragStartingOnALinkSelectsText() async throws {
+    @Test(.needsTextInteraction) func aDragStartingOnALinkSelectsText() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -355,7 +374,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aDragAcrossALinkCopiesItsFullText() async throws {
+    @Test(.needsTextInteraction) func aDragAcrossALinkCopiesItsFullText() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -366,7 +385,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aDragEndingOnALinkOpensNothing() async throws {
+    @Test(.needsTextInteraction) func aDragEndingOnALinkOpensNothing() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -376,7 +395,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aDoubleClickInALinkSelectsAWordAndOpensItOnce() async throws {
+    @Test(.needsTextInteraction) func aDoubleClickInALinkSelectsAWordAndOpensItOnce() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -394,7 +413,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aTripleClickInALinkSelectsTheLineAndOpensItOnce() async throws {
+    @Test(.needsTextInteraction) func aTripleClickInALinkSelectsTheLineAndOpensItOnce() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -407,7 +426,7 @@ struct LinkSelectionTests {
 
     // MARK: Opening
 
-    @Test func aClickOnALinkOpensItOnRelease() async throws {
+    @Test(.needsTextInteraction) func aClickOnALinkOpensItOnRelease() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -423,7 +442,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aClickOnAChannelOpensItsJoinLink() async throws {
+    @Test(.needsTextInteraction) func aClickOnAChannelOpensItsJoinLink() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -432,7 +451,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aCommandClickOpensTheLinkAndAShiftClickDoesNot() async throws {
+    @Test(.needsTextInteraction) func aCommandClickOpensTheLinkAndAShiftClickDoesNot() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -443,7 +462,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aClickOnPlainTextOpensNothing() async throws {
+    @Test(.needsTextInteraction) func aClickOnPlainTextOpensNothing() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }
@@ -453,7 +472,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func aCoveredLinkDoesNotOpen() async throws {
+    @Test(.needsTextInteraction) func aCoveredLinkDoesNotOpen() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message(), covered: true)
             defer { hosted.close() }
@@ -462,7 +481,7 @@ struct LinkSelectionTests {
         }
     }
 
-    @Test func clicksInAWindowThatIsNotKeyOpenNothing() async throws {
+    @Test(.needsTextInteraction) func clicksInAWindowThatIsNotKeyOpenNothing() async throws {
         // The first click only brings the window forward.
         _ = NSApplication.shared
         let hosted = try await host(message())
@@ -474,7 +493,7 @@ struct LinkSelectionTests {
 
     // MARK: Copy Link
 
-    @Test func aRightClickPicksTheLinkForCopyLink() async throws {
+    @Test(.needsTextInteraction) func aRightClickPicksTheLinkForCopyLink() async throws {
         try await withClicksAccepted {
             let hosted = try await host(message())
             defer { hosted.close() }

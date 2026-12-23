@@ -26,13 +26,17 @@ nonisolated struct ScrollMetrics: Equatable, Sendable {
     /// content coordinates, while it's laid out in the visible rect; nil
     /// otherwise.
     var contentEnd: CGFloat?
+    /// The list's width: rows are laid out again when it changes
+    /// (`MessageListView.widthChanged`).
+    var containerWidth: CGFloat
 
-    init(visibleMinY: CGFloat, visibleMaxY: CGFloat, contentHeight: CGFloat, containerHeight: CGFloat, contentEnd: CGFloat? = nil) {
+    init(visibleMinY: CGFloat, visibleMaxY: CGFloat, contentHeight: CGFloat, containerHeight: CGFloat, contentEnd: CGFloat? = nil, containerWidth: CGFloat = 0) {
         self.visibleMinY = visibleMinY
         self.visibleMaxY = visibleMaxY
         self.contentHeight = contentHeight
         self.containerHeight = containerHeight
         self.contentEnd = contentEnd
+        self.containerWidth = containerWidth
     }
 
     /// Where the newest line ends: `contentEnd`, or the (estimated) content
@@ -111,6 +115,16 @@ nonisolated struct ListEnd: Equatable, Sendable {
     /// The space isn't in the stack, though its frame says it's in view.
     mutating func markOutOfDate() {
         if !isLaidOut { isOutOfDate = true }
+    }
+
+    /// The list got wider or narrower (iOS): the rows above the space are
+    /// laid out again, and the stack doesn't always say where that moved
+    /// it, even while it holds it. On an iPhone turned back upright, its
+    /// frame from before said it was in view, over 400 points short of where it
+    /// was: the list counted as at the newest line, and Jump to Present
+    /// went. Its frame counts again once it's laid out anew.
+    mutating func widthChanged() {
+        isOutOfDate = true
     }
 
     /// The bottom of the space (`ScrollMetrics.contentEnd`) while its frame
@@ -211,6 +225,10 @@ nonisolated struct ScrollPinning: Sendable {
     /// A follow the reader's gesture held back: new lines arrived, or a
     /// message was sent, while they scrolled without leaving the bottom.
     private(set) var followHeldBack = false
+    /// The list keeps the reader's place through a change of width
+    /// (`holdPlace()`): it doesn't follow the newest line again because the
+    /// newest line came into view, only because the reader went there.
+    private(set) var holdsPlace = false
 
     init(isPinned: Bool = true) {
         self.isPinned = isPinned
@@ -245,6 +263,7 @@ nonisolated struct ScrollPinning: Sendable {
             // Follow the direction the reader moves. Rows re-measured
             // mid-gesture change the distance to the bottom without the
             // reader moving, and must neither unpin nor re-pin the list.
+            holdsPlace = false
             guard let previous else { return false }
             if new.visibleMinY < previous.visibleMinY - 0.5 {
                 if !Self.isNearBottom(new) { isPinned = false }
@@ -255,9 +274,10 @@ nonisolated struct ScrollPinning: Sendable {
         case .idle:
             // Never the reader, so never unpins. Pinned: scroll back to the
             // bottom after growth or drift. Unpinned: follow again once the
-            // bottom is in view (the content shrank, the window grew).
+            // bottom is in view (the content shrank, the window grew), but
+            // not while holding the reader's place.
             if isPinned { return !Self.isAtBottom(new) }
-            if Self.isAtBottom(new) { isPinned = true }
+            if !holdsPlace, Self.isAtBottom(new) { isPinned = true }
             return false
         }
     }
@@ -297,18 +317,38 @@ nonisolated struct ScrollPinning: Sendable {
     /// there: its geometry has stopped changing.)
     mutating func gestureEnded() -> Bool {
         defer { followHeldBack = false }
+        holdsPlace = false
         if !isPinned, let metrics, Self.isNearBottom(metrics) { isPinned = true }
         guard isPinned, followHeldBack else { return false }
         return !(metrics.map(Self.isAtBottom) ?? false)
     }
 
     /// Follow the bottom (sending a message, "Jump to Present").
-    mutating func pin() { isPinned = true }
+    mutating func pin() {
+        isPinned = true
+        holdsPlace = false
+    }
 
     /// Stop following the bottom (jumping to a message or the unread marker).
     mutating func unpin() {
         isPinned = false
         followHeldBack = false
+    }
+
+    /// The list's width changed while the reader was up the conversation
+    /// (an iPhone turning): the row they were reading is being put back at
+    /// the top, and the list stays unpinned even where that shows the
+    /// newest line, until the reader scrolls, sends or jumps. Turned back,
+    /// it's at the same row again rather than following the newest line.
+    mutating func holdPlace() {
+        guard !isPinned else { return }
+        holdsPlace = true
+    }
+
+    /// Anything else moved the list (a jump, the keyboard): the place it
+    /// held is no longer the reader's.
+    mutating func releasePlace() {
+        holdsPlace = false
     }
 
     /// Re-derives the state once a programmatic scroll has finished, from
@@ -324,6 +364,7 @@ nonisolated struct ScrollPinning: Sendable {
     mutating func settle(followsNearBottom: Bool = true) -> Bool {
         guard let metrics else { return isPinned }
         if isPinned { return !Self.isAtBottom(metrics) }
+        if holdsPlace { return false }
         isPinned = followsNearBottom ? Self.isNearBottom(metrics) : Self.isAtBottom(metrics)
         return false
     }

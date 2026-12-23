@@ -396,7 +396,12 @@ extension LinkSelectionTests.TileHostedTests {
         #expect(messageBox("#swift", in: hosted)?.string == "still")
         #expect(messageBox("#vela", in: hosted)?.string.isEmpty == true)
 
-        // A click in #vela's tile: its tile is active.
+        // A click in #vela's tile: its tile is active. Only on macOS 27 and
+        // later: the click lands on message text, which macOS 26 can draw as
+        // a SelectionTextField, and its own mouse-tracking loop waits for a
+        // release a sent click never gives it, so the test hung there
+        // (`.needsTextInteraction`).
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 else { return }
         let accept: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
         class_addMethod(type(of: hosted.host), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(accept), "c@:@")
         for (number, type) in [NSEvent.EventType.leftMouseDown, .leftMouseUp].enumerated() {

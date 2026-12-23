@@ -130,6 +130,8 @@ extension LinkSelectionTests {
             // is far off it).
             window.orderFrontRegardless()
             try await Task.sleep(for: .milliseconds(200))
+            // None on macOS 26 when it draws the text as a SelectionTextField:
+            // the tests that click these are `.needsTextInteraction`.
             let texts = Self.findAll(in: host) { NSStringFromClass(type(of: $0)).contains("TextInteraction") }
                 .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
             // The test runner is never the active app, so AppKit only passes a
@@ -262,7 +264,7 @@ extension LinkSelectionTests {
 
         // MARK: Message text
 
-        @Test func rightClickingMessageTextOpensTheMessageMenu() async throws {
+        @Test(.needsTextInteraction) func rightClickingMessageTextOpensTheMessageMenu() async throws {
             let demo = try demo()
             let hosted = try await host([demo.spanish], in: demo.offtopic)
             defer { hosted.close() }
@@ -314,7 +316,7 @@ extension LinkSelectionTests {
             }
         }
 
-        @Test func rightClickingSelectedTextAddsCopyAndLookUp() async throws {
+        @Test(.needsTextInteraction) func rightClickingSelectedTextAddsCopyAndLookUp() async throws {
             try await withClicksAccepted {
                 let demo = try demo()
                 let hosted = try await host([demo.spanish, demo.japanese], in: demo.offtopic)
@@ -355,7 +357,7 @@ extension LinkSelectionTests {
             }
         }
 
-        @Test func rightClickingATranslationOpensTheMessageMenu() async throws {
+        @Test(.needsTextInteraction) func rightClickingATranslationOpensTheMessageMenu() async throws {
             let demo = try demo()
             let store = TranslationStore()
             let source = try #require(store.offer(for: demo.spanish, in: demo.offtopic, context: Self.translationContext))
@@ -382,7 +384,7 @@ extension LinkSelectionTests {
 
         // MARK: Unchanged
 
-        @Test func selectingAndOpeningLinksWorkAsBefore() async throws {
+        @Test(.needsTextInteraction) func selectingAndOpeningLinksWorkAsBefore() async throws {
             try await withClicksAccepted {
                 let demo = try demo()
                 let link = URL(string: "https://example.com/alpha/beta")!
@@ -414,7 +416,7 @@ extension LinkSelectionTests {
             }
         }
 
-        @Test func eventLinesKeepTheirTextMenu() async throws {
+        @Test(.needsTextInteraction) func eventLinesKeepTheirTextMenu() async throws {
             // Event lines have no menu of their own, so their text keeps its
             // own (which copies a selection), with or without links.
             let demo = try demo()

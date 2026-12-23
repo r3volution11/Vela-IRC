@@ -222,6 +222,7 @@ struct ThemeEditorView: View {
                 ThemedTextField(
                     "One sentence about the theme",
                     text: Binding(get: { draft.description ?? "" }, set: { text in update { $0.description = text.isEmpty ? nil : text } }),
+                    typing: .prose,
                     accessibilityName: "Description"
                 )
                 .frame(maxWidth: .infinity)

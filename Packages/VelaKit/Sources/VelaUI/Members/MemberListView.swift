@@ -382,9 +382,11 @@ struct MemberListView: View {
                 .foregroundStyle(theme[ThemeKey.memberListHeaderForeground])
                 .accessibilityHidden(true)
             TextField("Filter", text: $filter, prompt: Text("Filter").foregroundStyle(theme[ThemeKey.memberListHeaderForeground]))
+                .promptColor("Filter", theme[ThemeKey.memberListHeaderForeground])
                 .textFieldStyle(.plain)
                 .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.memberListForeground])
+                .typing(.verbatim)
                 .focused($filterFocused)
                 // Clears the filter, then goes back to the message box.
                 .onKeyPress(.escape) {

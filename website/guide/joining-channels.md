@@ -8,7 +8,7 @@ description: Join IRC channels with Find Channels (⌘J) or /join, share channel
 ## Join a Channel
 
 - **Find Channels…** searches your networks and channels across IRC, and **Join by Name…** in it asks for a channel's name and an optional key. <Device mac>Open it with <kbd>⌘J</kbd> or **File → Find Channels…**, from the sidebar's **+** menu, or from a network's right-click menu.</Device><Device touch>Open it from the **+** menu at the bottom of the sidebar, or touch and hold a network; with a keyboard, <kbd>⌘J</kbd>.</Device> To browse by what you're into, use **Discover**, the compass at the top of the sidebar. See [Finding channels](/guide/finding-channels).
-- **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`.
+- **Type `/join #channel`** in the message field. You can join several at once with `/join #one,#two` and pass keys with `/join #secret hunter2`. In a channel you've left, `/join` on its own joins it again, with its saved key.
 
 Vela selects the channel as soon as you join. Channel names start with `#` on almost every network; Vela adds it in Join by Name if you leave it out.
 
@@ -78,7 +78,7 @@ Vela also remembers channels you had open and rejoins them after a reconnect. Le
 
 **A note marks what may be missing.** Without a bouncer, and on a server without chat history, nothing said while Vela was disconnected can be fetched. So each channel Vela was in says so once it's back, with how long Vela was away: "Reconnected after 2 minutes; messages from then may be missing". It counts from when the connection closed<Device touch>, or, for one that closed while iOS had Vela suspended, from when Vela was suspended, since when the server let it go isn't known</Device>. A channel that wasn't back yet when the connection dropped again counts from the first drop. Through a [bouncer](/guide/bouncers), or on a server with chat history, Vela fetches what you missed instead, and the channel shows only that.
 
-Through a bouncer, the bouncer rejoins your channels for you. See [Connecting through a bouncer](/guide/bouncers).
+Through a bouncer, the bouncer rejoins your channels for you. ZNC forgets the channels that aren't saved in its config when it restarts, so Vela joins any ZNC comes back without; soju keeps them all, so one it comes back without was left on purpose and stays left. See [Rejoining Channels](/guide/bouncers#rejoining-channels).
 
 ## Private Conversations
 

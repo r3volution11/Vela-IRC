@@ -28,6 +28,14 @@ The device needs to be signed in to iCloud, with iCloud Drive on: see <Device ma
 
 The first time a device syncs, iCloud's settings win where they differ from the device's, and the networks and themes in iCloud are added to the device's own. Its own networks and themes go to iCloud too, except that a network already in iCloud (the same server, port and nick) is joined to it rather than added twice. After that, each change goes everywhere.
 
+### The First Sync Waits for iCloud {#first-sync}
+
+Right after you install Vela, iCloud Drive can take a moment to tell it what your other devices have shared. So before a device's first sync, Vela waits until iCloud has listed what's in Vela's folder, and a few seconds more for what comes right after. Meanwhile **Settings → iCloud Sync** says **Syncing…**, and the welcome screen says "Bringing your networks from iCloud…". Nothing goes from the device to iCloud until then, and a file iCloud has but hasn't downloaded yet is waited for, never taken as missing.
+
+If iCloud hasn't answered within half a minute, offline say, Vela gives up for now without syncing anything and says **Downloading from iCloud…**. It asks again a minute later, when you come back to Vela, and when you <Device mac>click</Device><Device touch>tap</Device> **Sync Now**.
+
+A device with nothing to share yet, such as a new install with no networks or themes of its own, adds nothing to iCloud: no empty list of networks, and no empty Themes folder.
+
 ::: tip Start with the device you like best
 Since iCloud's settings win the first time each device syncs, turn sync on first on the device that's set up the way you want. The others then take its settings.
 :::
@@ -104,6 +112,14 @@ The shared networks.json remembers removed networks for 180 days (under `removed
 
 Vela never removes a network just because it's missing from iCloud. That can happen when two devices write at the same moment, or when someone deletes the file. A missing network is shared again. In the same way, deleting the shared files in iCloud Drive doesn't remove anything: they're shared again.
 
+### When iCloud Sets a Copy Aside {#copies-set-aside}
+
+When two devices each make the same file in Vela's folder before either has seen the other's, iCloud keeps one under the name and renames the other, as "settings 2.json", "networks 2.json" or "Themes 2". Each shared copy names itself (see [The Files in iCloud Drive](#files)), so a device can tell when the copy in a file's place isn't the one it last synced. It then joins that copy to its own, as on a first sync: nothing missing from the copy is removed, and a network in both is joined rather than listed twice.
+
+A copy that Vela 2.5 or earlier made anew has no name, say after the files were deleted in iCloud Drive, and it's joined the same way. So a setting reset, or a theme removed, on that device in the same sync comes back once: reset or remove it again. A network removed there is still removed everywhere.
+
+Vela doesn't use the renamed copies. Once your devices have synced, you can remove them.
+
 ## The Files in iCloud Drive {#files}
 
 The shared copies are in a folder named **Vela** in iCloud Drive (**Vela Dev** for the development build):
@@ -115,6 +131,8 @@ The shared copies are in a folder named **Vela** in iCloud Drive (**Vela Dev** f
 | `Themes/` | Your theme files |
 
 You can open and edit them in any app.
+
+Each copy also names itself, so Vela can tell one copy from another ([When iCloud Sets a Copy Aside](#copies-set-aside)): `"sync.sharedCopy"` in settings.json, `"sharedCopy"` in networks.json, and a hidden `.sharedCopy` file in Themes. Leave them as they are. Copies made before Vela 2.6 have none, and don't need one.
 
 ::: device mac
 In Finder, they're under **iCloud Drive → Vela**. **Show in Finder**, in **Settings → iCloud Sync**, opens the folder.
@@ -136,8 +154,8 @@ While sync is on, **Settings → iCloud Sync** shows how it's going, under **Syn
 | --- | --- |
 | **Up to date** | Everything here is in iCloud, and iCloud's changes are here. It says when it last synced. |
 | **Synced, with problems** | Something couldn't sync, and Settings says what, under **Some things didn't sync**. |
-| **Syncing…** | Syncing now. It shows as soon as you turn sync on, before the first sync starts. |
-| **Downloading from iCloud…** | iCloud is still bringing over what another device shared. It syncs once it's here. |
+| **Syncing…** | Syncing now. It shows as soon as you turn sync on, before the first sync starts, and while a device's [first sync](#first-sync) waits for iCloud to list what's in Vela's folder. |
+| **Downloading from iCloud…** | iCloud is still bringing over what another device shared. It syncs once it's here. On a device's [first sync](#first-sync), it can also mean iCloud hasn't said yet what's in Vela's folder: Vela syncs nothing until it knows, and asks again a minute later. |
 | **iCloud Drive is off** | Sign in to iCloud and turn on iCloud Drive, then Vela syncs. |
 | **Not available in this build** | This copy of Vela isn't signed by Vela's team, so it can't use Vela's iCloud: a copy you built yourself, say. Get Vela from the [Install](/guide/install) page to sync. |
 
@@ -209,6 +227,10 @@ See [Privacy](/help/privacy#icloud-sync) for everything Vela keeps and sends.
 ## Troubleshooting {#troubleshooting}
 
 **Something from another device doesn't show up.** Check that **Sync with iCloud** is on for both devices, and that the part you're missing (**Networks**, **Passwords**, **Themes**, or its group under **Settings That Sync**) is on for both. Then <Device mac>click</Device><Device touch>tap</Device> **Sync Now**. **Downloading from iCloud…** means iCloud is still bringing it over; on a slow connection, that can take a while.
+
+**Downloading from iCloud… doesn't go away on a new device.** iCloud hasn't told Vela what's in its folder yet, so Vela [waits](#first-sync) rather than start from nothing. Check that the device is online, signed in to iCloud and has iCloud Drive on, then <Device mac>click</Device><Device touch>tap</Device> **Sync Now**.
+
+**There's a "settings 2.json" in Vela's folder in iCloud Drive.** iCloud set it aside when two devices made the file at the same moment: see [When iCloud Sets a Copy Aside](#copies-set-aside).
 
 **Passwords don't come over.** They go through iCloud Keychain, so make sure it's on in iCloud's settings on both devices. Until a network's password arrives, the network doesn't connect, rather than connect without logging you in: it says "Libera.Chat needs your password", and Vela looks again whenever you come back to it. See [When Vela doesn't have your password](/guide/adding-a-network#password-missing).
 

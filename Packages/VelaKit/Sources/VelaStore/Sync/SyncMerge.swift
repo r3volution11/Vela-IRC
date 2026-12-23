@@ -119,6 +119,11 @@ nonisolated public enum SyncMerge {
     /// an older copy at the same moment. Such a network is shared again. An
     /// edit made after a removal wins over it, and a shared version older
     /// than the one this device last synced is passed over.
+    ///
+    /// - Parameter joinsDuplicates: Join networks added here separately to
+    ///   the same ones in `remote`, as a first sync does: the shared copy is
+    ///   another than the one this device last synced (a new device's, made
+    ///   before it could see the person's).
     public static func networks(
         base: [JSONValue]?,
         local: [JSONValue],
@@ -126,14 +131,15 @@ nonisolated public enum SyncMerge {
         removed: [JSONValue] = [],
         conflicts: Winner,
         now: Date = Date(),
-        restoresRemovals: Bool = false
+        restoresRemovals: Bool = false,
+        joinsDuplicates: Bool = false
     ) -> MergedNetworks {
         // A device's first sync joins networks added on it separately to the
         // same ones in iCloud, rather than listing them twice. Each keeps its
         // own id (its history is filed under it) and notes the shared one
         // (`syncID`); the merge works in the shared ids.
         var local = local
-        if base == nil, let remote, !remote.isEmpty { local = joinDuplicates(local, remote: remote) }
+        if base == nil || joinsDuplicates, let remote, !remote.isEmpty { local = joinDuplicates(local, remote: remote) }
         let (sharedLocal, ownIDs) = intoSharedIDs(local)
         let baseByKey = keyed(base ?? [])
         var localByKey = keyed(sharedLocal)

@@ -346,6 +346,8 @@ struct SettingsEditorRow: View {
                 placeholder: "",
                 value: value.stringValue ?? "",
                 accessibilityName: title,
+                // Kept as typed, but for the one setting that's a sentence.
+                typing: entry.key == SettingKey<String>.moderationKickReason.key ? .prose : .verbatim,
                 validate: { .accept($0) },
                 write: { write(.string($0)) }
             )

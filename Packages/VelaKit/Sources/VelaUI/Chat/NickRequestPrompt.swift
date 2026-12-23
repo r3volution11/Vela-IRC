@@ -324,6 +324,7 @@ struct NickRequestForm: View {
         VStack(alignment: .leading, spacing: 5) {
             layout {
                 TextField("Nickname", text: $text, prompt: Text(request.suggestion).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                    .promptColor(request.suggestion, theme[ThemeKey.inputPlaceholder])
                     .textFieldStyle(.plain)
                     .font(.ui(size: isCompact ? 13 : 14))
                     .foregroundStyle(theme[ThemeKey.inputForeground])

@@ -100,6 +100,7 @@ From Search or Commands: **Media: Play Videos Inline**, **Compact Videos** and *
 ::: device touch
 - **Expand** a playing video with the button in its top-right corner, or touch and hold it and choose **Expand Video**. It fills Vela's screen and keeps playing. Tap outside the video, or **Return**, to put it back in the conversation.
 - **Full screen** still works: the player's own full-screen button fills the screen.
+- **Drag along its timeline** to skip through it. A drag that starts on a playing YouTube, Vimeo, Twitch or Streamable video is the video's, so on iPhone it never brings in the sidebar or the member list: swipe on the messages around it for those.
 - **×** (or **Stop Video** when you touch and hold it) closes the player and brings the thumbnail back.
 - **Sound, even on silent.** A video you play has sound even with the Ring/Silent switch set to silent, as in other video apps, and music playing in another app pauses for it, and can carry on once the video stops. A GIF, which has no sound, changes nothing.
 :::

@@ -453,9 +453,14 @@ private struct CompactMobileLayout: View {
     }
 
     @State private var panelDrag: PanelDrag?
-    /// The drag under way is the messages' (mostly up and down), or has no
-    /// panel to move: it leaves the panels alone until the finger lifts.
+    /// The drag under way is the messages' (mostly up and down), something
+    /// else's that keeps its drags (a row of tabs, text, a web video's
+    /// player), or has no panel to move: it leaves the panels alone until
+    /// the finger lifts.
     @State private var dragIgnored = false
+    /// Whether a drag started on something that keeps its drags. Not
+    /// observed: only the drag asks it.
+    @State private var dragKeepers = SidewaysDragFinder()
 
     var body: some View {
         let panel = uiState.compactPanel
@@ -517,6 +522,8 @@ private struct CompactMobileLayout: View {
                         }
                     }
             }
+            // Where the panels' drag looks for what it started on.
+            .background(SidewaysDragProbe(finder: dragKeepers))
             .simultaneousGesture(panelGesture(width: panelWidth, usesSidebar: usesSidebar, hasMembers: buffer?.kind == .channel))
             // Demo mode's --panel-drag: a panel held part way out.
             .onAppear {
@@ -624,8 +631,9 @@ private struct CompactMobileLayout: View {
     /// in the members (or puts the sidebar away). The panel follows the
     /// finger, and on lifting it goes the rest of the way, or back, by how
     /// far and how fast the finger was going: a flick is enough. Mostly
-    /// vertical drags are the messages', and a divider's between tiles
-    /// are the tiles'.
+    /// vertical drags are the messages', a divider's between tiles are the
+    /// tiles', and one that starts on a row of tabs, text or a web video's
+    /// player is that's (`CompactPanels.swipe`).
     private func panelGesture(width: CGFloat, usesSidebar: Bool, hasMembers: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -637,24 +645,17 @@ private struct CompactMobileLayout: View {
                     return
                 }
                 guard !dragIgnored else { return }
-                // A divider between tiles side by side, dragged across:
-                // the tiles', not the panels'.
-                guard abs(dx) > abs(dy) * 1.5, !uiState.tileFractions.isDragging else {
+                let swipe = CompactPanels.swipe(
+                    dx: dx, dy: dy, current: uiState.compactPanel,
+                    hasSidebarPanel: usesSidebar, isChannel: hasMembers,
+                    isDraggingDivider: uiState.tileFractions.isDragging,
+                    startsOnDragKeeper: { dragKeepers.startsOnDragKeeper(at: value.startLocation) }
+                )
+                guard let swipe else {
                     dragIgnored = true
                     return
                 }
-                switch (dx > 0, uiState.compactPanel) {
-                case (true, .members?):
-                    panelDrag = PanelDrag(panel: .members, opening: false, dx: dx)
-                case (false, .sidebar?):
-                    panelDrag = PanelDrag(panel: .sidebar, opening: false, dx: dx)
-                case (true, nil) where usesSidebar:
-                    panelDrag = PanelDrag(panel: .sidebar, opening: true, dx: dx)
-                case (false, nil) where hasMembers:
-                    panelDrag = PanelDrag(panel: .members, opening: true, dx: dx)
-                default:
-                    dragIgnored = true
-                }
+                panelDrag = PanelDrag(panel: swipe.panel, opening: swipe.opening, dx: dx)
             }
             .onEnded { value in
                 dragIgnored = false

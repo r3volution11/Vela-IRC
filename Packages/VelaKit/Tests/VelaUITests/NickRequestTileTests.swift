@@ -51,8 +51,11 @@ extension LinkSelectionTests.TileHostedTests {
         guard let editor = hosted.window.firstResponder as? NSTextView, editor.isFieldEditor,
               let field = editor.delegate as? NSTextField
         else { return false }
-        // Its prompt, the suggestion, is its only mark of its own.
-        return field.placeholderAttributedString?.string == DemoContent.nick + "_"
+        // Its prompt, the suggestion, is its only mark of its own. macOS 27's
+        // SwiftUI gives the field its prompt as an attributed string; macOS
+        // 26's, as a plain one, leaving `placeholderAttributedString` nil.
+        let prompt = field.placeholderAttributedString?.string ?? field.placeholderString
+        return prompt == DemoContent.nick + "_"
     }
 
     /// Whether the sheet is up: its title is in VoiceOver's reach.

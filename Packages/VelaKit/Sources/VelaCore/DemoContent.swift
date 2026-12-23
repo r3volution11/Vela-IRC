@@ -14,8 +14,11 @@ enum DemoContent {
     /// Your nick in the demo.
     static let nick = "doug"
 
-    /// Adds the sample networks, selecting #vela unless `selectsChannel` is false.
-    static func populate(_ app: AppModel, selectsChannel: Bool = true) {
+    /// Adds the sample networks, selecting #vela unless `selectsChannel` is
+    /// false. `busy` (`--demo-busy`) adds more networks, channels and
+    /// private conversations than fit (`populateBusy(libera:)`); without
+    /// it, the demo is as the website's screenshots and clips show it.
+    static func populate(_ app: AppModel, selectsChannel: Bool = true, busy: Bool = false) {
         let libera = makeSession(name: "Libera.Chat", host: "irc.libera.chat", nick: "doug")
         let oftc = makeSession(name: "OFTC", host: "irc.oftc.net", nick: "doug")
         // "vela" is a highlight word there (Activity's word mention).
@@ -25,9 +28,10 @@ enum DemoContent {
         populateOFTC(oftc)
         populateErgo(soju)
         oftc.connectionState = .disconnected
-        populateActivity(app, libera: libera, oftc: oftc, ergo: soju)
+        let busyContent = busy ? populateBusy(libera: libera) : (sessions: [], mentions: [])
+        populateActivity(app, libera: libera, oftc: oftc, ergo: soju, more: busyContent.mentions)
 
-        app.installDemoSessions([libera, oftc, soju], selectsChannel: selectsChannel)
+        app.installDemoSessions([libera, oftc, soju] + busyContent.sessions, selectsChannel: selectsChannel)
         applyDemoMediaSettings(app, libera: libera)
     }
 
@@ -107,8 +111,9 @@ enum DemoContent {
     /// a session. #vela's is read (you answered it); #ergo's reply to you
     /// and #debian's newest mention are unread, the only unread lines
     /// there, each counted in its channel's mention badge. Out of the way
-    /// of the screenshots: #ergo and #debian aren't shown in any.
-    private static func populateActivity(_ app: AppModel, libera: NetworkSession, oftc: NetworkSession, ergo: NetworkSession) {
+    /// of the screenshots: #ergo and #debian aren't shown in any. `more` are
+    /// the busy demo's (`--demo-busy`).
+    private static func populateActivity(_ app: AppModel, libera: NetworkSession, oftc: NetworkSession, ergo: NetworkSession, more: [ActivityEntry] = []) {
         func entry(_ session: NetworkSession, _ channel: String, _ msgid: String, _ reason: ActivityReason, word: String? = nil, read: Bool) -> ActivityEntry? {
             guard let buffer = session.buffer(named: channel), let line = buffer.line(withMsgid: msgid) else { return nil }
             var entry = ActivityEntry(line: line, in: buffer, networkName: session.displayName, reason: reason, matchedWord: word)
@@ -121,7 +126,7 @@ enum DemoContent {
             entry(ergo, "#ergo", "demo-ergo-word", .word, word: "Vela", read: true),
             entry(oftc, "#debian", "demo-debian-mention", .nick, read: false),
             entry(oftc, "#debian", "demo-debian-thanks", .nick, read: true),
-        ].compactMap { $0 })
+        ].compactMap { $0 } + more)
     }
 
     /// Demo-only media settings (written to the demo's throwaway settings
@@ -138,7 +143,7 @@ enum DemoContent {
         }
     }
 
-    private static func makeSession(name: String, host: String, nick: String, highlightWords: [String] = []) -> NetworkSession {
+    static func makeSession(name: String, host: String, nick: String, highlightWords: [String] = []) -> NetworkSession {
         var config = NetworkConfig(name: name, host: host, nick: nick)
         config.highlightWords = highlightWords
         let session = NetworkSession(config: config, database: nil)
@@ -154,16 +159,16 @@ enum DemoContent {
 
     /// Counted back from the demo's clock (`--demo-clock`, `DemoClock`),
     /// read for each line, so lines given the same minute keep their order.
-    private static func time(_ minutesAgo: Double) -> Date {
+    static func time(_ minutesAgo: Double) -> Date {
         DemoClock.now.addingTimeInterval(-minutesAgo * 60)
     }
 
     /// A line in the network's console, at the demo's time.
-    private static func console(_ session: NetworkSession, _ text: String, kind: ChatLineKind = .info) {
+    static func console(_ session: NetworkSession, _ text: String, kind: ChatLineKind = .info) {
         session.add(ChatLine(time: DemoClock.now, kind: kind, text: text), to: session.serverBuffer)
     }
 
-    private static func say(
+    static func say(
         _ nick: String,
         _ text: String,
         _ minutesAgo: Double,
@@ -187,13 +192,13 @@ enum DemoContent {
         )
     }
 
-    private static func event(_ kind: ChatLineKind, _ nick: String, _ text: String, _ minutesAgo: Double) -> ChatLine {
+    static func event(_ kind: ChatLineKind, _ nick: String, _ text: String, _ minutesAgo: Double) -> ChatLine {
         ChatLine(time: time(minutesAgo), kind: kind, nick: nick, userHost: "\(nick)@user/\(nick)", text: text, isHistory: true)
     }
 
     /// `names`' members, with their prefixes; `accounts`, by nick, are
     /// the ones logged in (the custom layout's `{account}`).
-    private static func members(_ names: [(String, String)], accounts: [String: String] = [:], in buffer: BufferModel, session: NetworkSession) {
+    static func members(_ names: [(String, String)], accounts: [String: String] = [:], in buffer: BufferModel, session: NetworkSession) {
         var map: [String: Member] = [:]
         for (prefix, nick) in names {
             map[session.fold(nick)] = Member(nick: nick, prefixes: prefix, userHost: "\(nick)@user/\(nick)", account: accounts[nick], isAway: nick.hasSuffix("_away"))

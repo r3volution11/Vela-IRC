@@ -875,7 +875,9 @@ struct SidebarNetworkLift: View {
 
 /// The vertical scroll view of the sidebar tree or rail, set up for
 /// drag-to-reorder: its content carries the reorder coordinate space, and
-/// dragging an item toward the top or bottom edge scrolls to reveal more.
+/// on the Mac, dragging an item toward the top or bottom edge scrolls to
+/// reveal more. On iPhone and iPad, where a finger's drag scrolls the
+/// list, it's a plain scroll view.
 struct SidebarReorderScrollView<Content: View>: View {
     let coordinateSpace: String
     /// Whether an item is being dragged.
@@ -903,8 +905,13 @@ struct SidebarReorderScrollView<Content: View>: View {
         ScrollView(.vertical) {
             content
                 .coordinateSpace(.named(coordinateSpace))
+                #if os(macOS)
                 // Only watches where the pointer is in the visible area; the
-                // rows' own gestures do the dragging.
+                // rows' own gestures do the dragging. On the Mac only: on
+                // iPhone and iPad the rows have no reorder drag (they move
+                // with Move Up and Move Down, `ReorderHandleModifier`), and
+                // a drag gesture on a scroll view's content keeps a finger
+                // from scrolling it.
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 4, coordinateSpace: .scrollView)
                         .onChanged { value in
@@ -916,13 +923,16 @@ struct SidebarReorderScrollView<Content: View>: View {
                             autoScroll.start = nil
                         }
                 )
+                #endif
         }
         .scrollPosition($position)
+        #if os(macOS)
         // Kept off the view's state: it changes on every scroll and is only
-        // read while auto-scrolling.
+        // read while auto-scrolling, which only a Mac's reorder drag does.
         .onScrollGeometryChange(for: SidebarAutoScroll.Geometry.self, of: SidebarAutoScroll.Geometry.init) { _, geometry in
             autoScroll.geometry = geometry
         }
+        #endif
         .onChange(of: isDragging) { _, dragging in
             if dragging { startAutoScroll() } else { autoScroll.stop() }
         }

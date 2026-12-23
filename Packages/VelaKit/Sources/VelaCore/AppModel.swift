@@ -375,7 +375,10 @@ public final class AppModel: SessionHost {
     ///     welcome screen); `--no-networks` in demo mode.
     ///   - selectsChannel: false leaves nothing selected (the "Pick a
     ///     conversation" screen); `--no-selection` in demo mode.
-    public static func demo(networks: Bool = true, selectsChannel: Bool = true) -> AppModel {
+    ///   - busy: true adds more networks, channels and private
+    ///     conversations than fit, for checking rows that overflow;
+    ///     `--demo-busy` in demo mode (`DemoContent.populateBusy(libera:)`).
+    public static func demo(networks: Bool = true, selectsChannel: Bool = true, busy: Bool = false) -> AppModel {
         DemoScratch.removeStale()
         let root = DemoScratch.makeDirectory(prefix: "VelaDemo-")
         let model = AppModel(
@@ -384,7 +387,7 @@ public final class AppModel: SessionHost {
             database: nil,
             isDemo: true
         )
-        if networks { DemoContent.populate(model, selectsChannel: selectsChannel) }
+        if networks { DemoContent.populate(model, selectsChannel: selectsChannel, busy: busy) }
         return model
     }
 

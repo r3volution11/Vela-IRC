@@ -395,9 +395,11 @@ struct SessionTransportTests {
 /// holds. The whole run shares the main actor among many suites at once,
 /// so the limit counts only time this test could run (`RunningDeadline`):
 /// a wall-clock limit ran out under load while other suites had the main
-/// actor. No test waits for it to run out.
+/// actor. No test waits for it to run out, so the limit only guards
+/// against a hang: 30 seconds, since CI's iOS Simulator has stopped for
+/// most of 10 at once, and every wait running then ran out together.
 @MainActor
-func waitUntil(timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool) async throws {
+func waitUntil(timeout: Duration = .seconds(30), _ condition: @MainActor () -> Bool) async throws {
     guard await RunningDeadline.wait(timeout: timeout, every: .milliseconds(20), until: { condition() }) else {
         throw WaitTimeout()
     }

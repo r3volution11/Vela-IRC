@@ -29,7 +29,7 @@ Any command Vela doesn't know is **sent to the server as typed**, so `/list`, `/
 
 | Command | Does |
 | --- | --- |
-| `/join <#channel>[,#other] [keys]` | Joins one or more channels, with keys if they need them: `/join #a,#b keyA,keyB`. A channel you left goes back on the network's auto-join list, joined with its key if you don't type one. Through a bouncer, it reattaches a detached channel and shows a hidden one. Alias: `/j`. |
+| `/join [#channel][,#other] [keys]` | Joins one or more channels, with keys if they need them: `/join #a,#b keyA,keyB`. On its own, in a channel's tab, it joins that channel again, with its saved key if it has one; in the network's console or a private conversation it asks for a channel. A channel you left goes back on the network's auto-join list, joined with its key if you don't type one. Through a bouncer, it reattaches a detached channel and shows a hidden one. Alias: `/j`. |
 | `/part [#channel] [reason]` | Leaves the current (or named) channel, like **Leave Channel** on a network without a bouncer: it stays in the list, dimmed, and comes off the auto-join list, so Vela stops rejoining it. Through a bouncer it really parts too, so the bouncer forgets the channel; to keep it on the bouncer, use **Leave Channel**, which detaches it. It never asks first. <Device mac><kbd>⌘Z</kbd> joins it again.</Device><Device touch>To join it again, choose **Join Channel** in its menu.</Device> Alias: `/leave`. |
 | `/topic [#channel] [new topic]` | Shows the topic, or sets it if you add text. |
 | `/invite <nick> [#channel]` | Invites someone to the current (or named) channel. |

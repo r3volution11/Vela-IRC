@@ -444,13 +444,18 @@ private func config(
     /// Waiting for a nick pauses the connect timeout; nobody answering for
     /// a long time ends the connection, saying why.
     @Test func nobodyAnsweringTimesOut() async {
-        let harness = Harness(config(connectTimeout: .milliseconds(150), nickAnswerTimeout: .milliseconds(600)))
+        // The answer's wait is 20 times the connect timeout, so a slow
+        // runner that oversleeps the check below by seconds still checks
+        // before it ends.
+        let harness = Harness(config(connectTimeout: .milliseconds(150), nickAnswerTimeout: .seconds(3)))
         let (client, mock, events) = (harness.client, harness.mock, harness.events)
         await client.connect()
         await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
         mock.receive(":irc.test 433 * vela :Nickname is already in use")
         _ = await events.next { if case .nickNeeded = $0 { true } else { nil } }
-        // Past the connect timeout: still waiting.
+        // Past the connect timeout: still waiting. (Something that must
+        // still hold can't be polled for; the wide margin above keeps this
+        // one check safe.)
         try? await Task.sleep(for: .milliseconds(300))
         #expect(await client.state == .registering)
         let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
@@ -705,6 +710,28 @@ private func config(
         harness.mock.receive(":irc.test PONG irc.test :\(ping.map { String($0.dropFirst(5)) } ?? "")")
         #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
         #expect(harness.events.all.filter { $0 == .connectionVerified }.count == 1)
+        #expect(!disconnected(harness))
+    }
+
+    /// The answer to another of Vela's PINGs, such as the one a session
+    /// sends as it registers with a bouncer (`vela-joins-…`), may have
+    /// waited in the socket too: it doesn't pass the check, and it reaches
+    /// the session, whose PING it answers.
+    @Test func anotherOfVelasPingsAnswerDoesntPassTheCheck() async {
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        await harness.client.pauseKeepalive()
+        await harness.client.send(IRCMessage(command: "PING", params: ["vela-joins-1"]))
+
+        await harness.client.verifyConnection(within: .seconds(30))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING vela-ping-") })
+        harness.mock.receive(":znc.test PONG znc.test :vela-joins-1")
+        _ = await harness.events.next { if case .message(let m, _) = $0, m.command == "PONG" { true } else { nil } }
+        #expect(!harness.events.all.contains(.connectionVerified))
+        #expect(harness.events.messages.contains { $0.0.command == "PONG" && $0.0.params.last == "vela-joins-1" })
+
+        harness.mock.receive(":znc.test PONG znc.test :\(ping.map { String($0.dropFirst(5)) } ?? "")")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
         #expect(!disconnected(harness))
     }
 

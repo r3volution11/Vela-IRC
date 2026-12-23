@@ -540,36 +540,44 @@ import Testing
 
     // MARK: Limits
 
+    /// The page has no `</head>`, so all of what's read is scanned for
+    /// tags. The server sends twice the cap and holds the rest back: the
+    /// preview comes back only if reading stopped at the cap, with the tag
+    /// just under it and never the one just past it.
     @Test func readsAtMostHalfAMegabyteOfHTML() async throws {
-        let head = #"<html><head><meta property="og:title" content="Big page">"#
-        let filler = String(repeating: "<!-- padding padding padding padding -->\n", count: 60_000)   // ~2.5 MB, no </head>
-        var response = StubResponse.html(head + filler)
+        let cap = 512 * 1024
+        func padded(_ html: String, to length: Int) -> String {
+            let line = "<!-- padding padding padding padding -->\n"
+            let lines = max(0, length - html.utf8.count + line.utf8.count - 1) / line.utf8.count
+            return html + String(repeating: line, count: lines)
+        }
+        var html = #"<html><head><meta property="og:title" content="Big page">"#
+        html = padded(html, to: cap - 4 * 1024) + #"<meta property="og:site_name" content="Under the cap">"#
+        html = padded(html, to: cap + 4 * 1024) + #"<meta property="og:description" content="Past the cap">"#
+        html = padded(html, to: 5 * cap)
+        var response = StubResponse.html(html)
         response.chunkSize = 64 * 1024
-        // Pace the stub so cancellation can reach it before it sends everything.
-        response.chunkDelay = 0.002
+        response.holdsAfter = 2 * cap
         server.route("https://example.com/huge", response)
 
         let preview = try await makeService().preview(for: url("https://example.com/huge"), policy: policy)
         #expect(preview.title == "Big page")
-        let totalChunks = (head.utf8.count + filler.utf8.count + response.chunkSize - 1) / response.chunkSize
-        #expect(server.chunksDelivered(for: "https://example.com/huge") < totalChunks)
+        #expect(preview.siteName == "Under the cap")
+        #expect(preview.summary == nil)
     }
 
+    /// The head ends in the first chunk and the server holds the rest back:
+    /// the preview comes back only if reading stopped at `</head>`.
     @Test func stopsReadingAfterHead() async throws {
         let html = "<html><head><title>Early</title></head><body>"
             + String(repeating: "<p>body text</p>\n", count: 50_000) + "</body></html>"
         var response = StubResponse.html(html)
         response.chunkSize = 4 * 1024
-        response.chunkDelay = 0.001
+        response.holdsAfter = response.chunkSize
         server.route("https://example.com/early", response)
 
         let preview = try await makeService().preview(for: url("https://example.com/early"), policy: policy)
         #expect(preview.title == "Early")
-        // The head is in the first chunk, so reading stops at once. A
-        // runner busy with other tests can let a few dozen more through
-        // before the cancel lands (23 on CI), but never most of the page.
-        let totalChunks = (html.utf8.count + response.chunkSize - 1) / response.chunkSize
-        #expect(server.chunksDelivered(for: "https://example.com/early") < totalChunks / 4)
     }
 
     // MARK: Caching and deduplication

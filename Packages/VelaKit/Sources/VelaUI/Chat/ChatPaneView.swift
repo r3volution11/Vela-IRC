@@ -346,6 +346,14 @@ struct ChatHeaderView: View {
 
     /// The narrowest the title may get before the buttons fold.
     private static let minimumTitleWidth: CGFloat = 110
+    /// The room after the header's last button, on the Mac and in a
+    /// regular iPad layout.
+    static let trailingPadding: CGFloat = 12
+    /// The room after it in a compact layout (iPhone, a narrow iPad
+    /// window), whose 44-point buttons need less: too little for the
+    /// bell's count to hang past the bell, so the count is pulled in where
+    /// the bell is last (`HeaderAccessoryButtons.trailingRoom`).
+    static let compactTrailingPadding: CGFloat = 4
     /// The header's width, and how much of it iPadOS's window controls
     /// take at its leading edge (in a window, at the window's corner): what
     /// the title and buttons share is the difference.
@@ -723,12 +731,13 @@ struct ChatHeaderView: View {
             }
             #endif
             HeaderAccessoryButtons(
-                buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras, searchStyle: searchStyle
+                buffer: buffer, session: session, showsTopicButton: false, foldsExtras: foldsExtras, searchStyle: searchStyle,
+                trailingRoom: compactShell == nil ? nil : Self.compactTrailingPadding
             )
             .tileDragShift(.headerButtons)
         }
         .padding(.leading, leadingPadding)
-        .padding(.trailing, compactShell == nil ? 12 : 4)
+        .padding(.trailing, compactShell == nil ? Self.trailingPadding : Self.compactTrailingPadding)
         // In an iPad window, its first thing (the name, or the sidebar's
         // button) beside iPadOS's window controls, not under them.
         .leavesRoomForWindowControls(room: $windowControlsRoom)
@@ -814,6 +823,11 @@ struct HeaderAccessoryButtons: View {
     /// beside tabs in the title bar. (A compact layout's is a magnifying
     /// glass, among its buttons.)
     var searchStyle: HeaderSearchStyle = .magnifier
+    /// The room after the buttons, to the edge of the screen or window,
+    /// where it's too little for the bell's count to hang past the bell
+    /// (`ChatHeaderView.compactTrailingPadding`): the bell gets it when it's
+    /// the last button. Nil where there's room enough.
+    var trailingRoom: CGFloat? = nil
 
     @State private var showTopic = false
 
@@ -859,7 +873,10 @@ struct HeaderAccessoryButtons: View {
                 // In the More menu.
             } else if let compactShell {
                 if hostsWindowAccessories {
-                    ActivityButton()
+                    // Last, with no Members button or gear after it: its
+                    // count kept on screen (#104).
+                    let isLast = !(buffer.kind == .channel && compactShell.showsMembersButton) && !HeaderSettingsButton.isShown(for: style)
+                    ActivityButton(trailingRoom: isLast ? trailingRoom : nil)
                 }
                 if buffer.kind == .channel, compactShell.showsMembersButton {
                     IconButton(systemImage: "person.2", help: "Members") {
@@ -1214,6 +1231,7 @@ struct TopicPopover: View {
 
     private var editor: some View {
         TextField("Topic", text: $draft, prompt: Text("No topic").foregroundStyle(theme[ThemeKey.inputPlaceholder]), axis: .vertical)
+            .promptColor("No topic", theme[ThemeKey.inputPlaceholder])
             .lineLimit(1...8)
             .textFieldStyle(.plain)
             .font(.ui(size: 13))
