@@ -252,6 +252,17 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("choose a nickname")
     }
 
+    /// The first launch's Already Use Vela?, asking, then bringing the
+    /// networks from an iCloud that hasn't answered yet.
+    func testAlreadyUseVela() {
+        launch(["--no-networks", "--setup-guide", "sync", "--icloud-slow"], waitForComposer: false)
+        XCTAssertTrue(app.buttons["Set Up This Mac"].waitForExistence(timeout: 20), "Already Use Vela?")
+        audit("already use vela")
+        app.buttons["Sync with iCloud"].click()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bringing your networks from iCloud")).firstMatch.waitForExistence(timeout: 10), "bringing")
+        audit("already use vela, bringing")
+    }
+
     /// Customize Appearance, a page at a time, from its first with Next.
     func testCustomizeAppearance() {
         launch(["--no-networks", "--setup-guide", "theme"], waitForComposer: false)
