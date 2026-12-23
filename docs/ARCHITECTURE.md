@@ -211,6 +211,20 @@ iCloud sync (`sync.*`, off until someone turns it on, on each device) shares `se
 
 Hot paths resolve colors once. `MessageTextPalette.cached(theme:style:)` keeps the last palette, and cached message text carries its colors. For fallbacks, see [`docs/THEMES.md`](THEMES.md#how-defaults-and-fallbacks-work).
 
+## Window Sizes
+
+In Vela 2.7 the layouts fit the window, as a responsive website's do. It's built behind `WindowSizeFeature.isEnabled` ([`VelaStore/WindowSizeSettings.swift`](../Packages/VelaKit/Sources/VelaStore/WindowSizeSettings.swift)), off until it ships: off, nothing is measured and Vela lays out as 2.6 does. `--window-sizes on` turns it on for a run, and `--window-sizes off` keeps it off.
+
+- **The sizes.** [`VelaStore/WindowSize.swift`](../Packages/VelaKit/Sources/VelaStore/WindowSize.swift) is pure. `WindowSizeRules` classes a width as Narrow (under 40 em), Medium or Wide (70 em and up), and a height as Short (under 30 em). One em is the chat text's size, `ChatStyle.fontSize`: 13 points on the Mac, 16 on iPhone and iPad at the default text size. So bigger text makes the same window smaller. Each line has 2 em of give, so a window resized back and forth across it doesn't switch on every frame. A tile's `TileSize` also says whether Columns leaves its text 25 em.
+- **What Vela picks.** `WindowSizeRules` also says what each size shows. Columns becomes Modern in a Narrow tile, and in a Medium one its text doesn't fit. In a Short one, an exact Comfortable density becomes Standard. The panes' pick (`PanePick`: the rail by the member list at Medium, panels at Narrow) applies only to the Sidebar layout. A choice the person made for a size wins: Short's first, then the width's.
+- **Measured, then committed.** Each window has a `WindowSizes` ([`VelaUI/Foundation/WindowSizes.swift`](../Packages/VelaKit/Sources/VelaUI/Foundation/WindowSizes.swift)), as `UIState.windowSizes`. The window's root reports its size (`measuresWindowSize()`, inside the safe area and as if the keyboard were down), and `TileArea` reports where each tile rests, from the `TileGeometry` it already has. That's arithmetic per frame, and a pending size is written only when its class changes. Nothing observed changes until a commit, which sets `window`, `tiles` and `commitID` in one transaction without animation:
+  - while something is live, nothing commits until it ends. That's a Mac window resized by its edge or turning into or out of full screen (`LiveResizeProbe`), an iPhone or iPad turning (`SizeTransitionProbe`), or a pane or tile divider dragged (`windowSizeLive(_:isOn:)`);
+  - otherwise a change commits after 150 ms without another;
+  - the first measure, a tile coming or going, and a new text size commit at once.
+- **A turn is predicted.** Before an iPhone or iPad turns, `SizeTransitionProbe` hands the change in the window's size to `WindowSizes.predict(windowDelta:)`. It works out where the tiles will rest (`TileArea.restingSizes`) and commits at once, so the turn lays the new style out once. The measures after the turn put right anything predicted wrong.
+
+`WindowSizeRulesTests` (VelaStore, so on iOS too) and `WindowSizesTests` cover the rules and the commits.
+
 ## Concurrency and Performance
 
 ### Isolation Rules

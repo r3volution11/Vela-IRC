@@ -112,6 +112,8 @@ struct MainWindowView: View {
         // Tabs in the title bar give way to another layout where they
         // don't fit (`TitleBarFallback`): the window's width, for that.
         .tracksTitleBarFallback()
+        // Its size, Narrow, Medium or Wide, for what fits it (`WindowSizes`).
+        .measuresWindowSize()
         // A conversation dragged onto the tiles: where it would go.
         .overlay {
             TileDropOverlay()

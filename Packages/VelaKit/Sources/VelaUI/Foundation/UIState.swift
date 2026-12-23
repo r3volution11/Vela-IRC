@@ -276,6 +276,10 @@ public final class UIState {
     /// Room in the title bar for its tabs, and whether the layout they give
     /// way to shows (`tabs.titleBarFallback`, `TitleBarFallback`).
     var titleBarFit = TitleBarFit()
+    /// The window's size and each tile's, Narrow, Medium or Wide, and
+    /// Short, as last committed (`WindowSizes`): what the window's layouts
+    /// fit, in Vela 2.7. Empty while that's off (`WindowSizeFeature`).
+    let windowSizes = WindowSizes()
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?

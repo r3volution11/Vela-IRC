@@ -138,6 +138,9 @@ struct PaneDivider: View {
                 }
             }
             .accessibilityValue("\(Int((liveWidth ?? width).rounded())) points")
+            // The conversation beside it changes size as it's dragged: it's
+            // restyled for its new size once it's let go (`WindowSizes`).
+            .windowSizeLive(.paneDivider, isOn: liveWidth != nil)
     }
 }
 
