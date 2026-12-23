@@ -235,8 +235,8 @@ const settingKeys = new Set(settings.map((s) => s.key))
 
 // The settings that mean something on one kind of device only, as the
 // command palette knows them: `static let macOnly: Set<String> = [ … ]`,
-// `touchOnly`, `padOnly` and `macAndPad` in SettingCommands.swift. Each gets
-// a badge beside its key.
+// `touchOnly`, `padOnly`, `phoneOnly` and `macAndPad` in SettingCommands.swift.
+// Each gets a badge beside its key.
 const settingCommandsSwift = read('Packages/VelaKit/Sources/VelaUI/Commands/SettingCommands.swift')
 function deviceList(name) {
   const body = settingCommandsSwift.match(new RegExp(`static let ${name}: Set<String> = \\[([\\s\\S]*?)\\n\\s*\\]`))?.[1]
@@ -251,16 +251,21 @@ function deviceList(name) {
 const macOnlyKeys = deviceList('macOnly')
 const touchOnlyKeys = deviceList('touchOnly')
 const padOnlyKeys = deviceList('padOnly')
+const phoneOnlyKeys = deviceList('phoneOnly')
 const macAndPadKeys = deviceList('macAndPad')
-// padOnly may be empty (it is since 2.5); the others never are.
+// padOnly may be empty (it is since 2.5), and phoneOnly too; the others never are.
 if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0 || macAndPadKeys.size === 0) fail('SettingCommands.macOnly, touchOnly or macAndPad is empty; has SettingCommands.swift changed shape?')
 for (const [a, aKeys, b, bKeys] of [
   ['macOnly', macOnlyKeys, 'touchOnly', touchOnlyKeys],
   ['macOnly', macOnlyKeys, 'padOnly', padOnlyKeys],
   ['touchOnly', touchOnlyKeys, 'padOnly', padOnlyKeys],
+  ['phoneOnly', phoneOnlyKeys, 'macOnly', macOnlyKeys],
+  ['phoneOnly', phoneOnlyKeys, 'touchOnly', touchOnlyKeys],
+  ['phoneOnly', phoneOnlyKeys, 'padOnly', padOnlyKeys],
   ['macAndPad', macAndPadKeys, 'macOnly', macOnlyKeys],
   ['macAndPad', macAndPadKeys, 'touchOnly', touchOnlyKeys],
   ['macAndPad', macAndPadKeys, 'padOnly', padOnlyKeys],
+  ['macAndPad', macAndPadKeys, 'phoneOnly', phoneOnlyKeys],
 ]) {
   for (const key of aKeys) {
     if (bKeys.has(key)) fail(`${key} is in both SettingCommands.${a} and ${b}`)
@@ -272,6 +277,7 @@ const deviceBadge = (key) => {
   if (macOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac">Mac</span>'
   if (touchOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPhone and iPad">iPhone &amp; iPad</span>'
   if (padOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPad">iPad</span>'
+  if (phoneOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPhone">iPhone</span>'
   if (macAndPadKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac and an iPad">Mac &amp; iPad</span>'
   return ''
 }
