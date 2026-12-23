@@ -105,6 +105,15 @@ enum Platform {
         #endif
     }
 
+    /// Whether Vela runs on an iPhone: never on an iPad or a Mac.
+    @MainActor static var isPhone: Bool {
+        #if os(macOS)
+        false
+        #else
+        UIDevice.current.userInterfaceIdiom == .phone
+        #endif
+    }
+
     /// Whether a pointer can hover rows: the Mac, and iPad with a trackpad
     /// or mouse. Never on iPhone, so what only hovering shows (a follow-up
     /// message's time) needs no room there.
