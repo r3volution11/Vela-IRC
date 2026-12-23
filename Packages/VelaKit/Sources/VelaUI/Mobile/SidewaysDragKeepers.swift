@@ -101,8 +101,10 @@ extension UIView {
         switch self {
         case let text as UITextView:
             return .text(isLive: text.isEditable || text.isSelectable)
+        // Only while it's being typed in: otherwise a field, such as the
+        // members' Filter, is part of its panel, which a swipe puts away.
         case let field as UITextField:
-            return .text(isLive: field.isEnabled)
+            return .text(isLive: field.isFirstResponder)
         case is WKWebView:
             return .webView
         case is UISlider:

@@ -106,8 +106,9 @@ enum CompactPanels {
         /// width, whether it scrolls at all, and whether it's a row of tabs
         /// (`keepsSidewaysDrags()`).
         case scrollView(contentWidth: CGFloat, width: CGFloat, isScrollEnabled: Bool, isTabRow: Bool)
-        /// Text: the message box, a field. `isLive` when it can be typed in
-        /// or selected, where a drag moves the cursor or the selection.
+        /// Text: the message box, a field. `isLive` when a drag there moves
+        /// the cursor or the selection: the message box, and a field while
+        /// it's being typed in.
         case text(isLive: Bool)
         /// A web view: a YouTube or Vimeo player in a message, whose
         /// controls are web content Vela can't see into.

@@ -538,6 +538,62 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members")
     }
 
+    /// The members' Filter field, while it isn't being typed in, is part of
+    /// the panel: a swipe to the right that starts on it puts the members
+    /// away, as one anywhere else in the panel does. Once you're typing in
+    /// it, a drag there is the text's, and the panel stays.
+    func testASwipeFromTheMembersFilterPutsThePanelAway() throws {
+        try launchForSwipes([])
+        let window = app.windows.firstMatch
+        let filter = app.textFields["Filter"]
+        func swipeRightFromTheFilter() {
+            XCTAssertTrue(filter.waitForExistence(timeout: 5), "the Filter field")
+            XCTAssertTrue(waitUntil { filter.isHittable && filter.frame.maxX <= window.frame.maxX + 1 }, "the panel all the way in")
+            // On its text: the field's frame takes in the magnifying glass
+            // before it, which at the larger sizes is a tenth of the way in.
+            swipe(
+                from: filter.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)),
+                to: window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.frame.maxX - 8, dy: filter.frame.midY))
+            )
+        }
+        func showTheMembers() {
+            swipe(
+                from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)),
+                to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            )
+            XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members")
+        }
+
+        // The panel gone: its Filter field with it, or off the screen.
+        func filterIsGone() -> Bool {
+            !filter.exists || !filter.isHittable || filter.frame.minX >= window.frame.maxX - 1
+        }
+
+        showTheMembers()
+        shot("members, Filter")
+        swipeRightFromTheFilter()
+        XCTAssertTrue(membersPanel.waitForNonExistence(timeout: 5), "a swipe from the Filter field put the members away")
+        XCTAssertTrue(waitUntil(filterIsGone), "the Filter field went with the panel: \(filter.frame)")
+        XCTAssertFalse(closeButton.exists, "nothing over the conversation")
+
+        // Typing in it: the drag is the field's, and the panel stays where
+        // it is. (While the Filter has the keyboard, the panel isn't read as
+        // "Members of", so the field is what's checked.)
+        showTheMembers()
+        filter.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the on-screen keyboard")
+        filter.typeText("a")
+        let typingFrame = filter.frame
+        swipeRightFromTheFilter()
+        XCTAssertFalse(
+            waitUntil(filterIsGone, timeout: 1.5),
+            "the members stay while the Filter is being typed in: \(filter.exists) \(filter.isHittable) \(filter.frame), was \(typingFrame)"
+        )
+        XCTAssertEqual(filter.frame.minX, typingFrame.minX, accuracy: 2, "the panel didn't move")
+        XCTAssertTrue(closeButton.exists, "still over the conversation")
+        shot("members, typing in the Filter")
+    }
+
     /// A YouTube or Vimeo video playing in a message is a web page Vela
     /// can't see into, so a drag that starts on the player is the player's:
     /// along its timeline, about 22 points above its bottom edge, to the
