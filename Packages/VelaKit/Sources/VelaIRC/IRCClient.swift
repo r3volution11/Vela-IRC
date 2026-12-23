@@ -269,6 +269,10 @@ public actor IRCClient {
     /// Prefix of the tokens used for our keepalive PINGs; matching PONGs are
     /// consumed and not emitted.
     static let pingTokenPrefix = "vela-ping-"
+    /// Prefix of every PING token Vela sends: the keepalive's, and others'
+    /// such as `NetworkSession`'s after registering with a bouncer, whose
+    /// PONGs are emitted.
+    static let ownTokenPrefix = "vela-"
 
     /// Events for the lifetime of the client (across reconnects). Single
     /// consumer.
@@ -335,12 +339,13 @@ public actor IRCClient {
 
         /// Whether this PONG answers the check's PING. One with another of
         /// Vela's tokens answers an older PING, such as a keepalive's sent
-        /// just before iOS suspended Vela, and may have waited in the
-        /// socket since: it says nothing about the connection now. A PONG
-        /// with no token of Vela's comes from a server that doesn't echo
-        /// tokens as sent, and passes.
+        /// just before iOS suspended Vela, or the one a session sends as it
+        /// registers with a bouncer, and may have waited in the socket
+        /// since: it says nothing about the connection now. A PONG with no
+        /// token of Vela's comes from a server that doesn't echo tokens as
+        /// sent, and passes.
         func isAnswered(by pong: IRCMessage) -> Bool {
-            guard let echoed = pong.params.last, echoed.hasPrefix(IRCClient.pingTokenPrefix) else { return true }
+            guard let echoed = pong.params.last, echoed.hasPrefix(IRCClient.ownTokenPrefix) else { return true }
             return echoed == token
         }
     }

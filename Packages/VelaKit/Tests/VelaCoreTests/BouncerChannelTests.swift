@@ -14,9 +14,10 @@ import VelaStore
 /// the command echoed back under echo-message) or a plain IRC server.
 /// `attached` are the channels a bouncer joins the client into as it
 /// connects. With `detachWorks` false, the bouncer answers without
-/// detaching anything.
+/// detaching anything. A JOIN of a channel in `withheld` gets no answer
+/// (still being joined upstream).
 nonisolated private func reply(
-    to line: String, kind: BouncerKind, caps: String, attached: [String], detachWorks: Bool
+    to line: String, kind: BouncerKind, caps: String, attached: [String], detachWorks: Bool, withheld: Set<String> = []
 ) -> [String] {
     let server = switch kind {
     case .znc: "znc.test"
@@ -35,11 +36,18 @@ nonisolated private func reply(
     }
     if line.hasPrefix("JOIN ") {
         let channel = String(line.dropFirst(5).prefix { $0 != " " })
+        if withheld.contains(channel) { return [] }
         return [":doug!d@host JOIN \(channel)", ":\(server) 366 doug \(channel) :End"]
     }
     if line.hasPrefix("PART ") {
         let channel = String(line.dropFirst(5).prefix { $0 != " " })
         return [":doug!d@host PART \(channel)"]
+    }
+    // Both answer a client's PING themselves, after anything they sent it
+    // before (ZNC's `CClient::OnPingMessage`, soju's `handleMessageRegistered`).
+    if line.hasPrefix("PING ") {
+        let token = line.dropFirst(5).drop { $0 == ":" }
+        return [":\(server) PONG \(server) :\(token)"]
     }
     let zncDetach = "PRIVMSG *status :detach "
     if kind == .znc, line.hasPrefix(zncDetach) {
@@ -111,11 +119,15 @@ struct BouncerChannelTests {
         }
     }
 
-    /// An app around `config`, its network not connected yet.
+    /// An app around `config`, its network not connected yet. `reattached`
+    /// are the channels the bouncer joins Vela into on later connections
+    /// (`attached` by default), as when it restarted without some.
     private func makeApp(
         _ config: NetworkConfig,
         caps: String? = nil,
         attached: [String] = [],
+        reattached: [String]? = nil,
+        withheld: Set<String> = [],
         detachWorks: Bool = true,
         database: VelaDatabase? = nil,
         keychain: Keychain = .inMemory(),
@@ -123,8 +135,11 @@ struct BouncerChannelTests {
     ) -> Wired {
         let kind = config.bouncerKind
         let caps = caps ?? Self.defaultCaps(kind)
-        let factory = MockTransportFactory { transport, _ in
-            transport.setResponder { line in reply(to: line, kind: kind, caps: caps, attached: attached, detachWorks: detachWorks) }
+        let factory = MockTransportFactory { transport, index in
+            let attached = index == 0 ? attached : reattached ?? attached
+            transport.setResponder { line in
+                reply(to: line, kind: kind, caps: caps, attached: attached, detachWorks: detachWorks, withheld: withheld)
+            }
         }
         let app = AppModel(
             settings: SettingsStore(fileURL: folder.url.appending(path: "settings.json"), watchForChanges: false),
@@ -144,12 +159,17 @@ struct BouncerChannelTests {
         _ config: NetworkConfig,
         caps: String? = nil,
         attached: [String] = [],
+        reattached: [String]? = nil,
+        withheld: Set<String> = [],
         detachWorks: Bool = true,
         database: VelaDatabase? = nil,
         keychain: Keychain = .inMemory(),
         until ready: @escaping (NetworkSession) -> Bool = { _ in true }
     ) async throws -> Wired {
-        let wired = makeApp(config, caps: caps, attached: attached, detachWorks: detachWorks, database: database, keychain: keychain)
+        let wired = makeApp(
+            config, caps: caps, attached: attached, reattached: reattached, withheld: withheld, detachWorks: detachWorks,
+            database: database, keychain: keychain
+        )
         wired.session.connect()
         try await waitUntil { wired.session.isConnected && attached.allSatisfy { wired.session.buffer(named: $0)?.isJoined == true } && ready(wired.session) }
         return wired
@@ -616,6 +636,176 @@ struct BouncerChannelTests {
         #expect(quiet.isJoined)
         #expect(!quiet.isDetached)
         #expect(session.hiddenChannels.isEmpty)
+    }
+
+    // MARK: A bouncer that comes back without your channels
+
+    /// Connects `wired` again (the bouncer restarted, say) and waits until
+    /// the bouncer has answered the PING that follows its joins, and Vela
+    /// has joined what it didn't. Returns the new connection.
+    private func reconnect(_ wired: Wired) async throws -> MockTransport {
+        let count = wired.factory.transports.count
+        wired.session.reconnect()
+        try await waitUntil(timeout: .seconds(30)) { wired.factory.transports.count > count }
+        let transport = try #require(wired.factory.latest)
+        try await waitUntil(timeout: .seconds(30)) {
+            wired.session.isConnected && transport.sentLines.contains { $0.hasPrefix("PING vela-joins-") }
+                && wired.session.bouncerJoinsMarker == nil
+        }
+        return transport
+    }
+
+    private func joins(_ transport: MockTransport) -> [String] {
+        transport.sentLines.filter { $0.hasPrefix("JOIN") }
+    }
+
+    private func ownJoins(in channel: BufferModel, after start: Int) -> Int {
+        channel.lines.dropFirst(start).filter { $0.kind == .join && $0.isSelf }.count
+    }
+
+    /// ZNC restarted without the channels saved in its config, so it joins
+    /// Vela into none of them. Once its joins are in (the answer to the PING
+    /// Vela sends as it registers), Vela joins each itself, once, with its
+    /// key, and quietly: no line for its join.
+    @Test func zncBackWithoutYourChannelsHasVelaJoinThem() async throws {
+        let keychain = Keychain.inMemory()
+        let config = Self.config(.znc, autoJoin: [AutoJoinChannel(name: "#secret", hasKey: true)])
+        try keychain.setSecret("hunter2", account: Keychain.channelKeyAccount(networkID: config.id, channel: "#secret"))
+        let wired = try await connect(config, attached: ["#vela", "#secret", "#swift"], reattached: [], keychain: keychain)
+        defer { wired.session.shutdown() }
+        #expect(joins(wired.transport).isEmpty, "ZNC joined Vela into all three")
+        let channels = try ["#vela", "#secret", "#swift"].map { try wired.channel($0) }
+        let starts = channels.map(\.lines.count)
+
+        let second = try await reconnect(wired)
+        try await waitUntil(timeout: .seconds(30)) { channels.allSatisfy(\.isJoined) }
+        #expect(joins(second) == ["JOIN #vela", "JOIN #secret hunter2", "JOIN #swift"])
+        let ping = try #require(second.sentLines.firstIndex { $0.hasPrefix("PING vela-joins-") })
+        #expect(second.sentLines.firstIndex { $0.hasPrefix("JOIN") }.map { $0 > ping } == true)
+        for (channel, start) in zip(channels, starts) {
+            #expect(ownJoins(in: channel, after: start) == 0, "\(channel.name) rejoined quietly")
+        }
+    }
+
+    /// ZNC came back with some: Vela joins only the rest.
+    @Test func zncBackWithSomeHasVelaJoinTheRest() async throws {
+        let wired = try await connect(Self.config(.znc), attached: ["#a", "#b", "#c", "#d"], reattached: ["#c", "#a"])
+        defer { wired.session.shutdown() }
+        let second = try await reconnect(wired)
+        try await waitUntil(timeout: .seconds(30)) { ["#a", "#b", "#c", "#d"].allSatisfy { wired.session.buffer(named: $0)?.isJoined == true } }
+        #expect(joins(second) == ["JOIN #b", "JOIN #d"])
+    }
+
+    /// ZNC came back with all of them: Vela sends no JOIN.
+    @Test func zncBackWithAllHasVelaJoinNothing() async throws {
+        let wired = try await connect(Self.config(.znc), attached: ["#a", "#b"])
+        defer { wired.session.shutdown() }
+        let second = try await reconnect(wired)
+        #expect(["#a", "#b"].allSatisfy { wired.session.buffer(named: $0)?.isJoined == true })
+        #expect(joins(second).isEmpty)
+    }
+
+    /// Detached and hidden channels stay as they are: Vela doesn't join
+    /// them when ZNC comes back without them.
+    @Test func zncLeavesDetachedAndHiddenChannelsAlone() async throws {
+        let wired = try await connect(Self.config(.znc), attached: ["#a", "#left", "#hidden"], reattached: [])
+        defer { wired.session.shutdown() }
+        let (app, session) = (wired.app, wired.session)
+        let left = try wired.channel("#left"), hidden = try wired.channel("#hidden")
+        app.detach(left)
+        app.detach(hidden)
+        try await waitUntil(timeout: .seconds(30)) { left.isDetached && hidden.isDetached }
+        app.hide(hidden)
+        #expect(session.hiddenChannels.map(\.name) == ["#hidden"])
+
+        let second = try await reconnect(wired)
+        try await waitUntil(timeout: .seconds(30)) { session.buffer(named: "#a")?.isJoined == true }
+        #expect(joins(second) == ["JOIN #a"])
+        #expect(left.isDetached && !left.isJoined)
+        #expect(session.buffer(named: "#hidden") == nil)
+        #expect(session.hiddenChannels.map(\.name) == ["#hidden"])
+    }
+
+    /// Nothing is joined twice: a channel joined by a perform command, or
+    /// rejoined while disconnected, already has its JOIN on the way, even
+    /// before the bouncer answers it.
+    @Test func aChannelAlreadyBeingJoinedIsntJoinedAgain() async throws {
+        var config = Self.config(.znc)
+        config.performCommands = ["/join #performed"]
+        let wired = try await connect(
+            config, attached: ["#a", "#performed", "#offline"], reattached: [], withheld: ["#performed", "#offline"]
+        )
+        defer { wired.session.shutdown() }
+        let (app, session) = (wired.app, wired.session)
+        let offline = try wired.channel("#offline")
+        app.detach(offline)
+        try await waitUntil(timeout: .seconds(30)) { offline.isDetached }
+        // Joined again while disconnected: it waits for the next connection.
+        session.disconnect()
+        try await waitUntil(timeout: .seconds(30)) { session.connectionState == .disconnected }
+        app.rejoin(offline)
+        #expect(session.pendingJoins == ["#offline"])
+
+        let second = try await reconnect(wired)
+        try await waitUntil(timeout: .seconds(30)) { session.buffer(named: "#a")?.isJoined == true }
+        #expect(joins(second).sorted() == ["JOIN #a", "JOIN #offline", "JOIN #performed"])
+    }
+
+    /// A channel you parted from another client while Vela was connected:
+    /// the bouncer relays your PART, and Vela doesn't join it again when it
+    /// next connects.
+    @Test func aChannelPartedFromAnotherClientStaysParted() async throws {
+        let wired = try await connect(Self.config(.znc), attached: ["#a", "#b"], reattached: ["#a"])
+        defer { wired.session.shutdown() }
+        let b = try wired.channel("#b")
+        wired.transport.receive(":doug!d@host PART #b :bye")
+        try await waitUntil(timeout: .seconds(30)) { !b.isJoined }
+        #expect(!wired.session.rejoins(b))
+
+        let count = wired.factory.transports.count
+        wired.session.reconnect()
+        try await waitUntil(timeout: .seconds(30)) { wired.factory.transports.count > count }
+        let second = try #require(wired.factory.latest)
+        try await waitUntil(timeout: .seconds(30)) {
+            wired.session.isConnected && wired.session.buffer(named: "#a")?.isJoined == true
+                && second.sentLines.contains { $0.hasPrefix("PING vela-joins-") } && wired.session.bouncerJoinsMarker == nil
+        }
+        #expect(joins(second).isEmpty)
+        #expect(!b.isJoined)
+    }
+
+    /// soju back without the network's channels: the same, after its joins.
+    @Test func sojuBackWithoutYourChannelsHasVelaJoinThem() async throws {
+        let wired = try await connect(Self.config(.soju), attached: ["#vela", "#swift"], reattached: [])
+        defer { wired.session.shutdown() }
+        #expect(joins(wired.transport).isEmpty)
+        let vela = try wired.channel("#vela")
+        let start = vela.lines.count
+
+        let second = try await reconnect(wired)
+        try await waitUntil(timeout: .seconds(30)) { vela.isJoined && wired.session.buffer(named: "#swift")?.isJoined == true }
+        #expect(second.sentLines.contains("BOUNCER BIND libera"))
+        #expect(joins(second) == ["JOIN #vela", "JOIN #swift"])
+        #expect(ownJoins(in: vela, after: start) == 0)
+    }
+
+    /// soju back with some, one of the others detached and one hidden:
+    /// Vela joins only the one left.
+    @Test func sojuBackWithSomeHasVelaJoinTheRestButNotDetachedOrHidden() async throws {
+        let wired = try await connect(Self.config(.soju), attached: ["#a", "#b", "#left", "#hidden"], reattached: ["#a"])
+        defer { wired.session.shutdown() }
+        let (app, session) = (wired.app, wired.session)
+        let left = try wired.channel("#left"), hidden = try wired.channel("#hidden")
+        app.detach(left)
+        app.detach(hidden)
+        try await waitUntil(timeout: .seconds(30)) { left.isDetached && hidden.isDetached }
+        app.hide(hidden)
+
+        let second = try await reconnect(wired)
+        try await waitUntil(timeout: .seconds(30)) { session.buffer(named: "#b")?.isJoined == true }
+        #expect(joins(second) == ["JOIN #b"])
+        #expect(left.isDetached && !left.isJoined)
+        #expect(session.hiddenChannels.map(\.name) == ["#hidden"])
     }
 
     // MARK: Across a relaunch

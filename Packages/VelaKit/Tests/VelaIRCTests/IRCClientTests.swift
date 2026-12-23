@@ -708,6 +708,28 @@ private func config(
         #expect(!disconnected(harness))
     }
 
+    /// The answer to another of Vela's PINGs, such as the one a session
+    /// sends as it registers with a bouncer (`vela-joins-…`), may have
+    /// waited in the socket too: it doesn't pass the check, and it reaches
+    /// the session, whose PING it answers.
+    @Test func anotherOfVelasPingsAnswerDoesntPassTheCheck() async {
+        let harness = Harness(config(pingInterval: .seconds(3600), pingTimeout: .seconds(3600)))
+        await harness.connectAndRegister()
+        await harness.client.pauseKeepalive()
+        await harness.client.send(IRCMessage(command: "PING", params: ["vela-joins-1"]))
+
+        await harness.client.verifyConnection(within: .seconds(30))
+        let ping = await harness.mock.nextSentLine(where: { $0.hasPrefix("PING vela-ping-") })
+        harness.mock.receive(":znc.test PONG znc.test :vela-joins-1")
+        _ = await harness.events.next { if case .message(let m, _) = $0, m.command == "PONG" { true } else { nil } }
+        #expect(!harness.events.all.contains(.connectionVerified))
+        #expect(harness.events.messages.contains { $0.0.command == "PONG" && $0.0.params.last == "vela-joins-1" })
+
+        harness.mock.receive(":znc.test PONG znc.test :\(ping.map { String($0.dropFirst(5)) } ?? "")")
+        #expect(await harness.events.next { $0 == .connectionVerified ? true : nil } == true)
+        #expect(!disconnected(harness))
+    }
+
     /// A server that doesn't echo PING tokens as sent: its PONG passes the
     /// check, with no token of Vela's in it.
     @Test func aServerThatDoesntEchoTheTokenPassesTheCheck() async {

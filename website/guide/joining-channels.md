@@ -78,7 +78,7 @@ Vela also remembers channels you had open and rejoins them after a reconnect. Le
 
 **A note marks what may be missing.** Without a bouncer, and on a server without chat history, nothing said while Vela was disconnected can be fetched. So each channel Vela was in says so once it's back, with how long Vela was away: "Reconnected after 2 minutes; messages from then may be missing". It counts from when the connection closed<Device touch>, or, for one that closed while iOS had Vela suspended, from when Vela was suspended, since when the server let it go isn't known</Device>. A channel that wasn't back yet when the connection dropped again counts from the first drop. Through a [bouncer](/guide/bouncers), or on a server with chat history, Vela fetches what you missed instead, and the channel shows only that.
 
-Through a bouncer, the bouncer rejoins your channels for you. See [Connecting through a bouncer](/guide/bouncers).
+Through a bouncer, the bouncer rejoins your channels for you, and Vela joins any it comes back without. See [Rejoining Channels](/guide/bouncers#rejoining-channels).
 
 ## Private Conversations
 

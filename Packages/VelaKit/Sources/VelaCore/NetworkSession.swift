@@ -213,6 +213,14 @@ public final class NetworkSession: Identifiable {
     /// Channels Vela joins again by itself as this connection starts (folded
     /// names): their JOIN comes quietly (NetworkSession+Rejoins.swift).
     @ObservationIgnored var quietRejoins: Set<String> = []
+    /// On a bouncer, the channels in your list Vela expects it to join Vela
+    /// into as this connection starts (folded names, in list order), until
+    /// its joins are all in: Vela joins the ones it didn't itself
+    /// (NetworkSession+Rejoins.swift).
+    @ObservationIgnored var expectedBouncerJoins: [String] = []
+    /// The token of the PING whose answer comes after the bouncer's joins.
+    @ObservationIgnored var bouncerJoinsMarker: String?
+    @ObservationIgnored var bouncerJoinsMarkerCount = 0
     /// Channels joined quietly whose topic hasn't come yet (folded names):
     /// it shows only if it isn't the one Vela knew.
     @ObservationIgnored var quietJoinTopics: Set<String> = []
@@ -900,12 +908,14 @@ public final class NetworkSession: Identifiable {
                 send(IRCMessage(command: "JOIN", params: key.map { [channel, $0] } ?? [channel]))
             }
         } else {
-            // Bouncers rejoin channels themselves. Only channels you rejoined
-            // while disconnected need a JOIN (one the bouncer is still in
-            // ignores it).
+            // Bouncers rejoin channels themselves. Channels you rejoined
+            // while disconnected need a JOIN now (one the bouncer is still in
+            // ignores it); the others, once the bouncer's own joins are in,
+            // only if it didn't join them.
             for folded in pendingJoins.sorted() {
                 if let buffer = bufferIndex[folded] { sendJoin(buffer) }
             }
+            awaitBouncerJoins()
         }
         pendingJoins = []
         for command in config.performCommands {
@@ -1016,7 +1026,9 @@ public final class NetworkSession: Identifiable {
             else { info(text, in: serverBuffer) }
         case "BOUNCER":
             handleBouncer(message)
-        case "PONG", "CAP", "AUTHENTICATE", "BATCH", "PING":
+        case "PONG":
+            if endsBouncerJoins(message) { joinWhatTheBouncerDidNot() }
+        case "CAP", "AUTHENTICATE", "BATCH", "PING":
             break
         default:
             if message.command.count == 3, message.command.allSatisfy(\.isNumber) {
@@ -1249,6 +1261,12 @@ public final class NetworkSession: Identifiable {
                 persistBuffer(buffer)
                 info("You left \(buffer.name) here. \(bouncerName) stays in it and keeps its history; join it again to catch up.", in: buffer)
                 return
+            }
+            // Parted through the bouncer, from another client too: Vela
+            // doesn't join it again when the bouncer comes back without it.
+            if isBouncer, rejoins(buffer) {
+                autoRejoin[buffer.id.foldedName] = false
+                persistBuffer(buffer)
             }
         } else if !isHistory {
             buffer.removeMember(forKey: fold(source.nick))
@@ -1847,6 +1865,7 @@ public final class NetworkSession: Identifiable {
             if echoesWithoutServer { echoAsServer(message) }
             return
         }
+        if !expectedBouncerJoins.isEmpty { noteJoinSent(message) }
         Task { await client.send(message) }
     }
 
@@ -1869,6 +1888,7 @@ public final class NetworkSession: Identifiable {
 
     public func sendRaw(_ line: String) {
         guard let client else { return }
+        if !expectedBouncerJoins.isEmpty, let message = IRCMessage(line: line) { noteJoinSent(message) }
         Task { await client.sendRaw(line) }
     }
 
