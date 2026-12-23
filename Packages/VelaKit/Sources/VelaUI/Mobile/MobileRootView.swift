@@ -16,23 +16,20 @@ import VelaTheme
 /// - Compact (iPhone, or a narrow iPad window), the conversation fills the
 ///   screen and the sidebar and the member list slide over it, from a
 ///   button or a swipe (`CompactMobileLayout`).
+/// - With the window sizes on (Vela 2.7, `WindowSizes`), a Narrow window
+///   in the Sidebar layout gets the panels too, whatever its size class
+///   (an iPad window at a large text size, or Stage Manager's narrow
+///   ones), and a Medium one the rail by the member list (`PanePick`).
 struct MobileRootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
     @Environment(UIState.self) private var uiState
     @Environment(\.theme) private var theme
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         @Bindable var uiState = uiState
-        Group {
-            if sizeClass == .compact {
-                CompactMobileLayout()
-            } else {
-                RegularMobileLayout()
-            }
-        }
+        MobileLayouts()
         // Tabs in the title bar give way to another layout where they
         // don't fit (`TitleBarFallback`): the window's width, for that.
         .tracksTitleBarFallback()
@@ -55,12 +52,6 @@ struct MobileRootView: View {
         // what a new size builds again, so Quick Connect stays open
         // through it (on the Mac, those screens have their own).
         .channelBrowserDialogs(takesLinks: true)
-        // For the menus' Toggle Sidebar and Toggle Member List, ⌥⌘1, ⌥⌘4
-        // and F6, which show the compact layout's panels.
-        .onChange(of: sizeClass, initial: true) { _, size in
-            uiState.isCompactLayout = size == .compact
-            if size != .compact { uiState.compactPanel = nil }
-        }
         // F6 and ⇧F6 from UIKit's key commands (`AreaCycleKeys`).
         .onAppear {
             AreaCycleKeys.perform = { [app, uiState] forward in
@@ -173,6 +164,62 @@ struct MobileRootView: View {
     }
 }
 
+/// The compact layout or the regular one: by the size class, or, with the
+/// window sizes on, by Vela's pick for the window's committed size
+/// (`PanePick.panels` at Narrow). Its own view, so a commit or a new chat
+/// style runs only this body, not the window's.
+private struct MobileLayouts: View {
+    @Environment(AppModel.self) private var app
+    @Environment(UIState.self) private var uiState
+    @Environment(\.chatStyle) private var style
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The window's width, for `WindowSizes.paneRoom` (only while the window
+    /// sizes are on).
+    @State private var width: Double = 0
+
+    var body: some View {
+        let settings = app.settings
+        let sizes = uiState.windowSizes
+        let pick = settings.panePick(at: sizes.window, navigation: style.navigationStyle, chosen: style.bySize.windowLayout)
+        let isCompact = sizeClass == .compact || pick == .panels
+        Group {
+            if isCompact {
+                CompactMobileLayout()
+            } else {
+                RegularMobileLayout(pick: pick)
+            }
+        }
+        .modifier(MeasuresWidthWhileSizing(isOn: sizes.isActive, width: $width))
+        // What the panes would take at another size, for a commit that
+        // changes them, or the panels.
+        .tellsPaneRoom(PaneRoomInputs(
+            window: width, style: style, isChannel: app.selectedBuffer?.kind == .channel,
+            isCompact: sizeClass == .compact,
+            compactRail: style.navigationStyle == .sidebar && settings[.sidebarCompactStyle] == .rail ? Double(NetworkRail.width(for: .overlay)) : 0
+        ), settings: settings, sizes: sizes)
+        // For the menus' Toggle Sidebar and Toggle Member List, ⌥⌘1, ⌥⌘4
+        // and F6, which show the compact layout's panels.
+        .onChange(of: isCompact, initial: true) { _, compact in
+            uiState.isCompactLayout = compact
+            if !compact { uiState.compactPanel = nil }
+        }
+    }
+}
+
+/// The window's width, while the window sizes are on: nothing otherwise.
+private struct MeasuresWidthWhileSizing: ViewModifier {
+    let isOn: Bool
+    @Binding var width: Double
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.onGeometryChange(for: Double.self) { Double($0.size.width.rounded()) } action: { width = $0 }
+        } else {
+            content
+        }
+    }
+}
+
 /// The Mac's window on an iPad with room: sidebar | conversation | members.
 ///
 /// It decides what fits as it's laid out, from the window's width
@@ -181,7 +228,8 @@ struct MobileRootView: View {
 /// conversation, and shown there, the sidebar steps back under the
 /// conversation to its rail. At the accessibility text sizes, with the
 /// list hidden, the sidebar takes its room, as wide as the window allows
-/// (`wideLayoutWidth`).
+/// (`wideLayoutWidth`). In a Medium window (`pick`, Vela's for the
+/// window's size), the sidebar steps back whenever the list shows.
 private struct RegularMobileLayout: View {
     @Environment(AppModel.self) private var app
     @Environment(\.chatStyle) private var style
@@ -189,6 +237,10 @@ private struct RegularMobileLayout: View {
     /// With Reduce Motion the member list appears in place, without sliding
     /// in, and a sidebar stepping back crossfades to its rail.
     @Environment(\.reducesMotion) private var reduceMotion
+
+    /// Vela's pick for the window's size (`own` while the window sizes are
+    /// off).
+    var pick: PanePick = .own
 
     /// The member list's width while its divider is dragged.
     @State private var memberListDragWidth: Double?
@@ -200,6 +252,7 @@ private struct RegularMobileLayout: View {
         let usesSidebar = style.navigationStyle == .sidebar
         let railAndChannels = settings[.sidebarWideStyle] == .railAndChannels
         let makesRoom = settings.makesRoomForConversation
+        let byRail = pick == .railByMembers
         // The window's width as it's laid out, from the first layout on: a
         // sidebar that widened a moment later, measured after it, left a
         // conversation still loading blank.
@@ -207,7 +260,7 @@ private struct RegularMobileLayout: View {
             let window = Double(proxy.size.width)
             let wide = settings.widePanes(
                 navigation: style.navigationStyle, fontSize: style.fontSize,
-                window: window, isChannel: selectedBuffer?.kind == .channel
+                window: window, isChannel: selectedBuffer?.kind == .channel, pick: pick
             )
             let stepsBack = wide.sidebarStepsBack
             HStack(spacing: 0) {
@@ -256,8 +309,9 @@ private struct RegularMobileLayout: View {
                     }
                 }
                 // Over a sidebar that steps back under it.
-                .modifier(OverSteppedBackSidebar(isOn: makesRoom && usesSidebar, stepsBack: stepsBack))
+                .modifier(OverSteppedBackSidebar(isOn: (makesRoom || byRail) && usesSidebar, stepsBack: stepsBack))
             }
+            // A size's commit turns these off (`WindowSizes.commit`).
             .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: wide.showsMembers)
             .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: stepsBack)
             // Only where the sidebar takes a hidden list's room for names:

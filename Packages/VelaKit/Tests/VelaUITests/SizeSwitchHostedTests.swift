@@ -32,12 +32,17 @@ extension LinkSelectionTests {
         static let narrow = CGSize(width: 640, height: 760)
         static let rows = 1_000
 
-        private func host(sizesOn: Bool) async throws -> KeyboardHostedWindow {
+        private func host(sizesOn: Bool, members: Bool = false, configure: @escaping (AppModel) -> Void = { _ in }) async throws -> KeyboardHostedWindow {
             try await KeyboardHostedWindow.show(size: Self.wide, configure: { app in
                 app.settings[.chatLayout] = .columns
-                app.settings[.memberListVisible] = false
+                if !members { app.settings[.memberListVisible] = false }
+                configure(app)
                 Self.fill(app)
             }, reduceMotion: true, resizable: true, windowSizes: WindowSizes(isActive: sizesOn))
+        }
+
+        private func has(_ hosted: KeyboardHostedWindow, _ label: String) -> Bool {
+            hosted.accessibilityFrames()[label] != nil
         }
 
         /// #vela, `rows` long: one-liners and messages that wrap.
@@ -150,6 +155,74 @@ extension LinkSelectionTests {
             print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 640 pt: Columns to Modern at the resize's end stalled \(Int(stall)) ms, the reading row \(String(format: "%.2f", list.landingMiss ?? .nan)) pt from the top (indicative only)")
         }
 
+        /// With the member list showing, 1180 to 740 points: the window
+        /// goes Medium, so the sidebar steps back to its rail beside the
+        /// list, and the conversation, 513 points at the rail, is Narrow:
+        /// Modern. One commit at the resize's end lays out both, the tiles
+        /// measured where the rail leaves them, and nothing follows it.
+        @Test(arguments: [ChatLayout.columns, .grouped])
+        func aLiveResizeStepsTheSidebarBackWithTheRestyle(own: ChatLayout) async throws {
+            let hosted = try await host(sizesOn: true, members: true) { app in app.settings[.chatLayout] = own }
+            defer { hosted.close() }
+            let sizes = hosted.uiState.windowSizes
+            let tile = hosted.app.activeTileID
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                sizes.tiles[tile] != nil && has(hosted, "Sidebar width") && has(hosted, "Member list width")
+            })
+            let before = sizes.commitID
+            try await resize(hosted, to: CGSize(width: 740, height: 760))
+            #expect(sizes.commitID == before)
+            let stall = try await longestStall {
+                NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            }
+            #expect(sizes.commitID == before + 1, "one commit at the end, not \(sizes.commitID - before)")
+            #expect(sizes.window?.width == .medium)
+            #expect(sizes.tiles[tile]?.size.width == .narrow)
+            #expect(sizes.shownLayout(in: tile, settings: hosted.app.settings) == .grouped)
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return has(hosted, "Show Sidebar") && has(hosted, "Member list width") && !has(hosted, "Sidebar width")
+            }, "the rail by the member list")
+            // Measured at the rail, the tile agrees with what was committed.
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(sizes.commitID == before + 1, "nothing followed: \(sizes.commitID - before) commits")
+            let what = own == .columns ? "the rail and Columns to Modern" : "the rail alone (Modern)"
+            print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 740 pt with the member list: \(what) at the resize's end stalled \(Int(stall)) ms (indicative only)")
+        }
+
+        /// The same pane change by hand, for the numbers: with the window
+        /// sizes off, Make Room for the Conversation at 660 points (no room
+        /// for both lists) and the list shown, the sidebar steps back as it
+        /// does in 2.6.
+        @Test func thePaneSwitchByHand() async throws {
+            let hosted = try await host(sizesOn: false, members: false) { app in
+                app.settings[.navigationWhenNoRoom] = .makeRoom
+                app.settings[.chatLayout] = .grouped
+            }
+            defer { hosted.close() }
+            try await resize(hosted, to: CGSize(width: 660, height: 760))
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            try await hosted.settle()
+            let stall = try await longestStall { hosted.app.settings.memberListShown = true }
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return has(hosted, "Show Sidebar") && has(hosted, "Member list width")
+            })
+            print("SizeSwitchHostedTests: \(Self.rows) rows, off: the list shown and the sidebar stepped back by hand at 660 pt stalled \(Int(stall)) ms (indicative only)")
+
+            // Both at once by hand: the sidebar forward again and Columns,
+            // then the list shown and Modern in one change.
+            hosted.app.settings.memberListShown = false
+            hosted.app.settings[.chatLayout] = .columns
+            try await hosted.settle()
+            try await Task.sleep(for: .milliseconds(500))
+            let both = try await longestStall {
+                hosted.app.settings.memberListShown = true
+                hosted.app.settings[.chatLayout] = .grouped
+            }
+            print("SizeSwitchHostedTests: \(Self.rows) rows, off: the sidebar stepped back and Columns to Modern together by hand at 660 pt stalled \(Int(both)) ms (indicative only)")
+        }
+
         @Test func atTheNewestLineTheListStaysThere() async throws {
             let hosted = try await host(sizesOn: true)
             defer { hosted.close() }
@@ -158,7 +231,10 @@ extension LinkSelectionTests {
                 list.isPinnedToBottom && list.scrollDriver == .idle
             }
             try await resize(hosted, to: Self.narrow)
-            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            let stall = try await longestStall {
+                NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            }
+            print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 640 pt at the newest line: Columns to Modern at the resize's end stalled \(Int(stall)) ms (indicative only)")
             let atBottom = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 hosted.window.contentView?.layoutSubtreeIfNeeded()
                 return list.scrollDriver == .idle && list.isPinnedToBottom && list.metrics.map(ScrollPinning.isAtBottom) == true

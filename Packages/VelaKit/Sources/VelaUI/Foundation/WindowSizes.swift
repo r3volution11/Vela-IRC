@@ -27,6 +27,14 @@ import VelaStore
 /// transaction without animation: a restyle is laid out once, never
 /// animated. Off (`WindowSizeFeature.isActive`), nothing is measured and
 /// both stay empty, so Vela lays out as 2.6 does.
+///
+/// **The panes follow the window, and the tiles the panes.** A new window
+/// size can change the panes beside the tiles (the sidebar at its rail,
+/// the panels: `PanePick`), and so the room the tiles have. A commit that
+/// changes the window's size measures the tiles again where those panes
+/// will leave them (``paneRoom(_:)``, from the window's layout), so the
+/// panes and the messages' style are laid out in the one commit, not one
+/// after the other.
 @Observable @MainActor
 final class WindowSizes {
     /// What's live: while any is, nothing commits.
@@ -74,6 +82,9 @@ final class WindowSizes {
     /// for ``predict(windowDelta:)``.
     @ObservationIgnored private(set) var tileAreaPoints: CGSize?
     @ObservationIgnored private var tileLayout: (@MainActor (CGSize) -> [TileID: CGSize])?
+    /// How wide the panes beside the tiles are at a window size: from the
+    /// window's layout (``paneRoom(_:)``).
+    @ObservationIgnored fileprivate var paneRoomOf: (@MainActor (WindowSize?) -> Double)?
     @ObservationIgnored private var columnsInset: Double = 0
     /// Ends what the window never said ended (a turn into full screen that
     /// failed), so the sizes don't wait for good.
@@ -130,6 +141,17 @@ final class WindowSizes {
         let newEm = tilesEm.map { $0 != em } ?? false
         tilesEm = em
         self.columnsInset = columnsInset
+        let measured = classified(sizes, em: em)
+        guard measured != pendingTiles else { return }
+        // A tile split off or closed: its new neighbors restyle with it.
+        let newTiles = Set(measured.keys) != Set(pendingTiles.keys)
+        pendingTiles = measured
+        changed(immediately: newTiles || newEm)
+    }
+
+    /// Each tile's size at `sizes` points, with text `em` points to the em,
+    /// from the size each had (the line's give).
+    private func classified(_ sizes: [TileID: CGSize], em: Double) -> [TileID: TileSize] {
         var measured: [TileID: TileSize] = [:]
         for (id, size) in sizes {
             let was = pendingTiles[id] ?? tiles[id]
@@ -140,33 +162,38 @@ final class WindowSizes {
             )
             measured[id] = TileSize(size: tileSize, columnsFit: fit)
         }
-        guard measured != pendingTiles else { return }
-        // A tile split off or closed: its new neighbors restyle with it.
-        let newTiles = Set(measured.keys) != Set(pendingTiles.keys)
-        pendingTiles = measured
-        changed(immediately: newTiles || newEm)
+        return measured
     }
 
     /// The tile area is `size` big, and `layout` says where each tile
-    /// would rest in an area of another size: for ``predict(windowDelta:)``.
+    /// would rest in an area of another size: for ``predict(windowDelta:)``
+    /// and for commits that change the panes.
     func tileArea(_ size: CGSize, layout: @escaping @MainActor (CGSize) -> [TileID: CGSize]) {
         guard isActive else { return }
         tileAreaPoints = size
         tileLayout = layout
     }
 
+    /// How wide the panes beside the tiles (the sidebar or its rail, the
+    /// member list) are in the window at a size (nil: as before it's
+    /// measured), as its layout lays them out: from the window's layout,
+    /// so a commit that changes the panes gives the tiles the room they'll
+    /// have.
+    func paneRoom(_ room: @escaping @MainActor (WindowSize?) -> Double) {
+        guard isActive else { return }
+        paneRoomOf = room
+    }
+
     /// The window is about to change size by `delta` points (an iPhone or
     /// iPad turning): its sizes as they will be, committed at once, so the
     /// turn lays the new style out once, before it's drawn. The tile area
-    /// changes by as much (the panes beside it keep their widths); the
-    /// measures after the turn put right anything predicted wrong.
+    /// changes by as much, and by what the panes beside it will take
+    /// (``paneRoom(_:)``); the measures after the turn put right anything
+    /// predicted wrong.
     func predict(windowDelta delta: CGSize) {
         guard isActive, let windowPoints, let windowEm else { return }
         measure(window: Self.size(windowPoints, plus: delta), em: windowEm)
-        if let tileAreaPoints, let tileLayout, let tilesEm {
-            measure(tiles: tileLayout(Self.size(tileAreaPoints, plus: delta)), em: tilesEm, columnsInset: columnsInset)
-        }
-        commit()
+        commit(tileAreaDelta: delta)
     }
 
     private static func size(_ size: CGSize, plus delta: CGSize) -> CGSize {
@@ -218,10 +245,18 @@ final class WindowSizes {
     }
 
     /// What's measured becomes what the window shows, in one transaction
-    /// without animation.
-    func commit() {
+    /// without animation. With the tile area `tileAreaDelta` bigger than as
+    /// last measured (a turn's), and a new window size, whose panes may
+    /// take more or less room, the tiles are measured again where they'll
+    /// rest.
+    func commit(tileAreaDelta: CGSize = .zero) {
         settleTask?.cancel()
         settleTask = nil
+        let paneDelta = pendingWindow != window ? paneRoomChange() : 0
+        if tileAreaDelta != .zero || paneDelta != 0, let tileAreaPoints, let tileLayout, let tilesEm {
+            let area = Self.size(tileAreaPoints, plus: CGSize(width: tileAreaDelta.width + paneDelta, height: tileAreaDelta.height))
+            pendingTiles = classified(tileLayout(area), em: tilesEm)
+        }
         guard pendingWindow != window || pendingTiles != tiles else { return }
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
@@ -234,6 +269,14 @@ final class WindowSizes {
 }
 
 extension WindowSizes {
+    /// How much wider the tile area gets as the window goes from its
+    /// committed size to the pending one: what the panes give up.
+    fileprivate func paneRoomChange() -> Double {
+        guard let paneRoomOf else { return 0 }
+        let change = paneRoomOf(window) - paneRoomOf(pendingWindow)
+        return abs(change) < 0.5 ? 0 : change
+    }
+
     /// The message style the tile `id` shows at its size, or nil while the
     /// window sizes are off or the tile isn't measured yet: for what goes by
     /// the style on screen rather than the person's own (the palette's
