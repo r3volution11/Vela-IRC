@@ -164,6 +164,15 @@ enum Platform {
         #endif
     }
 
+    /// Whether Switch Control is running.
+    static var isSwitchControlRunning: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.isSwitchControlEnabled
+        #else
+        UIAccessibility.isSwitchControlRunning
+        #endif
+    }
+
     /// Whether Vela reduces motion: the system's Reduce Motion, unless
     /// Settings → Accessibility says otherwise. For code outside a view;
     /// views read `\.reducesMotion`.
