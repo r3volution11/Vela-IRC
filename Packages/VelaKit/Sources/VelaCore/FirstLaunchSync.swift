@@ -80,6 +80,22 @@ public final class FirstLaunchSync {
         return sync.looksAvailable()
     }
 
+    /// Already Use Vela? is on screen: the first launch's guide, on its
+    /// page, whatever it says (asking, found, bringing).
+    public var isOnScreen: Bool {
+        guard let guide = app?.setupGuide else { return false }
+        return guide.isShowing && guide.step == .sync
+    }
+
+    /// Whether the empty sidebar's card offers Turn On iCloud Sync: where
+    /// iCloud is there and sync is off, but not while Already Use Vela? is
+    /// on screen, which asks already. Once it's answered with Set Up This
+    /// Mac, or where it isn't shown, the card offers it as before.
+    public var sidebarOffersSync: Bool {
+        guard let app, let sync = app.cloudSync else { return false }
+        return !app.settings[.syncEnabled] && sync.isAvailable == true && !isOnScreen
+    }
+
     /// Another device's networks are in iCloud: the page says so.
     public var networksFound: Bool {
         app?.cloudSync?.sharedNetworksFound == true
@@ -101,8 +117,8 @@ public final class FirstLaunchSync {
     /// As the page shows: looks for another device's networks in iCloud,
     /// and, while it's still asking, goes on to Choose a Nickname if iCloud
     /// isn't available after all. Sync turned on another way while it's up
-    /// (the empty sidebar's Turn On iCloud Sync, the palette, Settings) is
-    /// an answer too.
+    /// (the palette, Settings; the empty sidebar's card doesn't offer it
+    /// then, ``sidebarOffersSync``) is an answer too.
     public func pageAppeared() {
         guard let app, let sync = app.cloudSync else { return }
         if phase == .asking { sync.lookForSharedNetworks() }

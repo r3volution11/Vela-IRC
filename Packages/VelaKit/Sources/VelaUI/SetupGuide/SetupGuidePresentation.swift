@@ -120,11 +120,9 @@ private struct EmptySidebarActions {
         uiState.networkEditor = .new
     }
 
-    /// iCloud sync, where it's available and off.
-    var offersSync: Bool {
-        guard let sync = app.cloudSync else { return false }
-        return !app.settings[.syncEnabled] && sync.isAvailable == true
-    }
+    /// iCloud sync, where it's available and off, and Already Use Vela?
+    /// isn't asking already (`FirstLaunchSync.sidebarOffersSync`).
+    var offersSync: Bool { app.firstLaunchSync.sidebarOffersSync }
 
     func turnOnSync() { app.settings[.syncEnabled] = true }
 }

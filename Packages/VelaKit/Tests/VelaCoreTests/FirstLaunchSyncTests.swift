@@ -420,9 +420,9 @@ struct FirstLaunchSyncTests {
         #expect(World.files(in: world.cloud).isEmpty)
     }
 
-    /// Sync turned on another way while the page is up (the empty
-    /// sidebar's Turn On iCloud Sync, the palette, Settings) is an answer
-    /// too: the page brings the networks, and closes once they're here.
+    /// Sync turned on another way while the page is up (the palette,
+    /// Settings) is an answer too: the page brings the networks, and
+    /// closes once they're here.
     @Test func syncTurnedOnAnotherWayIsAnAnswerToo() async throws {
         let world = World()
         defer { world.remove() }
@@ -467,6 +467,52 @@ struct FirstLaunchSyncTests {
 
         let channel = try #require(iphone.app.sessions.first).ensureBuffer(name: "#vela", kind: .channel, persist: false)
         try await waitUntil { iphone.app.selectedBufferID == channel.id }
+    }
+
+    // MARK: The empty sidebar's card
+
+    /// The empty sidebar's Turn On iCloud Sync is left out while Already
+    /// Use Vela? is on screen, asking or found (and once Sync is chosen,
+    /// sync is on): the page asks already. Answered with Set Up, or where
+    /// the page isn't shown, the card offers it as before.
+    @Test func theSidebarDoesntOfferSyncWhileThePageAsks() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.macHasSynced()
+        let iphone = try await newIPhone(in: world)
+        iphone.firstLaunch.pageAppeared()
+        try await waitUntil { iphone.sync.isAvailable == true && iphone.firstLaunch.networksFound }
+        #expect(iphone.firstLaunch.isOnScreen)
+        #expect(!iphone.firstLaunch.sidebarOffersSync, "asking, with another device's networks found")
+
+        iphone.firstLaunch.setUpHere()
+        #expect(iphone.guide.step == .nick)
+        #expect(!iphone.firstLaunch.isOnScreen)
+        #expect(iphone.firstLaunch.sidebarOffersSync, "answered with Set Up: offered as before")
+        iphone.guide.finish()
+        #expect(iphone.firstLaunch.sidebarOffersSync, "and after the guide")
+    }
+
+    @Test func theSidebarOffersSyncWhereThePageIsntShown() async throws {
+        let world = World()
+        defer { world.remove() }
+        let iphone = try await newIPhone(in: world, looksAvailable: false)
+        #expect(iphone.guide.step == .nick)
+        iphone.sync.lookForSharedNetworks()
+        try await waitUntil { iphone.sync.isAvailable == true }
+        #expect(!iphone.firstLaunch.isOnScreen)
+        #expect(iphone.firstLaunch.sidebarOffersSync)
+    }
+
+    @Test func theSidebarDoesntOfferSyncWhileThePageBrings() async throws {
+        let world = World()
+        defer { world.remove() }
+        let iphone = try await newIPhone(in: world)
+        iphone.firstLaunch.pageAppeared()
+        try await waitUntil { iphone.sync.isAvailable == true }
+        iphone.firstLaunch.chooseSync()
+        #expect(iphone.firstLaunch.phase == .bringing)
+        #expect(!iphone.firstLaunch.sidebarOffersSync)
     }
 
     // MARK: Finding another device's networks
