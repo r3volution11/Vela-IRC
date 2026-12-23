@@ -278,4 +278,187 @@ final class CompactPanelTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         XCTAssertEqual(panel.frame.minX, openX, accuracy: 2, "all the way open")
     }
+
+    // MARK: Swipes on what scrolls sideways
+
+    /// Channels for the demo's first network to join, so its tabs don't
+    /// fit an iPhone's width.
+    private static let moreChannels = ["#linux", "#python", "#rust", "#haskell", "#emacs", "#vim"]
+
+    /// The demo with `arguments`, and with `TEST_RUNNER_VELA_SHOW_TOUCHES=1`
+    /// in xcodebuild's environment, the touches drawn (`--show-touches`) for
+    /// recording the Simulator while it runs (`xcrun simctl io <udid>
+    /// recordVideo`).
+    private func launchForSwipes(_ arguments: [String]) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
+        continueAfterFailure = false
+        app?.terminate()
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo"] + arguments
+        if ProcessInfo.processInfo.environment["VELA_SHOW_TOUCHES"] == "1" {
+            app.launchArguments.append("--show-touches")
+        }
+        app.launch()
+        self.app = app
+        XCTAssertTrue(composer.waitForExistence(timeout: 20), "the message box")
+    }
+
+    private var membersPanel: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Members of'")).firstMatch
+    }
+
+    private var sidebarPanel: XCUIElement { app.buttons["Hide Networks and Channels"] }
+
+    /// A finger's drag from `start` to `end`, at a person's pace.
+    private func swipe(from start: XCUICoordinate, to end: XCUICoordinate) {
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0.1)
+    }
+
+    /// Waits for `condition`, up to `timeout`.
+    private func waitUntil(_ condition: () -> Bool, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return condition()
+    }
+
+    /// With tabs at the top or the bottom and more channels than fit, a
+    /// swipe along the channels' tab row scrolls it, and one along either
+    /// row of tabs leaves the members where they are; one across the
+    /// conversation still brings them in. (The tab row's swipe dragged the
+    /// members in with it, issue #76.) Tabs in the title bar are at the top
+    /// on iPhone.
+    func testASwipeAlongTheTabRowScrollsItAndNotThePanels() throws {
+        let joins = Self.moreChannels.flatMap { ["--join", $0] }
+        for placement in ["top", "bottom"] {
+            try launchForSwipes(["--layout", "tabsOnTop", "--set", "tabs.placement=\(placement)"] + joins)
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Channels on'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "the tab row, \(placement)")
+            let last = row.buttons[Self.moreChannels.last!]
+            XCTAssertTrue(last.waitForExistence(timeout: 10), "\(Self.moreChannels.last!) joined, \(placement)")
+            XCTAssertTrue(
+                waitUntil { last.frame.minX >= row.frame.maxX - 1 },
+                "more tabs than fit, the last off the screen, \(placement): \(last.frame) in \(row.frame)"
+            )
+            shot("tab row, \(placement)")
+
+            // Along the row, to the left: the row scrolls, the members stay.
+            let startX = last.frame.minX
+            swipe(
+                from: row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)),
+                to: row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+            )
+            XCTAssertTrue(waitUntil { last.frame.minX < startX - 100 }, "the row scrolled, \(placement): \(last.frame.minX), from \(startX)")
+            XCTAssertFalse(membersPanel.waitForExistence(timeout: 1.5), "the members stay away, \(placement)")
+            XCTAssertFalse(closeButton.exists, "nothing over the conversation, \(placement)")
+            shot("tab row scrolled, \(placement)")
+
+            // Back the other way: the row scrolls back.
+            swipe(
+                from: row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)),
+                to: row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+            )
+            XCTAssertTrue(waitUntil { last.frame.minX > startX - 100 }, "the row scrolled back, \(placement)")
+            XCTAssertFalse(closeButton.waitForExistence(timeout: 1.5), "nothing over the conversation, \(placement)")
+
+            // The networks' row, whose tabs shrink to fit: still the tabs'.
+            let networks = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Networks'")).firstMatch
+            XCTAssertTrue(networks.waitForExistence(timeout: 5), "the networks' row, \(placement)")
+            swipe(
+                from: networks.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)),
+                to: networks.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            )
+            XCTAssertFalse(membersPanel.waitForExistence(timeout: 1.5), "the members stay away from the networks' row, \(placement)")
+            XCTAssertFalse(closeButton.exists, "nothing over the conversation, \(placement)")
+
+            // Across the conversation: the members come in.
+            let window = app.windows.firstMatch
+            swipe(
+                from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)),
+                to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            )
+            XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members, \(placement)")
+            XCTAssertTrue(closeButton.exists, "over the conversation, \(placement)")
+            shot("members, \(placement)")
+        }
+    }
+
+    /// With two tiles on iPhone, the networks' row starts with the Tiles tab
+    /// and the tiles' own row of tabs is under it: a swipe along either is
+    /// the tabs', and the members stay away. One across a tile brings them.
+    func testASwipeAlongTheTilesRowsLeavesThePanels() throws {
+        try launchForSwipes(["--layout", "tabsOnTop", "--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        let rows = [
+            ("the networks' row", app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Networks'")).firstMatch),
+            // Not the Tiles tab, a button in the networks' row.
+            ("the tiles' row", app.scrollViews.matching(NSPredicate(format: "label == 'Tiles'")).firstMatch),
+        ]
+        for (name, row) in rows {
+            XCTAssertTrue(row.waitForExistence(timeout: 10), name)
+            swipe(
+                from: row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)),
+                to: row.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            )
+            XCTAssertFalse(membersPanel.waitForExistence(timeout: 1.5), "the members stay away from \(name)")
+            XCTAssertFalse(closeButton.exists, "nothing over the tiles after \(name)")
+        }
+        shot("tiles, rows swiped")
+        let window = app.windows.firstMatch
+        swipe(
+            from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.35)),
+            to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.35))
+        )
+        XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across a tile shows the members")
+    }
+
+    /// The suggestions over the message box scroll sideways once they don't
+    /// fit: a swipe along them scrolls them, not the sidebar in (or the
+    /// members), and one across the conversation still brings it.
+    func testASwipeAlongTheSuggestionsScrollsThemAndNotThePanels() throws {
+        try launchForSwipes([])
+        composer.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the on-screen keyboard")
+        // Everyone here, after @: more than fit.
+        composer.typeText("@")
+        let bar = app.descendants(matching: .any).matching(identifier: "Suggestions").firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "the suggestions")
+        let last = bar.buttons.allElementsBoundByIndex.last
+        XCTAssertNotNil(last)
+        guard let last else { return }
+        XCTAssertTrue(
+            waitUntil { last.frame.minX >= bar.frame.maxX - 1 },
+            "more suggestions than fit: \(last.frame) in \(bar.frame)"
+        )
+        shot("suggestions")
+
+        // To the right first: they're at their start, and the sidebar stays.
+        swipe(
+            from: bar.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)),
+            to: bar.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        )
+        XCTAssertFalse(sidebarPanel.waitForExistence(timeout: 1.5), "the sidebar stays away")
+        XCTAssertFalse(closeButton.exists, "nothing over the conversation")
+
+        // To the left: they scroll, and the members stay.
+        let startX = last.frame.minX
+        swipe(
+            from: bar.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)),
+            to: bar.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        )
+        XCTAssertTrue(waitUntil { last.frame.minX < startX - 100 }, "the suggestions scrolled: \(last.frame.minX), from \(startX)")
+        XCTAssertFalse(membersPanel.waitForExistence(timeout: 1.5), "the members stay away")
+        XCTAssertFalse(closeButton.exists, "nothing over the conversation")
+        shot("suggestions scrolled")
+
+        // Across the messages, to the right: the sidebar comes in.
+        let window = app.windows.firstMatch
+        swipe(
+            from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.3)),
+            to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3))
+        )
+        XCTAssertTrue(sidebarPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the sidebar")
+        shot("sidebar")
+    }
 }
