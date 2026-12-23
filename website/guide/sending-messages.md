@@ -85,7 +85,7 @@ Commands Vela doesn't know are sent to the server as typed, so commands like `/l
 
 ## When You Can't Send
 
-If you're offline, or you've left the channel, the field says so (**Offline — reconnect to send** or **Not in channel — /join to rejoin**) and shows a **Reconnect** or **Join** button in place of the send button; typing `/join` there does what **Join** does. A channel you left on a [bouncer](/guide/bouncers) says **Left here, still on your bouncer — join to catch up**, and **Join** reattaches it. While Vela is connecting, a spinner takes the button's place. Commands still work, and so does the smiley: you can add emoji to a message before you're back. See [Leave or remove](/guide/joining-channels#leave-or-remove).
+If you're offline, or you've left the channel, the field says so (**Offline — reconnect to send** or **Not in channel — /join to rejoin**) and shows a **Reconnect** or **Join** button in place of the send button; typing `/join` there does what **Join** does. A channel you left on a [bouncer](/guide/bouncers) says **Left here, still on your bouncer — join to catch up**, and **Join** reattaches it. While Vela is connecting, a spinner takes the button's place. Commands still go through, and so does the smiley: you can add emoji to a message before you're back. Offline, `/connect` connects, as **Reconnect** does, and a command that needs a connection says so: **Not connected. Use /connect to connect to Libera.Chat.** The [Connection](/reference/slash-commands#connection) commands list the ones that work offline. See [Leave or remove](/guide/joining-channels#leave-or-remove).
 
 ## Typing Options {#typing}
 
