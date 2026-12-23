@@ -386,6 +386,7 @@ struct MemberListView: View {
                 .textFieldStyle(.plain)
                 .font(.ui(size: 12))
                 .foregroundStyle(theme[ThemeKey.memberListForeground])
+                .typing(.verbatim)
                 .focused($filterFocused)
                 // Clears the filter, then goes back to the message box.
                 .onKeyPress(.escape) {
