@@ -42,11 +42,17 @@ struct AlreadyUseVelaPage: View {
                 VStack(spacing: 12) {
                     if phase == .bringing {
                         // The welcome screen's sync status, at the page's size.
+                        // The spinner is hidden from VoiceOver, as Recap's
+                        // is: the line says it. (Combined with the line, the
+                        // Mac's AppKit spinner named the scroll view as its
+                        // parent without being listed: the audit's
+                        // parent/child check.)
                         HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityHidden(true)
                             line(Self.bringingLine)
                         }
-                        .accessibilityElement(children: .combine)
                         if sync.isTakingLong { line(Self.takingLongLine) }
                     } else {
                         line(Self.line(phase: phase, networksFound: sync.networksFound))

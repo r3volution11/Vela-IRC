@@ -406,11 +406,16 @@ struct WelcomeSyncOffer: View {
     private func status(_ sync: CloudSyncController) -> some View {
         switch sync.state {
         case .syncing, .downloading:
+            // The spinner is hidden from VoiceOver: the line says it, and
+            // combined with it, the Mac's AppKit spinner named the scroll
+            // view as its parent without being listed (as on Already Use
+            // Vela?).
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityHidden(true)
                 note("Bringing your networks from iCloud…")
             }
-            .accessibilityElement(children: .combine)
         case .iCloudUnavailable:
             note("Sign in to iCloud and turn on iCloud Drive, and your networks come over.")
         case .upToDate:
