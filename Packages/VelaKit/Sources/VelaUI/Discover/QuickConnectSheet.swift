@@ -389,6 +389,7 @@ struct QuickConnectSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             fieldLabel("Nickname")
             TextField("Nickname", text: $model.nick, prompt: Text("Nickname").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                .promptColor("Nickname", theme[ThemeKey.inputPlaceholder])
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -462,6 +463,7 @@ struct QuickConnectSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Account")
                 TextField("Account", text: $model.account, prompt: Text(nick.isEmpty ? "Account" : nick).foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                    .promptColor(nick.isEmpty ? "Account" : nick, theme[ThemeKey.inputPlaceholder])
                     .autocorrectionDisabled()
                     // Password AutoFill: the Passwords app can fill in a
                     // login saved there. (Vela keeps the password in its
@@ -484,6 +486,7 @@ struct QuickConnectSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Password")
                 SecureField("Password", text: $model.password, prompt: Text("Password").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                    .promptColor("Password", theme[ThemeKey.inputPlaceholder])
                     .textContentType(.password)
                     #if os(iOS)
                     .submitLabel(.join)

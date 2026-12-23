@@ -226,6 +226,7 @@ struct ChannelSearchField: View {
                     .transition(.opacity)
             }
             TextField(placeholder, text: $text, prompt: Text(token == nil ? shownPlaceholder : "").foregroundStyle(theme[ThemeKey.inputPlaceholder]))
+                .promptColor(token == nil ? shownPlaceholder : "", theme[ThemeKey.inputPlaceholder])
                 .textFieldStyle(.plain)
                 .font(.ui(size: isLarge ? 17 : 14))
                 .foregroundStyle(theme[ThemeKey.inputForeground])

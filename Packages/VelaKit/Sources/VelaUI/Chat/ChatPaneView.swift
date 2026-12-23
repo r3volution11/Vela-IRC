@@ -1214,6 +1214,7 @@ struct TopicPopover: View {
 
     private var editor: some View {
         TextField("Topic", text: $draft, prompt: Text("No topic").foregroundStyle(theme[ThemeKey.inputPlaceholder]), axis: .vertical)
+            .promptColor("No topic", theme[ThemeKey.inputPlaceholder])
             .lineLimit(1...8)
             .textFieldStyle(.plain)
             .font(.ui(size: 13))

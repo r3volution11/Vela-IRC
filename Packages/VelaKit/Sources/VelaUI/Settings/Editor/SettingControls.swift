@@ -272,9 +272,14 @@ struct CommitTextField: View {
         self.write = write
     }
 
+    private var placeholderColor: Color {
+        theme[ThemeKey.settingsSecondaryForeground].dimmed(0.75, increasesContrast: increasesContrast)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField(accessibilityName, text: $text, prompt: Text(placeholder).foregroundStyle(theme[ThemeKey.settingsSecondaryForeground].dimmed(0.75, increasesContrast: increasesContrast)))
+            TextField(accessibilityName, text: $text, prompt: Text(placeholder).foregroundStyle(placeholderColor))
+                .promptColor(placeholder, placeholderColor)
                 .textFieldStyle(.plain)
                 .font(monospaced ? .ui(size: 12, design: .monospaced) : .ui(size: 12.5))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
