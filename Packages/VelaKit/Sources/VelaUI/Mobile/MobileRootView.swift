@@ -454,12 +454,13 @@ private struct CompactMobileLayout: View {
 
     @State private var panelDrag: PanelDrag?
     /// The drag under way is the messages' (mostly up and down), something
-    /// else's that scrolls sideways, or has no panel to move: it leaves the
-    /// panels alone until the finger lifts.
+    /// else's that keeps its drags (a row of tabs, text, a web video's
+    /// player), or has no panel to move: it leaves the panels alone until
+    /// the finger lifts.
     @State private var dragIgnored = false
-    /// Whether a drag started on a row of tabs, or anything else, that
-    /// scrolls sideways itself. Not observed: only the drag asks it.
-    @State private var sideways = SidewaysScrollFinder()
+    /// Whether a drag started on something that keeps its drags. Not
+    /// observed: only the drag asks it.
+    @State private var dragKeepers = SidewaysDragFinder()
 
     var body: some View {
         let panel = uiState.compactPanel
@@ -522,7 +523,7 @@ private struct CompactMobileLayout: View {
                     }
             }
             // Where the panels' drag looks for what it started on.
-            .background(SidewaysScrollProbe(finder: sideways))
+            .background(SidewaysDragProbe(finder: dragKeepers))
             .simultaneousGesture(panelGesture(width: panelWidth, usesSidebar: usesSidebar, hasMembers: buffer?.kind == .channel))
             // Demo mode's --panel-drag: a panel held part way out.
             .onAppear {
@@ -631,8 +632,8 @@ private struct CompactMobileLayout: View {
     /// finger, and on lifting it goes the rest of the way, or back, by how
     /// far and how fast the finger was going: a flick is enough. Mostly
     /// vertical drags are the messages', a divider's between tiles are the
-    /// tiles', and one along a row of tabs, or anything else that scrolls
-    /// sideways, is that's (`CompactPanels.swipe`).
+    /// tiles', and one that starts on a row of tabs, text or a web video's
+    /// player is that's (`CompactPanels.swipe`).
     private func panelGesture(width: CGFloat, usesSidebar: Bool, hasMembers: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -648,7 +649,7 @@ private struct CompactMobileLayout: View {
                     dx: dx, dy: dy, current: uiState.compactPanel,
                     hasSidebarPanel: usesSidebar, isChannel: hasMembers,
                     isDraggingDivider: uiState.tileFractions.isDragging,
-                    startsOnSidewaysScroller: { sideways.startsOnSidewaysScroller(at: value.startLocation) }
+                    startsOnDragKeeper: { dragKeepers.startsOnDragKeeper(at: value.startLocation) }
                 )
                 guard let swipe else {
                     dragIgnored = true
