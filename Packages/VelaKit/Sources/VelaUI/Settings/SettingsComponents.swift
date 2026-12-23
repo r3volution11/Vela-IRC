@@ -812,6 +812,9 @@ struct ThemedTextField: View {
     var isSecure = false
     var monospaced = false
     var keyboard = Keyboard.text
+    /// Kept as typed unless it's `.prose`: most of Vela's fields hold
+    /// nicks, servers, words to match or commands.
+    var typing = TextTyping.verbatim
     var accessibilityName: String?
     var onSubmit: () -> Void = {}
 
@@ -823,6 +826,7 @@ struct ThemedTextField: View {
         isSecure: Bool = false,
         monospaced: Bool = false,
         keyboard: Keyboard = .text,
+        typing: TextTyping = .verbatim,
         accessibilityName: String? = nil,
         onSubmit: @escaping () -> Void = {}
     ) {
@@ -831,6 +835,7 @@ struct ThemedTextField: View {
         self.isSecure = isSecure
         self.monospaced = monospaced
         self.keyboard = keyboard
+        self.typing = typing
         self.accessibilityName = accessibilityName
         self.onSubmit = onSubmit
     }
@@ -849,6 +854,7 @@ struct ThemedTextField: View {
         .textFieldStyle(.plain)
         .font(monospaced ? .ui(size: 12.5, design: .monospaced) : .ui(size: 13))
         .foregroundStyle(theme[ThemeKey.settingsForeground])
+        .typing(typing)
         .focused($isFocused)
         .onSubmit(onSubmit)
         #if os(iOS)
@@ -1092,8 +1098,8 @@ private struct UncheckedTextView: NSViewRepresentable {
 }
 
 #else
-/// A plain editor with autocorrect and capitalization off, for
-/// ``ThemedTextEditor``'s `checksText: false`.
+/// A plain editor with autocorrect, capitalization and smart punctuation
+/// off, for ``ThemedTextEditor``'s `checksText: false`.
 private struct UncheckedTextView: View {
     @Binding var text: String
     @Binding var isFocused: Bool
@@ -1105,8 +1111,7 @@ private struct UncheckedTextView: View {
         TextEditor(text: $text)
             .font(Font(font))
             .foregroundStyle(Color(platformColor: textColor))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
+            .typing(.verbatim)
             .scrollContentBackground(.hidden)
             .accessibilityLabel(accessibilityName)
     }

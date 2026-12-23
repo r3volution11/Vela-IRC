@@ -165,6 +165,8 @@ When the window is too small for every [tile](/guide/tiles) to have room for a f
 
 **Some words are never corrected on purpose:** commands, nicks of people in the conversation, `#channels`, links, `:emoji:` codes and `` `code` ``. See [What's never corrected](/guide/sending-messages#irc-safe).
 
+**Fields in Settings keep what you type.** The ones for nicknames, servers, logins, channels, highlight words, commands and the like never <Device touch>add capitals, </Device>autocorrect<Device touch> or curl quotes</Device>, whatever your typing settings, so `r3v` stays `r3v`. A field for a sentence, such as the kick reason, <Device mac>follows macOS</Device><Device touch>starts with a capital, as your keyboard does</Device>.
+
 ## Catch Me Up Doesn't Appear {#catch-me-up}
 
 - **Is Apple Intelligence ready?** The box at the top of **Settings → AI Providers** says. Catch Me Up needs <Device mac>a Mac with Apple silicon, Apple Intelligence turned on in System Settings</Device><Device iphone>an iPhone that supports Apple Intelligence, with it turned on in the Settings app</Device><Device ipad>an iPad that supports Apple Intelligence, with it turned on in the Settings app</Device>, its model downloaded, and a supported language. See [What you need](/guide/apple-intelligence#requirements).

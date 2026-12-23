@@ -248,6 +248,8 @@ struct CommitTextField: View {
     let value: String
     var accessibilityName: String
     var monospaced = false
+    /// Kept as typed unless it's `.prose`, as ``ThemedTextField``.
+    var typing = TextTyping.verbatim
     /// The value to write, or why the text can't be written.
     var validate: (String) -> TextValidation
     let write: (String) -> Void
@@ -261,6 +263,7 @@ struct CommitTextField: View {
         value: String,
         accessibilityName: String,
         monospaced: Bool = false,
+        typing: TextTyping = .verbatim,
         validate: @escaping (String) -> TextValidation,
         write: @escaping (String) -> Void
     ) {
@@ -268,6 +271,7 @@ struct CommitTextField: View {
         self.value = value
         self.accessibilityName = accessibilityName
         self.monospaced = monospaced
+        self.typing = typing
         self.validate = validate
         self.write = write
     }
@@ -283,6 +287,7 @@ struct CommitTextField: View {
                 .textFieldStyle(.plain)
                 .font(monospaced ? .ui(size: 12, design: .monospaced) : .ui(size: 12.5))
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
+                .typing(typing)
                 .focused($isFocused)
                 .onSubmit(commit)
                 #if os(macOS)
