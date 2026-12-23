@@ -510,17 +510,22 @@ extension LinkSelectionTests.TileHostedTests {
     }
 
     /// Waits for `name`'s list to be made anew (not `old`), and to be done
-    /// landing; returns it.
+    /// landing; returns it. A place handed over up the conversation lands
+    /// once the new list is laid out (`MessageListView.landOnceLaidOut`).
     private func remadeList(
         _ name: String, replacing old: MessageListController, in hosted: KeyboardHostedWindow
     ) async -> MessageListController? {
-        var list: MessageListController?
+        var found: MessageListController?
         _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
-            list = listController(name, in: hosted)
-            guard let list, list !== old else { return false }
-            return list.scrollDriver == .idle && list.topVisibleID != nil
+            found = listController(name, in: hosted)
+            return found.map { $0 !== old } ?? false
         }
-        return list === old ? nil : list
+        guard let list = found, list !== old else { return nil }
+        await list.handoverLanding?.value
+        _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            list.scrollDriver == .idle && list.topVisibleID != nil
+        }
+        return list
     }
 
     /// Tiling starting and ending makes the remaining conversation's list
@@ -558,19 +563,36 @@ extension LinkSelectionTests.TileHostedTests {
 
     /// A tile folded away, the window too small for both, comes back at the
     /// row it was reading, not as `chat.openAt` says (the newest line):
-    /// folding takes its list away, and unfolding makes it anew.
-    @Test func aTileFoldedAwayComesBackWhereItWasReading() async throws {
+    /// folding takes its list away, and unfolding makes it anew. One Page Up
+    /// leaves #vela mid-conversation, two near its start; with `olderLines`
+    /// above the demo's, #vela is long, and only the rows near what's shown
+    /// are laid out (`ListStackChoice`). A jump to the row as the new list
+    /// appeared missed (`MessageListView.landOnceLaidOut`): on macOS 26 by
+    /// 6 to 11 rows, or to the very top; on macOS 27.0 it reported another
+    /// row at the top, or drew none.
+    @Test(arguments: [(1, 0), (2, 0), (1, 150)])
+    func aTileFoldedAwayComesBackWhereItWasReading(pagesUp: Int, olderLines: Int) async throws {
         let hosted = try await hostTiles(["#vela", "#swift"], size: CGSize(width: 760, height: 560)) { app in
             app.settings[.memberListVisible] = false
             app.settings[.navigationStyle] = .focus
+            guard olderLines > 0, let vela = app.sessions.first(where: { $0.displayName == "Libera.Chat" })?.buffer(named: "#vela"),
+                  let first = vela.lines.first?.time else { return }
+            // One-liners and messages that wrap, as a long channel has.
+            vela.insertSorted((0..<olderLines).map { index in
+                ChatLine(
+                    msgid: "older-\(index)", time: first.addingTimeInterval(Double(index - olderLines - 1) * 60),
+                    kind: .message, nick: ["ann", "bob", "cy"][index % 3], userHost: "x@y",
+                    text: String(repeating: "an older message that wraps in a narrow tile, ", count: 1 + index % 4),
+                    isHistory: true
+                )
+            })
         }
         defer { hosted.close() }
         #expect(!hosted.app.tilesFolded)
         let vela = try #require(listController("#vela", in: hosted))
         hosted.uiState.focusInput()
         #expect(await waitForMessageBox(hosted, "Message #vela"))
-        try await hosted.press(.pageUp)
-        try await hosted.press(.pageUp)
+        for _ in 0..<pagesUp { try await hosted.press(.pageUp) }
         let scrolled = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
             !vela.isPinnedToBottom && vela.scrollDriver == .idle && vela.topVisibleID != nil
         }
