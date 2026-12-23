@@ -83,6 +83,11 @@ public final class CloudSyncController {
     @ObservationIgnored public var localDelay: Duration = .seconds(2)
     /// How long after iCloud's change notice a sync starts.
     @ObservationIgnored public var remoteDelay: Duration = .milliseconds(500)
+    /// Whether coming back to Vela syncs at once. Off only in tests that
+    /// time the pause before a sync: `AppLifecycle` is the whole process's,
+    /// so another suite's "became active", running alongside, would
+    /// otherwise sync early (CI, 2.6's release pull request).
+    @ObservationIgnored var syncsWhenActive = true
 
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private let settings: SettingsStore
@@ -138,7 +143,7 @@ public final class CloudSyncController {
         observeSettings()
         observeNetworks()
         lifecycle = AppLifecycle.observe { [weak self] event in
-            if event == .becameActive { self?.schedule(after: .zero) }
+            if event == .becameActive, self?.syncsWhenActive == true { self?.schedule(after: .zero) }
         }
         identityObserver = NotificationCenter.default.addObserver(forName: .NSUbiquityIdentityDidChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { [weak self] in self?.schedule(after: .zero) }

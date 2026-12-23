@@ -136,6 +136,8 @@ struct CloudSyncControllerTests {
         let mac = try await device("mac", in: folder, cloud: cloud, syncing: false)
         mac.sync.localDelay = .seconds(120)
         mac.sync.remoteDelay = .seconds(120)
+        // Another suite's "became active" would sync at once, inside the pause.
+        mac.sync.syncsWhenActive = false
         #expect(mac.sync.state == .off)
 
         mac.app.settings[.syncEnabled] = true
