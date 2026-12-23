@@ -153,4 +153,4 @@ See [Leave or remove](/guide/joining-channels#leave-or-remove) for networks with
 
 ## Troubleshooting
 
-See [Can't connect](/help/troubleshooting#cant-connect) for the common causes: TLS on a plain-text port (or the other way around), a self-signed certificate, the ZNC password format, and firewalls.
+See [Can't connect](/help/troubleshooting#cant-connect) for the common causes: TLS on a plain-text port (or the other way around), a self-signed certificate, the ZNC password format, a home network's address used away from home, and firewalls.
