@@ -138,6 +138,7 @@ public final class NetworkTransport: IRCTransport {
     public let allowInvalidCertificates: Bool
     public let clientIdentity: ClientIdentity?
 
+    private let resolveIPv4: ServerEndpoint.IPv4Resolver
     private let queue = DispatchQueue(label: "app.vela.irc.transport")
     private let state = Mutex(State())
 
@@ -151,18 +152,39 @@ public final class NetworkTransport: IRCTransport {
         var closed = false
     }
 
-    public init(
+    public convenience init(
         host: String,
         port: UInt16,
         useTLS: Bool,
         allowInvalidCertificates: Bool = false,
         clientIdentity: ClientIdentity? = nil
     ) {
+        self.init(
+            host: host,
+            port: port,
+            useTLS: useTLS,
+            allowInvalidCertificates: allowInvalidCertificates,
+            clientIdentity: clientIdentity,
+            resolveIPv4: ServerEndpoint.systemAddresses
+        )
+    }
+
+    /// - Parameter resolveIPv4: the addresses for an IPv4 literal `host`
+    ///   (`getaddrinfo` outside tests), for NAT64 on IPv6-only networks.
+    init(
+        host: String,
+        port: UInt16,
+        useTLS: Bool,
+        allowInvalidCertificates: Bool = false,
+        clientIdentity: ClientIdentity? = nil,
+        resolveIPv4: @escaping ServerEndpoint.IPv4Resolver
+    ) {
         self.host = host
         self.port = port
         self.useTLS = useTLS
         self.allowInvalidCertificates = allowInvalidCertificates
         self.clientIdentity = clientIdentity
+        self.resolveIPv4 = resolveIPv4
     }
 
     public convenience init(config: IRCClientConfig) {
@@ -180,9 +202,10 @@ public final class NetworkTransport: IRCTransport {
     }
 
     public func open() async throws -> AsyncThrowingStream<String, Error> {
+        let endpointHost = await connectionHost()
         let (stream, continuation) = AsyncThrowingStream<String, Error>.makeStream()
         let connection = NWConnection(
-            host: NWEndpoint.Host(host),
+            host: endpointHost,
             port: NWEndpoint.Port(rawValue: port) ?? .any,
             using: makeParameters()
         )
@@ -239,6 +262,24 @@ public final class NetworkTransport: IRCTransport {
     }
 
     // MARK: Internals
+
+    /// Where to connect for `host` (``ServerEndpoint``): a name or an IPv6
+    /// literal as given; an IPv4 literal through `getaddrinfo`, which gives
+    /// its NAT64 address on an IPv6-only network. `getaddrinfo` synthesizes
+    /// only off the main thread, and can wait on the network while it
+    /// learns the NAT64 prefix, so it runs on the transport's queue, which
+    /// has nothing else to do before the connection starts. A close
+    /// meanwhile cancels the open as usual.
+    private func connectionHost() async -> NWEndpoint.Host {
+        guard ServerEndpoint.ipv4Literal(host) != nil else { return NWEndpoint.Host(host) }
+        let host = host
+        let resolve = resolveIPv4
+        return await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: ServerEndpoint.connectionHost(for: host, resolve: resolve))
+            }
+        }
+    }
 
     private func cancelConnection() {
         let (connection, continuation, open) = state.withLock { state in
@@ -362,6 +403,9 @@ public final class NetworkTransport: IRCTransport {
             sec_protocol_options_set_local_identity(options, identity)
         }
         let allowInvalid = allowInvalidCertificates
+        // The certificate is checked against the host as given, also when
+        // an IPv4 literal is reached through its NAT64 address. An address
+        // endpoint, IPv4 or IPv6, sends no server name (SNI).
         let host = host
         sec_protocol_options_set_verify_block(options, { [weak self] _, trustRef, complete in
             if allowInvalid {

@@ -41,7 +41,7 @@ Presets are included for **Libera.Chat**, **OFTC**, **Ergo Testnet**, **Rizon**,
 | Field | What to enter |
 | --- | --- |
 | **Name** | What the network is called in the sidebar and tabs. Leave it empty to use the address. |
-| **Address** | The server's host name, such as `irc.libera.chat`. |
+| **Address** | The server's host name, such as `irc.libera.chat`, or its IP address, such as `203.0.113.10`. An IPv4 address connects on networks with only IPv6 too, as many cellular networks are. |
 | **Port** | Usually **6697** for TLS and **6667** without it. Vela switches between the two when you toggle TLS and the port is still a default. |
 | **Use TLS** | Encrypts the connection. Leave it on; almost every network supports it. |
 | **Allow invalid certificates** | Accepts self-signed or expired certificates. Only turn this on for a server you trust, such as your own bouncer. Anyone between you and the server could otherwise read your messages and passwords. |

@@ -51,7 +51,7 @@ Two command-line tools build on these. `vela-theme-tool` writes the theme schema
 
 ### From the Socket to a Buffer
 
-1. **Bytes become lines.** `NetworkTransport` in [`Packages/VelaKit/Sources/VelaIRC/IRCTransport.swift`](../Packages/VelaKit/Sources/VelaIRC/IRCTransport.swift) wraps an `NWConnection` on its own dispatch queue. `LineFramer` splits lines and decodes UTF-8, falling back to Latin-1.
+1. **Bytes become lines.** `NetworkTransport` in [`Packages/VelaKit/Sources/VelaIRC/IRCTransport.swift`](../Packages/VelaKit/Sources/VelaIRC/IRCTransport.swift) wraps an `NWConnection` on its own dispatch queue. A server given by its IPv4 address is first looked up with `getaddrinfo` on that queue (`ServerEndpoint`), which gives its NAT64 address on a network with only IPv6; host names and IPv6 addresses go to Network framework as they are. `LineFramer` splits lines and decodes UTF-8, falling back to Latin-1.
 2. **Lines become messages.** `IRCClient` in [`Packages/VelaKit/Sources/VelaIRC/IRCClient.swift`](../Packages/VelaKit/Sources/VelaIRC/IRCClient.swift) is an actor, one per connection. It parses each line, tags included, with `IRCMessage(line:)`.
 3. **The client handles the protocol.** It answers PING and consumes CAP, AUTHENTICATE and BATCH itself. Everything else leaves as an `IRCClientEvent` on its `events` stream, which has one consumer.
 4. **Events reach the main actor.** `NetworkSession` in [`Packages/VelaKit/Sources/VelaCore/NetworkSession.swift`](../Packages/VelaKit/Sources/VelaCore/NetworkSession.swift) owns the client and loops over `events` in a main-actor task. `handle(_:batch:)` routes each message by command to `handleChat`, `handleJoin`, `handleNumeric` and the rest.
@@ -224,7 +224,7 @@ Hot paths resolve colors once. `MessageTextPalette.cached(theme:style:)` keeps t
 
 | Work | Where |
 | --- | --- |
-| Socket I/O and line framing | `NetworkTransport`, on its own dispatch queue |
+| Socket I/O, line framing, and the NAT64 lookup of an IPv4 address (`getaddrinfo` synthesizes nothing on the main thread) | `NetworkTransport`, on its own dispatch queue |
 | Registration, CAP, SASL, keepalive, flood control | The `IRCClient` actor |
 | Database reads and writes | `VelaDatabase`'s async methods |
 | Link previews, images, GIF videos, GIF search | The `LinkPreviewService`, `ImageLoader`, `LoopingVideoLoader` and `GIFSearchClient` actors |
